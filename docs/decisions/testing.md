@@ -347,7 +347,7 @@ Also: typescript, python
 
 `testing/max-case-depth` · test · warn · cel · go, python, typescript
 
-*Deeply nested subtests make the execution tree difficult to read and failures harder to locate.*
+*Deeply nested subtests make the execution tree difficult to read and failures harder to locate. `test.nesting` counts the case levels below the test itself (a loop that runs a case for each row counts as one), so the two allowed levels are nesting 1.*
 
 Nested test cases SHOULD be limited to two levels: a test function and its direct cases.
 
@@ -362,7 +362,7 @@ func Get() int { return 1 }
 ```go invalid sample_test.go
 package sample
 import "testing"
-func TestGet(t *testing.T) { t.Run("a", func(t *testing.T) { t.Run("b", func(t *testing.T) { t.Run("c", func(t *testing.T) {}) }) }) }
+func TestGet(t *testing.T) { t.Run("a", func(t *testing.T) { for range 2 { t.Run("b", func(t *testing.T) {}) } }) }
 ```
 
 ```go valid sample.go

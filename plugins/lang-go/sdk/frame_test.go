@@ -44,15 +44,17 @@ func TestReadMessage(t *testing.T) {
 }
 
 func TestWriteMessage(t *testing.T) {
-	id := json.RawMessage("7")
-	var out bytes.Buffer
+	t.Run("result", func(t *testing.T) {
+		id := json.RawMessage("7")
+		var out bytes.Buffer
 
-	err := sdk.WriteMessage(&out, &sdk.Message{ID: &id, Result: json.RawMessage(`"日本語"`)})
+		err := sdk.WriteMessage(&out, &sdk.Message{ID: &id, Result: json.RawMessage(`"日本語"`)})
 
-	require.NoError(t, err)
-	header, body, _ := strings.Cut(out.String(), "\r\n\r\n")
-	require.Equal(t, "Content-Length: "+strconv.Itoa(len(body)), header)
-	require.Equal(t, `{"jsonrpc":"2.0","id":7,"result":"日本語"}`, body)
+		require.NoError(t, err)
+		header, body, _ := strings.Cut(out.String(), "\r\n\r\n")
+		require.Equal(t, "Content-Length: "+strconv.Itoa(len(body)), header)
+		require.Equal(t, `{"jsonrpc":"2.0","id":7,"result":"日本語"}`, body)
+	})
 
 	t.Run("result and error", func(t *testing.T) {
 		id := json.RawMessage("7")
@@ -82,21 +84,19 @@ func TestWriteMessage(t *testing.T) {
 			{"large", json.RawMessage(`"` + strings.Repeat("x", 100000) + `"`)},
 			{"none", nil},
 		} {
-			t.Run(tc.name, func(t *testing.T) {
-				id := json.RawMessage("12")
-				var out bytes.Buffer
-				require.True(t, tc.result == nil || json.Valid(tc.result))
+			id := json.RawMessage("12")
+			var out bytes.Buffer
+			require.True(t, tc.result == nil || json.Valid(tc.result), tc.name)
 
-				require.NoError(t, sdk.WriteMessage(&out, &sdk.Message{ID: &id, Result: tc.result}))
+			require.NoError(t, sdk.WriteMessage(&out, &sdk.Message{ID: &id, Result: tc.result}), tc.name)
 
-				raw := out.Bytes()
-				sep := bytes.Index(raw, []byte("\r\n\r\n"))
-				require.Equal(t, "Content-Length: "+strconv.Itoa(len(raw)-sep-4), string(raw[:sep]))
-				require.True(t, json.Valid(raw[sep+4:]))
-				m, err := sdk.ReadMessage(bufio.NewReader(&out))
-				require.NoError(t, err)
-				require.Equal(t, string(tc.result), string(m.Result))
-			})
+			raw := out.Bytes()
+			sep := bytes.Index(raw, []byte("\r\n\r\n"))
+			require.Equal(t, "Content-Length: "+strconv.Itoa(len(raw)-sep-4), string(raw[:sep]), tc.name)
+			require.True(t, json.Valid(raw[sep+4:]), tc.name)
+			m, err := sdk.ReadMessage(bufio.NewReader(&out))
+			require.NoError(t, err, tc.name)
+			require.Equal(t, string(tc.result), string(m.Result), tc.name)
 		}
 	})
 }
