@@ -14,8 +14,8 @@ fix:
   # exactly one of:
   type: cel               # cel | command | model | rpc
   edits: >-               # CEL that returns a list of edits
-    [move(node, after(finding.evidence.caller))]
-  command: [gofmt, -s, -w, "{file}"]   # a program (programs.md): no shell
+    [move(object, after(request.finding.evidence.caller))]
+  command: [gofmt, -s, -w, "{{ request.file.path }}"]   # a program (programs.md): no shell
   output: files           # files (the default: what it changed in a scratch copy) | stdout (the new text)
   stdin: none             # none | file; also env, timeout, success, sandbox
   scope: file             # symbol | file | references | files: how far it may change files (a command: file by default; cel and model: references)
@@ -28,10 +28,10 @@ fix:
   MutatingAdmissionPolicy returns patches; an empty list proposes none. CEL never mutates: the
   six constructors `remove`, `add`, `replace`, `move`, `rename` and `reorder` (with the
   anchors `before`, `after`, `start` and `end`) build values that state edits over code-model
-  nodes. The expression sees `finding` (`rule`, `message`, `file`, `span`, `symbol`, `evidence`,
-  `fingerprint`, `facts`), `node` (the finding's subject, with the fields of the code model),
-  `file`, `options` and the `variables` of the decision's check, so a fix never redefines what
-  its check computed. Text is computed with CEL's strings. `requires` follows from the
+  nodes. The expression sees `request.finding` (`rule`, `message`, `file`, `span`, `symbol`,
+  `evidence`, `fingerprint`, `facts`), `object` (the finding's subject, with the fields of the
+  code model), `request.file`, `params` and the `variables.<name>` of the decision's check, so a
+  fix never redefines what its check computed. Text is computed with CEL's strings. `requires` follows from the
   constructors called (`move`, `reorder`, `before` and `after` need `extent`; `rename` needs
   `complete-references`). The constructors and their parameters are generated into
   [decisions/fix-operations.md](decisions/fix-operations.md); what each means over the code
@@ -60,14 +60,14 @@ fix:
 - **`command`** is a program ([programs.md](programs.md): the shape, the environment, the
   placeholders, the exit codes) run for one finding; structured data goes through `rpc`. Its result
   is changes: `output: files` (the default) takes what it changed in a scratch copy of the project,
-  `output: stdout` with `stdin: file` makes it a filter, which writes the new text of `{file}` and
+  `output: stdout` with `stdin: file` makes it a filter, which writes the new text of `{{ request.file.path }}` and
   needs no copy. It goes the way an agent's change goes: one scratch copy, one collection of what
   changed, one scope check and one mapping to the classes (`scope` is `file` unless the decision
   says otherwise; a filter is always `file`). A change that stays within the scope is the
   proposal; a run that changed no file declines the finding with what the program said (stderr) as the
-  reason; an exit code outside `success`, a signal or a timeout fails it. `{file}`, `{line}`,
-  `{symbol}` and `{decision}` fill whole arguments; the finding is in `LIGHTHOUSE_DECISION` as JSON and the
-  rule's options in `LIGHTHOUSE_PARAMS`. The result goes through the same containment, verify and
+  reason; an exit code outside `success`, a signal or a timeout fails it. `{{ request.file.path }}`,
+  `{{ request.finding.line }}`, `{{ request.finding.symbol }}` and `{{ request.decision.id }}` fill whole arguments; the finding is in `LIGHTHOUSE_DECISION` as JSON and the
+  rule's params in `LIGHTHOUSE_PARAMS`. The result goes through the same containment, verify and
   rollback as any other fix.
   **Programs run with your privileges.** Programs (command fixes and checks, plugins, command providers and `[fix] verify`) run as the project's own, whoever wrote them, like build scripts: only check projects whose config you have read. The repository cannot grant anything itself: no setting in `lighthouse.toml` changes that. A program named by a relative path is the project's own, run from the project root; programs outside the project (`gofmt`, `rustfmt`) run by command line.
 - **Validation** (every catalog load, local layers included): exactly one kind; a decision
@@ -97,7 +97,7 @@ fix:
 - **The formatter is a decision.** `core/formatted` (severity `error`) has one program per language
   under `languages.<id>`: it checks with the tool's list mode (`gofmt -l`, `rustfmt --check -l`) and
   fixes with the tool as a filter (`stdin: file`, `output: stdout`, `safe`, `priority: -100`); the
-  Rust one runs with the edition of the crate that holds each file (`{file.edition}`, which the Rust provider states: the nearest
+  Rust one runs with the edition of the crate that holds each file (`{{ request.file.edition }}`, which the Rust provider states: the nearest
   package's, in its manifest or in the workspace it inherits from, else Cargo's default, 2015;
   `cargo fmt` formats every target, not the files it is given, and needs a manifest at the root). They are in the recommended sets of
   the language packs. To use another formatter, switch the decision off and add a

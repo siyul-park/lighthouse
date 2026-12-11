@@ -40,7 +40,7 @@ A decision is a `Decision` resource committed with the catalog (see
 
 | Group | Fields |
 | --- | --- |
-| Meaning (hashed into the meaning version) | `requirement` (RFC 2119 wording, exceptions included), `scope`, `severity`, `options`, `languages.<id>.options` |
+| Meaning (hashed into the meaning version) | `requirement` (RFC 2119 wording, exceptions included), `scope`, `severity`, `params`, `languages.<id>.params` |
 | Record (ADR) | `title`, `context` (why), `consequences`, `status`, `supersedes` |
 | Enforcement | `check` (optional; none = documentation), `fix` (optional) |
 | Examples | `examples`: authored judgments (`valid`, `invalid`, `fixed`) |

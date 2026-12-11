@@ -7,7 +7,7 @@ Lighthouse runs external programs at four places: the check of a decision, the f
 One schema, `$defs/program` in [decision.schema.json](../schema/decision.schema.json), is read at every place. A bare list of strings is a program that has only a `command`.
 
 ```toml
-command = ["golangci-lint", "run", "--output.sarif.path", "/dev/stdout", "{files}"]
+command = ["golangci-lint", "run", "--output.sarif.path", "/dev/stdout", "{{ request.files }}"]
 env     = { GOFLAGS = "-mod=mod", NVIDIA_API_KEY = "${NVIDIA_API_KEY}" }
 timeout = "2m"
 stdin   = "none"      # none | file
@@ -25,14 +25,14 @@ sandbox = { network = ["proxy.golang.org"], write = ["~/.cache/golangci-lint"] }
 | `env` | Variables besides the one allowlist ([environment](#the-environment)). A value may hold `${NAME}`: the user's variable ([credentials](#credentials)). | none |
 | `matrix` | Only a check with `output: lines` or `status`: the name of an option of the decision, a list of objects that map variable names to strings (the shape of `strategy.matrix.include` of GitHub Actions). The program runs once for each item, with the item added to its `env`; a name `env` also has, or one `env` may not set (`LIGHTHOUSE_*`), is refused. Each finding's message starts with the item's `KEY=value` pairs, sorted and joined by spaces, then a colon and a space (`GOARCH=arm64 GOOS=linux: a.go:3: undefined: x`), so the same finding on two items has two fingerprints; an error names the item too. An empty list runs nothing and is clean. `{file}` and `{files}` work inside each run. The option must be declared in the decision's `options` as an `array` of `object` items with string values. | none |
 | `timeout` | How long it may run. SIGTERM, a grace period, then SIGKILL, for the whole process group. | `2m`; `10m` for an agent and for a `[fix] verify` program |
-| `stdin` | `none`, or `file`: the text of `{file}`. | `none` |
-| `cwd` | Where it runs: `root`, the project's root, or `file`, the directory of `{file}`, for a tool that looks for its configuration from where it runs (`rustfmt` on stdin finds the `rustfmt.toml` nearest the file). `file` needs `stdin: file` or `{file}` in the command, or is the check of a decision whose scope is `file`: a run has one file. A check of a decision of scope `file` that runs where its subject file is (`gcassert ./...` for a `go.mod`) keeps every finding it places in a file under that directory. Under `file`, `{file}` is the file's name from its directory and a relative path the program prints (`path:line:` or a path alone) is relative to that directory. A file whose directory is not on disk (a buffer not saved yet) runs at the root. | `root` |
-| `batch` | Only a bundled check with `stdin: file` and `independent`: the command that tells many files at once, with `{files}`, run at the root for the files of a run that have no stored findings; `command` runs for the one file an edit changed. Files the run names beyond the ones it was given are left out, and a file it names is run alone with `command`, not answered from the batch: a tool that follows `mod` reaches a module through its parent, under the parent's configuration (a `rustfmt.toml` in a module directory), so what it names is a guess; what it does not name is clean. | none |
+| `stdin` | `none`, or `file`: the text of `{{ request.file.path }}`. | `none` |
+| `cwd` | Where it runs: `root`, the project's root, or `file`, the directory of `{{ request.file.path }}`, for a tool that looks for its configuration from where it runs (`rustfmt` on stdin finds the `rustfmt.toml` nearest the file). `file` needs `stdin: file` or `{file}` in the command, or is the check of a decision whose scope is `file`: a run has one file. A check of a decision of scope `file` that runs where its subject file is (`gcassert ./...` for a `go.mod`) keeps every finding it places in a file under that directory. Under `file`, `{file}` is the file's name from its directory and a relative path the program prints (`path:line:` or a path alone) is relative to that directory. A file whose directory is not on disk (a buffer not saved yet) runs at the root. | `root` |
+| `batch` | Only a bundled check with `stdin: file` and `independent`: the command that tells many files at once, with `{{ request.files }}`, run at the root for the files of a run that have no stored findings; `command` runs for the one file an edit changed. Files the run names beyond the ones it was given are left out, and a file it names is run alone with `command`, not answered from the batch: a tool that follows `mod` reaches a module through its parent, under the parent's configuration (a `rustfmt.toml` in a module directory), so what it names is a guess; what it does not name is clean. | none |
 | `output` | What it prints, which decides the result ([results](#results)). | `lines` for a check, `files` for a fix, `status` for a verify program, `stdout` for a provider |
 | `stream` | Which stream holds the findings: `stdout`, or `stderr`, where `go vet`, `go build` and `gcassert` print theirs. Only with `output: lines` in a check. Under `stderr` only a line that places itself in a file of the project (`path:line[:col]:`, or only the path) is a finding; every other line (`# pkg`, `See /tmp/x.log for full output.`) is the program's chatter and is ignored. An exit code other than `0` with no such line is an error, with the tail of stderr, not a clean run. | `stdout` |
 | `success` | The exit codes that mean the program ran. Any other code, a signal or a timeout is an error, never a clean result. | `[0, 1]` for `lines` and `sarif` (linters exit 1 with findings), `[0]` otherwise |
 | `independent` | What the program finds in a file depends on that file and the program's configuration alone (`gofmt -l`, `markdownlint-cli2`), not so for a program that follows what a file names (`rustfmt` given the file as an argument follows its `mod` declarations, so it is not `independent` that way; `rustfmt` given the text on stdin does not, and is; `lychee` and links). Only with `{files}` or `{file}`. A check that is `independent` keeps the findings of a file while the file, the program and its configuration are as they were, and over `{files}` runs once for the files of a run that have no stored findings and tells each its findings. | `false` |
-| `follows` | The program reads what a file names besides the file (`lychee` and the files its links point to). Only with `{files}` or `{file}`, and not with `independent`. A check that follows keeps the findings of a file while the project's files, the text of its files of the same language, the program and its configuration are as they were. | `false` |
+| `follows` | The program reads what a file names besides the file (`lychee` and the files its links point to). Only with `{{ request.files }}` or `{{ request.file.path }}`, and not with `independent`. A check that follows keeps the findings of a file while the project's files, the text of its files of the same language, the program and its configuration are as they were. | `false` |
 | `sarif` | How a SARIF log is read, under SARIF's names: `rules` (globs over `ruleId`), `levels`, `columns` (`utf16CodeUnits`, `unicodeCodePoints`, `bytes`). Only with `output: sarif`. | every result |
 | `sandbox` | What the program may reach besides the project's `[sandbox]`: `network` (hosts) and `write` (places). Its lists are added to the project's. | none |
 
@@ -48,7 +48,7 @@ A check adds `files`, globs of the project-relative paths the program is run for
 | | `sarif` | one finding per SARIF result, filtered by `sarif`. See [wrapping linters](wrapping-linters.md). |
 | | `status` | one finding when the exit code is not in `success`, the tail of stderr or stdout as its message. A program that only passes or fails is a check whose one finding is the failure. |
 | changes | `files` | the files the program changed in its scratch copy of the project |
-| | `stdout` | stdout is the new text of `{file}`: a filter (`stdin: file`), which needs no copy of the project |
+| | `stdout` | stdout is the new text of `{{ request.file.path }}`: a filter (`stdin: file`), which needs no copy of the project |
 
 A program that cannot start, outlives its timeout, exits with a code outside `success` or prints more than the output cap is an **error**: a check leaves the analysis incomplete (exit 3), a fix is declined with the tail of stderr as the reason, a verify program withdraws nothing it was not asked to. So is a check under `lines` or `sarif` that exits with a code in `success` other than `0` and reports nothing: a linter that exits 1 with no finding, as `rustfmt` does on a file it cannot parse, did not run clean. `status` is exempt, for its code is its result. An empty set of changes is `unchanged`, with what the program said as the reason; that is how any fixer, a command or an agent, declines.
 
@@ -56,7 +56,7 @@ A program that cannot start, outlives its timeout, exits with a code outside `su
 
 | Place | Result | Chosen by | Runs |
 | --- | --- | --- | --- |
-| decision `check: {type: command}` | findings | the decision | once per file (`{file}`), per batch of files (`{files}`), or once over the project |
+| decision `check: {type: command}` | findings | the decision | once per file (`{{ request.file.path }}`), per batch of files (`{{ request.files }}`), or once over the project |
 | decision `fix: {type: command}` | changes | the decision | per finding, in a fix round |
 | decision `fix: {type: model}` | changes | the project binds the agent: `[models] agent`, `rules."<id>".agent` | per batch of findings of a file, in a fix round |
 | `[fix] verify = [program, …]` | findings (`lines` or `status`) | the project | once per fix run, after the rounds; a failure rolls the newest run of an agent back, and the next, until it passes; their findings are declined |
@@ -72,15 +72,15 @@ No shell: the first element is the program, found on `PATH` or, when it has a `/
 
   | Placeholder | Is | Accepted by |
   | --- | --- | --- |
-  | `{file}` | the project-relative path of one file | check, fix |
-  | `{files}` | as many paths as the argument list allows, over as many runs as it takes | check |
-  | `{file.<fact>}` | what the provider of the file's language states of it under that name (`{file.edition}`, the edition of the Rust crate that holds it) | check, fix |
-  | `{line}`, `{symbol}` | where the finding is and the symbol it is about | fix |
-  | `{decision}` | the id of the decision | check, fix |
+  | `{{ request.file.path }}` | the project-relative path of one file | check, fix |
+  | `{{ request.files }}` | as many paths as the argument list allows, over as many runs as it takes | check |
+  | `{{ request.file.<fact> }}` | what the provider of the file's language states of it under that name (`{{ request.file.edition }}`, the edition of the Rust crate that holds it) | check, fix |
+  | `{{ request.finding.line }}`, `{{ request.finding.symbol }}` | where the finding is and the symbol it is about | fix |
+  | `{{ request.decision.id }}` | the id of the decision | check, fix |
   | `{model}` | the model part of the reference | provider |
 
-- **A fact of a file** is read from the provider that indexed it. In a check with `{files}` the files are run in groups that share the value, one group per value, so a run has one; in a check with `{file}` and in a fix it is the value of the file. A file whose provider states no such fact is an error that names the file and the fact, never a run without a value. A check names `{file.<fact>}` only beside `{file}` or `{files}`.
-- **Batching follows the placeholders.** `{files}` runs over many files per run, `{file}` once per file, neither once over the project. A decision whose scope is `file` is run for one file at a time; the cache eligibility check requires a bundled decision with no `env`. Such bundled programs must not depend on other files for their result.
+- **A fact of a file** is read from the provider that indexed it. In a check with `{{ request.files }}` the files are run in groups that share the value, one group per value, so a run has one; in a check with `{{ request.file.path }}` and in a fix it is the value of the file. A file whose provider states no such fact is an error that names the file and the fact, never a run without a value. A check names `{file.<fact>}` only beside `{file}` or `{files}`.
+- **Batching follows the placeholders.** `{{ request.files }}` runs over many files per run, `{{ request.file.path }}` once per file, neither once over the project. A decision whose scope is `file` is run for one file at a time; the cache eligibility check requires a bundled decision with no `env`. Such bundled programs must not depend on other files for their result.
 - **A program per language.** A decision's `command` check or fix may leave its `command` out and give a program under `languages.<id>.check` and `languages.<id>.fix`; a file runs the program of its language (the language of its provider, not of an embedded source), else the decision's own, else is skipped. `core/formatted` is such a decision.
 - A program the project or a plugin names runs with your privileges, like a build script: only check projects whose config you have read. A plugin the project names by a `path`, wherever it points, is one of them, as is a plugin of the user's plugin directory.
 
