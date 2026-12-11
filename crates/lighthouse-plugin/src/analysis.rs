@@ -55,14 +55,13 @@ impl AnalyzerContext<'_> {
 }
 
 /// What a graph runs its analyzers and rules with: the registry that holds
-/// them, how the text of a file is read, and the workspace and trust the rules
-/// run in. It is the data a graph that runs them is opened with.
+/// them, how the text of a file is read, and the workspace the rules run in.
+/// It is the data a graph that runs them is opened with.
 pub struct Runtime {
     pub(crate) registry: Arc<Registry>,
     pub(crate) text: TextOf,
     pub(crate) overlaid: OverlaidOf,
     pub(crate) workspace: Workspace,
-    pub(crate) trusted: bool,
     pub(crate) times: Mutex<BTreeMap<String, Duration>>,
     pub(crate) actions: Mutex<crate::findings::Actions>,
     pub(crate) statements: Mutex<crate::report::Statements>,
@@ -75,14 +74,13 @@ impl Runtime {
     pub fn new(
         registry: Arc<Registry>,
         (text, overlaid): (TextOf, OverlaidOf),
-        (workspace, trusted): (Workspace, bool),
+        workspace: Workspace,
     ) -> Self {
         Self {
             registry,
             text,
             overlaid,
             workspace,
-            trusted,
             times: Mutex::default(),
             actions: Mutex::default(),
             statements: Mutex::default(),
@@ -104,11 +102,6 @@ impl Runtime {
     /// The workspace the rules run in.
     pub fn workspace(&self) -> &Workspace {
         &self.workspace
-    }
-
-    /// Whether the user trusts the project to run the commands it names.
-    pub fn trusted(&self) -> bool {
-        self.trusted
     }
 
     /// The text of a file, read through `graph`: the file's content is

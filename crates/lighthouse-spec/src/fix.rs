@@ -15,7 +15,7 @@ use crate::{
     union::{refuse_strays, stray_field},
 };
 
-/// How a decision's findings are fixed and how far the fix may be trusted.
+/// How a decision's findings are fixed and how far the fix can be relied on.
 /// Which fields a fix may have depends on its `type`; any other is refused.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[schemars(transform = refuse_strays)]

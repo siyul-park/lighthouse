@@ -61,7 +61,7 @@ verify = [["cargo", "test", "-q"]]                 # programs that must pass ove
 context = 4000                                     # tokens of code around the findings in an agent's brief; default 4000
 unsafe = false                                     # default; true writes a verified model fix
 [rules."design/exported-doc"]
-safety = "safe"                                    # trust the agent on this decision: written without --unsafe-fixes
+safety = "safe"                                    # let the agent write on this decision: written without --unsafe-fixes
 ```
 
 - **Who gets a model fix.** A finding does if its decision matches `[fix] decisions`, has a check
@@ -129,8 +129,7 @@ safety = "safe"                                    # trust the agent on this dec
 - **`[fix] verify`.** Programs ([programs.md](programs.md): a bare argument list, or a table with its own
   `timeout`, default 10 minutes) run once per run, after the fixes, over a scratch copy of the project (what
   version control keeps, with the fixed texts in place), when the fixes would be written. Their `output` is
-  `status` (default: a code outside `success` is the one finding) or `lines`. They need a trusted project and
-  are part of what `lighthouse trust` lists.
+  `status` (default: a code outside `success` is the one finding) or `lines`. They run with your privileges, like any program of the project.
 - **Permission.** Without `[fix] unsafe = true` a verified fix is not written: the report carries it as a
   preview with its diff (`previews` in the `fix` JSON, `preview ...` lines in `check --fix`), awaiting
   a hand. The run keeps each preview in the result cache with the digests of the files it changes;
@@ -146,8 +145,8 @@ safety = "safe"                                    # trust the agent on this dec
   by class (`no-extent`, `unanswered`, `out-of-scope`, `conflict`, `unchanged`, `unresolved`,
   `introduced`, `incomplete`, `rolled-back`), in `check --fix` and in the `fix` JSON (`models`), with
   `usage` (requests and cost, and `runs` and `seconds`).
-- **Cost, trust, cache.** Requests count against `[models] budget` at the provider's `cost`; remote
-  providers need the opt-in classification does; `command` providers need `lighthouse trust`; the
+- **Cost, cache.** Requests count against `[models] budget` at the provider's `cost`; remote
+  providers need the opt-in classification does; the
   edits are kept in the result cache under the model, its version, the digest of the brief and the
   digests of the files of the project as they stand (`--no-cache` skips it, `--no-models` asks
   no model).
@@ -229,7 +228,7 @@ machine that wrote this, so `-` rests on those docs alone.
   texts in place; the same copy `[fix] verify` uses), itself a repository of one commit, so the agent
   finds its root and `git diff` works. The command runs with it as its working
   directory as a [program](programs.md) (no shell, own process group, `timeout`, output cap,
-  the one environment plus `env`, project trust) and in
+  the one environment plus `env`) and in
   the [sandbox](architecture.md#sandbox): it writes only in the copy and in a `TMPDIR` and a `HOME`
   (with `XDG_*`) of its own, which `env` may override, it reads everything but the sandbox's list of
   secrets (the user's credential files and the project's `.env` files, which the copy leaves out),

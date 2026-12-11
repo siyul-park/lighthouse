@@ -427,8 +427,8 @@ impl Config {
         Ok(self.models.with_rules(rules))
     }
 
-    /// How the programs of the project run: in the OS sandbox or, in a trusted
-    /// project that says so, with the user's full access; and the hosts and
+    /// How the programs of the project run: in the OS sandbox or, when the
+    /// project says so, with the user's full access; and the hosts and
     /// places they may reach, besides what each program lists.
     pub fn sandbox(&self) -> &Policy {
         &self.sandbox

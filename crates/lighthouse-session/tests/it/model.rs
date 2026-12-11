@@ -12,7 +12,7 @@ use lighthouse_session::{
 };
 use tempfile::TempDir;
 
-use crate::fixture::{canonical, grant, in_dir, isolate, session, write};
+use crate::fixture::{canonical, in_dir, isolate, session, write};
 
 const DECISION: &str = "local/naming-ban";
 
@@ -77,8 +77,6 @@ fn project(models: &str) -> TempDir {
     ] {
         write(dir.path(), name, text);
     }
-    // The plugin is a program the project brings: the user trusts it.
-    grant(&session(dir.path()));
     dir
 }
 

@@ -31,7 +31,7 @@ impl Engine {
                 .data(Arc::new(Runtime::new(
                     self.registry.clone(),
                     (text, overlaid),
-                    (self.ws.clone(), self.trusted),
+                    self.ws.clone(),
                 )))
             };
             let opened = match &self.cache {

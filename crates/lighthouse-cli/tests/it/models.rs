@@ -90,7 +90,6 @@ fn check(dir: &Path, args: &[&str]) -> (i32, Value) {
         .unwrap()
         .current_dir(dir)
         .envs(home(dir))
-        .env("LIGHTHOUSE_TRUST", "1")
         .args(["check", "--no-store", "--format", "sarif"])
         .args(args)
         .output()
@@ -224,20 +223,20 @@ fn a_model_that_fails_leaves_its_subjects_to_review_and_the_run_complete() {
 }
 
 #[test]
-fn a_command_model_is_not_run_until_the_project_is_trusted() {
-    let dir = project(&bound().replace(UNSANDBOXED, ""));
+fn a_command_model_runs_without_any_trust_step() {
+    let dir = project(&bound());
     let out = Command::cargo_bin("lighthouse")
         .unwrap()
         .current_dir(dir.path())
         .envs(home(dir.path()))
-        .env_remove("LIGHTHOUSE_TRUST")
         .env("HOME", dir.path())
         .args(["check", "--no-store", "--no-cache", "--format", "sarif"])
         .output()
         .unwrap();
     let log: Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(count(&results(&log), "review"), 3);
-    assert_eq!(calls(dir.path()), 0);
+    assert_eq!(count(&results(&log), "fail"), 2, "{log:?}");
+    assert_eq!(count(&results(&log), "review"), 2, "{log:?}");
+    assert_eq!(calls(dir.path()), 3);
 }
 
 #[test]
@@ -247,7 +246,6 @@ fn recorded_model_labels_are_judgments_attributed_to_the_model() {
         .unwrap()
         .current_dir(dir.path())
         .envs(home(dir.path()))
-        .env("LIGHTHOUSE_TRUST", "1")
         .args([
             "check",
             "--no-cache",
@@ -335,7 +333,6 @@ fn routed_check(dir: &Path) -> Value {
         .unwrap()
         .current_dir(dir)
         .envs(home(dir))
-        .env("LIGHTHOUSE_TRUST", "1")
         .env("RAYON_NUM_THREADS", "1")
         .args([
             "check",
@@ -502,13 +499,12 @@ fn an_abstaining_model_does_not_fall_back_to_the_next_of_its_route() {
     assert_eq!(marks(dir.path(), "good"), 0);
 }
 
-/// What `lighthouse` prints for `args` in `dir`, trusted.
+/// What `lighthouse` prints for `args` in `dir`.
 fn printed(dir: &Path, args: &[&str]) -> String {
     let out = Command::cargo_bin("lighthouse")
         .unwrap()
         .current_dir(dir)
         .envs(home(dir))
-        .env("LIGHTHOUSE_TRUST", "1")
         .args(args)
         .output()
         .unwrap();
@@ -531,7 +527,7 @@ fn still_reported(dir: &Path) -> [bool; 3] {
     let named = |text: &str| text.contains("maybe_bad is banned");
     let run = ["check", "--format", "json", "--no-cache"];
     let changed = ["check", "--format", "json", "--no-cache", "--changed"];
-    let tool = crate::mcp::Client::trusting(dir)
+    let tool = crate::mcp::Client::start(dir)
         .tool("check", serde_json::json!({"detail": "full"}))
         .unwrap();
     [

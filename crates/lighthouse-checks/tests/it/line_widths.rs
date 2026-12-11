@@ -74,6 +74,6 @@ fn registry() -> Registry {
 #[test]
 fn line_widths_count_characters_and_skip_what_cannot_wrap() {
     let failures =
-        RuleTester::new(registry, &catalog(), lighthouse_test_support::bundled()).check_all();
+        RuleTester::new(registry, &catalog()).check_all();
     assert!(failures.is_empty(), "{failures:?}");
 }

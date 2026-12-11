@@ -17,9 +17,6 @@ pub enum Unavailable {
     /// A model fix, and no agent that edits is bound to the decision.
     #[serde(rename = "no agent binding")]
     NoAgentBinding,
-    /// The fix runs a program, and the user has not trusted the project.
-    #[serde(rename = "untrusted project")]
-    UntrustedProject,
     /// The fix runs a program, and this machine has no sandbox to run it in.
     #[serde(rename = "sandbox unavailable")]
     NoSandbox,
@@ -36,7 +33,6 @@ pub enum Unavailable {
 
 vocabulary!(Unavailable, "reason" {
     NoAgentBinding => "no agent binding",
-    UntrustedProject => "untrusted project",
     NoSandbox => "sandbox unavailable",
     NoBudget => "no budget",
     BudgetSpent => "budget spent",

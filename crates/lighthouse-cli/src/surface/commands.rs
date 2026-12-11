@@ -242,9 +242,9 @@ pub enum DecisionCommand {
     /// project that runs it, but for the `versionFiles` that exist at the
     /// project root, which each example gets so that a version manager's shim
     /// finds its toolchain. One that cannot run here (a plugin that is not
-    /// available, a command that is not installed or, in a project that is not
-    /// trusted, not run) is reported as SKIP with the reason and counted in
-    /// `skipped`; it is not a failure. Exits 1 when any example fails.
+    /// available, a command that is not installed) is reported as SKIP with
+    /// the reason and counted in `skipped`; it is not a failure. Exits 1 when
+    /// any example fails.
     Test {
         #[command(flatten)]
         args: DecisionTestArgs,
@@ -496,7 +496,7 @@ pub enum Action {
     /// --allow-incomplete reports it but does not fail on it.
     ///
     /// Plugins named by the config are started and run with your privileges,
-    /// like build scripts: only check projects whose config you trust. A
+    /// like build scripts: only check projects whose config you have read. A
     /// plugin that cannot start, or that is not the protocol version or
     /// identity its entry names, is an error (exit 2); one that starts but
     /// crashes, times out or answers badly is reported as incomplete (exit 3).

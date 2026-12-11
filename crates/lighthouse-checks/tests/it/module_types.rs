@@ -166,8 +166,7 @@ fn base() -> Registry {
 fn module_types_count_methods_and_find_the_groups_that_share_nothing() {
     let failures = RuleTester::new(
         lighthouse_test_support::pooled(base, &config()),
-        &catalog(),
-        lighthouse_test_support::bundled(),
+        &catalog()
     )
     .check_all();
     assert!(failures.is_empty(), "{failures:?}");

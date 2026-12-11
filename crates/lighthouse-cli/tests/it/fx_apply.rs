@@ -50,7 +50,6 @@ fn a_preview_is_applied_by_its_fingerprint_and_the_model_is_asked_once() {
     assert_eq!(calls(&marks.path().join("calls")), 1);
 
     let out = lighthouse(dir.path())
-        .env("LIGHTHOUSE_TRUST", "1")
         .args(&args)
         .output()
         .unwrap();
@@ -71,7 +70,7 @@ fn a_preview_is_applied_by_its_fingerprint_and_the_model_is_asked_once() {
 #[test]
 fn the_tool_call_of_a_preview_applies_exactly_that_fix() {
     let (dir, _agent, marks) = counted();
-    let mut client = Client::trusting(dir.path());
+    let mut client = Client::start(dir.path());
     let done = client.tool(
         "fix",
         json!({"decision": ["local/model", "local/ops-unsafe"]}),
@@ -103,7 +102,6 @@ fn a_deterministic_preview_is_applied_as_it_was_shown() {
     let (_, args) = previewed(&done);
 
     let out = lighthouse(dir.path())
-        .env("LIGHTHOUSE_TRUST", "1")
         .args(&args)
         .output()
         .unwrap();
@@ -123,7 +121,6 @@ fn a_changed_base_gives_a_conflict_and_nothing_is_written() {
     write(dir.path(), "model.txt", "a\nb\nc\nd\ne\n");
 
     let out = lighthouse(dir.path())
-        .env("LIGHTHOUSE_TRUST", "1")
         .args(&args)
         .output()
         .unwrap();
@@ -176,7 +173,6 @@ fn the_command_line_asks_no_model_with_the_flag_check_has() {
     let (dir, _agent, marks) = counted();
 
     lighthouse(dir.path())
-        .env("LIGHTHOUSE_TRUST", "1")
         .args(["check", "--fix", "--no-models", "--decision", "local/model"])
         .assert()
         .stderr(predicates::str::contains("left for review"));
@@ -248,7 +244,6 @@ fn the_findings_of_one_run_of_an_agent_are_previewed_and_applied_together() {
     let (_, args) = previewed(&done);
 
     let out = lighthouse(dir.path())
-        .env("LIGHTHOUSE_TRUST", "1")
         .args(&args)
         .output()
         .unwrap();
@@ -273,7 +268,6 @@ fn applying_a_preview_without_the_cache_declines_it_as_not_kept() {
     args.push("--no-cache".to_owned());
 
     let out = lighthouse(dir.path())
-        .env("LIGHTHOUSE_TRUST", "1")
         .args(&args)
         .output()
         .unwrap();
@@ -319,7 +313,6 @@ fn a_preview_that_was_never_made_is_not_made_by_applying_it() {
 fn under_allow_a_fingerprint_names_what_to_fix_and_the_fix_is_written() {
     let (dir, _agent) = project("unsafe = true\n");
     let out = lighthouse(dir.path())
-        .env("LIGHTHOUSE_TRUST", "1")
         .args([
             "check",
             "--format",
@@ -350,7 +343,6 @@ fn a_deterministic_preview_over_a_changed_base_is_a_conflict_and_is_not_made_aga
     write(dir.path(), "command-unsafe.txt", "a\nb\nc\nd\ne\n");
 
     let out = lighthouse(dir.path())
-        .env("LIGHTHOUSE_TRUST", "1")
         .args(&args)
         .output()
         .unwrap();

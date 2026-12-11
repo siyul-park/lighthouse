@@ -36,7 +36,6 @@ pub(crate) fn lighthouse(dir: &Path, args: &[&str]) -> std::process::Output {
         .unwrap()
         .current_dir(dir)
         .envs(home(dir))
-        .env("LIGHTHOUSE_TRUST", "1")
         .args(args)
         .output()
         .unwrap()

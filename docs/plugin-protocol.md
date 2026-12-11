@@ -630,16 +630,15 @@ a notice) unless the directory is named after a listed id. A bare id is looked u
 `~/.local/share/lighthouse/plugins/*/`) and `<executable dir>/plugins/*/`; an entry `{ id =
 "lang-go", path = "plugins/lang-go", timeout = "120s" }` names the directory itself (relative to the
 config) and is how a development checkout is used. A plugin the project names by a `path`, and one
-in `./.lighthouse/plugins`, is code the repository brings and starts only in a trusted project
-([architecture](architecture.md#sandbox)); one in the user's plugin directory or next to the
-executable needs no trust. The same id in more than one place, an in-process plugin included, is an
+in `./.lighthouse/plugins`, is code the repository brings and starts with the project
+([architecture](architecture.md#sandbox)); so is one in the user's plugin directory or next to the
+executable. The same id in more than one place, an in-process plugin included, is an
 error: there is no shadowing.
 
-## Trust model
+## What runs
 
 Running `lighthouse check` executes the plugins that the project's `lighthouse.toml` names, with the
-user's privileges, exactly as running a project's build scripts does. There is no trust prompt or
-flag: check only projects whose configuration you trust. Plugins found by search are started only
+user's privileges, exactly as running a project's build scripts does: check only projects whose configuration you have read. Plugins found by search are started only
 when listed; an unlisted manifest is never executed.
 
 ## Conformance

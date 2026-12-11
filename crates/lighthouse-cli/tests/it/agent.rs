@@ -7,7 +7,7 @@ use assert_cmd::Command;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::checks::{home, trust};
+use crate::checks::{home};
 
 pub(crate) const BIG: &str = "a\nb\nc\nd\ne\nf\n";
 const HELPER: &str = "pub fn run(x: Option<u8>) -> u8 {\n    x.unwrap()\n}\n";
@@ -16,8 +16,7 @@ pub(crate) fn lighthouse(dir: &Path) -> Command {
     let mut cmd = Command::cargo_bin("lighthouse").unwrap();
     cmd.current_dir(dir)
         .envs(home(dir))
-        .env("LIGHTHOUSE_NO_SERVE", "1")
-        .env_remove("LIGHTHOUSE_TRUST");
+        .env("LIGHTHOUSE_NO_SERVE", "1");
     cmd
 }
 
@@ -53,7 +52,6 @@ fn rust_project(extra: &str, source: &str) -> TempDir {
     .unwrap();
     fs::create_dir(dir.path().join("src")).unwrap();
     fs::write(dir.path().join("src/lib.rs"), source).unwrap();
-    trust(dir.path());
     dir
 }
 
@@ -295,10 +293,9 @@ fn init_for_claude_code_merges_without_overwriting_and_is_idempotent() {
     assert_eq!(mcp["mcpServers"]["lighthouse"]["args"], json!(["mcp"]));
     let settings = read(".claude/settings.json");
     assert_eq!(settings["permissions"]["allow"][0], "Bash(ls)");
-    assert_eq!(
-        settings["permissions"]["deny"],
-        json!(["Bash(lighthouse trust:*)"]),
-        "an agent may not trust a project for the user"
+    assert!(
+        settings["permissions"]["deny"].is_null(),
+        "no deny rule is written: there is no trust step for an agent to bypass"
     );
     let post = settings["hooks"]["PostToolUse"].as_array().unwrap();
     assert_eq!(post.len(), 2);

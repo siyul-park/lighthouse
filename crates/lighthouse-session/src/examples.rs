@@ -61,14 +61,12 @@ pub(crate) fn run(
     jobs: usize,
 ) -> Result<Found> {
     let failed = Mutex::new(None);
-    let bundled = session.comp.bundled().map_err(|e| e.to_string())?;
     let version_files = session.version_files()?;
     let fresh = || registry(session, plugins, &failed, true);
     let testers: Vec<(&String, RuleTester<'_>)> = languages
         .iter()
         .map(|language| {
-            let tester = RuleTester::new(fresh, catalog, &session.base)
-                .bundled(bundled)
+            let tester = RuleTester::new(fresh, catalog)
                 .planting(
                     plant(session, catalog, (plugins, &failed)),
                     session.orders(),
@@ -77,7 +75,6 @@ pub(crate) fn run(
                 language,
                 tester
                     .language(language)
-                    .trusted(session.trusted())
                     .plugin_env(session.config.sandbox().plugin_env.clone())
                     .version_files(version_files.clone()),
             )

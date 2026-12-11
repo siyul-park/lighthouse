@@ -36,8 +36,7 @@ fn lighthouse(dir: &Path, runtime: &Path) -> Command {
         .current_dir(dir)
         .envs(home(dir))
         .env("XDG_RUNTIME_DIR", runtime)
-        .env_remove("LIGHTHOUSE_NO_SERVE")
-        .env_remove("LIGHTHOUSE_TRUST");
+        .env_remove("LIGHTHOUSE_NO_SERVE");
     command
 }
 
@@ -190,7 +189,7 @@ fn a_served_run_is_a_local_run() {
     let _ = loads(&[]);
     assert!(!loads(&[]), "the same environment is served");
     assert!(
-        loads(&[("LIGHTHOUSE_TRUST", "1")]),
+        loads(&[("LIGHTHOUSE_MARKER", "1")]),
         "a variable only the client has is run here"
     );
     assert!(
@@ -426,18 +425,18 @@ fn run_differs_names_a_variable_the_server_does_not_have_as_the_client_does() {
     let server = asked_in(&[("PATH", "/bin"), ("HOME", "/home/me")]).env;
 
     let same = asked_in(&[("PATH", "/bin"), ("HOME", "/home/me")]);
-    let trust_only_here = asked_in(&[
+    let marker_only_here = asked_in(&[
         ("PATH", "/bin"),
         ("HOME", "/home/me"),
-        ("LIGHTHOUSE_TRUST", "1"),
+        ("LIGHTHOUSE_MARKER", "1"),
     ]);
     let other_path = asked_in(&[("PATH", "/usr/bin"), ("HOME", "/home/me")]);
     let unset_here = asked_in(&[("PATH", "/bin")]);
 
     assert_eq!(same.differs(&server), None);
     assert_eq!(
-        trust_only_here.differs(&server),
-        Some("LIGHTHOUSE_TRUST".to_owned())
+        marker_only_here.differs(&server),
+        Some("LIGHTHOUSE_MARKER".to_owned())
     );
     assert_eq!(other_path.differs(&server), Some("PATH".to_owned()));
     assert_eq!(unset_here.differs(&server), Some("HOME".to_owned()));
@@ -454,7 +453,7 @@ fn run_decides_names_what_a_program_inherits_and_what_lighthouse_reads() {
         "LOGNAME",
         "NO_COLOR",
         "XDG_CONFIG_HOME",
-        "LIGHTHOUSE_TRUST",
+        "LIGHTHOUSE_MARKER",
     ] {
         assert!(Run::decides(name), "{name}");
     }

@@ -31,7 +31,6 @@ fn file_fact() {
         model: &project,
         file: Some((&file, &given)),
         facts: &facts,
-        trusted: false,
         annotations: &Annotations::default(),
         notices: &notices,
         applies: Applicability::default(),

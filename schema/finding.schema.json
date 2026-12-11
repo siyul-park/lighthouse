@@ -130,11 +130,6 @@
                   "type": "string"
                 },
                 {
-                  "const": "untrusted project",
-                  "description": "The fix runs a program, and the user has not trusted the project.",
-                  "type": "string"
-                },
-                {
                   "const": "sandbox unavailable",
                   "description": "The fix runs a program, and this machine has no sandbox to run it in.",
                   "type": "string"

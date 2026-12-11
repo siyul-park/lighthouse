@@ -15,11 +15,11 @@ fn a_program_does_not_run_where_the_sandbox_it_is_asked_for_does_not_work() {
         .unwrap();
 
     assert_eq!(
-        Availability::new(true, true, &models).of(&Needs::Program),
+        Availability::new(true, &models).of(&Needs::Program),
         Err(Unavailable::NoSandbox)
     );
     assert_eq!(
-        Availability::new(true, false, &models).of(&Needs::Program),
+        Availability::new(false, &models).of(&Needs::Program),
         Ok(()),
         "a project that turned the sandbox off does not need it"
     );

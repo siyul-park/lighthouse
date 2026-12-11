@@ -43,7 +43,8 @@ pub(crate) struct CommandRule {
     files: Option<GlobSet>,
     /// What the decision says when a line only names a file.
     title: String,
-    /// The program belongs to the bundled catalog, so it needs no trust.
+    /// The program belongs to the bundled catalog, so its findings may be
+    /// batched and cached as Lighthouse's own programs are.
     bundled: bool,
     /// The copy of the project with the texts of a fix run in place of its
     /// files, which a program that reads files is run in, and the digest of
@@ -197,12 +198,6 @@ impl CommandRule {
         item: Option<BTreeMap<String, String>>,
     ) -> Result<Invocation<'a>, PluginError> {
         let incomplete = |reason: String| PluginError::Incomplete(format!("{}: {reason}", meta.id));
-        if !ctx.trusted && !self.bundled {
-            return Err(PluginError::Incomplete(format!(
-                "`{}` is not run: this project is not trusted to run commands (run `lighthouse trust`, or set LIGHTHOUSE_TRUST=1 in CI)",
-                program.shown()
-            )));
-        }
         let mut declared = program.env.clone();
         let mut label = String::new();
         if let Some(item) = item {

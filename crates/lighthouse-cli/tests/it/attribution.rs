@@ -11,7 +11,6 @@ use tempfile::TempDir;
 use lighthouse_session::{
     Session,
     fix::{self, Selection, Targets},
-    trust,
 };
 
 use crate::{cache_fixtures::write, checks::user_home, mcp::Client};
@@ -118,7 +117,7 @@ fn notes(names: &[&str], safety: &str) -> TempDir {
 }
 
 fn fix(dir: &TempDir, dry_run: bool) -> Value {
-    Client::trusting(dir.path())
+    Client::start(dir.path())
         .tool("fix", json!({"paths": ["a.txt"], "dryRun": dry_run}))
         .unwrap()
 }
@@ -225,7 +224,6 @@ fn a_dry_run_shows_the_follow_up_with_the_preview_of_its_own_change() {
     let dir = notes(&["one", "two"], "safe");
     user_home();
     let session = Session::find_in(dir.path()).unwrap().unwrap();
-    trust(&session.root, &session.basis).unwrap();
 
     let fixed = fix::run(
         &session,

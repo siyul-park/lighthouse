@@ -1,11 +1,11 @@
 //! Validating spec documents, and the examples of the decisions among them.
 
-use crate::fixture::{project, read, trusted, write};
+use crate::fixture::{UNSANDBOXED, project_with, read, session, write};
 
 #[test]
 fn validate_paths() {
-    let dir = project("error");
-    let session = trusted(dir.path());
+    let dir = project_with("error", UNSANDBOXED);
+    let session = session(dir.path());
     let decisions = dir.path().join(".lighthouse/decisions");
 
     let valid =
@@ -21,7 +21,7 @@ fn validate_paths() {
         ".lighthouse/decisions/short.yaml",
         &text.replace("file.lines > 2", "file.lines > 5"),
     );
-    let session = trusted(dir.path());
+    let session = crate::fixture::session(dir.path());
     let by_example =
         lighthouse_session::validate_paths(&session, std::slice::from_ref(&decisions), true)
             .unwrap();

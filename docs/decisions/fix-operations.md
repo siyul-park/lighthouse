@@ -121,7 +121,7 @@ fix:
 
 ## Commands
 
-The `command` type is a program like the others ([programs](../programs.md)): its shape, environment, exit codes and trust are the same everywhere, and it runs without a shell. Structured data goes through `rpc`, not through commands.
+The `command` type is a program like the others ([programs](../programs.md)): its shape, environment, exit codes and sandboxing are the same everywhere, and it runs without a shell. Structured data goes through `rpc`, not through commands.
 
 ```yaml
 fix:
@@ -141,6 +141,4 @@ fix:
 - **Command line:** `{file}` (in the scratch copy), `{line}`, `{symbol}` and `{decision}` fill a whole argument each (`--out={file}` is refused, and so is a value that starts with `-`). The program runs with the scratch directory as its working directory.
 - **Environment:** cleared to `PATH`, `USER`, `LOGNAME`, `LANG`, `HOME` and `TMPDIR`, plus the declared `env`, plus `LIGHTHOUSE_DECISION` (the finding as JSON: decision, file, line, symbol, fingerprint, evidence), `LIGHTHOUSE_OPTIONS` (the rule's options as JSON) and `LIGHTHOUSE_API_VERSION`.
 - **Limits:** the timeout sends SIGTERM to the process group, then SIGKILL after a grace period; stdout and stderr are capped.
-- **Trust:** a command of the project runs only in a project the user trusts (`lighthouse trust`); the repository cannot grant trust itself. The programs of the bundled decisions need none.
-
 The `rpc` type, a language plugin's own fix method, is reserved: it loads, and the findings of its rule are declined as not yet supported.

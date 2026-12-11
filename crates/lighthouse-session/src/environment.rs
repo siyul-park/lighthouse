@@ -1,18 +1,13 @@
 //! The personal layers of the configuration: the user's file, which holds for
-//! every repository, and the repository-local file. What they say that can run
-//! a program or write without asking is part of what trust covers (see
-//! [`Personal::trusted`]).
+//! every repository, and the repository-local file.
 
-use std::{
-    collections::BTreeMap,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 
 use lighthouse_model::{Base, read_optional, xdg_dir};
 use lighthouse_spec::{Catalog, Layer};
 use schemars::JsonSchema;
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::{Result, Session, git::git};
 
@@ -27,41 +22,6 @@ pub(crate) struct Personal {
     pub(crate) layer: Layer,
 }
 
-impl Personal {
-    /// What of the file trust covers, canonically: the providers that run a
-    /// program, with the variables they are given and the hosts they reach,
-    /// `[fix] unsafe` and the sandbox. A budget or a binding to a provider that
-    /// is not a program is not. `None` when the file holds nothing of the
-    /// kind.
-    pub(crate) fn trusted(&self) -> Option<String> {
-        let spec = &self.layer.spec;
-        let programs: BTreeMap<&String, Value> = spec
-            .models
-            .providers
-            .iter()
-            .filter(|(_, provider)| provider.command.is_some())
-            .map(|(name, p)| {
-                let ran = json!({
-                    "command": p.command,
-                    "env": p.env,
-                    "sandbox": p.sandbox,
-                });
-                (name, ran)
-            })
-            .collect();
-        if programs.is_empty() && spec.fix.unsafe_fixes.is_none() && spec.sandbox.is_empty() {
-            return None;
-        }
-        Some(
-            json!({
-                "providers": programs,
-                "unsafe": spec.fix.unsafe_fixes,
-                "sandbox": spec.sandbox,
-            })
-            .to_string(),
-        )
-    }
-}
 
 /// An environment key as `config show` prints it.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]

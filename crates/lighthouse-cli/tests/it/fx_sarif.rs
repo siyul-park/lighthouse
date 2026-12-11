@@ -12,7 +12,6 @@ use crate::{
 /// decisions that are fixed by an ops fix and by the agent.
 fn sarif_results(dir: &TempDir, args: &[&str]) -> Value {
     let out = lighthouse(dir.path())
-        .env("LIGHTHOUSE_TRUST", "1")
         .args(["check", "--no-store", "--format", "sarif"])
         .args([
             "--decision",
@@ -57,7 +56,6 @@ fn a_fix_run_in_sarif_carries_the_fixes_it_left_as_previews_only() {
     );
     let (safe, _agent) = project("");
     let applied = lighthouse(safe.path())
-        .env("LIGHTHOUSE_TRUST", "1")
         .args(["check", "--no-store", "--format", "sarif", "--fix"])
         .args(["--decision", "local/ops-safe"])
         .output()

@@ -4,7 +4,7 @@
 
 use tempfile::TempDir;
 
-use super::checks::{lighthouse, trust, write};
+use super::checks::{lighthouse, write};
 
 const VERSION_FILE: &str = ".go-version";
 
@@ -37,7 +37,7 @@ spec:
       expect: [{ line: 1 }]
 ";
 
-/// A trusted project of the decision, with the plugin of Go listed and the
+/// A project of the decision, with the plugin of Go listed and the
 /// version file at its root when `versioned`.
 fn project(versioned: bool) -> TempDir {
     let dir = tempfile::tempdir().unwrap();
@@ -56,7 +56,6 @@ fn project(versioned: bool) -> TempDir {
     if versioned {
         write(dir.path(), VERSION_FILE, "go1.22\n");
     }
-    trust(dir.path());
     dir
 }
 

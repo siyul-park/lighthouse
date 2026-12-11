@@ -93,7 +93,7 @@ fn scoped_models(rest: &str) -> String {
 }
 
 fn fix_both(dir: &TempDir) -> Value {
-    Client::trusting(dir.path())
+    Client::start(dir.path())
         .tool("fix", json!({"decision": [BAN, BAN2]}))
         .unwrap()
 }

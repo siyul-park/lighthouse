@@ -20,7 +20,7 @@ const APP: &str = "lighthouse";
 /// the variable is invalid and ignored.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Base {
-    /// What the user decided: `trust.toml`.
+    /// What the user configured: `config.toml`.
     Config,
     /// What the user installed: plugins.
     Data,

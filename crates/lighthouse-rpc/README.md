@@ -20,7 +20,7 @@ Providers that run as processes: discovers and starts plugin processes, adapts t
 - An id found in two places, or also built in, is an error and nothing starts.
 - A process that crashes, times out or answers wrongly during `initialize` is `incomplete`, not a configuration error; later calls fail fast.
 - `convert.rs` is the one place wire types become model types; the protocol `VERSION` and identity must match exactly.
-- A `command` model runs a program, so only a trusted project builds it.
+- A `command` model runs a program, with your privileges, like a build script.
 
 ## Tests
 

@@ -82,7 +82,7 @@ pub(crate) fn agent_project(rules: &str, agent: &str, rest: &str) -> (TempDir, T
 pub(crate) fn fix(dir: &TempDir, arguments: Value) -> Value {
     let mut arguments = arguments;
     arguments["decision"] = json!([BAN]);
-    Client::trusting(dir.path()).tool("fix", arguments).unwrap()
+    Client::start(dir.path()).tool("fix", arguments).unwrap()
 }
 
 pub(crate) fn read(dir: &TempDir, name: &str) -> String {
@@ -445,7 +445,7 @@ fn review_show_carries_the_brief_and_the_fix_of_a_finding_whose_fix_is_not_safe(
     let fingerprint = fingerprints(dir.path())[&"bad_one".to_owned()].clone();
 
     let show = |dir: &TempDir| {
-        Client::trusting(dir.path())
+        Client::start(dir.path())
             .tool("review_show", json!({"fingerprint": &fingerprint[..12]}))
             .unwrap()
     };

@@ -70,8 +70,8 @@ pub struct FixSpec {
     /// Programs that must pass over the project with the fixes by models in
     /// place, such as its tests: a command line, or a table with a `command`,
     /// a `timeout` (default `10m`) and the rest of a program. They run once
-    /// per fix run, after its rounds, on a scratch copy of the project, and
-    /// only in a trusted project. A program that fails (its `output` is
+    /// per fix run, after its rounds, on a scratch copy of the project.
+    /// A program that fails (its `output` is
     /// `status` unless it says `lines`) withdraws every fix by a model of the
     /// run to a preview.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

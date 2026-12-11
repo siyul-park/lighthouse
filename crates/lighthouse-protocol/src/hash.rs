@@ -1,5 +1,5 @@
-//! The one SHA-256 of the workspace: content hashes, fingerprints, record ids
-//! and trust bases all hex-encode the same digest.
+//! The one SHA-256 of the workspace: content hashes, fingerprints and record
+//! ids all hex-encode the same digest.
 
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};

@@ -58,8 +58,8 @@ impl Engine {
         let mut hasher = Hasher::new();
         hasher.update(cache::build_identity());
         hasher.update(format!(
-            "{only:?}{:?}{:?}{:?}{}",
-            run.incomplete, self.active, self.models, self.trusted
+            "{only:?}{:?}{:?}{:?}",
+            run.incomplete, self.active, self.models
         ));
         hasher.update(&self.setup);
         let tools: BTreeSet<String> = selected

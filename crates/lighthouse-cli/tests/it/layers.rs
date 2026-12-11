@@ -11,10 +11,10 @@ use tempfile::TempDir;
 
 use crate::{
     checks::{lighthouse, write},
-    fix::{UPPERCASE, text_project, trust},
+    fix::{UPPERCASE, text_project},
     fix_scope::{ALLOW, BAN, WIDE, agent_project, listed, read},
     mcp::Client,
-    models::project,
+    models::{UNSANDBOXED, project},
 };
 
 const BAN2: &str = "local/naming-ban2";
@@ -180,25 +180,30 @@ fn files_that_say_nothing_change_nothing() {
 }
 
 #[test]
-fn a_personal_file_withdraws_the_trust_given_to_the_project_without_it() {
+fn a_personal_file_does_not_stop_a_fix() {
     let dir = text_project(UPPERCASE);
-    trust(dir.path());
-    lighthouse(dir.path())
-        .args(["check", "--fix", "--dry-run"])
-        .assert()
-        .stderr(predicate::str::contains("would fix local/shout"));
+    // The sandbox is off, so that the command fix runs on a machine whose
+    // sandbox does not work.
+    write(
+        dir.path(),
+        "lighthouse.toml",
+        &lighthouse_test_support::project(
+            "plugins = []\n[sandbox]\nenabled = false\n[rules]\n\"local/shout\" = \"error\"\n",
+        ),
+    );
+    let dry_run = || {
+        lighthouse(dir.path())
+            .args(["check", "--fix", "--dry-run"])
+            .assert()
+            .stderr(predicate::str::contains("would fix local/shout"));
+    };
+    dry_run();
 
     local(&dir, "[fix]\nunsafe = true\n");
-    lighthouse(dir.path())
-        .args(["check", "--fix", "--dry-run"])
-        .assert()
-        .stderr(predicate::str::contains("untrusted project"));
+    dry_run();
 
     fs::remove_file(dir.path().join(LOCAL_FILE)).unwrap();
-    lighthouse(dir.path())
-        .args(["check", "--fix", "--dry-run"])
-        .assert()
-        .stderr(predicate::str::contains("would fix local/shout"));
+    dry_run();
 }
 
 /// Two decisions in one file, bound to different agents: the project's agent
@@ -240,7 +245,7 @@ fn two_agents() -> (TempDir, TempDir) {
 fn a_decision_bound_to_another_agent_is_fixed_by_a_run_of_its_own_over_what_the_first_left() {
     let (dir, _scripts) = two_agents();
 
-    let fixed = Client::trusting(dir.path())
+    let fixed = Client::start(dir.path())
         .tool("fix", json!({"decision": [BAN, BAN2]}))
         .unwrap();
 
@@ -260,7 +265,7 @@ fn a_decision_is_fixed_by_the_project_agent_without_a_binding_of_its_own() {
     let (dir, _scripts) = two_agents();
     fs::remove_file(dir.path().join(LOCAL_FILE)).unwrap();
 
-    let fixed = Client::trusting(dir.path())
+    let fixed = Client::start(dir.path())
         .tool("fix", json!({"decision": [BAN, BAN2]}))
         .unwrap();
 
@@ -399,7 +404,7 @@ fn unbound() -> (TempDir, TempDir) {
         "agent.sh",
         "sed 's/bad_one/fixed_one/' src/lib.rs > src/lib.rs.new && mv src/lib.rs.new src/lib.rs\n",
     );
-    let dir = project(&listed("", ALLOW));
+    let dir = project(&format!("{}{UNSANDBOXED}", listed("", ALLOW)));
     write(dir.path(), ".lighthouse/decisions/ban.yaml", WIDE);
     local(
         &dir,
@@ -412,23 +417,13 @@ fn unbound() -> (TempDir, TempDir) {
 }
 
 #[test]
-fn a_command_provider_declared_only_in_a_personal_file_runs_only_in_a_trusted_project() {
+fn a_command_provider_declared_only_in_a_personal_file_runs_without_any_trust_step() {
     let (dir, _scripts) = unbound();
 
-    let refused = Client::start(dir.path())
+    let fixed = Client::start(dir.path())
         .tool("fix", json!({"decision": [BAN]}))
         .unwrap();
 
-    assert!(
-        read(&dir, "src/lib.rs").starts_with("pub fn bad_one() {}\n"),
-        "the agent ran"
-    );
-    let reason = refused["declined"][0]["reason"].as_str().unwrap();
-    assert!(reason.contains("lighthouse trust"), "{reason}");
-
-    let fixed = Client::trusting(dir.path())
-        .tool("fix", json!({"decision": [BAN]}))
-        .unwrap();
     assert!(
         read(&dir, "src/lib.rs").starts_with("pub fn fixed_one() {}\n"),
         "{fixed}"
@@ -457,40 +452,42 @@ fn personal_files_that_say_nothing_leave_a_check_and_a_dry_run_byte_identical() 
 }
 
 #[test]
-fn a_limit_in_a_personal_file_keeps_the_trust_and_a_program_withdraws_it() {
+fn a_personal_file_never_stops_a_fix() {
     let dir = text_project(UPPERCASE);
-    trust(dir.path());
-    let trusted = |dir: &TempDir| {
+    // The sandbox is off, so that the command fix runs on a machine whose
+    // sandbox does not work.
+    write(
+        dir.path(),
+        "lighthouse.toml",
+        &lighthouse_test_support::project(
+            "plugins = []\n[sandbox]\nenabled = false\n[rules]\n\"local/shout\" = \"error\"\n",
+        ),
+    );
+    let offered = |dir: &TempDir| {
         let out = lighthouse(dir.path())
             .args(["check", "--fix", "--dry-run"])
             .output()
             .unwrap();
         let stderr = String::from_utf8(out.stderr).unwrap();
-        assert!(
-            stderr.contains("would fix local/shout") || stderr.contains("untrusted project"),
-            "{stderr}"
-        );
-        !stderr.contains("untrusted project")
+        assert!(stderr.contains("would fix local/shout"), "{stderr}");
     };
-    assert!(trusted(&dir));
+    offered(&dir);
 
     local(
         &dir,
         "[models]\nbudget = 3\nexplore = 0.5\nrouting = \"round-robin\"\n",
     );
-    assert!(trusted(&dir), "limits change no trust");
+    offered(&dir);
 
     local(
         &dir,
         "[models.providers.run]\ncommand = [\"agent\"]\nenv = { A = \"1\" }\n",
     );
-    assert!(!trusted(&dir), "a program is new");
+    offered(&dir);
 
-    trust(dir.path());
-    assert!(trusted(&dir));
     local(
         &dir,
         "[models.providers.run]\ncommand = [\"agent\"]\nenv = { A = \"2\" }\n",
     );
-    assert!(!trusted(&dir), "its variables changed");
+    offered(&dir);
 }

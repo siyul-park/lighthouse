@@ -11,7 +11,7 @@ use assert_cmd::Command;
 
 use crate::{
     cache_fixtures::write,
-    checks::{home, trust},
+    checks::{home},
 };
 
 /// Lists the files that hold the word UNFORMATTED, as `goimports -l` lists those
@@ -65,7 +65,6 @@ fn project() -> Option<Project> {
         fs::Permissions::from_mode(0o755),
     )
     .unwrap();
-    trust(dir.path());
     Some(Project { dir, tools, log })
 }
 
@@ -85,7 +84,6 @@ fn check_with(project: &Project, args: &[&str]) -> String {
         .unwrap()
         .current_dir(dir)
         .envs(home(dir))
-        .env_remove("LIGHTHOUSE_TRUST")
         .env("PATH", path)
         .args(["check", "--no-store", "--format", "json", "--decision"])
         .arg("core/formatted")

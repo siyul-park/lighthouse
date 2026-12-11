@@ -55,7 +55,6 @@ fn a_symlinked_executable_finds_the_plugins_next_to_its_real_path() {
     Command::new(bin.join("lighthouse"))
         .current_dir(project.path())
         .envs(home(project.path()))
-        .env("LIGHTHOUSE_TRUST", "1")
         .arg("check")
         .assert()
         .failure()

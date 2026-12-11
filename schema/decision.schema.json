@@ -766,7 +766,7 @@
       "type": "object"
     },
     "Fix": {
-      "description": "How a decision's findings are fixed and how far the fix may be trusted.\nWhich fields a fix may have depends on its `type`; any other is refused.",
+      "description": "How a decision's findings are fixed and how far the fix can be relied on.\nWhich fields a fix may have depends on its `type`; any other is refused.",
       "oneOf": [
         {
           "additionalProperties": false,

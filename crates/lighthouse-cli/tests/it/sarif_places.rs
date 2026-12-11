@@ -6,7 +6,7 @@ use std::fs;
 
 use serde_json::{Value, json};
 
-use super::checks::{lighthouse, project, trust, write};
+use super::checks::{lighthouse, project, write};
 use super::command_sarif::{SCRIPT, check, location, result, wrapped, wrapping};
 
 fn log_of(results: Vec<Value>, column_kind: Option<&str>) -> Value {
@@ -124,7 +124,6 @@ fn a_file_the_reader_cannot_read_starts_its_columns_at_one_and_says_so() {
         "tools/lint.sh",
         "rm src/gone.txt\nsed \"s#@ROOT@#$PWD#g\" tools/log.json\nexit 1\n",
     );
-    trust(dir.path());
     let out = lighthouse(dir.path())
         .args(["check", "--format", "json", "--detail", "full"])
         .output()
@@ -211,7 +210,6 @@ fn no_output_at_all_is_incomplete_even_when_the_exit_code_is_clean() {
     for code in [0, 1] {
         let dir = project(&wrapping(""));
         write(dir.path(), "tools/lint.sh", &format!("exit {code}\n"));
-        trust(dir.path());
         let out = lighthouse(dir.path()).arg("check").output().unwrap();
         assert_eq!(out.status.code(), Some(3), "exit {code}");
         assert!(String::from_utf8_lossy(&out.stdout).contains("printed no SARIF log"));
@@ -223,6 +221,5 @@ fn no_output_at_all_is_incomplete_even_when_the_exit_code_is_clean() {
         "tools/lint.sh",
         SCRIPT.replace("exit 1", "exit 0").as_str(),
     );
-    trust(dir.path());
     lighthouse(dir.path()).arg("check").assert().success();
 }

@@ -16,19 +16,15 @@ pub enum Needs {
     Nothing,
     /// A program the project names: a command check or fix.
     Program,
-    /// A program of the bundled catalog, which is Lighthouse's own: it needs
-    /// no trust.
-    Bundled,
     /// The models bound to a decision for a task.
     Model { decision: String, task: Task },
     /// Nothing serves it yet: a fix of kind `rpc`.
     Unserved,
 }
 
-/// What the project and the machine allow: the trust the project was given,
-/// whether programs run in a sandbox, and the models it binds.
+/// What the project and the machine allow: whether programs run in a
+/// sandbox, and the models it binds.
 pub struct Availability<'a> {
-    trusted: bool,
     sandboxed: bool,
     models: &'a Models,
 }
@@ -36,19 +32,14 @@ pub struct Availability<'a> {
 impl Engine {
     /// What this engine can run.
     pub fn availability(&self) -> Availability<'_> {
-        Availability::new(self.trusted, self.ws.sandbox.enabled, &self.binding)
+        Availability::new(self.ws.sandbox.enabled, &self.binding)
     }
 }
 
 impl<'a> Availability<'a> {
-    /// `trusted`: the user trusted the project to run the programs it names.
     /// `sandboxed`: `[sandbox] enabled`, so the sandbox must work here.
-    pub fn new(trusted: bool, sandboxed: bool, models: &'a Models) -> Self {
-        Self {
-            trusted,
-            sandboxed,
-            models,
-        }
+    pub fn new(sandboxed: bool, models: &'a Models) -> Self {
+        Self { sandboxed, models }
     }
 
     /// Whether what `needs` names can run, and if not, why. A route of
@@ -57,18 +48,13 @@ impl<'a> Availability<'a> {
         match needs {
             Needs::Nothing => Ok(()),
             Needs::Program => self.program(),
-            Needs::Bundled => self.sandbox(),
             Needs::Model { decision, task } => self.route(decision, *task),
             Needs::Unserved => Err(Unavailable::NoProvider),
         }
     }
 
-    /// A program runs in a trusted project, and in a sandbox that works when
-    /// the project asks for one.
+    /// A program runs in a sandbox that works when the project asks for one.
     fn program(&self) -> Result<(), Unavailable> {
-        if !self.trusted {
-            return Err(Unavailable::UntrustedProject);
-        }
         self.sandbox()
     }
 

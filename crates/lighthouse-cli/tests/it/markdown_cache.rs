@@ -14,7 +14,7 @@ use assert_cmd::Command;
 
 use crate::{
     cache_fixtures::write,
-    checks::{home, trust},
+    checks::{home},
 };
 
 /// Fails (exit 1) on a file that holds the word BAD, as the real tools do on a
@@ -49,7 +49,6 @@ fn project() -> Project {
         );
         fs::set_permissions(tools.path().join(tool), fs::Permissions::from_mode(0o755)).unwrap();
     }
-    trust(dir.path());
     Project { dir, tools }
 }
 
@@ -64,7 +63,6 @@ fn check(project: &Project) -> String {
         .unwrap()
         .current_dir(project.dir.path())
         .envs(home(project.dir.path()))
-        .env_remove("LIGHTHOUSE_TRUST")
         .env("PATH", path)
         .args(["check", "--no-store", "--format", "json", "--decision"])
         .arg("markdown/gfm")

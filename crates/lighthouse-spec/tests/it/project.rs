@@ -352,7 +352,7 @@ context = {context}
 }
 
 #[test]
-fn a_fix_table_in_the_repository_is_refused_because_trust_is_the_users() {
+fn a_fix_table_with_an_unknown_field_is_refused() {
     assert!(Config::parse_inline("[fix]\ncommands = \"allow\"\n").is_err());
 }
 

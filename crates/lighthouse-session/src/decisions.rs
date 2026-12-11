@@ -83,7 +83,7 @@ pub struct DecisionTest {
     /// One line per failing example; empty when every example holds.
     pub failures: Vec<String>,
     /// One line per example that was not run because the program its command
-    /// check names is not installed or not trusted, and one per plugin that
+    /// check names is not installed, and one per plugin that
     /// examples need and is not available, with how many examples that keeps
     /// from running; none of them is a failure.
     pub skipped: Vec<String>,

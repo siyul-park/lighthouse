@@ -1,6 +1,6 @@
 //! Looking at the decisions of a project and running their examples.
 
-use crate::fixture::{project, session, trusted, write};
+use crate::fixture::{UNSANDBOXED, project, project_with, session, write};
 
 #[test]
 fn decision_rows() {
@@ -115,8 +115,8 @@ fn explain() {
 
 #[test]
 fn test_decisions() {
-    let dir = project("error");
-    let session = trusted(dir.path());
+    let dir = project_with("error", UNSANDBOXED);
+    let session = session(dir.path());
 
     let ids = ["local/short".to_owned()];
     let tested = lighthouse_session::test_decisions(&session, &ids, Some("text"), None).unwrap();
@@ -133,7 +133,7 @@ fn test_decisions() {
         &text.replace("file.lines > 2", "file.lines > 5"),
     );
     let failing =
-        lighthouse_session::test_decisions(&trusted(dir.path()), &ids, Some("text"), None).unwrap();
+        lighthouse_session::test_decisions(&session, &ids, Some("text"), None).unwrap();
     assert!(!failing.failures.is_empty());
     assert!(
         failing.failures[0].starts_with("[text]"),
@@ -155,7 +155,7 @@ fn the_number_of_workers_does_not_change_what_is_reported() {
         ".lighthouse/decisions/short.yaml",
         &text.replace("file.lines > 2", "file.lines > 5"),
     );
-    let session = trusted(dir.path());
+    let session = session(dir.path());
     let run = |jobs| {
         let tested =
             lighthouse_session::test_decisions(&session, &[], Some("text"), Some(jobs)).unwrap();

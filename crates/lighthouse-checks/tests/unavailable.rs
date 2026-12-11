@@ -53,7 +53,6 @@ fn check(dir: &std::path::Path) -> Run {
     let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &layer).unwrap();
     Engine::new(registry, config, &catalog, dir)
         .unwrap()
-        .with_trust(true)
         .check(&[], &[])
         .unwrap()
 }

@@ -295,11 +295,6 @@ impl Orchestrator<'_> {
         if programs.is_empty() {
             return None;
         }
-        if !engine.trusted {
-            return Some(
-                "`[fix] verify` runs only in a trusted project (`lighthouse trust`)".to_owned(),
-            );
-        }
         run_verify(&engine.files, &self.texts, programs, &engine.ws.sandbox).err()
     }
 

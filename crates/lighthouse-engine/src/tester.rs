@@ -45,12 +45,7 @@ const NEUTRAL: &str = "text";
 pub struct RuleTester<'a> {
     registry: Box<dyn Fn() -> Registry + Send + Sync + 'a>,
     catalog: &'a Catalog,
-    shipped: &'a Catalog,
-    /// The decisions whose programs are Lighthouse's own, which run without
-    /// trust.
-    bundled: &'a Catalog,
     language: Option<String>,
-    trusted: bool,
     planting: Option<Planting<'a>>,
     version_files: BTreeMap<String, String>,
     plugin_env: Vec<(String, String)>,
@@ -77,19 +72,15 @@ pub struct Planted {
 
 impl<'a> RuleTester<'a> {
     /// A tester over `catalog` that builds a fresh registry from `registry` for
-    /// every example; `shipped` is the bundled catalog.
+    /// every example.
     pub fn new(
         registry: impl Fn() -> Registry + Send + Sync + 'a,
         catalog: &'a Catalog,
-        shipped: &'a Catalog,
     ) -> Self {
         Self {
             registry: Box::new(registry),
             catalog,
-            shipped,
-            bundled: shipped,
             language: None,
-            trusted: false,
             planting: None,
             version_files: BTreeMap::new(),
             plugin_env: Vec::new(),
@@ -101,12 +92,6 @@ impl<'a> RuleTester<'a> {
     /// declarations, for the search of contradictions among decisions.
     pub fn planting(mut self, plant: Plant<'a>, orders: Orders) -> Self {
         self.planting = Some(Planting { plant, orders });
-        self
-    }
-
-    /// Lets fix examples run commands, as a trusted project does.
-    pub fn trusted(mut self, trusted: bool) -> Self {
-        self.trusted = trusted;
         self
     }
 
@@ -130,13 +115,6 @@ impl<'a> RuleTester<'a> {
     /// holds the provider of one language.
     pub fn language(mut self, language: &str) -> Self {
         self.language = Some(language.to_owned());
-        self
-    }
-
-    /// The catalog compiled into the tool, when `shipped` holds more: a
-    /// command check of its decisions needs no trust, as in a run.
-    pub fn bundled(mut self, bundled: &'a Catalog) -> Self {
-        self.bundled = bundled;
         self
     }
 
@@ -223,11 +201,9 @@ impl<'a> RuleTester<'a> {
     }
 
     /// The examples of `decision` that cannot run here, one line each: the
-    /// program of its command check is not installed, or is not run because
-    /// the project is not trusted. They are not failures: the tool is the
-    /// user's to install and trust is the user's to give. An example that
-    /// needs a plugin that is not available is counted by
-    /// [`lacking`](Self::lacking) instead.
+    /// program of its command check is not installed. They are not failures:
+    /// the tool is the user's to install. An example that needs a plugin
+    /// that is not available is counted by [`lacking`](Self::lacking) instead.
     pub fn skipped(&self, decision: &Decision) -> Vec<String> {
         if !self.applies(decision) {
             return Vec::new();
@@ -266,14 +242,13 @@ impl<'a> RuleTester<'a> {
     }
 
     /// Why the example cannot run here, when it cannot: its command is not
-    /// installed, or is not run in a project that is not trusted.
+    /// installed.
     fn unrunnable(&self, decision: &Decision, example: &Example) -> Option<String> {
         let program = program(decision, example)?;
         if !program.contains('/') && !on_path(&program) {
             return Some(format!("`{program}` is not installed"));
         }
-        (!self.trusted && !decision.bundled(self.bundled))
-            .then(|| format!("`{program}` is not run: this project is not trusted to run commands"))
+        None
     }
 
     /// Whether the decision applies to the language under test, always when
@@ -373,7 +348,6 @@ impl<'a> RuleTester<'a> {
             registry,
             config: config.with_plugin_env(self.plugin_env.clone()),
             catalog,
-            trusted: self.trusted,
             models: ModelOptions::default(),
             version_files: self.version_files.clone(),
             conflicts: self
@@ -451,7 +425,7 @@ impl<'a> RuleTester<'a> {
         example: &Example,
         dir: &Path,
     ) -> Result<(), String> {
-        let plan = FixPlan::from_catalog(self.catalog, self.shipped);
+        let plan = FixPlan::from_catalog(self.catalog);
         let run = FixRun {
             rules: vec![decision.id().to_owned()],
             unsafe_fixes: Some(true),
@@ -555,7 +529,6 @@ pub struct ExampleRun<'a> {
     pub registry: Registry,
     pub config: Config,
     pub catalog: &'a Catalog,
-    pub trusted: bool,
     pub models: ModelOptions,
     /// The files, by root-relative name, a version manager reads to choose its
     /// toolchain, which every example directory holds unless the example has
@@ -588,7 +561,6 @@ impl ExampleRun<'_> {
         let dir = materialize(example, &self.version_files)?;
         let mut engine = Engine::new(self.registry, self.config, self.catalog, dir.path())
             .map_err(|e| e.to_string())?
-            .with_trust(self.trusted)
             .with_models(self.models);
         if let Some(conflicts) = self.conflicts {
             engine = engine.with_conflicts(conflicts);

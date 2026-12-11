@@ -49,7 +49,7 @@ fn fix_json(by: &str, safety: &str, runs: bool, why: Option<&str>, id: &str) -> 
 fn the_decision_list_describes_every_provider_the_same_way() {
     let (dir, _agent) = project("");
 
-    let decisions = listed(&mut Client::trusting(dir.path()));
+    let decisions = listed(&mut Client::start(dir.path()));
 
     let cel = json!({"by": "cel", "runs": true});
     for (id, by, safety) in [
@@ -69,20 +69,20 @@ fn the_decision_list_describes_every_provider_the_same_way() {
 }
 
 #[test]
-fn an_untrusted_project_says_why_its_programs_do_not_run() {
+fn a_project_says_its_programs_run() {
     let (dir, _agent) = project("");
 
     let decisions = listed(&mut Client::start(dir.path()));
 
-    assert_eq!(decisions["local/ops-safe"]["fix"]["runs"], true);
     for (id, by, safety) in [
+        ("local/ops-safe", "cel", "safe"),
         ("local/command-safe", "command", "safe"),
         ("local/command-unsafe", "command", "unsafe"),
         ("local/model", "model", "unsafe"),
     ] {
         assert_eq!(
             decisions[id]["fix"],
-            fix_json(by, safety, false, Some("untrusted project"), id),
+            fix_json(by, safety, true, None, id),
             "{id}"
         );
     }
@@ -96,7 +96,7 @@ fn a_decision_a_model_may_fix_without_an_agent_bound_says_no_edit_binding() {
     assert_ne!(bare, toml);
     write(dir.path(), "lighthouse.toml", &bare);
 
-    let decisions = listed(&mut Client::trusting(dir.path()));
+    let decisions = listed(&mut Client::start(dir.path()));
 
     assert_eq!(
         decisions["local/model"]["fix"],
@@ -120,7 +120,7 @@ fn a_decision_listed_for_a_model_without_a_fix_of_its_own_gets_one_only_when_lis
         &toml.replace("\"decisions\" = [\"local/model\"]", "\"decisions\" = []"),
     );
 
-    let decisions = listed(&mut Client::trusting(dir.path()));
+    let decisions = listed(&mut Client::start(dir.path()));
 
     assert!(decisions["local/model"].get("fix").is_none());
     assert_eq!(decisions["local/ops-safe"]["fix"]["by"], "cel");
@@ -129,7 +129,7 @@ fn a_decision_listed_for_a_model_without_a_fix_of_its_own_gets_one_only_when_lis
 #[test]
 fn decision_show_gives_the_whole_descriptor() {
     let (dir, _agent) = project("");
-    let mut client = Client::trusting(dir.path());
+    let mut client = Client::start(dir.path());
 
     let safe = client
         .tool("decision_show", json!({"id": "local/ops-safe"}))
@@ -160,7 +160,6 @@ fn a_finding_of_a_decision_without_an_edit_agent_has_a_brief_and_no_running_fix(
         &toml.replace("\"agent\" = \"agent/m\", ", ""),
     );
     let out = lighthouse(dir.path())
-        .env("LIGHTHOUSE_TRUST", "1")
         .args(["check", "--format", "json", "--decision", "local/model"])
         .output()
         .unwrap();
@@ -171,7 +170,7 @@ fn a_finding_of_a_decision_without_an_edit_agent_has_a_brief_and_no_running_fix(
         .unwrap()
         .to_owned();
 
-    let shown = Client::trusting(dir.path())
+    let shown = Client::start(dir.path())
         .tool("review_show", json!({"fingerprint": fingerprint}))
         .unwrap();
 
@@ -197,7 +196,7 @@ fn a_model_without_budget_says_so_in_the_descriptor() {
         &toml.replace("\"models\" = { ", "\"models\" = { \"budget\" = 0, "),
     );
 
-    let decisions = listed(&mut Client::trusting(dir.path()));
+    let decisions = listed(&mut Client::start(dir.path()));
 
     assert_eq!(
         decisions["local/model"]["fix"],

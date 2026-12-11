@@ -161,7 +161,7 @@ pub struct RuleDetail {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent: Option<Names>,
     /// The safety of every fix of this decision, applied last: `safe` writes
-    /// them with `--fix` (trust the agent here), `unsafe` previews them
+    /// them with `--fix` (the agent writes them here), `unsafe` previews them
     /// until `--unsafe-fixes`. Where layers disagree, `unsafe` wins.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub safety: Option<Safety>,

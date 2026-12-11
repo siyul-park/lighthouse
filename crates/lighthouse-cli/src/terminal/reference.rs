@@ -87,7 +87,7 @@ pub fn mcp() -> String {
          `--format json` output as `structuredContent`, with the same JSON in a text block. \
          A failure is a result with `isError: true`; an unknown tool is a protocol error. \
          Housekeeping and setup (`review prune`, `cache clean`, `spec validate`, `schema`, \
-         `docs`, `init`, `trust`, `mcp`, `hook`, `completions`) are not tools.\n\n\
+         `docs`, `init`, `mcp`, `hook`, `completions`) are not tools.\n\n\
          | Tool | Command | Read only | Destructive | Idempotent | Open world | Result |\n\
          | --- | --- | --- | --- | --- | --- | --- |\n",
     );

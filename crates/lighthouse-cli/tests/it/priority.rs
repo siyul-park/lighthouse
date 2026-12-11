@@ -95,7 +95,7 @@ fn notes_of(decisions: &[(&str, &str, i32, &str)], fix: &str) -> TempDir {
 }
 
 fn fix(dir: &TempDir, path: &str) -> Value {
-    Client::trusting(dir.path())
+    Client::start(dir.path())
         .tool("fix", json!({"paths": [path]}))
         .unwrap()
 }

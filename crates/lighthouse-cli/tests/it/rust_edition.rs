@@ -49,7 +49,7 @@ fn workspace() -> TempDir {
 
 /// The files the check of `core/formatted` flags.
 fn flagged(dir: &TempDir) -> Vec<String> {
-    let found = Client::trusting(dir.path())
+    let found = Client::start(dir.path())
         .tool(
             "check",
             json!({"decision": ["core/formatted"], "detail": "full"}),
@@ -87,7 +87,7 @@ fn a_file_is_checked_under_the_edition_of_its_crate() {
 fn a_file_is_fixed_under_the_edition_of_its_crate() {
     let dir = workspace();
 
-    let fixed: Value = Client::trusting(dir.path())
+    let fixed: Value = Client::start(dir.path())
         .tool("fix", json!({"decision": ["core/formatted"]}))
         .unwrap();
 

@@ -144,7 +144,7 @@ fn graph() -> Graph {
     let runtime = Runtime::new(
         registry(),
         (nothing, not_overlaid),
-        (Workspace::new(""), false),
+        Workspace::new(""),
     );
     Graph::in_memory(GraphOptions::default().data(Arc::new(runtime))).unwrap()
 }
@@ -228,14 +228,6 @@ fn runtime_workspace() {
 }
 
 #[test]
-fn runtime_trusted() {
-    let graph = graph();
-    let runtime = Runtime::of(&graph).unwrap();
-
-    assert!(!runtime.trusted());
-}
-
-#[test]
 fn runtime_text() {
     let graph = graph();
     let runtime = Runtime::of(&graph).unwrap();
@@ -315,7 +307,7 @@ fn run_batches_runs_one_program_over_the_stale_batches_of_a_rule() {
     let runtime = Runtime::new(
         Arc::new(registry),
         (nothing, not_overlaid),
-        (Workspace::new(""), false),
+        Workspace::new(""),
     );
     let mut graph = Graph::in_memory(GraphOptions::default().data(Arc::new(runtime))).unwrap();
     let found = judged("{}");
@@ -381,7 +373,7 @@ fn unverified() -> Graph {
     let runtime = Runtime::new(
         registry(),
         (nothing, not_overlaid),
-        (Workspace::new(""), false),
+        Workspace::new(""),
     );
     let options = GraphOptions {
         verify: 0,

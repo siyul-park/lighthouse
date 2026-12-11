@@ -48,7 +48,6 @@ fn run_rule(text: &str, options: &Options) -> Result<Vec<lighthouse_model::Diagn
         model: &project,
         file: Some((&file, &given)),
         facts: &facts,
-        trusted: false,
         annotations: &lighthouse_plugin::Annotations::default(),
         notices: &lighthouse_plugin::Notices::default(),
         applies: lighthouse_model::ucm::Applicability::default(),

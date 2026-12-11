@@ -17,7 +17,7 @@ use std::{
 };
 
 use lighthouse_graph::{Durability, Graph, Input};
-use lighthouse_model::{Diagnostic, Fingerprint, Safety, Unavailable, ucm::Capability};
+use lighthouse_model::{Diagnostic, Fingerprint, Safety, ucm::Capability};
 use lighthouse_plugin::FixDecision;
 use lighthouse_protocol::hash;
 use lighthouse_spec::Program;
@@ -191,13 +191,9 @@ impl<'e> Proposer<'e> {
             // A fix that cannot run here is declined before it is asked for.
             // What the run may write of the rest is settled after the checks.
             if let Err(why) = self.engine.availability().of(&binding.needs) {
-                let hint = match why {
-                    Unavailable::UntrustedProject => " (run `lighthouse trust`)",
-                    _ => "",
-                };
                 decline(
                     finding,
-                    format!("left for review: {why}{hint}; `review show` gives the brief"),
+                    format!("left for review: {why}; `review show` gives the brief"),
                 );
                 continue;
             }
@@ -295,7 +291,7 @@ impl<'e> Proposer<'e> {
                 fixer: FixedBy::Fixer(fixer.clone()),
                 cap: Safety::Unsafe,
                 languages: Vec::new(),
-                // A named command fixer runs under the trust it needs.
+                // A named command fixer needs what its fix needs.
                 needs: self
                     .plan
                     .get(fixer)

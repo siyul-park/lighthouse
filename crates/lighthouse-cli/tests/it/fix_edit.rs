@@ -54,7 +54,7 @@ pub(crate) fn lib(dir: &TempDir) -> String {
 fn fix(dir: &Path, arguments: Value) -> Value {
     let mut arguments = arguments;
     arguments["decision"] = json!(["local/naming-ban"]);
-    Client::trusting(dir).tool("fix", arguments).unwrap()
+    Client::start(dir).tool("fix", arguments).unwrap()
 }
 
 fn counts(fixed: &Value) -> &Value {
@@ -265,16 +265,15 @@ fn a_second_run_takes_the_edit_from_the_cache_and_runs_no_agent() {
 }
 
 #[test]
-fn an_untrusted_project_declines_with_the_trust_message() {
-    let (dir, _agent) = edited(RENAME, "", ALLOWED);
+fn a_project_runs_its_agent_fix_without_any_trust_step() {
+    let (dir, _agent) = edited(RENAME, "", &format!("{ALLOWED}{UNSANDBOXED}"));
 
     let fixed = Client::start(dir.path())
         .tool("fix", json!({"decision": ["local/naming-ban"]}))
         .unwrap();
 
-    assert_eq!(lib(&dir), format!("mod other;\n{LIB}"));
-    let reason = fixed["declined"][0]["reason"].as_str().unwrap();
-    assert!(reason.contains("lighthouse trust"), "{reason}");
+    assert_eq!(lib(&dir), format!("mod other;\n{FIXED}"), "{fixed}");
+    assert_eq!(fixed["applied"].as_array().unwrap().len(), 1, "{fixed}");
 }
 
 #[test]
@@ -348,9 +347,9 @@ fn the_recipes_skip_no_permission_check() {
     }
 }
 
-/// The project says the fix of the decision is `safe`: the agent is trusted
+/// The project says the fix of the decision is `safe`: the agent writes
 /// here, whatever `[fix] unsafe` says.
-fn trusted_agent(rest: &str) -> (TempDir, TempDir) {
+fn safe_agent(rest: &str) -> (TempDir, TempDir) {
     let (dir, scripts) = edited(RENAME, "", rest);
     let config = dir.path().join("lighthouse.toml");
     let text = fs::read_to_string(&config).unwrap();
@@ -364,7 +363,7 @@ fn trusted_agent(rest: &str) -> (TempDir, TempDir) {
 
 #[test]
 fn an_edit_the_project_made_safe_is_written_without_unsafe_fixes() {
-    let (dir, _agent) = trusted_agent(LISTED);
+    let (dir, _agent) = safe_agent(LISTED);
 
     let fixed = fix(dir.path(), json!({}));
 
@@ -377,7 +376,7 @@ fn an_edit_the_project_made_safe_is_written_without_unsafe_fixes() {
 #[test]
 fn an_edit_made_safe_that_the_checks_of_the_project_reject_is_not_reported_applied() {
     let verify = "verify = [[\"sh\", \"-c\", \"! grep -q fixed_one src/lib.rs\"]]\n";
-    let (dir, _agent) = trusted_agent(&format!(
+    let (dir, _agent) = safe_agent(&format!(
         "[fix]\ndecisions = [\"local/naming-ban\"]\n{verify}"
     ));
 

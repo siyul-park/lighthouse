@@ -1,5 +1,5 @@
 //! What a project says about the sandbox its programs run in. It is
-//! environment: any layer may set it, and trust covers what it says.
+//! environment: any layer may set it.
 
 use lighthouse_process::{Policy, check_host, check_write};
 use schemars::JsonSchema;
@@ -15,9 +15,8 @@ use crate::Error;
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SandboxSpec {
-    /// Whether programs run in the sandbox. Default: `true`. `false` is an
-    /// error unless the project is trusted (`lighthouse trust`), and every
-    /// run says that programs run with your full access.
+    /// Whether programs run in the sandbox. Default: `true`. `false` runs
+    /// programs with your full access, and every run says so.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enabled: Option<bool>,
     /// The hosts that command checks and `[fix] verify` commands may reach,

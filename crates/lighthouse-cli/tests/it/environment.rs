@@ -3,7 +3,7 @@
 
 use std::{fs, path::Path};
 
-use crate::checks::{lighthouse, project, write};
+use crate::checks::{lighthouse, write};
 
 /// The ANSI escape that starts a style.
 const ESCAPE: &str = "\u{1b}[";
@@ -45,47 +45,6 @@ fn no_color_wins_over_a_forced_color_and_the_flag_wins_over_both() {
         .contains(ESCAPE)
     );
     assert!(help(dir.path(), &[("LIGHTHOUSE_COLOR", "always")], &[]).contains(ESCAPE));
-}
-
-#[test]
-fn trust_is_kept_below_xdg_config_home_and_nothing_below_home() {
-    let dir = project(&crate::checks::decision(
-        "  check:\n    type: command\n    command: [sh, tools/lint.sh]\n",
-    ));
-    let (config, home) = (dir.path().join("config"), dir.path().join("home"));
-    fs::create_dir_all(&home).unwrap();
-    let run = |args: &[&str], config: Option<&Path>| {
-        let mut command = lighthouse(dir.path());
-        command.env("HOME", &home).env_remove("XDG_CONFIG_HOME");
-        if let Some(config) = config {
-            command.env("XDG_CONFIG_HOME", config);
-        }
-        command.args(args).assert().success();
-    };
-    run(&["trust", "--yes"], Some(&config));
-    assert!(config.join("lighthouse/trust.toml").is_file());
-    assert!(!home.join(".lighthouse").exists());
-
-    run(&["trust", "--yes"], None);
-    assert!(home.join(".config/lighthouse/trust.toml").is_file());
-    assert!(!home.join(".lighthouse").exists());
-}
-
-#[test]
-fn a_relative_xdg_directory_is_ignored() {
-    let dir = project(&crate::checks::decision(
-        "  check:\n    type: command\n    command: [sh, tools/lint.sh]\n",
-    ));
-    let home = dir.path().join("home");
-    fs::create_dir_all(&home).unwrap();
-    lighthouse(dir.path())
-        .env("HOME", &home)
-        .env("XDG_CONFIG_HOME", "relative")
-        .args(["trust", "--yes"])
-        .assert()
-        .success();
-    assert!(home.join(".config/lighthouse/trust.toml").is_file());
-    assert!(!dir.path().join("relative").exists());
 }
 
 #[test]

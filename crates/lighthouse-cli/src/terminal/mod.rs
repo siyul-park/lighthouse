@@ -111,7 +111,6 @@ fn run(cli: &Cli, io: &mut Io<'_>, warm: Option<&Arc<Mutex<Warm>>>) -> Result<u8
             Ok(0)
         }
         Command::Init { agent } => project::init(config, *agent),
-        Command::Trust { revoke, yes } => project::trust(config, *revoke, *yes),
         Command::Internal {
             command:
                 InternalCommand::Bridge {

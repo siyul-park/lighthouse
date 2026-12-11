@@ -1,14 +1,10 @@
-//! The commands that set up and tend a project: `init`, `trust`, `cache clean`.
+//! The commands that set up and tend a project: `init`, `cache clean`.
 
-use std::{
-    env, fs,
-    io::{IsTerminal, Write},
-    path::Path,
-};
+use std::{env, fs, path::Path};
 
 use lighthouse_model::{STATE_DIR, read_optional, write_atomic};
 use lighthouse_session::{
-    AUTHORING, DEFAULT_CONFIG, Extended, FILE_NAME, Session, ensure_extends, local_dir,
+    AUTHORING, DEFAULT_CONFIG, Extended, FILE_NAME, ensure_extends, local_dir,
 };
 
 use crate::terminal::{Result, command::Agent, setup};
@@ -27,56 +23,6 @@ pub fn cache_clean(config: Option<&Path>) -> Result<u8> {
         dir.display()
     );
     Ok(0)
-}
-
-pub fn trust(config: Option<&Path>, revoke: bool, yes: bool) -> Result<u8> {
-    if revoke {
-        let root = lighthouse_session::project_root(config)?;
-        let had = lighthouse_session::revoke(&root)?;
-        println!(
-            "{} {}",
-            if had {
-                "no longer trusting"
-            } else {
-                "was not trusted:"
-            },
-            root.display()
-        );
-        return Ok(0);
-    }
-    let session = Session::load(config)?;
-    println!("{} runs:", session.root.display());
-    for command in &session.basis.commands {
-        println!("  {command}");
-    }
-    if session.basis.commands.is_empty() {
-        println!("  no formatter or fixer command");
-    }
-    if !yes && !confirmed()? {
-        return Err(
-            "not trusted: no confirmation (use a terminal, or `--yes` after reading the list)"
-                .into(),
-        );
-    }
-    let file = lighthouse_session::trust(&session.root, &session.basis)?;
-    println!(
-        "trusting {} as listed (recorded in {}); programs outside the project are trusted by command line only",
-        session.root.display(),
-        file.display()
-    );
-    Ok(0)
-}
-
-/// Asks on the terminal whether to trust; false without one.
-fn confirmed() -> Result<bool> {
-    if !std::io::stdin().is_terminal() {
-        return Ok(false);
-    }
-    print!("Trust this project to run them? [y/N] ");
-    std::io::stdout().flush()?;
-    let mut answer = String::new();
-    std::io::stdin().read_line(&mut answer)?;
-    Ok(matches!(answer.trim(), "y" | "Y" | "yes"))
 }
 
 pub fn init(config: Option<&Path>, agent: Option<Agent>) -> Result<u8> {

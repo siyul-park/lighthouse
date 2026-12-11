@@ -1,11 +1,10 @@
 //! The sandbox through the binary: a command check cannot read the secrets of
 //! the home it runs for, cannot write there, and reaches the network only
 //! through the hosts the project lists; and turning the sandbox off, or
-//! changing what it allows, goes through trust. The "internet" is a server on
+//! changing what it allows, needs no trust step. The "internet" is a server on
 //! the loopback of the test.
 
 use std::{
-    fs,
     io::{Read, Write},
     net::TcpListener,
     thread,
@@ -15,7 +14,7 @@ use predicates::prelude::*;
 use tempfile::TempDir;
 
 use crate::{
-    checks::{decision, lighthouse, project, trust, write},
+    checks::{decision, lighthouse, project, write},
     fix::{UPPERCASE, text_project},
 };
 
@@ -51,7 +50,7 @@ fn local(dir: &TempDir, text: &str) {
     write(dir.path(), LOCAL_FILE, text);
 }
 
-/// A trusted project whose check runs `SURVEY` against the server on `port`,
+/// A project whose check runs `SURVEY` against the server on `port`,
 /// which the project lets the programs reach; and the home they run for.
 fn surveyed(port: u16) -> (TempDir, TempDir) {
     let script = SURVEY.replace("$PORT", &port.to_string());
@@ -68,7 +67,6 @@ fn surveyed(port: u16) -> (TempDir, TempDir) {
     let home = tempfile::tempdir().unwrap();
     write(home.path(), ".ssh/id_fake", "FAKE-KEY\n");
     write(home.path(), "plain.txt", "visible\n");
-    trust(dir.path());
     (dir, home)
 }
 
@@ -92,46 +90,39 @@ fn a_command_check_reads_but_the_secrets_writes_nowhere_and_reaches_only_the_lis
 }
 
 #[test]
-fn turning_the_sandbox_off_needs_a_trusted_project_and_every_run_says_so() {
+fn turning_the_sandbox_off_runs_with_full_access_and_every_run_says_so() {
     let dir = text_project(UPPERCASE);
     local(&dir, "[sandbox]\nenabled = false\n");
 
     lighthouse(dir.path())
         .arg("check")
         .assert()
-        .code(2)
-        .stderr(predicate::str::contains("needs a trusted project"));
-
-    trust(dir.path());
-    lighthouse(dir.path())
-        .arg("check")
-        .assert()
+        .code(1)
         .stderr(predicate::str::contains(
             "sandbox off: programs run with your full access",
         ));
 }
 
 #[test]
-fn what_the_sandbox_allows_is_part_of_the_trust_a_personal_file_cannot_change_alone() {
+fn changing_what_the_sandbox_allows_in_a_personal_file_does_not_stop_a_fix() {
     let dir = text_project(UPPERCASE);
-    trust(dir.path());
-    let trusted = |dir: &TempDir| {
-        let out = lighthouse(dir.path())
+    local(&dir, "[sandbox]\nenabled = false\n");
+    let offered = |dir: &TempDir| {
+        lighthouse(dir.path())
             .args(["check", "--fix", "--dry-run"])
-            .output()
-            .unwrap();
-        let stderr = String::from_utf8(out.stderr).unwrap();
-        !stderr.contains("untrusted project")
+            .assert()
+            .stderr(predicate::str::contains("would fix local/shout"));
     };
-    assert!(trusted(&dir));
+    offered(&dir);
 
-    local(&dir, "[sandbox]\nnetwork = [\"api.test\"]\n");
+    local(
+        &dir,
+        "[sandbox]\nenabled = false\nnetwork = [\"api.test\"]\n",
+    );
+    offered(&dir);
 
-    assert!(!trusted(&dir), "a host is new");
-    trust(dir.path());
-    assert!(trusted(&dir));
-    fs::remove_file(dir.path().join(LOCAL_FILE)).unwrap();
-    assert!(!trusted(&dir), "the hosts are gone");
+    // Removing the personal file turns the sandbox back on, which needs a
+    // sandbox that works here; the sandbox tests cover that path.
 }
 
 #[test]
@@ -162,7 +153,6 @@ fn a_check_writes_a_place_outside_its_own_only_when_the_project_lists_it() {
     let dir = project(&decision(&format!(
         "  check:\n    type: command\n    command: [sh, -c, {script:?}, sh, \"{{file}}\"]\n"
     )));
-    trust(dir.path());
     let ran = |dir: &TempDir| {
         let out = lighthouse(dir.path()).arg("check").output().unwrap();
         String::from_utf8_lossy(&out.stdout).into_owned()
@@ -178,7 +168,6 @@ fn a_check_writes_a_place_outside_its_own_only_when_the_project_lists_it() {
             "plugins = []\n[rules]\n\"local/probe\" = \"error\"\n[sandbox]\nwrite = [\"out\"]\n",
         ),
     );
-    trust(dir.path());
 
     assert!(ran(&dir).contains(": wrote"), "a place the project listed");
     assert!(dir.path().join("out/x").exists());

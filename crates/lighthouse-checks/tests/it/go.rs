@@ -474,7 +474,6 @@ fn every_checked_decision_passes_its_catalog_examples() {
     let registry = lighthouse_test_support::pooled(lighthouse_test_support::full_registry, &config);
     let failures = crate::support::tester(registry, lighthouse_test_support::full())
         .language("go")
-        .trusted(true)
         .check_all();
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

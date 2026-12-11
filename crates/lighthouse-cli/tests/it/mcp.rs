@@ -23,16 +23,10 @@ pub(crate) struct Client {
 
 impl Client {
     pub(crate) fn start(dir: &Path) -> Self {
-        Self::open(dir, false)
+        Self::open(dir)
     }
 
-    /// A server for a project the person trusts, so that the commands it
-    /// names (a model among them) are run.
-    pub(crate) fn trusting(dir: &Path) -> Self {
-        Self::open(dir, true)
-    }
-
-    fn open(dir: &Path, trusted: bool) -> Self {
+    fn open(dir: &Path) -> Self {
         let mut command = Command::new(env!("CARGO_BIN_EXE_lighthouse"));
         command
             .arg("mcp")
@@ -43,11 +37,6 @@ impl Client {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
-        if trusted {
-            command.env("LIGHTHOUSE_TRUST", "1");
-        } else {
-            command.env_remove("LIGHTHOUSE_TRUST");
-        }
         let mut child = command.spawn().unwrap();
         let input = child.stdin.take().unwrap();
         let output = BufReader::new(child.stdout.take().unwrap());

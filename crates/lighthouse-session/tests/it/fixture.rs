@@ -16,10 +16,6 @@ use tempfile::TempDir;
 /// holds this.
 static CWD: Mutex<()> = Mutex::new(());
 
-/// The trust file is shared by every test of the process and a write replaces
-/// it whole, so whoever writes it holds this.
-static TRUST: Mutex<()> = Mutex::new(());
-
 /// A note must be short: a text file of more than two lines is a finding, and
 /// the fix keeps its first two lines with a command.
 const SHORT: &str = r#"apiVersion: lighthouse/v1alpha1
@@ -68,9 +64,13 @@ spec:
 /// The text of the file the decision fails.
 pub const LONG: &str = "a\nb\nc\n";
 
-/// Moves the user-level directories (the user's file, trust, plugins) of this
-/// process into a directory of its own, once, and takes the CI override of
-/// trust away, so that no test reads or writes the real ones.
+/// Extra spec for a project whose programs run without the sandbox: a test
+/// that runs a program needs it on a machine whose sandbox is unavailable.
+pub const UNSANDBOXED: &str = "[sandbox]\nenabled = false\n";
+
+/// Moves the user-level directories (the user's file, plugins) of this
+/// process into a directory of its own, once, so that no test reads or
+/// writes the real ones.
 pub fn isolate() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
@@ -80,7 +80,7 @@ pub fn isolate() {
         let moved = ["XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"]
             .map(|name| (name.to_owned(), Some(path.clone().into_os_string())));
         let unset =
-            ["LIGHTHOUSE_TRUST", "LIGHTHOUSE_ATTRIBUTED_TO"].map(|name| (name.to_owned(), None));
+            ["LIGHTHOUSE_ATTRIBUTED_TO"].map(|name| (name.to_owned(), None));
         assert!(lighthouse_model::replace_vars(
             moved.into_iter().chain(unset)
         ));
@@ -142,24 +142,6 @@ pub fn project_with(severity: &str, extra: &str) -> TempDir {
 
 pub fn session(dir: &Path) -> Session {
     Session::load_in(dir, None).unwrap()
-}
-
-/// Records trust in `session`'s project.
-pub fn grant(session: &Session) -> PathBuf {
-    let _held = TRUST.lock().unwrap_or_else(|e| e.into_inner());
-    lighthouse_session::trust(&session.root, &session.basis).unwrap()
-}
-
-/// Withdraws trust in the project at `root`.
-pub fn withdraw(root: &Path) -> bool {
-    let _held = TRUST.lock().unwrap_or_else(|e| e.into_inner());
-    lighthouse_session::revoke(root).unwrap()
-}
-
-/// The session of `dir` after the user trusted it.
-pub fn trusted(dir: &Path) -> Session {
-    grant(&session(dir));
-    session(dir)
 }
 
 pub fn git(dir: &Path, args: &[&str]) -> String {

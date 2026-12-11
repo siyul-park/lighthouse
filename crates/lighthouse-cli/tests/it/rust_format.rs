@@ -51,7 +51,7 @@ fn project() -> TempDir {
 }
 
 fn flagged(dir: &TempDir) -> Vec<String> {
-    let found = Client::trusting(dir.path())
+    let found = Client::start(dir.path())
         .tool(
             "check",
             json!({"decision": ["core/formatted"], "detail": "full"}),
@@ -100,7 +100,7 @@ fn a_rustfmt_toml_below_the_root_decides_for_the_files_under_it_cold_and_warm() 
     touch(&dir, "top/src/plain.rs");
     assert_eq!(flagged(&dir), cold);
 
-    let fixed = Client::trusting(dir.path())
+    let fixed = Client::start(dir.path())
         .tool("fix", json!({"decision": ["core/formatted"]}))
         .unwrap();
     assert!(flagged(&dir).is_empty(), "{fixed}");

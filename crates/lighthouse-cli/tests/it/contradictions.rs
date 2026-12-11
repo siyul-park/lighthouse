@@ -7,7 +7,7 @@ use assert_cmd::Command;
 use predicates::prelude::*;
 use tempfile::TempDir;
 
-use crate::checks::{home, trust, write};
+use crate::checks::{home, write};
 
 pub(crate) const TYPES_FIRST: &str = "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/types-first\nspec:\n  title: Types come first\n  context: Readers meet one kind of declaration before the other.\n  scope:\n    subject: symbol\n  requirement: A type MUST be declared above the functions of its file.\n  severity: warn\n  check:\n    type: cel\n    select: symbol\n    where: \"symbol.kind == 'function' && file.symbols.exists(t, t.kind == 'type' && t.pos > symbol.pos)\"\n    message: \"declared out of order\"\n    identity:\n      subject: symbol.id\n  fix:\n    type: cel\n    safety: unsafe\n    edits: \"[move(symbol, after(file.symbols.filter(t, t.kind == 'type')[0]))]\"\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: x }]\n      fixed: [{ path: a.txt, body: y }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
 pub(crate) const FUNCTIONS_FIRST: &str = "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/functions-first\nspec:\n  title: Functions come first\n  context: Readers meet one kind of declaration before the other.\n  scope:\n    subject: symbol\n  requirement: A function MUST be declared above the types of its file.\n  severity: warn\n  check:\n    type: cel\n    select: symbol\n    where: \"symbol.kind == 'type' && file.symbols.exists(f, f.kind == 'function' && f.pos > symbol.pos)\"\n    message: \"declared out of order\"\n    identity:\n      subject: symbol.id\n  fix:\n    type: cel\n    safety: unsafe\n    edits: \"[move(symbol, after(file.symbols.filter(f, f.kind == 'function')[0]))]\"\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: x }]\n      fixed: [{ path: a.txt, body: y }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
@@ -45,7 +45,6 @@ pub(crate) fn project(decisions: &[(&str, &str)]) -> Option<TempDir> {
             text,
         );
     }
-    trust(dir.path());
     Some(dir)
 }
 
