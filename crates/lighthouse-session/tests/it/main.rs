@@ -21,7 +21,6 @@ mod signal;
 mod signal_classify;
 mod signal_scrub;
 mod signal_strip;
-mod trust;
 mod validate;
 mod walkers;
 mod warm;

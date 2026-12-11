@@ -48,7 +48,7 @@ pub struct PluginCatalog {
     pub plugin: String,
     pub dir: PathBuf,
     /// Whether the plugin comes with the project, so that its catalog is
-    /// trusted with the project (see [`local_plugins`]).
+    /// loaded with the project (see [`local_plugins`]).
     pub local: bool,
 }
 
@@ -231,9 +231,8 @@ pub fn start(
 
 /// The listed plugins the project brings: those in its `.lighthouse/plugins`
 /// and those its file names by a `path`, wherever it points. They are code the
-/// repository chose, which runs only in a project the user trusts. Those found
-/// in the user's plugin directory or next to the executable are not among
-/// them.
+/// repository chose. Those found in the user's plugin directory or next to
+/// the executable are not among them.
 pub fn local_plugins(config: &Config, root: &Path, search: &[PathBuf]) -> Vec<LocalPlugin> {
     let found = discover(search).map(|d| d.found).unwrap_or_default();
     let own = canonical(&root.join(STATE_DIR).join("plugins"));

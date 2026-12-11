@@ -126,7 +126,6 @@ impl Rule for Fake {
             end: Position { line: 1, col: 1 },
         };
         let (file, message) = match ctx.file {
-            Some((file, _)) if ctx.trusted => (file.path.clone(), "file (trusted)".to_owned()),
             Some((file, _)) => (file.path.clone(), "file".to_owned()),
             None => {
                 let count: usize = ctx.fact("fake/count-files")?;

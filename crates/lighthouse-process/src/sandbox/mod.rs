@@ -59,9 +59,8 @@ pub const DENIED: [&str; 21] = [
     ".gem/credentials",
 ];
 
-/// How a program runs: under the OS sandbox with a profile, or, only in a
-/// trusted project that says `[sandbox] enabled = false`, with the user's full
-/// access.
+/// How a program runs: under the OS sandbox with a profile, or, when the
+/// project says `[sandbox] enabled = false`, with the user's full access.
 #[derive(Debug, Clone, Copy)]
 pub enum Sandbox<'a> {
     On(&'a Profile),
@@ -198,7 +197,7 @@ impl Started {
         }
         probe::available().map_err(|reason| {
             format!(
-                "sandbox unavailable: {reason}; {}, or set [sandbox] enabled = false in a trusted project",
+                "sandbox unavailable: {reason}; {}, or set [sandbox] enabled = false",
                 backend::HINT
             )
         })?;

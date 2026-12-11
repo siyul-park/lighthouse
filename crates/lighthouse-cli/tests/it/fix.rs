@@ -8,20 +8,15 @@ use assert_cmd::Command;
 use predicates::prelude::*;
 use tempfile::TempDir;
 
-/// The binary in `dir`, with the user's trust file kept inside the project's
-/// own scratch space and no CI override: nothing leaks between tests.
+/// The binary in `dir`, with the user-level directories kept inside the
+/// project's own scratch space: nothing leaks between tests.
 pub(crate) fn lighthouse(dir: &Path) -> Command {
     let mut cmd = Command::cargo_bin("lighthouse").unwrap();
     cmd.current_dir(dir)
         .env("XDG_CONFIG_HOME", dir.join(".home"))
         .env("XDG_DATA_HOME", dir.join(".home"))
-        .env("XDG_CACHE_HOME", dir.join(".home"))
-        .env_remove("LIGHTHOUSE_TRUST");
+        .env("XDG_CACHE_HOME", dir.join(".home"));
     cmd
-}
-
-pub(crate) fn trust(dir: &Path) {
-    lighthouse(dir).args(["trust", "--yes"]).assert().success();
 }
 
 pub(crate) fn write(dir: &Path, name: &str, text: &str) {
@@ -463,7 +458,6 @@ fn a_fixer_can_be_named_for_a_rule_that_has_none() {
         "local/plain",
     ];
 
-    trust(dir.path());
     lighthouse(dir.path())
         .args(named)
         .assert()
@@ -540,7 +534,6 @@ fn a_command_that_fails_is_declined_and_leaves_the_file() {
             "fixed:\n      - path: a.txt\n        body: hello\n",
         );
     let dir = text_project(&failing);
-    trust(dir.path());
 
     let out = lighthouse(dir.path())
         .args(["check", "--fix"])

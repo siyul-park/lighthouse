@@ -7,7 +7,7 @@ use std::path::Path;
 use serde_json::{Value, json};
 
 use crate::{
-    checks::{lighthouse, project, trust, write},
+    checks::{lighthouse, project, write},
     command_sarif::wrapping,
     mcp::{Client, text_project},
 };
@@ -114,6 +114,5 @@ fn exit_2_is_a_usage_or_runtime_error() {
 fn exit_3_is_an_incomplete_analysis() {
     let dir = project(&wrapping(""));
     write(dir.path(), "tools/lint.sh", "true\nexit 1\n");
-    trust(dir.path());
     lighthouse(dir.path()).arg("check").assert().code(3);
 }

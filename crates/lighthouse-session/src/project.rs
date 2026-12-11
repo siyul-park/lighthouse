@@ -18,19 +18,10 @@ use lighthouse_rpc::{CommandModel, PluginCatalog, Registered, StartOptions, Star
 use lighthouse_spec::{Catalog, CheckKind, Files, FixKind, ProjectFiles, load_local, local_files};
 use lighthouse_spec::{Config, FILE_NAME, Layers, Surface};
 
-use crate::{
-    Result,
-    authoring::LOCAL_PACK,
-    environment,
-    permit::permitted,
-    trust::{Basis, Program},
-};
+use crate::{Result, authoring::LOCAL_PACK, environment, permit::permitted};
 
 /// What `init` writes and what a project without a config is checked with.
 pub const DEFAULT_CONFIG: &str = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Project\"\n\n[metadata]\nname = \"project\"\n\n[spec]\nextends = [\"core/recommended\"]\n";
-
-/// Why a project that turns the sandbox off is not run before it is trusted.
-const NO_SANDBOX_UNTRUSTED: &str = "`[sandbox] enabled = false` needs a trusted project: programs would run with your full access (run `lighthouse trust`)";
 
 /// What every run says when the sandbox is off.
 const SANDBOX_OFF: &str = "sandbox off: programs run with your full access";
@@ -50,14 +41,11 @@ pub struct Session {
     /// The catalog as it ships: the bundled packs and the packs of the plugins
     /// the project lists.
     pub(crate) base: Arc<Catalog>,
-    /// The catalogs of listed plugins that come with the project and are not
-    /// loaded because the project is not trusted.
-    withheld: Vec<PluginCatalog>,
     /// The shipped catalog with the project's layer on top.
     pub catalog: Arc<Catalog>,
-    /// What the project asks to be trusted for, computed from the same bytes
-    /// the configuration and the decisions were loaded from.
-    pub basis: Basis,
+    /// The files inside the project that the programs it would run name:
+    /// a change to one is a change to what a run does.
+    pub(crate) program_files: Vec<PathBuf>,
     /// The environment of the configuration, layer by layer.
     pub(crate) layers: Layers,
     /// The CEL environment every decision of the session is compiled in.
@@ -100,11 +88,6 @@ impl Session {
         Ok(None)
     }
 
-    /// Whether the user trusts this project to run the commands it names.
-    pub fn trusted(&self) -> bool {
-        self.basis.trusted(&self.root)
-    }
-
     /// The same project keeping its datasets and models in the store at
     /// `store`.
     pub(crate) fn stored_in(self, store: &Path) -> Self {
@@ -127,8 +110,7 @@ impl Session {
     }
 
     /// Builds the session from the text of the configuration file at `path`
-    /// and the decision files read here, once: what is parsed is what trust is
-    /// judged on.
+    /// and the decision files read here, once.
     fn assemble(path: &Path, text: &str, root: PathBuf) -> Result<Self> {
         let mut loading = Vec::new();
         let mut since = Instant::now();
@@ -141,14 +123,6 @@ impl Session {
         let comp = crate::compose()?;
         let format = Format::of_path(path).unwrap_or(Format::Toml);
         let personal = environment::read(&root)?;
-        let covered: Vec<(&str, String)> = personal
-            .iter()
-            .filter_map(|p| Some((p.layer.origin.as_str(), p.trusted()?)))
-            .collect();
-        let texts: Vec<(&str, &str)> = covered
-            .iter()
-            .map(|(origin, trusted)| (*origin, trusted.as_str()))
-            .collect();
         let layers = personal.iter().map(|p| p.layer.clone()).collect();
         let (own, layers) = Layers::build(format, &path.display().to_string(), text, layers)?;
         lap("config");
@@ -175,31 +149,24 @@ impl Session {
         lap("local decisions");
         let search = lighthouse_rpc::search_dirs(&root);
         let mut config = inheriting(&own, &layered(comp.bundled()?, local.as_ref())?);
-        let commands = commands(&config, local.as_ref(), &root);
-        let basis = Basis::of(&root, text, &texts, &files.unwrap_or_default(), &commands);
-        let trusted = basis.trusted(&root);
-        lap("trust");
+        let program_files = program_files(&config, local.as_ref(), &root);
         // The plugins an extended project lists are plugins of this one, and
         // the catalogs they ship may hold projects that list more: go on
         // until the listing no longer grows.
-        let (withheld, base, catalog) = loop {
+        let (base, catalog) = loop {
             let listed = lighthouse_rpc::plugin_catalogs(&config, &root, &search)?;
-            let (loaded, withheld): (Vec<_>, Vec<_>) =
-                listed.into_iter().partition(|c| trusted || !c.local);
-            let base = shipped(&comp, &loaded)?;
+            let base = shipped(&comp, &listed)?;
             let catalog = layered(&base, local.as_ref())?;
             let next = inheriting(&own, &catalog);
             if next.plugins() == config.plugins() {
-                break (withheld, base, catalog);
+                break (base, catalog);
             }
             config = next;
         };
         lap("plugin catalogs");
         let plugin_env = lighthouse_rpc::plugin_env(&config, &root, &search)?;
         let config = config.with_plugin_env(plugin_env);
-        if withheld.is_empty() {
-            environment::check_local(&root, &personal, &catalog)?;
-        }
+        environment::check_local(&root, &personal, &catalog)?;
         lap("environment");
         Ok(Self {
             config,
@@ -207,9 +174,8 @@ impl Session {
             root,
             local,
             base: Arc::new(base),
-            withheld,
             catalog: Arc::new(catalog),
-            basis,
+            program_files,
             layers,
             comp,
             loading,
@@ -227,9 +193,8 @@ impl Session {
             root,
             local: None,
             base: Arc::new(comp.bundled()?.clone()),
-            withheld: Vec::new(),
             catalog: Arc::new(comp.bundled()?.clone()),
-            basis: Basis::default(),
+            program_files: Vec::new(),
             layers: Layers::default(),
             comp,
             loading: Vec::new(),
@@ -291,9 +256,6 @@ impl Session {
     /// not started until a request needs it.
     pub fn start_plugins(&self, options: &StartOptions<'_>) -> Result<Started> {
         let search = lighthouse_rpc::search_dirs(&self.root);
-        if let Some(why) = self.untrusted_plugin(&search) {
-            return Err(why.into());
-        }
         let in_process = self.in_process_registry()?;
         Ok(lighthouse_rpc::start(
             &in_process,
@@ -314,8 +276,7 @@ impl Session {
     }
 
     /// An engine over `root` with `registry`, `config` and `catalog`, that
-    /// trusts what the user trusts and runs the models the project's
-    /// providers name.
+    /// runs the models the project's providers name.
     pub fn engine_with(
         &self,
         registry: impl Into<Arc<Registry>>,
@@ -330,9 +291,7 @@ impl Session {
             CommandModel::new(&cel, &commands_root, name, model, provider, &policy)
                 .map(|command| Box::new(command) as Box<dyn ModelClient>)
         });
-        Ok(Engine::new(registry, config, catalog, root)?
-            .with_trust(self.trusted())
-            .with_commands(commands))
+        Ok(Engine::new(registry, config, catalog, root)?.with_commands(commands))
     }
 
     /// Which decisions of a catalog order declarations.
@@ -344,8 +303,7 @@ impl Session {
     }
 
     /// The engine of the project with its plugins started, and what starting
-    /// them had to say. It trusts what the user trusts and runs the models the
-    /// project's providers name.
+    /// them had to say. It runs the models the project's providers name.
     pub fn engine(&self) -> Result<(Engine, Vec<String>)> {
         let (engine, notices, _) = self.engine_kept(None)?;
         Ok((engine, notices))
@@ -358,9 +316,6 @@ impl Session {
     /// one that crashed.
     pub fn engine_kept(&self, cache: Option<&Path>) -> Result<(Engine, Vec<String>, Started)> {
         let sandbox = self.config.sandbox().clone();
-        if !sandbox.enabled && !self.trusted() {
-            return Err(NO_SANDBOX_UNTRUSTED.into());
-        }
         let options = StartOptions {
             cache,
             ..StartOptions::default()
@@ -398,34 +353,6 @@ impl Session {
             .enabling(registry.manifests().iter().map(|m| m.id.as_str()))
     }
 
-    /// Why this project cannot be checked until the user trusts it, when that
-    /// is so: it turns the sandbox off, or lists a plugin that comes with it.
-    /// An untrusted project that needs neither is checked like any other.
-    pub fn untrusted(&self) -> Option<String> {
-        if self.trusted() {
-            return None;
-        }
-        if !self.config.sandbox().enabled {
-            return Some(NO_SANDBOX_UNTRUSTED.to_owned());
-        }
-        self.untrusted_plugin(&lighthouse_rpc::search_dirs(&self.root))
-    }
-
-    /// The error of a listed plugin that comes with the project in a project
-    /// that is not trusted.
-    fn untrusted_plugin(&self, search: &[PathBuf]) -> Option<String> {
-        if self.trusted() {
-            return None;
-        }
-        let local = lighthouse_rpc::local_plugins(&self.config, &self.root, search);
-        local.first().map(|local| {
-            format!(
-                "plugin `{}` comes with the project and would run a program: this project is not trusted (run `lighthouse trust`, or set LIGHTHOUSE_TRUST=1 in CI)",
-                local.id
-            )
-        })
-    }
-
     /// Fails when the configuration names a pack that `provided` does not
     /// know, in `extends` and, with `rules`, in `rules` too, and says which
     /// plugin provides it.
@@ -450,21 +377,14 @@ impl Session {
     }
 
     /// Why `name` of the pack `pack` cannot be resolved: the plugin that
-    /// provides the pack is not listed, or comes with the project and is not
-    /// trusted.
+    /// provides the pack is not listed.
     fn missing_pack(&self, name: &str, pack: &str) -> String {
         let plugin = lighthouse_rpc::plugin_of_pack(
             pack,
-            &self.withheld,
+            &[],
             &lighthouse_rpc::search_dirs(&self.root),
         );
-        if self.withheld.iter().any(|c| c.plugin == plugin) {
-            format!(
-                "`{name}`: pack `{pack}` comes from plugin `{plugin}`, which comes with the project and is not loaded because this project is not trusted (run `lighthouse trust`, or set LIGHTHOUSE_TRUST=1 in CI)"
-            )
-        } else {
-            format!("`{name}`: pack `{pack}` comes from plugin `{plugin}`; add it to `plugins`")
-        }
+        format!("`{name}`: pack `{pack}` comes from plugin `{plugin}`; add it to `plugins`")
     }
 
     /// Fails when `extends` names a pack the shipped catalog lacks.
@@ -478,25 +398,16 @@ impl Session {
     /// has not been written yet. Fails when the layer does not stack on the
     /// bundled one.
     pub(crate) fn with_local(&self, local: Option<Catalog>) -> Result<Self> {
-        // The candidate was never read by the user, so it is never trusted.
         Ok(Self {
             catalog: Arc::new(layered(&self.base, local.as_ref())?),
             local,
-            basis: Basis::default(),
             ..self.clone()
         })
     }
 
-    /// The same project with `local` as its decisions, trusted as the user
-    /// trusts the project when the programs it would run are the same: a
-    /// decision that names a program of its own is never trusted unseen.
+    /// The same project with `local` as its decisions.
     pub(crate) fn overlaid(&self, local: Catalog) -> Result<Self> {
-        let mut candidate = self.with_local(Some(local))?;
-        let own = commands(&self.config, self.local.as_ref(), &self.root);
-        if commands(&candidate.config, candidate.local.as_ref(), &candidate.root) == own {
-            candidate.basis = self.basis.clone();
-        }
-        Ok(candidate)
+        self.with_local(Some(local))
     }
 
     /// Plugins that run in this process only: the bundled ones and the local
@@ -620,33 +531,29 @@ pub(crate) fn repository_catalog(
     Ok((shipped(comp, &plugins)?, homes))
 }
 
-/// Every program the project would run: the programs of the fix
-/// verification of its configuration, its command model providers, the
-/// plugins that come with the project, and the command fixes and command
-/// checks of its own decisions. The programs of a plugin's catalog are not
-/// among them: that catalog is trusted with its plugin.
-pub(crate) fn commands(config: &Config, local: Option<&Catalog>, root: &Path) -> Vec<Program> {
-    let mut found: Vec<Program> = config
+/// The files inside the project that the programs it would run name: the
+/// programs of the fix verification of its configuration, its command model
+/// providers, the plugins that come with the project, and the command fixes
+/// and command checks of its own decisions. A program outside the project
+/// names no file; the programs of a plugin's catalog are not among them.
+/// The warm cache reads these back, so a change to one reloads the project.
+pub(crate) fn program_files(
+    config: &Config,
+    local: Option<&Catalog>,
+    root: &Path,
+) -> Vec<PathBuf> {
+    let mut argv: Vec<Vec<String>> = config
         .fix()
         .verify
         .iter()
-        .map(|program| Program {
-            what: format!("fix verification: {}", program.command.join(" ")),
-            argv: program.command.clone(),
-        })
+        .map(|program| program.command.clone())
         .collect();
     for plugin in lighthouse_rpc::local_plugins(config, root, &lighthouse_rpc::search_dirs(root)) {
-        found.push(Program {
-            what: format!("plugin {}: {}", plugin.id, plugin.argv.join(" ")),
-            argv: plugin.argv,
-        });
+        argv.push(plugin.argv);
     }
-    for (name, provider) in config.providers() {
+    for (_, provider) in config.providers() {
         if let lighthouse_spec::ModelProvider::Command { program, .. } = provider {
-            found.push(Program {
-                what: format!("model provider {name}: {}", program.command.join(" ")),
-                argv: program.command.clone(),
-            });
+            argv.push(program.command.clone());
         }
     }
     for decision in local.iter().flat_map(|local| local.decisions()) {
@@ -658,16 +565,58 @@ pub(crate) fn commands(config: &Config, local: Option<&Catalog>, root: &Path) ->
             FixKind::Command(command) => Some(command.programs(decision)),
             _ => None,
         });
-        for (what, programs) in [("check", checks), ("fixer", fixes)] {
+        for programs in [checks, fixes] {
             for program in programs.iter().flat_map(|p| p.all()) {
-                found.push(Program {
-                    what: format!("{what} of {}: {}", decision.id(), program.shown()),
-                    argv: program.command.clone(),
-                });
+                argv.push(program.command.clone());
             }
         }
     }
-    found
+    let root = root.canonicalize().ok();
+    let mut files = Vec::new();
+    for command in &argv {
+        for (at, arg) in command.iter().enumerate() {
+            let named = root.as_deref().and_then(|r| {
+                if at == 0 {
+                    inside(r, arg)
+                } else {
+                    in_project(r, arg)
+                }
+            });
+            files.extend(named);
+        }
+    }
+    files.sort();
+    files.dedup();
+    files
+}
+
+/// The file `program` names when it lies inside `root`: a path relative to it
+/// or absolute, or a bare name found in a `PATH` directory inside it.
+fn inside(root: &Path, program: &str) -> Option<PathBuf> {
+    let candidates: Vec<PathBuf> = if program.contains('/') {
+        vec![root.join(program)]
+    } else {
+        let path = env::var_os("PATH")?;
+        env::split_paths(&path)
+            .map(|dir| dir.join(program))
+            .collect()
+    };
+    candidates
+        .into_iter()
+        .filter_map(|c| c.canonicalize().ok())
+        .find(|c| c.starts_with(root) && c.is_file())
+}
+
+/// The file `arg` names when it is a path inside `root`, relative to it or
+/// absolute.
+fn in_project(root: &Path, arg: &str) -> Option<PathBuf> {
+    if arg.starts_with('-') || arg.starts_with('{') {
+        return None;
+    }
+    root.join(arg)
+        .canonicalize()
+        .ok()
+        .filter(|p| p.starts_with(root) && p.is_file())
 }
 
 /// `config` with what the projects it extends bring, as `catalog` has them;

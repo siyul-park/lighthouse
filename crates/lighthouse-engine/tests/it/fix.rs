@@ -324,9 +324,9 @@ fn the_project_has_the_last_word_on_the_safety_of_a_fix() {
     assert_eq!(text(&dir), "TODO\n", "a fix the project calls unsafe waits");
     assert_eq!(held.previews[0].preview.safety, Safety::Unsafe);
 
-    let trusted =
+    let planned =
         plan("fake/to-done", Safety::Unsafe).with_safety([("fake/todo".to_owned(), Safety::Safe)]);
-    let written = engine.fix(&trusted, &FixRun::default()).unwrap();
+    let written = engine.fix(&planned, &FixRun::default()).unwrap();
 
     assert_eq!(
         text(&dir),
@@ -510,7 +510,7 @@ fn findings_that_propose_the_same_edit_share_one_application() {
 fn the_plan_of_a_catalog_binds_each_fixable_rule_to_the_fixer_of_its_pattern() {
     let catalog = lighthouse_test_support::bundled();
 
-    let plan = FixPlan::from_catalog(catalog, lighthouse_test_support::bundled());
+    let plan = FixPlan::from_catalog(catalog);
 
     let groups = plan.get("design/declaration-groups").unwrap();
     assert_eq!(
@@ -530,7 +530,7 @@ fn model_fixes_are_given_only_to_the_listed_rules_that_have_a_check_and_no_fix_o
         .map(str::to_owned)
         .into();
 
-    let plan = FixPlan::from_catalog(catalog, lighthouse_test_support::bundled()).with_model_fixes(
+    let plan = FixPlan::from_catalog(catalog).with_model_fixes(
         catalog,
         &listed,
         FixScope::Files,

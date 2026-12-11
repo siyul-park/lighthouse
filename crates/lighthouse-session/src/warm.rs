@@ -49,8 +49,6 @@ struct Stamp {
     watched: String,
     /// The files in the project that its programs name.
     programs: String,
-    /// Whether the user trusted the project; the engine is built for one.
-    trusted: bool,
     /// The size limit of the cache, which the engine is built with.
     limit: u64,
 }
@@ -180,14 +178,13 @@ impl Loaded {
 impl Stamp {
     fn of(session: &Session, watched: String) -> Self {
         let mut programs = Hasher::new();
-        for file in &session.basis.files {
+        for file in &session.program_files {
             programs.update(file.as_os_str().as_encoded_bytes());
             programs.update(fs::read(file).unwrap_or_default());
         }
         Self {
             watched,
             programs: programs.hex(),
-            trusted: session.trusted(),
             limit: cache_limit(),
         }
     }

@@ -193,7 +193,7 @@ fn level(provider: &Provider) -> &'static str {
 }
 
 pub(crate) fn fix(dir: &Path, arguments: Value) -> Value {
-    Client::trusting(dir).tool("fix", arguments).unwrap()
+    Client::start(dir).tool("fix", arguments).unwrap()
 }
 
 /// The keys of an object, sorted.
@@ -319,7 +319,6 @@ fn an_unsafe_deterministic_fix_under_ask_is_previewed_on_the_command_line() {
     let (dir, _agent) = project("");
 
     let out = lighthouse(dir.path())
-        .env("LIGHTHOUSE_TRUST", "1")
         .args(["check", "--fix", "--decision", "local/ops-unsafe"])
         .output()
         .unwrap();

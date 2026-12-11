@@ -5,7 +5,7 @@ use std::fs;
 
 use lighthouse_session::Session;
 
-use crate::fixture::{canonical, in_dir, isolate, project, read, session, trusted, write};
+use crate::fixture::{canonical, in_dir, isolate, project, session, write};
 
 #[test]
 fn session_load() {
@@ -43,23 +43,6 @@ fn session_load_or_default() {
     let dir = project("error");
     let own = in_dir(dir.path(), || Session::load_or_default(None)).unwrap();
     assert!(own.catalog.decision("local/short").is_some());
-}
-
-#[test]
-fn session_trusted() {
-    let dir = project("error");
-    assert!(!session(dir.path()).trusted());
-
-    assert!(trusted(dir.path()).trusted());
-
-    // Whatever changes in what would run asks again.
-    let short = read(dir.path(), ".lighthouse/decisions/short.yaml");
-    write(
-        dir.path(),
-        ".lighthouse/decisions/short.yaml",
-        &short.replace("head -n 2", "head -n 1"),
-    );
-    assert!(!session(dir.path()).trusted());
 }
 
 #[test]
@@ -111,14 +94,12 @@ fn session_engine() {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project("[sandbox]\nenabled = false\n"),
+        &lighthouse_test_support::project(
+            "[rules]\n\"local/short\" = \"error\"\n[sandbox]\nenabled = false\n",
+        ),
     );
-    let refused = session(dir.path()).engine().err().unwrap();
-    assert!(
-        refused.to_string().contains("needs a trusted project"),
-        "{refused}"
-    );
-    let (_, notices) = trusted(dir.path()).engine().unwrap();
+    let (engine, notices) = session(dir.path()).engine().unwrap();
+    assert!(engine.active("local/short"));
     assert!(
         notices.iter().any(|n| n.contains("sandbox off")),
         "{notices:?}"

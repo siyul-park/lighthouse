@@ -120,7 +120,7 @@ struct Outcome {
 
 fn run(by: By, scope: &str, script: &str) -> Outcome {
     let (dir, _scripts) = project(by, scope, script);
-    let done: Value = Client::trusting(dir.path())
+    let done: Value = Client::start(dir.path())
         .tool("fix", json!({"decision": [ID]}))
         .unwrap();
     let read = |name: &str| fs::read_to_string(dir.path().join(name)).unwrap();

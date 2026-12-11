@@ -281,7 +281,7 @@ const HOLDING: &str = "  - name: flagged
 fn holding_examples_pass_through_the_engine() {
     let catalog = catalog(HOLDING);
     let failures =
-        RuleTester::new(registry, &catalog, lighthouse_test_support::bundled()).check_all();
+        RuleTester::new(registry, &catalog).check_all();
     assert!(failures.is_empty(), "{failures:?}");
 }
 
@@ -324,7 +324,7 @@ fn broken_examples_report_the_decision_example_and_reason() {
 ",
     );
     let failures =
-        RuleTester::new(registry, &catalog, lighthouse_test_support::bundled()).check_all();
+        RuleTester::new(registry, &catalog).check_all();
     assert_eq!(failures.len(), 4, "{failures:?}");
     assert!(failures[0].starts_with(
         "fake/marker wrong-line: expected diagnostics at lines [1], got [2: found TODO]"
@@ -342,8 +342,7 @@ fn engine_errors_in_an_example_are_failures_not_panics() {
     let catalog = catalog(HOLDING);
     let failures = RuleTester::new(
         Registry::default,
-        &catalog,
-        lighthouse_test_support::bundled(),
+        &catalog
     )
     .check_all();
     assert_eq!(failures.len(), 3, "{failures:?}");
@@ -358,7 +357,7 @@ fn rule_tester_plugin_env() {
     let catalog = catalog(HOLDING);
     let decision = catalog.decision("fake/marker").unwrap();
 
-    let failures = RuleTester::new(registry, &catalog, lighthouse_test_support::bundled())
+    let failures = RuleTester::new(registry, &catalog)
         .plugin_env(vec![("PLUGIN_VARIABLE".to_owned(), "1".to_owned())])
         .tested(decision)
         .failures;
@@ -374,11 +373,11 @@ fn rule_tester_version_files() {
     // the tester copies in can be.
     let files = std::collections::BTreeMap::from([("v.txt".to_owned(), "TODO\n".to_owned())]);
 
-    let given = RuleTester::new(registry, &catalog, lighthouse_test_support::bundled())
+    let given = RuleTester::new(registry, &catalog)
         .version_files(files)
         .tested(decision)
         .failures;
-    let bare = RuleTester::new(registry, &catalog, lighthouse_test_support::bundled())
+    let bare = RuleTester::new(registry, &catalog)
         .tested(decision)
         .failures;
 
@@ -394,12 +393,12 @@ fn rule_tester_tested() {
     let catalog = catalog(HOLDING);
     let decision = catalog.decision("fake/marker").unwrap();
     assert!(
-        RuleTester::new(registry, &catalog, lighthouse_test_support::bundled())
+        RuleTester::new(registry, &catalog)
             .tested(decision)
             .failures
             .is_empty()
     );
-    let failures = RuleTester::new(registry, &catalog, lighthouse_test_support::bundled())
+    let failures = RuleTester::new(registry, &catalog)
         .language("go")
         .tested(decision)
         .failures;
@@ -432,13 +431,11 @@ fn rule_tester_planting_runs_an_example_with_the_registry_and_catalog_it_plants(
     });
     let bare = RuleTester::new(
         Registry::default,
-        &catalog,
-        lighthouse_test_support::bundled(),
+        &catalog
     );
     let planting = RuleTester::new(
         Registry::default,
-        &catalog,
-        lighthouse_test_support::bundled(),
+        &catalog
     )
     .planting(plant, std::sync::Arc::new(|_| false));
 
@@ -499,7 +496,7 @@ fn tool_catalog(tool: &str) -> Catalog {
 #[test]
 fn rule_tester_skipped() {
     let catalog = tool_catalog(MISSING_TOOL);
-    let tester = RuleTester::new(registry, &catalog, lighthouse_test_support::bundled());
+    let tester = RuleTester::new(registry, &catalog);
 
     let failures = tester.check_all();
     let skipped = tester.skipped(catalog.decision("fake/tool").unwrap());
@@ -518,7 +515,7 @@ fn rule_tester_skipped() {
 fn a_decision_has_nothing_to_show_in_a_language_it_does_not_apply_to() {
     let catalog = catalog_with("languages:\n  notes: {}\n", HOLDING);
     let decision = catalog.decision("fake/marker").unwrap();
-    let tester = || RuleTester::new(registry, &catalog, lighthouse_test_support::bundled());
+    let tester = || RuleTester::new(registry, &catalog);
 
     assert!(tester().language("go").tested(decision).failures.is_empty());
     assert!(!tester().language("go").applies(decision));
@@ -573,7 +570,7 @@ fn a_fix_example_passes_when_the_fix_gives_its_fixed_text_and_the_rule_stops_fir
     let catalog = fixing("          fine\n          DONE later", "          fine");
 
     let failures =
-        RuleTester::new(registry, &catalog, lighthouse_test_support::bundled()).check_all();
+        RuleTester::new(registry, &catalog).check_all();
 
     assert!(failures.is_empty(), "{failures:?}");
 }
@@ -583,7 +580,7 @@ fn a_fix_example_fails_when_the_fixed_text_differs() {
     let catalog = fixing("          fine\n          TODO later", "          fine");
 
     let failures =
-        RuleTester::new(registry, &catalog, lighthouse_test_support::bundled()).check_all();
+        RuleTester::new(registry, &catalog).check_all();
 
     assert_eq!(failures.len(), 1, "{failures:?}");
     assert!(
@@ -599,8 +596,7 @@ fn a_fix_example_fails_when_the_fixer_applies_nothing() {
 
     let failures = RuleTester::new(
         Registry::default,
-        &catalog,
-        lighthouse_test_support::bundled(),
+        &catalog
     )
     .check_all();
 
@@ -624,7 +620,6 @@ fn example_run_checks_an_example_with_the_given_configuration() {
         registry: registry(),
         config,
         catalog: &catalog,
-        trusted: false,
         models: ModelOptions::default(),
         version_files: Default::default(),
         conflicts: None,
@@ -732,7 +727,7 @@ const WIP_INVALID_FOR_MARKER: &str = "  - name: flagged
 ";
 
 fn failures_of(catalog: &Catalog) -> Vec<String> {
-    RuleTester::new(registry, catalog, lighthouse_test_support::bundled()).check_all()
+    RuleTester::new(registry, catalog).check_all()
 }
 
 #[test]
@@ -759,7 +754,7 @@ fn a_declared_conflict_is_reported_and_not_a_failure() {
         &(WIP_CLEAN.to_owned() + WIP_INVALID),
         "",
     );
-    let tester = RuleTester::new(registry, &catalog, lighthouse_test_support::bundled());
+    let tester = RuleTester::new(registry, &catalog);
 
     let tested = tester.tested(catalog.decision("fake/marker").unwrap());
 
@@ -859,31 +854,10 @@ fn installed_tool() -> String {
 }
 
 #[test]
-fn rule_tester_skips_the_command_of_a_project_that_is_not_trusted() {
+fn rule_tester_runs_the_command_of_a_project_without_any_trust_step() {
     let catalog = tool_catalog(&installed_tool());
     let decision = catalog.decision("fake/tool").unwrap();
-    let tester = RuleTester::new(registry, &catalog, lighthouse_test_support::bundled());
-
-    let untrusted = tester.skipped(decision);
-    let trusted = tester.trusted(true).skipped(decision);
-
-    assert_eq!(
-        untrusted,
-        [
-            "fake/tool bad: `sh` is not run: this project is not trusted to run commands",
-            "fake/tool good: `sh` is not run: this project is not trusted to run commands"
-        ]
-    );
-    assert!(trusted.is_empty(), "{trusted:?}");
-}
-
-#[test]
-fn rule_tester_bundled_decisions_run_without_trust() {
-    let catalog = tool_catalog(&installed_tool());
-    let decision = catalog.decision("fake/tool").unwrap();
-
-    let tester =
-        RuleTester::new(registry, &catalog, lighthouse_test_support::bundled()).bundled(&catalog);
+    let tester = RuleTester::new(registry, &catalog);
 
     assert!(tester.skipped(decision).is_empty());
 }
@@ -914,7 +888,7 @@ spec:
 fn rule_tester_lacking_plugins_counts_the_examples_that_need_one_the_registry_lacks() {
     let catalog = authoring("lang-absent");
     let decision = catalog.decision("fake/marker").unwrap();
-    let tester = RuleTester::new(registry, &catalog, lighthouse_test_support::bundled());
+    let tester = RuleTester::new(registry, &catalog);
 
     let lacking = tester.lacking_plugins(decision);
     let failures = tester.check_all();
@@ -928,7 +902,7 @@ fn rule_tester_lacking_plugins_counts_the_examples_that_need_one_the_registry_la
 fn rule_tester_lacks_nothing_when_the_plugins_an_example_needs_are_there() {
     let catalog = authoring("fake");
     let decision = catalog.decision("fake/marker").unwrap();
-    let tester = RuleTester::new(registry, &catalog, lighthouse_test_support::bundled());
+    let tester = RuleTester::new(registry, &catalog);
 
     assert!(tester.lacking_plugins(decision).is_empty());
     assert!(tester.check_all().is_empty());

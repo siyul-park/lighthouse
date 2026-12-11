@@ -8,7 +8,7 @@ use assert_cmd::Command;
 use serde_json::Value;
 use tempfile::TempDir;
 
-use crate::checks::{home, trust};
+use crate::checks::{home};
 use crate::review::{HELPER, rust_project};
 
 const DOCUMENTED: &str = "/// Runs.\npub fn run(x: u8) -> u8 {\n    x + 1\n}\n";
@@ -21,8 +21,7 @@ const SMALL: &str = "a\n";
 fn lighthouse(dir: &Path) -> Command {
     let mut cmd = Command::cargo_bin("lighthouse").unwrap();
     cmd.current_dir(dir)
-        .envs(home(dir))
-        .env_remove("LIGHTHOUSE_TRUST");
+        .envs(home(dir));
     cmd
 }
 
@@ -510,29 +509,25 @@ fn a_finding_that_fires_is_forbidden_although_another_file_is_incomplete() {
 }
 
 #[test]
-fn a_project_that_is_not_trusted_is_not_asked() {
+fn a_project_is_asked_without_any_trust_step() {
     let dir = rust_project(&[("src/lib.rs", DOCUMENTED)]);
-    let untrusted = tempfile::tempdir().unwrap();
+    let plain = tempfile::tempdir().unwrap();
     for entry in ["lighthouse.toml", "Cargo.toml"] {
-        fs::copy(dir.path().join(entry), untrusted.path().join(entry)).unwrap();
+        fs::copy(dir.path().join(entry), plain.path().join(entry)).unwrap();
     }
-    fs::create_dir(untrusted.path().join("src")).unwrap();
-    fs::write(untrusted.path().join("src/lib.rs"), DOCUMENTED).unwrap();
+    fs::create_dir(plain.path().join("src")).unwrap();
+    fs::write(plain.path().join("src/lib.rs"), DOCUMENTED).unwrap();
     let out = ask(
-        untrusted.path(),
+        plain.path(),
         &diff("src/lib.rs", Some(DOCUMENTED), "pub fn run() {}\n"),
         &[],
     );
-    let err = String::from_utf8_lossy(&out.stderr);
-    assert_eq!(out.status.code(), Some(2), "{err}");
-    assert!(err.contains("lighthouse trust"), "{err}");
-    trust(untrusted.path());
-    let trusted = ask(
-        untrusted.path(),
-        &diff("src/lib.rs", Some(DOCUMENTED), "pub fn run() {}\n"),
-        &[],
+    assert_ne!(
+        out.status.code(),
+        Some(2),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
     );
-    assert_ne!(trusted.status.code(), Some(2));
 }
 
 #[test]
@@ -569,7 +564,6 @@ fn gaps_name_the_enabled_decisions_only_a_model_decides() {
         )),
     )
     .unwrap();
-    trust(dir.path());
     let patch = diff("src/lib.rs", Some(DOCUMENTED), "pub fn run() {}\n");
     let (answer, _) = answered(dir.path(), &patch, &[]);
     assert_eq!(

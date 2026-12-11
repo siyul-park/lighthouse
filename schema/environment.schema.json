@@ -195,7 +195,7 @@
           ]
         },
         "command": {
-          "description": "The reach as a stdio process under the process contract of a program\n(see `docs/programs.md`): no shell, its own process group, a time\nlimit, a cap on output, the one environment plus the declared `env`,\nand the project's trust. `{model}` stands for the model part of the\nreference. An answer that does not fit the protocol's shape is no\nanswer. Without a `protocol` the prompt is plain text on stdin and the\nprogram serves `agent`: it runs in a scratch copy of the project and\nchanges the files there.",
+          "description": "The reach as a stdio process under the process contract of a program\n(see `docs/programs.md`): no shell, its own process group, a time\nlimit, a cap on output, the one environment plus the declared `env`,\nand the project's sandbox. `{model}` stands for the model part of the\nreference. An answer that does not fit the protocol's shape is no\nanswer. Without a `protocol` the prompt is plain text on stdin and the\nprogram serves `agent`: it runs in a scratch copy of the project and\nchanges the files there.",
           "items": {
             "type": "string"
           },
@@ -336,7 +336,7 @@
       "description": "The `sandbox` table of a project: every program Lighthouse runs for it\n(command checks, fixers, formatters, `[fix] verify`, agents and command\nproviders) runs under the OS sandbox. It reads everything but the secrets\nof the user and the project, writes only its scratch place, and reaches no\nnetwork but the hosts listed here and in its provider.",
       "properties": {
         "enabled": {
-          "description": "Whether programs run in the sandbox. Default: `true`. `false` is an\nerror unless the project is trusted (`lighthouse trust`), and every\nrun says that programs run with your full access.",
+          "description": "Whether programs run in the sandbox. Default: `true`. `false` runs\nprograms with your full access, and every run says so.",
           "type": [
             "boolean",
             "null"

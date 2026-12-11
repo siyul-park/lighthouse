@@ -8,7 +8,7 @@ use lighthouse_session::{
     check,
 };
 
-use crate::fixture::{project, trusted, write};
+use crate::fixture::{project, session, write};
 
 /// The diff that makes `a.txt` a long note.
 const LENGTHEN: &str = "--- a/a.txt\n+++ b/a.txt\n@@ -1,2 +1,3 @@\n a\n b\n+c\n";
@@ -20,7 +20,7 @@ const REWORD: &str = "--- a/a.txt\n+++ b/a.txt\n@@ -1,2 +1,2 @@\n-a\n+z\n b\n";
 fn asked(severity: &str, edit: &str) -> Answer {
     let dir = project(severity);
     write(dir.path(), "a.txt", "a\nb\n");
-    let session = trusted(dir.path());
+    let session = session(dir.path());
     let question = WhatIf {
         edit,
         paths: &[],

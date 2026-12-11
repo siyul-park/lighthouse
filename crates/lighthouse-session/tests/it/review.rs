@@ -9,7 +9,7 @@ use lighthouse_session::{
 };
 use lighthouse_spec::Level;
 
-use crate::fixture::{LONG, project, project_with, repo, session, trusted, write};
+use crate::fixture::{LONG, UNSANDBOXED, project, project_with, repo, session, write};
 
 fn remember(session: &Session) -> Vec<String> {
     let checked = lighthouse_session::check(
@@ -159,14 +159,14 @@ fn show() {
 
 #[test]
 fn show_with_brief() {
-    let dir = project("warn");
+    let dir = project_with("warn", UNSANDBOXED);
     let fingerprint = remember(&session(dir.path())).remove(0);
 
-    // The fix does not run in a project the user has not trusted: the finding
-    // comes with the brief for fixing it by hand.
-    let untrusted = session(dir.path());
+    // The fix runs without any trust step; an `unsafe` fix still asks for
+    // a brief.
+    let session = session(dir.path());
     let shown =
-        review::show_with_brief(dir.path(), Some(&untrusted), &fingerprint, Detail::Compact)
+        review::show_with_brief(dir.path(), Some(&session), &fingerprint, Detail::Compact)
             .unwrap();
     assert_eq!(shown.finding.fingerprint, fingerprint);
     assert!(
@@ -175,17 +175,11 @@ fn show_with_brief() {
             .as_deref()
             .is_some_and(|b| b.contains("local/short"))
     );
-    assert!(shown.fix.is_some_and(|fix| !fix.runs));
+    assert!(shown.fix.is_some_and(|fix| fix.runs));
 
-    // A fix that is `unsafe` also asks for a brief; without a session there
-    // is neither.
+    // Without a session there is neither.
     let bare = review::show_with_brief(dir.path(), None, &fingerprint, Detail::Compact).unwrap();
     assert!(bare.brief.is_none() && bare.fix.is_none());
-
-    let trusted = trusted(dir.path());
-    let shown =
-        review::show_with_brief(dir.path(), Some(&trusted), &fingerprint, Detail::Compact).unwrap();
-    assert!(shown.fix.is_some_and(|fix| fix.runs));
 }
 
 #[test]

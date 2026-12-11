@@ -84,10 +84,10 @@ export XDG_DATA_HOME="$scratch/xdg"
 
 # Checks one corpus with one binary: findings in $dir/<tag>.json, the exit code
 # in $dir/<tag>.rc. The tree is a scratch archive checked with the gate's own
-# configuration, so this run trusts it.
+# configuration, so this run checks it as its own configuration.
 check() {
     dir=$1 tag=$2 binary=$3 config=$4
-    (cd "$dir/tree" && LIGHTHOUSE_TRUST=1 "$binary" check . --format json --detail full --limit 1000000 --no-cache --no-store --config "$dir/$config" >"$dir/$tag.json" 2>"$dir/$tag.err" && echo 0 >"$dir/$tag.rc") ||
+    (cd "$dir/tree" && "$binary" check . --format json --detail full --limit 1000000 --no-cache --no-store --config "$dir/$config" >"$dir/$tag.json" 2>"$dir/$tag.err" && echo 0 >"$dir/$tag.rc") ||
         echo "$?" >"$dir/$tag.rc"
 }
 

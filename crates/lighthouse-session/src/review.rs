@@ -273,7 +273,7 @@ fn brief_of(session: &Session, decision: &Decision, finding: &FindingRecord) -> 
         evidence: &finding.evidence,
         place: format!("{}:{}:{}", finding.path, finding.line(), finding.col()),
     };
-    let plan = FixPlan::from_catalog(&session.catalog, &session.base);
+    let plan = FixPlan::from_catalog(&session.catalog);
     let active = crate::active_decisions(session)?;
     let tools: Vec<&str> = brief::safe_fixes(&plan, None)
         .into_iter()

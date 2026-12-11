@@ -39,7 +39,7 @@ languages and editors are added.
 | Self-enforcement | layout, test and declarative (CEL) rules; Lighthouse lints itself in `make lint` |
 | Decision memory | SQLite history, committed `decisions.jsonl`, `lighthouse-disable-next-line` directives, expiring judgments, evidence snapshots, `--format json` |
 | Agent loop | MCP server, Claude Code hooks, generated skill, `init --agent`; compact grouped agent output that says how each decision is fixed |
-| Autofix | one canonical fix per decision (`cel`, `command`), in-memory verification, rollback, atomic writes, user-level trust |
+| Autofix | one canonical fix per decision (`cel`, `command`), in-memory verification, rollback, atomic writes, user approval |
 | Resource model | `apiVersion`/`kind`/`metadata`/`spec` for every spec, JSON Schema per kind, `spec validate`, SARIF, `pattern` renamed to `decision`, severity `error`/`warn`/`info` |
 | Check providers | `check:` as `cel` with a standard library, `command`, `rpc` (reserved) or `model` (served by agent review tasks); every bundled decision re-expressed with identical findings; `severity` replaces `enforcement`; meaning version separate from check revision; ADR `status`, `supersedes`, `consequences` |
 | Speed | per-run fact memo, parallel rule and provider runs (rayon), concurrent Go modules, `--timings` |
@@ -184,7 +184,7 @@ Public adoption waits until the loop has been shown working.
 - `design/layers` does not report an `ignore` entry that matches no import (import-linter's
   `unmatched_ignore_imports_alerting`): a cel rule judges one edge at a time.
 - Rename fixes are off: no provider declares complete reference sites yet.
-- External binaries in `command` providers are trusted by their command line, not by
+- External binaries in `command` providers are identified by their command line, not by
   content.
 - Shallow helpers are not extended: the deterministic check reached 12% precision on two
   samples and no model arm beats the per-decision constant, so the opt-in `helpers`

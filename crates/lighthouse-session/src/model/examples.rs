@@ -33,7 +33,6 @@ pub(super) fn labels(
             registry,
             config,
             catalog: &session.catalog,
-            trusted: session.trusted(),
             models: models.clone(),
             version_files: Default::default(),
             conflicts: None,

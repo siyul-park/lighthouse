@@ -6,8 +6,8 @@
 # Checks that the executable prints the version, that every plugin the fixture
 # lists is installed next to it and found, and that `lighthouse check` over a
 # file of each language exits 0 or 1, never 2 (usage, runtime or plugin
-# error) or 3 (incomplete analysis). The project is trusted for this run only,
-# as CI trusts it (docs/install.md).
+# error) or 3 (incomplete analysis). The project runs with the privileges of
+# whoever runs this script (docs/install.md).
 set -efu
 
 if [ "$#" -ne 2 ]; then
@@ -43,7 +43,7 @@ for plugin in $plugins; do
 done
 
 status=0
-(cd "$work/project" && LIGHTHOUSE_TRUST=1 "$exe" check) || status=$?
+(cd "$work/project" && "$exe" check) || status=$?
 echo "check: exit $status"
 if [ "$status" -gt 1 ]; then
     echo "smoke: check exited $status, expected 0 or 1" >&2

@@ -148,7 +148,6 @@ fn run(
     project: &Project,
     finding: &Diagnostic,
     text: &str,
-    trusted: bool,
 ) -> Result<FixOutcome, Error> {
     let decision = FixDecision {
         id: "local/probe".to_owned(),
@@ -177,7 +176,6 @@ fn run(
         queries: &queries,
         workspace: &ws,
         text,
-        trusted,
         values: &Arc::new(values),
     })
 }
@@ -206,7 +204,6 @@ fn evaluate(fix: &str, finding: &Diagnostic) -> Result<FixOutcome, Error> {
         &project(&["a", "b", "c"]),
         finding,
         "",
-        false,
     )
 }
 
@@ -344,7 +341,6 @@ fn add_inserts_text_at_an_anchor() {
             &project(&["a", "b", "c"]),
             &finding(Some("b"), json!({})),
             text,
-            false,
         )
         .unwrap();
         ops(outcome)
@@ -373,7 +369,6 @@ fn add_ends_its_text_with_the_line_ending_of_the_file() {
         &project(&["a"]),
         &finding(Some("a"), json!({})),
         "one\r\ntwo\r\n",
-        false,
     )
     .unwrap());
 
@@ -397,7 +392,6 @@ fn replacing_a_symbol_whose_provider_reports_no_extent_declines() {
         &bare,
         &finding(Some("a"), json!({})),
         "",
-        false,
     )
     .unwrap();
 
@@ -453,7 +447,6 @@ fn reorder(table: &str, names: &[&str]) -> FixOutcome {
         &project(names),
         &finding(Some(names[0]), json!({})),
         "",
-        false,
     )
     .unwrap()
 }

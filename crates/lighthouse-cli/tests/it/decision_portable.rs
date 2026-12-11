@@ -1,6 +1,6 @@
 //! `lighthouse decision test` answers the same in any project: its examples
-//! run in projects of their own, so the project that runs them, the plugins it
-//! lists and whether it is trusted decide only what can run, never what fails.
+//! run in projects of their own, so the project that runs them and the plugins
+//! it lists decide only what can run, never what fails.
 
 use std::{fs, path::PathBuf};
 
@@ -62,7 +62,7 @@ fn a_project_with_only_the_go_plugin_has_no_failing_example() {
 }
 
 #[test]
-fn an_untrusted_project_skips_the_examples_of_command_checks() {
+fn a_project_runs_the_examples_of_command_checks_without_any_trust_step() {
     let (Some(go), true) = (
         lighthouse_test_support::lang_go(),
         fs::metadata("/bin/sh").is_ok(),
@@ -93,7 +93,7 @@ fn an_untrusted_project_skips_the_examples_of_command_checks() {
         .assert();
     let out = stdout(&ran);
     assert!(out.contains(" 0 failure(s)"), "{out}");
-    assert!(out.contains("not trusted"), "{out}");
+    assert!(!out.contains("not trusted"), "{out}");
     ran.success();
 }
 

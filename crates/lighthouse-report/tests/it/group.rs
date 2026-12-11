@@ -376,7 +376,7 @@ fn a_group_in_json_carries_the_descriptor_once() {
     let idle = fix_of(
         FixBy::Command,
         Safety::Safe,
-        Some(Unavailable::UntrustedProject),
+        Some(Unavailable::NoSandbox),
         None,
     );
     let descriptors = BTreeMap::from([("acme/a".to_owned(), descriptor(Some(idle), true))]);
@@ -403,7 +403,7 @@ fn a_group_in_json_carries_the_descriptor_once() {
             "by": "command",
             "safety": "safe",
             "runs": false,
-            "why": "untrusted project",
+            "why": "sandbox unavailable",
             "apply": "lighthouse check --fix --decision acme/a",
             "tool": {"name": "fix", "arguments": {"decision": ["acme/a"]}}
         })

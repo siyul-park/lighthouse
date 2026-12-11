@@ -69,22 +69,7 @@ fix:
   `{symbol}` and `{decision}` fill whole arguments; the finding is in `LIGHTHOUSE_DECISION` as JSON and the
   rule's options in `LIGHTHOUSE_OPTIONS`. The result goes through the same containment, verify and
   rollback as any other fix.
-  **Trust:** programs (command fixes and checks, plugins, command providers and `[fix] verify`) run only in a
-  project the *user* trusts, whoever wrote them, except those of the bundled catalog.
-  `lighthouse trust` lists the programs it would trust and asks for confirmation on the terminal (without a
-  terminal it refuses unless `--yes` says the list was read; `init --agent claude-code`
-  adds `Bash(lighthouse trust:*)` to the agent's permission deny list); it records the
-  canonical root with a digest of `lighthouse.toml`, the rule files and the content of any
-  command program that lies inside the project (a program named by a relative path is the
-  project's own, run from the project root) in `$XDG_CONFIG_HOME/lighthouse/trust.toml` (default `~/.config/lighthouse/trust.toml`). Programs outside
-  the project (`gofmt`, `rustfmt`) are trusted by command line only. Every field of the digest
-  is tagged and length-prefixed, and it is computed from the very bytes the configuration
-  and rules were loaded from. Authoring candidates (`decision_create`) are never trusted; any change to
-  either withdraws it, and `lighthouse trust --revoke` removes it. `LIGHTHOUSE_TRUST=1`
-  trusts every project, for CI. The repository cannot grant trust itself: no setting in
-  `lighthouse.toml` does (the commands of `[fix] verify` and of command model providers are listed
-  by `lighthouse trust` like the others). Without trust a command fix is declined as an
-  untrusted project, like every fix that runs a program.
+  **Programs run with your privileges.** Programs (command fixes and checks, plugins, command providers and `[fix] verify`) run as the project's own, whoever wrote them, like build scripts: only check projects whose config you have read. The repository cannot grant anything itself: no setting in `lighthouse.toml` changes that. A program named by a relative path is the project's own, run from the project root; programs outside the project (`gofmt`, `rustfmt`) run by command line.
 - **Validation** (every catalog load, local layers included): exactly one kind; a decision
   with an implementation; `safe` only on decisions that author `error`; every CEL expression and
   template compiles; operation parameters are well-typed (one of `before`/`after`, `node`
@@ -115,7 +100,7 @@ fix:
   Rust one runs with the edition of the crate that holds each file (`{file.edition}`, which the Rust provider states: the nearest
   package's, in its manifest or in the workspace it inherits from, else Cargo's default, 2015;
   `cargo fmt` formats every target, not the files it is given, and needs a manifest at the root). They are in the recommended sets of
-  the language packs and need no trust. To use another formatter, switch the decision off and add a
+  the language packs. To use another formatter, switch the decision off and add a
   decision of the project that names it.
 - **Testing:** an invalid example may carry `fixed:`, the new text of each file that
   changes. `lighthouse rule test` applies the fix to the example (unsafe ones too),

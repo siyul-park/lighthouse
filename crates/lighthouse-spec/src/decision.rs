@@ -189,8 +189,7 @@ impl Decision {
     }
 
     /// Whether this is a decision of the bundled catalog as it ships: the
-    /// programs it names are Lighthouse's own, and run without the trust a
-    /// program of the project or of a plugin needs.
+    /// programs it names are Lighthouse's own.
     pub fn bundled(&self, shipped: &Catalog) -> bool {
         shipped
             .decision(self.id())

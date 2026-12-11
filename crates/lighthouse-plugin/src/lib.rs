@@ -118,9 +118,6 @@ pub struct Context<'a> {
     /// The focused file and its text; `None` for project scope.
     pub file: Option<(&'a File, &'a Text<'a>)>,
     pub facts: &'a Facts,
-    /// The user trusts the project to run the commands it names. The user
-    /// decides that, never the repository.
-    pub trusted: bool,
     /// What the suppression directives of the files say, once the engine has
     /// judged them; read by the rules that run after suppression.
     pub annotations: &'a Annotations,

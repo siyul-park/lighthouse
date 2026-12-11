@@ -4,48 +4,27 @@
 use lighthouse_report::{Aim, CheckBy, FixBy};
 use lighthouse_session::Fixing;
 
-use crate::fixture::{project, session, trusted};
+use crate::fixture::{UNSANDBOXED, project, project_with, session};
 
 #[test]
 fn fixing() {
-    let dir = project("error");
+    let dir = project_with("error", UNSANDBOXED);
     let session = session(dir.path());
     let fixing = Fixing::of(&session).unwrap();
-    // The fix that cannot run says why.
+    // The fix of a command decision runs without any trust step.
     let decision = session.catalog.decision("local/short").unwrap();
     let fix = fixing
         .describe(decision, Aim::Decision("local/short"))
         .unwrap()
         .fix
         .unwrap();
-    assert!(!fix.runs);
-    assert!(fix.why.unwrap().to_string().contains("trust"));
-}
-
-#[test]
-fn fixing_of() {
-    let dir = project("error");
-    let untrusted = Fixing::of(&session(dir.path())).unwrap();
-    let session = session(dir.path());
-    let decision = session.catalog.decision("local/short").unwrap();
-    let described = untrusted
-        .describe(decision, Aim::Decision("local/short"))
-        .unwrap();
-    // The state is read from the project: its fix is a command, and the user
-    // has not trusted the project to run it.
-    assert!(!described.fix.unwrap().runs);
-
-    let allowed = Fixing::of(&trusted(dir.path())).unwrap();
-    let described = allowed
-        .describe(decision, Aim::Decision("local/short"))
-        .unwrap();
-    assert!(described.fix.unwrap().runs);
+    assert!(fix.runs && fix.why.is_none());
 }
 
 #[test]
 fn fixing_all() {
     let dir = project("error");
-    let session = trusted(dir.path());
+    let session = session(dir.path());
     let fixing = Fixing::of(&session).unwrap();
     let all = fixing.all(
         &session.catalog,
@@ -60,8 +39,8 @@ fn fixing_all() {
 
 #[test]
 fn fixing_describe() {
-    let dir = project("error");
-    let session = trusted(dir.path());
+    let dir = project_with("error", UNSANDBOXED);
+    let session = session(dir.path());
     let fixing = Fixing::of(&session).unwrap();
     let decision = session.catalog.decision("local/short").unwrap();
 
@@ -81,7 +60,7 @@ fn fixing_describe() {
     assert_ne!(one.fix.unwrap().apply, fix.apply);
 
     // An `unsafe` fix asks for a brief.
-    let warned = trusted(project("warn").path());
+    let warned = crate::fixture::session(project_with("warn", UNSANDBOXED).path());
     let fixing = Fixing::of(&warned).unwrap();
     let decision = warned.catalog.decision("local/short").unwrap();
     assert!(

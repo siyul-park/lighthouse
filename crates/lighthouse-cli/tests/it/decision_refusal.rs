@@ -7,7 +7,7 @@ use predicates::prelude::*;
 use serde_json::{Value, json};
 
 use crate::{
-    checks::{trust, write},
+    checks::{write},
     contradictions::{lighthouse, project},
     mcp::Client,
 };
@@ -82,7 +82,6 @@ fn a_contradicting_create_is_refused_and_writes_nothing() {
         "functions-first.yaml",
         &order("functions-first", "F", "function"),
     );
-    trust(dir.path());
     let config = fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap();
     let before = files_of(dir.path());
     let recorded = signals(dir.path());
@@ -116,7 +115,6 @@ fn a_compatible_create_is_written() {
         "types-also.yaml",
         &order("types-also", "Also", "type"),
     );
-    trust(dir.path());
 
     lighthouse(dir.path())
         .args(["decision", "create", "types-also.yaml"])
@@ -144,7 +142,6 @@ fn an_update_that_introduces_a_contradiction_is_refused() {
         "reversed.yaml",
         &order("order", "After", "function"),
     );
-    trust(dir.path());
     let path = dir.path().join(".lighthouse/decisions/order.yaml");
     let before = fs::read_to_string(&path).unwrap();
 
@@ -172,7 +169,6 @@ fn an_update_that_keeps_a_contradiction_it_had_is_not_refused() {
         "reworded.yaml",
         &order("order", "Reworded", "function"),
     );
-    trust(dir.path());
 
     lighthouse(dir.path())
         .args(["decision", "update", "reworded.yaml"])
@@ -200,7 +196,6 @@ fn an_update_that_reopens_a_settled_contradiction_is_refused() {
         "unsettled.yaml",
         &order("order", "Unsettled", "function"),
     );
-    trust(dir.path());
     let path = dir.path().join(".lighthouse/decisions/order.yaml");
     let before = fs::read_to_string(&path).unwrap();
 
@@ -222,7 +217,6 @@ fn the_tool_refuses_as_the_command_does() {
     };
     let document = order("functions-first", "F", "function");
     write(dir.path(), "functions-first.yaml", &document);
-    trust(dir.path());
     let before = files_of(dir.path());
     let on_the_command_line = lighthouse(dir.path())
         .args(["decision", "create", "functions-first.yaml"])

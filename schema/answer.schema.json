@@ -114,11 +114,6 @@
                             "type": "string"
                           },
                           {
-                            "const": "untrusted project",
-                            "description": "The fix runs a program, and the user has not trusted the project.",
-                            "type": "string"
-                          },
-                          {
                             "const": "sandbox unavailable",
                             "description": "The fix runs a program, and this machine has no sandbox to run it in.",
                             "type": "string"
@@ -270,11 +265,6 @@
                           {
                             "const": "no agent binding",
                             "description": "A model fix, and no agent that edits is bound to the decision.",
-                            "type": "string"
-                          },
-                          {
-                            "const": "untrusted project",
-                            "description": "The fix runs a program, and the user has not trusted the project.",
                             "type": "string"
                           },
                           {
@@ -480,11 +470,6 @@
                             "type": "string"
                           },
                           {
-                            "const": "untrusted project",
-                            "description": "The fix runs a program, and the user has not trusted the project.",
-                            "type": "string"
-                          },
-                          {
                             "const": "sandbox unavailable",
                             "description": "The fix runs a program, and this machine has no sandbox to run it in.",
                             "type": "string"
@@ -636,11 +621,6 @@
                           {
                             "const": "no agent binding",
                             "description": "A model fix, and no agent that edits is bound to the decision.",
-                            "type": "string"
-                          },
-                          {
-                            "const": "untrusted project",
-                            "description": "The fix runs a program, and the user has not trusted the project.",
                             "type": "string"
                           },
                           {

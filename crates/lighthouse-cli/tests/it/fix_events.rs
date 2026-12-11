@@ -57,7 +57,7 @@ fn batch_of(fixed: &Value) -> &Value {
 fn what_a_command_agent_did_is_in_the_report_from_the_mapping_its_provider_declares() {
     let (dir, _agent) = edited(AGENT, "", &format!("{EVENTS}{ALLOWED}"));
 
-    let fixed = Client::trusting(dir.path())
+    let fixed = Client::start(dir.path())
         .tool("fix", json!({"decision": ["local/naming-ban"]}))
         .unwrap();
 
@@ -98,7 +98,7 @@ fn the_events_are_a_property_of_the_sarif_run_and_never_a_reason_to_decline() {
 fn a_provider_without_a_mapping_reports_no_events() {
     let (dir, _agent) = edited(AGENT, "", ALLOWED);
 
-    let fixed = Client::trusting(dir.path())
+    let fixed = Client::start(dir.path())
         .tool("fix", json!({"decision": ["local/naming-ban"]}))
         .unwrap();
 
@@ -110,7 +110,7 @@ fn a_provider_without_a_mapping_reports_no_events() {
 fn what_an_rpc_agent_plugin_returns_is_in_the_report() {
     let dir = rpc_agent();
 
-    let fixed = Client::trusting(dir.path())
+    let fixed = Client::start(dir.path())
         .tool("fix", json!({"decision": ["local/naming-ban"]}))
         .unwrap();
 

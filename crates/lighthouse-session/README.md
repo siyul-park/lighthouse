@@ -14,12 +14,11 @@ The operations every frontend shares, and the composition root that wires store,
 - `create_decision`, `replace_decision`, `test_decisions`, `validate_paths`: authoring.
 - `model::{eval, train, rebuild, attach, detach, list}`: models (they feed ml and convert store records for it). One store (the first repository's) keeps the datasets and models of a run over several.
 - `baseline`: what a hook reports, the findings the agent's session introduced.
-- `trust`, `revoke`, `skill`, `bundled_docs`.
+- `skill`, `bundled_docs`.
 
 ## Invariants
 
 - Frontends call these functions and print; they hold no logic. The same judgment recorded through the CLI, MCP or a hook is the same record.
-- Trust is the user's decision, never the repository's: it is a digest of the configuration, rules and in-project programs as loaded, and any change withdraws it. Commands (formatters, command fixers) run only in a trusted project.
 - Report scope (git changes, since) narrows the report, never the analysis.
 - An authored decision is written to `.lighthouse/decisions` only after its candidate layer loads and all its examples pass.
 - The lib re-exports the types frontends need (including the ml request and result types), so a frontend imports no other workspace crate.

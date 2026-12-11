@@ -20,7 +20,6 @@ mod permit;
 mod project;
 mod scope;
 mod selector;
-mod trust;
 mod validate;
 mod warm;
 mod why;
@@ -54,7 +53,6 @@ pub use lighthouse_spec::{FILE_NAME, local_dir};
 pub use project::{DEFAULT_CONFIG, Session, catalog_at, config_file, project_root};
 pub use scope::{changed, since};
 pub(crate) use selector::Selector;
-pub use trust::{Basis, revoke, trust};
 pub use validate::{Problem, Validated, validate_paths};
 pub use warm::Warm;
 

@@ -200,7 +200,7 @@ fn an_unknown_tool_is_a_protocol_error_and_a_failed_one_an_error_result() {
 fn a_refused_attach_is_a_result_and_a_detach_is_attributed_to_the_agent() {
     let dir = project(&declared());
     mislabelled(dir.path());
-    let mut client = Client::trusting(dir.path());
+    let mut client = Client::start(dir.path());
     let tools = listed(&mut client);
     let arguments = json!({ "id": DECISION, "model": MODEL, "labels": "labels.tsv" });
 

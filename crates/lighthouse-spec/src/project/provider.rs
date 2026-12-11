@@ -87,7 +87,7 @@ pub struct ProviderSpec {
     /// The reach as a stdio process under the process contract of a program
     /// (see `docs/programs.md`): no shell, its own process group, a time
     /// limit, a cap on output, the one environment plus the declared `env`,
-    /// and the project's trust. `{model}` stands for the model part of the
+    /// and the project's sandbox. `{model}` stands for the model part of the
     /// reference. An answer that does not fit the protocol's shape is no
     /// answer. Without a `protocol` the prompt is plain text on stdin and the
     /// program serves `agent`: it runs in a scratch copy of the project and

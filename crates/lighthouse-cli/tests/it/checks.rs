@@ -13,12 +13,12 @@ use tempfile::TempDir;
 
 /// The user-level directories of a process run in `dir`: kept inside the
 /// project's own scratch space, so that a test never reads or writes the real
-/// home (the user's trust and `config.toml`, plugins and caches).
+/// home (the user's `config.toml`, plugins and caches).
 pub(crate) fn home(dir: &Path) -> [(&'static str, PathBuf); 3] {
     ["XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"].map(|name| (name, dir.join(".home")))
 }
 
-/// The user-level directories (the user's file, trust, plugins) the sessions
+/// The user-level directories (the user's file, plugins) the sessions
 /// this process opens itself read: one directory for the whole process, made
 /// and put in place on first use, so that no such test reads or writes the
 /// real ones. Programs the tests start get their own through [`home`].
@@ -35,18 +35,13 @@ pub(crate) fn user_home() -> &'static Path {
     })
 }
 
-/// The binary in `dir`, with the user-level directories inside it and no CI
-/// override: nothing leaks between tests.
+/// The binary in `dir`, with the user-level directories inside it:
+/// nothing leaks between tests.
 pub(crate) fn lighthouse(dir: &Path) -> Command {
     let mut cmd = Command::cargo_bin("lighthouse").unwrap();
     cmd.current_dir(dir)
-        .envs(home(dir))
-        .env_remove("LIGHTHOUSE_TRUST");
+        .envs(home(dir));
     cmd
-}
-
-pub(crate) fn trust(dir: &Path) {
-    lighthouse(dir).args(["trust", "--yes"]).assert().success();
 }
 
 pub(crate) fn write(dir: &Path, name: &str, text: &str) {
@@ -83,20 +78,22 @@ const BY_SCRIPT: &str =
 fn scripted() -> TempDir {
     let dir = project(&decision(BY_SCRIPT));
     write(dir.path(), "tools/lint.sh", LINT);
+    // The sandbox is off, so that the command check runs on a machine
+    // whose sandbox does not work.
+    write(
+        dir.path(),
+        "lighthouse.toml",
+        &lighthouse_test_support::project(
+            "plugins = []\n[sandbox]\nenabled = false\n[rules]\n\"local/probe\" = \"error\"\n",
+        ),
+    );
     dir
 }
 
 #[test]
-fn command_check_runs_only_in_a_trusted_project_and_reports_its_findings() {
+fn a_command_check_runs_and_reports_its_findings() {
     let dir = scripted();
 
-    lighthouse(dir.path())
-        .arg("check")
-        .assert()
-        .code(3)
-        .stdout(predicate::str::contains("not trusted"));
-
-    trust(dir.path());
     lighthouse(dir.path())
         .arg("check")
         .assert()
@@ -107,9 +104,8 @@ fn command_check_runs_only_in_a_trusted_project_and_reports_its_findings() {
 }
 
 #[test]
-fn command_check_trust_covers_the_script_an_argument_names() {
+fn a_command_check_runs_the_script_an_argument_names() {
     let dir = scripted();
-    trust(dir.path());
     lighthouse(dir.path()).arg("check").assert().code(1);
 
     write(
@@ -118,12 +114,8 @@ fn command_check_trust_covers_the_script_an_argument_names() {
         "echo \"$1:1: changed\"; exit 1\n",
     );
 
-    lighthouse(dir.path())
-        .arg("check")
-        .assert()
-        .code(3)
-        .stdout(predicate::str::contains("not trusted"));
-    trust(dir.path());
+    // Changing the script changes what the check reports: the script runs
+    // as written, with no trust step in between.
     lighthouse(dir.path())
         .arg("check")
         .assert()
@@ -140,7 +132,6 @@ fn checked(check: &str) -> (i32, String) {
 fn checked_at(subject: &str, check: &str) -> (i32, String) {
     let rule = decision(&format!("  check:\n    type: command\n{check}"));
     let dir = project(&rule.replace("subject: file", &format!("subject: {subject}")));
-    trust(dir.path());
     let out = lighthouse(dir.path()).arg("check").output().unwrap();
     (
         out.status.code().unwrap(),
@@ -249,7 +240,6 @@ fn a_program_run_in_the_directory_of_its_file_names_it_and_places_its_findings_f
     ));
     let dir = project(&rule);
     write(dir.path(), "sub/c.txt", "hello\n");
-    trust(dir.path());
     let out = lighthouse(dir.path()).arg("check").output().unwrap();
     let report = String::from_utf8_lossy(&out.stdout);
 
@@ -276,7 +266,6 @@ fn a_file_scope_check_in_the_directory_of_its_file_keeps_findings_in_the_files_b
     let dir = project(&rule);
     write(dir.path(), "sub/m.mod", "module sub\n");
     write(dir.path(), "sub/a.txt", "x\n");
-    trust(dir.path());
     let out = lighthouse(dir.path()).arg("check").output().unwrap();
     let report = String::from_utf8_lossy(&out.stdout);
 
@@ -311,7 +300,6 @@ fn a_program_sees_the_variables_a_plugin_declares_and_its_own_env_overrides_them
         "lighthouse.toml",
         &lighthouse_test_support::listing(&config, "\"fake-model\""),
     );
-    trust(dir.path());
     let out = lighthouse(dir.path()).arg("check").output().unwrap();
     let report = String::from_utf8_lossy(&out.stdout);
 
@@ -325,7 +313,6 @@ fn a_secret_a_check_prints_never_reaches_a_finding() {
         "  check:\n    type: command\n    command: [sh, -c, \"echo \\\"$1:1: key $TOKEN\\\"; exit 1\", sh, \"{file}\"]\n    env: { TOKEN: \"${LIGHTHOUSE_CHECK_TEST_SECRET}\" }\n",
     );
     let dir = project(&rule);
-    trust(dir.path());
 
     let out = lighthouse(dir.path())
         .env("LIGHTHOUSE_CHECK_TEST_SECRET", "sk-in-a-finding")
@@ -346,7 +333,6 @@ fn command_check_gets_the_same_environment_as_a_fix_command() {
     let dir = project(&decision(
         "  check:\n    type: command\n    command: [sh, -c, \"test -n \\\"$HOME\\\" && test -n \\\"$LIGHTHOUSE_API_VERSION\\\" && test -z \\\"$LIGHTHOUSE_TEST_SECRET\\\" && echo \\\"$1:1: has the contract\\\"; exit 1\", sh, \"{file}\"]\n",
     ));
-    trust(dir.path());
     lighthouse(dir.path())
         .env("LIGHTHOUSE_TEST_SECRET", "leaked")
         .arg("check")
@@ -360,7 +346,6 @@ fn command_check_output_past_the_cap_is_incomplete_not_clean() {
     let dir = project(&decision(
         "  check:\n    type: command\n    command: [sh, -c, \"yes finding | head -c 2000000; exit 1\", sh, \"{file}\"]\n",
     ));
-    trust(dir.path());
     lighthouse(dir.path())
         .arg("check")
         .assert()
@@ -464,7 +449,6 @@ fn matrix_checked(platforms: &str, extra: &str) -> (i32, String) {
             "plugins = []\n[rules]\n\"local/probe\" = {{ level = \"error\", options = {{ platforms = {platforms} }} }}\n"
         )),
     );
-    trust(dir.path());
     let out = lighthouse(dir.path()).arg("check").output().unwrap();
     (
         out.status.code().unwrap(),

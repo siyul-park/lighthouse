@@ -149,8 +149,8 @@ pub struct ToolCall {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct CheckInfo {
     pub by: CheckBy,
-    /// False when the check cannot run in this project, such as a command in
-    /// a project nobody trusted.
+    /// False when the check cannot run in this project, such as a command
+    /// when the sandbox is unavailable.
     pub runs: bool,
 }
 

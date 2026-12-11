@@ -15,7 +15,6 @@ fn cli(dir: &Path) -> Value {
         .current_dir(dir)
         .env("XDG_CONFIG_HOME", dir.join(".home"))
         .env("XDG_DATA_HOME", dir.join(".home"))
-        .env_remove("LIGHTHOUSE_TRUST")
         .output()
         .unwrap();
     serde_json::from_slice(&out.stdout).unwrap()

@@ -18,7 +18,6 @@ Commands:
   docs         Generate or verify the Markdown docs derived from the code
   completions  Print the completions of a shell
   init         Write a default lighthouse.toml in the current directory
-  trust        Trust this project to run the commands it names
   mcp          Serve the Model Context Protocol on stdio, for coding agents
   serve        Keep the project loaded in a process that `check` and the hooks run in
   hook         Entry points for agent hooks. Reads the hook payload on stdin

@@ -9,7 +9,7 @@ use predicates::prelude::*;
 use serde_json::{Value, json};
 
 use crate::{
-    checks::{decision, trust, write},
+    checks::{decision, write},
     contradictions::{FUNCTIONS_FIRST, TYPES_FIRST, lighthouse, project},
     mcp::{Client, text_project},
 };
@@ -34,7 +34,6 @@ fn a_contradicting_file_exits_one_and_prints_the_witness() {
         return;
     };
     write(dir.path(), "functions-first.yaml", FUNCTIONS_FIRST);
-    trust(dir.path());
 
     lighthouse(dir.path())
         .args(["decision", "check", "functions-first.yaml"])
@@ -60,7 +59,6 @@ fn full_detail_adds_the_arrangements_of_the_witness() {
         return;
     };
     write(dir.path(), "functions-first.yaml", FUNCTIONS_FIRST);
-    trust(dir.path());
     let arrangements = |detail: &str| {
         let checked = json_of(lighthouse(dir.path()).args([
             "decision",
@@ -84,7 +82,6 @@ fn full_detail_adds_the_arrangements_of_the_witness() {
 fn a_decision_that_orders_nothing_is_independent_and_the_basis_is_stated() {
     let dir = text_project();
     write(dir.path(), "probe.yaml", &decision(LONG));
-    trust(dir.path());
 
     let checked = json_of(lighthouse(dir.path()).args([
         "decision",
@@ -111,7 +108,6 @@ fn a_decision_that_orders_nothing_is_independent_and_the_basis_is_stated() {
 fn the_id_of_a_catalog_decision_is_checked_as_the_project_has_it() {
     let dir = text_project();
     with_probe(dir.path());
-    trust(dir.path());
 
     let checked = json_of(lighthouse(dir.path()).args([
         "decision",
@@ -128,7 +124,6 @@ fn the_id_of_a_catalog_decision_is_checked_as_the_project_has_it() {
 #[test]
 fn a_document_on_stdin_is_checked() {
     let dir = text_project();
-    trust(dir.path());
 
     lighthouse(dir.path())
         .args(["decision", "check", "-"])
@@ -143,7 +138,6 @@ fn a_name_that_is_a_file_and_a_decision_is_a_usage_error() {
     let dir = text_project();
     with_probe(dir.path());
     write(dir.path(), "local/probe", &decision(LONG));
-    trust(dir.path());
 
     lighthouse(dir.path())
         .args(["decision", "check", "local/probe"])
@@ -173,7 +167,6 @@ fn a_search_that_cannot_finish_exits_three() {
 #[test]
 fn a_bundled_decision_is_independent_or_names_what_was_not_searched() {
     let dir = text_project();
-    trust(dir.path());
 
     let out = lighthouse(dir.path())
         .args([
@@ -197,7 +190,6 @@ fn a_bundled_decision_is_independent_or_names_what_was_not_searched() {
 #[test]
 fn the_tool_answers_as_the_command_does_and_records_nothing() {
     let dir = text_project();
-    trust(dir.path());
     write(dir.path(), "probe.yaml", &decision(LONG));
     let before = listing(dir.path());
     let mut client = Client::start(dir.path());

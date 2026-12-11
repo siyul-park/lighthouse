@@ -216,8 +216,8 @@ pub fn fix_operations_markdown() -> String {
     out.push_str(
         "\n## Commands\n\n\
          The `command` type is a program like the others ([programs](../programs.md)): its \
-         shape, environment, exit codes and trust are the same everywhere, and it runs without \
-         a shell. Structured data goes through `rpc`, not through commands.\n\n\
+         shape, environment, exit codes and sandboxing are the same everywhere, and it runs \
+         without a shell. Structured data goes through `rpc`, not through commands.\n\n\
          ```yaml\nfix:\n  safety: unsafe\n  type: command\n  command: [\"gofmt\", \"-s\", \"-w\", \"{file}\"]\n  output: files   # files | stdout\n  stdin: none     # none | file\n  env: {}         # extra variables\n  timeout: 30s\n  scope: file\n```\n\n\
          - **Exit codes:** a code in `success` (default `[0]`) means it ran; an empty result \
          changes nothing and is `unchanged`, with what the program said as the reason. Any other \
@@ -238,9 +238,6 @@ pub fn fix_operations_markdown() -> String {
          JSON) and `LIGHTHOUSE_API_VERSION`.\n\
          - **Limits:** the timeout sends SIGTERM to the process group, then SIGKILL after a \
          grace period; stdout and stderr are capped.\n\
-         - **Trust:** a command of the project runs only in a project the user trusts \
-         (`lighthouse trust`); the repository cannot grant trust itself. The programs of the \
-         bundled decisions need none.\n\n\
          The `rpc` type, a language plugin's own fix method, is reserved: it loads, and the \
          findings of its rule are declined as not yet supported.\n",
     );

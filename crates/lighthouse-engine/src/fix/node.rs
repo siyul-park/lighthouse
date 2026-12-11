@@ -245,7 +245,6 @@ fn proposed(
         queries: &queries,
         workspace: runtime.workspace(),
         text: &text,
-        trusted: runtime.trusted(),
         values: &shared,
     };
     match fixer

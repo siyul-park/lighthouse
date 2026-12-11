@@ -3,7 +3,7 @@
 //! whoever makes them. Reports show it; the fix plan of the engine and its
 //! availability decide it, the same ones a fix run declines by.
 
-use std::{collections::BTreeMap, path::Path, sync::Arc};
+use std::{collections::BTreeMap, path::Path};
 
 use lighthouse_engine::{Availability, FixPlan, Needs};
 use lighthouse_model::Safety;
@@ -19,9 +19,6 @@ pub struct Fixing {
     /// decisions the project lists.
     plan: FixPlan,
     models: Models,
-    /// Tells a decision as it ships from one a project edited.
-    shipped: Arc<Catalog>,
-    trusted: bool,
     /// `[sandbox] enabled`: programs run in the sandbox, so it must work.
     sandboxed: bool,
     /// `[fix] unsafe`: an `unsafe` fix is written unasked.
@@ -35,8 +32,6 @@ impl Fixing {
         Ok(Self {
             plan: fix_plan(session, &|id| active.contains(id))?,
             models: session.config.models(session.catalog.projects())?,
-            shipped: session.base.clone(),
-            trusted: session.trusted(),
             sandboxed: session.config.sandbox().enabled,
             unsafe_fixes: session.config.fix().unsafe_fixes,
         })
@@ -63,9 +58,6 @@ impl Fixing {
         let id = decision.id();
         let (by, needs) = match &decision.check.as_ref()?.kind {
             CheckKind::Cel(_) => (CheckBy::Cel, Needs::Nothing),
-            CheckKind::Command(_) if decision.bundled(&self.shipped) => {
-                (CheckBy::Command, Needs::Bundled)
-            }
             CheckKind::Command(_) => (CheckBy::Command, Needs::Program),
             CheckKind::Model(_) => (
                 CheckBy::Model,
@@ -75,7 +67,7 @@ impl Fixing {
                 },
             ),
         };
-        let available = Availability::new(self.trusted, self.sandboxed, &self.models);
+        let available = Availability::new(self.sandboxed, &self.models);
         let fix = self.plan.get(id).map(|binding| {
             let why = available.of(&binding.needs).err();
             FixInfo {
@@ -105,7 +97,7 @@ impl Fixing {
 pub(crate) fn fix_by(needs: &Needs) -> FixBy {
     match needs {
         Needs::Nothing => FixBy::Cel,
-        Needs::Program | Needs::Bundled => FixBy::Command,
+        Needs::Program => FixBy::Command,
         Needs::Model { .. } => FixBy::Model,
         Needs::Unserved => FixBy::Rpc,
     }
@@ -116,7 +108,7 @@ pub(crate) fn fix_by(needs: &Needs) -> FixBy {
 pub(crate) fn fix_plan(session: &Session, active: &dyn Fn(&str) -> bool) -> Result<FixPlan> {
     let catalog = &session.catalog;
     let granted = permitted(&session.config, catalog, active)?;
-    let plan = FixPlan::from_catalog(catalog, &session.base);
+    let plan = FixPlan::from_catalog(catalog);
     let plan = if granted.ids.is_empty() {
         plan
     } else {

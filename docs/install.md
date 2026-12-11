@@ -50,6 +50,6 @@ The archive does not bundle the tools a plugin runs. Install the ones of the plu
 
 Lighthouse reports a tool it cannot find. CI images provide `go` and python 3.12; node 24 needs `actions/setup-node`.
 
-## CI trust
+## CI
 
-Lighthouse starts the programs a project names, its plugins among them, so it asks you to trust a project first (`lighthouse trust`). A CI job has no terminal and checks a revision it already runs: set `LIGHTHOUSE_TRUST=1` in the job to trust every project. Do not set it on a machine that checks code you have not read.
+Lighthouse starts the programs a project names, its plugins among them, with your privileges, like build scripts: only check code you have read. A CI job checks a revision it already runs.

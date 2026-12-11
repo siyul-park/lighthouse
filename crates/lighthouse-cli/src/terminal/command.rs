@@ -90,32 +90,6 @@ pub enum Command {
         #[arg(long, value_enum)]
         agent: Option<Agent>,
     },
-    /// Trust this project to run the commands it names.
-    ///
-    /// The programs the project names: the command checks and fixes of its own
-    /// decisions, its command models, `[fix] verify` and its plugins. Trust is yours,
-    /// kept in `$XDG_CONFIG_HOME/lighthouse/trust.toml` (default
-    /// `~/.config/lighthouse/trust.toml`) for this root and the exact
-    /// `lighthouse.toml`, `.lighthouse/decisions` and personal config files
-    /// (`config.toml`, `.lighthouse/local.toml`) you have read; a change to
-    /// any of them withdraws it. Trust is kept per git repository: a worktree
-    /// whose inputs are byte-identical to a trusted root of the same repository
-    /// is trusted too, and `--revoke` withdraws this root only.
-    /// `LIGHTHOUSE_TRUST=1` trusts every project, for CI.
-    /// Without trust none of them runs: a command fix is declined, a command
-    /// check is unavailable and `[fix] verify` fails; the bundled checks still run.
-    ///
-    /// It lists the programs it would trust and asks for
-    /// confirmation on the terminal; without a terminal it refuses unless
-    /// `--yes` says you have read the list.
-    Trust {
-        /// Withdraw the trust instead.
-        #[arg(long)]
-        revoke: bool,
-        /// Trust without asking; for scripts, after reading what is listed.
-        #[arg(long, conflicts_with = "revoke")]
-        yes: bool,
-    },
     /// Serve the Model Context Protocol on stdio, for coding agents.
     ///
     /// Tools to check, fix, review and author decisions, and resources for the

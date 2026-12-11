@@ -26,7 +26,7 @@ The vocabulary every other crate shares, and the resource model of every spec do
 - No process, no network, no store, and no rule or plugin knowledge; the only I/O is reading and writing documents and user-level files.
 - Identity is `metadata.name`; `uid` is assigned once and never derived from the name. A document must declare `API_VERSION` and the kind it is read as; anything else is an error. No kind is defined here: kinds live in spec, store and rpc.
 - `write_atomic` renames a complete temporary file over the target, so readers see either version, and it refuses a symlink.
-- User variables (`XDG_*`, `HOME`, `USER`, trust and attribution) are read through `var`/`var_os` only; a process that opens sessions itself (a test) replaces some of them once with `replace_vars` instead of changing the environment other threads read. Explicit injection is `xdg_dir_in`.
+- User variables (`XDG_*`, `HOME`, `USER`, attribution) are read through `var`/`var_os` only; a process that opens sessions itself (a test) replaces some of them once with `replace_vars` instead of changing the environment other threads read. Explicit injection is `xdg_dir_in`.
 - Changing how a `Fingerprint` is computed (it hashes with `lighthouse_protocol::hash`, the only SHA-256 of the workspace) orphans stored findings and judgments and misses every cache.
 - The core modules (everything but `ucm`) know nothing of the code model, and neither do `store`, `ml`, `report` and `session`: a `forbidden` contract of `design/layers` enforces it.
 - The code model is the single in-host shape; the wire mirror lives in protocol and is converted in `rpc::convert`.

@@ -73,7 +73,7 @@ output as `structuredContent` (validated by the tool's `outputSchema`, the schem
 The arguments, defaults and descriptions of each tool are in [mcp.md](mcp.md), and the
 flags of the CLI in [cli.md](cli.md); both are generated from the definitions, so they
 cannot drift. `review prune`, `cache clean`, `spec validate`, `schema`, `docs`, `init`,
-`trust`, `mcp`, `hook` and `completions` are not tools.
+`mcp`, `hook` and `completions` are not tools.
 
 Every key an agent reads or writes is lowerCamelCase: the arguments (`dryRun`,
 `unsafeFixes`), the results (`lastSeen`, `catalogError`, `endLine`) and the
@@ -159,14 +159,8 @@ are then judgment calls to review in the diff, and without it they come back in
 what it introduced (the formatter's among them) and, for a file that gained an error or stopped
 being analyzable, rolled back, so `declined` also says what was undone and why.
 Findings that a judgment hides are never fixed, and a run refuses to start
-while the analysis is incomplete. Commands run only in a project the user trusted with
-`lighthouse trust`, and without trust a command fix is declined. Trust is the user's, given at a terminal: `lighthouse trust` lists the
-commands and asks (`--yes` only after reading the list), and `init --agent claude-code`
-adds `Bash(lighthouse trust:*)` to the project's permission deny list so the agent cannot
-trust a project for you. A project that needs trust to be checked (it lists a plugin it brings,
-or turns the sandbox off) and does not have it is a state, not a failure: the hooks that check
-(PreToolUse, PostToolUse, Stop) tell the session once, as context that does not block, that
-Lighthouse is not checking and why, exit 0 and stay silent for the rest of that session; the
+while the analysis is incomplete. Commands run with your privileges, like build scripts: only check projects whose config you have read. A project that cannot be checked is a state, not a failure: the hooks that check
+(PreToolUse, PostToolUse, Stop) tell the session that Lighthouse is not checking and why; the
 prompt and session-start hooks work as before. Nothing is written until the whole run verified in memory, and
 a file that changed meanwhile is skipped and reported, with every file of a fix that
 spans it. The findings the fixes removed

@@ -220,7 +220,6 @@
         "lighthouse_session/review",
         "lighthouse_session/scope",
         "lighthouse_session/selector",
-        "lighthouse_session/trust",
         "lighthouse_session/validate",
         "lighthouse_spec",
         "lighthouse_spec/catalog",

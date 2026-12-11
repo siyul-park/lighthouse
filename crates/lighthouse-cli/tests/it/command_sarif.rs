@@ -6,7 +6,7 @@ use std::path::Path;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use super::checks::{lighthouse, project, trust, write};
+use super::checks::{lighthouse, project, write};
 
 /// The decision that wraps the tool, once over the project.
 pub(crate) fn wrapping(select: &str) -> String {
@@ -86,7 +86,6 @@ pub(crate) fn wrapped(select: &str, log: &Value) -> TempDir {
     write(dir.path(), "src/a.txt", "first\nhello\n");
     write(dir.path(), "src/b.txt", "b\n");
     write(dir.path(), "src/wide.txt", "é😀x\n");
-    trust(dir.path());
     dir
 }
 
@@ -190,7 +189,6 @@ fn output_that_is_not_a_sarif_log_is_an_incomplete_analysis_not_a_clean_one() {
     ] {
         let dir = project(&wrapping(""));
         write(dir.path(), "tools/lint.sh", &format!("{printed}\nexit 1\n"));
-        trust(dir.path());
         let out = lighthouse(dir.path()).arg("check").output().unwrap();
         assert_eq!(out.status.code(), Some(3), "{printed}");
         let shown = String::from_utf8_lossy(&out.stdout);

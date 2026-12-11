@@ -2,7 +2,7 @@
 
 use lighthouse_session::fix::{self, Fixed, Selection, Targets};
 
-use crate::fixture::{LONG, project, read, trusted, write};
+use crate::fixture::{LONG, UNSANDBOXED, project, project_with, read, session, write};
 
 fn everything(root: &std::path::Path, dry_run: bool) -> Selection {
     Selection {
@@ -16,9 +16,9 @@ fn everything(root: &std::path::Path, dry_run: bool) -> Selection {
 }
 
 fn fixed(dry_run: bool) -> (tempfile::TempDir, Fixed) {
-    let dir = project("error");
+    let dir = project_with("error", UNSANDBOXED);
     write(dir.path(), "b.txt", LONG);
-    let session = trusted(dir.path());
+    let session = session(dir.path());
     let done = fix::run(&session, &everything(&session.root, dry_run)).unwrap();
     (dir, done)
 }
@@ -142,7 +142,7 @@ fn agent_project(script: &str, allow_unsafe: bool) -> (tempfile::TempDir, tempfi
 
 fn agent_run(script: &str, allow_unsafe: bool) -> (tempfile::TempDir, tempfile::TempDir, Fixed) {
     let (dir, scripts) = agent_project(script, allow_unsafe);
-    let session = trusted(dir.path());
+    let session = session(dir.path());
     let done = fix::run(&session, &everything(&session.root, false)).unwrap();
     (dir, scripts, done)
 }

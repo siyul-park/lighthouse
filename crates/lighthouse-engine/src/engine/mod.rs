@@ -347,9 +347,6 @@ pub struct Engine {
     active: BTreeSet<String>,
     /// Gaps known before the run, such as a plugin that failed to start.
     startup: Vec<Incomplete>,
-    /// The user trusts the project to run the commands its checks and fixers
-    /// name.
-    pub(crate) trusted: bool,
     /// How a `command` model provider is run, when the host knows.
     commands: Option<CommandModels>,
     /// The result cache; `None` runs every rule every time.
@@ -480,7 +477,6 @@ impl Engine {
             languages,
             active: enabled,
             startup: Vec::new(),
-            trusted: false,
             commands: None,
             cache: None,
             graph: std::sync::Mutex::new(None),
@@ -495,13 +491,7 @@ impl Engine {
         self.active.contains(id)
     }
 
-    /// Says whether the user trusts the project to run the commands its checks name.
-    pub fn with_trust(mut self, trusted: bool) -> Self {
-        self.trusted = trusted;
-        self
-    }
-
-    /// Tells the engine how to run the `command` model providers of a trusted
+    /// Tells the engine how to run the `command` model providers of the
     /// project: `commands` builds the client of one.
     pub fn with_commands(mut self, commands: CommandModels) -> Self {
         self.commands = Some(commands);

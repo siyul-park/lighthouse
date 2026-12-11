@@ -8,7 +8,7 @@ use lighthouse_session::consistency::{
 };
 use serde_json::{Value, json};
 
-use crate::fixture::{LONG, project, session, trusted, write};
+use crate::fixture::{LONG, project, session, write};
 
 /// How many files the project has beyond the one its decision fails.
 const NOTES: usize = 25;
@@ -480,24 +480,3 @@ fn a_conflict_an_example_declares_is_told_as_a_record() {
     assert_eq!(checked.code(), 0);
 }
 
-#[test]
-fn a_decision_that_names_a_program_is_not_trusted_unseen() {
-    let dir = project("warn");
-    let session = trusted(dir.path());
-    let mut document = again();
-    document["spec"]["examples"][0]["fixed"] = json!([{ "path": "a.txt", "body": "a\nb\n" }]);
-    document["spec"]["fix"] = json!({
-        "type": "command", "safety": "unsafe", "output": "stdout",
-        "command": ["sh", "-c", "cat \"$1\"", "sh", "{file}"]
-    });
-
-    let (plain, _) = consistency::overlay(&session, Target::Document(again())).unwrap();
-    let (running, _) = consistency::overlay(&session, Target::Document(document)).unwrap();
-
-    assert!(session.trusted());
-    assert!(plain.trusted(), "it adds no program to what the user saw");
-    assert!(
-        !running.trusted(),
-        "a program of its own is not trusted unseen"
-    );
-}

@@ -55,7 +55,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                   "type": "string"
                 },
                 "runs": {
-                  "description": "False when the check cannot run in this project, such as a command in\na project nobody trusted.",
+                  "description": "False when the check cannot run in this project, such as a command\nwhen the sandbox is unavailable.",
                   "type": "boolean"
                 }
               },
@@ -130,11 +130,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                         {
                           "const": "no agent binding",
                           "description": "A model fix, and no agent that edits is bound to the decision.",
-                          "type": "string"
-                        },
-                        {
-                          "const": "untrusted project",
-                          "description": "The fix runs a program, and the user has not trusted the project.",
                           "type": "string"
                         },
                         {

@@ -269,7 +269,7 @@ fn analyzers() -> Arc<Runtime> {
     Arc::new(Runtime::new(
         Arc::new(registry),
         (|_, _| Ok(Arc::new(None)), |_, _| Ok(None)),
-        (Workspace::new(""), false),
+        Workspace::new(""),
     ))
 }
 

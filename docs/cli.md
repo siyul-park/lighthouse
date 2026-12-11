@@ -23,7 +23,6 @@ Commands:
   docs         Generate or verify the Markdown docs derived from the code
   completions  Print the completions of a shell
   init         Write a default lighthouse.toml in the current directory
-  trust        Trust this project to run the commands it names
   mcp          Serve the Model Context Protocol on stdio, for coding agents
   serve        Keep the project loaded in a process that `check` and the hooks run in
   hook         Entry points for agent hooks. Reads the hook payload on stdin
@@ -58,7 +57,7 @@ PATHS select which findings are reported, not what is analyzed: the whole projec
 
 Exit codes: 0 clean, 1 an error was found (or warnings fail the run: --strict, --max-warnings; info never does), 2 usage or runtime error, 3 the analysis was incomplete (a file could not be read or loaded, a plugin crashed or timed out). "Not checked" is never "passed"; --allow-incomplete reports it but does not fail on it.
 
-Plugins named by the config are started and run with your privileges, like build scripts: only check projects whose config you trust. A plugin that cannot start, or that is not the protocol version or identity its entry names, is an error (exit 2); one that starts but crashes, times out or answers badly is reported as incomplete (exit 3).
+Plugins named by the config are started and run with your privileges, like build scripts: only check projects whose config you have read. A plugin that cannot start, or that is not the protocol version or identity its entry names, is an error (exit 2); one that starts but crashes, times out or answers badly is reported as incomplete (exit 3).
 
 Usage: lighthouse check [OPTIONS] [PATHS]...
 
@@ -422,7 +421,7 @@ Options:
 ```text
 Run the examples of checked decisions through the whole engine.
 
-The bundled catalog and the project's `.lighthouse/decisions`. Examples run in each language whose plugin the config lists (or only in --language); a decision needs an example for every language run. Each example runs in a project of its own, so it does not depend on the project that runs it, but for the `versionFiles` that exist at the project root, which each example gets so that a version manager's shim finds its toolchain. One that cannot run here (a plugin that is not available, a command that is not installed or, in a project that is not trusted, not run) is reported as SKIP with the reason and counted in `skipped`; it is not a failure. Exits 1 when any example fails.
+The bundled catalog and the project's `.lighthouse/decisions`. Examples run in each language whose plugin the config lists (or only in --language); a decision needs an example for every language run. Each example runs in a project of its own, so it does not depend on the project that runs it, but for the `versionFiles` that exist at the project root, which each example gets so that a version manager's shim finds its toolchain. One that cannot run here (a plugin that is not available, a command that is not installed) is reported as SKIP with the reason and counted in `skipped`; it is not a failure. Exits 1 when any example fails.
 
 Usage: lighthouse decision test [OPTIONS] [IDS]...
 
@@ -1185,28 +1184,6 @@ Options:
           Set up this coding agent as well
           
           [possible values: claude-code]
-
-  -h, --help
-          Print help (see a summary with '-h')
-```
-
-## `lighthouse trust`
-
-```text
-Trust this project to run the commands it names.
-
-The programs the project names: the command checks and fixes of its own decisions, its command models, `[fix] verify` and its plugins. Trust is yours, kept in `$XDG_CONFIG_HOME/lighthouse/trust.toml` (default `~/.config/lighthouse/trust.toml`) for this root and the exact `lighthouse.toml`, `.lighthouse/decisions` and personal config files (`config.toml`, `.lighthouse/local.toml`) you have read; a change to any of them withdraws it. Trust is kept per git repository: a worktree whose inputs are byte-identical to a trusted root of the same repository is trusted too, and `--revoke` withdraws this root only. `LIGHTHOUSE_TRUST=1` trusts every project, for CI. Without trust none of them runs: a command fix is declined, a command check is unavailable and `[fix] verify` fails; the bundled checks still run.
-
-It lists the programs it would trust and asks for confirmation on the terminal; without a terminal it refuses unless `--yes` says you have read the list.
-
-Usage: lighthouse trust [OPTIONS]
-
-Options:
-      --revoke
-          Withdraw the trust instead
-
-      --yes
-          Trust without asking; for scripts, after reading what is listed
 
   -h, --help
           Print help (see a summary with '-h')

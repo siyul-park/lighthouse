@@ -66,17 +66,10 @@ fn registry() -> Registry {
 }
 
 #[test]
-fn a_command_does_not_run_in_examples_until_the_project_is_trusted() {
+fn a_command_runs_in_examples_without_any_trust_step() {
     let catalog = catalog();
 
-    let denied = RuleTester::new(registry, &catalog, lighthouse_test_support::bundled())
-        .trusted(false)
-        .check_all();
-    let allowed = RuleTester::new(registry, &catalog, lighthouse_test_support::bundled())
-        .trusted(true)
-        .check_all();
+    let failures = RuleTester::new(registry, &catalog).check_all();
 
-    assert_eq!(denied.len(), 1, "{denied:?}");
-    assert!(denied[0].contains("lighthouse trust"), "{denied:?}");
-    assert!(allowed.is_empty(), "{allowed:?}");
+    assert!(failures.is_empty(), "{failures:?}");
 }

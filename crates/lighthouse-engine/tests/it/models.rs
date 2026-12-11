@@ -169,32 +169,25 @@ fn a_probability_fails_a_subject_only_at_or_above_the_fail_threshold() {
 }
 
 #[test]
-fn engine_with_commands_builds_the_command_models_of_a_trusted_project() {
+fn engine_with_commands_builds_the_command_models_of_the_project() {
     let dir = tempfile::tempdir().unwrap();
     let config = Config::parse_inline(
         "plugins = []\n[models.providers.prog]\nprotocol = \"typesafe\"\ncommand = [\"run\"]\n",
     )
     .unwrap();
-    let engine = |trusted: bool| {
-        let engine = Engine::new(
-            Registry::default(),
-            config.clone(),
-            lighthouse_test_support::bundled(),
-            dir.path(),
-        )
-        .unwrap()
-        .with_trust(trusted);
-        engine.with_commands(std::sync::Arc::new(|_, _, _| {
-            Some(Box::new(echo()) as Box<dyn ModelClient>)
-        }))
-    };
+    let engine = Engine::new(
+        Registry::default(),
+        config,
+        lighthouse_test_support::bundled(),
+        dir.path(),
+    )
+    .unwrap()
+    .with_commands(std::sync::Arc::new(|_, _, _| {
+        Some(Box::new(echo()) as Box<dyn ModelClient>)
+    }));
 
-    let trusted = engine(true);
-    assert_eq!(trusted.model("prog/m").unwrap().manifest().id, "echo");
-    // Without trust the project's programs are not run.
-    let untrusted = engine(false);
-    let refused = untrusted.model("prog/m").unwrap();
-    assert_eq!(refused.manifest().id, "prog/m");
+    // The project's programs run without any trust step.
+    assert_eq!(engine.model("prog/m").unwrap().manifest().id, "echo");
 }
 
 #[test]

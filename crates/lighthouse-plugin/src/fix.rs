@@ -39,9 +39,6 @@ pub struct FixRequest<'a> {
     pub workspace: &'a Workspace,
     /// The text of `finding.file`.
     pub text: &'a str,
-    /// Whether the project is trusted to run commands (`lighthouse trust`, or
-    /// `LIGHTHOUSE_TRUST=1`); the repository cannot grant it itself.
-    pub trusted: bool,
     /// What the fixer built for the file of the finding with
     /// [`Fixer::values`], once for all its findings; `Null` when it builds none.
     pub values: &'a Arc<Value>,

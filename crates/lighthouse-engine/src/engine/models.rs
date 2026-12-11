@@ -177,7 +177,6 @@ impl super::Engine {
     pub(super) fn clients(&self) -> Clients<'_> {
         Clients {
             registry: &self.registry,
-            trusted: self.trusted,
             commands: self.commands.as_ref(),
         }
     }

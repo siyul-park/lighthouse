@@ -15,8 +15,6 @@ use serde_json::{Map, Value};
 /// What building a client needs from the engine.
 pub(super) struct Clients<'a> {
     pub(super) registry: &'a Registry,
-    /// The project is trusted to run the commands it names.
-    pub(super) trusted: bool,
     pub(super) commands: Option<&'a CommandModels>,
 }
 
@@ -47,10 +45,6 @@ impl<'a> Clients<'a> {
                 }
                 None => refused(name, format!("plugin `{plugin}` offers no model")),
             },
-            ModelProvider::Command { .. } if !self.trusted => refused(
-                name,
-                "this project is not trusted to run commands (run `lighthouse trust`)".to_owned(),
-            ),
             ModelProvider::Command { .. } => self
                 .commands
                 .and_then(|build| build(name, model, provider))

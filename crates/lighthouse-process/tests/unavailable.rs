@@ -29,6 +29,6 @@ fn a_backend_that_cannot_be_used_fails_the_run_and_never_runs_it_unsandboxed() {
         error.starts_with("sandbox unavailable: no backend here; "),
         "{error}"
     );
-    assert!(error.ends_with("or set [sandbox] enabled = false in a trusted project"));
+    assert!(error.ends_with("or set [sandbox] enabled = false"));
     assert_eq!(sandbox_available(), Err("no backend here".to_owned()));
 }
