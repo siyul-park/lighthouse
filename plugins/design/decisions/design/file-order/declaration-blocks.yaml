@@ -47,35 +47,35 @@ spec:
     variables:
       - name: specs
         expression: >-
-          file.blocks.map(b, b.specs.filter(s, !('_' in s.names)).map(s, {
+          request.file.blocks.map(b, b.specs.filter(s, !('_' in s.names)).map(s, {
             'keyword': b.keyword, 'block': b.line, 'name': s.names[0], 'line': s.line, 'keys': s.keys,
             'group': b.keyword == 'var' ? 'var' : (s.public ? 'public-const' : 'private-const')})).flatten()
       - name: lead
         params: [x, k]
-        expression: "specs.filter(y, y.group == x.group && k in y.keys)[0]"
+        expression: "variables.specs.filter(y, y.group == x.group && k in y.keys)[0]"
       - name: outside
         expression: >-
-          specs.filter(x, x.keys.exists(k, lead(x, k).block != x.block))
+          variables.specs.filter(x, x.keys.exists(k, lead(x, k).block != x.block))
       - name: head
-        expression: "size(outside) > 0 ? outside[0] : {}"
+        expression: "size(variables.outside) > 0 ? variables.outside[0] : {}"
       - name: key
-        expression: "size(outside) > 0 ? head.keys.filter(k, lead(head, k).block != head.block)[0] : ''"
+        expression: "size(variables.outside) > 0 ? variables.head.keys.filter(k, lead(variables.head, k).block != variables.head.block)[0] : ''"
       - name: shown
-        expression: "key.split('.')[size(key.split('.')) - 1]"
-    where: size(outside) > 0
+        expression: "variables.key.split('.')[size(variables.key.split('.')) - 1]"
+    where: size(variables.outside) > 0
     message: >-
-      {{ head.keyword + ' ' + head.name + ' (' + shown + ') belongs in the `' + head.keyword
-         + '` block at line ' + string(lead(head, key).block) + ' with the other ' + shown
-         + ' declarations' + (size(outside) > 1 ? ' (and ' + string(size(outside) - 1) + ' more in this file)' : '') }}
+      {{ variables.head.keyword + ' ' + variables.head.name + ' (' + variables.shown + ') belongs in the `' + variables.head.keyword
+         + '` block at line ' + string(lead(variables.head, variables.key).block) + ' with the other ' + variables.shown
+         + ' declarations' + (size(variables.outside) > 1 ? ' (and ' + string(size(variables.outside) - 1) + ' more in this file)' : '') }}
     evidence:
-      name: head.name
-      key: key
-      block: string(lead(head, key).block)
-      count: string(size(outside))
+      name: variables.head.name
+      key: variables.key
+      block: string(lead(variables.head, variables.key).block)
+      count: string(size(variables.outside))
     at:
-      line: head.line
+      line: variables.head.line
     identity:
-      subject: file.path
+      subject: object.path
   provenance:
     wasDerivedFrom:
       - "Uber Go Style Guide, Group Similar Declarations: https://github.com/uber-go/guide/blob/master/style.md#group-similar-declarations"

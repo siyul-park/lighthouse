@@ -37,16 +37,16 @@ spec:
     select: symbol
     variables:
     - name: word_count
-      expression: size(symbol.words)
-    where: options.enabled && word_count > options.maxWords
-    message: "{{ symbol.kind + ' ' + symbol.name + ' has ' + string(word_count) +
-      ' words, limit is ' + string(options.maxWords) }}"
+      expression: size(object.words)
+    where: params.enabled && variables.word_count > params.maxWords
+    message: "{{ object.kind + ' ' + object.name + ' has ' + string(variables.word_count) +
+      ' words, limit is ' + string(params.maxWords) }}"
     evidence:
-      name: symbol.name
-      words: word_count
-      max: options.maxWords
+      name: object.name
+      words: variables.word_count
+      max: params.maxWords
     identity:
-      subject: symbol.id
+      subject: object.id
   provenance:
     wasDerivedFrom:
     - Martin, Clean Code (2008), G20 Function Names Should Say What They Do
@@ -135,7 +135,7 @@ spec:
             variables:
             - name: veryLongIdentifierName
               expression: 'true'
-            where: symbol.name == 'example'
+            where: object.name == 'example'
             message: Example
     expect: [{ line: 14 }]
   - name: cel-short-name
@@ -161,7 +161,7 @@ spec:
             variables:
             - name: shortName
               expression: 'true'
-            where: symbol.name == 'example'
+            where: object.name == 'example'
             message: Example
   - name: words-typescript-long-name
     language: typescript

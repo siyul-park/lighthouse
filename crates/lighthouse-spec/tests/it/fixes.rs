@@ -35,10 +35,10 @@ const MOVE: &str = "  fix:
     requires: [complete-references]
     type: cel
     edits: >-
-      [move(finding.evidence.callee, after(finding.evidence.caller)),
-       reorder(file.symbols), remove(finding.span),
-       rename(finding.symbol, symbol.name + 'Value'),
-       replace(finding.span, '// ' + finding.decision)]
+      [move(request.finding.evidence.callee, after(request.finding.evidence.caller)),
+       reorder(request.file.symbols), remove(request.finding.span),
+       rename(request.finding.symbol, object.name + 'Value'),
+       replace(request.finding.span, '// ' + request.finding.decision)]
 ";
 
 #[test]
@@ -57,7 +57,7 @@ fn a_cel_fix_loads_and_its_requirements_follow_from_its_constructors() {
 
 #[test]
 fn a_cel_fix_may_declare_how_far_its_edits_go() {
-    let fix = "  fix:\n    safety: unsafe\n    type: cel\n    edits: '[remove(finding.span)]'\n    scope: files\n";
+    let fix = "  fix:\n    safety: unsafe\n    type: cel\n    edits: '[remove(request.finding.span)]'\n    scope: files\n";
     let catalog = Catalog::from_files(fixable(fix), &lighthouse_test_support::cel()).unwrap();
 
     let fix = catalog.decision("p/a").unwrap().fix.as_ref().unwrap();
@@ -73,7 +73,8 @@ fn a_cel_fix_may_declare_how_far_its_edits_go() {
 
 #[test]
 fn a_removal_of_a_span_needs_no_extent() {
-    let fix = "  fix:\n    safety: unsafe\n    type: cel\n    edits: '[remove(finding.span)]'\n";
+    let fix =
+        "  fix:\n    safety: unsafe\n    type: cel\n    edits: '[remove(request.finding.span)]'\n";
     let catalog = Catalog::from_files(fixable(fix), &lighthouse_test_support::cel()).unwrap();
 
     let fix = catalog.decision("p/a").unwrap().fix.as_ref().unwrap();
@@ -83,7 +84,7 @@ fn a_removal_of_a_span_needs_no_extent() {
 
 #[test]
 fn removing_or_replacing_a_declaration_needs_its_extent() {
-    for edits in ["[remove(finding.symbol)]", "[replace(node, 'x')]"] {
+    for edits in ["[remove(request.finding.symbol)]", "[replace(node, 'x')]"] {
         let fix = format!("  fix:\n    safety: unsafe\n    type: cel\n    edits: \"{edits}\"\n");
         let catalog = Catalog::from_files(fixable(&fix), &lighthouse_test_support::cel()).unwrap();
 
@@ -129,17 +130,19 @@ fn edits_must_compile() {
 
 #[test]
 fn safe_is_reserved_for_error_decisions() {
-    let heuristic =
-        fixable("  fix:\n    safety: safe\n    type: cel\n    edits: '[remove(finding.span)]'\n")
-            .into_iter()
-            .map(|(k, v)| (k, v.replace("severity: error", "severity: warn")))
-            .collect();
+    let heuristic = fixable(
+        "  fix:\n    safety: safe\n    type: cel\n    edits: '[remove(request.finding.span)]'\n",
+    )
+    .into_iter()
+    .map(|(k, v)| (k, v.replace("severity: error", "severity: warn")))
+    .collect();
     rejected(heuristic, "reserved for decisions that author `error`");
 }
 
 #[test]
 fn a_fix_belongs_to_a_checked_decision_with_a_fixed_example() {
-    let fix = "  fix:\n    safety: safe\n    type: cel\n    edits: '[remove(finding.span)]'\n";
+    let fix =
+        "  fix:\n    safety: safe\n    type: cel\n    edits: '[remove(request.finding.span)]'\n";
     rejected(
         decision_with(&format!("{fix}{EXAMPLES}")),
         "no findings to fix",
@@ -153,7 +156,8 @@ fn a_fix_belongs_to_a_checked_decision_with_a_fixed_example() {
 
 #[test]
 fn fixed_examples_must_name_files_of_an_invalid_example() {
-    let fix = "  fix:\n    safety: safe\n    type: cel\n    edits: '[remove(finding.span)]'\n";
+    let fix =
+        "  fix:\n    safety: safe\n    type: cel\n    edits: '[remove(request.finding.span)]'\n";
     let elsewhere = EXAMPLES.replace("fixed: [{ path: a.go,", "fixed: [{ path: b.go,");
     rejected(
         decision_with(&format!("{CHECKED}{fix}{elsewhere}")),

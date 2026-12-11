@@ -7,13 +7,17 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
-use cel::{Program, common::value::CowVal, context::VariableResolver};
+use cel::{
+    ExecutionError, Program,
+    common::value::{CowVal, Val},
+    context::VariableResolver,
+};
 use lighthouse_model::{
     Diagnostic, Position, Span,
     ucm::{Edge, File, Node, Symbol, SymbolId},
 };
 use lighthouse_plugin::{Context, Error as PluginError, Queries, Reads, RuleManifest};
-use lighthouse_spec::{CelCheck, Decision, Env, Select};
+use lighthouse_spec::{CelCheck, Decision, Env, OBJECT, PARAMS, REQUEST, Select, VARIABLES};
 use serde_json::{Map, Value};
 
 use crate::{
@@ -27,6 +31,7 @@ use crate::{
     library::{self, Needs},
     metrics::MEASURES,
     modules::{self, Declared},
+    views::{Fields, Request, View},
 };
 
 /// Where a finding goes, and what it is about.
@@ -109,6 +114,8 @@ impl CelRule {
             &declared.functions,
             read.iter().copied(),
         )?;
+        let names: Vec<&str> = variables.iter().map(|(name, _)| name.as_str()).collect();
+        library::check_roots(id, &names, read.iter().copied(), false)?;
         let roots: Vec<&Program> = read[variables.len() + bodies.len()..].to_vec();
         let (used, called) = library::reached(&variables, &declared.functions, &bodies, &roots);
         let needs = Needs::reading(library::read_by(
@@ -117,7 +124,7 @@ impl CelRule {
         if needs.reads_file_annotations() && select != Select::Annotation {
             return Err(Error::invalid(
                 id,
-                "`file.annotations` is only available with `select: annotation`",
+                "`request.file.annotations` is only available with `select: annotation`",
             ));
         }
         let libraries = library::libraries_called(comp, read.iter().copied());
@@ -207,7 +214,18 @@ impl CelRule {
             queries: ctx.queries,
             focus,
             candidates: RefCell::default(),
-            shared: Shared::new(self, meta.scope, cel_fact(&Value::Object(options.clone()))),
+            shared: Shared::new(
+                self,
+                meta.scope,
+                cel_fact(&Value::Object(options.clone())),
+                Request::new(
+                    &meta.id,
+                    meta.severity.as_str(),
+                    ctx.file
+                        .map(|(file, _)| focus.unwrap_or_else(|| file.analysis_language()))
+                        .unwrap_or_default(),
+                ),
+            ),
         };
         let found = match meta.scope {
             lighthouse_model::RunScope::File => run.check_file(ctx),
@@ -323,6 +341,25 @@ impl<'a> Judged<'a> {
         }
     }
 
+    /// The variable `name`: one that reads the subject is found here, when
+    /// first read; the others are the file's.
+    fn variable(&self, name: &str) -> Result<&(dyn Val + 'static), ExecutionError> {
+        let rule = self.shared.rule;
+        let at = rule
+            .variables
+            .iter()
+            .position(|(variable, _)| variable == name)
+            .filter(|at| rule.used[*at] && self.shared.names[*at].is_none());
+        match at {
+            Some(at) => self.values[at]
+                .get_or_init(|| self.compute(at))
+                .as_ref()
+                .map(|fact| fact.as_ref())
+                .ok_or_else(|| ExecutionError::undeclared_reference(name)),
+            None => self.shared.variable(name),
+        }
+    }
+
     /// The value of variable number `at` for the subject, `None` when it
     /// could not be found: `failed` says why.
     fn compute(&self, at: usize) -> Option<Var> {
@@ -348,34 +385,33 @@ impl<'a> Judged<'a> {
 
 impl VariableResolver for Judged<'_> {
     fn resolve<'b>(&'b self, variable: &str) -> Option<CowVal<'b, 'b>> {
-        let rule = self.shared.rule;
-        if variable == rule.select.variable() {
-            return Some(CowVal::Borrowed(self.value.val()));
-        }
-        let at = rule
-            .variables
-            .iter()
-            .position(|(name, _)| name == variable)
-            .filter(|at| rule.used[*at] && self.shared.names[*at].is_none());
-        match at {
-            Some(at) => self.values[at]
-                .get_or_init(|| self.compute(at))
-                .as_ref()
-                .map(|fact| CowVal::Borrowed(fact.as_ref())),
-            None => self.shared.resolve(variable),
+        match variable {
+            OBJECT => Some(CowVal::Borrowed(self.value.val())),
+            VARIABLES => Some(CowVal::owned(View(JudgedVariables(self)))),
+            _ => self.shared.resolve(variable),
         }
     }
 }
 
+/// `variables` while a subject is judged.
+#[derive(Clone, Copy)]
+struct JudgedVariables<'s, 'a>(&'s Judged<'a>);
+
+impl Fields for JudgedVariables<'_, '_> {
+    fn field(&self, name: &str) -> Result<&(dyn Val + 'static), ExecutionError> {
+        self.0.variable(name)
+    }
+}
+
 /// The values of one file that all its judgments read without holding a copy
-/// each: the file as a value, for expressions that name `file` while judging
-/// something in it, and the file-level variables, found when first read and
-/// never when nothing reads them. A frame sees them through its variable
-/// resolver.
+/// each: the `params`, the `request` (with the file as a value, for
+/// expressions that read `request.file` while judging something in it), and
+/// the file-level variables, found when first read and never when nothing
+/// reads them. A frame sees them through its variable resolver.
 struct Shared<'a> {
     rule: &'a CelRule,
-    options: Var,
-    file: OnceLock<Var>,
+    params: Var,
+    request: Request,
     /// The name of each variable that is file-level; none when the check runs
     /// over the project, which has no file.
     names: Vec<Option<String>>,
@@ -385,12 +421,17 @@ struct Shared<'a> {
 }
 
 impl<'a> Shared<'a> {
-    fn new(rule: &'a CelRule, scope: lighthouse_model::RunScope, options: Var) -> Self {
+    fn new(
+        rule: &'a CelRule,
+        scope: lighthouse_model::RunScope,
+        params: Var,
+        request: Request,
+    ) -> Self {
         let per_file = scope == lighthouse_model::RunScope::File;
         Self {
             rule,
-            options,
-            file: OnceLock::new(),
+            params,
+            request,
             failed: OnceLock::new(),
             names: rule
                 .variables
@@ -400,6 +441,20 @@ impl<'a> Shared<'a> {
                 .collect(),
             values: rule.variables.iter().map(|_| OnceLock::new()).collect(),
         }
+    }
+
+    /// The file-level variable `name`, found when first read.
+    fn variable(&self, name: &str) -> Result<&(dyn Val + 'static), ExecutionError> {
+        let at = self
+            .names
+            .iter()
+            .position(|variable| variable.as_deref() == Some(name))
+            .ok_or_else(|| ExecutionError::no_such_key(name))?;
+        self.values[at]
+            .get_or_init(|| self.compute(at))
+            .as_ref()
+            .map(|fact| fact.as_ref())
+            .ok_or_else(|| ExecutionError::undeclared_reference(name))
     }
 
     /// The value of file-level variable number `at`, read through this
@@ -427,18 +482,22 @@ impl<'a> Shared<'a> {
 
 impl VariableResolver for Shared<'_> {
     fn resolve<'b>(&'b self, variable: &str) -> Option<CowVal<'b, 'b>> {
-        let found = if variable == "options" {
-            Some(&self.options)
-        } else if variable == "file" {
-            self.file.get()
-        } else {
-            let at = self
-                .names
-                .iter()
-                .position(|name| name.as_deref() == Some(variable))?;
-            self.values[at].get_or_init(|| self.compute(at)).as_ref()
-        };
-        found.map(|fact| CowVal::Borrowed(fact.as_ref()))
+        match variable {
+            PARAMS => Some(CowVal::Borrowed(self.params.as_ref())),
+            REQUEST => Some(CowVal::Borrowed(&self.request)),
+            VARIABLES => Some(CowVal::owned(View(SharedVariables(self)))),
+            _ => None,
+        }
+    }
+}
+
+/// `variables` while only what the file holds is read.
+#[derive(Clone, Copy)]
+struct SharedVariables<'s, 'a>(&'s Shared<'a>);
+
+impl Fields for SharedVariables<'_, '_> {
+    fn field(&self, name: &str) -> Result<&(dyn Val + 'static), ExecutionError> {
+        self.0.variable(name)
     }
 }
 
@@ -446,24 +505,28 @@ mod evaluation;
 #[cfg(test)]
 mod fidelity;
 
-/// Per variable, whether it is file-level: it names no selected value and no
+/// Per variable, whether it is file-level: it reads no `object` and no
 /// variable that does.
 pub(crate) fn file_level(variables: &[(String, Arc<Program>)]) -> Vec<bool> {
-    let mut per_subject: Vec<&str> = lighthouse_spec::SUBJECT_VARIABLES
-        .into_iter()
-        .filter(|name| *name != "file")
-        .collect();
+    let mut per_subject: Vec<&str> = Vec::new();
     variables
         .iter()
         .map(|(name, program)| {
-            let names = lighthouse_spec::program_identifiers(program);
-            let level = !per_subject.iter().any(|s| names.contains(*s));
+            let level = !reads_subject(program, &per_subject);
             if !level {
                 per_subject.push(name);
             }
             level
         })
         .collect()
+}
+
+/// Whether `program` reads the `object` or one of the `variables` named.
+pub(crate) fn reads_subject(program: &Program, variables: &[&str]) -> bool {
+    lighthouse_spec::program_identifiers(program).contains(OBJECT)
+        || lighthouse_spec::variable_reads(program)
+            .iter()
+            .any(|name| variables.contains(&name.as_str()))
 }
 
 /// Where the findings about the edge at position `at` are reported, when it

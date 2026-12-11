@@ -76,7 +76,7 @@ fn decision(requirement: &str, condition: &str) -> Decision {
 
 #[test]
 fn what_changes_the_flagging_makes_another_assumption() {
-    let base = decision("A probe MUST hold.", "symbol.n > 1");
+    let base = decision("A probe MUST hold.", "object.n > 1");
     let same = Assumption::of(&base, &options(4), None).unwrap();
 
     assert_eq!(same, Assumption::of(&base, &options(4), None).unwrap());
@@ -84,13 +84,13 @@ fn what_changes_the_flagging_makes_another_assumption() {
     assert_eq!(same.digest, digest(&base, &options(4), None).unwrap());
     let other_options = Assumption::of(&base, &options(5), None).unwrap();
     assert_ne!(same, other_options, "the options");
-    let other_check = decision("A probe MUST hold.", "symbol.n > 2");
+    let other_check = decision("A probe MUST hold.", "object.n > 2");
     assert_ne!(
         same,
         Assumption::of(&other_check, &options(4), None).unwrap(),
         "the check"
     );
-    let other_meaning = decision("A probe MUST NOT hold.", "symbol.n > 1");
+    let other_meaning = decision("A probe MUST NOT hold.", "object.n > 1");
     assert_ne!(
         same,
         Assumption::of(&other_meaning, &options(4), None).unwrap(),
@@ -104,7 +104,7 @@ fn what_changes_the_flagging_makes_another_assumption() {
 
 #[test]
 fn a_default_spelled_out_is_the_same_identity_as_one_left_out() {
-    let base = decision("A probe MUST hold.", "symbol.n > 1");
+    let base = decision("A probe MUST hold.", "object.n > 1");
     let left_out = digest(&base, &Map::new(), None).unwrap();
 
     assert_eq!(left_out, digest(&base, &options(3), None).unwrap());
@@ -113,7 +113,7 @@ fn a_default_spelled_out_is_the_same_identity_as_one_left_out() {
 
 #[test]
 fn an_option_the_decision_does_not_declare_is_an_error() {
-    let base = decision("A probe MUST hold.", "symbol.n > 1");
+    let base = decision("A probe MUST hold.", "object.n > 1");
     let unknown = json!({ "min": 1 }).as_object().cloned().unwrap();
 
     assert!(digest(&base, &unknown, None).is_err());

@@ -68,7 +68,7 @@ spec:
           check:
             type: cel
             select: symbol
-            where: size(symbol.name) > 0 && size(symbol.name) > 1
+            where: size(object.name) > 0 && size(object.name) > 1
             message: Example
   - name: cel-shared-expression
     language: cel
@@ -91,7 +91,7 @@ spec:
             select: symbol
             variables:
             - name: name_length
-              expression: size(symbol.name)
+              expression: size(object.name)
             where: name_length > 0 && name_length > 1
             message: Example
   - name: python-duplicated-validation

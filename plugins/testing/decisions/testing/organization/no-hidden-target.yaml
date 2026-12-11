@@ -24,12 +24,12 @@ spec:
     type: cel
     select: test
     where: 'false'
-    abstain: test.target_count == 0 && test.callees.exists(c, c.test_role == 'test-helper')
-    message: "{{ test.name + ' reaches production code only through test helpers; review whether the target call and the expected value are visible' }}"
+    abstain: object.target_count == 0 && object.callees.exists(c, c.test_role == 'test-helper')
+    message: "{{ object.name + ' reaches production code only through test helpers; review whether the target call and the expected value are visible' }}"
     evidence:
-      helpers: test.callees.filter(c, c.test_role == 'test-helper').map(c, c.name)
+      helpers: object.callees.filter(c, c.test_role == 'test-helper').map(c, c.name)
     identity:
-      subject: test.id
+      subject: object.id
   provenance:
     wasDerivedFrom:
     - 'Lighthouse, testing#readability-668c9a46'

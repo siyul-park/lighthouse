@@ -14,7 +14,7 @@ const CLOSE: &str = "design/vertical-distance";
 /// the cel check of a function that the `gap` kind of `design/vertical-distance`
 /// stands for.
 const CONTIGUITY_AS_CEL: &str =
-    "func.gap.between.exists(b, b.kind != 'method' || b.owner_key != func.owner_key)";
+    "object.gap.between.exists(b, b.kind != 'method' || b.owner_key != object.owner_key)";
 
 const EXAMPLES: &str = "  examples:
     - name: bad
@@ -53,9 +53,9 @@ pub(crate) fn flagged_in(
         "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/facts\nspec:\n  title: Facts\n  context: A check.\n  scope: {{ subject: {subject}{extra} }}\n  requirement: A check MUST hold.\n  severity: warn\n  check:\n    type: cel\n    select: {select}\n    where: {}\n    message: \"{{{{ {} }}}}\"\n{EXAMPLES}",
         serde_json::to_string(condition).unwrap(),
         match select {
-            "function" => "func.name",
-            "module" => "module.path",
-            _ => "symbol.name",
+            "function" => "object.name",
+            "module" => "object.path",
+            _ => "object.name",
         },
     );
     let catalog = Catalog::from_local(
@@ -140,7 +140,7 @@ fn gap_is_empty_for_the_first_method_of_an_owner_and_for_a_free_function() {
     let free = w.func("m", "Free", "m/a.ucm");
     let one = w.member(&a, "One", SymbolKind::Method, "m/a.ucm");
     let options = json!({});
-    let empty = "func.gap.previous == null && func.gap.between.size() == 0";
+    let empty = "object.gap.previous == null && object.gap.between.size() == 0";
     let found = flagged(&w, "function", empty, &options);
     let lines: BTreeSet<u32> = found.iter().map(|(_, line)| *line).collect();
     assert_eq!(lines, BTreeSet::from([w.line_of(&free), w.line_of(&one)]));
@@ -154,7 +154,7 @@ fn gap_names_the_previous_method_and_what_lies_between() {
     w.func("m", "Free", "m/a.ucm");
     let two = w.member(&a, "Two", SymbolKind::Method, "m/a.ucm");
     let condition = format!(
-        "func.gap.previous == '{}' && func.gap.between.map(b, b.name) == ['Free']",
+        "object.gap.previous == '{}' && object.gap.between.map(b, b.name) == ['Free']",
         one.id.as_str()
     );
     let found = flagged(&w, "function", &condition, &json!({}));
@@ -180,11 +180,11 @@ fn symbol_func_is_the_function_fact_of_a_function_and_null_of_a_type() {
             .collect()
     };
     assert_eq!(
-        lines("symbol.func != null && symbol.func.statements > 5"),
+        lines("object.func != null && object.func.statements > 5"),
         BTreeSet::from([w.line_of(&big)])
     );
     assert_eq!(
-        lines("symbol.func == null"),
+        lines("object.func == null"),
         BTreeSet::from([w.line_of(&ty)])
     );
 }
@@ -193,7 +193,7 @@ fn symbol_func_is_the_function_fact_of_a_function_and_null_of_a_type() {
 fn symbol_func_reads_the_same_facts_as_a_function_select() {
     let w = crowded();
     let options = json!({});
-    let by_symbol = "symbol.func != null && symbol.func.gap.between.exists(b, b.kind != 'method' || b.owner_key != symbol.func.owner_key)";
+    let by_symbol = "object.func != null && object.func.gap.between.exists(b, b.kind != 'method' || b.owner_key != object.func.owner_key)";
     assert_eq!(
         flagged(&w, "symbol", by_symbol, &options),
         flagged(&w, "function", CONTIGUITY_AS_CEL, &options)
@@ -214,11 +214,11 @@ fn a_must_constructor_builds_what_its_new_form_builds() {
             .collect()
     };
     assert_eq!(
-        lines("func.constructor_named && func.built == 'Server'"),
+        lines("object.constructor_named && object.built == 'Server'"),
         BTreeSet::from([w.line_of(&must), w.line_of(&lower)])
     );
     assert_eq!(
-        lines("func.role == 'constructor'"),
+        lines("object.role == 'constructor'"),
         BTreeSet::from([w.line_of(&must), w.line_of(&lower)])
     );
     let _ = server;

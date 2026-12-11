@@ -27,21 +27,21 @@ spec:
     type: cel
     select: symbol
     variables:
-    - name: params
-      expression: 'symbol.lang == ''go'' && symbol.func != null ? symbol.func.params
+    - name: parameters
+      expression: 'object.lang == ''go'' && object.func != null ? object.func.params
         : []'
     - name: matched
-      expression: 'params.exists(c, c.text == ''context.Context'' && c.index > 0 &&
-        params.exists(b, b.index < c.index && !(b.text in options.allowTypesBefore)))
+      expression: 'variables.parameters.exists(c, c.text == ''context.Context'' && c.index > 0 &&
+        variables.parameters.exists(b, b.index < c.index && !(b.text in params.allowTypesBefore)))
         ? [''context-first''] : []'
-    where: size(matched)>0
-    message: "{{ 'context.Context should be the first parameter of ' + symbol.name
+    where: size(variables.matched)>0
+    message: "{{ 'context.Context should be the first parameter of ' + object.name
       }}"
     evidence:
       kind: "'context-first'"
-      params: params.map(p,p.text)
+      params: variables.parameters.map(p,p.text)
     identity:
-      subject: symbol.id
+      subject: object.id
   provenance:
     wasDerivedFrom:
     - 'revive context-as-argument, option allow-types-before: https://github.com/mgechev/revive/blob/master/RULES_DESCRIPTIONS.md#context-as-argument'

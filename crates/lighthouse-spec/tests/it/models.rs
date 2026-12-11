@@ -496,7 +496,7 @@ fn a_candidate_rule_is_enabled_beside_the_projects() {
 #[test]
 fn a_model_check_is_a_cel_check_that_never_fails_and_reviews_what_it_selects() {
     let check = ModelCheck {
-        select: Some("symbol.name.startsWith(\"x\")".to_owned()),
+        select: Some("object.name.startsWith(\"x\")".to_owned()),
         prompt: Some("Is it x?".to_owned()),
         ..ModelCheck::default()
     };
@@ -504,7 +504,7 @@ fn a_model_check_is_a_cel_check_that_never_fails_and_reviews_what_it_selects() {
     assert_eq!(cel.condition, "false");
     assert_eq!(
         cel.abstain.as_deref(),
-        Some("symbol.name.startsWith(\"x\")")
+        Some("object.name.startsWith(\"x\")")
     );
     assert_eq!(cel.select, Some(Select::Symbol));
     assert!(ModelCheck::default().as_cel(Subject::Project).is_none());

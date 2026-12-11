@@ -39,14 +39,14 @@ spec:
     select: decision
     variables:
       - name: open
-        expression: "decision.candidates.filter(c, !c.resolved)"
-    where: size(open) > 0
-    message: "`{{ decision.name }}` is known to conflict with {{ open.map(c, c.with.join(', ')).join(', ') }}, which no search proved"
+        expression: "object.candidates.filter(c, !c.resolved)"
+    where: size(variables.open) > 0
+    message: "`{{ object.name }}` is known to conflict with {{ variables.open.map(c, c.with.join(', ')).join(', ') }}, which no search proved"
     evidence:
-      with: open.map(c, c.with.join(', ')).join(', ')
-      example: open[0].witness.example
+      with: variables.open.map(c, c.with.join(', ')).join(', ')
+      example: variables.open[0].witness.example
     identity:
-      subject: "decision.uid != '' ? decision.uid : decision.name"
+      subject: "object.uid != '' ? object.uid : object.name"
   provenance:
     wasDerivedFrom:
       - Vasconcelos, Kollingbaum and Norman, Normative conflict resolution in multi-agent systems, Autonomous Agents and Multi-Agent Systems 19(2) (2009)
@@ -72,10 +72,10 @@ spec:
               check:
                 type: cel
                 select: symbol
-                where: "symbol.kind == 'type' && symbol.name == 'small-files'"
-                message: "type {{ symbol.name }} is not allowed"
+                where: "object.kind == 'type' && object.name == 'small-files'"
+                message: "type {{ object.name }} is not allowed"
                 identity:
-                  subject: symbol.id
+                  subject: object.id
               examples:
                 - name: bad
                   language: text
@@ -103,10 +103,10 @@ spec:
               check:
                 type: cel
                 select: symbol
-                where: "symbol.kind == 'type' && symbol.name == 'many-types'"
-                message: "type {{ symbol.name }} is not allowed"
+                where: "object.kind == 'type' && object.name == 'many-types'"
+                message: "type {{ object.name }} is not allowed"
                 identity:
-                  subject: symbol.id
+                  subject: object.id
               examples:
                 - name: bad
                   language: text
@@ -141,10 +141,10 @@ spec:
               check:
                 type: cel
                 select: symbol
-                where: "symbol.kind == 'type' && symbol.name == 'small-files'"
-                message: "type {{ symbol.name }} is not allowed"
+                where: "object.kind == 'type' && object.name == 'small-files'"
+                message: "type {{ object.name }} is not allowed"
                 identity:
-                  subject: symbol.id
+                  subject: object.id
               examples:
                 - name: bad
                   language: text

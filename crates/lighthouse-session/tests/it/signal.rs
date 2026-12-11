@@ -56,8 +56,8 @@ fn proposal(name: &str, requirement: &str, signal: &str) -> Value {
             "severity": "warn",
             "provenance": { "wasDerivedFrom": [format!("signal:{signal}")] },
             "check": {
-                "type": "cel", "select": "file", "where": "file.path.endsWith(\".unwrap\")",
-                "message": "{{ file.path }} unwraps"
+                "type": "cel", "select": "file", "where": "object.path.endsWith(\".unwrap\")",
+                "message": "{{ object.path }} unwraps"
             },
             "examples": [
                 { "name": "bad", "language": "text", "kind": "invalid",

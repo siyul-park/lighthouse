@@ -9,4 +9,6 @@ mod needs;
 mod variables;
 pub(crate) use functions::{check_calls, libraries_called};
 pub(crate) use needs::Needs;
-pub(crate) use variables::{check_scope, declare as declare_variables, reached, read_by};
+pub(crate) use variables::{
+    check_roots, check_scope, declare as declare_variables, reached, read_by,
+};

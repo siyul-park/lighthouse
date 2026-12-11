@@ -56,31 +56,31 @@ spec:
     select: function
     variables:
     - name: m
-      expression: func.metrics
+      expression: object.metrics
     - name: hub_role
       expression: |-
-        (m.fan_in >= options.hub.fanIn && m.fan_out >= options.hub.fanOut
-         && m.statements >= options.hub.statements)
-        ? 'a dependency hub' : (m.fan_out >= options.hub.coordinatorFanOut
-           && m.fan_in <= options.hub.coordinatorMaxFanIn
-           && m.statements >= options.hub.coordinatorStatements
-           && !m.flat_dispatch)
+        (variables.m.fan_in >= params.hub.fanIn && variables.m.fan_out >= params.hub.fanOut
+         && variables.m.statements >= params.hub.statements)
+        ? 'a dependency hub' : (variables.m.fan_out >= params.hub.coordinatorFanOut
+           && variables.m.fan_in <= params.hub.coordinatorMaxFanIn
+           && variables.m.statements >= params.hub.coordinatorStatements
+           && !variables.m.flat_dispatch)
         ? 'a high fan-out coordinator' : ''
     - name: found
-      expression: 'm.measured && !m.dispatcher && hub_role != '''' ? [{''kind'':''hub'',''what'':hub_role,''own'':m.fan_in,''max'':options.hub.fanIn,''hint'':'''',''value'':m.fan_in}]
+      expression: 'variables.m.measured && !variables.m.dispatcher && variables.hub_role != '''' ? [{''kind'':''hub'',''what'':variables.hub_role,''own'':variables.m.fan_in,''max'':params.hub.fanIn,''hint'':'''',''value'':variables.m.fan_in}]
         : []'
     - name: first
-      expression: 'size(found) > 0 ? found[0] : {''kind'':'''',''what'':'''',''own'':0,''max'':0,''hint'':'''',''value'':0}'
-    where: size(found)>0
-    message: "{{ 'function ' + func.name + ' is ' + first.what + ': fan-in=' + string(m.fan_in)
-      + ' fan-out=' + string(m.fan_out) }}"
+      expression: 'size(variables.found) > 0 ? variables.found[0] : {''kind'':'''',''what'':'''',''own'':0,''max'':0,''hint'':'''',''value'':0}'
+    where: size(variables.found)>0
+    message: "{{ 'function ' + object.name + ' is ' + variables.first.what + ': fan-in=' + string(variables.m.fan_in)
+      + ' fan-out=' + string(variables.m.fan_out) }}"
     evidence:
       kind: "'hub'"
-      fan_in: m.fan_in
-      fan_out: m.fan_out
-      statements: m.statements
+      fan_in: variables.m.fan_in
+      fan_out: variables.m.fan_out
+      statements: variables.m.statements
     identity:
-      subject: func.id
+      subject: object.id
   provenance:
     wasDerivedFrom:
     - 'funlen lines 60: https://golangci-lint.run/usage/linters/#funlen'

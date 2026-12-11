@@ -8,7 +8,7 @@ fn of(source: &str) -> Needs {
 
 #[test]
 fn a_selected_field_is_read() {
-    let needs = of("node.owner != null");
+    let needs = of("object.owner != null");
 
     assert!(needs.field("owner"));
     assert!(!needs.field("callers"));
@@ -16,14 +16,14 @@ fn a_selected_field_is_read() {
 
 #[test]
 fn an_optional_selection_reads_the_field() {
-    let needs = of("node.?owner.orValue(null) == null");
+    let needs = of("object.?owner.orValue(null) == null");
 
     assert!(needs.field("owner"));
 }
 
 #[test]
 fn a_string_index_reads_the_field() {
-    let needs = of("node['owner'] != null && node[?'doc'].hasValue()");
+    let needs = of("object['owner'] != null && object[?'doc'].hasValue()");
 
     assert!(needs.field("owner"));
     assert!(needs.field("doc"));
@@ -32,7 +32,7 @@ fn a_string_index_reads_the_field() {
 
 #[test]
 fn a_computed_index_may_read_any_field() {
-    let needs = of("node[key] == 1");
+    let needs = of("object[key] == 1");
 
     assert!(needs.field("callers"));
     assert!(needs.field("anything"));
@@ -40,7 +40,7 @@ fn a_computed_index_may_read_any_field() {
 
 #[test]
 fn a_computed_index_into_the_options_reads_no_field() {
-    let needs = of("options.max[func.role] > 1");
+    let needs = of("params.max[object.role] > 1");
 
     assert!(needs.field("role"));
     assert!(!needs.field("callers"));
@@ -48,7 +48,7 @@ fn a_computed_index_into_the_options_reads_no_field() {
 
 #[test]
 fn a_position_in_a_list_reads_no_field() {
-    let needs = of("node.callers[0] == null");
+    let needs = of("object.callers[0] == null");
 
     assert!(needs.field("callers"));
     assert!(!needs.field("anything"));
@@ -56,7 +56,7 @@ fn a_position_in_a_list_reads_no_field() {
 
 #[test]
 fn a_comprehension_reads_inside_its_range_and_body() {
-    let needs = of("node.callers.exists(c, c.members.all(m, m.doc == '' && c.owner != null))");
+    let needs = of("object.callers.exists(c, c.members.all(m, m.doc == '' && c.owner != null))");
 
     for field in ["callers", "members", "doc", "owner"] {
         assert!(needs.field(field), "{field}");
@@ -69,7 +69,7 @@ fn the_holes_of_a_template_are_read() {
     let needs = Needs::of(
         &lighthouse_spec::Env::standard().unwrap(),
         [],
-        ["{{ node.name }} is {{ node.kind }} in prose"],
+        ["{{ object.name }} is {{ object.kind }} in prose"],
     );
 
     assert!(needs.field("name"));
@@ -79,7 +79,7 @@ fn the_holes_of_a_template_are_read() {
 
 #[test]
 fn a_word_inside_a_string_or_a_longer_name_is_not_a_field() {
-    let needs = of("node.test_role == 'node.owner'");
+    let needs = of("object.test_role == 'object.owner'");
 
     assert!(needs.field("test_role"));
     assert!(!needs.field("owner"));
@@ -95,7 +95,7 @@ fn an_index_computed_from_a_size_is_a_position_not_a_field() {
 
 #[test]
 fn a_related_node_needs_only_what_is_read_from_something_else_than_the_subject() {
-    let needs = of("func.metrics.lines > 3 && symbol.callers.exists(c, c.doc == '')");
+    let needs = of("object.metrics.lines > 3 && object.callers.exists(c, c.doc == '')");
     let related = needs.of_related();
     assert!(needs.field("metrics") && needs.field("callers"));
     assert!(related.field("doc"));
@@ -112,7 +112,7 @@ fn a_variable_over_a_range_is_a_position_in_a_list() {
 
 #[test]
 fn a_variable_over_anything_else_may_name_a_field() {
-    let needs = of("keys.filter(k, node[k] == 1)");
+    let needs = of("keys.filter(k, object[k] == 1)");
 
     assert!(needs.field("callers"));
 }
@@ -127,7 +127,7 @@ fn a_variable_over_a_filter_of_a_range_is_a_position_too() {
 
 #[test]
 fn a_variable_over_a_map_of_a_range_may_name_a_field() {
-    let needs = of("lists.range(3).map(i, keys[i]).map(k, node[k])");
+    let needs = of("lists.range(3).map(i, keys[i]).map(k, object[k])");
 
     assert!(needs.field("callers"));
 }

@@ -28,13 +28,14 @@ fn order(name: &str, context: &str, first: &str) -> String {
         ),
     };
     let kinds = if first == "type" {
-        "symbol.kind == 'function' && file.symbols.exists(t, t.kind == 'type' && t.pos > symbol.pos)"
+        "object.kind == 'function' && request.file.symbols.exists(t, t.kind == 'type' && t.pos > object.pos)"
     } else {
-        "symbol.kind == 'type' && file.symbols.exists(f, f.kind == 'function' && f.pos > symbol.pos)"
+        "object.kind == 'type' && request.file.symbols.exists(f, f.kind == 'function' && f.pos > object.pos)"
     };
-    let edits = format!("[move(symbol, after(file.symbols.filter(t, t.kind == '{first}')[0]))]");
+    let edits =
+        format!("[move(object, after(request.file.symbols.filter(t, t.kind == '{first}')[0]))]");
     format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/{name}\nspec:\n  title: A {first} comes before a {other}\n  context: {context}\n  scope: {{ subject: symbol, examples: exclude }}\n  requirement: A {first} MUST be declared above the {other}s of its file.\n  status: accepted\n  severity: warn\n  languages:\n    go: {{}}\n  check:\n    type: cel\n    select: symbol\n    where: \"{kinds}\"\n    message: declared out of order\n    identity:\n      subject: symbol.id\n  fix:\n    type: cel\n    safety: unsafe\n    edits: \"{edits}\"\n  examples:\n    - name: bad\n      language: go\n      kind: invalid\n      files: [{{ path: a.go, body: {other_body:?} }}]\n      fixed: [{{ path: a.go, body: {first_body:?} }}]\n      expect: [{{ line: 4 }}]\n    - name: good\n      language: go\n      kind: valid\n      files: [{{ path: a.go, body: {first_body:?} }}]\n"
+        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/{name}\nspec:\n  title: A {first} comes before a {other}\n  context: {context}\n  scope: {{ subject: symbol, examples: exclude }}\n  requirement: A {first} MUST be declared above the {other}s of its file.\n  status: accepted\n  severity: warn\n  languages:\n    go: {{}}\n  check:\n    type: cel\n    select: symbol\n    where: \"{kinds}\"\n    message: declared out of order\n    identity:\n      subject: object.id\n  fix:\n    type: cel\n    safety: unsafe\n    edits: \"{edits}\"\n  examples:\n    - name: bad\n      language: go\n      kind: invalid\n      files: [{{ path: a.go, body: {other_body:?} }}]\n      fixed: [{{ path: a.go, body: {first_body:?} }}]\n      expect: [{{ line: 4 }}]\n    - name: good\n      language: go\n      kind: valid\n      files: [{{ path: a.go, body: {first_body:?} }}]\n"
     )
 }
 

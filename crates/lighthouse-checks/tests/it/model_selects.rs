@@ -25,9 +25,9 @@ fn reviewed(mut spec: Value) -> String {
     check.remove("abstain");
     check.remove("at");
     let name = match spec["check"]["select"].as_str() {
-        Some("function") => "func.name",
-        Some("module") => "module.path",
-        _ => "symbol.name",
+        Some("function") => "object.name",
+        Some("module") => "object.path",
+        _ => "object.name",
     };
     spec["check"]["message"] = json!(format!("{{{{ {name} }}}}"));
     spec["examples"] = serde_json::from_str(EXAMPLES_JSON).unwrap();
@@ -50,9 +50,9 @@ fn selecting(spec: &Value, id: &str, subject: &str) -> String {
         .as_str()
         .unwrap_or_else(|| panic!("{id} has a select"));
     let name = if subject == "module" {
-        "module.path"
+        "object.path"
     } else {
-        "symbol.name"
+        "object.name"
     };
     format!(
         "{LOCAL_HEAD}{{\"title\":\"Select\",\"context\":\"A select.\",\"scope\":{{\"subject\":\"{subject}\"}},\"requirement\":\"A select MUST hold.\",\"severity\":\"warn\",\"check\":{{\"type\":\"cel\",\"where\":{},\"message\":\"{{{{ {name} }}}}\"}},\"examples\":{EXAMPLES_JSON}}}",

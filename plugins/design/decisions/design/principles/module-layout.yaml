@@ -44,14 +44,14 @@ spec:
   check:
     type: cel
     select: module
-    where: "module.lang != 'cel' && module.declares > (type(options.limits.directDeclarations) == int ? options.limits.directDeclarations : 3) && module.children.exists(child, child == 'language' || child == 'languages' || child.endsWith('/language') || child.endsWith('/languages'))"
-    abstain: "module.lang != 'cel' && module.declares > 0 && size(module.children) > 0 && !(module.declares > (type(options.limits.directDeclarations) == int ? options.limits.directDeclarations : 3) && module.children.exists(child, child == 'language' || child == 'languages' || child.endsWith('/language') || child.endsWith('/languages')))"
-    message: "Review whether {{ module.path }} mixes direct declarations with child modules"
+    where: "object.lang != 'cel' && object.declares > (type(params.limits.directDeclarations) == int ? params.limits.directDeclarations : 3) && object.children.exists(child, child == 'language' || child == 'languages' || child.endsWith('/language') || child.endsWith('/languages'))"
+    abstain: "object.lang != 'cel' && object.declares > 0 && size(object.children) > 0 && !(object.declares > (type(params.limits.directDeclarations) == int ? params.limits.directDeclarations : 3) && object.children.exists(child, child == 'language' || child == 'languages' || child.endsWith('/language') || child.endsWith('/languages')))"
+    message: "Review whether {{ object.path }} mixes direct declarations with child modules"
     evidence:
-      module: module.path
-      children: module.children
+      module: object.path
+      children: object.children
     identity:
-      subject: module.path
+      subject: object.path
   examples:
   - name: mixed-level-go-package
     language: go

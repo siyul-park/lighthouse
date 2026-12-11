@@ -19,7 +19,7 @@ fn validate_paths() {
     write(
         dir.path(),
         ".lighthouse/decisions/short.yaml",
-        &text.replace("file.lines > 2", "file.lines > 5"),
+        &text.replace("object.lines > 2", "object.lines > 5"),
     );
     let session = crate::fixture::session(dir.path());
     let by_example =

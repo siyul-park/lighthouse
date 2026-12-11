@@ -12,9 +12,7 @@ use cel::{
 use lighthouse_plugin::Reads;
 use lighthouse_spec::{Env, TemplatePart};
 
-/// The variables of an expression that are options, never nodes: a dynamic
-/// index into them reads no field of the model.
-const OPTIONS: &str = "options";
+use lighthouse_spec::{OBJECT, PARAMS, REQUEST, VARIABLES};
 
 /// The fields of the model that the expressions read. Found once, when the
 /// check is compiled.
@@ -29,8 +27,8 @@ pub(crate) struct Needs {
     dynamic: bool,
     /// Some key computed for a value other than the node itself.
     related_dynamic: bool,
-    /// The variables the expressions name.
-    idents: BTreeSet<String>,
+    /// Whether some expression reads `request.file`.
+    request_file: bool,
     /// Whether `file.annotations` is explicitly read (only available when
     /// judging annotation subjects after suppression).
     file_annotations: bool,
@@ -105,9 +103,9 @@ impl Needs {
         self.dynamic || self.fields.contains(name)
     }
 
-    /// Whether some expression names the variable `name`.
-    pub(crate) fn ident(&self, name: &str) -> bool {
-        self.idents.contains(name)
+    /// Whether some expression reads `request.file`.
+    pub(crate) fn request_file(&self) -> bool {
+        self.request_file
     }
 
     /// Whether the source explicitly reads `file.annotations`.
@@ -124,7 +122,7 @@ impl Needs {
             related: self.related.clone(),
             dynamic: self.related_dynamic,
             related_dynamic: self.related_dynamic,
-            idents: BTreeSet::new(),
+            request_file: false,
             file_annotations: self.file_annotations,
             positions: Vec::new(),
             ranges: Vec::new(),
@@ -137,11 +135,8 @@ impl Needs {
 
     fn walk(&mut self, expr: &IdedExpr) {
         match &expr.expr {
-            Expr::Ident(name) => {
-                self.idents.insert(name.clone());
-            }
             Expr::Select(select) => {
-                self.insert(&select.field, &select.operand);
+                self.read_field(&select.field, &select.operand);
                 self.walk(&select.operand);
             }
             Expr::Call(call) => {
@@ -177,13 +172,24 @@ impl Needs {
         }
     }
 
-    /// The field `name` of `operand` is read.
+    /// The field `name` of `operand` is read. What `variables` and `request`
+    /// hold by name is no field of the model: `request.file` is the file the
+    /// check reads, and what is read of it, of a variable or of the params is
+    /// asked for as of any other value.
+    fn read_field(&mut self, name: &str, operand: &IdedExpr) {
+        match origin(operand) {
+            Origin::Variables => {}
+            Origin::Request => self.request_file |= name == "file",
+            Origin::Params | Origin::Node => self.insert(name, operand),
+        }
+    }
+
+    /// The field `name` of the model, read from `operand`.
     fn insert(&mut self, name: &str, operand: &IdedExpr) {
         self.fields.insert(name.to_owned());
         // The file value can be passed through a CEL variable or function
-        // parameter. No other model value has this field; option lookups are
-        // separate and remain valid.
-        if name == "annotations" && !rooted_in_options(operand) {
+        // parameter. No other model value has this field.
+        if name == "annotations" && !rooted_in_params(operand) {
             self.file_annotations = true;
         }
         if !is_subject(operand) {
@@ -193,7 +199,7 @@ impl Needs {
 
     /// A selection or an index: `operand.?key`, `operand['key']` or
     /// `operand[expr]`. A string key is a field; a key that is computed may be
-    /// any field, unless the operand is the options.
+    /// any field, unless the operand is the params.
     fn keyed<'a>(&mut self, operands: impl Iterator<Item = &'a IdedExpr>) {
         let operands: Vec<&IdedExpr> = operands.collect();
         let [operand, key] = operands.as_slice() else {
@@ -201,11 +207,13 @@ impl Needs {
             return;
         };
         match &key.expr {
-            Expr::Literal(LiteralValue::String(name)) => self.insert(name, operand),
+            Expr::Literal(LiteralValue::String(name)) => self.read_field(name, operand),
             Expr::Literal(_) => {}
             _ if self.is_position(key) => self.walk(key),
             _ => {
-                let any = !rooted_in_options(operand);
+                let origin = origin(operand);
+                self.request_file |= origin == Origin::Request;
+                let any = origin == Origin::Node;
                 self.dynamic |= any;
                 self.related_dynamic |= any && !is_subject(operand);
                 self.walk(key);
@@ -259,6 +267,20 @@ impl Needs {
     }
 }
 
+/// Where the value an expression reads a field of comes from.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Origin {
+    /// The `params` or a field of them: data, never nodes; a dynamic key into
+    /// them reads no field.
+    Params,
+    /// `variables`: its fields are the check's variables.
+    Variables,
+    /// `request`: its fields are the context of the run.
+    Request,
+    /// Anything else: a node of the model.
+    Node,
+}
+
 /// Whether the step of a comprehension appends the iteration variable itself
 /// (a `filter`), as opposed to something computed from it (a `map`).
 fn keeps_variable(step: &IdedExpr, variable: &str) -> bool {
@@ -272,19 +294,40 @@ fn keeps_variable(step: &IdedExpr, variable: &str) -> bool {
     }
 }
 
-/// Whether the expression is the variable of the node the check is about.
+/// Whether the expression is the node the check is about: the `object`, or
+/// the file of the run, which is the subject of the file it is read from.
 fn is_subject(expr: &IdedExpr) -> bool {
-    matches!(&expr.expr, Expr::Ident(name) if lighthouse_spec::SUBJECT_VARIABLES.contains(&name.as_str()))
+    match &expr.expr {
+        Expr::Ident(name) => name == OBJECT,
+        Expr::Select(select) => select.field == "file" && is_root(&select.operand, REQUEST),
+        _ => false,
+    }
 }
 
-/// Whether the expression is the options or a field of them.
-fn rooted_in_options(expr: &IdedExpr) -> bool {
+fn origin(expr: &IdedExpr) -> Origin {
+    if rooted_in_params(expr) {
+        Origin::Params
+    } else if is_root(expr, VARIABLES) {
+        Origin::Variables
+    } else if is_root(expr, REQUEST) {
+        Origin::Request
+    } else {
+        Origin::Node
+    }
+}
+
+fn is_root(expr: &IdedExpr, root: &str) -> bool {
+    matches!(&expr.expr, Expr::Ident(name) if name == root)
+}
+
+/// Whether the expression is the params or a field of them.
+fn rooted_in_params(expr: &IdedExpr) -> bool {
     match &expr.expr {
-        Expr::Ident(name) => name == OPTIONS,
-        Expr::Select(select) => rooted_in_options(&select.operand),
+        Expr::Ident(name) => name == PARAMS,
+        Expr::Select(select) => rooted_in_params(&select.operand),
         Expr::Call(call) if matches!(call.func_name.as_str(), OPT_SELECT | INDEX | OPT_INDEX) => {
-            call.args.first().is_some_and(rooted_in_options)
-                || call.target.as_deref().is_some_and(rooted_in_options)
+            call.args.first().is_some_and(rooted_in_params)
+                || call.target.as_deref().is_some_and(rooted_in_params)
         }
         _ => false,
     }

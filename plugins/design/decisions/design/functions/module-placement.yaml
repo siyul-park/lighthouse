@@ -44,7 +44,7 @@ spec:
   check:
     type: model
     select: >-
-      symbol.func != null && symbol.func.placement.move && symbol.func.placement.level != 'owner'
+      object.func != null && object.func.placement.move && object.func.placement.level != 'owner'
   provenance:
     wasDerivedFrom:
     - Tsantalis and Chatzigeorgiou, Identification of Move Method Refactoring Opportunities,

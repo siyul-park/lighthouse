@@ -48,9 +48,9 @@ fn imported(catalog: &Catalog) -> Vec<String> {
 
 const SHARED: &str = "  variables:
     - name: twice
-      expression: size(file.path) * 2
+      expression: size(request.file.path) * 2
     - name: quad
-      expression: twice * 2
+      expression: variables.twice * 2
     - name: unused
       expression: '1'
     - name: plus
@@ -60,8 +60,8 @@ const SHARED: &str = "  variables:
 
 #[test]
 fn a_decision_gets_the_pack_variables_it_names_before_its_own() {
-    let own = "    variables:\n      - { name: mine, expression: quad + 1 }\n";
-    let catalog = catalog(SHARED, own, "mine > 0").unwrap();
+    let own = "    variables:\n      - { name: mine, expression: variables.quad + 1 }\n";
+    let catalog = catalog(SHARED, own, "variables.mine > 0").unwrap();
 
     assert_eq!(imported(&catalog), ["twice", "quad", "mine"]);
 }
@@ -84,7 +84,9 @@ fn a_decision_that_names_no_pack_variable_gets_none() {
 fn a_decision_does_not_redefine_a_pack_variable_it_names() {
     let own = "    variables:\n      - { name: twice, expression: '3' }\n";
 
-    let error = catalog(SHARED, own, "twice > 0").unwrap_err().to_string();
+    let error = catalog(SHARED, own, "variables.twice > 0")
+        .unwrap_err()
+        .to_string();
 
     assert!(error.contains("variable of its pack"), "{error}");
 }
@@ -103,7 +105,7 @@ fn a_pack_variable_must_compile_and_be_named_once() {
 fn identifiers_name_the_variables_the_comprehensions_and_the_calls_of_an_expression() {
     let names = lighthouse_spec::identifiers(
         &lighthouse_test_support::cel(),
-        "xs.filter(x, f(x) > limit)",
+        "xs.filter(x, f(x) > variables.limit)",
     );
 
     for name in ["f", "limit", "x", "xs"] {
@@ -116,8 +118,8 @@ fn identifiers_name_the_variables_the_comprehensions_and_the_calls_of_an_express
 fn variable() {
     for variable in [
         "{ name: Bad, expression: '1' }",
-        "{ name: file, expression: '1' }",
-        "{ name: f, params: [options], expression: '1' }",
+        "{ name: object, expression: '1' }",
+        "{ name: f, params: [params], expression: '1' }",
         "{ name: f, params: [File], expression: '1' }",
     ] {
         let shared = format!("  variables:\n    - {variable}\n");

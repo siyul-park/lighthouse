@@ -42,8 +42,8 @@ fn sibling_source_fields_share_their_logical_document_identity() {
 
 #[test]
 fn undeclared_source_expressions_keep_edges_without_becoming_functions() {
-    let host = "where: node.name != \"\"\n";
-    let expression = "node.name != \"\"";
+    let host = "where: object.name != \"\"\n";
+    let expression = "object.name != \"\"";
     let start = host.find(expression).unwrap();
     let file = File {
         path: PathBuf::from("decisions/example.yaml"),
@@ -94,8 +94,8 @@ fn undeclared_source_expressions_keep_edges_without_becoming_functions() {
 
 #[test]
 fn indexes_embedded_cel_at_original_host_coordinates() {
-    let host = "where: node.name != \"\"\n";
-    let expression = "node.name != \"\"";
+    let host = "where: object.name != \"\"\n";
+    let expression = "object.name != \"\"";
     let start = host.find(expression).unwrap();
     let file = File {
         path: PathBuf::from("decisions/example.yaml"),

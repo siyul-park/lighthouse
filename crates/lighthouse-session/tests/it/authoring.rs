@@ -25,8 +25,8 @@ fn document(name: &str, requirement: &str) -> Value {
             "check": {
                 "type": "cel",
                 "select": "file",
-                "where": "file.path.endsWith(\".log\")",
-                "message": "{{ file.path }} is a log"
+                "where": "object.path.endsWith(\".log\")",
+                "message": "{{ object.path }} is a log"
             },
             "examples": [
                 { "name": "log", "language": "text", "kind": "invalid",

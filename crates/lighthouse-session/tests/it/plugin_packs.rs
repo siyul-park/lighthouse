@@ -13,7 +13,7 @@ const MANIFEST: &str = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\
 
 const PACK: &str = "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata:\n  name: x\nspec:\n  title: X\n  intro: x\n  sections:\n    - name: s\n      title: S\n      intro: x\n      decisions: [a]\n";
 
-const DECISION: &str = "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: x/a\nspec:\n  title: A\n  context: i\n  scope: { subject: file }\n  requirement: A MUST b.\n  severity: warn\n  check:\n    type: cel\n    select: file\n    where: \"false\"\n    message: m\n    evidence:\n      path: file.path\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: \"a\\n\" }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: \"a\\n\" }]\n";
+const DECISION: &str = "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: x/a\nspec:\n  title: A\n  context: i\n  scope: { subject: file }\n  requirement: A MUST b.\n  severity: warn\n  check:\n    type: cel\n    select: file\n    where: \"false\"\n    message: m\n    evidence:\n      path: object.path\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: \"a\\n\" }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: \"a\\n\" }]\n";
 
 /// A project that lists `lang-x`, a plugin of its own with the pack `x`.
 fn with_pack(spec: &str) -> TempDir {

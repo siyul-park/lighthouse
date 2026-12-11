@@ -331,15 +331,15 @@ spec:
   check:
     type: cel
     select: function
-    where: "func.kind == \"function\" && func.name.endsWith(\"Old\")"
-    message: "function {{ func.name }} ends in Old"
+    where: "object.kind == \"function\" && object.name.endsWith(\"Old\")"
+    message: "function {{ object.name }} ends in Old"
     evidence:
-      name: func.name
+      name: object.name
   fix:
     safety: safe
     requires: [reference-sites, complete-references]
     type: cel
-    edits: "[rename(finding.symbol, node.name + 'New')]"
+    edits: "[rename(request.finding.symbol, object.name + 'New')]"
   examples:
     - name: old
       language: go
@@ -397,10 +397,10 @@ spec:
   check:
     type: cel
     select: file
-    where: "file.path.endsWith(\".txt\") && file.lines > 0"
-    message: "{{ file.path }} is not shouting"
+    where: "object.path.endsWith(\".txt\") && object.lines > 0"
+    message: "{{ object.path }} is not shouting"
     evidence:
-      path: file.path
+      path: object.path
   fix:
     safety: safe
     type: command
@@ -489,10 +489,10 @@ spec:
   check:
     type: cel
     select: file
-    where: "file.path == \"a.txt\" && file.lines > 0"
-    message: "{{ file.path }} is lower case"
+    where: "object.path == \"a.txt\" && object.lines > 0"
+    message: "{{ object.path }} is lower case"
     evidence:
-      path: file.path
+      path: object.path
   examples:
     - name: quiet
       language: text
@@ -560,14 +560,14 @@ spec:
   check:
     type: cel
     select: function
-    where: "func.kind == \"function\" && func.visibility == \"public\" && !func.documented"
-    message: "function {{ func.name }} has no doc comment"
+    where: "object.kind == \"function\" && object.visibility == \"public\" && !object.documented"
+    message: "function {{ object.name }} has no doc comment"
     evidence:
-      name: func.name
+      name: object.name
   fix:
     safety: safe
     type: cel
-    edits: "[add(before(node), '// ' + node.name + ' is documented.\\n')]"
+    edits: "[add(before(object), '// ' + object.name + ' is documented.\\n')]"
   examples:
     - name: bare
       language: go

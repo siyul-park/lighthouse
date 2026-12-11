@@ -36,21 +36,21 @@ spec:
     select: function
     variables:
       - name: inline
-        expression: "file.inline_bodies.filter(b, b.line == func.line)"
-    where: "(func.kind == 'function' || func.kind == 'method') && size(inline) > 0"
+        expression: "request.file.inline_bodies.filter(b, b.line == object.line)"
+    where: "(object.kind == 'function' || object.kind == 'method') && size(variables.inline) > 0"
     message: >-
-      {{ func.kind + ' ' + func.name + ' has its body on the line of its braces; put the statements on their own lines' }}
+      {{ object.kind + ' ' + object.name + ' has its body on the line of its braces; put the statements on their own lines' }}
     evidence:
-      statements: string(size(inline[0].statements))
+      statements: string(size(variables.inline[0].statements))
     identity:
-      subject: func.id
+      subject: object.id
   fix:
     safety: safe
     type: cel
     edits: >-
-      size(inline) > 0 && inline[0].plain
-      ? [replace({'start': inline[0].open, 'end': inline[0].close},
-                 '\n\t' + inline[0].statements.join('\n\t') + '\n')]
+      size(variables.inline) > 0 && variables.inline[0].plain
+      ? [replace({'start': variables.inline[0].open, 'end': variables.inline[0].close},
+                 '\n\t' + variables.inline[0].statements.join('\n\t') + '\n')]
       : []
   provenance:
     wasDerivedFrom:

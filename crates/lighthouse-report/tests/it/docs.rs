@@ -181,7 +181,7 @@ fn fixed_fixture() -> Catalog {
   fix:
     safety: safe
     type: cel
-    edits: '[remove(finding.symbol)]'
+    edits: '[remove(request.finding.symbol)]'
   examples:
     - name: bad
       language: go

@@ -19,7 +19,7 @@ spec:
   check:
     type: cel
     select: file
-    where: 'file.path == "a.txt" && file.lines > 0'
+    where: 'object.path == "a.txt" && object.lines > 0'
     message: not empty
   fix:
     safety: safe

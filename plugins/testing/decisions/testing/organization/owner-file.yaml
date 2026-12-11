@@ -79,31 +79,31 @@ spec:
     select: symbol
     variables:
       - name: parts
-        expression: "symbol.file.split('/')"
+        expression: "object.file.split('/')"
       - name: unpaired
         expression: >-
-          symbol.file.endsWith('_test.go') && size(file.symbols) > 0 && file.symbols[0].id == symbol.id
-          && file.pair != null && file.pair.sourced && file.pair.found == ''
-          && !options.allow.exists(g, glob.matches(file.pair.base, g))
+          object.file.endsWith('_test.go') && size(request.file.symbols) > 0 && request.file.symbols[0].id == object.id
+          && request.file.pair != null && request.file.pair.sourced && request.file.pair.found == ''
+          && !params.allow.exists(g, glob.matches(request.file.pair.base, g))
       - name: owned
-        expression: "symbol.kind == 'test' && has(symbol.owned) && symbol.owned != null ? symbol.owned : {}"
+        expression: "object.kind == 'test' && has(object.owned) && object.owned != null ? object.owned : {}"
       - name: misplaced
         expression: >-
-          size(owned) > 0 && symbol.file.endsWith('_test.go')
-          && owned.file.split('/').slice(0, size(owned.file.split('/')) - 1) == parts.slice(0, size(parts) - 1)
-          && symbol.file_stem != owned.file_stem + '_test'
-          && symbol.file != owned.file.replace('.go', '_test.go')
-    where: unpaired || misplaced
+          size(variables.owned) > 0 && object.file.endsWith('_test.go')
+          && variables.owned.file.split('/').slice(0, size(variables.owned.file.split('/')) - 1) == variables.parts.slice(0, size(variables.parts) - 1)
+          && object.file_stem != variables.owned.file_stem + '_test'
+          && object.file != variables.owned.file.replace('.go', '_test.go')
+    where: variables.unpaired || variables.misplaced
     message: >-
-      {{ unpaired
-         ? 'test file ' + symbol.file + ' has no source file ' + file.pair.base + '.go'
-         : symbol.name + ' tests ' + owned.name + ' of ' + owned.file.split('/')[size(owned.file.split('/')) - 1]
-           + '; it belongs in ' + owned.file_stem + '_test.go' }}
+      {{ variables.unpaired
+         ? 'test file ' + object.file + ' has no source file ' + request.file.pair.base + '.go'
+         : object.name + ' tests ' + variables.owned.name + ' of ' + variables.owned.file.split('/')[size(variables.owned.file.split('/')) - 1]
+           + '; it belongs in ' + variables.owned.file_stem + '_test.go' }}
     evidence:
-      kind: "unpaired ? 'unpaired' : 'misplaced'"
-      symbol: "unpaired ? '' : owned.id"
+      kind: "variables.unpaired ? 'unpaired' : 'misplaced'"
+      symbol: "variables.unpaired ? '' : variables.owned.id"
     identity:
-      subject: symbol.id
+      subject: object.id
   provenance:
     wasDerivedFrom:
       - "Go standard library layout: tests of x.go are in x_test.go (https://pkg.go.dev/cmd/go#hdr-Test_packages)"

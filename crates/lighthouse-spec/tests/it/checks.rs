@@ -170,7 +170,7 @@ fn a_placeholder_the_binding_point_does_not_accept_is_refused_at_load() {
 
 #[test]
 fn model_check() {
-    let ok = check(json!({"type":"model","select":"symbol.kind == 'type'","prompt":"Is it so?"}));
+    let ok = check(json!({"type":"model","select":"object.kind == 'type'","prompt":"Is it so?"}));
     assert!(ok.is_ok());
     assert!(check(json!({"type":"model"})).is_ok());
     assert!(check(json!({"type":"model","shots":"examples"})).is_err());

@@ -96,14 +96,14 @@ spec:
     variables:
     - name: documentation
       expression: |-
-        comment.text.split("\n").exists(l,
+        object.text.split("\n").exists(l,
           (l.trim().startsWith('///') && !l.trim().startsWith('////'))
           || l.trim().startsWith('//!'))
     - name: rule
-      expression: "'[' + options.ruleChars + ']'"
+      expression: "'[' + params.ruleChars + ']'"
     - name: bodies
       expression: |-
-        comment.text.split("\n")
+        object.text.split("\n")
           .map(l, l.trim())
           .map(l, regex.replace(l, '^(//)+', ''))
           .map(l, l.startsWith('/*') ? l.substring(2) : l)
@@ -112,60 +112,60 @@ spec:
           .filter(b, b != '')
     - name: texts
       expression: |-
-        bodies.map(b,
-          options.labels.exists(m, b.startsWith(m))
-          ? b.substring(size(options.labels.filter(m, b.startsWith(m))[0])).trim()
-          : regex.replace(regex.replace(b, '^' + rule + '+', '').trim(), rule + '+$', '').trim())
+        variables.bodies.map(b,
+          params.labels.exists(m, b.startsWith(m))
+          ? b.substring(size(params.labels.filter(m, b.startsWith(m))[0])).trim()
+          : regex.replace(regex.replace(b, '^' + variables.rule + '+', '').trim(), variables.rule + '+$', '').trim())
     - name: named
-      expression: texts.filter(t, t != '')
+      expression: variables.texts.filter(t, t != '')
     - name: directive
       expression: |-
-        size(bodies) > 0 && (['go:', '+build', 'nolint', 'lint:', 'lighthouse-', '#[', 'SAFETY:', 'noqa']
-              .exists(p, bodies[0].startsWith(p))
-            || regex.matches(bodies[0], '^[a-z]+:[a-z]'))
+        size(variables.bodies) > 0 && (['go:', '+build', 'nolint', 'lint:', 'lighthouse-', '#[', 'SAFETY:', 'noqa']
+              .exists(p, variables.bodies[0].startsWith(p))
+            || regex.matches(variables.bodies[0], '^[a-z]+:[a-z]'))
     - name: prose
-      expression: "!documentation && !comment.text.contains('```') && !directive"
+      expression: "!variables.documentation && !object.text.contains('```') && !variables.directive"
     - name: matched
       expression: |-
-        ('banner' in options.kinds && comment.standalone && !documentation && size(bodies) > 0
-          && bodies.all(b, options.labels.exists(m, b.startsWith(m))
-                           || regex.matches(b, '^' + rule + '{' + string(options.minRun) + ',}'))
+        ('banner' in params.kinds && object.standalone && !variables.documentation && size(variables.bodies) > 0
+          && variables.bodies.all(b, params.labels.exists(m, b.startsWith(m))
+                           || regex.matches(b, '^' + variables.rule + '{' + string(params.minRun) + ',}'))
           ? ['banner'] : [])
-        + ('commented-code' in options.kinds && prose && comment.standalone && !comment.attached && size(bodies) >= 1
-          && bodies.all(b, options.codePatterns.exists(p, regex.matches(b, p)))
+        + ('commented-code' in params.kinds && variables.prose && object.standalone && !object.attached && size(variables.bodies) >= 1
+          && variables.bodies.all(b, params.codePatterns.exists(p, regex.matches(b, p)))
           ? ['commented-code'] : [])
-        + ('journal' in options.kinds
-          && bodies.exists(b, options.historyPatterns.exists(p, regex.matches(b, p)))
+        + ('journal' in params.kinds
+          && variables.bodies.exists(b, params.historyPatterns.exists(p, regex.matches(b, p)))
           ? ['journal'] : [])
-        + ('closing' in options.kinds && comment.before == '}' && size(bodies) == 1
-          && regex.matches(bodies[0], '(?i)^(end\\b|(if|else|for|switch|select|case|func|fn|loop|match|while|impl|mod|struct|try)\\b)')
+        + ('closing' in params.kinds && object.before == '}' && size(variables.bodies) == 1
+          && regex.matches(variables.bodies[0], '(?i)^(end\\b|(if|else|for|switch|select|case|func|fn|loop|match|while|impl|mod|struct|try)\\b)')
           ? ['closing'] : [])
-    where: size(matched) > 0
-    abstain: "!comment.generated && !comment.attached && !documentation && size(bodies)
-      > 0 && !bodies[0].startsWith('lighthouse-')"
+    where: size(variables.matched) > 0
+    abstain: "!object.generated && !object.attached && !variables.documentation && size(variables.bodies)
+      > 0 && !variables.bodies[0].startsWith('lighthouse-')"
     message: |-
-      {{ size(matched) == 0 ? ''
-         : matched[0] == 'banner'
+      {{ size(variables.matched) == 0 ? ''
+         : variables.matched[0] == 'banner'
          ? 'comment labels a section instead of stating a fact; name the code or split it instead'
-         : matched[0] == 'commented-code'
+         : variables.matched[0] == 'commented-code'
          ? 'comment holds code; delete it, version control keeps history'
-         : matched[0] == 'journal'
+         : variables.matched[0] == 'journal'
          ? 'comment records history or authorship; version control keeps it'
-         : matched[0] == 'closing'
+         : variables.matched[0] == 'closing'
          ? 'comment marks a closing brace; shorten the block instead'
          : '' }}
     evidence:
-      kind: 'size(matched) > 0 ? matched[0] : '''''
-      kinds: matched
-      comment: comment.text
-      label: 'size(named) > 0 ? named[0] : '''''
+      kind: 'size(variables.matched) > 0 ? variables.matched[0] : '''''
+      kinds: variables.matched
+      comment: object.text
+      label: 'size(variables.named) > 0 ? variables.named[0] : '''''
     identity:
-      subject: comment.file
-      snippet: comment.text
+      subject: object.file
+      snippet: object.text
   fix:
     safety: unsafe
     type: cel
-    edits: '[remove(finding.span)]'
+    edits: '[remove(request.finding.span)]'
   provenance:
     wasDerivedFrom:
     - Martin, Clean Code (2008), C1 Inappropriate Information

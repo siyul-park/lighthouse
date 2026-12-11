@@ -21,11 +21,11 @@ spec:
     select: file
     variables:
       - name: wide
-        expression: file.line_widths.filter(l, l.width > 5 && !l.exempt)
-    where: size(wide) > 0
-    message: "line {{ wide[0].line }} is {{ wide[0].width }} wide"
+        expression: object.line_widths.filter(l, l.width > 5 && !l.exempt)
+    where: size(variables.wide) > 0
+    message: "line {{ variables.wide[0].line }} is {{ variables.wide[0].width }} wide"
     at:
-      line: wide[0].line
+      line: variables.wide[0].line
   examples:
     - name: first-wide-line
       language: text

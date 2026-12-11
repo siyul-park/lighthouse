@@ -41,24 +41,24 @@ spec:
     select: event
     variables:
     - name: what
-      expression: 'event.detail != '''' ? event.detail : event.kind'
+      expression: 'object.detail != '''' ? object.detail : object.kind'
     - name: production
-      expression: event.func.role != 'test' && event.func.role != 'entrypoint' &&
-        !options.allowPrefixes.exists(p, event.func.name.startsWith(p))
+      expression: object.func.role != 'test' && object.func.role != 'entrypoint' &&
+        !params.allowPrefixes.exists(p, object.func.name.startsWith(p))
     - name: matched
-      expression: "(production && event.kind == 'panic' ? ['panic'] : []) + (production
-        && event.kind == 'unwrap' ? ['unwrap'] : [])"
+      expression: "(variables.production && object.kind == 'panic' ? ['panic'] : []) + (variables.production
+        && object.kind == 'unwrap' ? ['unwrap'] : [])"
     - name: found
-      expression: matched.filter(k, k in options.kinds)
-    where: size(found)>0
-    message: "{{ found[0] == 'unwrap' ? '.' + what + '() can panic in ' + event.func.name
-      + ': return an error instead' : what + ' can panic in ' + event.func.name +
+      expression: variables.matched.filter(k, k in params.kinds)
+    where: size(variables.found)>0
+    message: "{{ variables.found[0] == 'unwrap' ? '.' + variables.what + '() can panic in ' + object.func.name
+      + ': return an error instead' : variables.what + ' can panic in ' + object.func.name +
       ': return an error instead' }}"
     evidence:
-      kind: found[0]
-      what: what
-      detail: event.detail
-      function: event.func.name
+      kind: variables.found[0]
+      what: variables.what
+      detail: object.detail
+      function: object.func.name
   fix:
     safety: unsafe
     type: model

@@ -163,8 +163,8 @@ fn long_file_document(id: &str, invalid_body: &str, condition: &str, context: &s
                 "type": "cel",
                 "select": "file",
                 "where": condition,
-                "message": "{{ file.path }} is too long",
-                "evidence": { "path": "file.path" }
+                "message": "{{ object.path }} is too long",
+                "evidence": { "path": "object.path" }
             },
             "examples": [
                 { "name": "long", "language": "text", "kind": "invalid",
@@ -180,7 +180,7 @@ pub(crate) fn notes(id: &str, invalid_body: &str) -> Value {
     long_file_document(
         id,
         invalid_body,
-        "file.lines > 3",
+        "object.lines > 3",
         "Notes are read in one glance.",
     )
 }
@@ -496,16 +496,16 @@ fn decision_create_writes_a_tested_decision_and_rolls_back_a_bad_one() {
     let bad_update = client.tool(
         "decision_update",
         json!({ "document": long_file_document(
-            "local/short-notes", "a\nb\nc\nd\n", "file.lines > 100", "Notes are read in one glance.") }),
+            "local/short-notes", "a\nb\nc\nd\n", "object.lines > 100", "Notes are read in one glance.") }),
     );
     assert!(bad_update.is_err());
     let before = fs::read_to_string(rules_dir.join("short-notes.yaml")).unwrap();
-    assert!(before.contains("file.lines > 3"));
+    assert!(before.contains("object.lines > 3"));
     let updated = client
         .tool(
             "decision_update",
             json!({ "document": long_file_document(
-                "local/short-notes", "a\nb\nc\nd\n", "file.lines > 3", "Notes fit one screen.") }),
+                "local/short-notes", "a\nb\nc\nd\n", "object.lines > 3", "Notes fit one screen.") }),
         )
         .unwrap();
     assert_eq!(updated["created"], false);

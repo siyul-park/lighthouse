@@ -30,9 +30,9 @@ spec:
   check:
     type: cel
     select: file
-    where: file.path == "bad_one.txt"
-    abstain: file.path.startsWith("maybe")
-    message: "{{ file.path }} is banned"
+    where: object.path == "bad_one.txt"
+    abstain: object.path.startsWith("maybe")
+    message: "{{ object.path }} is banned"
   examples:
     - name: bad
       language: text

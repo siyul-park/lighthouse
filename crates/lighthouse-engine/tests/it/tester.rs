@@ -532,7 +532,7 @@ fn a_decision_has_nothing_to_show_in_a_language_it_does_not_apply_to() {
 const FIX: &str = "fix:
   safety: unsafe
   type: cel
-  edits: '[remove(finding.span)]'
+  edits: '[remove(request.finding.span)]'
 ";
 
 fn fixing(fixed: &str, again: &str) -> Catalog {

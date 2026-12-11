@@ -2,7 +2,7 @@
 //! `cel` crate ships, and the official ones it lacks (see `ext`).
 
 use cel::Value;
-use lighthouse_spec::{Env, children, is_empty_list};
+use lighthouse_spec::{Env, children, is_empty_list, root_reads, variable_reads};
 
 fn cel() -> Env {
     lighthouse_test_support::cel()
@@ -115,6 +115,31 @@ fn the_children_of_an_expression_are_its_operands() {
         children(children(call)[0]).is_empty(),
         "an identifier has none"
     );
+}
+
+#[test]
+fn root_reads_names_the_fields_read_off_a_root_and_whether_it_is_read_whole() {
+    let program = cel()
+        .compile("variables.a > 1 && variables['b'] && has(variables.c) && size(variables) > 0")
+        .unwrap();
+    let reads = root_reads(&program, "variables");
+    let fields: Vec<&str> = reads.fields.iter().map(String::as_str).collect();
+    assert_eq!(fields, ["a", "b", "c"]);
+    assert!(reads.whole, "size(variables) reads the root whole");
+
+    let bound = cel()
+        .compile("[1].exists(variables, variables > 0)")
+        .unwrap();
+    assert_eq!(root_reads(&bound, "variables"), Default::default());
+}
+
+#[test]
+fn variable_reads_are_the_names_read_off_variables() {
+    let program = cel()
+        .compile("variables.a + object.b + variables.c")
+        .unwrap();
+    let names: Vec<String> = variable_reads(&program).into_iter().collect();
+    assert_eq!(names, ["a", "c"]);
 }
 
 #[test]

@@ -4,11 +4,14 @@
 use std::sync::Arc;
 
 use cel::{Context, ExecutionError, FunctionContext, Program, Value, extractors::Arguments};
-use lighthouse_spec::Variable;
-
-use lighthouse_spec::Env;
+use lighthouse_spec::{Env, PARAMS, REQUEST, VARIABLES, Variable};
 
 use crate::{Error, eval::compile_shared};
+
+/// What a function variable reads of its caller's scope: the `params`, the
+/// `request` and, through the `variables` root, the variables that read no
+/// subject.
+const SEEN: [&str; 3] = [PARAMS, REQUEST, VARIABLES];
 
 /// What [`declare`] made of the variables of a check.
 pub(crate) struct Declared<'a> {
@@ -20,7 +23,7 @@ pub(crate) struct Declared<'a> {
 }
 
 /// Declares the variables that have parameters as functions of `context`, and
-/// gives the others, with the compiled bodies of the functions. A function sees the `options` and the `file` of its
+/// gives the others, with the compiled bodies of the functions. A function sees the `params` and the `request` of its
 /// caller, besides its arguments.
 pub(crate) fn declare<'a>(
     cel: &Env,
@@ -56,7 +59,7 @@ pub(crate) fn declare<'a>(
 }
 
 /// Refuses a function variable whose body reads anything but its parameters,
-/// `options`, `file`, or a variable of `shared` (the file-level ones): a
+/// `params`, `request`, or a variable of `shared` (the file-level ones): a
 /// function does not see the variable of whoever calls it.
 pub(crate) fn check_scope(
     cel: &Env,
@@ -66,21 +69,69 @@ pub(crate) fn check_scope(
     shared: &dyn Fn(&str) -> bool,
 ) -> Result<(), Error> {
     for (variable, body) in functions.iter().zip(bodies) {
-        if let Some(name) = lighthouse_spec::free_variables(cel, body)
+        let unseen = lighthouse_spec::free_variables(cel, body)
             .into_iter()
-            .find(|name| {
-                !variable.params.contains(name)
-                    && name != "options"
-                    && name != "file"
-                    && !shared(name)
-            })
-        {
+            .filter(|name| !variable.params.contains(name) && !SEEN.contains(&name.as_str()))
+            .chain(
+                lighthouse_spec::variable_reads(body)
+                    .into_iter()
+                    .filter(|name| !shared(name)),
+            )
+            .next();
+        if let Some(name) = unseen {
             return Err(Error::invalid(
                 id,
                 format!(
-                    "variable `{}`: `{name}` is not a parameter, `options`, `file` or a file-level variable; a function sees only those",
+                    "variable `{}`: `{name}` is not a parameter, `params`, `request` or a file-level variable; a function sees only those",
                     variable.name
                 ),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Refuses the programs that read `variables` or `request` in a way that has
+/// no meaning: `variables` whole or by a computed key, a variable that `names`
+/// does not declare, and a field `request` has not (`finding` only for a fix).
+pub(crate) fn check_roots<'p>(
+    id: &str,
+    names: &[&str],
+    programs: impl IntoIterator<Item = &'p Program>,
+    fix: bool,
+) -> Result<(), Error> {
+    for program in programs {
+        let variables = lighthouse_spec::root_reads(program, VARIABLES);
+        if variables.whole {
+            return Err(Error::invalid(
+                id,
+                "`variables` is read as a whole or by a computed key; read one variable, `variables.<name>`",
+            ));
+        }
+        if let Some(name) = variables
+            .fields
+            .iter()
+            .find(|n| !names.contains(&n.as_str()))
+        {
+            return Err(Error::invalid(
+                id,
+                format!("`variables.{name}` is not a variable of the check"),
+            ));
+        }
+        let request = lighthouse_spec::root_reads(program, REQUEST);
+        if request.whole {
+            return Err(Error::invalid(
+                id,
+                "`request` is read as a whole or by a computed key; read one of its fields",
+            ));
+        }
+        let known = |field: &str| {
+            lighthouse_spec::REQUEST_FIELDS.contains(&field) && (fix || field != "finding")
+        };
+        if let Some(field) = request.fields.iter().find(|f| !known(f)) {
+            return Err(Error::invalid(
+                id,
+                format!("`request.{field}` is not part of the request"),
             ));
         }
     }
@@ -101,12 +152,14 @@ pub(crate) fn reached(
     let mut called = vec![false; functions.len()];
     let mut pending: Vec<&Program> = roots.to_vec();
     while let Some(program) = pending.pop() {
-        for name in lighthouse_spec::program_identifiers(program) {
+        for name in lighthouse_spec::variable_reads(program) {
             if let Some(at) = values.iter().position(|(n, _)| *n == name)
                 && !std::mem::replace(&mut used[at], true)
             {
                 pending.push(values[at].1.as_ref());
             }
+        }
+        for name in lighthouse_spec::program_identifiers(program) {
             if let Some(at) = functions.iter().position(|f| f.name == name)
                 && !std::mem::replace(&mut called[at], true)
             {

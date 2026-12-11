@@ -356,7 +356,7 @@ fn command_check_output_past_the_cap_is_incomplete_not_clean() {
 #[test]
 fn a_deprecated_decision_is_not_enforced_and_does_not_break_the_run() {
     let dir = project(&decision(
-        "  status: deprecated\n  check:\n    type: cel\n    select: file\n    where: file.lines > 0\n    message: m\n",
+        "  status: deprecated\n  check:\n    type: cel\n    select: file\n    where: object.lines > 0\n    message: m\n",
     ));
     lighthouse(dir.path()).arg("check").assert().success();
 }
@@ -364,7 +364,7 @@ fn a_deprecated_decision_is_not_enforced_and_does_not_break_the_run() {
 #[test]
 fn a_proposed_decision_is_tested_by_decision_test_but_not_enforced() {
     let dir = project(&decision(
-        "  status: proposed\n  check:\n    type: cel\n    select: file\n    where: file.path.startsWith(\"bad\")\n    message: m\n",
+        "  status: proposed\n  check:\n    type: cel\n    select: file\n    where: object.path.startsWith(\"bad\")\n    message: m\n",
     ));
     // Nothing in the project is reported, though bad.txt would break the rule.
     lighthouse(dir.path()).arg("check").assert().success();

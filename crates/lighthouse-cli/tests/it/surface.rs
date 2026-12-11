@@ -83,7 +83,7 @@ fn exit_0_is_a_clean_run() {
 #[test]
 fn exit_1_is_a_finding_over_the_threshold() {
     let dir = project(&crate::checks::decision(
-        "  check:\n    type: cel\n    select: file\n    where: 'file.lines >= 1'\n    message: 'a file'\n",
+        "  check:\n    type: cel\n    select: file\n    where: 'object.lines >= 1'\n    message: 'a file'\n",
     ));
     lighthouse(dir.path()).arg("check").assert().code(1);
 }

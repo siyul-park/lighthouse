@@ -74,64 +74,64 @@ spec:
     select: function
     variables:
     - name: m
-      expression: func.metrics
+      expression: object.metrics
     - name: caps
       expression: |-
-        {'params': type(options.limits.params) == int ? options.limits.params : options.limits.params[?func.role].orValue(options.limits.params[?'default'].orValue(-1)),
-          'results': type(options.limits.results) == int ? options.limits.results : options.limits.results[?func.role].orValue(options.limits.results[?'default'].orValue(-1))}
+        {'params': type(params.limits.params) == int ? params.limits.params : params.limits.params[?object.role].orValue(params.limits.params[?'default'].orValue(-1)),
+          'results': type(params.limits.results) == int ? params.limits.results : params.limits.results[?object.role].orValue(params.limits.results[?'default'].orValue(-1))}
     - name: subject
-      expression: 'func.role == ''constructor'' ? func.built + '' needs'' : func.name
+      expression: 'object.role == ''constructor'' ? object.built + '' needs'' : object.name
         + '' has'''
     - name: structs
       expression: |-
-        func.param_structs.map(h, {'struct': h.struct,
-          'kept': h.fields.filter(o, !(options.allowSuffixes.exists(s, h.struct.endsWith(s)) && o))})
+        object.param_structs.map(h, {'struct': h.struct,
+          'kept': h.fields.filter(o, !(params.allowSuffixes.exists(s, h.struct.endsWith(s)) && o))})
     - name: hidden
-      expression: 'structs.map(g, {''struct'': g.struct, ''fields'': size(g.kept)})'
+      expression: 'variables.structs.map(g, {''struct'': g.struct, ''fields'': size(g.kept)})'
     - name: eff_params
-      expression: math.greatest(m.params - size(structs), 0) + size(structs.map(g,
+      expression: math.greatest(variables.m.params - size(variables.structs), 0) + size(variables.structs.map(g,
         g.kept).flatten())
     - name: note
       expression: |-
-        size(hidden) == 0 ? '' : ' (' + hidden.map(h, string(h.fields) + ' in ' + h.struct).join(', ')
+        size(variables.hidden) == 0 ? '' : ' (' + variables.hidden.map(h, string(h.fields) + ' in ' + h.struct).join(', ')
           + ' counted from structs used only here)'
     - name: reachable
       expression: |-
-        func.lang == 'go' && func.visibility != 'private' && (func.kind == 'function'
-            || (func.kind == 'method' && (func.owner == null || func.owner.visibility != 'private')))
+        object.lang == 'go' && object.visibility != 'private' && (object.kind == 'function'
+            || (object.kind == 'method' && (object.owner == null || object.owner.visibility != 'private')))
     - name: exposed
       expression: |-
-        reachable ? (func.params + func.results)
+        variables.reachable ? (object.params + object.results)
             .filter(t, t.symbol != '' && !t.exported)
         : []
     - name: found
       expression: |-
-        (m.measured && 'params' in options.kinds && caps.params >= 0 && eff_params > caps.params
-          ? [{'kind':'params','value':eff_params,'max':caps.params,'what':'parameters',
-              'hint':func.role == 'constructor' ? 'split ' + func.built : 'split by responsibility'}] : [])
-        + (m.measured && 'results' in options.kinds && caps.results >= 0 && m.results > caps.results
-          ? [{'kind':'results','value':m.results,'max':caps.results,'what':'results',
+        (variables.m.measured && 'params' in params.kinds && variables.caps.params >= 0 && variables.eff_params > variables.caps.params
+          ? [{'kind':'params','value':variables.eff_params,'max':variables.caps.params,'what':'parameters',
+              'hint':object.role == 'constructor' ? 'split ' + object.built : 'split by responsibility'}] : [])
+        + (variables.m.measured && 'results' in params.kinds && variables.caps.results >= 0 && variables.m.results > variables.caps.results
+          ? [{'kind':'results','value':variables.m.results,'max':variables.caps.results,'what':'results',
               'hint':'split by responsibility'}] : [])
     - name: first
-      expression: 'size(found) > 0 ? found[0] : {''kind'': '''', ''value'': 0, ''max'':
+      expression: 'size(variables.found) > 0 ? variables.found[0] : {''kind'': '''', ''value'': 0, ''max'':
         0, ''what'': '''', ''hint'': ''''}'
-    where: size(found) > 0
+    where: size(variables.found) > 0
     message: |-
-      {{ first.kind == '' ? ''
-         : first.kind == 'unexported'
-         ? 'exported ' + func.name + ' exposes unexported type ' + exposed[0].text
-         : subject + ' ' + string(first.value) + ' ' + first.what + ' (max ' + string(first.max) + ')'
-           + (first.kind == 'params' ? note : '') + ': ' + first.hint }}
+      {{ variables.first.kind == '' ? ''
+         : variables.first.kind == 'unexported'
+         ? 'exported ' + object.name + ' exposes unexported type ' + variables.exposed[0].text
+         : variables.subject + ' ' + string(variables.first.value) + ' ' + variables.first.what + ' (max ' + string(variables.first.max) + ')'
+           + (variables.first.kind == 'params' ? variables.note : '') + ': ' + variables.first.hint }}
     evidence:
-      kind: first.kind
-      kinds: found.map(f, f.kind)
-      value: first.value
-      max: first.max
-      role: func.role
-      hidden: hidden
-      types: exposed.map(t, t.text)
+      kind: variables.first.kind
+      kinds: variables.found.map(f, f.kind)
+      value: variables.first.value
+      max: variables.first.max
+      role: object.role
+      hidden: variables.hidden
+      types: variables.exposed.map(t, t.text)
     identity:
-      subject: func.id
+      subject: object.id
   languages:
     go: {}
     python:

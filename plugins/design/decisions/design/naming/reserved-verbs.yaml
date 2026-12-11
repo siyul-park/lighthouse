@@ -26,17 +26,17 @@ spec:
     select: function
     variables:
     - name: reserved
-      expression: "!func.test && size(func.words) > 0 && func.words[0] in options.verbs"
+      expression: "!object.test && size(object.words) > 0 && object.words[0] in params.verbs"
     - name: query
-      expression: "size(func.results) == 1 && func.results[0].text in ['bool', 'boolean']"
-    where: reserved && query
-    abstain: reserved && !query && size(func.results) > 0
-    message: "{{ func.name + ' starts with the reserved action verb ' + func.words[0] + ' but answers a question; name it for the question or drop the verb' }}"
+      expression: "size(object.results) == 1 && object.results[0].text in ['bool', 'boolean']"
+    where: variables.reserved && variables.query
+    abstain: variables.reserved && !variables.query && size(object.results) > 0
+    message: "{{ object.name + ' starts with the reserved action verb ' + object.words[0] + ' but answers a question; name it for the question or drop the verb' }}"
     evidence:
-      name: func.name
-      verb: func.words[0]
+      name: object.name
+      verb: object.words[0]
     identity:
-      subject: func.id
+      subject: object.id
   provenance:
     wasDerivedFrom:
     - 'Lighthouse, coding-patterns#naming-f81fdf16'

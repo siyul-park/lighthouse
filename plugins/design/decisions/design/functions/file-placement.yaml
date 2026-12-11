@@ -36,7 +36,7 @@ spec:
   check:
     type: model
     select: >-
-      symbol.func != null && size(symbol.func.placement.file) > 0 && symbol.func.placement.file.misfiled && symbol.func.placement.file.uses >= 3
+      object.func != null && size(object.func.placement.file) > 0 && object.func.placement.file.misfiled && object.func.placement.file.uses >= 3
   provenance:
     wasDerivedFrom:
     - Martin, Clean Code (2008), G17 Misplaced Responsibility

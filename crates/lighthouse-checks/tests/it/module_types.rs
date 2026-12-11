@@ -28,12 +28,12 @@ spec:
     type: cel
     select: module
     where: >-
-      module.types.exists(t, t.name == options.name && t.methods == options.methods
-        && t.public_methods == options.public && t.lcom4 == options.lcom4
-        && t.groups == options.groups)
+      object.types.exists(t, t.name == params.name && t.methods == params.methods
+        && t.public_methods == params.public && t.lcom4 == params.lcom4
+        && t.groups == params.groups)
     message: shape
     at:
-      symbol: module.types[0].id
+      symbol: object.types[0].id
   examples:
     - name: two-groups
       language: go

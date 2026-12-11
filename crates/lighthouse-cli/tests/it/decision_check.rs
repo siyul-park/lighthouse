@@ -14,7 +14,7 @@ use crate::{
     mcp::{Client, text_project},
 };
 
-const LONG: &str = "  check:\n    type: cel\n    select: file\n    where: \"file.lines > 3\"\n    message: too long\n";
+const LONG: &str = "  check:\n    type: cel\n    select: file\n    where: \"object.lines > 3\"\n    message: too long\n";
 
 /// A local decision about long files, in the project's own decisions.
 fn with_probe(dir: &Path) {

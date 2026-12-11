@@ -32,8 +32,8 @@ spec:
   severity: warn
   check:
     type: cel
-    where: symbol.kind == "function" && symbol.name == "bad_one"
-    message: "{{ symbol.name }} is banned"
+    where: object.kind == "function" && object.name == "bad_one"
+    message: "{{ object.name }} is banned"
   fix:
     type: model
     safety: unsafe
@@ -286,8 +286,8 @@ spec:
   severity: warn
   check:
     type: cel
-    where: symbol.kind == "function" && symbol.name == "BadOne"
-    message: "{{ symbol.name }} is banned"
+    where: object.kind == "function" && object.name == "BadOne"
+    message: "{{ object.name }} is banned"
   fix:
     type: model
     safety: unsafe

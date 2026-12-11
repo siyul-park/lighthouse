@@ -36,22 +36,25 @@ fn a_unit_adds_the_helpers_of_the_helpers() {
     let h2 = helper(&mut w, "h2", 4, 0);
     calls(&mut w, &f, &h1);
     calls(&mut w, &h1, &h2);
-    let sums = "func.unit.lines == 3 && func.unit.statements == 9 && func.unit.cyclomatic == 4 && func.unit.cognitive == 3";
-    assert_eq!(functions(&w, &format!("func.name == 'f' && {sums}")), ["f"]);
+    let sums = "object.unit.lines == 3 && object.unit.statements == 9 && object.unit.cyclomatic == 4 && object.unit.cognitive == 3";
     assert_eq!(
-        functions(&w, "func.unit.helpers.map(h, h.name) == ['h1', 'h2']"),
+        functions(&w, &format!("object.name == 'f' && {sums}")),
         ["f"]
     );
-    assert_eq!(functions(&w, "func.unit.helpers.size() == 1"), ["h1"]);
+    assert_eq!(
+        functions(&w, "object.unit.helpers.map(h, h.name) == ['h1', 'h2']"),
+        ["f"]
+    );
+    assert_eq!(functions(&w, "object.unit.helpers.size() == 1"), ["h1"]);
     assert_eq!(
         functions(
             &w,
-            "func.unit.caller != null && func.unit.caller.name == 'f'"
+            "object.unit.caller != null && object.unit.caller.name == 'f'"
         ),
         ["h1"]
     );
     assert_eq!(
-        functions(&w, "func.unit.caller != null"),
+        functions(&w, "object.unit.caller != null"),
         ["h1", "h2"],
         "f is no helper"
     );
@@ -61,9 +64,9 @@ fn a_unit_adds_the_helpers_of_the_helpers() {
 fn a_unit_without_helpers_measures_the_function_alone() {
     let mut w = World::default();
     let f = helper(&mut w, "f", 3, 2);
-    let metrics = "func.metrics.statements == func.unit.statements && func.metrics.cyclomatic == func.unit.cyclomatic && func.metrics.cognitive == func.unit.cognitive && func.metrics.lines == func.unit.lines";
+    let metrics = "object.metrics.statements == object.unit.statements && object.metrics.cyclomatic == object.unit.cyclomatic && object.metrics.cognitive == object.unit.cognitive && object.metrics.lines == object.unit.lines";
     assert_eq!(
-        functions(&w, &format!("{metrics} && func.unit.helpers == []")),
+        functions(&w, &format!("{metrics} && object.unit.helpers == []")),
         [f.name.as_str()]
     );
 }
@@ -73,7 +76,7 @@ fn a_function_called_as_a_method_is_computed_too() {
     let mut w = World::default();
     let f = helper(&mut w, "f", 3, 2);
     assert_eq!(
-        functions(&w, "func.metrics.statements == 3"),
+        functions(&w, "object.metrics.statements == 3"),
         [f.name.as_str()]
     );
 }
@@ -86,8 +89,8 @@ fn a_helper_with_two_callers_is_not_folded() {
     let h = helper(&mut w, "h", 5, 0);
     calls(&mut w, &f, &h);
     calls(&mut w, &g, &h);
-    assert!(functions(&w, "func.unit.helpers.size() > 0").is_empty());
-    assert!(functions(&w, "func.unit.caller != null").is_empty());
+    assert!(functions(&w, "object.unit.helpers.size() > 0").is_empty());
+    assert!(functions(&w, "object.unit.caller != null").is_empty());
 }
 
 #[test]
@@ -97,7 +100,7 @@ fn a_helper_used_as_a_value_is_not_folded() {
     let h = helper(&mut w, "h", 5, 0);
     calls(&mut w, &f, &h);
     w.edge(EdgeKind::References, &f, &h);
-    assert!(functions(&w, "func.unit.helpers.size() > 0").is_empty());
+    assert!(functions(&w, "object.unit.helpers.size() > 0").is_empty());
 }
 
 #[test]
@@ -106,7 +109,7 @@ fn a_public_function_is_not_a_helper() {
     let f = helper(&mut w, "f", 1, 0);
     let h = w.func("m", "H", "m/a.ucm");
     calls(&mut w, &f, &h);
-    assert!(functions(&w, "func.unit.helpers.size() > 0").is_empty());
+    assert!(functions(&w, "object.unit.helpers.size() > 0").is_empty());
 }
 
 #[test]
@@ -116,7 +119,7 @@ fn a_recursive_helper_is_not_folded() {
     let h = helper(&mut w, "h", 5, 0);
     calls(&mut w, &f, &h);
     calls(&mut w, &h, &h);
-    assert!(functions(&w, "func.unit.helpers.size() > 0").is_empty());
+    assert!(functions(&w, "object.unit.helpers.size() > 0").is_empty());
 }
 
 #[test]
@@ -129,7 +132,7 @@ fn helpers_that_call_each_other_are_folded_once() {
     calls(&mut w, &h1, &h2);
     calls(&mut w, &h2, &h1);
     assert!(
-        functions(&w, "func.name == 'f' && func.unit.helpers.size() > 0").is_empty(),
+        functions(&w, "object.name == 'f' && object.unit.helpers.size() > 0").is_empty(),
         "h1 has two callers"
     );
 
@@ -141,7 +144,7 @@ fn helpers_that_call_each_other_are_folded_once() {
     assert_eq!(
         functions(
             &pair,
-            "func.unit.statements == 3 && func.unit.helpers.size() == 1"
+            "object.unit.statements == 3 && object.unit.helpers.size() == 1"
         ),
         ["a", "b"],
         "the walk ends at the root"
@@ -154,12 +157,12 @@ fn a_helper_of_tests_only_has_no_production_caller() {
     let t = w.func("m", "check", "m/a_test.ucm");
     let h = helper(&mut w, "h", 5, 0);
     calls(&mut w, &t, &h);
-    assert!(functions(&w, "func.unit.caller != null").is_empty());
+    assert!(functions(&w, "object.unit.caller != null").is_empty());
 
     let f = helper(&mut w, "f", 1, 0);
     calls(&mut w, &f, &h);
     assert_eq!(
-        functions(&w, "func.unit.helpers.size() == 1"),
+        functions(&w, "object.unit.helpers.size() == 1"),
         ["f"],
         "a test calling it too does not count"
     );
@@ -217,7 +220,7 @@ fn modules(world: &World, condition: &str) -> Vec<String> {
 fn a_child_that_reaches_private_parts_of_its_parent_and_is_called_back_is_tied() {
     let (w, secret) = family();
     let tied = format!(
-        "module.parent != null && module.parent.path == 'crate' && module.parent.sole_user && module.parent.called && module.parent.reaches.map(r, r.id) == ['{}']",
+        "object.parent != null && object.parent.path == 'crate' && object.parent.sole_user && object.parent.called && object.parent.reaches.map(r, r.id) == ['{}']",
         secret.id.as_str()
     );
     assert_eq!(modules(&w, &tied), ["crate/tied/a.ucm"]);
@@ -229,7 +232,7 @@ fn a_child_that_uses_only_the_public_parts_of_its_parent_reaches_nothing() {
     assert_eq!(
         modules(
             &w,
-            "module.parent != null && module.parent.sole_user && module.parent.called && module.parent.reaches == []"
+            "object.parent != null && object.parent.sole_user && object.parent.called && object.parent.reaches == []"
         ),
         ["crate/open/a.ucm"]
     );
@@ -241,7 +244,7 @@ fn a_child_with_a_second_user_is_not_the_sole_one() {
     assert_eq!(
         modules(
             &w,
-            "module.parent != null && !module.parent.sole_user && module.parent.reaches.size() == 1"
+            "object.parent != null && !object.parent.sole_user && object.parent.reaches.size() == 1"
         ),
         ["crate/shared/a.ucm"]
     );
@@ -251,7 +254,7 @@ fn a_child_with_a_second_user_is_not_the_sole_one() {
 fn a_module_whose_parent_is_no_module_of_the_project_has_no_parent() {
     let (w, _) = family();
     assert_eq!(
-        modules(&w, "module.parent == null"),
+        modules(&w, "object.parent == null"),
         ["crate/lib.ucm", "other/a.ucm"]
     );
 }

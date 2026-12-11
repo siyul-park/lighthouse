@@ -24,19 +24,19 @@ spec:
     select: function
     variables:
     - name: reachable
-      expression: func.lang in ['go', 'typescript'] && func.visibility != 'private' && (func.kind
-        == 'function' || (func.kind == 'method' && (func.owner == null || func.owner.visibility
+      expression: object.lang in ['go', 'typescript'] && object.visibility != 'private' && (object.kind
+        == 'function' || (object.kind == 'method' && (object.owner == null || object.owner.visibility
         != 'private')))
     - name: exposed
-      expression: 'reachable ? (func.params + func.results).filter(t, t.symbol !=
+      expression: 'variables.reachable ? (object.params + object.results).filter(t, t.symbol !=
         '''' && !t.exported) : []'
-    where: size(exposed)>0
-    message: "{{ 'exported ' + func.name + ' exposes unexported type ' + exposed[0].text
+    where: size(variables.exposed)>0
+    message: "{{ 'exported ' + object.name + ' exposes unexported type ' + variables.exposed[0].text
       }}"
     evidence:
-      types: exposed.map(t,t.text)
+      types: variables.exposed.map(t,t.text)
     identity:
-      subject: func.id
+      subject: object.id
   provenance:
     wasDerivedFrom:
     - 'Lighthouse, coding-patterns#types-and-apis-aed3aa66'

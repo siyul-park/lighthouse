@@ -71,7 +71,8 @@ fn a_function_is_one_higher_than_the_tallest_function_it_calls() {
     call(&mut w, &g, &h, 1);
     call(&mut w, &f, &g, 1);
     for (name, height) in [("h", 0), ("g", 1), ("f", 2)] {
-        let condition = format!("func.name == '{name}' && func.abstraction_mix.height == {height}");
+        let condition =
+            format!("object.name == '{name}' && object.abstraction_mix.height == {height}");
         assert_eq!(functions(&w, &condition), [name]);
     }
 }
@@ -90,7 +91,7 @@ fn functions_that_call_each_other_share_a_height() {
     call(&mut w, &b, &a, 1);
     call(&mut w, &b, &c, 2);
     assert_eq!(
-        functions(&w, "func.abstraction_mix.height == 1"),
+        functions(&w, "object.abstraction_mix.height == 1"),
         ["a", "b"]
     );
 }
@@ -113,7 +114,7 @@ fn an_abstract_method_has_the_height_of_its_tallest_implementation() {
     let f = function(&mut w, "f", vec![step(1, StepKind::Call, &[("M", 1)])]);
     call(&mut w, &f, &abstract_method, 1);
     assert_eq!(
-        functions(&w, "func.abstraction_mix.height == 3"),
+        functions(&w, "object.abstraction_mix.height == 3"),
         ["f"],
         "I.M stands for T.M, which is 2 high"
     );
@@ -136,7 +137,7 @@ fn a_step_has_the_height_of_the_tallest_project_function_it_calls() {
     call(&mut w, &f, &h, 2);
     let found = functions(
         &w,
-        "func.name == 'f' && func.steps_level[0].named_level == 1 && func.steps_level[0].calls_project == 2 && func.steps_level[0].calls_external == 1 && func.steps_level[0].primitive == 2 && !func.steps_level[0].neutral",
+        "object.name == 'f' && object.steps_level[0].named_level == 1 && object.steps_level[0].calls_project == 2 && object.steps_level[0].calls_external == 1 && object.steps_level[0].primitive == 2 && !object.steps_level[0].neutral",
     );
     assert_eq!(found, ["f"]);
 }
@@ -149,7 +150,7 @@ fn a_step_that_calls_no_project_function_has_no_named_level() {
     let f = function(&mut w, "f", vec![counting]);
     let found = functions(
         &w,
-        "func.steps_level[0].named_level == null && func.steps_level[0].calls[0].name == 'len' && !func.steps_level[0].calls[0].project",
+        "object.steps_level[0].named_level == null && object.steps_level[0].calls[0].name == 'len' && !object.steps_level[0].calls[0].project",
     );
     assert_eq!(found, [f.name.as_str()]);
 }
@@ -172,7 +173,7 @@ fn a_guard_and_a_step_that_calls_and_counts_nothing_are_neutral() {
     );
     let found = functions(
         &w,
-        "func.steps_level.map(s, s.neutral) == [true, true, true, true, false, false]",
+        "object.steps_level.map(s, s.neutral) == [true, true, true, true, false, false]",
     );
     assert_eq!(found, [f.name.as_str()]);
 }
@@ -192,7 +193,11 @@ fn height_through_interface(w: &mut World, shape: impl FnOnce(&mut World, &Symbo
     let f = function(w, "f", vec![step(1, StepKind::Call, &[("M", 1)])]);
     call(w, &f, &abstract_method, 1);
     // g is 1 high: an implementation that calls g is 2, and f is 3.
-    !functions(w, "func.name == 'f' && func.abstraction_mix.height == 3").is_empty()
+    !functions(
+        w,
+        "object.name == 'f' && object.abstraction_mix.height == 3",
+    )
+    .is_empty()
 }
 
 #[test]
@@ -250,9 +255,9 @@ fn the_mix_counts_the_steps_at_each_offset_from_the_step_down_level() {
     call(&mut w, &f, &g, 1);
     call(&mut w, &f, &h, 2);
     call(&mut w, &f, &h, 3);
-    let mix = "func.abstraction_mix.height == 2 && func.abstraction_mix.step_down == 1 && func.abstraction_mix.steps == 4 && func.abstraction_mix.unnamed == 1 && func.abstraction_mix.offsets == {'0': 1, '-1': 2}";
+    let mix = "object.abstraction_mix.height == 2 && object.abstraction_mix.step_down == 1 && object.abstraction_mix.steps == 4 && object.abstraction_mix.unnamed == 1 && object.abstraction_mix.offsets == {'0': 1, '-1': 2}";
     assert_eq!(
-        functions(&w, &format!("func.name == 'f' && {mix}")),
+        functions(&w, &format!("object.name == 'f' && {mix}")),
         [f.name.as_str()]
     );
 }
@@ -264,7 +269,7 @@ fn a_function_without_steps_has_no_facts() {
     assert_eq!(
         functions(
             &w,
-            "func.steps_level == null && func.abstraction_mix == null"
+            "object.steps_level == null && object.abstraction_mix == null"
         ),
         ["f"]
     );

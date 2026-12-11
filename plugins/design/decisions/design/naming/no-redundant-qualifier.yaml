@@ -79,50 +79,50 @@ spec:
     select: symbol
     variables:
     - name: repeated
-      expression: symbol.module_forms.filter(f, f.key != '' && (symbol.name_key.startsWith(f.key
-        + '_') || symbol.name_key.endsWith('_' + f.key)))
+      expression: object.module_forms.filter(f, f.key != '' && (object.name_key.startsWith(f.key
+        + '_') || object.name_key.endsWith('_' + f.key)))
     - name: owner_key
-      expression: 'symbol.owner != null ? symbol.owner.name_key : '''''
+      expression: 'object.owner != null ? object.owner.name_key : '''''
     - name: member_repeated
-      expression: symbol.owner != null && symbol.kind in options.members && owner_key
-        != '' && symbol.name_key != owner_key && (symbol.name_key.startsWith(owner_key
-        + '_') || symbol.name_key.endsWith('_' + owner_key))
+      expression: object.owner != null && object.kind in params.members && variables.owner_key
+        != '' && object.name_key != variables.owner_key && (object.name_key.startsWith(variables.owner_key
+        + '_') || object.name_key.endsWith('_' + variables.owner_key))
     - name: members
-      expression: symbol.members.filter(m, m.kind in options.members)
+      expression: object.members.filter(m, m.kind in params.members)
     - name: prefix
-      expression: members.map(m, m.name_key.split('_')[0]).filter(w, w != '' && size(members.filter(m,
-        m.name_key.startsWith(w + '_'))) == size(members))
+      expression: variables.members.map(m, m.name_key.split('_')[0]).filter(w, w != '' && size(variables.members.filter(m,
+        m.name_key.startsWith(w + '_'))) == size(variables.members))
     - name: suffix
-      expression: members.map(m, m.name_key.split('_')[size(m.name_key.split('_'))
-        - 1]).filter(w, w != '' && size(members.filter(m, m.name_key.endsWith('_'
-        + w))) == size(members))
+      expression: variables.members.map(m, m.name_key.split('_')[size(m.name_key.split('_'))
+        - 1]).filter(w, w != '' && size(variables.members.filter(m, m.name_key.endsWith('_'
+        + w))) == size(variables.members))
     - name: affixed
-      expression: options.affix && symbol.kind in ['type', 'interface'] && size(members)
-        >= options.minMembers && (size(prefix) > 0 || size(suffix) > 0)
+      expression: params.affix && object.kind in ['type', 'interface'] && size(variables.members)
+        >= params.minMembers && (size(variables.prefix) > 0 || size(variables.suffix) > 0)
     - name: matched
       expression: >-
-        (symbol.owner == null
-          && (symbol.visibility != 'private' || symbol.lang == 'cel')
-          && options.symbols.exists(k, k == symbol.kind)
-          && !(symbol.kind == 'function' && symbol.name == 'main')
-          && size(repeated) > 0 ? ['qualifier'] : [])
-        + (member_repeated ? ['member'] : [])
-        + (affixed ? ['affix'] : [])
-    where: size(matched)>0
-    message: "{{ matched[0] == 'qualifier' ? symbol.kind + ' ' + symbol.name + ' repeats
-      its module name `' + repeated[0].name + '`; callers already write it' : matched[0]
-      == 'member' ? symbol.kind + ' ' + symbol.name + ' repeats its owner name; callers
-      already write it' : symbol.name + ' has ' + string(size(members)) + ' members
-      sharing the ' + (size(prefix) > 0 ? 'prefix ' + prefix[0] : 'suffix ' + suffix[0])
+        (object.owner == null
+          && (object.visibility != 'private' || object.lang == 'cel')
+          && params.symbols.exists(k, k == object.kind)
+          && !(object.kind == 'function' && object.name == 'main')
+          && size(variables.repeated) > 0 ? ['qualifier'] : [])
+        + (variables.member_repeated ? ['member'] : [])
+        + (variables.affixed ? ['affix'] : [])
+    where: size(variables.matched)>0
+    message: "{{ variables.matched[0] == 'qualifier' ? object.kind + ' ' + object.name + ' repeats
+      its module name `' + variables.repeated[0].name + '`; callers already write it' : variables.matched[0]
+      == 'member' ? object.kind + ' ' + object.name + ' repeats its owner name; callers
+      already write it' : object.name + ' has ' + string(size(variables.members)) + ' members
+      sharing the ' + (size(variables.prefix) > 0 ? 'prefix ' + variables.prefix[0] : 'suffix ' + variables.suffix[0])
       + '; use distinct names instead' }}"
     evidence:
-      kind: matched[0]
-      name: symbol.name
-      owner: 'symbol.owner != null ? symbol.owner.name : ""'
-      members: "matched[0] == 'affix' ? members.map(m, m.id) : []"
-      affix: "matched[0] != 'affix' ? '' : size(prefix) > 0 ? prefix[0] : suffix[0]"
+      kind: variables.matched[0]
+      name: object.name
+      owner: 'object.owner != null ? object.owner.name : ""'
+      members: "variables.matched[0] == 'affix' ? variables.members.map(m, m.id) : []"
+      affix: "variables.matched[0] != 'affix' ? '' : size(variables.prefix) > 0 ? variables.prefix[0] : variables.suffix[0]"
     identity:
-      subject: symbol.id
+      subject: object.id
   provenance:
     wasDerivedFrom:
     - Martin, Clean Code (2008), G20 Function Names Should Say What They Do
@@ -307,7 +307,7 @@ spec:
             variables:
             - name: celValue
               expression: 'true'
-            where: symbol.name == 'example'
+            where: object.name == 'example'
             message: Example
     expect: [{ line: 14 }]
   - name: cel-unqualified-name
@@ -332,7 +332,7 @@ spec:
             variables:
             - name: value
               expression: 'true'
-            where: symbol.name == 'example'
+            where: object.name == 'example'
             message: Example
   - name: typescript-enum-member-repeats-its-enum
     language: typescript

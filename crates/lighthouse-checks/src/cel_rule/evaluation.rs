@@ -12,11 +12,10 @@ impl Evaluation<'_> {
         let Some((file, text)) = ctx.file else {
             return Ok(Vec::new());
         };
-        if self.rule.select != Select::File && self.rule.needs.ident("file") {
-            let _ = self
-                .shared
-                .file
-                .set(cel_fact(&self.builder.file(file, text)));
+        if self.rule.select != Select::File && self.rule.needs.request_file() {
+            self.shared
+                .request
+                .set_file(cel_fact(&self.builder.file(file, text)));
         }
         let symbols = matches!(
             self.rule.select,
@@ -28,7 +27,7 @@ impl Evaluation<'_> {
         match self.rule.select {
             Select::File if ctx.applies.admits_file(file) => {
                 let value = cel_fact(&self.builder.file(file, text));
-                let _ = self.shared.file.set(value.clone_as_boxed());
+                self.shared.request.set_file(value.clone_as_boxed());
                 let anchor = Anchor {
                     file: file.path.clone(),
                     span: top_of_file(),

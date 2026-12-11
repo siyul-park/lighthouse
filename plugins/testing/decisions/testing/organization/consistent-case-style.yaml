@@ -23,12 +23,12 @@ spec:
     type: cel
     select: test
     where: 'false'
-    abstain: test.style_mix
-    message: "{{ test.name + ' uses a different case style than a test beside it; review whether they cover the same behavior' }}"
+    abstain: object.style_mix
+    message: "{{ object.name + ' uses a different case style than a test beside it; review whether they cover the same behavior' }}"
     evidence:
-      style: test.style
+      style: object.style
     identity:
-      subject: test.id
+      subject: object.id
   provenance:
     wasDerivedFrom:
     - 'Lighthouse, testing#organization-17ab163b'

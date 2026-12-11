@@ -45,7 +45,7 @@ pub(crate) fn found(plugin: &Checks, w: &World) -> Vec<(String, u32)> {
 fn symbols_are_selected_with_their_facts() {
     let plugin = local(
         "symbol",
-        "select: symbol\nwhere: 'symbol.kind == \"var\" && symbol.visibility == \"public\"'\nmessage: 'public var {{ symbol.name }} in {{ symbol.module }}'\nevidence:\n  name: symbol.name",
+        "select: symbol\nwhere: 'object.kind == \"var\" && object.visibility == \"public\"'\nmessage: 'public var {{ object.name }} in {{ object.module }}'\nevidence:\n  name: object.name",
     )
     .unwrap();
     let mut w = World::default();
@@ -60,7 +60,7 @@ fn symbols_are_selected_with_their_facts() {
 fn functions_carry_their_summary_and_callers() {
     let plugin = local(
         "symbol",
-        "select: function\nwhere: 'func.statements > 5 && size(func.callers) == 0'\nmessage: 'dead and long: {{ func.name }}'",
+        "select: function\nwhere: 'object.statements > 5 && size(object.callers) == 0'\nmessage: 'dead and long: {{ object.name }}'",
     )
     .unwrap();
     let mut w = World::default();
@@ -77,7 +77,7 @@ fn functions_carry_their_summary_and_callers() {
 fn edges_are_judged_once_over_the_project() {
     let plugin = local(
         "project",
-        "select: edge\nwhere: 'edge.kind == \"calls\" && edge.from.module.startsWith(\"domain\") && edge.to.module.startsWith(\"infra\")'\nmessage: '{{ edge.from.name }} reaches {{ edge.to.module }}'",
+        "select: edge\nwhere: 'object.kind == \"calls\" && object.from.module.startsWith(\"domain\") && object.to.module.startsWith(\"infra\")'\nmessage: '{{ object.from.name }} reaches {{ object.to.module }}'",
     )
     .unwrap();
     let mut w = World::default();
@@ -94,7 +94,7 @@ fn edges_are_judged_once_over_the_project() {
 fn modules_and_files_are_selected_too() {
     let modules = local(
         "project",
-        "select: module\nwhere: 'size(module.symbols) > 1'\nmessage: '{{ module.path }} has {{ size(module.symbols) }}'",
+        "select: module\nwhere: 'size(object.symbols) > 1'\nmessage: '{{ object.path }} has {{ size(object.symbols) }}'",
     )
     .unwrap();
     let mut w = World::default();
@@ -107,7 +107,7 @@ fn modules_and_files_are_selected_too() {
 
     let files = local(
         "symbol",
-        "select: file\nwhere: 'size(file.symbols) > 1 && !file.test'\nmessage: '{{ file.path }}'",
+        "select: file\nwhere: 'size(object.symbols) > 1 && !object.test'\nmessage: '{{ object.path }}'",
     )
     .unwrap();
     assert_eq!(found(&files, &w), [("big/a.ucm".to_owned(), 1)]);
@@ -117,7 +117,7 @@ fn modules_and_files_are_selected_too() {
 fn tests_are_selected_with_their_targets() {
     let plugin = local(
         "test",
-        "select: test\nwhere: 'test.target_count == 0'\nmessage: '{{ test.name }} tests nothing'",
+        "select: test\nwhere: 'object.target_count == 0'\nmessage: '{{ object.name }} tests nothing'",
     )
     .unwrap();
     let mut w = World::default();
@@ -134,12 +134,12 @@ fn error() {
     let cases = [
         (
             "symbol",
-            "select: symbol\nwhere: 'symbol.name =='\nmessage: x",
+            "select: symbol\nwhere: 'object.name =='\nmessage: x",
             "where",
         ),
         (
             "symbol",
-            "select: symbol\nwhere: 'true'\nmessage: '{{ symbol.name'",
+            "select: symbol\nwhere: 'true'\nmessage: '{{ object.name'",
             "never closed",
         ),
         (
@@ -169,52 +169,52 @@ fn error() {
         ),
         (
             "symbol",
-            "select: symbol\nvariables:\n  - { name: node, expression: '1' }\nwhere: 'true'\nmessage: x",
-            "`node` is not a usable name",
+            "select: symbol\nvariables:\n  - { name: object, expression: '1' }\nwhere: 'true'\nmessage: x",
+            "`object` is not a usable name",
         ),
         (
             "symbol",
-            "select: symbol\nvariables:\n  - { name: weight, params: [k], expression: 'k + symbol.span.start.line' }\nwhere: 'weight(1) > 0'\nmessage: x",
-            "`symbol` is not a parameter",
+            "select: symbol\nvariables:\n  - { name: weight, params: [k], expression: 'k + object.span.start.line' }\nwhere: 'weight(1) > 0'\nmessage: x",
+            "`object` is not a parameter",
         ),
         (
             "symbol",
-            "select: symbol\nwhere: \"symbol.name == 'x' ? true : nope(1)\"\nmessage: x",
+            "select: symbol\nwhere: \"object.name == 'x' ? true : nope(1)\"\nmessage: x",
             "`nope` is not a function",
         ),
         (
             "symbol",
-            "select: symbol\nwhere: \"symbol.name == 'x' ? true : symbol.name.startsWithh('a')\"\nmessage: x",
+            "select: symbol\nwhere: \"object.name == 'x' ? true : object.name.startsWithh('a')\"\nmessage: x",
             "`startsWithh` is not a function",
         ),
         (
             "symbol",
-            "select: symbol\nwhere: \"symbol.name == 'x' || regex.matchs(symbol.name, 'a')\"\nmessage: x",
+            "select: symbol\nwhere: \"object.name == 'x' || regex.matchs(object.name, 'a')\"\nmessage: x",
             "`regex.matchs` is not a function",
         ),
         (
             "symbol",
-            "select: symbol\nvariables:\n  - { name: plus, params: [n], expression: 'n + 1' }\nwhere: 'symbol.name == \"x\" ? true : plus(1, 2) > 0'\nmessage: x",
+            "select: symbol\nvariables:\n  - { name: plus, params: [n], expression: 'n + 1' }\nwhere: 'object.name == \"x\" ? true : plus(1, 2) > 0'\nmessage: x",
             "`plus` takes 1 argument(s), not 2",
         ),
         (
             "symbol",
-            "select: symbol\nwhere: \"symbol.name == 'x' || glob.matches(symbol.name)\"\nmessage: x",
+            "select: symbol\nwhere: \"object.name == 'x' || glob.matches(object.name)\"\nmessage: x",
             "`glob.matches` takes 2 argument(s), not 1",
         ),
         (
             "symbol",
-            "select: symbol\nwhere: \"symbol.name == 'x' || regex.replace(symbol.name, 'a') == ''\"\nmessage: x",
+            "select: symbol\nwhere: \"object.name == 'x' || regex.replace(object.name, 'a') == ''\"\nmessage: x",
             "`regex.replace` takes 3 or 4 argument(s), not 2",
         ),
         (
             "symbol",
-            "select: symbol\nwhere: \"symbol.name == 'x' || [1].misplaced(2).size() > 0\"\nmessage: x",
+            "select: symbol\nwhere: \"object.name == 'x' || [1].misplaced(2).size() > 0\"\nmessage: x",
             "`misplaced` (called on a value) takes 0 argument(s), not 1",
         ),
         (
             "symbol",
-            "select: symbol\nwhere: \"symbol.name == 'x' || misplaced([1]).size() > 0\"\nmessage: x",
+            "select: symbol\nwhere: \"object.name == 'x' || misplaced([1]).size() > 0\"\nmessage: x",
             "`misplaced` is not a function",
         ),
     ];
@@ -228,7 +228,7 @@ fn error() {
 fn an_expression_with_an_execution_error_leaves_the_analysis_incomplete() {
     let plugin = local(
         "symbol",
-        "select: symbol\nwhere: 'symbol.nothing == 1'\nmessage: x",
+        "select: symbol\nwhere: 'object.nothing == 1'\nmessage: x",
     )
     .unwrap();
     let mut w = World::default();
@@ -241,7 +241,7 @@ fn an_expression_with_an_execution_error_leaves_the_analysis_incomplete() {
 fn a_variable_nothing_reads_is_not_evaluated() {
     let plugin = local(
         "symbol",
-        "select: symbol\nvariables:\n  - { name: per_symbol, expression: 'symbol.nothing' }\n  - { name: per_file, expression: '1 / 0' }\nwhere: 'true'\nmessage: x",
+        "select: symbol\nvariables:\n  - { name: per_symbol, expression: 'object.nothing' }\n  - { name: per_file, expression: '1 / 0' }\nwhere: 'true'\nmessage: x",
     )
     .unwrap();
     let mut w = World::default();
@@ -253,7 +253,7 @@ fn a_variable_nothing_reads_is_not_evaluated() {
 fn a_variable_only_the_message_reads_is_found_for_a_finding_alone() {
     let plugin = local(
         "symbol",
-        "select: symbol\nvariables:\n  - { name: shown, expression: 'symbol.name + string(1 / (size(symbol.name) - 5))' }\nwhere: 'symbol.name == \"Run\"'\nmessage: '{{ shown }}'",
+        "select: symbol\nvariables:\n  - { name: shown, expression: 'object.name + string(1 / (size(object.name) - 5))' }\nwhere: 'object.name == \"Run\"'\nmessage: '{{ variables.shown }}'",
     )
     .unwrap();
     let mut w = World::default();
@@ -266,7 +266,7 @@ fn a_variable_only_the_message_reads_is_found_for_a_finding_alone() {
 fn a_variable_that_reads_the_subject_is_found_when_a_later_one_reads_it() {
     let plugin = local(
         "symbol",
-        "select: symbol\nvariables:\n  - { name: size_of, expression: 'size(symbol.name)' }\n  - { name: long, expression: 'size_of > 3' }\nwhere: 'long'\nmessage: x",
+        "select: symbol\nvariables:\n  - { name: size_of, expression: 'size(object.name)' }\n  - { name: long, expression: 'variables.size_of > 3' }\nwhere: 'variables.long'\nmessage: x",
     )
     .unwrap();
     let mut w = World::default();
@@ -279,7 +279,7 @@ fn a_variable_that_reads_the_subject_is_found_when_a_later_one_reads_it() {
 fn a_file_variable_that_fails_when_read_is_the_error_naming_it() {
     let plugin = local(
         "symbol",
-        "select: symbol\nvariables:\n  - { name: broken, expression: '1 / 0' }\nwhere: 'broken > 0'\nmessage: x",
+        "select: symbol\nvariables:\n  - { name: broken, expression: '1 / 0' }\nwhere: 'variables.broken > 0'\nmessage: x",
     )
     .unwrap();
     let mut w = World::default();
@@ -353,7 +353,7 @@ fn declarative_bundled_rules() {
 
 #[test]
 fn a_module_of_test_code_is_a_subject_only_as_the_scope_says() {
-    let check = "select: module\nwhere: 'true'\nmessage: '{{ module.path }}'";
+    let check = "select: module\nwhere: 'true'\nmessage: '{{ object.path }}'";
     let mut w = World::default();
     w.module("prod", None, None);
     w.module("prod_tests", None, Some("prod"));
@@ -376,7 +376,7 @@ fn a_module_of_test_code_is_a_subject_only_as_the_scope_says() {
 fn a_related_node_is_the_same_kind_of_value() {
     let plugin = local(
         "symbol",
-        "select: function\nwhere: 'func.callers.exists(c, c.doc == \"\" && c.span.start.line > 0 && c.kind == \"function\")'\nmessage: '{{ func.name }} has an undocumented caller'",
+        "select: function\nwhere: 'object.callers.exists(c, c.doc == \"\" && c.span.start.line > 0 && c.kind == \"function\")'\nmessage: '{{ object.name }} has an undocumented caller'",
     )
     .unwrap();
     let mut w = World::default();
@@ -393,7 +393,7 @@ fn a_related_node_is_the_same_kind_of_value() {
 fn a_relation_of_a_related_node_is_an_error_not_a_missing_value() {
     let plugin = local(
         "symbol",
-        "select: function\nwhere: 'func.callers.exists(c, size(c.callers) == 0)'\nmessage: '{{ func.name }}'",
+        "select: function\nwhere: 'object.callers.exists(c, size(c.callers) == 0)'\nmessage: '{{ object.name }}'",
     )
     .unwrap();
     let mut w = World::default();
@@ -411,7 +411,7 @@ fn a_method_without_an_owner_is_not_hidden_by_it() {
     // owner of a node without one had an empty visibility.
     let plugin = local(
         "symbol",
-        "select: function\nwhere: 'func.kind == \"method\" && (func.owner == null || func.owner.visibility != \"private\")'\nmessage: '{{ func.name }} is reachable'",
+        "select: function\nwhere: 'object.kind == \"method\" && (object.owner == null || object.owner.visibility != \"private\")'\nmessage: '{{ object.name }} is reachable'",
     )
     .unwrap();
     let mut w = World::default();
@@ -469,14 +469,14 @@ fn a_member_call_with_a_known_wrong_receiver_is_rejected_at_load() {
 fn file_annotations_can_only_be_read_by_annotation_checks() {
     let bad = probe(
         "file",
-        "select: file\nwhere: file.annotations.size() > 0\nmessage: x",
+        "select: file\nwhere: object.annotations.size() > 0\nmessage: x",
     );
     let error =
         lighthouse_checks::probe::revision(&lighthouse_test_support::composition(), &bad, |_| None)
             .unwrap_err()
             .to_string();
     assert!(
-        error.contains("`file.annotations` is only available with `select: annotation`"),
+        error.contains("`request.file.annotations` is only available with `select: annotation`"),
         "{error}"
     );
 }
@@ -484,8 +484,8 @@ fn file_annotations_can_only_be_read_by_annotation_checks() {
 #[test]
 fn file_annotations_cannot_be_reached_through_a_variable_or_function() {
     for check in [
-        "select: file\nvariables:\n  - name: source\n    expression: file\nwhere: source.annotations.size() > 0\nmessage: x",
-        "select: file\nvariables:\n  - name: has_annotations\n    params: [source]\n    expression: source.annotations.size() > 0\nwhere: has_annotations(file)\nmessage: x",
+        "select: file\nvariables:\n  - name: source\n    expression: request.file\nwhere: variables.source.annotations.size() > 0\nmessage: x",
+        "select: file\nvariables:\n  - name: has_annotations\n    params: [source]\n    expression: source.annotations.size() > 0\nwhere: has_annotations(request.file)\nmessage: x",
     ] {
         let bad = probe("file", check);
         let error = lighthouse_checks::probe::revision(
@@ -496,7 +496,8 @@ fn file_annotations_cannot_be_reached_through_a_variable_or_function() {
         .unwrap_err()
         .to_string();
         assert!(
-            error.contains("`file.annotations` is only available with `select: annotation`"),
+            error
+                .contains("`request.file.annotations` is only available with `select: annotation`"),
             "{error}"
         );
     }
@@ -506,7 +507,7 @@ fn file_annotations_cannot_be_reached_through_a_variable_or_function() {
 fn the_check_revision_names_the_libraries_its_expressions_call() {
     let globs = probe(
         "symbol",
-        "select: symbol\nwhere: \"glob.matches(symbol.module, 'a/**')\"\nmessage: x",
+        "select: symbol\nwhere: \"glob.matches(object.module, 'a/**')\"\nmessage: x",
     );
     let (used, revision) =
         lighthouse_checks::probe::revision(&lighthouse_test_support::composition(), &globs, |_| {
@@ -549,7 +550,7 @@ fn the_check_revision_includes_libraries_used_by_fixes_and_cel_bind() {
             requires: Vec::new(),
             priority: 0,
             kind: lighthouse_spec::FixKind::Cel {
-                edits: "glob.matches(node.name, 'foo') ? [] : []".to_owned(),
+                edits: "glob.matches(object.name, 'foo') ? [] : []".to_owned(),
                 scope: None,
             },
         });
@@ -581,7 +582,7 @@ fn the_check_revision_includes_libraries_used_by_fixes_and_cel_bind() {
 fn a_decision_that_calls_no_library_has_a_revision_no_library_changes() {
     let plain = probe(
         "symbol",
-        "select: symbol\nwhere: \"symbol.name.startsWith('a')\"\nmessage: x",
+        "select: symbol\nwhere: \"object.name.startsWith('a')\"\nmessage: x",
     );
     let (used, revision) =
         lighthouse_checks::probe::revision(&lighthouse_test_support::composition(), &plain, |_| {

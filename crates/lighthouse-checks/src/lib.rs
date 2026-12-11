@@ -30,6 +30,7 @@ mod modules;
 mod naming;
 mod planting;
 mod text;
+mod views;
 
 pub mod command;
 pub mod layout;

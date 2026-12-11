@@ -13,7 +13,7 @@ mod reject;
 #[cfg(test)]
 mod tests;
 
-use std::{cell::Cell, rc::Rc};
+use std::{borrow::Cow, cell::Cell, rc::Rc};
 
 /// The calls that compare, and the operator each is.
 const COMPARISONS: [(&str, Op); 9] = [
@@ -42,7 +42,7 @@ use cel::{
         },
     },
 };
-use lighthouse_spec::{CelCheck, Env, Variable};
+use lighthouse_spec::{CelCheck, Env, OBJECT, PARAMS, REQUEST, Select, VARIABLES, Variable};
 
 use crate::ir::{Cmp, Const, Op, Operand, Path, Root, Ucq};
 use formula::F;
@@ -51,7 +51,7 @@ pub use reject::{Construct, Reject};
 type R<T> = Result<T, Reject>;
 
 struct Node<'a> {
-    name: &'a str,
+    name: Cow<'a, str>,
     binding: Binding<'a>,
     parent: Scope<'a>,
 }
@@ -85,6 +85,9 @@ type Scope<'a> = Option<Rc<Node<'a>>>;
 type Used = Option<Rc<Cell<bool>>>;
 
 struct Translator {
+    /// What `request.file` reads from: the file, or the subject when the
+    /// check selects files, where the two are one value.
+    file: Root,
     next: Cell<usize>,
     steps: Cell<usize>,
 }
@@ -100,6 +103,18 @@ enum Members {
 impl<'a> Translator {
     fn term(&self, e: &'a IdedExpr, scope: &Scope<'a>) -> R<Operand> {
         self.step()?;
+        if let Some(name) = read_variable(e) {
+            return match lookup(scope, &variable_key(name)) {
+                Some(Binding::Value(x, inner, used)) => {
+                    mark(&used);
+                    self.term(x, &inner)
+                }
+                _ => Err(Construct::PackVariable(name.to_owned()).into()),
+            };
+        }
+        if is_request_file(e) {
+            return Ok(Operand::Path(Path::of(self.file)));
+        }
         match &e.expr {
             Expr::Literal(value) => Ok(Operand::Const(Const::try_from(value)?)),
             Expr::Ident(name) => match lookup(scope, name) {
@@ -109,7 +124,7 @@ impl<'a> Translator {
                 }
                 Some(Binding::Root(root)) => Ok(Operand::Path(Path::of(root))),
                 Some(Binding::Macro(..)) => Err(Construct::Bare(name.to_owned()).into()),
-                None if name == "options" => Ok(Operand::Option(Vec::new())),
+                None if name == PARAMS => Ok(Operand::Option(Vec::new())),
                 None => Err(Construct::PackVariable(name.to_owned()).into()),
             },
             Expr::Select(select) if !select.test => match self.term(&select.operand, scope)? {
@@ -271,6 +286,9 @@ impl<'a> Translator {
 
     fn formula(&self, e: &'a IdedExpr, scope: &Scope<'a>) -> R<F> {
         self.step()?;
+        if let Some((x, inner)) = read_bound(e, scope) {
+            return self.formula(x, &inner);
+        }
         match &e.expr {
             Expr::Literal(LiteralValue::Boolean(b)) => Ok(F::Lit(*b.inner())),
             Expr::Ident(name) => match lookup(scope, name) {
@@ -438,6 +456,9 @@ impl<'a> Translator {
 
     fn members(&self, e: &'a IdedExpr, scope: &Scope<'a>) -> R<Members> {
         self.step()?;
+        if let Some((x, inner)) = read_bound(e, scope) {
+            return self.members(x, &inner);
+        }
         match &e.expr {
             Expr::List(list) => {
                 if list
@@ -549,9 +570,9 @@ impl<'a> Translator {
     }
 }
 
-/// The query for `check`, whose selected value is the variable `subject`
-/// (`symbol`, `func`, ...).
-pub fn translate(env: &Env, check: &CelCheck, subject: &str) -> R<Ucq> {
+/// The query for `check`, whose selected value is the `object`; `select` is
+/// what the check selects.
+pub fn translate(env: &Env, check: &CelCheck, select: Select) -> R<Ucq> {
     let programs: Vec<Program> = check
         .variables
         .iter()
@@ -559,20 +580,22 @@ pub fn translate(env: &Env, check: &CelCheck, subject: &str) -> R<Ucq> {
         .collect::<Result<_, _>>()
         .map_err(Construct::Compile)?;
     let condition = env.compile(&check.condition).map_err(Construct::Compile)?;
-    let roots = bind(
-        &bind(&None, "file", Binding::Root(Root::File)),
-        subject,
-        Binding::Root(Root::Subject),
-    );
+    let roots = bind(&None, OBJECT, Binding::Root(Root::Subject));
     let mut scope = roots.clone();
     for (variable, program) in check.variables.iter().zip(&programs) {
-        scope = bind(
-            &scope,
-            &variable.name,
-            binding(variable, program, &scope, &roots),
-        );
+        let key = if variable.params.is_empty() {
+            Cow::Owned(variable_key(&variable.name))
+        } else {
+            Cow::Borrowed(variable.name.as_str())
+        };
+        scope = bind(&scope, key, binding(variable, program, &scope, &roots));
     }
     let translator = Translator {
+        file: if select == Select::File {
+            Root::Subject
+        } else {
+            Root::File
+        },
         next: Cell::new(0),
         steps: Cell::new(0),
     };
@@ -612,9 +635,44 @@ fn named(name: &str, target: Option<&IdedExpr>) -> Reject {
     .into()
 }
 
-fn bind<'a>(scope: &Scope<'a>, name: &'a str, binding: Binding<'a>) -> Scope<'a> {
+/// How a value variable is named in a scope: as it is read, so that no name
+/// a comprehension or `cel.bind` binds can shadow it.
+fn variable_key(name: &str) -> String {
+    format!("{VARIABLES}.{name}")
+}
+
+/// The value a `variables.<name>` read stands for, and the scope it is read in.
+fn read_bound<'a>(e: &IdedExpr, scope: &Scope<'a>) -> Option<(&'a IdedExpr, Scope<'a>)> {
+    let name = read_variable(e)?;
+    let Some(Binding::Value(x, inner, used)) = lookup(scope, &variable_key(name)) else {
+        return None;
+    };
+    mark(&used);
+    Some((x, inner))
+}
+
+/// The variable `variables.<name>` reads.
+fn read_variable(e: &IdedExpr) -> Option<&str> {
+    match &e.expr {
+        Expr::Select(select)
+            if !select.test && matches!(&select.operand.expr, Expr::Ident(n) if n == VARIABLES) =>
+        {
+            Some(&select.field)
+        }
+        _ => None,
+    }
+}
+
+/// Whether the expression is `request.file`.
+fn is_request_file(e: &IdedExpr) -> bool {
+    matches!(&e.expr, Expr::Select(select)
+        if !select.test && select.field == "file"
+            && matches!(&select.operand.expr, Expr::Ident(n) if n == REQUEST))
+}
+
+fn bind<'a>(scope: &Scope<'a>, name: impl Into<Cow<'a, str>>, binding: Binding<'a>) -> Scope<'a> {
     Some(Rc::new(Node {
-        name,
+        name: name.into(),
         binding,
         parent: scope.clone(),
     }))
@@ -623,7 +681,7 @@ fn bind<'a>(scope: &Scope<'a>, name: &'a str, binding: Binding<'a>) -> Scope<'a>
 fn lookup<'a>(scope: &Scope<'a>, name: &str) -> Option<Binding<'a>> {
     let mut at = scope.as_ref();
     while let Some(node) = at {
-        if node.name == name {
+        if node.name.as_ref() == name {
             return Some(node.binding.clone());
         }
         at = node.parent.as_ref();

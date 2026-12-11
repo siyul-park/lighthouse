@@ -67,25 +67,25 @@ fn varied() -> Vec<World> {
     vec![crowded(), called, types]
 }
 
-fn probe(decision: &lighthouse_spec::Decision, variable: &str, in_file: bool) -> String {
+fn probe(decision: &lighthouse_spec::Decision, in_file: bool) -> String {
     let message = if in_file {
-        format!("{{{{ {{'s': {variable}, 'f': file}} }}}}")
+        "{{ {'s': object, 'f': request.file} }}"
     } else {
-        format!("{{{{ {{'s': {variable}}} }}}}")
+        "{{ {'s': object} }}"
     };
     let scope = serde_json::to_string(&decision.scope).unwrap();
     // The facts of a subject are built for the fields a check reads; indexing
     // by a computed key (never evaluated) asks for all of them.
     let all = if in_file {
-        format!("true || {variable}[string(1)] == null || file[string(1)] == null")
+        "true || object[string(1)] == null || request.file[string(1)] == null"
     } else {
-        format!("true || {variable}[string(1)] == null")
+        "true || object[string(1)] == null"
     };
     format!(
         "apiVersion: lighthouse/v1alpha1\\nkind: Decision\\nmetadata:\\n  name: local/probe\\nspec:\\n  title: Probe\\n  context: A probe.\\n  scope: {scope}\\n  requirement: A probe MUST hold.\\n  severity: warn\\n  check:\\n    type: cel\\n    select: {select}\\n    where: {all}\\n    message: {message}\\n  examples:\\n    - name: bad\\n      language: text\\n      kind: invalid\\n      files: [{{ path: a.txt, body: x }}]\\n      expect: [{{ line: 1 }}]\\n    - name: good\\n      language: text\\n      kind: valid\\n      files: [{{ path: a.txt, body: x }}]\\n",
         select = "SELECT",
-        message = serde_json::to_string(&message).unwrap(),
-        all = serde_json::to_string(&all).unwrap(),
+        message = serde_json::to_string(message).unwrap(),
+        all = serde_json::to_string(all).unwrap(),
     )
 }
 
@@ -114,7 +114,7 @@ fn the_query_holds_of_the_subjects_the_decision_reports() {
             continue;
         };
         let id = decision.id().to_owned();
-        let Ok(ucq) = lighthouse_logic::translate(comp.cel(), check, select.variable()) else {
+        let Ok(ucq) = lighthouse_logic::translate(comp.cel(), check, select) else {
             continue;
         };
         if check.at.is_some() {
@@ -127,12 +127,8 @@ fn the_query_holds_of_the_subjects_the_decision_reports() {
         }
         let options = decision.resolve_options(&Map::new(), Some("go")).unwrap();
         let options = Value::Object(options);
-        let text = probe(
-            decision,
-            select.variable(),
-            select.scope() == RunScope::File,
-        )
-        .replace("SELECT", select.name());
+        let text =
+            probe(decision, select.scope() == RunScope::File).replace("SELECT", select.name());
         let probe_catalog = Catalog::from_local(
             BTreeMap::from([("probe.yaml".to_owned(), text.replace("\\n", "\n"))]),
             comp.cel(),

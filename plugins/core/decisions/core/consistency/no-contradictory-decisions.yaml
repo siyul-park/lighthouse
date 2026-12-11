@@ -58,15 +58,15 @@ spec:
     select: decision
     variables:
       - name: open
-        expression: "decision.conflicts.filter(c, c.basis == 'proven' && !c.resolved)"
-    where: size(open) > 0
-    message: "on code shaped like {{ open[0].witness.shape }}, no order satisfies {{ open[0].names.join(', ') }}"
+        expression: "object.conflicts.filter(c, c.basis == 'proven' && !c.resolved)"
+    where: size(variables.open) > 0
+    message: "on code shaped like {{ variables.open[0].witness.shape }}, no order satisfies {{ variables.open[0].names.join(', ') }}"
     evidence:
-      kind: open[0].kind
-      shape: open[0].witness.shape
-      decisions: open[0].names.join(', ')
+      kind: variables.open[0].kind
+      shape: variables.open[0].witness.shape
+      decisions: variables.open[0].names.join(', ')
     identity:
-      subject: "open[0].uids.join(',')"
+      subject: "variables.open[0].uids.join(',')"
   provenance:
     wasDerivedFrom:
       - de Kleer, An Assumption-based TMS, Artificial Intelligence 28(2) (1986)
@@ -100,14 +100,14 @@ spec:
               check:
                 type: cel
                 select: symbol
-                where: "symbol.kind == 'function' && file.symbols.exists(t, t.kind == 'type' && t.pos > symbol.pos)"
-                message: "function {{ symbol.name }} is declared above a type"
+                where: "object.kind == 'function' && request.file.symbols.exists(t, t.kind == 'type' && t.pos > object.pos)"
+                message: "function {{ object.name }} is declared above a type"
                 identity:
-                  subject: symbol.id
+                  subject: object.id
               fix:
                 type: cel
                 safety: unsafe
-                edits: "[move(symbol, after(file.symbols.filter(t, t.kind == 'type')[0]))]"
+                edits: "[move(object, after(request.file.symbols.filter(t, t.kind == 'type')[0]))]"
               examples:
                 - name: bad
                   language: text
@@ -135,14 +135,14 @@ spec:
               check:
                 type: cel
                 select: symbol
-                where: "symbol.kind == 'type' && file.symbols.exists(f, f.kind == 'function' && f.pos > symbol.pos)"
-                message: "type {{ symbol.name }} is declared above a function"
+                where: "object.kind == 'type' && request.file.symbols.exists(f, f.kind == 'function' && f.pos > object.pos)"
+                message: "type {{ object.name }} is declared above a function"
                 identity:
-                  subject: symbol.id
+                  subject: object.id
               fix:
                 type: cel
                 safety: unsafe
-                edits: "[move(symbol, after(file.symbols.filter(f, f.kind == 'function')[0]))]"
+                edits: "[move(object, after(request.file.symbols.filter(f, f.kind == 'function')[0]))]"
               examples:
                 - name: bad
                   language: text
@@ -186,14 +186,14 @@ spec:
               check:
                 type: cel
                 select: symbol
-                where: "symbol.kind == 'function' && file.symbols.exists(t, t.kind == 'type' && t.pos > symbol.pos)"
-                message: "function {{ symbol.name }} is declared above a type"
+                where: "object.kind == 'function' && request.file.symbols.exists(t, t.kind == 'type' && t.pos > object.pos)"
+                message: "function {{ object.name }} is declared above a type"
                 identity:
-                  subject: symbol.id
+                  subject: object.id
               fix:
                 type: cel
                 safety: unsafe
-                edits: "[move(symbol, after(file.symbols.filter(t, t.kind == 'type')[0]))]"
+                edits: "[move(object, after(request.file.symbols.filter(t, t.kind == 'type')[0]))]"
               examples:
                 - name: bad
                   language: text
@@ -221,14 +221,14 @@ spec:
               check:
                 type: cel
                 select: symbol
-                where: "symbol.kind == 'function' && symbol.visibility == 'private' && file.symbols.exists(f, f.kind == 'function' && f.visibility == 'public' && f.pos > symbol.pos)"
-                message: "private function {{ symbol.name }} is declared above a public function"
+                where: "object.kind == 'function' && object.visibility == 'private' && request.file.symbols.exists(f, f.kind == 'function' && f.visibility == 'public' && f.pos > object.pos)"
+                message: "private function {{ object.name }} is declared above a public function"
                 identity:
-                  subject: symbol.id
+                  subject: object.id
               fix:
                 type: cel
                 safety: unsafe
-                edits: "[move(symbol, after(file.symbols.filter(f, f.kind == 'function' && f.visibility == 'public')[0]))]"
+                edits: "[move(object, after(request.file.symbols.filter(f, f.kind == 'function' && f.visibility == 'public')[0]))]"
               examples:
                 - name: bad
                   language: text
@@ -264,14 +264,14 @@ spec:
               check:
                 type: cel
                 select: symbol
-                where: "symbol.kind == 'function' && file.symbols.exists(t, t.kind == 'type' && t.pos > symbol.pos)"
-                message: "function {{ symbol.name }} is declared above a type"
+                where: "object.kind == 'function' && request.file.symbols.exists(t, t.kind == 'type' && t.pos > object.pos)"
+                message: "function {{ object.name }} is declared above a type"
                 identity:
-                  subject: symbol.id
+                  subject: object.id
               fix:
                 type: cel
                 safety: unsafe
-                edits: "[move(symbol, after(file.symbols.filter(t, t.kind == 'type')[0]))]"
+                edits: "[move(object, after(request.file.symbols.filter(t, t.kind == 'type')[0]))]"
               examples:
                 - name: bad
                   language: text
@@ -299,14 +299,14 @@ spec:
               check:
                 type: cel
                 select: symbol
-                where: "symbol.kind == 'type' && file.symbols.exists(f, f.kind == 'function' && f.pos > symbol.pos)"
-                message: "type {{ symbol.name }} is declared above a function"
+                where: "object.kind == 'type' && request.file.symbols.exists(f, f.kind == 'function' && f.pos > object.pos)"
+                message: "type {{ object.name }} is declared above a function"
                 identity:
-                  subject: symbol.id
+                  subject: object.id
               fix:
                 type: cel
                 safety: unsafe
-                edits: "[move(symbol, after(file.symbols.filter(f, f.kind == 'function')[0]))]"
+                edits: "[move(object, after(request.file.symbols.filter(f, f.kind == 'function')[0]))]"
               examples:
                 - name: bad
                   language: text
@@ -348,14 +348,14 @@ spec:
               check:
                 type: cel
                 select: symbol
-                where: "symbol.kind == 'function' && file.symbols.exists(t, t.kind == 'type' && t.pos > symbol.pos)"
-                message: "function {{ symbol.name }} is declared above a type"
+                where: "object.kind == 'function' && request.file.symbols.exists(t, t.kind == 'type' && t.pos > object.pos)"
+                message: "function {{ object.name }} is declared above a type"
                 identity:
-                  subject: symbol.id
+                  subject: object.id
               fix:
                 type: cel
                 safety: unsafe
-                edits: "[move(symbol, after(file.symbols.filter(t, t.kind == 'type')[0]))]"
+                edits: "[move(object, after(request.file.symbols.filter(t, t.kind == 'type')[0]))]"
               examples:
                 - name: bad
                   language: text
@@ -383,14 +383,14 @@ spec:
               check:
                 type: cel
                 select: symbol
-                where: "symbol.kind == 'function' && symbol.visibility == 'private' && file.symbols.exists(f, f.kind == 'function' && f.visibility == 'public' && f.pos > symbol.pos)"
-                message: "private function {{ symbol.name }} is declared above a public function"
+                where: "object.kind == 'function' && object.visibility == 'private' && request.file.symbols.exists(f, f.kind == 'function' && f.visibility == 'public' && f.pos > object.pos)"
+                message: "private function {{ object.name }} is declared above a public function"
                 identity:
-                  subject: symbol.id
+                  subject: object.id
               fix:
                 type: cel
                 safety: unsafe
-                edits: "[move(symbol, after(file.symbols.filter(f, f.kind == 'function' && f.visibility == 'public')[0]))]"
+                edits: "[move(object, after(request.file.symbols.filter(f, f.kind == 'function' && f.visibility == 'public')[0]))]"
               examples:
                 - name: bad
                   language: text

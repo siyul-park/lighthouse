@@ -148,8 +148,8 @@ fn authoring_tools_return_their_report_kind() {
             "scope": { "subject": "file" },
             "requirement": "A note file MUST NOT exceed three lines.",
             "severity": "error",
-            "check": { "type": "cel", "select": "file", "where": "file.lines > 3",
-                       "message": "{{ file.path }} is too long", "evidence": { "path": "file.path" } },
+            "check": { "type": "cel", "select": "file", "where": "object.lines > 3",
+                       "message": "{{ object.path }} is too long", "evidence": { "path": "object.path" } },
             "examples": [
                 { "name": "long", "language": "text", "kind": "invalid",
                   "files": [{ "path": "a.txt", "body": "a\nb\nc\nd\n" }], "expect": [{ "line": 1 }] },

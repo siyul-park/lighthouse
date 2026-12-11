@@ -157,14 +157,14 @@ spec:
       # never puts a fixture below a test.
       - name: laid
         expression: >-
-          (placed + file.symbols.filter(s, s.kind == 'test')).sortBy(s, s.pos)
-            .map(s, [s.module, s.kind == 'test' ? size(groups) * 1000000 : place(s), s.id, display(s)])
+          (variables.placed + request.file.symbols.filter(s, s.kind == 'test')).sortBy(s, s.pos)
+            .map(s, [s.module, s.kind == 'test' ? size(variables.groups) * 1000000 : place(s), s.id, display(s)])
       # The placed declarations of each module, in file order, each as
       # [place, id, name].
       - name: modules
         expression: >-
-          laid.map(r, r[0]).distinct().map(m,
-            laid.filter(r, r[0] == m && r[1] >= 0).map(r, [r[1], r[2], r[3]]))
+          variables.laid.map(r, r[0]).distinct().map(m,
+            variables.laid.filter(r, r[0] == m && r[1] >= 0).map(r, [r[1], r[2], r[3]]))
       # Per module, the placed declarations that are misplaced: the fewest
       # that, moved, put the module in order, each as
       # [id, group, after, before, late, more]: it is to follow the first later
@@ -172,7 +172,7 @@ spec:
       # such declaration.
       - name: displaced
         expression: >-
-          modules.map(at,
+          variables.modules.map(at,
             cel.bind(g, at.map(r, r[0]),
             cel.bind(moved, g.misplaced(),
             cel.bind(kept, lists.range(size(g)).filter(i, !(i in moved)),
@@ -183,13 +183,13 @@ spec:
                   + kept.filter(j, j > i && g[j] < g[i]).map(j, at[j][2])
                   + (follows[i] < 0 ? [] : at.slice(follows[i], follows[i] + 1).map(r, r[2]))
                   + [''])[0], '', false, 0])))))).flatten()
-            .filter(d, d[1] < size(groups))
+            .filter(d, d[1] < size(variables.groups))
       # The methods of the owners, in file order; one value per file, each as
       # [id, name, owner and module, whether it is a constructor method (a
       # public method named like a constructor), position].
       - name: methods
         expression: >-
-          placed.filter(s, s.kind == 'method' && s.owner_key != '')
+          variables.placed.filter(s, s.kind == 'method' && s.owner_key != '')
             .map(s, [s.id, s.name, s.owner_key + '|' + s.module,
                      s.visibility != 'private' && s.constructor_named, s.pos])
       # Where methods and types are one group, a constructor method that
@@ -197,103 +197,103 @@ spec:
       # them.
       - name: late
         expression: >-
-          !('type' in groups) ? [] :
-          methods.filter(c, c[3]
-              && methods.exists(x, x[2] == c[2] && !x[3] && x[4] < c[4]))
-            .map(c, cel.bind(earlier, methods.filter(x, x[2] == c[2] && !x[3] && x[4] < c[4]),
+          !('type' in variables.groups) ? [] :
+          variables.methods.filter(c, c[3]
+              && variables.methods.exists(x, x[2] == c[2] && !x[3] && x[4] < c[4]))
+            .map(c, cel.bind(earlier, variables.methods.filter(x, x[2] == c[2] && !x[3] && x[4] < c[4]),
               [c[0], -1, earlier[0][1], earlier[0][0], true, 0]))
       # The declarations of the file in the order of their places, the argument
       # of the reorder that fixes every finding of the file at once.
       - name: ordered
         expression: >-
-          laid.filter(r, r[1] >= 0).sortBy(r, r[1]).map(r, r[2])
+          variables.laid.filter(r, r[1] >= 0).sortBy(r, r[1]).map(r, r[2])
       # The declarations moved above a blank variable (`var _ I = T`) with no
       # declaration to follow: they are reported once per blank variable, at
       # the first of them, with how many more there are (`more`).
       - name: blank_led
         expression: >-
-          displaced.filter(d, d[2] == '' && size(anchor(d[0])) > 0 && anchor(d[0]).id in blank_ids)
+          variables.displaced.filter(d, d[2] == '' && size(anchor(d[0])) > 0 && anchor(d[0]).id in variables.blank_ids)
       - name: blank_firsts
         expression: >-
-          blank_led.filter(d, blank_led.filter(e, anchor(e[0]).id == anchor(d[0]).id)[0][0] == d[0])
+          variables.blank_led.filter(d, variables.blank_led.filter(e, anchor(e[0]).id == anchor(d[0]).id)[0][0] == d[0])
             .map(d, [d[0], d[1], d[2], d[3], d[4],
-                     size(blank_led.filter(e, anchor(e[0]).id == anchor(d[0]).id)) - 1])
+                     size(variables.blank_led.filter(e, anchor(e[0]).id == anchor(d[0]).id)) - 1])
       # Every finding of the file, as [id, group, after, before, late, more],
       # and the ids they are about.
       - name: reported
         expression: >-
-          displaced.filter(d, !(d[0] in blank_led.map(e, e[0]))) + blank_firsts + late
+          variables.displaced.filter(d, !(d[0] in variables.blank_led.map(e, e[0]))) + variables.blank_firsts + variables.late
       - name: reported_ids
-        expression: reported.map(d, d[0])
+        expression: variables.reported.map(d, d[0])
       - name: report
         expression: >-
-          symbol.id in reported_ids ? reported.filter(d, d[0] == symbol.id) : []
+          object.id in variables.reported_ids ? variables.reported.filter(d, d[0] == object.id) : []
       # Where the finding sends the declaration: after the declaration it must
       # follow, when it has one that stays in place, else above its anchor.
       - name: found
-        expression: anchor(symbol.id)
+        expression: anchor(object.id)
       - name: target
         expression: >-
-          report[0][2] != '' ? ', after ' + report[0][2]
-            : size(found) > 0 ? ', above ' + found.name + ' (line ' + string(found.line) + ')' : ''
+          variables.report[0][2] != '' ? ', after ' + variables.report[0][2]
+            : size(variables.found) > 0 ? ', above ' + variables.found.name + ' (line ' + string(variables.found.line) + ')' : ''
       # The owner block of the declaration, its role there and where in the block
       # it goes, by block rank.
       - name: owner_name
         expression: >-
-          cel.bind(parts, owner_of(symbol).split('#')[0].split('::'),
+          cel.bind(parts, owner_of(object).split('#')[0].split('::'),
             parts.slice(size(parts) - 1, size(parts))[0])
       # The role, plural and place in the block, by block rank.
       - name: words
         expression: >-
-          cel.bind(by, options.blocks == 'kind' ? 'the ' : 'its ',
+          cel.bind(by, params.blocks == 'kind' ? 'the ' : 'its ',
             [['an option builder', 'option builders', 'first'],
              ['a constructor', 'constructors', 'after ' + by + 'option builders'],
              ['an exported method', 'exported methods', 'after ' + by + 'constructors'],
              ['a hook', 'hooks', 'after ' + by + 'exported methods'],
-             symbol.kind == 'function' ? ['a helper', 'helpers', 'last']
+             object.kind == 'function' ? ['a helper', 'helpers', 'last']
                : ['an unexported method', 'unexported methods', 'last']]
-            .slice(block_rank(symbol), block_rank(symbol) + 1)[0])
+            .slice(block_rank(object), block_rank(object) + 1)[0])
       - name: block_rule
         expression: >-
-          options.blocks == 'kind' ? words[1] + ' come ' + words[2]
-          : 'it goes in ' + owner_name + "'s block " + words[2]
+          params.blocks == 'kind' ? variables.words[1] + ' come ' + variables.words[2]
+          : 'it goes in ' + variables.owner_name + "'s block " + variables.words[2]
     # `design/prefer-method` reports a method in all but name; its order waits.
-    where: size(report) > 0 && !(symbol.func != null && symbol.func.placement.level == 'owner')
+    where: size(variables.report) > 0 && !(object.func != null && object.func.placement.level == 'owner')
     message: >-
-      {{ (report[0][4]
-         ? 'constructor ' + symbol.name + ' must precede the other methods of its type, such as '
-           + report[0][2]
-         : options.groups[report[0][1]] == 'method' && owner_of(symbol) != ''
-         ? symbol.name + ' is ' + words[0] + ' of ' + owner_name + ': ' + block_rule + target
-         : (symbol.id in blank_ids ? display(symbol) : symbol.kind + ' ' + symbol.name)
-           + ' belongs to the ' + options.groups[report[0][1]]
+      {{ (variables.report[0][4]
+         ? 'constructor ' + object.name + ' must precede the other methods of its type, such as '
+           + variables.report[0][2]
+         : params.groups[variables.report[0][1]] == 'method' && owner_of(object) != ''
+         ? object.name + ' is ' + variables.words[0] + ' of ' + variables.owner_name + ': ' + variables.block_rule + variables.target
+         : (object.id in variables.blank_ids ? display(object) : object.kind + ' ' + object.name)
+           + ' belongs to the ' + params.groups[variables.report[0][1]]
            + ' group'
-           + (report[0][2] != '' ? ' and must follow ' + report[0][2]
-              : size(found) > 0 && found.place / 1000000 == report[0][1]
-              ? (options.groups[report[0][1]] == 'private'
+           + (variables.report[0][2] != '' ? ' and must follow ' + variables.report[0][2]
+              : size(variables.found) > 0 && variables.found.place / 1000000 == variables.report[0][1]
+              ? (params.groups[variables.report[0][1]] == 'private'
                  ? ', where callers come first: move it above '
-                 : ', where option builders come first: move it above ') + found.name
-                + ' (line ' + string(found.line) + ')'
-              : size(found) > 0
-              ? ', which comes before ' + options.groups[found.place / 1000000]
-                + ': move it above ' + found.name + ' (line ' + string(found.line) + ')'
-              : '')) + (report[0][5] > 0 ? ' (and ' + string(report[0][5]) + ' more in this file)' : '') }}
+                 : ', where option builders come first: move it above ') + variables.found.name
+                + ' (line ' + string(variables.found.line) + ')'
+              : size(variables.found) > 0
+              ? ', which comes before ' + params.groups[variables.found.place / 1000000]
+                + ': move it above ' + variables.found.name + ' (line ' + string(variables.found.line) + ')'
+              : '')) + (variables.report[0][5] > 0 ? ' (and ' + string(variables.report[0][5]) + ' more in this file)' : '') }}
     evidence:
-      declaration: symbol.id
-      group: "report[0][4] ? 'constructor' : options.groups[report[0][1]]"
-      expected_after: "!report[0][4] && report[0][2] != '' ? report[0][2] : null"
-      before: report[0][3]
-      anchor: "size(found) > 0 ? found.id : ''"
+      declaration: object.id
+      group: "variables.report[0][4] ? 'constructor' : params.groups[variables.report[0][1]]"
+      expected_after: "!variables.report[0][4] && variables.report[0][2] != '' ? variables.report[0][2] : null"
+      before: variables.report[0][3]
+      anchor: "size(variables.found) > 0 ? variables.found.id : ''"
     identity:
-      subject: symbol.id
-      snippet: "report[0][4] ? 'clause 1' : ''"
+      subject: object.id
+      snippet: "variables.report[0][4] ? 'clause 1' : ''"
   fix:
     safety: safe
     type: cel
     edits: >-
-      finding.evidence.before != ''
-      ? [move(finding.evidence.declaration, before(finding.evidence.before))]
-      : [reorder(ordered)]
+      request.finding.evidence.before != ''
+      ? [move(request.finding.evidence.declaration, before(request.finding.evidence.before))]
+      : [reorder(variables.ordered)]
   provenance:
     wasDerivedFrom:
       - "Martin, Clean Code (2008), G24 Follow Standard Conventions"

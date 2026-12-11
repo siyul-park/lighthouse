@@ -64,7 +64,7 @@ pub const OPERATIONS: &[Operation] = &[
                 description: "The new text.",
             },
         ],
-        example: "edits: \"[replace(finding.span, '// ' + finding.decision)]\"",
+        example: "edits: \"[replace(request.finding.span, '// ' + request.finding.decision)]\"",
     },
     Operation {
         name: "move",
@@ -86,7 +86,7 @@ pub const OPERATIONS: &[Operation] = &[
                 description: "The declaration it goes next to.",
             },
         ],
-        example: "edits: \"[move(node, after(finding.evidence.caller))]\"",
+        example: "edits: \"[move(object, after(request.finding.evidence.caller))]\"",
     },
     Operation {
         name: "rename",
@@ -107,7 +107,7 @@ pub const OPERATIONS: &[Operation] = &[
                 description: "The new name.",
             },
         ],
-        example: "edits: \"[rename(node, node.name + 'Value')]\"",
+        example: "edits: \"[rename(object, object.name + 'Value')]\"",
     },
     Operation {
         name: "reorder",
@@ -121,14 +121,14 @@ pub const OPERATIONS: &[Operation] = &[
             required: true,
             description: "The declarations, in the order they must have.",
         }],
-        example: "edits: \"[reorder(file.symbols.filter(s, s.kind == 'function').sortBy(s, s.name))]\"",
+        example: "edits: \"[reorder(request.file.symbols.filter(s, s.kind == 'function').sortBy(s, s.name))]\"",
     },
 ];
 
 /// How an order is written: in the decisions, as CEL.
 const ORDERS: &str = "## Orders\n\n\
      An order is CEL in the decision: its check compares a node with its siblings \
-     (`node.prev`, `node.next`, `file.symbols`) by a rank, and its fix puts the nodes \
+     (`object.prev`, `object.next`, `request.file.symbols`) by a rank, and its fix puts the nodes \
      in the order of that rank with `reorder` or `move`. Decisions that share an order \
      share the rank. A pack lists CEL `variables` that its decisions use by name, as \
      they use their own: a variable with `params` is a function of them, and one \
@@ -140,23 +140,23 @@ const ORDERS: &str = "## Orders\n\n\
      - name: declaration_group\n    \
        params: [n]\n    \
        expression: >-\n      \
-         ... the index in options.groups of the first candidate group of n that it names\n\n\
+         ... the index in params.groups of the first candidate group of n that it names\n\n\
      # design/file-order/declaration-groups.yaml\n\
      check:\n  \
      type: cel\n  \
      select: symbol\n  \
      variables:\n    \
      - name: placed   # once per file\n      \
-       expression: file.symbols.filter(s, declaration_group(s) >= 0)\n    \
+       expression: request.file.symbols.filter(s, declaration_group(s) >= 0)\n    \
      - name: displaced\n      \
-       expression: placed.map(s, declaration_group(s)).misplaced() ...\n  \
-     where: size(displacement) > 0\n\
+       expression: variables.placed.map(s, declaration_group(s)).misplaced() ...\n  \
+     where: size(variables.displacement) > 0\n\
      fix:\n  \
      type: cel\n  \
-     edits: \"[reorder(placed.sortBy(s, declaration_group(s)))]\"\n\
+     edits: \"[reorder(variables.placed.sortBy(s, declaration_group(s)))]\"\n\
      ```\n\n\
      `design/vertical-distance` reads the same `declaration_group(func)`. A function sees the \
-     `options` and the `file` of its caller. `list.misplaced()` gives the \
+     `params` and the `request` of its caller. `list.misplaced()` gives the \
      indexes of the fewest elements of a list of ints that, moved, put it in order.\n\n";
 
 /// One edit constructor.

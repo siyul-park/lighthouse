@@ -23,14 +23,14 @@ spec:
     select: symbol
     where: 'false'
     abstain: >-
-      symbol.lang != 'cel' && size(symbol.name) == 1 && symbol.name != '_'
-      && !(symbol.name in ['i', 'j', 'k', 'v', 't', 'e'])
-    message: "{{ 'review whether ' + symbol.name + ' is sufficiently descriptive for its scope' }}"
+      object.lang != 'cel' && size(object.name) == 1 && object.name != '_'
+      && !(object.name in ['i', 'j', 'k', 'v', 't', 'e'])
+    message: "{{ 'review whether ' + object.name + ' is sufficiently descriptive for its scope' }}"
     evidence:
       kind: "'short-name'"
-      name: symbol.name
+      name: object.name
     identity:
-      subject: symbol.id
+      subject: object.id
   provenance:
     wasDerivedFrom:
     - 'Lighthouse, coding-patterns#naming-eb4a4ae5'

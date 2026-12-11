@@ -3,25 +3,38 @@
 
 use std::collections::BTreeSet;
 
-use cel::common::ast::{EntryExpr, Expr, IdedEntryExpr, IdedExpr, LiteralValue};
+use cel::common::ast::{
+    EntryExpr, Expr, IdedEntryExpr, IdedExpr, LiteralValue,
+    operators::{INDEX, OPT_INDEX, OPT_SELECT},
+};
 
 use crate::Env;
 
-/// The variables a check can name for the value it judges, by `select`, and
-/// `node`, the one of a value related to it.
-pub const SUBJECT_VARIABLES: [&str; 11] = [
-    "symbol",
-    "func",
-    "edge",
-    "module",
-    "file",
-    "test",
-    "comment",
-    "annotation",
-    "event",
-    "decision",
-    "node",
-];
+/// The value a check judges: the selected subject, whatever its kind.
+pub const OBJECT: &str = "object";
+/// The resolved parameters of the decision.
+pub const PARAMS: &str = "params";
+/// The named intermediate values of the check: `variables.<name>`.
+pub const VARIABLES: &str = "variables";
+/// The context of the run: the `file`, the `decision`, the `finding` of a fix
+/// and the `language`.
+pub const REQUEST: &str = "request";
+
+/// The names every expression of a check reads its input from; no variable or
+/// parameter of a check may be called by one.
+pub const ROOTS: [&str; 4] = [OBJECT, PARAMS, VARIABLES, REQUEST];
+
+/// What `request` has: the file of the run, the decision, the finding of a
+/// fix and the language.
+pub const REQUEST_FIELDS: [&str; 4] = ["file", "decision", "finding", "language"];
+
+/// What a program reads of one of the roots: the fields it names and whether
+/// it also reads the root as a whole or by a computed key.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RootReads {
+    pub fields: BTreeSet<String>,
+    pub whole: bool,
+}
 
 /// One part of a `{{ cel }}` template: literal text, or the source of a hole.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -68,6 +81,86 @@ pub fn children(expr: &IdedExpr) -> Vec<&IdedExpr> {
 /// Whether the expression is the list `[]`.
 pub fn is_empty_list(expr: &IdedExpr) -> bool {
     matches!(&expr.expr, Expr::List(list) if list.elements.is_empty())
+}
+
+/// What `program` reads of `root` (`variables`, `request`, ...): `root.field`,
+/// `root['field']` and `has(root.field)` name a field; any other use reads the
+/// root whole. A name a comprehension binds is not the root.
+pub fn root_reads(program: &cel::Program, root: &str) -> RootReads {
+    fn field_of(operands: &[&IdedExpr], root: &str, bound: &[String]) -> Option<Option<String>> {
+        let [operand, key] = operands else {
+            return None;
+        };
+        let Expr::Ident(name) = &operand.expr else {
+            return None;
+        };
+        if name != root || bound.contains(name) {
+            return None;
+        }
+        match &key.expr {
+            Expr::Literal(LiteralValue::String(field)) => Some(Some(field.inner().to_owned())),
+            _ => Some(None),
+        }
+    }
+    fn walk(expr: &IdedExpr, root: &str, bound: &mut Vec<String>, reads: &mut RootReads) {
+        match &expr.expr {
+            Expr::Ident(name) => {
+                if name == root && !bound.contains(name) {
+                    reads.whole = true;
+                }
+            }
+            Expr::Select(select) => {
+                if let Expr::Ident(name) = &select.operand.expr
+                    && name == root
+                    && !bound.contains(name)
+                {
+                    reads.fields.insert(select.field.clone());
+                } else {
+                    walk(&select.operand, root, bound, reads);
+                }
+            }
+            Expr::Call(call) => {
+                let operands: Vec<&IdedExpr> =
+                    call.target.iter().map(|t| &**t).chain(&call.args).collect();
+                let keyed = matches!(call.func_name.as_str(), INDEX | OPT_INDEX | OPT_SELECT);
+                match keyed.then(|| field_of(&operands, root, bound)).flatten() {
+                    Some(Some(field)) => {
+                        reads.fields.insert(field);
+                    }
+                    Some(None) => {
+                        reads.whole = true;
+                        walk(operands[1], root, bound, reads);
+                    }
+                    None => operands
+                        .into_iter()
+                        .for_each(|o| walk(o, root, bound, reads)),
+                }
+            }
+            Expr::Comprehension(c) => {
+                walk(&c.iter_range, root, bound, reads);
+                walk(&c.accu_init, root, bound, reads);
+                let before = bound.len();
+                bound.push(c.iter_var.clone());
+                bound.extend(c.iter_var2.clone());
+                bound.push(c.accu_var.clone());
+                walk(&c.loop_cond, root, bound, reads);
+                walk(&c.loop_step, root, bound, reads);
+                walk(&c.result, root, bound, reads);
+                bound.truncate(before);
+            }
+            _ => children(expr)
+                .into_iter()
+                .for_each(|c| walk(c, root, bound, reads)),
+        }
+    }
+    let mut reads = RootReads::default();
+    walk(program.expression(), root, &mut Vec::new(), &mut reads);
+    reads
+}
+
+/// The names of the variables a program reads: every `variables.<name>`.
+pub fn variable_reads(program: &cel::Program) -> BTreeSet<String> {
+    root_reads(program, VARIABLES).fields
 }
 
 /// The identifiers a program names: its variables, the variables its
@@ -156,10 +249,17 @@ pub fn free_variables(cel: &Env, program: &cel::Program) -> BTreeSet<String> {
     names
 }
 
-/// The identifiers an expression names; a source that does not compile names none.
+/// The names an expression uses: its identifiers, the functions it calls and
+/// the variables it reads; a source that does not compile names none.
 pub fn identifiers(cel: &Env, source: &str) -> BTreeSet<String> {
-    cel.compile_shared(source)
-        .map_or_else(|_| BTreeSet::new(), |p| program_identifiers(&p))
+    cel.compile_shared(source).map_or_else(
+        |_| BTreeSet::new(),
+        |p| {
+            let mut names = program_identifiers(&p);
+            names.extend(variable_reads(&p));
+            names
+        },
+    )
 }
 
 /// Splits a template into its text and its `{{ cel }}` holes; the one parser

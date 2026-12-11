@@ -19,18 +19,18 @@ spec:
   check:
     type: cel
     select: symbol
-    where: symbol.kind == "var" && symbol.owner == null && symbol.visibility != "private"
-      && symbol.lang in ["go", "typescript"] && !symbol.name.startsWith("Err")
+    where: object.kind == "var" && object.owner == null && object.visibility != "private"
+      && object.lang in ["go", "typescript"] && !object.name.startsWith("Err")
     abstain: |-
-      !symbol.test && !symbol.generated && ((symbol.kind == 'var' && symbol.owner == null)
-          || (symbol.kind == 'type' && size(symbol.members) > 0 && !symbol.data_only))
-    message: exported variable {{ symbol.name }} is mutable package state anyone can
+      !object.test && !object.generated && ((object.kind == 'var' && object.owner == null)
+          || (object.kind == 'type' && size(object.members) > 0 && !object.data_only))
+    message: exported variable {{ object.name }} is mutable package state anyone can
       assign; keep it private and expose it through its owner
     evidence:
       kind: "'global'"
       kinds: "['global']"
-      symbol: symbol.id
-      module: symbol.module
+      symbol: object.id
+      module: object.module
   provenance:
     wasDerivedFrom:
     - 'gochecknoglobals: https://github.com/leighmcculloch/gochecknoglobals'

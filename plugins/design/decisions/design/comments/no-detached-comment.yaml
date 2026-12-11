@@ -40,24 +40,24 @@ spec:
   check:
     type: cel
     select: comment
-    where: comment.standalone && comment.gap > 0 && !comment.top && !comment.generated
-      && !comment.banner && !comment.directive && comment.text.startsWith(options.docPrefix)
-      && !comment.text.startsWith('//!')
-      && !comment.text.startsWith('/*!')
-    message: comment above {{ comment.next_name }} is separated from it by {{ string(comment.gap)
+    where: object.standalone && object.gap > 0 && !object.top && !object.generated
+      && !object.banner && !object.directive && object.text.startsWith(params.docPrefix)
+      && !object.text.startsWith('//!')
+      && !object.text.startsWith('/*!')
+    message: comment above {{ object.next_name }} is separated from it by {{ string(object.gap)
       }} blank line(s)
     evidence:
-      comment: comment.text
-      next: comment.next
-      gap: comment.gap
-      blank: comment.blank
+      comment: object.text
+      next: object.next
+      gap: object.gap
+      blank: object.blank
     identity:
-      subject: comment.file
-      snippet: comment.text
+      subject: object.file
+      snippet: object.text
   fix:
     safety: unsafe
     type: cel
-    edits: "[remove(finding.evidence.blank)]"
+    edits: "[remove(request.finding.evidence.blank)]"
   provenance:
     wasDerivedFrom:
     - clippy empty_line_after_doc_comments

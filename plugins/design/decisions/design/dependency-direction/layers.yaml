@@ -79,42 +79,42 @@ spec:
     - name: layer
       params: [m]
       expression: |-
-        (lists.range(size(options.layers)).filter(i, options.layers[i].exists(g, glob.matches(m, g)))
+        (lists.range(size(params.layers)).filter(i, params.layers[i].exists(g, glob.matches(m, g)))
           + [-1])[0]
     - name: target
       expression: >-
-        edge.to.kind == 'module' ? edge.to.module
-        : edge.to.module != '' ? edge.to.module : edge.to.name
+        object.to.kind == 'module' ? object.to.module
+        : object.to.module != '' ? object.to.module : object.to.name
     - name: from
-      expression: "edge.kind == 'imports' ? layer(edge.from.module) : -1"
+      expression: "object.kind == 'imports' ? layer(object.from.module) : -1"
     - name: to
-      expression: "edge.kind == 'imports' ? layer(target) : -1"
+      expression: "object.kind == 'imports' ? layer(variables.target) : -1"
     - name: contract
       expression: |-
-        edge.kind != 'imports' || target == '' ? ''
-        : options.ignore.exists(i, glob.matches(edge.from.module, i.from)
-            && glob.matches(target, i.to)) ? ''
-        : options.forbidden.exists(f, glob.matches(edge.from.module, f.from)
-            && glob.matches(target, f.to)) ? 'forbidden'
-        : from >= 0 && to >= 0 && to < from ? 'layers'
-        : options.independent && from >= 0 && to == from
-            && !options.layers[from].exists(g, glob.matches(edge.from.module, g)
-                && glob.matches(target, g)) ? 'independence'
+        object.kind != 'imports' || variables.target == '' ? ''
+        : params.ignore.exists(i, glob.matches(object.from.module, i.from)
+            && glob.matches(variables.target, i.to)) ? ''
+        : params.forbidden.exists(f, glob.matches(object.from.module, f.from)
+            && glob.matches(variables.target, f.to)) ? 'forbidden'
+        : variables.from >= 0 && variables.to >= 0 && variables.to < variables.from ? 'layers'
+        : params.independent && variables.from >= 0 && variables.to == variables.from
+            && !params.layers[variables.from].exists(g, glob.matches(object.from.module, g)
+                && glob.matches(variables.target, g)) ? 'independence'
         : ''
-    where: contract != ''
+    where: variables.contract != ''
     message: |-
-      {{ contract == 'forbidden' ? edge.from.module + ' must not import ' + target : edge.from.module + ' (layer ' + string(from) + ') imports '
-        + target + ' (layer ' + string(to) + '); '
-        + (contract == 'layers' ? 'dependencies must point down'
+      {{ variables.contract == 'forbidden' ? object.from.module + ' must not import ' + variables.target : object.from.module + ' (layer ' + string(variables.from) + ') imports '
+        + variables.target + ' (layer ' + string(variables.to) + '); '
+        + (variables.contract == 'layers' ? 'dependencies must point down'
            : 'peers in one layer stay independent') }}
     evidence:
-      from: edge.from.module
-      to: target
-      fromLayer: from
-      toLayer: to
-      contract: contract
+      from: object.from.module
+      to: variables.target
+      fromLayer: variables.from
+      toLayer: variables.to
+      contract: variables.contract
     identity:
-      subject: "'imports:' + edge.from.module + '->' + target"
+      subject: "'imports:' + object.from.module + '->' + variables.target"
   provenance:
     wasDerivedFrom:
     - import-linter, layers, independence and forbidden contracts

@@ -9,7 +9,7 @@ use lighthouse_checks::Checks;
 use lighthouse_model::ucm::{EdgeKind, SymbolKind};
 use serde_json::json;
 
-const IMPORTS_INFRA: &str = "select: edge\nwhere: 'edge.kind == \"imports\" && edge.to.module == \"infra\"'\nmessage: 'imports infra'";
+const IMPORTS_INFRA: &str = "select: edge\nwhere: 'object.kind == \"imports\" && object.to.module == \"infra\"'\nmessage: 'imports infra'";
 
 /// A project with a module `infra` that declares a function.
 fn world() -> World {
@@ -50,7 +50,7 @@ fn an_import_without_a_site_is_reported_at_the_top_of_its_file() {
 fn an_edge_of_a_symbol_is_reported_at_its_site() {
     let plugin = local(
         "project",
-        "select: edge\nwhere: 'edge.kind == \"calls\"'\nmessage: 'calls'",
+        "select: edge\nwhere: 'object.kind == \"calls\"'\nmessage: 'calls'",
     )
     .unwrap();
     let mut w = world();

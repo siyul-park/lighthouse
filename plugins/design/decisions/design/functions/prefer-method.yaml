@@ -38,25 +38,25 @@ spec:
     select: function
     variables:
     - name: affinity
-      expression: func.receiver_affinity
+      expression: object.receiver_affinity
     - name: free
-      expression: func.kind == 'function' && func.name != 'main' && func.name != 'init'
+      expression: object.kind == 'function' && object.name != 'main' && object.name != 'init'
     - name: method
-      expression: free && func.visibility == 'private' && !func.constructor_named
-        && size(func.references) == 0 && size(affinity) > 0 && (affinity.takes_owner_param
-        || affinity.uses_owner) && !(options.requireOwnerParam && !affinity.takes_owner_param)
-    where: method
-    message: "{{ 'private function ' + func.name + ' is called only by methods of
-      ' + affinity.owner_name + '; consider making it a method of ' + affinity.owner_name
+      expression: variables.free && object.visibility == 'private' && !object.constructor_named
+        && size(object.references) == 0 && size(variables.affinity) > 0 && (variables.affinity.takes_owner_param
+        || variables.affinity.uses_owner) && !(params.requireOwnerParam && !variables.affinity.takes_owner_param)
+    where: variables.method
+    message: "{{ 'private function ' + object.name + ' is called only by methods of
+      ' + variables.affinity.owner_name + '; consider making it a method of ' + variables.affinity.owner_name
       }}"
     evidence:
       kind: "'method'"
-      owner: affinity.owner
-      callers: affinity.callers
-      takes_owner_param: affinity.takes_owner_param
-      uses_owner: affinity.uses_owner
+      owner: variables.affinity.owner
+      callers: variables.affinity.callers
+      takes_owner_param: variables.affinity.takes_owner_param
+      uses_owner: variables.affinity.uses_owner
     identity:
-      subject: func.id
+      subject: object.id
   fix:
     type: model
     safety: unsafe

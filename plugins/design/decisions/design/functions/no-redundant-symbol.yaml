@@ -43,40 +43,40 @@ spec:
     select: symbol
     variables:
     - name: callable
-      expression: symbol.func != null && symbol.kind in ['function', 'method', 'var']
+      expression: object.func != null && object.kind in ['function', 'method', 'var']
     - name: matched
       expression: |-
-        ('wrapper' in options.kinds && callable && symbol.func.forwards_only ? ['wrapper'] : [])
-        + ('interface' in options.kinds && symbol.kind == 'interface'
-            && symbol.visibility == 'private' && size(symbol.members) > 0
-            && size(symbol.implementers) == 1 ? ['interface'] : [])
-    where: size(matched) > 0
+        ('wrapper' in params.kinds && variables.callable && object.func.forwards_only ? ['wrapper'] : [])
+        + ('interface' in params.kinds && object.kind == 'interface'
+            && object.visibility == 'private' && size(object.members) > 0
+            && size(object.implementers) == 1 ? ['interface'] : [])
+    where: size(variables.matched) > 0
     abstain: |-
-      symbol.lang != 'cel' && symbol.visibility == 'private'
-      && symbol.kind in ['function','method'] && symbol.func != null
-      && size(symbol.func.callers.filter(c, !c.test)) == 1
-      && !symbol.func.forwards_only && !symbol.implementation
-      && !(symbol.name in ['main','init','_'])
+      object.lang != 'cel' && object.visibility == 'private'
+      && object.kind in ['function','method'] && object.func != null
+      && size(object.func.callers.filter(c, !c.test)) == 1
+      && !object.func.forwards_only && !object.implementation
+      && !(object.name in ['main','init','_'])
     message: |-
-      {{ size(matched) == 0 ? ''
-         : matched[0] == 'wrapper'
-         ? (symbol.lang == 'cel'
-           ? 'private variable ' + symbol.name + ' only forwards another variable; inline it'
-           : 'private helper ' + symbol.name + ' is a single-use forwarding wrapper; inline it')
-         : matched[0] == 'dead'
-         ? symbol.name + ' is never used; delete it'
-         : symbol.name + ' has one implementation (' + symbol.implementers[0].name + '); use '
-           + symbol.implementers[0].name + ' directly until a second one exists' }}
+      {{ size(variables.matched) == 0 ? ''
+         : variables.matched[0] == 'wrapper'
+         ? (object.lang == 'cel'
+           ? 'private variable ' + object.name + ' only forwards another variable; inline it'
+           : 'private helper ' + object.name + ' is a single-use forwarding wrapper; inline it')
+         : variables.matched[0] == 'dead'
+         ? object.name + ' is never used; delete it'
+         : object.name + ' has one implementation (' + object.implementers[0].name + '); use '
+           + object.implementers[0].name + ' directly until a second one exists' }}
     evidence:
-      kind: 'size(matched) > 0 ? matched[0] : '''''
-      kinds: matched
-      callee: "'wrapper' in matched ? symbol.func.forward_target : null"
-      callers: "'wrapper' in matched ? size(symbol.func.callers) : null"
-      implementer: "'interface' in matched ? symbol.implementers[0].id : null"
-      stateless: "'interface' in matched ? symbol.implementers[0].members.filter(m,
+      kind: 'size(variables.matched) > 0 ? variables.matched[0] : '''''
+      kinds: variables.matched
+      callee: "'wrapper' in variables.matched ? object.func.forward_target : null"
+      callers: "'wrapper' in variables.matched ? size(object.func.callers) : null"
+      implementer: "'interface' in variables.matched ? object.implementers[0].id : null"
+      stateless: "'interface' in variables.matched ? object.implementers[0].members.filter(m,
         m.kind == 'field').size() == 0 : null"
     identity:
-      subject: symbol.id
+      subject: object.id
   fix:
     safety: unsafe
     type: model

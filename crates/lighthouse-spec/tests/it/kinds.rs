@@ -32,18 +32,17 @@ fn every_kind_of_the_catalog_has_a_schema() {
 }
 
 #[test]
-fn what_a_cel_check_selects_decides_its_scope_and_its_variable() {
-    for (select, scope, variable) in [
-        (Select::Symbol, RunScope::File, "symbol"),
-        (Select::Function, RunScope::File, "func"),
-        (Select::File, RunScope::File, "file"),
-        (Select::Test, RunScope::File, "test"),
-        (Select::Event, RunScope::File, "event"),
-        (Select::Edge, RunScope::Project, "edge"),
-        (Select::Module, RunScope::Project, "module"),
+fn what_a_cel_check_selects_decides_its_scope() {
+    for (select, scope) in [
+        (Select::Symbol, RunScope::File),
+        (Select::Function, RunScope::File),
+        (Select::File, RunScope::File),
+        (Select::Test, RunScope::File),
+        (Select::Event, RunScope::File),
+        (Select::Edge, RunScope::Project),
+        (Select::Module, RunScope::Project),
     ] {
         assert_eq!(select.scope(), scope, "{}", select.name());
-        assert_eq!(select.variable(), variable, "{}", select.name());
     }
 }
 
@@ -52,9 +51,9 @@ fn a_cel_check_reads_its_select_where_message_and_evidence() {
     let check: Check = serde_json::from_value(json!({
         "type": "cel",
         "select": "function",
-        "where": "func.statements > 5",
-        "message": "{{ func.name }} is long",
-        "evidence": { "name": "func.name" },
+        "where": "object.statements > 5",
+        "message": "{{ object.name }} is long",
+        "evidence": { "name": "object.name" },
     }))
     .unwrap();
 
@@ -69,9 +68,9 @@ fn a_cel_check_reads_its_select_where_message_and_evidence() {
         panic!("cel expected");
     };
     assert_eq!(select, Some(Select::Function));
-    assert_eq!(condition, "func.statements > 5");
-    assert_eq!(message, "{{ func.name }} is long");
-    assert_eq!(evidence["name"], "func.name");
+    assert_eq!(condition, "object.statements > 5");
+    assert_eq!(message, "{{ object.name }} is long");
+    assert_eq!(evidence["name"], "object.name");
 }
 
 #[test]

@@ -55,13 +55,13 @@ spec:
     select: annotation
     # One finding per directive that names rules: at the first of them.
     where: >-
-      annotation.reason == null && annotation.form != 'enable' &&
-      annotation.rules.size() > 0 && annotation.rule == annotation.rules[0]
-    message: "`{{ annotation.marker }}` needs a reason: write `{{ annotation.marker }} <rule> -- <why>`; the annotation is ignored"
+      object.reason == null && object.form != 'enable' &&
+      object.rules.size() > 0 && object.rule == object.rules[0]
+    message: "`{{ object.marker }}` needs a reason: write `{{ object.marker }} <rule> -- <why>`; the annotation is ignored"
     evidence:
-      rules: annotation.rules
-      reason: annotation.reason
-      annotation: annotation.extent
+      rules: object.rules
+      reason: object.reason
+      annotation: object.extent
   provenance:
     wasDerivedFrom:
     - 'ESLint eslint-comments/require-description: https://eslint-community.github.io/eslint-plugin-eslint-comments/rules/require-description.html'

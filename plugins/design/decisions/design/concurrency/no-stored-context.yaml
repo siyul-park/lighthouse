@@ -18,14 +18,14 @@ spec:
   check:
     type: cel
     select: symbol
-    where: symbol.kind == 'field' && symbol.lang == 'go' && symbol.type.text == 'context.Context'
-    message: "{{ 'found a struct that stores a context.Context field: ' + symbol.name
+    where: object.kind == 'field' && object.lang == 'go' && object.type.text == 'context.Context'
+    message: "{{ 'found a struct that stores a context.Context field: ' + object.name
       }}"
     evidence:
       kind: "'stored-context'"
-      symbol: symbol.id
+      symbol: object.id
     identity:
-      subject: symbol.id
+      subject: object.id
   provenance:
     wasDerivedFrom:
     - 'revive context-as-argument, option allow-types-before: https://github.com/mgechev/revive/blob/master/RULES_DESCRIPTIONS.md#context-as-argument'

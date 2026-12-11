@@ -190,7 +190,7 @@ fn batched() -> (TempDir, TempDir, TempDir) {
         ".lighthouse/decisions/model-two.yaml",
         &first
             .replace("name: local/model\n", "name: local/model-two\n")
-            .replace("file.lines > 3", "file.lines > 2"),
+            .replace("object.lines > 3", "object.lines > 2"),
     );
     let toml = read(&dir, "lighthouse.toml");
     write(

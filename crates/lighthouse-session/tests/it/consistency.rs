@@ -27,8 +27,8 @@ fn again() -> Value {
             "check": {
                 "type": "cel",
                 "select": "file",
-                "where": "file.path.endsWith(\".txt\") && file.lines > 2",
-                "message": "{{ file.path }} is too long"
+                "where": "object.path.endsWith(\".txt\") && object.lines > 2",
+                "message": "{{ object.path }} is too long"
             },
             "examples": [
                 { "name": "long", "language": "text", "kind": "invalid",
@@ -456,7 +456,8 @@ fn interference() -> consistency::Interference {
 fn a_conflict_an_example_declares_is_told_as_a_record() {
     let dir = project("warn");
     let mut document = again();
-    document["spec"]["check"]["where"] = json!("file.path.endsWith(\".txt\") && file.lines > 3");
+    document["spec"]["check"]["where"] =
+        json!("object.path.endsWith(\".txt\") && object.lines > 3");
     document["spec"]["examples"] = json!([
         { "name": "long", "language": "text", "kind": "invalid",
           "files": [{ "path": "a.txt", "body": "a\nb\nc\nd\n" }], "expect": [{ "line": 1 }] },

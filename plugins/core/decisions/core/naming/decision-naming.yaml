@@ -31,35 +31,35 @@ spec:
     type: cel
     variables:
       - name: shape
-        expression: regex.matches(decision.name, '^[a-z][a-z0-9]*/[a-z][a-z0-9]*(-[a-z0-9]+)*$')
+        expression: regex.matches(object.name, '^[a-z][a-z0-9]*/[a-z][a-z0-9]*(-[a-z0-9]+)*$')
       - name: leaf
-        expression: "regex.replace(decision.name, '^.*/', '')"
+        expression: "regex.replace(object.name, '^.*/', '')"
       - name: parts
-        expression: "regex.extractAll(leaf, '[A-Za-z0-9]+')"
+        expression: "regex.extractAll(variables.leaf, '[A-Za-z0-9]+')"
       - name: counted
         expression: >-
-          size(parts) - (size(parts) > 0 && parts[0] in ['no', 'max', 'prefer'] ? 1 : 0)
+          size(variables.parts) - (size(variables.parts) > 0 && variables.parts[0] in ['no', 'max', 'prefer'] ? 1 : 0)
       - name: banned
-        expression: parts.filter(w, w in ['is', 'are', 'be', 'should', 'must', 'when', 'not'])
+        expression: variables.parts.filter(w, w in ['is', 'are', 'be', 'should', 'must', 'when', 'not'])
       - name: echoes
         expression: >-
-          parts.filter(w, regex.replace(w, 's+$', '') == decision.pack
+          variables.parts.filter(w, regex.replace(w, 's+$', '') == object.pack
             || (size(regex.replace(w, 's+$', '')) >= 4
-                && decision.pack.startsWith(regex.replace(w, 's+$', ''))
-                && !(decision.pack == 'testing' && regex.replace(w, 's+$', '') == 'test')))
+                && object.pack.startsWith(regex.replace(w, 's+$', ''))
+                && !(object.pack == 'testing' && regex.replace(w, 's+$', '') == 'test')))
       - name: problems
         expression: >-
-          (shape ? '' : ' is not kebab-case;')
-          + (counted > 3 ? ' has ' + string(counted) + ' words, at most 3;' : '')
-          + (size(banned) > 0 ? ' uses `' + banned[0] + '`;' : '')
-          + (size(echoes) > 0 ? ' repeats its pack in `' + echoes[0] + '`;' : '')
-    where: size(problems) > 0
-    message: "decision name `{{ decision.name }}`{{ regex.replace(problems, ';+$', '') }}"
+          (variables.shape ? '' : ' is not kebab-case;')
+          + (variables.counted > 3 ? ' has ' + string(variables.counted) + ' words, at most 3;' : '')
+          + (size(variables.banned) > 0 ? ' uses `' + variables.banned[0] + '`;' : '')
+          + (size(variables.echoes) > 0 ? ' repeats its pack in `' + variables.echoes[0] + '`;' : '')
+    where: size(variables.problems) > 0
+    message: "decision name `{{ object.name }}`{{ regex.replace(variables.problems, ';+$', '') }}"
     evidence:
-      name: decision.name
-      words: string(size(parts))
+      name: object.name
+      words: string(size(variables.parts))
     identity:
-      subject: "decision.uid != '' ? decision.uid : decision.name"
+      subject: "object.uid != '' ? object.uid : object.name"
   provenance:
     wasDerivedFrom:
       - "Martin, Clean Code (2008), N1 Choose Descriptive Names"

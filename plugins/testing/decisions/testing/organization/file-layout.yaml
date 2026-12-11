@@ -61,9 +61,9 @@ spec:
     select: symbol
     variables:
       - name: tests
-        expression: "file.symbols.filter(s, s.kind == 'test')"
+        expression: "request.file.symbols.filter(s, s.kind == 'test')"
       - name: first
-        expression: "size(tests) > 0 ? tests[0] : {}"
+        expression: "size(variables.tests) > 0 ? variables.tests[0] : {}"
       - name: group_rank
         params: [s]
         expression: >-
@@ -77,18 +77,18 @@ spec:
       - name: anchor_after
         params: [s, below]
         expression: >-
-          cel.bind(c, file.symbols.filter(d, d.id != s.id && 1000 * d.pos > below
+          cel.bind(c, request.file.symbols.filter(d, d.id != s.id && 1000 * d.pos > below
               && (d.kind == 'test' || d.declaration && group_rank(d) > group_rank(s))).sortBy(d, d.pos),
-            size(c) > 0 ? c[0] : first)
+            size(c) > 0 ? c[0] : variables.first)
       - name: anchor_of
         params: [s]
         expression: "anchor_after(s, 1000 * floor_of(s))"
       - name: anchor
-        expression: "anchor_of(symbol)"
+        expression: "anchor_of(object)"
       # The first use of the helper below it, for the message.
       - name: user
         expression: >-
-          cel.bind(c, (symbol.callers + symbol.references).filter(u, u.file == symbol.file && u.pos > symbol.pos),
+          cel.bind(c, (object.callers + object.references).filter(u, u.file == object.file && u.pos > object.pos),
             size(c) > 0 ? c.sortBy(u, u.pos)[0] : {})
       # Python, JavaScript and TypeScript evaluate a file in the order it is
       # written: `load_after` are the declarations a declaration needs bound
@@ -97,48 +97,48 @@ spec:
       - name: late_fixture
         params: [s]
         expression: >-
-          s.test_role == 'fixture' && size(first) > 0 && first.pos < s.pos
-            && s.load_after.all(b, b.pos < first.pos)
+          s.test_role == 'fixture' && size(variables.first) > 0 && variables.first.pos < s.pos
+            && s.load_after.all(b, b.pos < variables.first.pos)
       # The uses a helper can go below: the first is the one it is reported
       # for, the last the one it is moved after.
       - name: sinks
         params: [s]
         expression: >-
-          file.symbols.filter(u, u.id in s.file_users && u.pos > s.pos
+          request.file.symbols.filter(u, u.id in s.file_users && u.pos > s.pos
               && s.load_before.all(x, x.pos > u.pos)).sortBy(u, u.pos)
       - name: late_helper
         params: [s]
         expression: "s.test_role == 'test-helper' && size(sinks(s)) > 0"
       - name: misplaced_fixture
-        expression: "late_fixture(symbol)"
+        expression: "late_fixture(object)"
       - name: misplaced_helper
-        expression: "late_helper(symbol)"
+        expression: "late_helper(object)"
       - name: owner_tests
-        expression: "tests.filter(t, has(t.owned) && t.owned != null && t.owned.file != '')"
+        expression: "variables.tests.filter(t, has(t.owned) && t.owned != null && t.owned.file != '')"
       - name: homes
-        expression: "owner_tests.map(t, t.owned.file)"
+        expression: "variables.owner_tests.map(t, t.owned.file)"
       - name: home
-        expression: "size(homes) > 0 ? homes.distinct().sortBy(f, -size(homes.filter(x, x == f)))[0] : ''"
+        expression: "size(variables.homes) > 0 ? variables.homes.distinct().sortBy(f, -size(variables.homes.filter(x, x == f)))[0] : ''"
       - name: comparable
-        expression: "owner_tests.filter(t, t.owned.file == home)"
+        expression: "variables.owner_tests.filter(t, t.owned.file == variables.home)"
       - name: targets
-        expression: "comparable.map(t, t.owned.pos)"
+        expression: "variables.comparable.map(t, t.owned.pos)"
       - name: out_of_order
-        expression: "targets.misplaced()"
+        expression: "variables.targets.misplaced()"
       - name: at_index
-        expression: "comparable.map(t, t.id).indexOf(symbol.id)"
+        expression: "variables.comparable.map(t, t.id).indexOf(object.id)"
       - name: misplaced_order
         expression: >-
-          symbol.kind == 'test' && at_index >= 0 && at_index in out_of_order
-            && comparable.all(t, size(t.load_after) == 0)
+          object.kind == 'test' && variables.at_index >= 0 && variables.at_index in variables.out_of_order
+            && variables.comparable.all(t, size(t.load_after) == 0)
       - name: mine
-        expression: "misplaced_order ? comparable.filter(u, u.id == symbol.id)[0] : {}"
+        expression: "variables.misplaced_order ? variables.comparable.filter(u, u.id == object.id)[0] : {}"
       - name: above
-        expression: "misplaced_order ? comparable.filter(u, u.pos < mine.pos && u.owned.pos > mine.owned.pos) : []"
+        expression: "variables.misplaced_order ? variables.comparable.filter(u, u.pos < variables.mine.pos && u.owned.pos > variables.mine.owned.pos) : []"
       - name: below
-        expression: "misplaced_order ? comparable.filter(u, u.pos > mine.pos && u.owned.pos < mine.owned.pos) : []"
+        expression: "variables.misplaced_order ? variables.comparable.filter(u, u.pos > variables.mine.pos && u.owned.pos < variables.mine.owned.pos) : []"
       - name: sorted_tests
-        expression: "comparable.sortBy(t, t.owned.pos).map(t, t.id)"
+        expression: "variables.comparable.sortBy(t, t.owned.pos).map(t, t.id)"
       # The order of the file that fixes every finding of it at once: what the
       # file-layout does not touch keeps its place, a fixture goes before its
       # anchor, a helper after the last use it can go below and the owner tests
@@ -147,29 +147,29 @@ spec:
       # by a helper is placed after that one (chains of three are placed in one
       # step, longer ones in the next round).
       - name: permuting
-        expression: "comparable.all(t, size(t.load_after) == 0)"
+        expression: "variables.comparable.all(t, size(t.load_after) == 0)"
       - name: slots
-        expression: "comparable.map(t, t.pos).sortBy(p, p)"
+        expression: "variables.comparable.map(t, t.pos).sortBy(p, p)"
       - name: is_comparable
         params: [s]
         expression: >-
-          s.kind == 'test' && has(s.owned) && s.owned != null && home != '' && s.owned.file == home
+          s.kind == 'test' && has(s.owned) && s.owned != null && variables.home != '' && s.owned.file == variables.home
       - name: base
         params: [s]
         expression: >-
-          1000 * (is_comparable(s) && permuting ? slots[sorted_tests.indexOf(s.id)] : s.pos)
+          1000 * (is_comparable(s) && variables.permuting ? variables.slots[variables.sorted_tests.indexOf(s.id)] : s.pos)
       # The last use each helper that moves goes below, as [id, use].
       - name: sink_pairs
         expression: >-
-          file.symbols.filter(d, late_helper(d)).map(d, [d.id, sinks(d)[size(sinks(d)) - 1]])
+          request.file.symbols.filter(d, late_helper(d)).map(d, [d.id, sinks(d)[size(sinks(d)) - 1]])
       - name: sink_of
         params: [s]
         expression: >-
-          cel.bind(f, sink_pairs.filter(p, p[0] == s.id),
-            size(f) > 0 ? file.symbols.filter(d, d.id == f[0][1].id)[0] : {})
+          cel.bind(f, variables.sink_pairs.filter(p, p[0] == s.id),
+            size(f) > 0 ? request.file.symbols.filter(d, d.id == f[0][1].id)[0] : {})
       - name: moves_below
         params: [s]
-        expression: "s.test_role == 'test-helper' && sink_pairs.exists(p, p[0] == s.id)"
+        expression: "s.test_role == 'test-helper' && variables.sink_pairs.exists(p, p[0] == s.id)"
       - name: below_1
         params: [s]
         expression: "moves_below(s) ? base(sink_of(s)) + 1 : base(s)"
@@ -186,79 +186,79 @@ spec:
       # on to three steps; a longer chain is met in the next round).
       - name: below_tests
         params: [s]
-        expression: "s.test_role == 'fixture' && size(first) > 0 && first.pos < s.pos"
+        expression: "s.test_role == 'fixture' && size(variables.first) > 0 && variables.first.pos < s.pos"
       - name: top
         params: [places]
         expression: "size(places) > 0 ? places.sort()[size(places) - 1] : 0"
       - name: lift
         params: [s]
         expression: >-
-          1000 * anchor_after(s, 1000 * top(s.load_after.filter(c, c.pos < first.pos).map(c, c.pos))).pos
+          1000 * anchor_after(s, 1000 * top(s.load_after.filter(c, c.pos < variables.first.pos).map(c, c.pos))).pos
             - 500 + group_rank(s)
       - name: step_1
-        expression: "file.symbols.filter(d, late_fixture(d))"
+        expression: "request.file.symbols.filter(d, late_fixture(d))"
       - name: ids_1
-        expression: "step_1.map(e, e.id)"
+        expression: "variables.step_1.map(e, e.id)"
       - name: step_2
         expression: >-
-          file.symbols.filter(d, below_tests(d)
-            && d.load_after.all(c, c.pos < first.pos || c.id in ids_1))
+          request.file.symbols.filter(d, below_tests(d)
+            && d.load_after.all(c, c.pos < variables.first.pos || c.id in variables.ids_1))
       - name: ids_2
-        expression: "step_2.map(e, e.id)"
+        expression: "variables.step_2.map(e, e.id)"
       - name: step_3
         expression: >-
-          file.symbols.filter(d, below_tests(d)
-            && d.load_after.all(c, c.pos < first.pos || c.id in ids_2))
+          request.file.symbols.filter(d, below_tests(d)
+            && d.load_after.all(c, c.pos < variables.first.pos || c.id in variables.ids_2))
       # The place of each fixture of a step, as [id, place].
       - name: places_1
-        expression: "step_1.map(d, [d.id, lift(d)])"
+        expression: "variables.step_1.map(d, [d.id, lift(d)])"
       - name: places_2
         expression: >-
-          step_2.map(d, [d.id, top([lift(d)]
-            + d.load_after.filter(c, places_1.exists(p, p[0] == c.id))
-                .map(c, places_1.filter(p, p[0] == c.id)[0][1] + 1))])
+          variables.step_2.map(d, [d.id, top([lift(d)]
+            + d.load_after.filter(c, variables.places_1.exists(p, p[0] == c.id))
+                .map(c, variables.places_1.filter(p, p[0] == c.id)[0][1] + 1))])
       - name: places_3
         expression: >-
-          step_3.map(d, [d.id, top([lift(d)]
-            + d.load_after.filter(c, places_2.exists(p, p[0] == c.id))
-                .map(c, places_2.filter(p, p[0] == c.id)[0][1] + 1))])
+          variables.step_3.map(d, [d.id, top([lift(d)]
+            + d.load_after.filter(c, variables.places_2.exists(p, p[0] == c.id))
+                .map(c, variables.places_2.filter(p, p[0] == c.id)[0][1] + 1))])
       - name: place
         params: [s]
         expression: >-
           late_fixture(s) ? lift(s)
-          : below_tests(s) ? cel.bind(f, places_3.filter(p, p[0] == s.id), size(f) > 0 ? f[0][1] : below_3(s))
+          : below_tests(s) ? cel.bind(f, variables.places_3.filter(p, p[0] == s.id), size(f) > 0 ? f[0][1] : below_3(s))
           : below_3(s)
       - name: ordered
         expression: >-
-          (file.symbols.filter(s, (s.declaration || s.kind == 'test') && !is_comparable(s))
+          (request.file.symbols.filter(s, (s.declaration || s.kind == 'test') && !is_comparable(s))
               .sortBy(s, s.pos).map(s, [place(s), s.pos, s.id])
-            + (permuting
-               ? lists.range(size(comparable)).map(i, [1000 * slots[i], 0, sorted_tests[i]])
-               : comparable.map(t, [1000 * t.pos, 0, t.id])))
+            + (variables.permuting
+               ? lists.range(size(variables.comparable)).map(i, [1000 * variables.slots[i], 0, variables.sorted_tests[i]])
+               : variables.comparable.map(t, [1000 * t.pos, 0, t.id])))
             .sortBy(r, r[0]).map(r, r[2])
     where: >-
-      (misplaced_fixture || misplaced_helper || misplaced_order)
+      (variables.misplaced_fixture || variables.misplaced_helper || variables.misplaced_order)
     message: >-
-      {{ misplaced_fixture
-         ? 'fixture ' + symbol.name + ' must be declared above the tests, before ' + first.name
-         : misplaced_helper
-         ? 'test helper ' + symbol.name + ' must be declared below ' + user.name + ', which uses it'
-         : size(above) > 0
-         ? symbol.name + ' tests ' + mine.owned.name + ', declared before ' + above[0].owned.name
-           + '; it belongs above ' + above[0].name
-         : symbol.name + ' tests ' + mine.owned.name + ', declared after ' + below[0].owned.name
-           + '; it belongs below ' + below[0].name }}
+      {{ variables.misplaced_fixture
+         ? 'fixture ' + object.name + ' must be declared above the tests, before ' + variables.first.name
+         : variables.misplaced_helper
+         ? 'test helper ' + object.name + ' must be declared below ' + variables.user.name + ', which uses it'
+         : size(variables.above) > 0
+         ? object.name + ' tests ' + variables.mine.owned.name + ', declared before ' + variables.above[0].owned.name
+           + '; it belongs above ' + variables.above[0].name
+         : object.name + ' tests ' + variables.mine.owned.name + ', declared after ' + variables.below[0].owned.name
+           + '; it belongs below ' + variables.below[0].name }}
     evidence:
-      symbol: symbol.id
-      role: symbol.test_role
-      before: "misplaced_fixture ? anchor.id : misplaced_order && size(above) > 0 ? above[0].id : ''"
-      after: "misplaced_helper ? user.id : misplaced_order && size(below) > 0 ? below[0].id : ''"
+      symbol: object.id
+      role: object.test_role
+      before: "variables.misplaced_fixture ? variables.anchor.id : variables.misplaced_order && size(variables.above) > 0 ? variables.above[0].id : ''"
+      after: "variables.misplaced_helper ? variables.user.id : variables.misplaced_order && size(variables.below) > 0 ? variables.below[0].id : ''"
     identity:
-      subject: symbol.id
+      subject: object.id
   fix:
     safety: safe
     type: cel
-    edits: "[reorder(ordered)]"
+    edits: "[reorder(variables.ordered)]"
   provenance:
     wasDerivedFrom:
       - "Martin, Clean Code (2008), ch. 5 Vertical size and ordering"

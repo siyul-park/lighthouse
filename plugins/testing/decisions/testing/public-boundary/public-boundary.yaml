@@ -39,22 +39,22 @@ spec:
     type: cel
     select: file
     where: >-
-      file.module != '' && file.module_known
-      && file.module_test_of == '' && size(file.private_reach.symbols) > 0
+      object.module != '' && object.module_known
+      && object.module_test_of == '' && size(object.private_reach.symbols) > 0
     message: >-
-      test file {{ file.path }} lives inside the package it tests and uses its private
-      symbols ({{ size(file.private_reach.symbols) }}); test through the public boundary
+      test file {{ object.path }} lives inside the package it tests and uses its private
+      symbols ({{ size(object.private_reach.symbols) }}); test through the public boundary
       from outside the package
     evidence:
       kind: "'package'"
       kinds: "['package']"
-      test_file: file.path
-      package: file.module
-      private_symbols: file.private_reach.symbols
+      test_file: object.path
+      package: object.module
+      private_symbols: object.private_reach.symbols
     at:
-      symbol: file.private_reach.first
+      symbol: object.private_reach.first
     identity:
-      subject: file.private_reach.first
+      subject: object.private_reach.first
   provenance:
     wasDerivedFrom:
     - Martin, Clean Code (2008), ch. 9 Clean tests

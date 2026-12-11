@@ -21,9 +21,9 @@ spec:
   severity: warn
   check:
     type: cel
-    where: symbol.kind == "function" && symbol.name == "bad_one"
-    abstain: symbol.kind == "function" && symbol.name.startsWith("maybe")
-    message: "{{ symbol.name }} is banned"
+    where: object.kind == "function" && object.name == "bad_one"
+    abstain: object.kind == "function" && object.name.startsWith("maybe")
+    message: "{{ object.name }} is banned"
   examples:
     - name: bad
       language: rust

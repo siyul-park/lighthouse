@@ -78,14 +78,14 @@ fn a_where_of_false_without_abstain_is_no_condition() {
 
 #[test]
 fn a_check_that_abstains_is_text() {
-    let abstain = format!("{}    abstain: 'true'\n", cel("symbol.n > 1"));
+    let abstain = format!("{}    abstain: 'true'\n", cel("object.n > 1"));
     assert_eq!(classify(&abstain, "").1, "abstain");
 }
 
 #[test]
 fn a_check_of_the_fragment_is_formal() {
     assert_eq!(
-        classify(&cel("symbol.n > 1"), ""),
+        classify(&cel("object.n > 1"), ""),
         (Tier::F, "translated".to_owned())
     );
 }
@@ -97,23 +97,23 @@ fn a_fix_that_moves_or_reorders_makes_a_decision_an_order() {
     let removes = fix("[remove(symbol)]");
 
     assert_eq!(
-        classify(&cel("symbol.n > 1"), &moves),
+        classify(&cel("object.n > 1"), &moves),
         (Tier::O, "fix:move".to_owned())
     );
-    assert_eq!(classify(&cel("symbol.n > 1"), &reorders).1, "fix:reorder");
-    assert_eq!(classify(&cel("symbol.n > 1"), &removes).0, Tier::F);
+    assert_eq!(classify(&cel("object.n > 1"), &reorders).1, "fix:reorder");
+    assert_eq!(classify(&cel("object.n > 1"), &removes).0, Tier::F);
 }
 
 #[test]
 fn a_move_to_the_edge_of_a_file_is_placement() {
-    let across = fix("[move(symbol, end(symbol.file))]");
+    let across = fix("[move(symbol, end(object.file))]");
 
     assert_eq!(
-        classify(&cel("symbol.n > 1"), &across),
+        classify(&cel("object.n > 1"), &across),
         (Tier::T, "placement".to_owned())
     );
     assert_eq!(
-        classify(&cel("symbol.n > 1"), &fix("[move(symbol, before(symbol))]")).0,
+        classify(&cel("object.n > 1"), &fix("[move(symbol, before(symbol))]")).0,
         Tier::O
     );
 }
@@ -121,7 +121,7 @@ fn a_move_to_the_edge_of_a_file_is_placement() {
 #[test]
 fn what_leaves_the_fragment_names_the_construct() {
     assert_eq!(
-        classify(&cel("symbol.a > symbol.b"), ""),
+        classify(&cel("object.a > object.b"), ""),
         (Tier::T, "outside-fragment:two-fields".to_owned())
     );
 }

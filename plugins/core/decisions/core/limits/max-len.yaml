@@ -37,23 +37,23 @@ spec:
     variables:
     - name: wide
       expression: >-
-        options.enabled && !(file.lang in ['text', 'markdown'])
-        ? file.line_widths.filter(l, l.width > options.maxWidth && !l.exempt)
+        params.enabled && !(request.file.lang in ['text', 'markdown'])
+        ? request.file.line_widths.filter(l, l.width > params.maxWidth && !l.exempt)
         : []
-    where: size(wide) > 0
+    where: size(variables.wide) > 0
     message: >-
-      {{ string(size(wide)) + ' lines are wider than '
-         + string(options.maxWidth) + ' columns (first: line '
-         + string(wide[0].line) + ')' }}
+      {{ string(size(variables.wide)) + ' lines are wider than '
+         + string(params.maxWidth) + ' columns (first: line '
+         + string(variables.wide[0].line) + ')' }}
     evidence:
       kind: "'width'"
-      lines: file.lines
-      maxWidth: options.maxWidth
+      lines: object.lines
+      maxWidth: params.maxWidth
     at:
-      line: wide[0].line
-      endLine: wide[0].line
+      line: variables.wide[0].line
+      endLine: variables.wide[0].line
     identity:
-      subject: file.path
+      subject: object.path
   provenance:
     wasDerivedFrom:
     - Martin, Clean Code (2008), ch. 5 Horizontal size
@@ -172,7 +172,7 @@ spec:
           check:
             type: cel
             select: symbol
-            where: symbol.name == 'x'
+            where: object.name == 'x'
             message: Example
     expect: [{ line: 6 }]
   - name: cel-host-short-lines
@@ -195,7 +195,7 @@ spec:
           check:
             type: cel
             select: symbol
-            where: symbol.name == 'x'
+            where: object.name == 'x'
             message: Example
   - name: wide-markdown
     language: markdown

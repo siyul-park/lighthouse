@@ -40,32 +40,32 @@ spec:
     select: module
     variables:
     - name: crowded
-      expression: module.types.filter(t, t.public_methods > options.maxMembers)
+      expression: object.types.filter(t, t.public_methods > params.maxMembers)
     - name: split
-      expression: module.types.filter(t, t.methods >= options.minMethods && t.lcom4 > 1)
+      expression: object.types.filter(t, t.methods >= params.minMethods && t.lcom4 > 1)
     - name: more
-      expression: size(crowded) + size(split.filter(t, !crowded.exists(c, c.id == t.id)))
+      expression: size(variables.crowded) + size(variables.split.filter(t, !variables.crowded.exists(c, c.id == t.id)))
         - 1
-    where: size(crowded) + size(split) > 0
-    message: "{{ (size(crowded) > 0 ? crowded[0].name + ' has ' + string(crowded[0].public_methods)
-      + ' public methods (max ' + string(options.maxMembers) + '): review whether it
-      has several responsibilities; split by responsibility' : split[0].name + \"'s
-      methods form \" + string(split[0].lcom4)
-      + ' unrelated groups (' + split[0].groups.map(g,
-      g.join(', ')).join(' | ') + '); split ' + split[0].name + ' along them') + (more
-      > 0 ? ' (+' + string(more) + ' more types)' : '') }}"
+    where: size(variables.crowded) + size(variables.split) > 0
+    message: "{{ (size(variables.crowded) > 0 ? variables.crowded[0].name + ' has ' + string(variables.crowded[0].public_methods)
+      + ' public methods (max ' + string(params.maxMembers) + '): review whether it
+      has several responsibilities; split by responsibility' : variables.split[0].name + \"'s
+      methods form \" + string(variables.split[0].lcom4)
+      + ' unrelated groups (' + variables.split[0].groups.map(g,
+      g.join(', ')).join(' | ') + '); split ' + variables.split[0].name + ' along them') + (variables.more
+      > 0 ? ' (+' + string(variables.more) + ' more types)' : '') }}"
     evidence:
-      kind: "size(crowded) > 0 ? 'members' : 'cohesion'"
-      types: "(crowded + split.filter(t, !crowded.exists(c, c.id == t.id))).map(t, t.id)"
+      kind: "size(variables.crowded) > 0 ? 'members' : 'cohesion'"
+      types: "(variables.crowded + variables.split.filter(t, !variables.crowded.exists(c, c.id == t.id))).map(t, t.id)"
     at:
-      symbol: "size(crowded) > 0 ? crowded[0].id : split[0].id"
+      symbol: "size(variables.crowded) > 0 ? variables.crowded[0].id : variables.split[0].id"
     identity:
-      subject: module.path
+      subject: object.path
     abstain: |-
-      size(crowded) + size(split) == 0 && module.lines < 600
-      && (size(module.dependents) == 1 || module.declares == 0
-          || (size(module.dependents) == 0 && module.name != 'main'
-              && !module.path.contains('[bin:')))
+      size(variables.crowded) + size(variables.split) == 0 && object.lines < 600
+      && (size(object.dependents) == 1 || object.declares == 0
+          || (size(object.dependents) == 0 && object.name != 'main'
+              && !object.path.contains('[bin:')))
   provenance:
     wasDerivedFrom:
     - Martin, Clean Code (2008), ch. 10 Classes should be small

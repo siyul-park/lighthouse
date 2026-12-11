@@ -56,14 +56,14 @@ spec:
   check:
     type: cel
     select: symbol
-    where: options.enabled && options.encodings.exists(e, regex.matches(symbol.name, e.pattern)
-      && (!has(e.kinds) || symbol.kind in e.kinds))
-    message: "{{ symbol.name + ' encodes its type or scope in its name; drop the prefix'
+    where: params.enabled && params.encodings.exists(e, regex.matches(object.name, e.pattern)
+      && (!has(e.kinds) || object.kind in e.kinds))
+    message: "{{ object.name + ' encodes its type or scope in its name; drop the prefix'
       }}"
     evidence:
-      name: symbol.name
+      name: object.name
     identity:
-      subject: symbol.id
+      subject: object.id
   provenance:
     wasDerivedFrom:
     - Martin, Clean Code (2008), G20 Function Names Should Say What They Do
@@ -145,7 +145,7 @@ spec:
             variables:
             - name: m_total
               expression: '1'
-            where: symbol.name == 'example'
+            where: object.name == 'example'
             message: Example
     expect: [{ line: 14 }]
   - name: cel-unencoded-name
@@ -171,7 +171,7 @@ spec:
             variables:
             - name: total
               expression: '1'
-            where: symbol.name == 'example'
+            where: object.name == 'example'
             message: Example
   - name: encoding-typescript-interface-prefix
     language: typescript

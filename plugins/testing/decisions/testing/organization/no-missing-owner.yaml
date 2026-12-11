@@ -118,32 +118,32 @@ spec:
     select: symbol
     variables:
       - name: visible
-        expression: visible_symbols(options.includeInternal)
+        expression: visible_symbols(params.includeInternal)
       - name: owner
-        expression: symbol.owner
+        expression: object.owner
       - name: owners
-        expression: symbol.tests
+        expression: object.tests
       - name: missing
         expression: >-
-          (symbol.kind == 'method'
-              ? (owner != null && owner.kind == 'type' && owner.visibility in visible
-                 && symbol.func != null)
-              : owner == null)
-          && !symbol.implementation
-          && (options.includeDataTypes || !symbol.data_only)
-          && symbol.visibility in visible
-          && options.symbols.exists(k, k == symbol.kind)
-          && !(symbol.kind == 'method' && options.exemptMethods.exists(m, m == symbol.name))
-          && symbol.module_tested
-          && size(owners) == 0 && !symbol.touched_by_tests
-    where: missing
+          (object.kind == 'method'
+              ? (variables.owner != null && variables.owner.kind == 'type' && variables.owner.visibility in variables.visible
+                 && object.func != null)
+              : variables.owner == null)
+          && !object.implementation
+          && (params.includeDataTypes || !object.data_only)
+          && object.visibility in variables.visible
+          && params.symbols.exists(k, k == object.kind)
+          && !(object.kind == 'method' && params.exemptMethods.exists(m, m == object.name))
+          && object.module_tested
+          && size(variables.owners) == 0 && !object.touched_by_tests
+    where: variables.missing
     message: >-
-      {{ 'public ' + symbol.kind + ' ' + symbol.name + ' has no owner test; add one top-level test for it' }}
+      {{ 'public ' + object.kind + ' ' + object.name + ' has no owner test; add one top-level test for it' }}
     evidence:
-      symbol: symbol.id
-      owner_tests: owners.map(t, t.id)
+      symbol: object.id
+      owner_tests: variables.owners.map(t, t.id)
     identity:
-      subject: symbol.id
+      subject: object.id
   provenance:
     wasDerivedFrom:
     - Martin, Clean Code (2008), T1 Insufficient Tests

@@ -30,10 +30,10 @@ spec:
   check:
     type: cel
     select: file
-    where: "file.path == \"a.txt\" && file.lines > 1"
-    message: "{{{{ file.path }}}} is too long"
+    where: "object.path == \"a.txt\" && object.lines > 1"
+    message: "{{{{ object.path }}}} is too long"
     evidence:
-      path: file.path
+      path: object.path
 {fix}  examples:
     - name: long
       language: text

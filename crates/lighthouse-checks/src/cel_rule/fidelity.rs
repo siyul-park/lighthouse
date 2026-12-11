@@ -6,11 +6,11 @@ use std::collections::BTreeMap;
 
 use lighthouse_logic::{Const, Cq, Op, Operand, Path, Root, Ucq};
 use lighthouse_model::{Options, RunScope};
-use lighthouse_spec::CheckKind;
+use lighthouse_spec::{CheckKind, Select};
 use serde_json::{Map, Value, json};
 
 use super::{CelRule, Frame, Judged, Shared};
-use crate::{eval::cel_fact, fact::Subject, manifest::rule_options};
+use crate::{eval::cel_fact, fact::Subject, manifest::rule_options, views::Request};
 
 const SAMPLES: usize = 300;
 /// The fewest samples of a decision that must run for it to count as compared.
@@ -294,7 +294,7 @@ fn the_query_of_every_translated_decision_agrees_with_its_cel() {
             continue;
         };
         let id = decision.id().to_owned();
-        let ucq = match lighthouse_logic::translate(comp.cel(), check, select.variable()) {
+        let ucq = match lighthouse_logic::translate(comp.cel(), check, select) {
             Ok(ucq) => ucq,
             Err(reject) => {
                 rejected.insert(id, reject.construct().to_owned());
@@ -327,7 +327,7 @@ fn the_query_of_every_translated_decision_agrees_with_its_cel() {
                     let lax = at % 5 == 4;
                     let (subject, file) = shapes(&ucq, options, only);
                     let (s, f) = (subject.make(&mut dice, lax), file.make(&mut dice, lax));
-                    let expected = judge(&rule, &id, select.variable(), &s, &f, options);
+                    let expected = judge(&rule, &id, select == Select::File, &s, &f, options);
                     let Some(expected) = expected else { continue };
                     checked += 1;
                     seen[usize::from(expected)] = true;
@@ -371,7 +371,7 @@ fn the_query_of_every_translated_decision_agrees_with_its_cel() {
 #[test]
 fn the_forms_production_parses_are_translated() {
     let comp = crate::compose(&lighthouse_test_support::libraries()).unwrap();
-    let program = comp.cel().compile("cel.bind(k, symbol.n, k > 2)").unwrap();
+    let program = comp.cel().compile("cel.bind(k, object.n, k > 2)").unwrap();
     // `cel.bind` is a macro in the composed environment, not a call.
     assert!(matches!(
         program.expression().expr,
@@ -381,12 +381,15 @@ fn the_forms_production_parses_are_translated() {
         serde_json::from_value(json!({"where": condition, "message": "m"})).unwrap()
     };
 
-    let bound =
-        lighthouse_logic::translate(comp.cel(), &check("cel.bind(k, symbol.n, k > 2)"), "symbol");
+    let bound = lighthouse_logic::translate(
+        comp.cel(),
+        &check("cel.bind(k, object.n, k > 2)"),
+        Select::Symbol,
+    );
     let regex = lighthouse_logic::translate(
         comp.cel(),
-        &check("regex.matches(symbol.name, 'a')"),
-        "symbol",
+        &check("regex.matches(object.name, 'a')"),
+        Select::Symbol,
     );
 
     assert!(
@@ -402,15 +405,16 @@ fn the_forms_production_parses_are_translated() {
 fn judge(
     rule: &CelRule,
     id: &str,
-    subject: &str,
+    selects_file: bool,
     value: &Value,
     file: &Value,
     options: &Value,
 ) -> Option<bool> {
-    let shared = Shared::new(rule, RunScope::File, cel_fact(options));
-    // A check that selects files reads the file it judges as `file`.
-    let file = if subject == "file" { value } else { file };
-    let _ = shared.file.set(cel_fact(file));
+    let request = Request::new(id, "warn", "");
+    let shared = Shared::new(rule, RunScope::File, cel_fact(options), request);
+    // A check that selects files reads the file it judges as `request.file`.
+    let file = if selects_file { value } else { file };
+    shared.request.set_file(cel_fact(file));
     let judged = Judged::new(&shared, Subject::from(cel_fact(value)));
     let mut frame = Frame::new(id, &rule.library);
     frame.share(&judged);

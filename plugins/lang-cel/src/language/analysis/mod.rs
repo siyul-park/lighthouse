@@ -25,20 +25,16 @@ use names::{external_symbol, library_target, standard_target};
 use spans::{call_span, expr_span, field_span};
 
 /// Root values supplied by check, fix and recipe contexts, not by the host file.
-const CONTEXT_VARIABLES: [&str; 16] = [
+const CONTEXT_VARIABLES: [&str; 12] = [
+    "object",
+    "params",
+    "variables",
+    "request",
     "symbol",
     "func",
     "edge",
     "module",
-    "file",
-    "test",
-    "comment",
-    "annotation",
-    "event",
-    "decision",
     "node",
-    "options",
-    "finding",
     "line",
     "tools",
     "item",
@@ -48,6 +44,9 @@ const CONTEXT_VARIABLES: [&str; 16] = [
 /// without declaring them.
 const PACK: &str = "Pack";
 const DECISION: &str = "Decision";
+
+/// The root of the value variables of a decision: `variables.<name>`.
+const VARIABLES: &str = "variables";
 
 /// What the expressions of one file resolve their names against, and the
 /// symbols of functions outside the project they found on the way.
@@ -132,8 +131,10 @@ impl<'a> Analysis<'a> {
         if !variable.params.is_empty() {
             return None;
         }
-        let Expr::Ident(name) = &program.expression().expr else {
-            return None;
+        let expression = program.expression();
+        let name = match &expression.expr {
+            Expr::Ident(name) => name.as_str(),
+            _ => variable_read(expression)?,
         };
         let target = self
             .declared(name, doc_id)
@@ -325,6 +326,22 @@ impl<'a> Analysis<'a> {
         let Expr::Select(select) = &expr.expr else {
             return;
         };
+        if let Some(name) = variable_read(expr)
+            && !bound.contains(VARIABLES)
+            && let Some(id) = self.declared(name, at.doc_id).or_else(|| {
+                self.pack_variable(name, at.doc_id)
+                    .map(|(id, _)| id.clone())
+            })
+        {
+            edges.push(edge(
+                EdgeKind::References,
+                at.from,
+                &id,
+                field_span(at.program, expr, &select.field, at.mapped),
+                Resolution::Syntactic,
+            ));
+            return;
+        }
         self.walk(at, &select.operand, bound, edges);
         let id = SymbolId::new("cel/fields", &[], &select.field, SymbolKind::Field);
         self.external
@@ -378,6 +395,15 @@ fn edge(
         site: Some(site),
         when: Default::default(),
     }
+}
+
+/// The name `variables.<name>` reads, if the expression is that read.
+fn variable_read(expr: &IdedExpr) -> Option<&str> {
+    let Expr::Select(select) = &expr.expr else {
+        return None;
+    };
+    matches!(&select.operand.expr, Expr::Ident(root) if root == VARIABLES)
+        .then_some(select.field.as_str())
 }
 
 #[cfg(test)]

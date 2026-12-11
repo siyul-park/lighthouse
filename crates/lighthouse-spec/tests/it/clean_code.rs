@@ -163,8 +163,8 @@ const NOT_APPLICABLE: &[(&str, &str)] = &[
 /// The facts and phases that unlock an item no bundled decision covers yet.
 /// The fact table is design.md; R5d is the phase that adds new kinds.
 const UNLOCKS: &[&str] = &[
-    "func.gap",
-    "symbol.func",
+    "object.gap",
+    "object.func",
     "flow",
     "events",
     "external-calls",

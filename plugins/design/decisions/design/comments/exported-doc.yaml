@@ -78,19 +78,19 @@ spec:
     type: cel
     variables:
     - name: owner
-      expression: symbol.owner
+      expression: object.owner
     - name: visible
-      expression: 'options.includeInternal ? [''public'', ''internal''] : [''public'']'
+      expression: 'params.includeInternal ? [''public'', ''internal''] : [''public'']'
     where: |-
-      symbol.lang != 'cel' && options.symbols.exists(k, k == symbol.kind) && symbol.visibility in visible && (owner == null || (owner.visibility in visible && owner.kind != 'interface')) && !(symbol.kind == 'method'
-           && (options.exemptMethods.exists(m, m == symbol.name)
-               || (options.exemptInterfaceMethods && symbol.role == 'implementation')))
-      && !symbol.documented
-    message: exported {{ symbol.kind }} {{ symbol.name }} must have a doc comment
+      object.lang != 'cel' && params.symbols.exists(k, k == object.kind) && object.visibility in variables.visible && (variables.owner == null || (variables.owner.visibility in variables.visible && variables.owner.kind != 'interface')) && !(object.kind == 'method'
+           && (params.exemptMethods.exists(m, m == object.name)
+               || (params.exemptInterfaceMethods && object.role == 'implementation')))
+      && !object.documented
+    message: exported {{ object.kind }} {{ object.name }} must have a doc comment
     evidence:
-      symbol: symbol.id
+      symbol: object.id
     identity:
-      subject: symbol.id
+      subject: object.id
   fix:
     safety: unsafe
     type: model

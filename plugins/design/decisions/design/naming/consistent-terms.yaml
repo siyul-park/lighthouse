@@ -22,13 +22,13 @@ spec:
     type: cel
     select: symbol
     where: 'false'
-    abstain: "!symbol.test && !symbol.generated && size(symbol.homonyms) > 0"
-    message: "{{ symbol.name + ' is also exported by ' + symbol.homonyms[0] + '; review whether it names the same concept' }}"
+    abstain: "!object.test && !object.generated && size(object.homonyms) > 0"
+    message: "{{ object.name + ' is also exported by ' + object.homonyms[0] + '; review whether it names the same concept' }}"
     evidence:
-      name: symbol.name
-      homonyms: symbol.homonyms
+      name: object.name
+      homonyms: object.homonyms
     identity:
-      subject: symbol.id
+      subject: object.id
   provenance:
     wasDerivedFrom:
     - 'Lighthouse, coding-patterns#naming-1fc2961d'

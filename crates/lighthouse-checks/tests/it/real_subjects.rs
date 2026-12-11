@@ -196,7 +196,7 @@ fn probed(bundled: &Catalog) -> Vec<Probed<'_>> {
         if lighthouse_logic::tier(&cel, decision).tier != Tier::F {
             continue;
         }
-        let ucq = lighthouse_logic::translate(&cel, check, select.variable())
+        let ucq = lighthouse_logic::translate(&cel, check, select)
             .unwrap_or_else(|e| panic!("{}: a formal decision translates: {e}", decision.id()));
         // A finding reported elsewhere than at its subject is told by file,
         // which identifies the subject only when that is a file.
@@ -261,13 +261,12 @@ fn probe_text(p: &Probed, name: &str) -> String {
     let select = check
         .selects(p.decision.scope.subject)
         .expect("a selected subject");
-    let variable = select.variable();
-    let mut message = format!("'s': {}", p.subject.render(variable, 0));
+    let mut message = format!("'s': {}", p.subject.render("object", 0));
     if select.scope() == lighthouse_model::RunScope::File {
-        message.push_str(&format!(", 'f': {}", p.file.render("file", 0)));
+        message.push_str(&format!(", 'f': {}", p.file.render("request.file", 0)));
     }
     if p.decision.options.is_some() {
-        message.push_str(", 'o': options");
+        message.push_str(", 'o': params");
     }
     let mut document = serde_json::to_value(p.decision).expect("a decision is JSON");
     document["metadata"] = json!({ "name": format!("local/{name}") });

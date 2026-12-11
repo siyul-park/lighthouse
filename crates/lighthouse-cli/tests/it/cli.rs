@@ -632,10 +632,10 @@ spec:
   check:
     type: cel
     select: file
-    where: 'file.lines > 3 && !file.generated'
-    message: 'file {{ file.path }} has {{ file.lines }} lines'
+    where: 'object.lines > 3 && !object.generated'
+    message: 'file {{ object.path }} has {{ object.lines }} lines'
     evidence:
-      path: file.path
+      path: object.path
   examples:
     - name: long
       language: text
@@ -687,7 +687,7 @@ fn local_declarative_rules_run_in_check_and_are_tested_by_decision_test() {
 
 #[test]
 fn decision_test_fails_when_an_example_does_not_hold() {
-    let broken = LOCAL_RULE.replace("where: 'file.lines > 3", "where: 'file.lines > 30");
+    let broken = LOCAL_RULE.replace("where: 'object.lines > 3", "where: 'object.lines > 30");
     let dir = local_project(&broken);
     lighthouse(dir.path())
         .args(["decision", "test", "local/long-file"])

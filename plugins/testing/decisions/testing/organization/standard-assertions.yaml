@@ -45,22 +45,22 @@ spec:
     select: function
     variables:
     - name: manual
-      expression: func.manual_assertions > 0 && !func.name.startsWith('Benchmark')
-        && func.module_imports.exists(i, options.libraries.exists(l, i == l || i.startsWith(l
+      expression: object.manual_assertions > 0 && !object.name.startsWith('Benchmark')
+        && object.module_imports.exists(i, params.libraries.exists(l, i == l || i.startsWith(l
         + '/')))
-    where: manual
+    where: variables.manual
     message: |-
-      {{ !manual ? ''
-         : (func.kind == 'test' ? 'test' : func.test_role == 'test-helper' ? 'test helper' : 'function')
-           + ' ' + func.name + ' compares and fails by hand ' + string(func.manual_assertions)
+      {{ !variables.manual ? ''
+         : (object.kind == 'test' ? 'test' : object.test_role == 'test-helper' ? 'test helper' : 'function')
+           + ' ' + object.name + ' compares and fails by hand ' + string(object.manual_assertions)
            + " time(s); use the project's assertion library" }}
     evidence:
-      kind: 'manual ? ''manual'' : '''''
-      kinds: 'manual ? [''manual''] : []'
-      symbol: func.id
-      manual_assertions: func.manual_assertions
+      kind: 'variables.manual ? ''manual'' : '''''
+      kinds: 'variables.manual ? [''manual''] : []'
+      symbol: object.id
+      manual_assertions: object.manual_assertions
     identity:
-      subject: func.id
+      subject: object.id
   provenance:
     wasDerivedFrom:
     - Meszaros, xUnit Test Patterns, Obscure Test

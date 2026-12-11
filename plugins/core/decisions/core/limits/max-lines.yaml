@@ -33,17 +33,17 @@ spec:
     additionalProperties: false
   check:
     type: cel
-    where: file.lines > options.max
-    message: "file has {{ file.lines }} lines, limit is {{ options.max }}"
+    where: object.lines > params.max
+    message: "file has {{ object.lines }} lines, limit is {{ params.max }}"
     evidence:
       kind: "'lines'"
-      lines: file.lines
-      max: options.max
+      lines: object.lines
+      max: params.max
     at:
-      line: options.max + 1
-      endLine: file.lines
+      line: params.max + 1
+      endLine: object.lines
     identity:
-      subject: file.path
+      subject: object.path
   provenance:
     wasDerivedFrom:
     - 'revive file-length-limit: https://github.com/mgechev/revive/blob/master/RULES_DESCRIPTIONS.md#file-length-limit'
@@ -181,7 +181,7 @@ spec:
         apiVersion: lighthouse/v1alpha1
         kind: Decision
         metadata: { name: example/decision }
-        spec: { title: Example, context: Short, scope: { subject: symbol }, requirement: 'Names stay clear.', severity: warn, check: { type: cel, select: symbol, where: symbol.name == 'x', message: Example } }
+        spec: { title: Example, context: Short, scope: { subject: symbol }, requirement: 'Names stay clear.', severity: warn, check: { type: cel, select: symbol, where: object.name == 'x', message: Example } }
     expect: [{ line: 3 }]
   - name: cel-host-within-limit
     language: cel
@@ -194,7 +194,7 @@ spec:
         apiVersion: lighthouse/v1alpha1
         kind: Decision
         metadata: { name: example/decision }
-        spec: { title: Example, context: Short, scope: { subject: symbol }, requirement: 'Names stay clear.', severity: warn, check: { type: cel, select: symbol, where: symbol.name == 'x', message: Example } }
+        spec: { title: Example, context: Short, scope: { subject: symbol }, requirement: 'Names stay clear.', severity: warn, check: { type: cel, select: symbol, where: object.name == 'x', message: Example } }
   - name: markdown-over-limit
     language: markdown
     kind: invalid

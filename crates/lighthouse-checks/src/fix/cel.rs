@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use cel::{Context, Program, common::value::CowVal, context::VariableResolver};
+use cel::{Context, ExecutionError, Program, common::value::Val};
 use lighthouse_plugin::{Error as PluginError, FixRequest, Text, ValuesRequest};
-use lighthouse_spec::{CelCheck, Decision, Select};
+use lighthouse_spec::{CelCheck, Decision, OBJECT, PARAMS, REQUEST, Select, VARIABLES};
 use serde_json::{Map, Value, json};
 
 use super::edits::{self, Lowered, Place};
@@ -17,6 +17,7 @@ use crate::{
     indexes::Queried,
     library::{self, Needs},
     manifest::rule_options,
+    views::{Fields, Request, View},
 };
 
 /// The edits and the variables of a check, compiled.
@@ -41,18 +42,23 @@ struct FileValues {
     variables: Vec<(String, Var)>,
 }
 
-/// The values are read in place by every evaluation, never copied.
-impl VariableResolver for FileValues {
-    fn resolve<'b>(&'b self, variable: &str) -> Option<CowVal<'b, 'b>> {
-        let found = if variable == "file" {
-            self.file.as_ref()
-        } else {
-            self.variables
-                .iter()
-                .find(|(name, _)| name == variable)
-                .map(|(_, fact)| fact)
-        };
-        found.map(|fact| CowVal::Borrowed(fact.as_ref()))
+/// `variables` of a fix: the ones that read nothing of the finding, which the
+/// file holds, and the ones found for this finding. The values are read in
+/// place by every evaluation, never copied.
+#[derive(Clone, Copy)]
+struct FixVariables<'a> {
+    shared: &'a [(String, Var)],
+    own: &'a [(String, Var)],
+}
+
+impl Fields for FixVariables<'_> {
+    fn field(&self, name: &str) -> Result<&(dyn Val + 'static), ExecutionError> {
+        self.own
+            .iter()
+            .chain(self.shared)
+            .find(|(variable, _)| variable == name)
+            .map(|(_, value)| value.as_ref())
+            .ok_or_else(|| ExecutionError::no_such_key(name))
     }
 }
 
@@ -89,15 +95,19 @@ impl CelFix {
                 .any(|((variable, _), file_level)| *file_level && variable == name)
         };
         library::check_scope(cel, id, &declared.functions, &bodies, &shared)?;
-        let mut per_finding = vec!["finding".to_owned()];
+        let mut per_finding: Vec<&str> = Vec::new();
         let shared_by_finding: Vec<bool> = variables
             .iter()
             .zip(&level)
             .map(|((name, program), file_level)| {
-                let names = lighthouse_spec::program_identifiers(program);
-                let same = *file_level && !per_finding.iter().any(|n| names.contains(n.as_str()));
+                let reads = lighthouse_spec::root_reads(program, REQUEST);
+                let same = *file_level
+                    && !reads.fields.contains("finding")
+                    && !lighthouse_spec::variable_reads(program)
+                        .iter()
+                        .any(|n| per_finding.contains(&n.as_str()));
                 if !same {
-                    per_finding.push(name.clone());
+                    per_finding.push(name);
                 }
                 same
             })
@@ -114,6 +124,8 @@ impl CelFix {
             &declared.functions,
             read.iter().copied(),
         )?;
+        let names: Vec<&str> = variables.iter().map(|(name, _)| name.as_str()).collect();
+        library::check_roots(id, &names, read.iter().copied(), true)?;
         let (used, called) = library::reached(&variables, &declared.functions, &bodies, &[&edits]);
         let needs = Needs::reading(library::read_by(
             &[&edits],
@@ -150,24 +162,22 @@ impl CelFix {
             ws: request.workspace,
         };
         let builder = Builder::over(over, &self.needs, language.unwrap_or_default());
-        let values = file_values(request.values);
+        let FileValues {
+            file: file_value,
+            variables: shared,
+        } = file_values(request.values);
+        let mut own: Vec<(String, Var)> = Vec::new();
         let mut scope = self.library.new_inner_scope();
-        scope.set_variable_resolver(&values);
-        let mut set = |name: &str, value: Value| scope.add_variable_as_val(name, cel_fact(&value));
-        set(
-            "finding",
-            json!({
-                "decision": finding.rule_id,
-                "message": finding.message,
-                "file": slashed(&finding.file),
-                "span": span(&finding.file, finding.span),
-                "symbol": finding.symbol.clone().unwrap_or_default(),
-                "evidence": if finding.evidence.is_null() { json!({}) } else { finding.evidence.clone() },
-                "fingerprint": finding.fingerprint.as_str(),
-                "facts": request.facts,
-            }),
-        );
-        set("options", Value::Object(options.clone()));
+        let finding_value = cel_fact(&json!({
+            "decision": finding.rule_id,
+            "message": finding.message,
+            "file": slashed(&finding.file),
+            "span": span(&finding.file, finding.span),
+            "symbol": finding.symbol.clone().unwrap_or_default(),
+            "evidence": if finding.evidence.is_null() { json!({}) } else { finding.evidence.clone() },
+            "fingerprint": finding.fingerprint.as_str(),
+            "facts": request.facts,
+        }));
         let symbol = finding
             .symbol
             .as_deref()
@@ -181,29 +191,55 @@ impl CelFix {
         };
         let subject = match self.select {
             Some(Select::Comment) => comment(),
-            Some(Select::File) => values.file.as_ref().map(|f| f.clone_as_boxed()),
+            Some(Select::File) => file_value.as_ref().map(|f| f.clone_as_boxed()),
             Some(Select::Function) => symbol
                 .and_then(|s| builder.function(s))
                 .map(|v| cel_fact(&v)),
             Some(Select::Test) => symbol.and_then(|s| builder.test(s)).map(|v| cel_fact(&v)),
             _ => symbol.map(|s| cel_fact(&builder.symbol_value(s))),
         };
-        let subject = subject.unwrap_or_else(|| cel_fact(&Value::Null));
-        if let Some(select) = self.select {
-            scope.add_variable_as_val(select.variable(), subject.clone_as_boxed());
+        scope.add_variable_as_val(OBJECT, subject.unwrap_or_else(|| cel_fact(&Value::Null)));
+        scope.add_variable_as_val(PARAMS, cel_fact(&Value::Object(options.clone())));
+        let asked = Request::new(
+            self.decision.id(),
+            self.decision.severity.map_or("", |s| s.as_str()),
+            language.unwrap_or_default(),
+        )
+        .about(finding_value);
+        if let Some(file_value) = file_value {
+            asked.set_file(file_value);
         }
-        scope.add_variable_as_val("node", subject);
-        for (((name, program), shared), used) in
+        scope.add_variable_as_val(REQUEST, Box::new(asked));
+        for (((name, program), shared_one), used) in
             self.variables.iter().zip(&self.shared).zip(&self.used)
         {
-            if *shared || !*used {
+            if *shared_one || !*used {
                 continue;
             }
-            let bound = program
-                .execute(&scope)
-                .map_err(|e| fail(format!("variable `{name}`: {e}")))?;
-            scope.add_variable_from_value(name, bound);
+            let bound = {
+                let mut inner = scope.new_inner_scope();
+                inner.add_variable_as_val(
+                    VARIABLES,
+                    Box::new(View(FixVariables {
+                        shared: &shared,
+                        own: &own,
+                    })),
+                );
+                program
+                    .execute(&inner)
+                    .map_err(|e| fail(format!("variable `{name}`: {e}")))?
+            };
+            let held = Var::try_from(bound)
+                .map_err(|_| fail(format!("variable `{name}`: the value cannot be held")))?;
+            own.push((name.clone(), held));
         }
+        scope.add_variable_as_val(
+            VARIABLES,
+            Box::new(View(FixVariables {
+                shared: &shared,
+                own: &own,
+            })),
+        );
         let returned = self
             .edits
             .execute(&scope)
@@ -238,29 +274,48 @@ impl CelFix {
             ws: request.workspace,
         };
         let builder = Builder::over(over, &self.needs, language);
-        let needs_file = self.needs.ident("file") || self.select == Some(Select::File);
+        let needs_file = self.needs.request_file() || self.select == Some(Select::File);
         let file = request
             .project
             .file(request.file)
             .filter(|_| needs_file)
             .map(|f| builder.file(f, &Text::given(request.text)));
         let mut scope = self.library.new_inner_scope();
-        scope.add_variable_as_val("options", cel_fact(&Value::Object(options)));
+        scope.add_variable_as_val(PARAMS, cel_fact(&Value::Object(options)));
+        let held = Request::new(
+            self.decision.id(),
+            self.decision.severity.map_or("", |s| s.as_str()),
+            language,
+        );
         if let Some(file) = &file {
-            scope.add_variable_as_val("file", cel_fact(file));
+            held.set_file(cel_fact(file));
         }
+        scope.add_variable_as_val(REQUEST, Box::new(held));
         let mut variables = Map::new();
+        let mut own: Vec<(String, Var)> = Vec::new();
         for (((name, program), shared), used) in
             self.variables.iter().zip(&self.shared).zip(&self.used)
         {
             if !*shared || !*used {
                 continue;
             }
-            let bound = program
-                .execute(&scope)
-                .map_err(|e| PluginError::Failed(format!("{id}: fix: variable `{name}`: {e}")))?;
+            let fail =
+                |e: String| PluginError::Failed(format!("{id}: fix: variable `{name}`: {e}"));
+            let bound = {
+                let mut inner = scope.new_inner_scope();
+                inner.add_variable_as_val(
+                    VARIABLES,
+                    Box::new(View(FixVariables {
+                        shared: &[],
+                        own: &own,
+                    })),
+                );
+                program.execute(&inner).map_err(|e| fail(e.to_string()))?
+            };
             variables.insert(name.clone(), to_json(&bound));
-            scope.add_variable_from_value(name, bound);
+            let held =
+                Var::try_from(bound).map_err(|_| fail("the value cannot be held".to_owned()))?;
+            own.push((name.clone(), held));
         }
         if let Some(error) = builder.failure() {
             return Err(error);

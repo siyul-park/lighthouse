@@ -53,8 +53,8 @@ spec:
   severity: warn
   check:
     type: cel
-    where: symbol.name.startsWith("{prefix}") && symbol.kind == "function"
-    message: probe {{{{ symbol.name }}}}
+    where: object.name.startsWith("{prefix}") && object.kind == "function"
+    message: probe {{{{ object.name }}}}
   examples:
     - name: bad
       language: {lang}

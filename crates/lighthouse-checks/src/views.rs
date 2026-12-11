@@ -1,0 +1,180 @@
+//! The roots of an expression that hold named values: `variables` and
+//! `request`. Each is read by field, in place, so a value is never copied
+//! into a map: `variables.found` is the value of the variable `found` as the
+//! evaluation holds it.
+
+use std::{
+    fmt::{self, Debug},
+    sync::OnceLock,
+};
+
+use cel::{
+    ExecutionError,
+    common::{
+        traits::Indexer,
+        types::{CelString, DYN_TYPE, Type},
+        value::{CowVal, Val},
+    },
+};
+use serde_json::{Value, json};
+
+use crate::eval::{Var, cel_fact};
+
+/// What a root holds, by name.
+pub(crate) trait Fields: Send + Sync + Clone {
+    /// The value of the field `name`; `NoSuchKey` when there is none, which
+    /// `has()` reads as false.
+    fn field(&self, name: &str) -> Result<&(dyn Val + 'static), ExecutionError>;
+}
+
+/// A root read by field.
+pub(crate) struct View<F>(pub(crate) F);
+
+impl<F> Debug for View<F> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("View")
+    }
+}
+
+impl<F: Fields> Val for View<F> {
+    fn get_type(&self) -> &Type {
+        &DYN_TYPE
+    }
+
+    fn cel_type() -> &'static Type {
+        &DYN_TYPE
+    }
+
+    fn as_indexer<'b, 'v>(&'b self) -> Option<&'b (dyn Indexer + 'v)>
+    where
+        Self: 'v,
+    {
+        Some(self)
+    }
+
+    fn clone_as_boxed<'v>(&self) -> Box<dyn Val + 'v>
+    where
+        Self: 'v,
+    {
+        Box::new(View(self.0.clone()))
+    }
+}
+
+impl<F: Fields> Indexer for View<F> {
+    fn get<'b, 'v>(&'b self, idx: &dyn Val) -> Result<CowVal<'b, 'v>, ExecutionError>
+    where
+        Self: 'v,
+    {
+        let Some(name) = idx.downcast_ref::<CelString>() else {
+            return Err(ExecutionError::UnexpectedType {
+                got: idx.get_type().name().to_owned(),
+                want: "string".to_owned(),
+            });
+        };
+        self.0.field(name.inner()).map(CowVal::Borrowed)
+    }
+
+    fn steal<'v>(self: Box<Self>, idx: &dyn Val) -> Result<Box<dyn Val + 'v>, ExecutionError>
+    where
+        Self: 'v,
+    {
+        self.get(idx).map(CowVal::into_owned)
+    }
+}
+
+/// The context of a run: what `request` holds.
+pub(crate) struct Request {
+    file: OnceLock<Var>,
+    decision: Var,
+    language: Var,
+    finding: Option<Var>,
+}
+
+impl Request {
+    /// The request of a run of `decision` over `language`.
+    pub(crate) fn new(id: &str, severity: &str, language: &str) -> Self {
+        Self {
+            file: OnceLock::new(),
+            decision: cel_fact(&json!({ "id": id, "severity": severity })),
+            language: cel_fact(&Value::String(language.to_owned())),
+            finding: None,
+        }
+    }
+
+    /// The same request about `finding`, the one a fix is asked for.
+    pub(crate) fn about(mut self, finding: Var) -> Self {
+        self.finding = Some(finding);
+        self
+    }
+
+    /// Holds the file of the run, once.
+    pub(crate) fn set_file(&self, file: Var) {
+        let _ = self.file.set(file);
+    }
+}
+
+impl Debug for Request {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Request")
+    }
+}
+
+impl Val for Request {
+    fn get_type(&self) -> &Type {
+        &DYN_TYPE
+    }
+
+    fn cel_type() -> &'static Type {
+        &DYN_TYPE
+    }
+
+    fn as_indexer<'b, 'v>(&'b self) -> Option<&'b (dyn Indexer + 'v)>
+    where
+        Self: 'v,
+    {
+        Some(self)
+    }
+
+    fn clone_as_boxed<'v>(&self) -> Box<dyn Val + 'v>
+    where
+        Self: 'v,
+    {
+        Box::new(Self {
+            file: self.file.clone(),
+            decision: self.decision.clone(),
+            language: self.language.clone(),
+            finding: self.finding.clone(),
+        })
+    }
+}
+
+impl Indexer for Request {
+    fn get<'b, 'v>(&'b self, idx: &dyn Val) -> Result<CowVal<'b, 'v>, ExecutionError>
+    where
+        Self: 'v,
+    {
+        let Some(name) = idx.downcast_ref::<CelString>() else {
+            return Err(ExecutionError::UnexpectedType {
+                got: idx.get_type().name().to_owned(),
+                want: "string".to_owned(),
+            });
+        };
+        let found = match name.inner() {
+            "file" => self.file.get(),
+            "decision" => Some(&self.decision),
+            "language" => Some(&self.language),
+            "finding" => self.finding.as_ref(),
+            _ => None,
+        };
+        found
+            .map(|value| CowVal::Borrowed(value.as_ref()))
+            .ok_or_else(|| ExecutionError::no_such_key(name.inner()))
+    }
+
+    fn steal<'v>(self: Box<Self>, idx: &dyn Val) -> Result<Box<dyn Val + 'v>, ExecutionError>
+    where
+        Self: 'v,
+    {
+        self.get(idx).map(CowVal::into_owned)
+    }
+}

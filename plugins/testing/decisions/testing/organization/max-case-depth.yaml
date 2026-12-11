@@ -24,12 +24,12 @@ spec:
   check:
     type: cel
     select: test
-    where: test.nesting > 1
-    message: "{{ test.name + ' has ' + string(test.nesting + 1) + ' case levels (max 2)' }}"
+    where: object.nesting > 1
+    message: "{{ object.name + ' has ' + string(object.nesting + 1) + ' case levels (max 2)' }}"
     evidence:
-      nesting: test.nesting
+      nesting: object.nesting
     identity:
-      subject: test.id
+      subject: object.id
   provenance:
     wasDerivedFrom:
     - "Lighthouse, testing#organization-c3e1ee9a"

@@ -130,7 +130,7 @@ fn test_decisions() {
     write(
         dir.path(),
         ".lighthouse/decisions/short.yaml",
-        &text.replace("file.lines > 2", "file.lines > 5"),
+        &text.replace("object.lines > 2", "object.lines > 5"),
     );
     let failing =
         lighthouse_session::test_decisions(&session, &ids, Some("text"), None).unwrap();
@@ -153,7 +153,7 @@ fn the_number_of_workers_does_not_change_what_is_reported() {
     write(
         dir.path(),
         ".lighthouse/decisions/short.yaml",
-        &text.replace("file.lines > 2", "file.lines > 5"),
+        &text.replace("object.lines > 2", "object.lines > 5"),
     );
     let session = session(dir.path());
     let run = |jobs| {

@@ -195,14 +195,14 @@ spec:
   check:
     type: cel
     select: symbol
-    where: "symbol.kind == 'type' && file.symbols.exists(f, f.kind == 'function' && f.pos > symbol.pos)"
-    message: "type {{ symbol.name }} is declared above a function"
+    where: "object.kind == 'type' && request.file.symbols.exists(f, f.kind == 'function' && f.pos > object.pos)"
+    message: "type {{ object.name }} is declared above a function"
     identity:
-      subject: symbol.id
+      subject: object.id
   fix:
     type: cel
     safety: unsafe
-    edits: "[move(symbol, after(file.symbols.filter(f, f.kind == 'function')[0]))]"
+    edits: "[move(object, after(request.file.symbols.filter(f, f.kind == 'function')[0]))]"
   examples:
     - name: bad
       language: text
@@ -231,14 +231,14 @@ spec:
   check:
     type: cel
     select: symbol
-    where: "symbol.kind == 'function' && symbol.visibility == 'private' && file.symbols.exists(f, f.kind == 'function' && f.visibility == 'public' && f.pos > symbol.pos)"
-    message: "private function {{ symbol.name }} is declared above a public function"
+    where: "object.kind == 'function' && object.visibility == 'private' && request.file.symbols.exists(f, f.kind == 'function' && f.visibility == 'public' && f.pos > object.pos)"
+    message: "private function {{ object.name }} is declared above a public function"
     identity:
-      subject: symbol.id
+      subject: object.id
   fix:
     type: cel
     safety: unsafe
-    edits: "[move(symbol, after(file.symbols.filter(f, f.kind == 'function' && f.visibility == 'public')[0]))]"
+    edits: "[move(object, after(request.file.symbols.filter(f, f.kind == 'function' && f.visibility == 'public')[0]))]"
   examples:
     - name: bad
       language: text
@@ -279,10 +279,10 @@ spec:
   check:
     type: cel
     select: symbol
-    where: "symbol.kind == 'type' && symbol.name == 'small-files'"
-    message: "type {{ symbol.name }} is not allowed"
+    where: "object.kind == 'type' && object.name == 'small-files'"
+    message: "type {{ object.name }} is not allowed"
     identity:
-      subject: symbol.id
+      subject: object.id
   examples:
     - name: bad
       language: text
@@ -311,10 +311,10 @@ spec:
   check:
     type: cel
     select: symbol
-    where: "symbol.kind == 'type' && symbol.name == 'many-types'"
-    message: "type {{ symbol.name }} is not allowed"
+    where: "object.kind == 'type' && object.name == 'many-types'"
+    message: "type {{ object.name }} is not allowed"
     identity:
-      subject: symbol.id
+      subject: object.id
   examples:
     - name: bad
       language: text
@@ -342,10 +342,10 @@ spec:
   check:
     type: cel
     select: symbol
-    where: "symbol.kind == 'type' && symbol.name == 'small-files'"
-    message: "type {{ symbol.name }} is not allowed"
+    where: "object.kind == 'type' && object.name == 'small-files'"
+    message: "type {{ object.name }} is not allowed"
     identity:
-      subject: symbol.id
+      subject: object.id
   examples:
     - name: bad
       language: text

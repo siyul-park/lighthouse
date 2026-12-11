@@ -209,7 +209,7 @@ fn evaluate(fix: &str, finding: &Diagnostic) -> Result<FixOutcome, Error> {
 
 #[test]
 fn a_move_takes_its_node_and_anchor_from_the_finding() {
-    let fix = "safety: unsafe\ntype: cel\nedits: '[move(finding.evidence.callee, after(finding.evidence.caller))]'";
+    let fix = "safety: unsafe\ntype: cel\nedits: '[move(request.finding.evidence.callee, after(request.finding.evidence.caller))]'";
     let evidence = json!({ "callee": id("a").as_str(), "caller": id("c").as_str() });
 
     let outcome = evaluate(fix, &finding(Some("a"), evidence)).unwrap();
@@ -235,8 +235,7 @@ fn a_move_takes_its_node_and_anchor_from_the_finding() {
 
 #[test]
 fn a_move_before_is_a_before_anchor() {
-    let fix =
-        "safety: safe\ntype: cel\nedits: '[move(finding.symbol, before(finding.evidence.first))]'";
+    let fix = "safety: safe\ntype: cel\nedits: '[move(request.finding.symbol, before(request.finding.evidence.first))]'";
     let evidence = json!({ "first": id("b").as_str() });
 
     let got = ops(evaluate(fix, &finding(Some("a"), evidence)).unwrap());
@@ -252,7 +251,7 @@ fn a_move_before_is_a_before_anchor() {
 
 #[test]
 fn the_expression_chooses_which_edits_apply() {
-    let fix = "safety: safe\ntype: cel\nedits: >-\n  finding.evidence.role == 'fixture' ? [move(finding.symbol, before(finding.evidence.at))]\n  : finding.evidence.role == 'helper' ? [move(finding.symbol, after(finding.evidence.at))]\n  : []";
+    let fix = "safety: safe\ntype: cel\nedits: >-\n  request.finding.evidence.role == 'fixture' ? [move(request.finding.symbol, before(request.finding.evidence.at))]\n  : request.finding.evidence.role == 'helper' ? [move(request.finding.symbol, after(request.finding.evidence.at))]\n  : []";
     let at = id("c").as_str().to_owned();
 
     let fixture = ops(evaluate(
@@ -287,9 +286,9 @@ fn the_expression_chooses_which_edits_apply() {
 
 #[test]
 fn remove_names_a_node_or_a_span() {
-    let node_fix = "safety: unsafe\ntype: cel\nedits: '[remove(finding.symbol)]'";
-    let range_fix = "safety: unsafe\ntype: cel\nedits: '[remove(finding.span)]'";
-    let bare_fix = "safety: unsafe\ntype: cel\nedits: '[remove({\"start\": finding.span.start, \"end\": finding.span.end})]'";
+    let node_fix = "safety: unsafe\ntype: cel\nedits: '[remove(request.finding.symbol)]'";
+    let range_fix = "safety: unsafe\ntype: cel\nedits: '[remove(request.finding.span)]'";
+    let bare_fix = "safety: unsafe\ntype: cel\nedits: '[remove({\"start\": request.finding.span.start, \"end\": request.finding.span.end})]'";
 
     let by_node = ops(evaluate(node_fix, &finding(Some("b"), json!({}))).unwrap());
     let by_range = ops(evaluate(range_fix, &finding(None, json!({}))).unwrap());
@@ -306,10 +305,8 @@ fn remove_names_a_node_or_a_span() {
 
 #[test]
 fn rename_and_replace_take_their_text_from_cel() {
-    let rename =
-        "safety: unsafe\ntype: cel\nedits: \"[rename(finding.symbol, 'aNew' + string(1 + 1))]\"";
-    let replace =
-        "safety: unsafe\ntype: cel\nedits: \"[replace(finding.span, '// ' + finding.decision)]\"";
+    let rename = "safety: unsafe\ntype: cel\nedits: \"[rename(request.finding.symbol, 'aNew' + string(1 + 1))]\"";
+    let replace = "safety: unsafe\ntype: cel\nedits: \"[replace(request.finding.span, '// ' + request.finding.decision)]\"";
 
     let renamed = ops(evaluate(rename, &finding(Some("a"), json!({}))).unwrap());
     let replaced = ops(evaluate(replace, &finding(Some("a"), json!({}))).unwrap());
@@ -354,15 +351,15 @@ fn add_inserts_text_at_an_anchor() {
         }]
     };
 
-    assert_eq!(at("before(finding.symbol)"), inserted(2, 1));
-    assert_eq!(at("after(finding.symbol)"), inserted(3, 1));
-    assert_eq!(at("start(finding.file)"), inserted(1, 1));
-    assert_eq!(at("end(finding.file)"), inserted(3, 1));
+    assert_eq!(at("before(request.finding.symbol)"), inserted(2, 1));
+    assert_eq!(at("after(request.finding.symbol)"), inserted(3, 1));
+    assert_eq!(at("start(request.finding.file)"), inserted(1, 1));
+    assert_eq!(at("end(request.finding.file)"), inserted(3, 1));
 }
 
 #[test]
 fn add_ends_its_text_with_the_line_ending_of_the_file() {
-    let fix = "safety: unsafe\ntype: cel\nedits: \"[add(start(finding.file), 'x'), add(end(finding.file), 'y\\\\n')]\"";
+    let fix = "safety: unsafe\ntype: cel\nedits: \"[add(start(request.finding.file), 'x'), add(end(request.finding.file), 'y\\\\n')]\"";
 
     let crlf = ops(run(
         local(fix).as_ref(),
@@ -384,7 +381,7 @@ fn add_ends_its_text_with_the_line_ending_of_the_file() {
 
 #[test]
 fn replacing_a_symbol_whose_provider_reports_no_extent_declines() {
-    let fix = "safety: unsafe\ntype: cel\nedits: \"[replace(finding.symbol, 'x')]\"";
+    let fix = "safety: unsafe\ntype: cel\nedits: \"[replace(request.finding.symbol, 'x')]\"";
     let bare = declared(&["a"], false);
 
     let outcome = run(
@@ -400,7 +397,7 @@ fn replacing_a_symbol_whose_provider_reports_no_extent_declines() {
 
 #[test]
 fn an_expression_that_fails_is_an_error_naming_the_fix() {
-    let fix = "safety: unsafe\ntype: cel\nedits: '[remove(finding.evidence.missing)]'";
+    let fix = "safety: unsafe\ntype: cel\nedits: '[remove(request.finding.evidence.missing)]'";
 
     let error = evaluate(fix, &finding(None, json!({}))).unwrap_err();
 
@@ -409,7 +406,7 @@ fn an_expression_that_fails_is_an_error_naming_the_fix() {
 
 #[test]
 fn a_function_the_fix_never_calls_in_a_branch_no_example_takes_is_found_at_load() {
-    let fix = "safety: unsafe\ntype: cel\nedits: \"finding.file == 'x' ? [] : [remove(nope(1))]\"";
+    let fix = "safety: unsafe\ntype: cel\nedits: \"request.finding.file == 'x' ? [] : [remove(nope(1))]\"";
     let layer = local_layer(fix).unwrap();
 
     let error = Checks::new(&lighthouse_test_support::composition(), "local", &layer)
@@ -422,7 +419,7 @@ fn a_function_the_fix_never_calls_in_a_branch_no_example_takes_is_found_at_load(
 
 #[test]
 fn edits_that_are_not_a_list_are_an_error() {
-    let fix = "safety: unsafe\ntype: cel\nedits: remove(finding.span)";
+    let fix = "safety: unsafe\ntype: cel\nedits: remove(request.finding.span)";
 
     let error = evaluate(fix, &finding(None, json!({}))).unwrap_err();
 
@@ -438,7 +435,7 @@ fn a_node_that_is_not_a_symbol_id_declines() {
     assert!(why.contains("not a symbol id"), "{why}");
 }
 
-const BY_RANK: &str = "safety: safe\ntype: cel\nedits: \"[reorder(file.symbols.filter(s, s.name in ranks).sortBy(s, ranks[s.name]))]\"";
+const BY_RANK: &str = "safety: safe\ntype: cel\nedits: \"[reorder(request.file.symbols.filter(s, s.name in ranks).sortBy(s, ranks[s.name]))]\"";
 
 fn reorder(table: &str, names: &[&str]) -> FixOutcome {
     let fix = BY_RANK.replace("ranks", table);
@@ -489,7 +486,7 @@ fn reorder_proposes_no_edit_when_nothing_would_move() {
 
 #[test]
 fn the_fixer_carries_the_capabilities_the_fix_requires() {
-    let fix = "safety: safe\nrequires: [extent, reference-sites]\ntype: cel\nedits: '[remove(finding.symbol)]'";
+    let fix = "safety: safe\nrequires: [extent, reference-sites]\ntype: cel\nedits: '[remove(request.finding.symbol)]'";
 
     let fixer = local(fix);
 
@@ -514,15 +511,15 @@ fn the_constructors_a_fix_calls_say_what_it_requires() {
     };
 
     assert_eq!(
-        requires("[rename(finding.symbol, 'x')]"),
+        requires("[rename(request.finding.symbol, 'x')]"),
         [CompleteReferences]
     );
     assert_eq!(
-        requires("[move(finding.symbol, after(finding.symbol))]"),
+        requires("[move(request.finding.symbol, after(request.finding.symbol))]"),
         [Extent]
     );
     assert_eq!(requires("[reorder([])]"), [Extent]);
-    assert!(requires("[remove(finding.span)]").is_empty());
+    assert!(requires("[remove(request.finding.span)]").is_empty());
 }
 
 #[test]

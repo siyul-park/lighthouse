@@ -161,7 +161,7 @@ spec:
     variables:
       - name: limit
         expression: '3'
-    where: file.lines > 3
+    where: object.lines > 3
     message: too long
   examples:
   - name: long

@@ -189,15 +189,15 @@ fn a_module_nobody_touches_has_no_instability() {
             .collect()
     };
     assert_eq!(
-        isolated("module.stability != null && module.stability.instability == null"),
+        isolated("object.stability != null && object.stability.instability == null"),
         ["c/a.ucm"]
     );
     assert_eq!(
-        isolated("module.stability != null && module.stability.instability == 1.0"),
+        isolated("object.stability != null && object.stability.instability == 1.0"),
         ["a/a.ucm"]
     );
     assert_eq!(
-        isolated("module.stability != null && module.stability.vfo_share == 0.3333"),
+        isolated("object.stability != null && object.stability.vfo_share == 0.3333"),
         ["a/a.ucm"]
     );
 }
@@ -211,7 +211,7 @@ fn a_test_module_has_no_stability() {
         &w,
         "module",
         ", tests: include",
-        "module.stability == null",
+        "object.stability == null",
         &json!({}),
     );
     assert_eq!(
@@ -229,7 +229,7 @@ fn reach_of_a_test_function_is_not_measured() {
         &w,
         "function",
         ", tests: include",
-        "!func.reach.measured",
+        "!object.reach.measured",
         &json!({}),
     );
     assert_eq!(w.names(&found.into_iter().collect::<Vec<_>>()), ["check"]);
@@ -244,13 +244,16 @@ fn reach_reads_the_symbol_graph_across_modules() {
             .collect();
         w.names(&found)
     };
-    assert_eq!(names("func.reach.vfi == 2"), ["c"]);
-    assert_eq!(names("func.reach.vfo == 2 && func.reach.measured"), ["a"]);
+    assert_eq!(names("object.reach.vfi == 2"), ["c"]);
     assert_eq!(
-        names("func.reach.ca == 1 && func.reach.ce == 1 && func.reach.cyclic == 1"),
+        names("object.reach.vfo == 2 && object.reach.measured"),
+        ["a"]
+    );
+    assert_eq!(
+        names("object.reach.ca == 1 && object.reach.ce == 1 && object.reach.cyclic == 1"),
         ["b"]
     );
-    assert_eq!(names("func.reach.vfi_share == 0.6667"), ["c"]);
+    assert_eq!(names("object.reach.vfi_share == 0.6667"), ["c"]);
 }
 
 #[test]
@@ -260,7 +263,7 @@ fn reach_of_a_symbol_that_is_no_node_is_not_measured() {
     let found = flagged(
         &w,
         "symbol",
-        "!symbol.reach.measured && symbol.reach.vfi == 0 && symbol.reach.cyclic == 0",
+        "!object.reach.measured && object.reach.vfi == 0 && object.reach.cyclic == 0",
         &json!({}),
     );
     assert_eq!(found.len(), 1);

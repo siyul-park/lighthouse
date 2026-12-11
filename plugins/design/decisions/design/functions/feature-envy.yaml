@@ -54,30 +54,30 @@ spec:
     select: function
     variables:
     - name: envy
-      expression: "'type' in options.kinds ? func.envy : {}"
+      expression: "'type' in params.kinds ? object.envy : {}"
     - name: free
-      expression: func.kind == 'function' && func.name != 'main' && func.name != 'init'
+      expression: object.kind == 'function' && object.name != 'main' && object.name != 'init'
     - name: envied
-      expression: "'type' in options.kinds && free && (func.visibility == 'private'
-        || options.envy.includeExported) && func.role != 'constructor' && size(func.references)
-        == 0 && func.statements >= options.envy.minStatements && size(envy) > 0 &&
-        !envy.entry && envy.count >= options.envy.minMembers && size(envy.others)
-        == 0 && envy.same_module"
+      expression: "'type' in params.kinds && variables.free && (object.visibility == 'private'
+        || params.envy.includeExported) && object.role != 'constructor' && size(object.references)
+        == 0 && object.statements >= params.envy.minStatements && size(variables.envy) > 0 &&
+        !variables.envy.entry && variables.envy.count >= params.envy.minMembers && size(variables.envy.others)
+        == 0 && variables.envy.same_module"
     - name: matched
-      expression: "envied ? ['type'] : []"
+      expression: "variables.envied ? ['type'] : []"
     where: 'false'
-    abstain: envied
+    abstain: variables.envied
     message: |-
-      {{ envied
-         ? func.name + ' depends on ' + envy.target_name + "'s members (" + envy.member_names.join(', ')
-           + ') only; consider a method of ' + envy.target_name
+      {{ variables.envied
+         ? object.name + ' depends on ' + variables.envy.target_name + "'s members (" + variables.envy.member_names.join(', ')
+           + ') only; consider a method of ' + variables.envy.target_name
          : '' }}
     evidence:
-      kind: 'size(matched)>0 ? matched[0] : '''''
-      target: 'envied ? envy.target : '''''
-      members: 'envied ? envy.member_names : []'
+      kind: 'size(variables.matched)>0 ? variables.matched[0] : '''''
+      target: 'variables.envied ? variables.envy.target : '''''
+      members: 'variables.envied ? variables.envy.member_names : []'
     identity:
-      subject: func.id
+      subject: object.id
   provenance:
     wasDerivedFrom:
     - Fowler, Refactoring 2nd ed., Feature Envy

@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use crate::{
     CommandCheck, Env, ModelCheck, Subject, command,
-    expression::{compile_problem, template_problem},
+    expression::{ROOTS, compile_problem, template_problem},
     union::{refuse_strays, stray_field},
 };
 
@@ -152,10 +152,10 @@ pub enum CheckKind {
 
 /// A rule written as data: a `where` expression that is true for a violation
 /// of the selected values, and a message. The expressions see the selected
-/// value (`symbol`, `func`, `edge`, `module`, `file`, `test`, `comment`, `annotation` or
-/// `event`),
-/// the decision's resolved `options`, and the standard function library over
-/// the code model: `metrics(n)`, `callers(n)`, `owner(n)`, `tests(n)`.
+/// value as `object`, the decision's resolved `params`, the check's
+/// `variables.<name>`, the `request` (its `file` and `decision`), and the
+/// standard function library over the code model: `metrics(n)`, `callers(n)`,
+/// `owner(n)`, `tests(n)`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct CelCheck {
@@ -197,7 +197,7 @@ pub struct CelCheck {
     pub prompt: Option<String>,
 }
 
-/// What a CEL check looks at; each choice binds one variable of the same name.
+/// What a CEL check looks at; each choice is what the check reads as `object`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum Select {
@@ -224,19 +224,6 @@ pub enum Select {
 }
 
 impl Select {
-    const ALL: [Self; 10] = [
-        Self::Symbol,
-        Self::Function,
-        Self::Edge,
-        Self::Module,
-        Self::File,
-        Self::Test,
-        Self::Comment,
-        Self::Annotation,
-        Self::Event,
-        Self::Decision,
-    ];
-
     /// What a check looks at when it does not say: the subject of the
     /// decision. A `project` decision has no such default.
     pub fn of(subject: Subject) -> Option<Self> {
@@ -256,15 +243,6 @@ impl Select {
         match self {
             Self::Edge | Self::Module | Self::Decision => RunScope::Project,
             _ => RunScope::File,
-        }
-    }
-
-    /// The variable the selected value is bound to. `function` is reserved
-    /// in CEL, so functions are `func`.
-    pub fn variable(self) -> &'static str {
-        match self {
-            Self::Function => "func",
-            other => other.name(),
         }
     }
 
@@ -296,7 +274,7 @@ pub struct Variable {
     pub expression: String,
     /// With parameters, the variable is a function of them: `name(a, b)` is
     /// the expression, with its parameters bound to the arguments. It sees the
-    /// `options` and the `file` of the caller, and nothing else.
+    /// `params` and the `request` of the caller, and nothing else.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub params: Vec<String>,
 }
@@ -309,9 +287,7 @@ impl Variable {
             && name
                 .chars()
                 .all(|c| c.is_ascii_lowercase() || c == '_' || c.is_ascii_digit())
-            && name != "options"
-            && name != "node"
-            && !Select::ALL.iter().any(|s| s.variable() == name);
+            && !ROOTS.contains(&name);
         if !valid {
             return Some(format!("check variables: `{name}` is not a usable name"));
         }
@@ -320,8 +296,7 @@ impl Variable {
                 || !p
                     .chars()
                     .all(|c| c.is_ascii_lowercase() || c == '_' || c.is_ascii_digit())
-                || *p == "options"
-                || *p == "file"
+                || ROOTS.contains(&p.as_str())
         }) {
             return Some(format!(
                 "check variable `{name}`: `{param}` is not a usable parameter"

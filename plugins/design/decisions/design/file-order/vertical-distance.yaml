@@ -28,30 +28,30 @@ spec:
     variables:
     - name: separators
       expression: >-
-        func.kind != 'method' || func.gap.previous == null ? []
-        : !in_private(func.id)
-        ? func.gap.between.filter(b, (b.kind != 'method' || b.owner_key != func.owner_key)
-            && !laid_between(func.gap.previous, func.id, b.id))
-        : !in_private(func.gap.previous) ? []
-        : func.gap.between.filter(b, in_private(b.id)
-            && !reaches(func.gap.previous, b.id) && !reaches(b.id, func.id))
+        object.kind != 'method' || object.gap.previous == null ? []
+        : !in_private(object.id)
+        ? object.gap.between.filter(b, (b.kind != 'method' || b.owner_key != object.owner_key)
+            && !laid_between(object.gap.previous, object.id, b.id))
+        : !in_private(object.gap.previous) ? []
+        : object.gap.between.filter(b, in_private(b.id)
+            && !reaches(object.gap.previous, b.id) && !reaches(b.id, object.id))
     - name: separated
-      expression: size(separators) > 0
-    where: separated
-    message: "{{ 'method ' + func.name + ' is separated from the other methods of
-      its type by ' + string(size(separators)) + ' other declaration(s) (' + separators[0].name
-      + '); keep an owner’s methods together' + (in_private(func.id) ? ', or move ' + separators[0].name
+      expression: size(variables.separators) > 0
+    where: variables.separated
+    message: "{{ 'method ' + object.name + ' is separated from the other methods of
+      its type by ' + string(size(variables.separators)) + ' other declaration(s) (' + variables.separators[0].name
+      + '); keep an owner’s methods together' + (in_private(object.id) ? ', or move ' + variables.separators[0].name
       + ' after the code that uses it' : '') }}"
     evidence:
-      symbols: "[func.gap.previous, separators[0].id, func.id]"
-      distance: size(separators)
-      users: "placed.filter(s, separators[0].id in s.file_uses).map(s, s.id)"
+      symbols: "[object.gap.previous, variables.separators[0].id, object.id]"
+      distance: size(variables.separators)
+      users: "variables.placed.filter(s, variables.separators[0].id in s.file_uses).map(s, s.id)"
     identity:
-      subject: func.id
+      subject: object.id
   fix:
     safety: unsafe
     type: cel
-    edits: "[move(func, after(func.gap.previous))]"
+    edits: "[move(object, after(object.gap.previous))]"
   provenance:
     wasDerivedFrom:
     - Martin, Clean Code (2008), G10 Vertical Separation

@@ -42,30 +42,30 @@ spec:
     select: comment
     variables:
     - name: documentation
-      expression: comment.text.split("\n").exists(l, (l.trim().startsWith('///') &&
+      expression: object.text.split("\n").exists(l, (l.trim().startsWith('///') &&
         !l.trim().startsWith('////')) || l.trim().startsWith('//!'))
     - name: bodies
-      expression: 'comment.text.split("\n").map(l, l.trim()).map(l, regex.replace(l,
+      expression: 'object.text.split("\n").map(l, l.trim()).map(l, regex.replace(l,
         ''^(//)+'', '''')).map(l, l.startsWith(''/*'') ? l.substring(2) : l).map(l,
         l.endsWith(''*/'') ? l.substring(0, size(l) - 2) : l).map(l, regex.replace(l,
         ''^#+'', '''').trim()).filter(b, b != '''')'
     - name: directive
-      expression: size(bodies) > 0 && (['go:', '+build', 'nolint', 'lint:', 'lighthouse-',
-        '#[', 'SAFETY:', 'noqa'].exists(p, bodies[0].startsWith(p)) || regex.matches(bodies[0], '^[a-z]+:[a-z]'))
+      expression: size(variables.bodies) > 0 && (['go:', '+build', 'nolint', 'lint:', 'lighthouse-',
+        '#[', 'SAFETY:', 'noqa'].exists(p, variables.bodies[0].startsWith(p)) || regex.matches(variables.bodies[0], '^[a-z]+:[a-z]'))
     - name: prose
-      expression: "!documentation && !comment.text.contains('```') && !directive"
+      expression: "!variables.documentation && !object.text.contains('```') && !variables.directive"
     - name: matched
-      expression: 'options.enabled && prose && size(bodies) > 0 && options.todoKeywords.exists(k,
-        regex.matches(bodies[0], ''^'' + k + ''\\b'')) ? [''todo''] : []'
-    where: size(matched) > 0
-    message: "{{ options.todoKeywords.filter(k, regex.matches(bodies[0], '^' + k + '\\\\b'))[0]
+      expression: 'params.enabled && variables.prose && size(variables.bodies) > 0 && params.todoKeywords.exists(k,
+        regex.matches(variables.bodies[0], ''^'' + k + ''\\b'')) ? [''todo''] : []'
+    where: size(variables.matched) > 0
+    message: "{{ params.todoKeywords.filter(k, regex.matches(variables.bodies[0], '^' + k + '\\\\b'))[0]
       + ' comment: do it, file it, or delete it' }}"
     evidence:
       kind: "'todo'"
-      comment: comment.text
+      comment: object.text
     identity:
-      subject: comment.file
-      snippet: comment.text
+      subject: object.file
+      snippet: object.text
   provenance:
     wasDerivedFrom:
     - Martin, Clean Code (2008), C1 Inappropriate Information

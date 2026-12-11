@@ -70,63 +70,63 @@ spec:
     select: function
     variables:
     - name: m
-      expression: func.metrics
+      expression: object.metrics
     - name: u
-      expression: func.unit
+      expression: object.unit
     - name: caps
       expression: |-
-        {'lines': type(options.limits.lines) == int ? options.limits.lines : options.limits.lines[?func.role].orValue(options.limits.lines[?'default'].orValue(-1)),
-          'statements': type(options.limits.statements) == int ? options.limits.statements : options.limits.statements[?func.role].orValue(options.limits.statements[?'default'].orValue(-1)),
-          'cyclomatic': type(options.limits.cyclomatic) == int ? options.limits.cyclomatic : options.limits.cyclomatic[?func.role].orValue(options.limits.cyclomatic[?'default'].orValue(-1)),
-          'cognitive': type(options.limits.cognitive) == int ? options.limits.cognitive : options.limits.cognitive[?func.role].orValue(options.limits.cognitive[?'default'].orValue(-1)),
-          'nesting': type(options.limits.nesting) == int ? options.limits.nesting : options.limits.nesting[?func.role].orValue(options.limits.nesting[?'default'].orValue(-1))}
+        {'lines': type(params.limits.lines) == int ? params.limits.lines : params.limits.lines[?object.role].orValue(params.limits.lines[?'default'].orValue(-1)),
+          'statements': type(params.limits.statements) == int ? params.limits.statements : params.limits.statements[?object.role].orValue(params.limits.statements[?'default'].orValue(-1)),
+          'cyclomatic': type(params.limits.cyclomatic) == int ? params.limits.cyclomatic : params.limits.cyclomatic[?object.role].orValue(params.limits.cyclomatic[?'default'].orValue(-1)),
+          'cognitive': type(params.limits.cognitive) == int ? params.limits.cognitive : params.limits.cognitive[?object.role].orValue(params.limits.cognitive[?'default'].orValue(-1)),
+          'nesting': type(params.limits.nesting) == int ? params.limits.nesting : params.limits.nesting[?object.role].orValue(params.limits.nesting[?'default'].orValue(-1))}
     - name: subject
-      expression: 'func.role == ''constructor'' ? func.built + '' needs'' : func.name
+      expression: 'object.role == ''constructor'' ? object.built + '' needs'' : object.name
         + '' has'''
     - name: rows
       expression: |-
-        [{'kind': 'lines', 'what': 'lines', 'own': m.lines, 'all': u.lines,
-          'max': caps.lines, 'skip': false,
+        [{'kind': 'lines', 'what': 'lines', 'own': variables.m.lines, 'all': variables.u.lines,
+          'max': variables.caps.lines, 'skip': false,
           'hint': 'simplify it, or extract a concept that is reused'},
-         {'kind': 'statements', 'what': 'statements', 'own': m.statements, 'all': u.statements,
-          'max': caps.statements, 'skip': false,
+         {'kind': 'statements', 'what': 'statements', 'own': variables.m.statements, 'all': variables.u.statements,
+          'max': variables.caps.statements, 'skip': false,
           'hint': 'simplify it, or extract a concept that is reused'},
-         {'kind': 'cyclomatic', 'what': 'decision paths', 'own': m.cyclomatic, 'all': u.cyclomatic,
-          'max': caps.cyclomatic, 'skip': options.ignoreDispatch && (m.dispatcher || m.flat_dispatch),
+         {'kind': 'cyclomatic', 'what': 'decision paths', 'own': variables.m.cyclomatic, 'all': variables.u.cyclomatic,
+          'max': variables.caps.cyclomatic, 'skip': params.ignoreDispatch && (variables.m.dispatcher || variables.m.flat_dispatch),
           'hint': 'simplify the decisions'},
-         {'kind': 'cognitive', 'what': 'cognitive complexity points', 'own': m.cognitive, 'all': u.cognitive,
-          'max': caps.cognitive, 'skip': options.ignoreDispatch && m.dispatcher,
+         {'kind': 'cognitive', 'what': 'cognitive complexity points', 'own': variables.m.cognitive, 'all': variables.u.cognitive,
+          'max': variables.caps.cognitive, 'skip': params.ignoreDispatch && variables.m.dispatcher,
           'hint': 'flatten the control flow'}]
     - name: folds
-      expression: 'm.measured && u.caller == null && size(u.helpers) > 0'
+      expression: 'variables.m.measured && variables.u.caller == null && size(variables.u.helpers) > 0'
     - name: helper_names
-      expression: "u.helpers.map(h, h.name).join(', ')"
+      expression: "variables.u.helpers.map(h, h.name).join(', ')"
     - name: judged
-      expression: 'm.measured ? rows.filter(r, r.max >= 0 && !r.skip) : []'
+      expression: 'variables.m.measured ? variables.rows.filter(r, r.max >= 0 && !r.skip) : []'
     - name: found
       expression: |-
-        judged.filter(r, r.kind in options.kinds && (r.own > r.max || (folds && r.all > r.max)))
+        variables.judged.filter(r, r.kind in params.kinds && (r.own > r.max || (variables.folds && r.all > r.max)))
           .map(r, {'kind': r.kind, 'what': r.what, 'own': r.own, 'max': r.max,
                    'hint': r.hint, 'folded': r.own <= r.max, 'value': r.own > r.max ? r.own : r.all})
-        + (m.measured && 'nesting' in options.kinds && caps.nesting >= 0 && m.depth > caps.nesting
-           ? [{'kind': 'nesting', 'what': 'levels of nesting', 'own': m.depth, 'max': caps.nesting,
-               'hint': 'extract nested blocks or return early', 'folded': false, 'value': m.depth}] : [])
+        + (variables.m.measured && 'nesting' in params.kinds && variables.caps.nesting >= 0 && variables.m.depth > variables.caps.nesting
+           ? [{'kind': 'nesting', 'what': 'levels of nesting', 'own': variables.m.depth, 'max': variables.caps.nesting,
+               'hint': 'extract nested blocks or return early', 'folded': false, 'value': variables.m.depth}] : [])
     - name: first
       expression: |-
-        size(found) > 0 ? found[0] : {'kind': '', 'what': '', 'own': 0, 'max': 0, 'hint': '', 'folded': false, 'value': 0}
-    where: size(found) > 0
-    message: "{{ size(found) == 0 ? '' : subject + ' ' + string(first.value) + ' '
-      + first.what + (first.folded ? ' with its single-use helpers ' + helper_names : '')
-      + ' (max ' + string(first.max) + '): ' + first.hint }}"
+        size(variables.found) > 0 ? variables.found[0] : {'kind': '', 'what': '', 'own': 0, 'max': 0, 'hint': '', 'folded': false, 'value': 0}
+    where: size(variables.found) > 0
+    message: "{{ size(variables.found) == 0 ? '' : variables.subject + ' ' + string(variables.first.value) + ' '
+      + variables.first.what + (variables.first.folded ? ' with its single-use helpers ' + variables.helper_names : '')
+      + ' (max ' + string(variables.first.max) + '): ' + variables.first.hint }}"
     evidence:
-      kind: first.kind
-      kinds: found.map(f, f.kind)
-      value: first.value
-      max: first.max
-      role: func.role
-      helpers: u.helpers.map(h, h.name)
+      kind: variables.first.kind
+      kinds: variables.found.map(f, f.kind)
+      value: variables.first.value
+      max: variables.first.max
+      role: object.role
+      helpers: variables.u.helpers.map(h, h.name)
     identity:
-      subject: func.id
+      subject: object.id
   languages:
     go: {}
     python:
@@ -645,7 +645,7 @@ spec:
             variables:
             - name: complexValue
               expression: '1 > 0 ? (2 > 1 ? 1 : 2) : (3 > 2 ? 3 : 4)'
-            where: symbol.name == 'example'
+            where: object.name == 'example'
             message: Example
     expect: [{ line: 14 }]
   - name: cel-simple-expression
@@ -672,7 +672,7 @@ spec:
             variables:
             - name: simpleValue
               expression: '1 > 0 ? 1 : 2'
-            where: symbol.name == 'example'
+            where: object.name == 'example'
             message: Example
   - name: lines-typescript-long-function
     language: typescript

@@ -178,11 +178,11 @@ fn misplaced_agrees_with_the_quadratic_definition_on_many_lists() {
 #[test]
 fn the_words_of_a_symbol_are_the_words_of_its_name() {
     assert_eq!(
-        evaluated_for("parseHTTPServer", "symbol.words.join(' ')"),
+        evaluated_for("parseHTTPServer", "object.words.join(' ')"),
         "parse http server"
     );
     assert_eq!(
-        evaluated_for("max_open_files", "symbol.words.join(' ')"),
+        evaluated_for("max_open_files", "object.words.join(' ')"),
         "max open files"
     );
 }

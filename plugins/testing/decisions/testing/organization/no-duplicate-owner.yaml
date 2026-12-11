@@ -59,22 +59,22 @@ spec:
     select: symbol
     variables:
       - name: visible
-        expression: visible_symbols(options.includeInternal)
+        expression: visible_symbols(params.includeInternal)
       - name: owners
-        expression: symbol.tests.filter(t, !t.syntactic)
+        expression: object.tests.filter(t, !t.syntactic)
     where: >-
-      symbol.visibility in visible
-      && (symbol.kind == 'function' || symbol.kind == 'method'
-          || symbol.kind == 'type' || symbol.kind == 'interface')
-      && size(owners) >= 2
+      object.visibility in variables.visible
+      && (object.kind == 'function' || object.kind == 'method'
+          || object.kind == 'type' || object.kind == 'interface')
+      && size(variables.owners) >= 2
     message: >-
-      {{ 'public ' + symbol.kind + ' ' + symbol.name + ' has ' + string(size(owners))
+      {{ 'public ' + object.kind + ' ' + object.name + ' has ' + string(size(variables.owners))
          + ' owner tests; keep one top-level test and make the rest cases of it' }}
     evidence:
-      symbol: symbol.id
-      owner_tests: owners.map(t, t.id)
+      symbol: object.id
+      owner_tests: variables.owners.map(t, t.id)
     identity:
-      subject: symbol.id
+      subject: object.id
   provenance:
     wasDerivedFrom:
     - Martin, Clean Code (2008), T3 Don't Skip Trivial Tests

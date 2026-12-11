@@ -24,18 +24,18 @@ spec:
     select: module
     variables:
     - name: tied
-      expression: module.parent != null && module.parent.sole_user && module.parent.called
-        && size(module.parent.reaches) > 0
-    where: tied
-    message: "{{ module.name + ' and ' + module.parent.path + ' share private implementation
-      (' + module.parent.reaches[0].name + '); merge them, or move what both use behind
+      expression: object.parent != null && object.parent.sole_user && object.parent.called
+        && size(object.parent.reaches) > 0
+    where: variables.tied
+    message: "{{ object.name + ' and ' + object.parent.path + ' share private implementation
+      (' + object.parent.reaches[0].name + '); merge them, or move what both use behind
       one owner' }}"
     evidence:
       kind: "'conjoined'"
-      parent: module.parent.path
-      reaches: module.parent.reaches.map(r, r.id)
+      parent: object.parent.path
+      reaches: object.parent.reaches.map(r, r.id)
     identity:
-      subject: module.path
+      subject: object.path
   provenance:
     wasDerivedFrom:
     - 'Lighthouse, coding-patterns#structural-rules-dbd77a89'

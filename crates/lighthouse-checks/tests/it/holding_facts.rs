@@ -33,7 +33,7 @@ fn types_where(w: &World, condition: &str) -> Vec<String> {
     let lines = flagged(
         w,
         "symbol",
-        &format!("symbol.kind == 'type' && {condition}"),
+        &format!("object.kind == 'type' && {condition}"),
         &json!({}),
     );
     lines
@@ -50,7 +50,7 @@ fn types_that_hold_each_other_in_a_circle_share_a_cycle() {
     hold(&mut w, &b, &c);
     hold(&mut w, &c, &a);
 
-    let found = types_where(&w, "size(symbol.hold_cycle) == 3");
+    let found = types_where(&w, "size(object.hold_cycle) == 3");
 
     assert_eq!(found, ["A", "B", "C"]);
 }
@@ -61,7 +61,7 @@ fn a_type_that_holds_itself_is_a_cycle_of_one() {
     let a = ty(&mut w, "A");
     hold(&mut w, &a, &a);
 
-    let found = types_where(&w, "symbol.hold_cycle == [symbol.id]");
+    let found = types_where(&w, "object.hold_cycle == [object.id]");
 
     assert_eq!(found, ["A"]);
 }
@@ -72,8 +72,8 @@ fn a_type_on_no_cycle_has_none_and_lists_its_holder() {
     let (a, b) = (ty(&mut w, "A"), ty(&mut w, "B"));
     hold(&mut w, &a, &b);
 
-    let cycle = types_where(&w, "size(symbol.hold_cycle) > 0");
-    let held = types_where(&w, "size(symbol.holders) == 1");
+    let cycle = types_where(&w, "size(object.hold_cycle) > 0");
+    let held = types_where(&w, "size(object.holders) == 1");
 
     assert!(cycle.is_empty());
     assert_eq!(held, ["B"]);
@@ -91,7 +91,7 @@ fn a_field_whose_resolved_symbol_is_empty_is_read_by_its_text() {
         type_ref.symbol = Some(String::new());
     }
 
-    let found = types_where(&w, "size(symbol.hold_cycle) == 2");
+    let found = types_where(&w, "size(object.hold_cycle) == 2");
 
     assert_eq!(found, ["A", "B"]);
 }
@@ -111,7 +111,7 @@ fn a_file_of_many_types_is_read_once() {
     let start = std::time::Instant::now();
     let found = types_where(
         &w,
-        "size(symbol.hold_cycle) == 500 && size(symbol.holders) == 4",
+        "size(object.hold_cycle) == 500 && size(object.holders) == 4",
     );
 
     assert_eq!(found.len(), TYPES);

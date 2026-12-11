@@ -65,7 +65,7 @@ pub(crate) fn probe(prefix: &str, language: &str) -> String {
         ),
     };
     format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: symbol }}\n  requirement: A function MUST NOT start with a probe letter.\n  severity: warn\n  check:\n    type: cel\n    where: symbol.name.startsWith(\"{prefix}\") && symbol.kind == \"function\"\n    message: probe {{{{ symbol.name }}}}\n  examples:\n    - name: bad\n      language: {language}\n      kind: invalid\n      files: [{{ path: {path}, body: {bad:?} }}]\n      expect: [{{ line: 3 }}]\n    - name: good\n      language: {language}\n      kind: valid\n      files: [{{ path: {path}, body: {good:?} }}]\n"
+        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: symbol }}\n  requirement: A function MUST NOT start with a probe letter.\n  severity: warn\n  check:\n    type: cel\n    where: object.name.startsWith(\"{prefix}\") && object.kind == \"function\"\n    message: probe {{{{ object.name }}}}\n  examples:\n    - name: bad\n      language: {language}\n      kind: invalid\n      files: [{{ path: {path}, body: {bad:?} }}]\n      expect: [{{ line: 3 }}]\n    - name: good\n      language: {language}\n      kind: valid\n      files: [{{ path: {path}, body: {good:?} }}]\n"
     )
 }
 

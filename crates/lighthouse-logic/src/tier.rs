@@ -95,7 +95,7 @@ pub fn tier(env: &Env, decision: &Decision) -> Classified {
         }
         None => {}
     }
-    match translate(env, cel, select.variable()) {
+    match translate(env, cel, select) {
         Ok(_) => classified(Tier::F, "translated"),
         Err(reject) => classified(Tier::T, format!("outside-fragment:{}", reject.construct())),
     }

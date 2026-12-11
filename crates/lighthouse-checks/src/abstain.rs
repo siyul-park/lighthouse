@@ -63,7 +63,7 @@ impl Abstain {
             .map_err(|e| Error::invalid(id, format!("the abstain cannot be hashed: {e}")))?;
         Ok(Some(Self {
             program: compile(cel, id, "abstain", source)?,
-            fact: compile(cel, id, "abstain", select.variable())?,
+            fact: compile(cel, id, "abstain", lighthouse_spec::OBJECT)?,
             select,
             decision: decision_ref,
             revision,

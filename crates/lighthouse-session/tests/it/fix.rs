@@ -76,8 +76,8 @@ spec:
   check:
     type: cel
     select: file
-    where: "file.path.endsWith(\".txt\") && file.lines > 2"
-    message: "{{ file.path }} is too long"
+    where: "object.path.endsWith(\".txt\") && object.lines > 2"
+    message: "{{ object.path }} is too long"
   fix:
     type: model
     safety: unsafe

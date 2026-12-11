@@ -28,8 +28,8 @@ spec:
     rust: { options: { max: 6 } }
   check:
     type: cel
-    where: symbol.name.size() > options.max
-    message: "{{ symbol.name }}"
+    where: object.name.size() > params.max
+    message: "{{ object.name }}"
   examples:
   - name: long
     language: go

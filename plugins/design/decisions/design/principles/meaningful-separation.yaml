@@ -22,17 +22,17 @@ spec:
     type: cel
     select: module
     where: 'false'
-    abstain: 'module.lines < 600 && (size(module.dependents) == 1 || module.declares
-      == 0 || (size(module.dependents) == 0 && module.name != ''main'' && !module.path.contains(''[bin:''))) '
-    message: "{{ 'review whether module ' + module.path + ' is an independent boundary
+    abstain: 'object.lines < 600 && (size(object.dependents) == 1 || object.declares
+      == 0 || (size(object.dependents) == 0 && object.name != ''main'' && !object.path.contains(''[bin:''))) '
+    message: "{{ 'review whether module ' + object.path + ' is an independent boundary
       or merely its user’s implementation detail' }}"
     evidence:
-      module: module.path
-      lines: module.lines
-      dependents: module.dependents
-      declares: module.declares
+      module: object.path
+      lines: object.lines
+      dependents: object.dependents
+      declares: object.declares
     identity:
-      subject: module.path
+      subject: object.path
   provenance:
     wasDerivedFrom:
     - 'Lighthouse, coding-patterns#structural-rules-dbd77a89'

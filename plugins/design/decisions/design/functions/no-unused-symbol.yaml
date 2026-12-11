@@ -49,23 +49,23 @@ spec:
     select: symbol
     variables:
     - name: declared
-      expression: symbol.owner_kind == 'interface' || (symbol.func == null && symbol.kind
+      expression: object.owner_kind == 'interface' || (object.func == null && object.kind
         in ['function', 'method'])
     - name: matched
       expression: |-
-        symbol.visibility == 'private'
-        && symbol.kind in options.symbols
-        && !declared
-        && size(symbol.callers) == 0 && size(symbol.references) == 0
-        && !symbol.implementation && symbol.test_role == ''
-        && !(symbol.name in ['main','init','_']) ? ['dead'] : []
-    where: size(matched) > 0
-    message: "{{ symbol.name + ' is never used; delete it' }}"
+        object.visibility == 'private'
+        && object.kind in params.symbols
+        && !variables.declared
+        && size(object.callers) == 0 && size(object.references) == 0
+        && !object.implementation && object.test_role == ''
+        && !(object.name in ['main','init','_']) ? ['dead'] : []
+    where: size(variables.matched) > 0
+    message: "{{ object.name + ' is never used; delete it' }}"
     evidence:
       kind: "'dead'"
-      symbol: symbol.id
+      symbol: object.id
     identity:
-      subject: symbol.id
+      subject: object.id
   provenance:
     wasDerivedFrom:
     - Martin, Clean Code (2008), G9 Dead Code
@@ -204,7 +204,7 @@ spec:
             variables:
             - name: unusedValue
               expression: '1'
-            where: symbol.name == 'example'
+            where: object.name == 'example'
             message: Example
     expect: [{ line: 14 }]
   - name: cel-used-variable

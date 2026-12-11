@@ -48,7 +48,7 @@ Replaces a range of text, or the extent of a declaration.
 | `text` | string, required | The new text. |
 
 ```yaml
-edits: "[replace(finding.span, '// ' + finding.decision)]"
+edits: "[replace(request.finding.span, '// ' + request.finding.decision)]"
 ```
 
 ## `move`
@@ -61,7 +61,7 @@ Relocates a declaration, with its leading doc comments and attributes, next to a
 | `anchor` | `before(node)` or `after(node)`, required | The declaration it goes next to. |
 
 ```yaml
-edits: "[move(node, after(finding.evidence.caller))]"
+edits: "[move(object, after(request.finding.evidence.caller))]"
 ```
 
 ## `rename`
@@ -74,7 +74,7 @@ Renames a symbol at its declaration and at every reference site. Declined unless
 | `name` | string, required | The new name. |
 
 ```yaml
-edits: "[rename(node, node.name + 'Value')]"
+edits: "[rename(object, object.name + 'Value')]"
 ```
 
 ## `reorder`
@@ -86,12 +86,12 @@ Puts sibling declarations in the order of the list, in the places they hold. Not
 | `nodes` | list of nodes or symbol ids, required | The declarations, in the order they must have. |
 
 ```yaml
-edits: "[reorder(file.symbols.filter(s, s.kind == 'function').sortBy(s, s.name))]"
+edits: "[reorder(request.file.symbols.filter(s, s.kind == 'function').sortBy(s, s.name))]"
 ```
 
 ## Orders
 
-An order is CEL in the decision: its check compares a node with its siblings (`node.prev`, `node.next`, `file.symbols`) by a rank, and its fix puts the nodes in the order of that rank with `reorder` or `move`. Decisions that share an order share the rank. A pack lists CEL `variables` that its decisions use by name, as they use their own: a variable with `params` is a function of them, and one without is a value that is computed once per file when it reads nothing of the selected node. `design/pack.yaml` shares the declaration group this way:
+An order is CEL in the decision: its check compares a node with its siblings (`object.prev`, `object.next`, `request.file.symbols`) by a rank, and its fix puts the nodes in the order of that rank with `reorder` or `move`. Decisions that share an order share the rank. A pack lists CEL `variables` that its decisions use by name, as they use their own: a variable with `params` is a function of them, and one without is a value that is computed once per file when it reads nothing of the selected node. `design/pack.yaml` shares the declaration group this way:
 
 ```yaml
 # design/pack.yaml
@@ -99,7 +99,7 @@ variables:
   - name: declaration_group
     params: [n]
     expression: >-
-      ... the index in options.groups of the first candidate group of n that it names
+      ... the index in params.groups of the first candidate group of n that it names
 
 # design/file-order/declaration-groups.yaml
 check:
@@ -107,16 +107,16 @@ check:
   select: symbol
   variables:
     - name: placed   # once per file
-      expression: file.symbols.filter(s, declaration_group(s) >= 0)
+      expression: request.file.symbols.filter(s, declaration_group(s) >= 0)
     - name: displaced
-      expression: placed.map(s, declaration_group(s)).misplaced() ...
-  where: size(displacement) > 0
+      expression: variables.placed.map(s, declaration_group(s)).misplaced() ...
+  where: size(variables.displacement) > 0
 fix:
   type: cel
-  edits: "[reorder(placed.sortBy(s, declaration_group(s)))]"
+  edits: "[reorder(variables.placed.sortBy(s, declaration_group(s)))]"
 ```
 
-`design/vertical-distance` reads the same `declaration_group(func)`. A function sees the `options` and the `file` of its caller. `list.misplaced()` gives the indexes of the fewest elements of a list of ints that, moved, put it in order.
+`design/vertical-distance` reads the same `declaration_group(func)`. A function sees the `params` and the `request` of its caller. `list.misplaced()` gives the indexes of the fewest elements of a list of ints that, moved, put it in order.
 
 
 ## Commands
