@@ -213,7 +213,7 @@ pub enum Select {
     /// per rule it names: its `rule`, `reason`, whether it suppressed a
     /// finding (`used`) and the text and place of the directive. Judged after
     /// the other rules, so that what a directive suppressed is known.
-    Annotation,
+    Directive,
     /// A body event of a function (a panic, an `unwrap`, an error compared
     /// with `==`, ...): one finding per event, at the event. The event has
     /// its `kind`, `detail`, `line` and the function it is in (`event.func`).
@@ -256,7 +256,7 @@ impl Select {
             Self::File => "file",
             Self::Test => "test",
             Self::Comment => "comment",
-            Self::Annotation => "annotation",
+            Self::Directive => "directive",
             Self::Event => "event",
             Self::Decision => "decision",
         }

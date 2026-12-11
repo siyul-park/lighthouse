@@ -29,9 +29,9 @@ pub(crate) struct Needs {
     related_dynamic: bool,
     /// Whether some expression reads `request.file`.
     request_file: bool,
-    /// Whether `file.annotations` is explicitly read (only available when
-    /// judging annotation subjects after suppression).
-    file_annotations: bool,
+    /// Whether `request.file.directives` is explicitly read (only available when
+    /// judging directive subjects after suppression).
+    file_directives: bool,
     /// The variables of the comprehensions being walked that run over
     /// `lists.range`: they hold positions in a list, never a field name.
     positions: Vec<String>,
@@ -108,9 +108,9 @@ impl Needs {
         self.request_file
     }
 
-    /// Whether the source explicitly reads `file.annotations`.
-    pub(crate) fn reads_file_annotations(&self) -> bool {
-        self.file_annotations
+    /// Whether the source explicitly reads `request.file.directives`.
+    pub(crate) fn reads_file_directives(&self) -> bool {
+        self.file_directives
     }
 
     /// What a node related to another one needs: the fields read from
@@ -123,7 +123,7 @@ impl Needs {
             dynamic: self.related_dynamic,
             related_dynamic: self.related_dynamic,
             request_file: false,
-            file_annotations: self.file_annotations,
+            file_directives: self.file_directives,
             positions: Vec::new(),
             ranges: Vec::new(),
         }
@@ -189,8 +189,8 @@ impl Needs {
         self.fields.insert(name.to_owned());
         // The file value can be passed through a CEL variable or function
         // parameter. No other model value has this field.
-        if name == "annotations" && !rooted_in_params(operand) {
-            self.file_annotations = true;
+        if name == "directives" && !rooted_in_params(operand) {
+            self.file_directives = true;
         }
         if !is_subject(operand) {
             self.related.insert(name.to_owned());

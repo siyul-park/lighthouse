@@ -34,8 +34,8 @@ pub(crate) struct Applied {
     pub allowed: Vec<Suppressed>,
     /// What the directives of each file with one say, for the rules that
     /// judge them: one value per rule a directive names (one for a directive
-    /// that names none), as [`Reader::annotation`] describes it.
-    pub annotations: BTreeMap<PathBuf, Vec<Value>>,
+    /// that names none), as [`directive`] describes it.
+    pub directives: BTreeMap<PathBuf, Vec<Value>>,
 }
 
 /// The directives of one file read in source order: what each disables, which
@@ -48,14 +48,14 @@ struct Reader<'a> {
     /// The claims of the ranges still open, by rule.
     open: BTreeMap<String, Vec<usize>>,
     /// What the directives that are wrong say, with their claims' own below.
-    annotations: Vec<Value>,
+    directives: Vec<Value>,
 }
 
 impl<'a> Reader<'a> {
     fn read(&mut self, at: &'a Located<'a>) {
         let directive = &at.directive;
         if directive.rules.is_empty() {
-            self.annotations.push(annotation(at, "", None, None));
+            self.directives.push(directive_value(at, "", None, None));
             return;
         }
         if directive.form == Form::Enable {
@@ -65,8 +65,8 @@ impl<'a> Reader<'a> {
         if directive.reason.is_none() {
             // Ignored: it claims nothing, so it is neither used nor unused.
             for (rule_index, rule) in directive.rules.iter().enumerate() {
-                self.annotations
-                    .push(annotation(at, rule, None, Some(rule_index)));
+                self.directives
+                    .push(directive_value(at, rule, None, Some(rule_index)));
             }
             return;
         }
@@ -107,7 +107,7 @@ impl<'a> Reader<'a> {
         for (rule_index, id) in at.directive.rules.iter().enumerate() {
             let rule = id.clone();
             let closed = self.open.remove(&rule);
-            self.annotations.push(annotation(
+            self.directives.push(directive_value(
                 at,
                 &rule,
                 Some(closed.is_some()),
@@ -188,7 +188,7 @@ pub(crate) fn apply<'g>(
             .push(n);
     }
     let mut found: Vec<Option<Diagnostic>> = open.into_iter().map(Some).collect();
-    let mut annotations = BTreeMap::new();
+    let mut directives = BTreeMap::new();
     for file in project.files() {
         let located = locate(project, &file.path);
         if located.is_empty() {
@@ -200,14 +200,14 @@ pub(crate) fn apply<'g>(
             first_code,
             claims: Vec::new(),
             open: BTreeMap::new(),
-            annotations: Vec::new(),
+            directives: Vec::new(),
         };
         for at in &located {
             reader.read(at);
         }
         let Reader {
             claims,
-            annotations: mut said,
+            directives: mut said,
             ..
         } = reader;
         let here = index.get(&file.path);
@@ -220,12 +220,12 @@ pub(crate) fn apply<'g>(
                 suppression: Suppression::in_source(reason.clone()),
             }));
         }
-        annotations.insert(file.path.clone(), said);
+        directives.insert(file.path.clone(), said);
     }
     Applied {
         kept: found.into_iter().flatten().collect(),
         allowed,
-        annotations,
+        directives,
     }
 }
 
@@ -250,7 +250,7 @@ fn locate<'a>(project: &'a dyn Model, file: &Path) -> Vec<Located<'a>> {
 /// whether it suppressed a finding (`used`), and whether its rule could have
 /// fired (`settled`), so that a claim that suppressed nothing is stale.
 fn claimed(gate: &Gate, claim: &Claim, file: &Path, used: bool) -> Value {
-    let mut value = annotation(claim.at, &claim.rule, None, Some(claim.rule_index));
+    let mut value = directive_value(claim.at, &claim.rule, None, Some(claim.rule_index));
     value["used"] = json!(used);
     value["settled"] = json!(settled(gate, &claim.rule, file));
     value["range"] = json!(matches!(claim.coverage, Coverage::Range { .. }));
@@ -315,7 +315,12 @@ fn settled(gate: &Gate, rule: &str, file: &Path) -> bool {
 /// when it ended a range. `snippet` identifies it between runs, `place` is
 /// where a finding about it is reported, `extent` is the whole directive, and
 /// `ruleExtent` is the span a fix removes for one rule.
-fn annotation(at: &Located, rule: &str, closes: Option<bool>, rule_index: Option<usize>) -> Value {
+fn directive_value(
+    at: &Located,
+    rule: &str,
+    closes: Option<bool>,
+    rule_index: Option<usize>,
+) -> Value {
     let comment = at.comment;
     let mut snippet = squash(&comment.text);
     if at.index > 0 {
@@ -334,7 +339,7 @@ fn annotation(at: &Located, rule: &str, closes: Option<bool>, rule_index: Option
         "line": at.line,
         "snippet": snippet,
         "place": place(at),
-        "extent": annotation_span(at),
+        "extent": directive_span(at),
         "ruleExtent": rule_span(at, rule_index),
     })
 }
@@ -343,14 +348,14 @@ fn annotation(at: &Located, rule: &str, closes: Option<bool>, rule_index: Option
 /// that id and its adjacent comma; the directive and the other ids stay.
 fn rule_span(at: &Located, index: Option<usize>) -> Span {
     if at.directive.rules.len() <= 1 {
-        return annotation_span(at);
+        return directive_span(at);
     }
     let Some(index) = index.filter(|index| *index < at.directive.rules.len()) else {
-        return annotation_span(at);
+        return directive_span(at);
     };
     let line = at.comment.text.lines().nth(at.index).unwrap_or_default();
     let Some(marker) = line.find(at.directive.marker) else {
-        return annotation_span(at);
+        return directive_span(at);
     };
     let start = marker + at.directive.marker.len();
     let tail = &line[start..];
@@ -363,7 +368,7 @@ fn rule_span(at: &Located, index: Option<usize>) -> Span {
     for item in list.split(',') {
         let name = item.trim();
         if name.is_empty() {
-            return annotation_span(at);
+            return directive_span(at);
         }
         let item_start = item.find(name).unwrap_or_default();
         let from = start + leading + offset + item_start;
@@ -371,7 +376,7 @@ fn rule_span(at: &Located, index: Option<usize>) -> Span {
         offset += item.len() + 1;
     }
     let Some((from, to)) = ranges.get(index).copied() else {
-        return annotation_span(at);
+        return directive_span(at);
     };
     let (from, to) = if index == 0 {
         (from, ranges[1].0)
@@ -418,7 +423,7 @@ fn place(at: &Located) -> Span {
 /// The span of the comment's line that holds the directive: from the
 /// comment's own start on its first line, the whole line (newline included)
 /// on a later one. A fix that removes it leaves the rest of the comment.
-fn annotation_span(at: &Located) -> Span {
+fn directive_span(at: &Located) -> Span {
     let comment = at.comment;
     let number = at.line;
     if at.index > 0 {

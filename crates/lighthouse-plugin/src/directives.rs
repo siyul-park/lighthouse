@@ -13,20 +13,20 @@ use serde_json::Value;
 /// (a rule for which [`Rule::after_suppression`](crate::Rule::after_suppression)
 /// is true).
 #[derive(Default)]
-pub struct Annotations {
+pub struct Directives {
     files: Mutex<BTreeMap<PathBuf, Vec<Value>>>,
 }
 
-impl Annotations {
-    /// Keeps `annotations` as those of `file`.
-    pub fn insert(&self, file: PathBuf, annotations: Vec<Value>) {
+impl Directives {
+    /// Keeps `directives` as those of `file`.
+    pub fn insert(&self, file: PathBuf, directives: Vec<Value>) {
         self.files
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .insert(file, annotations);
+            .insert(file, directives);
     }
 
-    /// The annotations of `file`, empty for a file with no directive; `None`
+    /// The directives of `file`, empty for a file with no directive; `None`
     /// before the engine has judged the directives, which a rule reads as an
     /// error, never as "none".
     pub fn of(&self, file: &Path) -> Option<Vec<Value>> {

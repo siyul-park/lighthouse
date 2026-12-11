@@ -25,7 +25,7 @@ use lighthouse_model::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Annotations, Batch, Context, Documents, Error as PluginError, Facts, Models, NO_DOCUMENTS,
+    Batch, Context, Directives, Documents, Error as PluginError, Facts, Models, NO_DOCUMENTS,
     NoModels, Notices, Queries, Rule, Runtime, Text, Workspace, analysis::required,
     queries::NoQueries,
 };
@@ -113,7 +113,7 @@ impl Findings {
 /// run stands in place of files.
 pub struct Judging<'a> {
     pub models: &'a dyn Models,
-    pub annotations: &'a Annotations,
+    pub directives: &'a Directives,
     pub workspace: Option<&'a Workspace>,
     pub documents: &'a Documents,
 }
@@ -226,7 +226,7 @@ pub fn judge(
         model: &view,
         file: found.as_ref().map(|found| (found, &text)),
         facts: &facts,
-        annotations: judging.annotations,
+        directives: judging.directives,
         notices: &notices,
         applies: judged.applies.clone(),
         batch: &batch,
@@ -353,7 +353,7 @@ fn findings(
     let judged = configuration(graph, rule, variant)?;
     let judging = Judging {
         models: &NoModels,
-        annotations: &Annotations::default(),
+        directives: &Directives::default(),
         workspace: None,
         documents: &NO_DOCUMENTS,
     };
@@ -443,7 +443,7 @@ fn run_batch(
         model: &view,
         file: None,
         facts: &Facts::new(),
-        annotations: &Annotations::default(),
+        directives: &Directives::default(),
         notices: &notices,
         applies: judged.applies.clone(),
         batch: &Batch::default(),

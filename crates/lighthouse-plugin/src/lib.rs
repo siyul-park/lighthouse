@@ -2,8 +2,8 @@
 //! the `Registry` that holds them. It knows no specs and no configuration.
 
 mod analysis;
-mod annotations;
 mod cel;
+mod directives;
 mod documents;
 mod error;
 mod findings;
@@ -33,10 +33,10 @@ use serde_json::Value;
 use thiserror::Error;
 
 pub use analysis::{ANALYSIS, AnalyzerContext, OverlaidOf, Runtime, TextOf};
-pub use annotations::Annotations;
 pub use cel::{
     CatalogFunction, CelCatalog, CelLibrary, CelLibraryManifest, Function, Overload, Precedence,
 };
+pub use directives::Directives;
 pub use documents::{Documents, NO_DOCUMENTS};
 pub use error::Error;
 pub use findings::{
@@ -120,7 +120,7 @@ pub struct Context<'a> {
     pub facts: &'a Facts,
     /// What the suppression directives of the files say, once the engine has
     /// judged them; read by the rules that run after suppression.
-    pub annotations: &'a Annotations,
+    pub directives: &'a Directives,
     /// Where the rule says what it left out or could not read; drained after
     /// each rule into the notices of the run.
     pub notices: &'a Notices,
@@ -472,7 +472,7 @@ pub trait Rule: Send + Sync {
         Ok(BTreeMap::new())
     }
     /// Whether the rule reads the suppression directives of its files with
-    /// what each suppressed (see [`Annotations`]). The engine runs such a rule
+    /// what each suppressed (see [`Directives`]). The engine runs such a rule
     /// once the other rules' findings are known, and its findings are not
     /// themselves suppressed.
     fn after_suppression(&self) -> bool {

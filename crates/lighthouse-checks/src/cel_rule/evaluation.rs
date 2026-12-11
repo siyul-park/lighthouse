@@ -42,7 +42,7 @@ impl Evaluation<'_> {
                 self.check_symbols(ctx, file)
             }
             Select::Comment => self.check_comments(ctx, file),
-            Select::Annotation => self.check_annotations(file),
+            Select::Directive => self.check_directives(file),
             Select::File | Select::Edge | Select::Module | Select::Decision => Ok(Vec::new()),
         }
     }
@@ -135,28 +135,25 @@ impl Evaluation<'_> {
 
     /// The directives of `file`, one subject per rule each names, as the
     /// engine judged them.
-    fn check_annotations(&self, file: &File) -> Result<Vec<Diagnostic>, PluginError> {
-        let Some(annotations) = self.builder.annotations(&file.path) else {
+    fn check_directives(&self, file: &File) -> Result<Vec<Diagnostic>, PluginError> {
+        let Some(directives) = self.builder.directives(&file.path) else {
             return Err(PluginError::Failed(format!(
                 "{}: the directives are judged after the other rules, and this rule ran before",
                 self.meta.id
             )));
         };
         let mut found = Vec::new();
-        for annotation in annotations {
-            let span = serde_json::from_value(annotation["place"].clone()).map_err(|e| {
-                PluginError::Failed(format!("{}: an annotation has no place: {e}", self.meta.id))
+        for directive in directives {
+            let span = serde_json::from_value(directive["place"].clone()).map_err(|e| {
+                PluginError::Failed(format!("{}: a directive has no place: {e}", self.meta.id))
             })?;
             let place = Anchor {
                 file: file.path.clone(),
                 span,
                 symbol: None,
             };
-            let key = annotation["snippet"]
-                .as_str()
-                .unwrap_or_default()
-                .to_owned();
-            found.extend(self.judge(cel_fact(&annotation), place, &key)?);
+            let key = directive["snippet"].as_str().unwrap_or_default().to_owned();
+            found.extend(self.judge(cel_fact(&directive), place, &key)?);
         }
         Ok(found)
     }

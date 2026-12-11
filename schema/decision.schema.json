@@ -1274,7 +1274,7 @@
           "type": "string"
         },
         {
-          "const": "annotation",
+          "const": "directive",
           "description": "A suppression directive of a comment (`lighthouse-disable ...`), one\nper rule it names: its `rule`, `reason`, whether it suppressed a\nfinding (`used`) and the text and place of the directive. Judged after\nthe other rules, so that what a directive suppressed is known.",
           "type": "string"
         },

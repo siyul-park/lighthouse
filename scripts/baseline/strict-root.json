@@ -141,7 +141,7 @@
         "lighthouse_checks/table",
         "lighthouse_cli/surface/args",
         "lighthouse_cli/surface/reply",
-        "lighthouse_engine/annotations",
+        "lighthouse_engine/directives",
         "lighthouse_engine/documents",
         "lighthouse_engine/engine",
         "lighthouse_engine/engine/availability",

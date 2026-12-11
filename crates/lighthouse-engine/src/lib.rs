@@ -1,8 +1,8 @@
 //! Orchestration of one run: index the project, analyze, check, suppress what
-//! its annotations say, and apply fixes in rounds. It never touches the store
+//! its directives say, and apply fixes in rounds. It never touches the store
 //! or a frontend; the composition root hands it a registry and a catalog.
 
-mod annotations;
+mod directives;
 mod documents;
 mod engine;
 mod error;

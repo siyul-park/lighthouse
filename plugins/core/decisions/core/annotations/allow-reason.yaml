@@ -52,7 +52,7 @@ spec:
   severity: error
   check:
     type: cel
-    select: annotation
+    select: directive
     # One finding per directive that names rules: at the first of them.
     where: >-
       object.reason == null && object.form != 'enable' &&

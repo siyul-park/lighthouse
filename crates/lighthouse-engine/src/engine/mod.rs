@@ -9,8 +9,9 @@ use std::{
 };
 
 use crate::{
-    Error, FixPlan, FixReport, FixRun, annotations,
+    Error, FixPlan, FixReport, FixRun,
     cache::{Cache, Error as CacheError},
+    directives,
     documents::Documents,
     facts::FindingFacts,
     generated::Generated,
@@ -24,7 +25,7 @@ use lighthouse_model::{
     ucm::{Applicability, File, Project},
 };
 use lighthouse_plugin::{
-    Annotations, EmbeddedFile, Facts, Findings, LanguageProvider, Registry, Rule, Source, Workspace,
+    Directives, EmbeddedFile, Facts, Findings, LanguageProvider, Registry, Rule, Source, Workspace,
 };
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
@@ -228,7 +229,7 @@ struct Scene<'a> {
     /// What the files state, and the documents.
     stated: &'a Stated,
     facts: &'a Facts,
-    annotations: &'a Annotations,
+    directives: &'a Directives,
     /// The models the rules may ask.
     models: &'a dyn lighthouse_plugin::Models,
     /// The graph the findings are pulled from.

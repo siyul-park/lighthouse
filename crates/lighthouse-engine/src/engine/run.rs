@@ -55,7 +55,7 @@ impl Engine {
         else {
             return Ok(run);
         };
-        let annotations = Annotations::default();
+        let directives = Directives::default();
         // The rules read what the run stands in place of files, as the
         // providers do.
         let workspace = Workspace {
@@ -91,7 +91,7 @@ impl Engine {
                 inputs: &inputs,
                 stated: &stated,
                 facts: &facts,
-                annotations: &annotations,
+                directives: &directives,
                 models: &models,
                 graph,
             };
@@ -245,15 +245,15 @@ impl Engine {
             .map(|i| (i.file.path.as_path(), i.text.as_str()))
             .collect();
         let text = |path: &Path| texts.get(path).copied();
-        let gate = annotations::Gate {
+        let gate = directives::Gate {
             active: &self.active,
             selected: ran,
             unsettled,
             text: &text,
         };
-        let applied = annotations::apply(found, model, &gate);
+        let applied = directives::apply(found, model, &gate);
         let mut kept = applied.kept;
-        kept.extend(self.judge_annotations(scene, applied.annotations, run)?);
+        kept.extend(self.judge_after_suppression(scene, applied.directives, run)?);
         kept.retain(|d| scopes.contains(&d.file));
         run.reviews.retain(|d| scopes.contains(&d.file));
         in_order(&mut run.reviews);

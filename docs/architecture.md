@@ -630,8 +630,8 @@ enabled, an `lighthouse-enable` that closes nothing and a directive that names n
 reported by `core/no-unused-allow` so annotations do not rot (when `--decision` leaves the
 annotated rule out of the run, nothing is said). A second `lighthouse-disable` of an id
 inside its open range is redundant and reported the same way. Both rules belong to
-the `core` pack, so `core/recommended` enables them; they are `cel` checks that `select: annotation` (one subject per rule a directive names, with its `rule`, `reason`, `used`, `settled`, `form`, `marker`, `closes`, and the place and extent of the directive), and the engine runs them after every other rule, because
-whether a directive is used depends on every other rule's findings (`file.annotations` is the same list, and a rule that reads it is judged after the rest and never cached). Prose that merely
+the `core` pack, so `core/recommended` enables them; they are `cel` checks that `select: directive` (one subject per rule a directive names, with its `rule`, `reason`, `used`, `settled`, `form`, `marker`, `closes`, and the place and extent of the directive), and the engine runs them after every other rule, because
+whether a directive is used depends on every other rule's findings (`request.file.directives` is the same list, and a rule that reads it is judged after the rest and never cached). Prose that merely
 mentions a marker mid-line is not a directive. The comments come from the language
 providers, which report them with their text and the symbol they document; a comment
 of several adjacent line comments may hold several directives, one per line.

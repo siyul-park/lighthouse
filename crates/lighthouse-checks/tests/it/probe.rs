@@ -3,7 +3,7 @@
 
 use lighthouse_checks::probe;
 use lighthouse_model::ucm::{Applicability, File, Model, Project};
-use lighthouse_plugin::{Annotations, Context, NoModels, NoQueries, Notices, Text, Workspace};
+use lighthouse_plugin::{Context, Directives, NoModels, NoQueries, Notices, Text, Workspace};
 use serde_json::json;
 
 use crate::support::World;
@@ -31,7 +31,7 @@ fn file_fact() {
         model: &project,
         file: Some((&file, &given)),
         facts: &facts,
-        annotations: &Annotations::default(),
+        directives: &Directives::default(),
         notices: &notices,
         applies: Applicability::default(),
         models: &NoModels,

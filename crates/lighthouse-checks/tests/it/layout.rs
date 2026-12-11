@@ -71,7 +71,7 @@ fn declarations_lists_each_module_of_a_file_in_source_order() {
         model: &project,
         file: Some((&file, &given)),
         facts: &facts,
-        annotations: &lighthouse_plugin::Annotations::default(),
+        directives: &lighthouse_plugin::Directives::default(),
         notices: &lighthouse_plugin::Notices::default(),
         applies: lighthouse_model::ucm::Applicability::default(),
         models: &lighthouse_plugin::NoModels,

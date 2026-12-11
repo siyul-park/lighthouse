@@ -466,26 +466,26 @@ fn a_member_call_with_a_known_wrong_receiver_is_rejected_at_load() {
 }
 
 #[test]
-fn file_annotations_can_only_be_read_by_annotation_checks() {
+fn file_directives_can_only_be_read_by_directive_checks() {
     let bad = probe(
         "file",
-        "select: file\nwhere: object.annotations.size() > 0\nmessage: x",
+        "select: file\nwhere: object.directives.size() > 0\nmessage: x",
     );
     let error =
         lighthouse_checks::probe::revision(&lighthouse_test_support::composition(), &bad, |_| None)
             .unwrap_err()
             .to_string();
     assert!(
-        error.contains("`request.file.annotations` is only available with `select: annotation`"),
+        error.contains("`request.file.directives` is only available with `select: directive`"),
         "{error}"
     );
 }
 
 #[test]
-fn file_annotations_cannot_be_reached_through_a_variable_or_function() {
+fn file_directives_cannot_be_reached_through_a_variable_or_function() {
     for check in [
-        "select: file\nvariables:\n  - name: source\n    expression: request.file\nwhere: variables.source.annotations.size() > 0\nmessage: x",
-        "select: file\nvariables:\n  - name: has_annotations\n    params: [source]\n    expression: source.annotations.size() > 0\nwhere: has_annotations(request.file)\nmessage: x",
+        "select: file\nvariables:\n  - name: source\n    expression: request.file\nwhere: variables.source.directives.size() > 0\nmessage: x",
+        "select: file\nvariables:\n  - name: has_directives\n    params: [source]\n    expression: source.directives.size() > 0\nwhere: has_directives(request.file)\nmessage: x",
     ] {
         let bad = probe("file", check);
         let error = lighthouse_checks::probe::revision(
@@ -496,8 +496,7 @@ fn file_annotations_cannot_be_reached_through_a_variable_or_function() {
         .unwrap_err()
         .to_string();
         assert!(
-            error
-                .contains("`request.file.annotations` is only available with `select: annotation`"),
+            error.contains("`request.file.directives` is only available with `select: directive`"),
             "{error}"
         );
     }

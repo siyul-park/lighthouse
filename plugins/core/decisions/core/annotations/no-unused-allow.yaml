@@ -28,7 +28,7 @@ spec:
   severity: warn
   check:
     type: cel
-    select: annotation
+    select: directive
     variables:
       - name: said
         expression: >-

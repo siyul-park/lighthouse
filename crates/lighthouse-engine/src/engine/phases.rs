@@ -413,7 +413,7 @@ impl Engine {
     /// Judges the directives (`said`), which the rules that read them
     /// (`after_suppression`) see once the findings of every other rule are
     /// known. What they find is not itself suppressed.
-    pub(super) fn judge_annotations(
+    pub(super) fn judge_after_suppression(
         &self,
         scene: &Scene,
         mut said: BTreeMap<PathBuf, Vec<Value>>,
@@ -422,7 +422,7 @@ impl Engine {
         if !scene.rules.iter().any(|r| r.after_suppression()) {
             return Ok(Vec::new());
         }
-        let annotations = scene.annotations;
+        let held = scene.directives;
         let mut with_directives = Vec::new();
         for input in scene.inputs {
             let path = &input.file.path;
@@ -430,7 +430,7 @@ impl Engine {
             if !directives.is_empty() {
                 with_directives.push(input);
             }
-            annotations.insert(path.clone(), directives);
+            held.insert(path.clone(), directives);
         }
         // A rule that reads the directives judges them: a file that has none
         // has nothing for it to find.

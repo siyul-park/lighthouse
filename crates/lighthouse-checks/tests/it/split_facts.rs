@@ -27,7 +27,7 @@ fn fact(project: &Project, name: &str) -> Value {
         model: project,
         file: None,
         facts: &facts,
-        annotations: &lighthouse_plugin::Annotations::default(),
+        directives: &lighthouse_plugin::Directives::default(),
         notices: &notices,
         applies: Applicability::default(),
         models: &lighthouse_plugin::NoModels,

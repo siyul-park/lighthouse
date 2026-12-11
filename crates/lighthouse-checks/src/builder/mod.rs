@@ -15,7 +15,7 @@ use lighthouse_model::{
     Position, Span,
     ucm::{Comment, FunctionSummary, LoadNeed, Model, Symbol, SymbolId, SymbolKind, Visibility},
 };
-use lighthouse_plugin::{Annotations, Context, Error, Reads, Text, Workspace};
+use lighthouse_plugin::{Context, Directives, Error, Reads, Text, Workspace};
 use serde_json::{Map, Value, json};
 
 use crate::{
@@ -87,7 +87,7 @@ pub(crate) struct Builder<'a> {
     language: String,
     naming: Tests<'a>,
     indexes: &'a dyn Indexes,
-    annotations: Option<&'a Annotations>,
+    directives: Option<&'a Directives>,
     declared: RefCell<BTreeMap<PathBuf, Rc<Vec<Vec<&'a Symbol>>>>>,
     related: RefCell<BTreeMap<SymbolId, Value>>,
     /// What each file needs of its own declarations as it loads, found once.
@@ -123,7 +123,7 @@ impl<'a> Builder<'a> {
             ws: ctx.workspace,
         };
         Ok(Self {
-            annotations: Some(ctx.annotations),
+            directives: Some(ctx.directives),
             ..Self::over(over, needs, &language)
         })
     }
@@ -144,7 +144,7 @@ impl<'a> Builder<'a> {
             language: language.to_owned(),
             naming: Tests::new(ws.test_naming(language), project, indexes),
             indexes,
-            annotations: None,
+            directives: None,
             declared: RefCell::default(),
             related: RefCell::default(),
             loads: RefCell::default(),
@@ -329,8 +329,8 @@ impl<'a> Builder<'a> {
 
     /// What the suppression directives of the file say, once the engine has
     /// judged them; `None` before.
-    pub(crate) fn annotations(&self, file: &Path) -> Option<Vec<Value>> {
-        self.annotations?.of(file)
+    pub(crate) fn directives(&self, file: &Path) -> Option<Vec<Value>> {
+        self.directives?.of(file)
     }
 
     /// A file with the facts about its text and its symbols.
@@ -361,9 +361,9 @@ impl<'a> Builder<'a> {
         if self.needs.field("line_widths") {
             value["line_widths"] = widths::line_widths(text.get());
         }
-        if self.needs.field("annotations") {
-            value["annotations"] = self
-                .annotations(&file.path)
+        if self.needs.field("directives") {
+            value["directives"] = self
+                .directives(&file.path)
                 .map_or(Value::Null, Value::Array);
         }
         if self.needs.field("private_reach") {

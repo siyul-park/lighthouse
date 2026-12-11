@@ -15,7 +15,7 @@ use lighthouse_model::{
     Diagnostic, Fingerprint, Options, Position, RunScope, Severity, Span, ucm::Applicability,
 };
 use lighthouse_plugin::{
-    Analyzer, AnalyzerContext, AnalyzerManifest, Annotations, COMMAND, Context, Error, FINDINGS,
+    Analyzer, AnalyzerContext, AnalyzerManifest, COMMAND, Context, Directives, Error, FINDINGS,
     Findings, Judged, Judging, NoModels, Plugin, PluginManifest, Registry, Rule, RuleManifest,
     Runtime, Workspace, judge, quiet_report, run_batches, set_judged, set_run, state_report,
 };
@@ -188,11 +188,11 @@ fn findings_diagnostics() {
 
 #[test]
 fn annotations_of() {
-    let annotations = Annotations::default();
-    assert!(annotations.of(Path::new("a")).is_none());
+    let directives = Directives::default();
+    assert!(directives.of(Path::new("a")).is_none());
 
-    annotations.insert(PathBuf::from("a"), Vec::new());
-    assert_eq!(annotations.of(Path::new("a")), Some(Vec::new()));
+    directives.insert(PathBuf::from("a"), Vec::new());
+    assert_eq!(directives.of(Path::new("a")), Some(Vec::new()));
 }
 
 #[test]
@@ -265,7 +265,7 @@ fn judge_runs_the_rule() {
     let mut graph = graph();
     let found = judged("{}");
     set_judged(&mut graph, RULE, found.clone()).unwrap();
-    let annotations = Annotations::default();
+    let directives = Directives::default();
 
     let said = judge(
         &graph,
@@ -274,7 +274,7 @@ fn judge_runs_the_rule() {
         &found,
         &Judging {
             models: &NoModels,
-            annotations: &annotations,
+            directives: &directives,
             workspace: None,
             documents: &lighthouse_plugin::NO_DOCUMENTS,
         },

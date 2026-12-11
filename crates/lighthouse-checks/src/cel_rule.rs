@@ -121,10 +121,10 @@ impl CelRule {
         let needs = Needs::reading(library::read_by(
             &roots, &variables, &used, &bodies, &called,
         ));
-        if needs.reads_file_annotations() && select != Select::Annotation {
+        if needs.reads_file_directives() && select != Select::Directive {
             return Err(Error::invalid(
                 id,
-                "`request.file.annotations` is only available with `select: annotation`",
+                "`request.file.directives` is only available with `select: directive`",
             ));
         }
         let libraries = library::libraries_called(comp, read.iter().copied());
@@ -155,7 +155,7 @@ impl CelRule {
     /// Whether the check judges the suppression directives, which are known
     /// once the other rules have run.
     pub(crate) fn after_suppression(&self) -> bool {
-        self.select == Select::Annotation
+        self.select == Select::Directive
     }
 
     /// Whether the check has a route that puts subjects to the models.

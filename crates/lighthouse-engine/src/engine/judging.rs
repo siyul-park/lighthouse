@@ -407,7 +407,7 @@ impl Engine {
     ) -> Result<Arc<Findings>, GraphError> {
         let judging = Judging {
             models: scene.models,
-            annotations: scene.annotations,
+            directives: scene.directives,
             workspace: Some(scene.workspace),
             documents: scene.stated.documents(),
         };
