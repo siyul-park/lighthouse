@@ -66,7 +66,7 @@ fn an_environment_is_a_sorted_set_of_assumptions() {
 /// The decision `local/probe` with this requirement and condition.
 fn decision(requirement: &str, condition: &str) -> Decision {
     let text = format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: symbol }}\n  requirement: {requirement}\n  severity: warn\n  options:\n    properties:\n      max:\n        type: integer\n        default: 3\n        description: A bound.\n  check:\n    type: cel\n    select: symbol\n    where: {condition}\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
+        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: symbol }}\n  requirement: {requirement}\n  severity: warn\n  params:\n    properties:\n      max:\n        type: integer\n        default: 3\n        description: A bound.\n  check:\n    type: cel\n    select: symbol\n    where: {condition}\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
     );
     let cel = Cel::standard().unwrap();
     let catalog =

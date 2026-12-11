@@ -38,7 +38,7 @@ spec:
     finding is kept for as long as go.mod, the subject of the run, is as it
     was; a change to a `.go` file does not run it again by itself.
   severity: error
-  options:
+  params:
     properties:
       platforms:
         type: array
@@ -74,7 +74,7 @@ spec:
       language: go
       kind: valid
       canonical: true
-      options:
+      params:
         platforms:
           - { GOOS: linux, GOARCH: arm64 }
           - { GOOS: windows, GOARCH: amd64 }
@@ -105,7 +105,7 @@ spec:
     - name: breaks on one platform
       language: go
       kind: invalid
-      options:
+      params:
         platforms:
           - { GOOS: linux, GOARCH: arm64 }
       files:
@@ -136,7 +136,7 @@ spec:
     - name: module in a subdirectory
       language: go
       kind: invalid
-      options:
+      params:
         platforms:
           - { GOOS: linux, GOARCH: arm64 }
       files:

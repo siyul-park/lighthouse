@@ -25,7 +25,7 @@ pub(crate) fn text_project() -> TempDir {
     let dir = tempfile::tempdir().unwrap();
     fs::write(
         dir.path().join("lighthouse.toml"),
-        lighthouse_test_support::project("plugins = []\n[rules]\n\"core/max-lines\" = { level = \"error\", options = { max = 3 } }\n"),
+        lighthouse_test_support::project("plugins = []\n[rules]\n\"core/max-lines\" = { level = \"error\", params = { max = 3 } }\n"),
     )
     .unwrap();
     fs::write(dir.path().join("big.txt"), BIG).unwrap();

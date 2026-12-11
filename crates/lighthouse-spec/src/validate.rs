@@ -270,7 +270,7 @@ fn fix(decision: &Decision, cel: &Env) -> Result<(), Error> {
 fn options(decision: &Decision) -> Result<(), Error> {
     let id = decision.id();
     let empty = crate::OptionsSchema::default();
-    let schema = decision.options.as_ref().unwrap_or(&empty);
+    let schema = decision.params.as_ref().unwrap_or(&empty);
     if schema.additional_properties {
         return Err(Error::invalid(
             id,
@@ -327,7 +327,7 @@ fn options(decision: &Decision) -> Result<(), Error> {
         kinds_shape(id, kinds)?;
     }
     for (language, spec) in &decision.languages {
-        for (key, value) in &spec.options {
+        for (key, value) in &spec.params {
             let property = schema.properties.get(key).ok_or_else(|| {
                 Error::invalid(
                     id,
@@ -406,7 +406,7 @@ fn example(decision: &Decision, example: &Example) -> Result<(), Error> {
         }
     }
     decision
-        .resolve_options(&example.options, Some(&example.language))
+        .resolve_options(&example.params, Some(&example.language))
         .map(drop)
 }
 
@@ -460,7 +460,7 @@ fn programs(decision: &Decision) -> Result<(), Error> {
     };
     let owned = [("check", check, Point::Check), ("fix", fix, Point::Fix)];
     let empty = crate::OptionsSchema::default();
-    let options = decision.options.as_ref().unwrap_or(&empty);
+    let options = decision.params.as_ref().unwrap_or(&empty);
     for (what, program, point) in owned {
         if let Some(why) = program.and_then(|p| p.matrix_option_problem(options)) {
             return Err(Error::invalid(id, format!("{what}: {why}")));

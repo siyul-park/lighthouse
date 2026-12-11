@@ -9,7 +9,7 @@ use serde_json::json;
 
 fn rule(level: Option<Severity>, options: &[(&str, i64)]) -> RuleConfig {
     RuleConfig {
-        options: options
+        params: options
             .iter()
             .map(|(k, v)| ((*k).to_owned(), (*v).into()))
             .collect(),
@@ -22,7 +22,7 @@ fn setting(config: &RuleConfig) -> RuleSetting {
     let level = config.level.map_or("off".to_owned(), |l| l.to_string());
     serde_json::from_value(json!({
         "level": level,
-        "options": config.options,
+        "params": config.params,
         "generated": config.generated,
     }))
     .unwrap()
@@ -93,7 +93,7 @@ fn config_parse() {
     let msg = |text: &str| Config::parse_inline(text).unwrap_err().to_string();
     assert!(msg("[rules]\n\"a/b\" = \"loud\"").contains("unknown level `loud`"));
     assert!(msg("[rules]\n\"a/b\" = \"review\"").contains("use `info`"));
-    assert!(msg("[rules]\n\"a/b\" = { options = { max = 1 } }").contains("missing field `level`"));
+    assert!(msg("[rules]\n\"a/b\" = { params = { max = 1 } }").contains("missing field `level`"));
     assert!(msg("[rules]\n\"a/b\" = 3").contains("level string or a table"));
     assert!(msg("bogus = 1").contains("unknown field `bogus`"));
     assert!(msg("[[overrides]]\nfiles = [\"[\"]").contains("invalid glob `[`"));
@@ -170,9 +170,9 @@ fn config_lists() {
 
 #[test]
 fn the_same_project_reads_from_yaml_toml_and_json() {
-    let yaml = "apiVersion: lighthouse/v1alpha1\nkind: Project\nmetadata: {name: demo}\nspec:\n  plugins: [core, {id: lang-go, timeout: 30s}]\n  rules:\n    core/a: {level: warn, options: {max: 3}}\n";
-    let json = r#"{"apiVersion":"lighthouse/v1alpha1","kind":"Project","metadata":{"name":"demo"},"spec":{"plugins":["core",{"id":"lang-go","timeout":"30s"}],"rules":{"core/a":{"level":"warn","options":{"max":3}}}}}"#;
-    let toml = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Project\"\n[metadata]\nname = \"demo\"\n[spec]\nplugins = [\"core\", { id = \"lang-go\", timeout = \"30s\" }]\n[spec.rules]\n\"core/a\" = { level = \"warn\", options = { max = 3 } }\n";
+    let yaml = "apiVersion: lighthouse/v1alpha1\nkind: Project\nmetadata: {name: demo}\nspec:\n  plugins: [core, {id: lang-go, timeout: 30s}]\n  rules:\n    core/a: {level: warn, params: {max: 3}}\n";
+    let json = r#"{"apiVersion":"lighthouse/v1alpha1","kind":"Project","metadata":{"name":"demo"},"spec":{"plugins":["core",{"id":"lang-go","timeout":"30s"}],"rules":{"core/a":{"level":"warn","params":{"max":3}}}}}"#;
+    let toml = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Project\"\n[metadata]\nname = \"demo\"\n[spec]\nplugins = [\"core\", { id = \"lang-go\", timeout = \"30s\" }]\n[spec.rules]\n\"core/a\" = { level = \"warn\", params = { max = 3 } }\n";
     let seen: Vec<_> = [
         (Format::Yaml, yaml),
         (Format::Toml, toml),
@@ -422,11 +422,11 @@ fn a_parsed_project_builds_a_config() {
 fn rule_settings_and_levels_convert_both_ways() {
     let plain: RuleSetting = serde_json::from_value(json!("warn")).unwrap();
     let detailed: RuleSetting =
-        serde_json::from_value(json!({ "level": "error", "options": { "max": 3 } })).unwrap();
+        serde_json::from_value(json!({ "level": "error", "params": { "max": 3 } })).unwrap();
 
     assert_eq!(plain, RuleSetting::Level(Level::Warn));
     assert!(
-        matches!(detailed, RuleSetting::Detailed(ref d) if d.level == Level::Error && d.options["max"] == 3)
+        matches!(detailed, RuleSetting::Detailed(ref d) if d.level == Level::Error && d.params["max"] == 3)
     );
     assert_eq!(
         RuleConfig::from(detailed),
@@ -583,7 +583,7 @@ fn config_resolve() {
         r#"
 extends = ["core/recommended"]
 [rules]
-"core/a" = { level = "error", options = { max = 9 } }
+"core/a" = { level = "error", params = { max = 9 } }
 "core/c" = "info"
 "#,
         "x.rs",
@@ -613,10 +613,10 @@ extends = ["core/recommended"]
         r#"
 extends = ["p/x"]
 [rules]
-"core/a" = { level = "warn", options = { max = 9, extra = 2 } }
+"core/a" = { level = "warn", params = { max = 9, extra = 2 } }
 [[overrides]]
 files = ["src/**"]
-rules = { "core/a" = { level = "error", options = { depth = 7 } } }
+rules = { "core/a" = { level = "error", params = { depth = 7 } } }
 "#,
     )
     .unwrap();
@@ -766,7 +766,7 @@ fn stage() {
 #[test]
 fn object_options_merge_per_key_across_layers_in_toml() {
     let limits = RuleConfig {
-        options: serde_json::from_value(json!({ "max": { "default": 5, "test": -1 } })).unwrap(),
+        params: serde_json::from_value(json!({ "max": { "default": 5, "test": -1 } })).unwrap(),
         ..RuleConfig::new(Some(Severity::Warn))
     };
     let layers = Projects::new([shared(
@@ -775,12 +775,12 @@ fn object_options_merge_per_key_across_layers_in_toml() {
         Rules::from([("core/a".to_owned(), limits)]),
     )])
     .unwrap();
-    let text = "extends = [\"base/limits\"]\n[rules]\n\"core/a\" = { level = \"warn\", options = { max = { default = 8 } } }\n";
+    let text = "extends = [\"base/limits\"]\n[rules]\n\"core/a\" = { level = \"warn\", params = { max = { default = 8 } } }\n";
     let rules = Config::parse_inline(text)
         .unwrap()
         .resolve(Path::new("a.rs"), "rust", &layers)
         .unwrap();
-    let max = &rules["core/a"].options["max"];
+    let max = &rules["core/a"].params["max"];
     assert_eq!(max["default"], 8, "the later layer wins per key");
     assert_eq!(max["test"], -1, "and keeps the keys it does not name");
 }

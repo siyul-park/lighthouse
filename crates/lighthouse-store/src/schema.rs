@@ -6,7 +6,7 @@ use crate::Error;
 /// is a cache of the decision log and of what runs saw, so it has no migration
 /// chain: one with another version is dropped and built again, and the
 /// judgments come back from `decisions.jsonl`.
-pub(crate) const VERSION: i64 = 14;
+pub(crate) const VERSION: i64 = 15;
 
 /// Findings with the judgments and suppressions on them. Locators, evidence and
 /// facts are JSON text, so nothing here assumes the artifact is code.
@@ -33,7 +33,7 @@ CREATE TABLE findings (
     last_message      TEXT NOT NULL,
     last_evidence     TEXT NOT NULL,
     last_facts        TEXT NOT NULL,
-    last_options      TEXT NOT NULL DEFAULT '{}',
+    last_params       TEXT NOT NULL DEFAULT '{}',
     lighthouse_version TEXT,
     catalog_version   TEXT,
     meaning_version   TEXT,

@@ -32,7 +32,7 @@ fn project(level: &str) -> TempDir {
     fs::write(
         dir.path().join("lighthouse.toml"),
         lighthouse_test_support::project(&format!(
-            "plugins = []\n[rules]\n\"core/max-lines\" = {{ level = \"{level}\", options = {{ max = 3 }} }}\n"
+            "plugins = []\n[rules]\n\"core/max-lines\" = {{ level = \"{level}\", params = {{ max = 3 }} }}\n"
         )),
     )
     .unwrap();

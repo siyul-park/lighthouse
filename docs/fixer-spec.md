@@ -67,7 +67,7 @@ fix:
   proposal; a run that changed no file declines the finding with what the program said (stderr) as the
   reason; an exit code outside `success`, a signal or a timeout fails it. `{file}`, `{line}`,
   `{symbol}` and `{decision}` fill whole arguments; the finding is in `LIGHTHOUSE_DECISION` as JSON and the
-  rule's options in `LIGHTHOUSE_OPTIONS`. The result goes through the same containment, verify and
+  rule's options in `LIGHTHOUSE_PARAMS`. The result goes through the same containment, verify and
   rollback as any other fix.
   **Programs run with your privileges.** Programs (command fixes and checks, plugins, command providers and `[fix] verify`) run as the project's own, whoever wrote them, like build scripts: only check projects whose config you have read. The repository cannot grant anything itself: no setting in `lighthouse.toml` changes that. A program named by a relative path is the project's own, run from the project root; programs outside the project (`gofmt`, `rustfmt`) run by command line.
 - **Validation** (every catalog load, local layers included): exactly one kind; a decision

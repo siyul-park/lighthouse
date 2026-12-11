@@ -34,7 +34,7 @@ fn reviewed(mut spec: Value) -> String {
     spec.as_object_mut().unwrap().remove("fix");
     // The review route reads none of the options the decision reads from
     // another, which a local layer alone does not have: it declares them empty.
-    if let Some(options) = spec["options"].as_object_mut() {
+    if let Some(options) = spec["params"].as_object_mut() {
         options.remove("from");
         for name in ["groups", "hooks"] {
             options["properties"][name] =

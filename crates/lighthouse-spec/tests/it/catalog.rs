@@ -199,7 +199,7 @@ fn every_bundled_decision_has_its_own_uid() {
 mod overlay {
     use super::*;
 
-    const OPTION: &str = "  options:\n    properties:\n      max:\n        type: integer\n        default: 1\n        description: d\n    additionalProperties: false\n";
+    const OPTION: &str = "  params:\n    properties:\n      max:\n        type: integer\n        default: 1\n        description: d\n    additionalProperties: false\n";
 
     fn base_catalog() -> Catalog {
         let judged = format!("{SPEC}  severity: info\n  check:\n    type: model\n{OPTION}");
@@ -505,7 +505,7 @@ fn decision_inheriting() {
         "its own option stays"
     );
     assert_eq!(
-        over.options.as_ref().unwrap().inherited,
+        over.params.as_ref().unwrap().inherited,
         ["blocks", "groups", "hooks"]
     );
 }
@@ -532,7 +532,7 @@ fn decision_resolve_options() {
         spec.languages
             .entry("go".to_owned())
             .or_default()
-            .options
+            .params
             .insert("max".to_owned(), json!(500));
         spec
     });

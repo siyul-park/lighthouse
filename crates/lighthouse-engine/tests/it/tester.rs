@@ -216,7 +216,7 @@ spec:
   scope: {{ subject: file }}
   requirement: A file MUST NOT contain the marker word.
   severity: warn
-  options:
+  params:
     properties:
       word:
         type: string
@@ -263,7 +263,7 @@ const HOLDING: &str = "  - name: flagged
   - name: custom-word
     language: notes
     kind: invalid
-    options:
+    params:
       word: FIXME
     files:
       - path: docs/notes.txt
@@ -646,7 +646,7 @@ spec:
   scope: {{ subject: file }}
   requirement: A file MUST NOT contain the word.
   severity: warn
-  options:
+  params:
     properties:
       word:
         type: string

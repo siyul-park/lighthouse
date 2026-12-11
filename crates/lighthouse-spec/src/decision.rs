@@ -41,9 +41,9 @@ pub struct DecisionSpec {
     /// `level` changes what is reported and the exit code, never this.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub severity: Option<Severity>,
-    /// Tunable values, as a JSON Schema object.
+    /// Tunable parameters, as a JSON Schema object.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub options: Option<OptionsSchema>,
+    pub params: Option<OptionsSchema>,
     /// The languages the decision applies to, by language id, with what each
     /// changes: option values and the programs of a command. Absent or empty,
     /// it applies to every language; otherwise to exactly these, and `{}` lists
@@ -84,14 +84,14 @@ impl Provenance {
     }
 }
 
-/// What one language changes about a decision: the values of its options and
+/// What one language changes about a decision: the values of its params and
 /// the programs that check and fix its files.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LanguageSpec {
-    /// Values of the decision's options that replace their defaults here.
+    /// Values of the decision's params that replace their defaults here.
     #[serde(default, skip_serializing_if = "Map::is_empty")]
-    pub options: Map<String, Value>,
+    pub params: Map<String, Value>,
     /// The program that checks the files of this language, in place of the
     /// decision's own `command` check, which it needs to be.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -274,7 +274,7 @@ impl Decision {
 
     /// The id of the decision whose options this one reads (`options.from`).
     pub fn options_from(&self) -> Option<&str> {
-        self.options.as_ref()?.from.as_deref()
+        self.params.as_ref()?.from.as_deref()
     }
 
     /// The same decision over the options of `source`: the options `source`
@@ -284,9 +284,9 @@ impl Decision {
     #[must_use]
     pub fn inheriting(&self, source: &Decision) -> Self {
         let mut spec = self.spec().clone();
-        let schema = spec.options.get_or_insert_with(OptionsSchema::default);
+        let schema = spec.params.get_or_insert_with(OptionsSchema::default);
         let own: Vec<String> = schema.properties.keys().cloned().collect();
-        if let Some(from) = &source.options {
+        if let Some(from) = &source.params {
             for (key, property) in &from.properties {
                 if !own.contains(key) {
                     schema.properties.insert(key.clone(), property.clone());
@@ -295,7 +295,7 @@ impl Decision {
             }
         }
         for (language, source_language) in &source.languages {
-            for (key, value) in &source_language.options {
+            for (key, value) in &source_language.params {
                 if schema.inherited.contains(key) {
                     schema
                         .inherited_languages
@@ -327,7 +327,7 @@ impl Decision {
         };
         let view = self.inheriting(source);
         let mut all = options.clone();
-        let inherited = view.options.iter().flat_map(|o| o.inherited.iter());
+        let inherited = view.params.iter().flat_map(|o| o.inherited.iter());
         for key in inherited {
             if let Some(value) = given.get(key) {
                 all.insert(key.clone(), value.clone());
@@ -346,7 +346,7 @@ impl Decision {
         let id = self.id();
         let spec = self.spec();
         let empty = OptionsSchema::default();
-        let schema = spec.options.as_ref().unwrap_or(&empty);
+        let schema = spec.params.as_ref().unwrap_or(&empty);
         for (key, value) in configured {
             let property = schema
                 .properties
@@ -358,7 +358,7 @@ impl Decision {
         }
         let own = language
             .and_then(|l| spec.languages.get(l))
-            .map(|l| &l.options);
+            .map(|l| &l.params);
         let inherited = language.and_then(|l| schema.inherited_languages.get(l));
         let mut resolved = Map::new();
         for (key, property) in &schema.properties {
@@ -449,7 +449,7 @@ impl DecisionSpec {
     /// The option types and defaults, and the values each language sets.
     fn options_content(&self) -> Value {
         let empty = OptionsSchema::default();
-        let schema = self.options.as_ref().unwrap_or(&empty);
+        let schema = self.params.as_ref().unwrap_or(&empty);
         let properties: Map<String, Value> = schema
             .properties
             .iter()
@@ -458,8 +458,8 @@ impl DecisionSpec {
         let languages: Map<String, Value> = self
             .languages
             .iter()
-            .filter(|(_, l)| !l.options.is_empty())
-            .map(|(id, l)| (id.clone(), Value::Object(l.options.clone())))
+            .filter(|(_, l)| !l.params.is_empty())
+            .map(|(id, l)| (id.clone(), Value::Object(l.params.clone())))
             .collect();
         json!({ "properties": properties, "languages": languages })
     }

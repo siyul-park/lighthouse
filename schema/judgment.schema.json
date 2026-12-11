@@ -157,7 +157,7 @@
           ]
         },
         "snapshot": {
-          "description": "The finding frozen at judgment time: evidence, facts, options,\nseverities, when and where it was seen."
+          "description": "The finding frozen at judgment time: evidence, facts, params,\nseverities, when and where it was seen."
         },
         "wasAttributedTo": {
           "$ref": "#/$defs/Attribution",

@@ -286,8 +286,8 @@ pub struct Scope {
     pub declarations: usize,
     pub alphabet: String,
     pub renderer: String,
-    /// The decisions with the options and digests the search saw.
-    pub options: Vec<Assumed>,
+    /// The decisions with the params and digests the search saw.
+    pub params: Vec<Assumed>,
 }
 
 /// A decision as a search saw it: what it asks, in a digest.
@@ -311,8 +311,8 @@ impl From<(&(String, Bounded), &Catalog)> for Scope {
             declarations: bounded.declarations,
             alphabet: bounded.alphabet.clone(),
             renderer: bounded.renderer.clone(),
-            options: bounded
-                .options
+            params: bounded
+                .params
                 .iter()
                 .map(|assumption| Assumed {
                     decision: named(&assumption.uid),

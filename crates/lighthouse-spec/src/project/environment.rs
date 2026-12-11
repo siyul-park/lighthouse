@@ -35,7 +35,7 @@ const MEANING: [&str; 7] = [
 /// The keys of a rule that are meaning; its model bindings are environment.
 const MEANING_RULE: [&str; 6] = [
     "level",
-    "options",
+    "params",
     "generated",
     "safety",
     "evaluation",

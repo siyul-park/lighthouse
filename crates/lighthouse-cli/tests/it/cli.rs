@@ -16,7 +16,7 @@ fn project(max: usize) -> TempDir {
     let dir = tempfile::tempdir().unwrap();
     fs::write(
         dir.path().join("lighthouse.toml"),
-        lighthouse_test_support::project(&format!("plugins = []\n[rules]\n\"core/max-lines\" = {{ level = \"warn\", options = {{ max = {max} }} }}\n")),
+        lighthouse_test_support::project(&format!("plugins = []\n[rules]\n\"core/max-lines\" = {{ level = \"warn\", params = {{ max = {max} }} }}\n")),
     )
     .unwrap();
     fs::write(dir.path().join("big.txt"), "a\nb\nc\nd\ne\nf\ng\nh\n").unwrap();
@@ -180,7 +180,7 @@ fn override_can_turn_a_rule_off_for_a_file() {
     fs::write(
         &config,
         lighthouse_test_support::project(
-            "plugins = []\n[rules]\n\"core/max-lines\" = { level = \"warn\", options = { max = 6 } }\n[[overrides]]\nfiles = [\"big.txt\"]\nrules = { \"core/max-lines\" = \"off\" }\n",
+            "plugins = []\n[rules]\n\"core/max-lines\" = { level = \"warn\", params = { max = 6 } }\n[[overrides]]\nfiles = [\"big.txt\"]\nrules = { \"core/max-lines\" = \"off\" }\n",
         ),
     )
     .unwrap();

@@ -51,8 +51,8 @@ pub struct Bounded {
     pub alphabet: String,
     pub renderer: String,
     /// The decisions as the search saw them, each with the digest of what it
-    /// asks and the options it ran with.
-    pub options: Vec<Assumption>,
+    /// asks and the params it ran with.
+    pub params: Vec<Assumption>,
 }
 
 /// A set of decisions that cannot hold together and the smallest shape that
@@ -206,7 +206,7 @@ pub(super) fn judge(setting: &Setting, flags: &BTreeMap<Assumption, BTreeSet<usi
             declarations: setting.bound,
             alphabet: describe(language, alphabet),
             renderer: setting.renderer.clone(),
-            options: flags.keys().cloned().collect(),
+            params: flags.keys().cloned().collect(),
         })
     } else {
         Basis::Incomplete(search.reasons.clone())

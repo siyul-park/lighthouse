@@ -41,7 +41,7 @@ spec:
   requirement: >-
     A public symbol SHOULD have one top-level owner test function.
   severity: warn
-  options:
+  params:
     properties:
       symbols:
         type: array
@@ -68,16 +68,16 @@ spec:
     additionalProperties: false
   languages:
     go:
-      options:
+      params:
         includeInternal: true
     python:
-      options:
+      params:
         includeInternal: true
         # The constructor and the protocol methods that Python defines on every class have no test of their own.
         exemptMethods:
         - __init__
     rust:
-      options:
+      params:
         exemptMethods:
           - fmt
           - source
@@ -104,7 +104,7 @@ spec:
           - serialize
           - deserialize
     typescript:
-      options:
+      params:
         includeInternal: true
         # A constructor is specified through its type, which counts as tested when
         # one of its members is.
@@ -458,7 +458,7 @@ spec:
   - name: python-public-function-without-test
     language: python
     kind: invalid
-    options:
+    params:
       includeInternal: true
     files:
     - path: sample.py
@@ -475,7 +475,7 @@ spec:
     language: python
     kind: valid
     canonical: true
-    options:
+    params:
       includeInternal: true
     files:
     - path: sample.py

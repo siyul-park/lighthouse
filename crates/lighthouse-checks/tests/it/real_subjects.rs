@@ -265,7 +265,7 @@ fn probe_text(p: &Probed, name: &str) -> String {
     if select.scope() == lighthouse_model::RunScope::File {
         message.push_str(&format!(", 'f': {}", p.file.render("request.file", 0)));
     }
-    if p.decision.options.is_some() {
+    if p.decision.params.is_some() {
         message.push_str(", 'o': params");
     }
     let mut document = serde_json::to_value(p.decision).expect("a decision is JSON");
@@ -385,7 +385,7 @@ fn rules_toml(plugins: Vec<toml::Value>, rules: &[(String, &Map<String, Value>)]
         rule.insert("level".to_owned(), "warn".into());
         if !options.is_empty() {
             let converted = toml::Value::try_from(options).expect("options are TOML");
-            rule.insert("options".to_owned(), converted);
+            rule.insert("params".to_owned(), converted);
         }
         table.insert(id.clone(), rule.into());
     }
@@ -498,8 +498,8 @@ fn planted_engine<F: Fn() -> Registry>(
         .filter(|d| d.id().starts_with("local/") && d.id() != p.probe)
         .map(|d| (d.id().to_owned(), &none))
         .collect();
-    ruled.push((id.to_owned(), &example.options));
-    ruled.push((p.probe.clone(), &example.options));
+    ruled.push((id.to_owned(), &example.params));
+    ruled.push((p.probe.clone(), &example.params));
     let config = rules_toml(listed(&registry), &ruled);
     let cel = planting.comp.cel().clone();
     let orders =
@@ -568,8 +568,8 @@ fn the_query_holds_of_the_subjects_the_decision_reports_on_the_source_of_its_exa
                 let config = rules_toml(
                     listed(&registry),
                     &[
-                        (id.to_owned(), &example.options),
-                        (p.probe.clone(), &example.options),
+                        (id.to_owned(), &example.params),
+                        (p.probe.clone(), &example.params),
                     ],
                 );
                 Engine::new(registry, config, &catalog, dir.path())
@@ -654,7 +654,7 @@ fn repository_config(
     for (at, p) in probes.iter().enumerate() {
         let id = p.decision.id();
         let configured = base.get(id);
-        let mut options = configured.map(|c| c.options.clone()).unwrap_or_default();
+        let mut options = configured.map(|c| c.params.clone()).unwrap_or_default();
         if tight {
             options.extend(p.tight.clone());
             set(&mut rules, id, "warn", &options);
@@ -702,7 +702,7 @@ fn set(rules: &mut toml::Table, id: &str, level: &str, options: &Map<String, Val
     rule.insert("level".to_owned(), level.into());
     if !options.is_empty() {
         rule.insert(
-            "options".to_owned(),
+            "params".to_owned(),
             toml::Value::try_from(options).expect("options are TOML"),
         );
     }

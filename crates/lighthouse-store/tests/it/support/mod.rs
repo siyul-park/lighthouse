@@ -21,7 +21,7 @@ pub fn observed(fingerprint: &str, rule: &str, path: &str) -> Observed {
         message: format!("message of {fingerprint}"),
         evidence: json!({ "fan_out": 14 }),
         facts: json!({ "language": "go", "callers": 2 }),
-        options: json!({ "max": 3 }),
+        params: json!({ "max": 3 }),
         meaning_version: Some("sem1".to_owned()),
         check_revision: None,
         model_version: None,

@@ -20,7 +20,7 @@ spec:
     A line that can be wrapped SHOULD NOT be wider than the configured number
     of columns (option `maxWidth`).
   severity: warn
-  options:
+  params:
     properties:
       enabled:
         type: boolean
@@ -63,7 +63,7 @@ spec:
   - name: wide-line
     language: go
     kind: invalid
-    options: { enabled: true, maxWidth: 20 }
+    params: { enabled: true, maxWidth: 20 }
     files:
     - path: wide.go
       body: |-
@@ -76,7 +76,7 @@ spec:
     language: go
     kind: valid
     canonical: true
-    options: { enabled: true, maxWidth: 20 }
+    params: { enabled: true, maxWidth: 20 }
     files:
     - path: exempt.go
       body: |-
@@ -91,7 +91,7 @@ spec:
   - name: wide-text
     language: text
     kind: valid
-    options: { enabled: true, maxWidth: 10 }
+    params: { enabled: true, maxWidth: 10 }
     files:
     - path: wide.txt
       body: |-
@@ -100,7 +100,7 @@ spec:
   - name: rust-wide-line
     language: rust
     kind: invalid
-    options: { enabled: true, maxWidth: 20 }
+    params: { enabled: true, maxWidth: 20 }
     files:
     - path: src/lib.rs
       body: |-
@@ -111,7 +111,7 @@ spec:
     language: rust
     kind: valid
     canonical: true
-    options: { enabled: true, maxWidth: 20 }
+    params: { enabled: true, maxWidth: 20 }
     files:
     - path: src/lib.rs
       body: |-
@@ -120,7 +120,7 @@ spec:
   - name: yaml-wide-line
     language: yaml
     kind: invalid
-    options: { enabled: true, maxWidth: 20 }
+    params: { enabled: true, maxWidth: 20 }
     files:
     - path: example.yaml
       body: |-
@@ -130,7 +130,7 @@ spec:
     language: yaml
     kind: valid
     canonical: true
-    options: { enabled: true, maxWidth: 20 }
+    params: { enabled: true, maxWidth: 20 }
     files:
     - path: example.yaml
       body: |-
@@ -138,7 +138,7 @@ spec:
   - name: toml-wide-line
     language: toml
     kind: invalid
-    options: { enabled: true, maxWidth: 20 }
+    params: { enabled: true, maxWidth: 20 }
     files:
     - path: example.toml
       body: |-
@@ -148,7 +148,7 @@ spec:
     language: toml
     kind: valid
     canonical: true
-    options: { enabled: true, maxWidth: 20 }
+    params: { enabled: true, maxWidth: 20 }
     files:
     - path: example.toml
       body: |-
@@ -156,7 +156,7 @@ spec:
   - name: cel-host-wide-line
     language: cel
     kind: invalid
-    options: { enabled: true, maxWidth: 100 }
+    params: { enabled: true, maxWidth: 100 }
     files:
     - path: decisions/example.yaml
       body: |-
@@ -179,7 +179,7 @@ spec:
     language: cel
     kind: valid
     canonical: true
-    options: { enabled: true, maxWidth: 100 }
+    params: { enabled: true, maxWidth: 100 }
     files:
     - path: decisions/example.yaml
       body: |-
@@ -200,7 +200,7 @@ spec:
   - name: wide-markdown
     language: markdown
     kind: valid
-    options: { enabled: true, maxWidth: 10 }
+    params: { enabled: true, maxWidth: 10 }
     files:
     - path: wide.md
       body: |-

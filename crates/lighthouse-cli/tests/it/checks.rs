@@ -430,11 +430,11 @@ fn a_program_on_stderr_that_prints_only_chatter_and_succeeds_is_clean() {
 /// each item of its option `platforms` (`matrix`), with `extra` besides.
 fn matrixed(extra: &str) -> String {
     let rule = decision(&format!(
-        "  options:\n    properties:\n      platforms:\n        type: array\n        items: {{ type: object, properties: {{ GOOS: {{ type: string }}, GOARCH: {{ type: string }} }} }}\n        default: []\n        description: The platforms to run for.\n    additionalProperties: false\n  check:\n    type: command\n    command: [sh, -c, 'echo \"a.txt:1: $GOOS\"; exit 1']\n    files: [\"a.txt\"]\n    matrix: platforms\n{extra}"
+        "  params:\n    properties:\n      platforms:\n        type: array\n        items: {{ type: object, properties: {{ GOOS: {{ type: string }}, GOARCH: {{ type: string }} }} }}\n        default: []\n        description: The platforms to run for.\n    additionalProperties: false\n  check:\n    type: command\n    command: [sh, -c, 'echo \"a.txt:1: $GOOS\"; exit 1']\n    files: [\"a.txt\"]\n    matrix: platforms\n{extra}"
     ));
     rule.replace(
         "      expect: [{ line: 1 }]",
-        "      options: { platforms: [{ GOOS: linux }] }\n      expect: [{ line: 1 }]",
+        "      params: { platforms: [{ GOOS: linux }] }\n      expect: [{ line: 1 }]",
     )
 }
 
@@ -446,7 +446,7 @@ fn matrix_checked(platforms: &str, extra: &str) -> (i32, String) {
         dir.path(),
         "lighthouse.toml",
         &lighthouse_test_support::project(&format!(
-            "plugins = []\n[rules]\n\"local/probe\" = {{ level = \"error\", options = {{ platforms = {platforms} }} }}\n"
+            "plugins = []\n[rules]\n\"local/probe\" = {{ level = \"error\", params = {{ platforms = {platforms} }} }}\n"
         )),
     );
     let out = lighthouse(dir.path()).arg("check").output().unwrap();

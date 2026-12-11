@@ -16,7 +16,7 @@ spec:
   languages:
     go: {}
     python:
-      options:
+      params:
         symbols:
         - function
         - method
@@ -26,7 +26,7 @@ spec:
         - __init__
     rust: {}
     typescript:
-      options:
+      params:
         exemptMethods:
         - toString
         - toJSON
@@ -34,7 +34,7 @@ spec:
   requirement: Exported symbols SHOULD have doc comments in the language's standard
     form.
   severity: warn
-  options:
+  params:
     properties:
       includeInternal:
         type: boolean

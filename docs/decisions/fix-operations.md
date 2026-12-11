@@ -139,6 +139,6 @@ fix:
 - **Output:** `files` (default) diffs a scratch copy of the project, a repository with one commit of the base, against the original; `stdout` takes the new text of the file from stdout, which carries only that (`stdin: file`, no copy). stderr is for people and is never parsed.
 - **stdin:** `none` (default) or `file`, the content of the target file.
 - **Command line:** `{file}` (in the scratch copy), `{line}`, `{symbol}` and `{decision}` fill a whole argument each (`--out={file}` is refused, and so is a value that starts with `-`). The program runs with the scratch directory as its working directory.
-- **Environment:** cleared to `PATH`, `USER`, `LOGNAME`, `LANG`, `HOME` and `TMPDIR`, plus the declared `env`, plus `LIGHTHOUSE_DECISION` (the finding as JSON: decision, file, line, symbol, fingerprint, evidence), `LIGHTHOUSE_OPTIONS` (the rule's options as JSON) and `LIGHTHOUSE_API_VERSION`.
+- **Environment:** cleared to `PATH`, `USER`, `LOGNAME`, `LANG`, `HOME` and `TMPDIR`, plus the declared `env`, plus `LIGHTHOUSE_DECISION` (the finding as JSON: decision, file, line, symbol, fingerprint, evidence), `LIGHTHOUSE_PARAMS` (the rule's params as JSON) and `LIGHTHOUSE_API_VERSION`.
 - **Limits:** the timeout sends SIGTERM to the process group, then SIGKILL after a grace period; stdout and stderr are capped.
 The `rpc` type, a language plugin's own fix method, is reserved: it loads, and the findings of its rule are declined as not yet supported.

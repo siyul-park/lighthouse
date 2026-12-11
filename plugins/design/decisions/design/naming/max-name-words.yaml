@@ -20,7 +20,7 @@ spec:
   requirement: A name SHOULD contain no more than the configured number of words and
     SHOULD use only the qualifiers needed to distinguish its meaning.
   severity: warn
-  options:
+  params:
     properties:
       enabled:
         type: boolean
@@ -67,7 +67,7 @@ spec:
         func parseHTTPRequestBodyBytes() {}
     expect:
     - line: 3
-    options:
+    params:
       enabled: true
   - name: words-go-short-name
     language: go
@@ -78,13 +78,13 @@ spec:
         package sample
 
         func parseHTTPRequest() {}
-    options:
+    params:
       enabled: true
     canonical: true
   - name: words-go-higher-limit
     language: go
     kind: valid
-    options:
+    params:
       maxWords: 5
       enabled: true
     files:
@@ -102,7 +102,7 @@ spec:
       body: fn parse_http_request_body_bytes() {}
     expect:
     - line: 1
-    options:
+    params:
       enabled: true
   - name: words-rust-short-name
     language: rust
@@ -110,13 +110,13 @@ spec:
     files:
     - path: src/lib.rs
       body: fn parse_http_request() {}
-    options:
+    params:
       enabled: true
     canonical: true
   - name: cel-too-many-name-words
     language: cel
     kind: invalid
-    options: { enabled: true, maxWords: 2 }
+    params: { enabled: true, maxWords: 2 }
     files:
     - path: decisions/example.yaml
       body: |-
@@ -142,7 +142,7 @@ spec:
     language: cel
     kind: valid
     canonical: true
-    options: { enabled: true, maxWords: 2 }
+    params: { enabled: true, maxWords: 2 }
     files:
     - path: decisions/example.yaml
       body: |-
@@ -166,7 +166,7 @@ spec:
   - name: words-typescript-long-name
     language: typescript
     kind: invalid
-    options:
+    params:
       enabled: true
     files:
     - path: example.ts
@@ -177,7 +177,7 @@ spec:
   - name: words-typescript-short-name
     language: typescript
     kind: valid
-    options:
+    params:
       enabled: true
     files:
     - path: example.ts
@@ -187,7 +187,7 @@ spec:
   - name: words-typescript-higher-limit
     language: typescript
     kind: valid
-    options:
+    params:
       maxWords: 5
       enabled: true
     files:
@@ -198,7 +198,7 @@ spec:
   - name: python-long-name
     language: python
     kind: invalid
-    options:
+    params:
       enabled: true
     files:
     - path: http/parse.py
@@ -210,7 +210,7 @@ spec:
   - name: python-short-name
     language: python
     kind: valid
-    options:
+    params:
       enabled: true
     canonical: true
     files:
@@ -222,7 +222,7 @@ spec:
   - name: python-higher-limit
     language: python
     kind: valid
-    options:
+    params:
       maxWords: 5
       enabled: true
     files:

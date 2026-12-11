@@ -24,7 +24,7 @@ spec:
   requirement: >-
     A file SHOULD stay at or below the configured line limit (option `max`).
   severity: info
-  options:
+  params:
     properties:
       max:
         type: integer
@@ -54,7 +54,7 @@ spec:
   - name: over-limit
     language: text
     kind: invalid
-    options: { max: 2 }
+    params: { max: 2 }
     files:
     - path: big.txt
       body: |-
@@ -66,7 +66,7 @@ spec:
     language: text
     kind: valid
     canonical: true
-    options: { max: 2 }
+    params: { max: 2 }
     files:
     - path: small.txt
       body: |-
@@ -75,7 +75,7 @@ spec:
   - name: go-over-limit
     language: go
     kind: invalid
-    options: { max: 2 }
+    params: { max: 2 }
     files:
     - path: example.go
       body: |-
@@ -87,7 +87,7 @@ spec:
     language: go
     kind: valid
     canonical: true
-    options: { max: 2 }
+    params: { max: 2 }
     files:
     - path: example.go
       body: |-
@@ -96,7 +96,7 @@ spec:
   - name: go-generated-over-limit
     language: go
     kind: valid
-    options: { max: 2 }
+    params: { max: 2 }
     files:
     - path: example.go
       body: |-
@@ -109,7 +109,7 @@ spec:
   - name: rust-over-limit
     language: rust
     kind: invalid
-    options: { max: 2 }
+    params: { max: 2 }
     files:
     - path: src/lib.rs
       body: |-
@@ -121,7 +121,7 @@ spec:
     language: rust
     kind: valid
     canonical: true
-    options: { max: 4 }
+    params: { max: 4 }
     files:
     - path: src/lib.rs
       body: |-
@@ -132,7 +132,7 @@ spec:
   - name: yaml-over-limit
     language: yaml
     kind: invalid
-    options: { max: 2 }
+    params: { max: 2 }
     files:
     - path: example.yaml
       body: |-
@@ -144,7 +144,7 @@ spec:
     language: yaml
     kind: valid
     canonical: true
-    options: { max: 2 }
+    params: { max: 2 }
     files:
     - path: example.yaml
       body: |-
@@ -153,7 +153,7 @@ spec:
   - name: toml-over-limit
     language: toml
     kind: invalid
-    options: { max: 2 }
+    params: { max: 2 }
     files:
     - path: example.toml
       body: |-
@@ -165,7 +165,7 @@ spec:
     language: toml
     kind: valid
     canonical: true
-    options: { max: 2 }
+    params: { max: 2 }
     files:
     - path: example.toml
       body: |-
@@ -174,7 +174,7 @@ spec:
   - name: cel-host-over-limit
     language: cel
     kind: invalid
-    options: { max: 2 }
+    params: { max: 2 }
     files:
     - path: decisions/example.yaml
       body: |-
@@ -187,7 +187,7 @@ spec:
     language: cel
     kind: valid
     canonical: true
-    options: { max: 4 }
+    params: { max: 4 }
     files:
     - path: decisions/example.yaml
       body: |-
@@ -198,7 +198,7 @@ spec:
   - name: markdown-over-limit
     language: markdown
     kind: invalid
-    options: { max: 2 }
+    params: { max: 2 }
     files:
     - path: big.md
       body: |-
@@ -210,7 +210,7 @@ spec:
     language: markdown
     kind: valid
     canonical: true
-    options: { max: 2 }
+    params: { max: 2 }
     files:
     - path: small.md
       body: |-

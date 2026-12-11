@@ -240,7 +240,7 @@ impl Conflicts {
     ) -> Found<'_> {
         let decisions = rules
             .iter()
-            .filter_map(|(id, c)| Some((self.catalog.decision(id)?, c.options.clone())))
+            .filter_map(|(id, c)| Some((self.catalog.decision(id)?, c.params.clone())))
             .collect();
         self.search(&engine.registry, graph, language, decisions)
     }

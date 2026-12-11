@@ -20,7 +20,7 @@ spec:
   requirement: A function SHOULD live with the type whose behavior it principally
     uses; a function SHOULD NOT be placed elsewhere merely by historical accident.
   severity: info
-  options:
+  params:
     properties:
       kinds:
         type: array
@@ -98,7 +98,7 @@ spec:
         int\n}\n\nfunc (s *Store) Reset() { s.items = nil }\n\nfunc summary(s *Store)
         int {\n\tn := len(s.items)\n\tn += s.total\n\tn += s.extra\n\treturn n\n}"
     expect: []
-    options:
+    params:
       kinds:
       - type
   - name: envy-go-uses-members-of-two-types
@@ -125,7 +125,7 @@ spec:
         	n += c.hits
         	return n
         }
-    options:
+    params:
       kinds:
       - type
     canonical: true
@@ -153,7 +153,7 @@ spec:
         }
 
         func format(s *Store) int { return len(s.items) }
-    options:
+    params:
       kinds:
       - type
     canonical: false
@@ -182,7 +182,7 @@ spec:
             n
         }
     expect: []
-    options:
+    params:
       kinds:
       - type
   - name: envy-rust-matches-over-the-variants-of-an-enum
@@ -213,7 +213,7 @@ spec:
                 _ => Some(Level::Info),
             }
         }
-    options:
+    params:
       kinds:
       - type
     canonical: true
@@ -242,7 +242,7 @@ spec:
         	n += s.extra
         	return n
         }
-    options:
+    params:
       kinds:
       - type
     canonical: false
@@ -272,7 +272,7 @@ spec:
             store.extra = store.total;
             store
         }
-    options:
+    params:
       kinds:
       - type
     canonical: false
@@ -303,14 +303,14 @@ spec:
             n += store.extra;
             n
         }
-    options:
+    params:
       kinds:
       - type
     canonical: false
   - name: envy-typescript-uses-three-fields-of-one-type
     language: typescript
     kind: invalid
-    options:
+    params:
       kinds:
       - type
     files:
@@ -337,7 +337,7 @@ spec:
   - name: envy-typescript-uses-members-of-two-types
     language: typescript
     kind: valid
-    options:
+    params:
       kinds:
       - type
     files:
@@ -363,7 +363,7 @@ spec:
   - name: envy-typescript-uses-too-few-members
     language: typescript
     kind: valid
-    options:
+    params:
       kinds:
       - type
     files:
@@ -383,7 +383,7 @@ spec:
   - name: python-envies-three-fields-of-one-type
     language: python
     kind: invalid
-    options:
+    params:
       kinds:
       - type
     files:
@@ -409,7 +409,7 @@ spec:
   - name: python-uses-members-of-two-types
     language: python
     kind: valid
-    options:
+    params:
       kinds:
       - type
     files:

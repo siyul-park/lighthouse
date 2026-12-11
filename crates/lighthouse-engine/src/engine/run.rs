@@ -311,7 +311,7 @@ impl Engine {
             let rules = self.config.resolve(path, lang, &self.projects)?;
             let found = rules
                 .get(&d.rule_id)
-                .map(|c| options_at(&self.inherited, &rules, &d.rule_id, &c.options).into_owned());
+                .map(|c| options_at(&self.inherited, &rules, &d.rule_id, &c.params).into_owned());
             options.insert(d.fingerprint.clone(), found.unwrap_or_default());
         }
         Ok(options)

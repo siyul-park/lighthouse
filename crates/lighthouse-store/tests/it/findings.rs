@@ -28,7 +28,7 @@ fn record_inserts_refreshes_and_reopens_findings() {
     assert_eq!(first.first_seen, first.last_seen);
     assert_eq!(first.commit.as_deref(), Some("abc123"));
     assert_eq!(first.dirty, Some(true));
-    assert_eq!(first.options["max"], 3);
+    assert_eq!(first.params["max"], 3);
     assert_eq!(first.authored_severity, Severity::Info);
     assert_eq!(first.lighthouse_version.as_deref(), Some("0.1.0"));
     assert_eq!(first.catalog_version.as_deref(), Some("cat1"));
@@ -204,7 +204,7 @@ fn resolve_freezes_the_finding_as_it_was_last_seen() {
     assert_eq!(snapshot["evidence"]["fan_out"], 14);
     assert_eq!(event.evidence()["fan_out"], 14);
     assert_eq!(snapshot["facts"]["callers"], 2);
-    assert_eq!(snapshot["options"]["max"], 3);
+    assert_eq!(snapshot["params"]["max"], 3);
     assert_eq!(snapshot["severity"], "info");
     assert_eq!(snapshot["authored"], "info");
     assert_eq!(snapshot["seenAt"], resolved.finding.last_seen);

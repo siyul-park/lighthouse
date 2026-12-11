@@ -531,7 +531,7 @@ impl World {
             settings.insert(key.clone(), toml::Value::try_from(value).unwrap());
         }
         if !settings.is_empty() {
-            level.insert("options".to_owned(), settings.into());
+            level.insert("params".to_owned(), settings.into());
         }
         let mut rules = toml::Table::new();
         rules.insert(rule.to_owned(), level.into());

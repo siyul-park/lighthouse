@@ -351,20 +351,16 @@ fn bundled_plugins_provide_cel_and_fallback_text_languages() {
     assert!(recommended.contains_key("design/layers"));
     assert!(
         recommended["design/no-redundant-qualifier"]
-            .options
+            .params
             .is_empty()
     );
     assert_eq!(
-        preset("design/strict")["design/no-redundant-qualifier"].options["members"],
+        preset("design/strict")["design/no-redundant-qualifier"].params["members"],
         json!(["field", "method", "variant"])
     );
-    assert!(
-        preset("core/recommended")["core/max-len"]
-            .options
-            .is_empty()
-    );
+    assert!(preset("core/recommended")["core/max-len"].params.is_empty());
     assert_eq!(
-        preset("core/strict")["core/max-len"].options["enabled"],
+        preset("core/strict")["core/max-len"].params["enabled"],
         json!(true)
     );
     let testing = preset("testing/recommended");

@@ -37,7 +37,7 @@ mod write {
             supersedes: Vec::new(),
             consequences: Some("More tests.".into()),
             severity: Some(Severity::Warn),
-            options: Some(OptionsSchema::new(
+            params: Some(OptionsSchema::new(
                 [(
                     "max".to_owned(),
                     OptionSchema::new(OptionType::Integer, json!(3), "Limit."),
@@ -47,7 +47,7 @@ mod write {
             languages: [(
                 "go".to_owned(),
                 LanguageSpec {
-                    options: Map::from_iter([("max".to_owned(), json!(4))]),
+                    params: Map::from_iter([("max".to_owned(), json!(4))]),
                     ..LanguageSpec::default()
                 },
             )]
@@ -73,7 +73,7 @@ mod write {
                         line: 3,
                         message: Some("F".into()),
                     }],
-                    options: Map::from_iter([("max".to_owned(), json!(1))]),
+                    params: Map::from_iter([("max".to_owned(), json!(1))]),
                     fixed: Vec::new(),
                     conflicts: Vec::new(),
                 },
@@ -84,7 +84,7 @@ mod write {
                     files: vec![ExampleFile::inline("a.go", "package a")],
                     canonical: false,
                     expect: Vec::new(),
-                    options: Map::new(),
+                    params: Map::new(),
                     fixed: Vec::new(),
                     conflicts: Vec::new(),
                 },
@@ -164,7 +164,7 @@ fn meaning_version_ignores_wording_examples_option_descriptions_and_adr_prose() 
     let reworded = decision.clone().map_spec(|mut spec| {
         spec.context.push_str(" More prose.");
         spec.examples.clear();
-        for property in spec.options.as_mut().unwrap().properties.values_mut() {
+        for property in spec.params.as_mut().unwrap().properties.values_mut() {
             property.description.push_str(" Reworded.");
         }
         spec.requirement = format!("  {}  ", spec.requirement.replace(' ', "  "));
@@ -194,7 +194,7 @@ fn meaning_version_follows_what_the_decision_demands() {
     assert_ne!(
         changed(|s| {
             let property = s
-                .options
+                .params
                 .as_mut()
                 .unwrap()
                 .properties
@@ -210,7 +210,7 @@ fn meaning_version_follows_what_the_decision_demands() {
             s.languages
                 .entry("go".into())
                 .or_default()
-                .options
+                .params
                 .insert("hubFanIn".into(), json!(77));
         }),
         base

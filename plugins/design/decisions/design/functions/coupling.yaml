@@ -20,7 +20,7 @@ spec:
     oversized coordinator; such functions deserve review for responsibility and change
     propagation.
   severity: warn
-  options:
+  params:
     properties:
       hub:
         type: object
@@ -114,7 +114,7 @@ spec:
   - name: hub-hub
     language: go
     kind: invalid
-    options:
+    params:
       hub:
         fanIn: 2
         fanOut: 2
@@ -131,7 +131,7 @@ spec:
   - name: hub-coordinator
     language: go
     kind: invalid
-    options:
+    params:
       hub:
         fanIn: 8
         fanOut: 6
@@ -148,7 +148,7 @@ spec:
   - name: hub-dispatch-with-branching
     language: go
     kind: invalid
-    options:
+    params:
       hub:
         fanIn: 8
         fanOut: 6
@@ -166,7 +166,7 @@ spec:
   - name: hub-dispatch-with-guard
     language: go
     kind: valid
-    options:
+    params:
       hub:
         fanIn: 8
         fanOut: 6
@@ -216,7 +216,7 @@ spec:
   - name: rust-hub
     language: rust
     kind: invalid
-    options:
+    params:
       hub:
         fanIn: 2
         fanOut: 2
@@ -239,7 +239,7 @@ spec:
   - name: rust-dispatch-with-branching
     language: rust
     kind: invalid
-    options:
+    params:
       hub:
         fanIn: 8
         fanOut: 6
@@ -268,7 +268,7 @@ spec:
   - name: rust-dispatch-with-guard
     language: rust
     kind: valid
-    options:
+    params:
       hub:
         fanIn: 8
         fanOut: 6
@@ -301,7 +301,7 @@ spec:
   - name: hub-typescript-hub
     language: typescript
     kind: invalid
-    options:
+    params:
       hub:
         fanIn: 2
         fanOut: 2
@@ -331,7 +331,7 @@ spec:
   - name: hub-typescript-coordinator
     language: typescript
     kind: invalid
-    options:
+    params:
       hub:
         fanIn: 8
         fanOut: 6
@@ -378,7 +378,7 @@ spec:
   - name: python-hub-function
     language: python
     kind: invalid
-    options:
+    params:
       hub:
         fanIn: 2
         fanOut: 2
@@ -413,7 +413,7 @@ spec:
   - name: python-coordinator-function
     language: python
     kind: invalid
-    options:
+    params:
       hub:
         fanIn: 8
         fanOut: 6

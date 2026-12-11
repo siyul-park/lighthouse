@@ -16,7 +16,7 @@ spec:
   scope: { subject: module }
   requirement: A type MUST have the expected shape.
   severity: warn
-  options:
+  params:
     properties:
       name: { type: string, default: Store, description: The type. }
       methods: { type: integer, default: 0, description: Its methods. }
@@ -38,7 +38,7 @@ spec:
     - name: two-groups
       language: go
       kind: invalid
-      options: { methods: 4, public: 4, lcom4: 2, groups: [[AddItem, CountItems], [AddName, CountNames]] }
+      params: { methods: 4, public: 4, lcom4: 2, groups: [[AddItem, CountItems], [AddName, CountNames]] }
       files:
         - path: example.go
           body: |-
@@ -58,7 +58,7 @@ spec:
     - name: one-group-by-a-call
       language: go
       kind: invalid
-      options: { methods: 3, public: 2, lcom4: 1, groups: [[Add, Count, total]] }
+      params: { methods: 3, public: 2, lcom4: 1, groups: [[Add, Count, total]] }
       files:
         - path: example.go
           body: |-
@@ -76,7 +76,7 @@ spec:
     - name: a-method-of-no-field-is-no-group
       language: go
       kind: invalid
-      options: { methods: 2, public: 2, lcom4: 1, groups: [[Count]] }
+      params: { methods: 2, public: 2, lcom4: 1, groups: [[Count]] }
       files:
         - path: example.go
           body: |-
@@ -93,7 +93,7 @@ spec:
     - name: the-groups-differ
       language: go
       kind: valid
-      options: { methods: 2, public: 2, lcom4: 1, groups: [[Count, Version]] }
+      params: { methods: 2, public: 2, lcom4: 1, groups: [[Count, Version]] }
       files:
         - path: example.go
           body: |-
@@ -108,7 +108,7 @@ spec:
     - name: trait-methods-are-neither-counted-nor-grouped
       language: rust
       kind: invalid
-      options: { methods: 1, public: 1, lcom4: 1, groups: [[size]] }
+      params: { methods: 1, public: 1, lcom4: 1, groups: [[size]] }
       files:
         - path: src/lib.rs
           body: |-

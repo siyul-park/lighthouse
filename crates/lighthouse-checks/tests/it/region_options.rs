@@ -19,13 +19,13 @@ spec:
   scope: { subject: symbol }
   requirement: A name MUST NOT be longer than the option `max`.
   severity: warn
-  options:
+  params:
     properties:
       max: { type: integer, default: 100, description: The longest name. }
     additionalProperties: false
   languages:
-    go: { options: { max: 3 } }
-    rust: { options: { max: 6 } }
+    go: { params: { max: 3 } }
+    rust: { params: { max: 6 } }
   check:
     type: cel
     where: object.name.size() > params.max

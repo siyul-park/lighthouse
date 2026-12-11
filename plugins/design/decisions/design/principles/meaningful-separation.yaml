@@ -151,6 +151,6 @@ spec:
         def run() -> int:
             """Part of the example."""
             return 1
-  options:
+  params:
     properties: {}
     additionalProperties: false

@@ -36,7 +36,7 @@ spec:
   requirement: >-
     A public symbol MUST NOT have multiple semantic owner test functions.
   severity: error
-  options:
+  params:
     properties:
       includeInternal:
         type: boolean
@@ -45,14 +45,14 @@ spec:
     additionalProperties: false
   languages:
     go:
-      options:
+      params:
         includeInternal: true
     python:
-      options:
+      params:
         includeInternal: true
     rust: {}
     typescript:
-      options:
+      params:
         includeInternal: true
   check:
     type: cel

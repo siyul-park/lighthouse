@@ -18,7 +18,7 @@ spec:
     when the caller already supplies that context; an owner-equal primary concept
     is exempt.
   severity: warn
-  options:
+  params:
     properties:
       symbols:
         type: array
@@ -65,14 +65,14 @@ spec:
   languages:
     go: {}
     python:
-      options:
+      params:
         symbols: []
     rust:
-      options:
+      params:
         symbols: []
     cel: {}
     typescript:
-      options:
+      params:
         symbols: []
   check:
     type: cel
@@ -184,7 +184,7 @@ spec:
   - name: rust-invalid
     language: rust
     kind: invalid
-    options:
+    params:
       symbols:
       - type
     files:
@@ -198,7 +198,7 @@ spec:
     language: rust
     kind: valid
     canonical: true
-    options:
+    params:
       symbols:
       - type
     files:
@@ -211,7 +211,7 @@ spec:
   - name: rust-primary-concept
     language: rust
     kind: valid
-    options:
+    params:
       symbols:
       - type
     files:
@@ -225,7 +225,7 @@ spec:
   - name: affix-go
     language: go
     kind: invalid
-    options:
+    params:
       members:
       - field
       affix: true
@@ -238,7 +238,7 @@ spec:
   - name: affix-go-distinct
     language: go
     kind: valid
-    options:
+    params:
       members:
       - field
       affix: true
@@ -256,7 +256,7 @@ spec:
   - name: affix-rust
     language: rust
     kind: invalid
-    options:
+    params:
       members:
       - variant
       affix: true
@@ -273,7 +273,7 @@ spec:
   - name: affix-rust-distinct
     language: rust
     kind: valid
-    options:
+    params:
       members:
       - variant
       affix: true

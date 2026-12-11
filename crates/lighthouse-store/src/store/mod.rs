@@ -518,7 +518,7 @@ fn observation(observed: &Observed, run: &Run) -> String {
         &observed.locator,
         &observed.evidence,
         &observed.facts,
-        &observed.options,
+        &observed.params,
     ] {
         // Hashing never fails: the writer is the hasher.
         let _ = serde_json::to_writer(&mut hasher, value);
@@ -557,11 +557,11 @@ fn upsert(
     };
     tx.prepare_cached(
         "INSERT INTO findings (fingerprint, decision, decision_uid, severity, authored_severity, path, locator, symbol, \
-             first_seen, last_message, last_evidence, last_facts, last_options, \
+             first_seen, last_message, last_evidence, last_facts, last_params, \
              lighthouse_version, catalog_version, meaning_version, \
              check_revision, model_version, decision_hash, evidence_digest, observation) \
          VALUES (:fingerprint, :decision, :decision_uid, :severity, :authored, :path, :locator, :symbol, :now, \
-             :message, :evidence, :facts, :options, :version, :catalog, \
+             :message, :evidence, :facts, :params, :version, :catalog, \
              :meaning_version, :check_revision, :model_version, :decision_hash, :digest, :observation) \
          ON CONFLICT (fingerprint) DO UPDATE SET \
              decision = excluded.decision, \
@@ -572,7 +572,7 @@ fn upsert(
              reopened = reopened + (resolved_at IS NOT NULL), resolved_at = NULL, \
              inactive_at = NULL, last_message = excluded.last_message, \
              last_evidence = excluded.last_evidence, last_facts = excluded.last_facts, \
-             last_options = excluded.last_options, \
+             last_params = excluded.last_params, \
              lighthouse_version = excluded.lighthouse_version, \
              catalog_version = excluded.catalog_version, meaning_version = excluded.meaning_version, \
              check_revision = excluded.check_revision, model_version = excluded.model_version, \
@@ -593,7 +593,7 @@ fn upsert(
             ":message": observed.message,
             ":evidence": observed.evidence.to_string(),
             ":facts": observed.facts.to_string(),
-            ":options": observed.options.to_string(),
+            ":params": observed.params.to_string(),
             ":version": run.lighthouse_version,
             ":catalog": run.catalog_version,
             ":meaning_version": observed.meaning_version,

@@ -32,7 +32,7 @@ files = ["docs/cli.md", "docs/mcp.md", "docs/decisions/**", "skills/lighthouse/S
 # Keep line width off in this repository; max-lines remains the default size check.
 "core/max-len" = "off"
 # Four words: visitor methods and field names from external formats are not ours to rename.
-"design/max-name-words" = { level = "warn", options = { enabled = true, maxWords = 4 } }
+"design/max-name-words" = { level = "warn", params = { enabled = true, maxWords = 4 } }
 
 # The workspace layers, top down: a crate imports crates of the layers below
 # it and never a peer of its own layer. The crate labels of binaries carry
@@ -42,17 +42,17 @@ level = "error"
 # The core never knows the code model: the modules of `lighthouse_model`
 # other than `ucm`, the store, the ml crate, reports and sessions import
 # nothing of `ucm`.
-options.forbidden = [
+params.forbidden = [
   { from = "lighthouse_model/**", to = "lighthouse_model/ucm/**" },
   { from = "lighthouse_store/**", to = "lighthouse_model/ucm/**" },
   { from = "lighthouse_ml/**", to = "lighthouse_model/ucm/**" },
   { from = "lighthouse_report/**", to = "lighthouse_model/ucm/**" },
   { from = "lighthouse_session/**", to = "lighthouse_model/ucm/**" },
 ]
-options.ignore = [
+params.ignore = [
   { from = "lighthouse_model/ucm/**", to = "lighthouse_model/ucm/**", reason = "the code model is one module; its parts import each other" },
 ]
-options.layers = [
+params.layers = [
   ["lighthouse_cli*/**", "lang_rust*/**"],
   ["lighthouse_session/**"],
   ["lighthouse_report/**", "lighthouse_store/**", "lighthouse_ml/**"],
@@ -71,7 +71,7 @@ options.layers = [
 # project's own design.
 [[spec.overrides]]
 files = ["crates/lighthouse-rpc/tests/conformance/**"]
-rules = { "core/max-lines" = "off", "design/complexity" = { level = "info", options = { kinds = ["lines", "statements", "cognitive", "nesting"] } }, "design/exported-doc" = "off", "design/no-unused-symbol" = "off", "design/no-redundant-symbol" = "off", "design/declaration-groups" = "off", "design/top-down-order" = "off", "design/vertical-distance" = "off", "design/no-noise-comment" = "off", "design/no-todo" = "off", "design/no-detached-comment" = "off", "design/no-redundant-qualifier" = "off", "design/max-name-words" = "off", "design/no-type-encoding" = "off", "design/no-mutable-globals" = "off", "design/context-first" = "off", "design/no-stored-context" = "off", "design/error-identity" = "off", "design/no-panic" = "off", "design/single-responsibility" = "off", "design/no-conjoined-modules" = "off", "design/coupling" = "off", "design/signature-size" = "off", "design/no-private-types" = "off", "design/prefer-method" = "off", "design/feature-envy" = "off", "testing/public-boundary" = "off", "testing/no-missing-owner" = "off", "testing/no-duplicate-owner" = "off" }
+rules = { "core/max-lines" = "off", "design/complexity" = { level = "info", params = { kinds = ["lines", "statements", "cognitive", "nesting"] } }, "design/exported-doc" = "off", "design/no-unused-symbol" = "off", "design/no-redundant-symbol" = "off", "design/declaration-groups" = "off", "design/top-down-order" = "off", "design/vertical-distance" = "off", "design/no-noise-comment" = "off", "design/no-todo" = "off", "design/no-detached-comment" = "off", "design/no-redundant-qualifier" = "off", "design/max-name-words" = "off", "design/no-type-encoding" = "off", "design/no-mutable-globals" = "off", "design/context-first" = "off", "design/no-stored-context" = "off", "design/error-identity" = "off", "design/no-panic" = "off", "design/single-responsibility" = "off", "design/no-conjoined-modules" = "off", "design/coupling" = "off", "design/signature-size" = "off", "design/no-private-types" = "off", "design/prefer-method" = "off", "design/feature-envy" = "off", "testing/public-boundary" = "off", "testing/no-missing-owner" = "off", "testing/no-duplicate-owner" = "off" }
 
 [[spec.overrides]]
 files = ["docs/cli.md", "docs/decisions/**", "schema/**", "protocol/schema/**", "crates/*/tests/it/snapshots/**"]

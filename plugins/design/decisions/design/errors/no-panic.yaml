@@ -17,7 +17,7 @@ spec:
   requirement: Production code SHOULD return errors instead of panicking or unwrapping
     fallible results, except for explicitly named Must constructors and entry points.
   severity: warn
-  options:
+  params:
     properties:
       kinds:
         type: array
@@ -93,7 +93,7 @@ spec:
         }
     expect:
     - line: 5
-    options:
+    params:
       kinds:
       - panic
   - name: go-error
@@ -113,7 +113,7 @@ spec:
             }
             return n, nil
         }
-    options:
+    params:
       kinds:
       - panic
     canonical: true
@@ -132,7 +132,7 @@ spec:
             }
             return n
         }
-    options:
+    params:
       kinds:
       - panic
     canonical: false
@@ -147,7 +147,7 @@ spec:
         func main() {
             panic("not implemented")
         }
-    options:
+    params:
       kinds:
       - panic
     canonical: false
@@ -166,7 +166,7 @@ spec:
                 panic("never")
             }
         }
-    options:
+    params:
       kinds:
       - panic
     canonical: false
@@ -182,7 +182,7 @@ spec:
     expect:
     - line: 2
       message: ".unwrap() can panic in first: return an error instead"
-    options:
+    params:
       kinds:
       - unwrap
   - name: rust-expect
@@ -196,7 +196,7 @@ spec:
         }
     expect:
     - line: 2
-    options:
+    params:
       kinds:
       - unwrap
   - name: rust-macros
@@ -217,7 +217,7 @@ spec:
     - line: 3
       message: 'panic can panic in check: return an error instead'
     - line: 6
-    options:
+    params:
       kinds:
       - panic
   - name: rust-result
@@ -230,7 +230,7 @@ spec:
         pub fn parse(text: &str) -> Result<u32, std::num::ParseIntError> {
             text.parse()
         }
-    options:
+    params:
       kinds:
       - unwrap
     canonical: true
@@ -244,7 +244,7 @@ spec:
             let n: u32 = "3".parse().unwrap();
             println!("{n}");
         }
-    options:
+    params:
       kinds:
       - unwrap
     canonical: false
@@ -268,7 +268,7 @@ spec:
                 assert_eq!(Some(double(2)).unwrap(), 4);
             }
         }
-    options:
+    params:
       kinds:
       - unwrap
     canonical: false
@@ -282,7 +282,7 @@ spec:
         pub fn must_parse(text: &str) -> u32 {
             text.parse().unwrap()
         }
-    options:
+    params:
       kinds:
       - unwrap
     canonical: false
@@ -308,7 +308,7 @@ spec:
                 assert_eq!(super::double(parse("2")), 4);
             }
         }
-    options:
+    params:
       kinds:
       - unwrap
     canonical: false

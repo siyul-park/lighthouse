@@ -321,8 +321,8 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                   "description": "The judgment said the decision does not apply here.",
                   "type": "boolean"
                 },
-                "options": {
-                  "description": "The options the rule ran with, defaults included."
+                "params": {
+                  "description": "The params the rule ran with, defaults included."
                 },
                 "path": {
                   "description": "The artifact, project-relative with `/` separators.",
@@ -427,7 +427,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                 "message",
                 "evidence",
                 "facts",
-                "options",
+                "params",
                 "meaningVersion",
                 "firstSeen",
                 "lastSeen",

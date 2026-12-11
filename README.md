@@ -156,7 +156,7 @@ plugins = [{ id = "lang-go", path = "target/plugins/lang-go" }]
 extends = ["design/recommended", "go/recommended"]
 
 [spec.rules]
-"design/signature-size" = { level = "warn", options = { limits = { params = { default = 6, constructor = 8 } } } }
+"design/signature-size" = { level = "warn", params = { limits = { params = { default = 6, constructor = 8 } } } }
 ```
 
 Exit codes: `0` clean, `1` an error (a warning too with `--strict` or `--max-warnings N`), `2` usage or configuration error, `3` analysis

@@ -15,7 +15,7 @@ pub type Rules = BTreeMap<String, RuleConfig>;
 pub struct RuleConfig {
     /// `None` disables the rule.
     pub level: Option<Severity>,
-    pub options: Options,
+    pub params: Options,
     /// Whether generated code is checked by this rule; `None` leaves it to
     /// the project's `generated.check` and the decision's scope.
     pub generated: Option<bool>,
@@ -82,7 +82,7 @@ impl RuleConfig {
     pub fn new(level: Option<Severity>) -> Self {
         Self {
             level,
-            options: Options::new(),
+            params: Options::new(),
             generated: None,
             classification: None,
             agent: None,
@@ -98,7 +98,7 @@ impl From<RuleSetting> for RuleConfig {
         match setting {
             RuleSetting::Level(level) => Self::new(level.into()),
             RuleSetting::Detailed(detail) => Self {
-                options: detail.options,
+                params: detail.params,
                 generated: detail.generated,
                 classification: detail
                     .classification
@@ -115,7 +115,7 @@ impl From<RuleSetting> for RuleConfig {
 }
 
 /// How a rule is written in a spec: `warn`, `off`, or
-/// `{ level: warn, options: { max: 10 } }`.
+/// `{ level: warn, params: { max: 10 } }`.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(untagged)]
 pub enum RuleSetting {
@@ -143,9 +143,9 @@ impl<'de> Deserialize<'de> for RuleSetting {
 pub struct RuleDetail {
     #[serde(deserialize_with = "level_field")]
     pub level: Level,
-    /// The decision's options, as its own schema declares them.
+    /// The decision's params, as its own schema declares them.
     #[serde(default, skip_serializing_if = "Options::is_empty")]
-    pub options: Options,
+    pub params: Options,
     /// Check generated code with this rule (`true`) or not (`false`),
     /// whatever the decision's scope and the project's `generated.check` say.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -259,12 +259,12 @@ pub(crate) fn merge(into: &mut Rules, from: &Rules, at: &Place) {
             Some(prev) => {
                 prev.trace.0.push(step);
                 prev.level = next.level;
-                for (key, value) in &next.options {
-                    let merged = match prev.options.get(key) {
+                for (key, value) in &next.params {
+                    let merged = match prev.params.get(key) {
                         Some(before) => crate::options::merge(before, value),
                         None => value.clone(),
                     };
-                    prev.options.insert(key.clone(), merged);
+                    prev.params.insert(key.clone(), merged);
                 }
                 prev.generated = next.generated.or(prev.generated);
                 prev.evaluation = next.evaluation.or(prev.evaluation);

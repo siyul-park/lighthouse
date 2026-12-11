@@ -437,7 +437,7 @@ fn scope_of(language: &str) -> Scope {
         declarations: 2,
         alphabet: "a".to_owned(),
         renderer: "r".to_owned(),
-        options: Vec::new(),
+        params: Vec::new(),
     }
 }
 

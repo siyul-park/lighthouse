@@ -20,7 +20,7 @@ spec:
   requirement: A module MUST NOT depend on a module in a higher layer, and modules
     of one layer MUST remain independent when the layer contract says they are peers.
   severity: error
-  options:
+  params:
     properties:
       layers:
         type: array
@@ -128,7 +128,7 @@ spec:
   - name: go-import-points-up
     language: go
     kind: invalid
-    options:
+    params:
       layers:
       - - infra
       - - domain
@@ -155,7 +155,7 @@ spec:
   - name: go-import-points-down
     language: go
     kind: valid
-    options:
+    params:
       layers:
       - - domain
       - - infra
@@ -183,7 +183,7 @@ spec:
   - name: go-peers
     language: go
     kind: invalid
-    options:
+    params:
       layers:
       - - http
         - grpc
@@ -210,7 +210,7 @@ spec:
   - name: go-peers-may-be-dependent
     language: go
     kind: valid
-    options:
+    params:
       layers:
       - - http
         - grpc
@@ -261,7 +261,7 @@ spec:
   - name: go-forbidden
     language: go
     kind: invalid
-    options:
+    params:
       forbidden:
       - from: '**/domain'
         to: '**/infra/db'
@@ -311,7 +311,7 @@ spec:
   - name: rust-mod-points-up
     language: rust
     kind: invalid
-    options:
+    params:
       layers:
       - - "**::infra"
       - - "**::domain"
@@ -343,7 +343,7 @@ spec:
   - name: rust-mod-points-down
     language: rust
     kind: valid
-    options:
+    params:
       layers:
       - - "**::domain"
       - - "**::infra"
@@ -376,7 +376,7 @@ spec:
   - name: typescript-import-points-up
     language: typescript
     kind: invalid
-    options:
+    params:
       layers:
       - - infra/**
       - - domain/**
@@ -398,7 +398,7 @@ spec:
   - name: typescript-import-points-down
     language: typescript
     kind: valid
-    options:
+    params:
       layers:
       - - domain/**
       - - infra/**
@@ -420,7 +420,7 @@ spec:
   - name: typescript-peers
     language: typescript
     kind: invalid
-    options:
+    params:
       layers:
       - - http/**
         - grpc/**
@@ -442,7 +442,7 @@ spec:
   - name: javascript-import-points-up
     language: typescript
     kind: invalid
-    options:
+    params:
       layers:
       - - infra/**
       - - domain/**
@@ -464,7 +464,7 @@ spec:
   - name: python-import-points-up
     language: python
     kind: invalid
-    options:
+    params:
       layers:
       - - infra/**
       - - domain/**
@@ -486,7 +486,7 @@ spec:
     language: python
     kind: valid
     canonical: true
-    options:
+    params:
       layers:
       - - domain/**
       - - infra/**

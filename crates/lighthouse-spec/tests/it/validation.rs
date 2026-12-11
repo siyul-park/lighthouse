@@ -211,7 +211,7 @@ fn example_rules_are_enforced() {
     );
     rejected(
         decision_with(&file(
-            "      files: [{ path: a, body: x }]\n      options: { nope: 1 }\n",
+            "      files: [{ path: a, body: x }]\n      params: { nope: 1 }\n",
         )),
         "unknown option",
     );
@@ -244,7 +244,7 @@ fn example_sources_resolve_next_to_the_decision_file() {
 
 fn options(kind: &str, default: &str, per_language: &str) -> String {
     format!(
-        "  options:\n    properties:\n      max:\n        type: {kind}\n        default: {default}\n        description: d\n    additionalProperties: false\n{per_language}"
+        "  params:\n    properties:\n      max:\n        type: {kind}\n        default: {default}\n        description: d\n    additionalProperties: false\n{per_language}"
     )
 }
 
@@ -268,7 +268,7 @@ fn option_values_match_their_type() {
         decision_with(&options(
             "integer",
             "1",
-            "  languages:\n    go:\n      options: { max: true }\n",
+            "  languages:\n    go:\n      params: { max: true }\n",
         )),
         "not an integer",
     );
@@ -276,7 +276,7 @@ fn option_values_match_their_type() {
         decision_with(&options(
             "integer",
             "1",
-            "  languages:\n    go:\n      options: { mx: 2 }\n",
+            "  languages:\n    go:\n      params: { mx: 2 }\n",
         )),
         "unknown option `mx`",
     );
@@ -290,7 +290,7 @@ fn option_values_match_their_type() {
     );
 }
 
-const LIMIT_OPTION: &str = "  options:\n    properties:\n      max:\n        $ref: '#/$defs/limit'\n        default: 3\n        description: d\n    additionalProperties: false\n";
+const LIMIT_OPTION: &str = "  params:\n    properties:\n      max:\n        $ref: '#/$defs/limit'\n        default: 3\n        description: d\n    additionalProperties: false\n";
 
 fn limit_decision() -> Decision {
     Catalog::from_files(decision_with(LIMIT_OPTION), &lighthouse_test_support::cel())
@@ -339,7 +339,7 @@ fn a_limit_is_an_integer_or_an_object_of_integers() {
 
 #[test]
 fn one_of_accepts_exactly_one_matching_shape() {
-    let both = "  options:\n    properties:\n      v:\n        oneOf:\n          - { type: number }\n          - { type: integer }\n        default: 1.5\n        description: d\n    additionalProperties: false\n";
+    let both = "  params:\n    properties:\n      v:\n        oneOf:\n          - { type: number }\n          - { type: integer }\n        default: 1.5\n        description: d\n    additionalProperties: false\n";
     let decision = Catalog::from_files(decision_with(both), &lighthouse_test_support::cel())
         .unwrap()
         .decision("p/a")

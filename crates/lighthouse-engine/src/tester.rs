@@ -324,7 +324,7 @@ impl<'a> RuleTester<'a> {
         let catalog = own.as_ref().unwrap_or(self.catalog);
         let shared: &[&Decision] = if fixing { &[] } else { &others };
         let mut configured: Vec<(&Decision, Option<&Map<String, Value>>)> =
-            vec![(decision, Some(&example.options))];
+            vec![(decision, Some(&example.params))];
         configured.extend(shared.iter().map(|other| (*other, None)));
         configured.extend(
             own.iter()
@@ -646,10 +646,10 @@ fn rules_config(
         rule.insert("level".to_owned(), level.into());
         if !options.is_empty() {
             let own = rule
-                .entry("options".to_owned())
+                .entry("params".to_owned())
                 .or_insert_with(|| toml::Table::new().into())
                 .as_table_mut()
-                .expect("options are a table");
+                .expect("params are a table");
             own.extend(options);
         }
     };
@@ -662,7 +662,7 @@ fn rules_config(
             .and_then(|from| catalog.decision(from));
         let inherited = source
             .map(|s| decision.inheriting(s))
-            .and_then(|d| d.options.as_ref().map(|options| options.inherited.clone()));
+            .and_then(|d| d.params.as_ref().map(|options| options.inherited.clone()));
         let (mut own, mut read) = (toml::Table::new(), toml::Table::new());
         for (key, value) in example.iter().flat_map(|options| options.iter()) {
             let into = if inherited.as_ref().is_some_and(|keys| keys.contains(key)) {
@@ -784,7 +784,7 @@ mod tests {
             files,
             canonical: false,
             expect: Vec::new(),
-            options: Map::new(),
+            params: Map::new(),
             fixed: Vec::new(),
             conflicts: Vec::new(),
         }

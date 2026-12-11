@@ -88,8 +88,8 @@ pub struct Observed {
     /// What the analysis knew about the subject: language, symbol shape,
     /// measures. Frozen into a judgment's feature snapshot.
     pub facts: Value,
-    /// The options the rule ran with, defaults included.
-    pub options: Value,
+    /// The params the rule ran with, defaults included.
+    pub params: Value,
     /// Hash of what the rule's decision means; judgments expire when it moves.
     pub meaning_version: Option<String>,
     /// Hash of how the decision is checked. Recorded, never compared to
@@ -108,7 +108,7 @@ pub struct Observed {
 
 impl Observed {
     /// The record of a diagnostic, with the facts the analysis gathered for
-    /// it. The decision's uid, options and versions start unknown; set them
+    /// it. The decision's uid, params and versions start unknown; set them
     /// directly.
     pub fn from_diagnostic(diagnostic: &Diagnostic, facts: Value) -> Self {
         Self {
@@ -123,7 +123,7 @@ impl Observed {
             message: diagnostic.message.clone(),
             evidence: diagnostic.evidence.clone(),
             facts,
-            options: json!({}),
+            params: json!({}),
             meaning_version: None,
             check_revision: None,
             model_version: diagnostic.model_version.clone(),

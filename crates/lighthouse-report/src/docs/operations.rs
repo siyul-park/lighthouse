@@ -234,7 +234,7 @@ pub fn fix_operations_markdown() -> String {
          directory.\n\
          - **Environment:** cleared to `PATH`, `USER`, `LOGNAME`, `LANG`, `HOME` and `TMPDIR`, \
          plus the declared `env`, plus `LIGHTHOUSE_DECISION` (the finding as JSON: decision, \
-         file, line, symbol, fingerprint, evidence), `LIGHTHOUSE_OPTIONS` (the rule's options as \
+         file, line, symbol, fingerprint, evidence), `LIGHTHOUSE_PARAMS` (the rule's params as \
          JSON) and `LIGHTHOUSE_API_VERSION`.\n\
          - **Limits:** the timeout sends SIGTERM to the process group, then SIGKILL after a \
          grace period; stdout and stderr are capped.\n\

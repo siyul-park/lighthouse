@@ -24,7 +24,7 @@ spec:
     an invariant, or a real abstraction; a forwarding wrapper or one-implementation
     private interface SHOULD be consolidated when it adds no distinct responsibility.
   severity: warn
-  options:
+  params:
     properties:
       kinds:
         type: array

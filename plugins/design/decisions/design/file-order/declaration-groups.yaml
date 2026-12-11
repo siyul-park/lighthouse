@@ -67,7 +67,7 @@ spec:
     constructor MUST precede the other methods of its type; where methods are
     grouped by owner, exported methods MUST precede unexported ones.
   severity: error
-  options:
+  params:
     properties:
       groups:
         type: array
@@ -144,7 +144,7 @@ spec:
   languages:
     go: {}
     rust:
-      options:
+      params:
         groups: [const, var, type, public-function, private-function]
         hooks: []
   check:
@@ -369,7 +369,7 @@ spec:
     - name: option-builders-lead-the-function-group
       language: go
       kind: invalid
-      options:
+      params:
         groups: [public-type, private-type, public-const, private-const, var, init, public-function, method, private-function]
       fixed:
         - path: example.go
@@ -841,7 +841,7 @@ spec:
     - name: blocks-by-kind-invalid
       language: go
       kind: invalid
-      options:
+      params:
         blocks: kind
       fixed:
         - path: example.go
@@ -919,7 +919,7 @@ spec:
     - name: private-helpers-follow-their-callers
       language: go
       kind: invalid
-      options:
+      params:
         groups: [public-type, private-type, public-const, private-const, var, init, method, public-function, private]
         blocks: kind
       fixed:
@@ -976,7 +976,7 @@ spec:
     - name: private-functions-and-methods-in-caller-order
       language: go
       kind: valid
-      options:
+      params:
         groups: [public-type, private-type, public-const, private-const, var, init, method, public-function, private]
         blocks: kind
       files:

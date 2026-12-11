@@ -45,8 +45,8 @@
           "language": {
             "type": "string"
           },
-          "options": {
-            "description": "The decisions with the options and digests the search saw.",
+          "params": {
+            "description": "The decisions with the params and digests the search saw.",
             "items": {
               "description": "A decision as a search saw it: what it asks, in a digest.",
               "properties": {
@@ -74,7 +74,7 @@
           "declarations",
           "alphabet",
           "renderer",
-          "options"
+          "params"
         ],
         "type": "object"
       },

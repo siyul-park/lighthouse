@@ -31,7 +31,7 @@ spec:
     the same file that hold it as a field or embed it; public entry points and
     wiring remain in their appropriate declaration groups.
   severity: warn
-  options:
+  params:
     from: design/declaration-groups
     properties:
       sharedAfterLastCaller:
@@ -142,7 +142,7 @@ spec:
         func Second() int { return leaf() + 1 }
 
         func leaf() int { return 1 }
-    options:
+    params:
       sharedAfterLastCaller: true
     files:
     - path: example.go

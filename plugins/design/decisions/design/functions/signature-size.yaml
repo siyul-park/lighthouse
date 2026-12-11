@@ -16,7 +16,7 @@ spec:
   requirement: A function SHOULD NOT exceed the configured number of parameters or
     results for its role.
   severity: warn
-  options:
+  params:
     properties:
       kinds:
         type: array
@@ -135,7 +135,7 @@ spec:
   languages:
     go: {}
     python:
-      options:
+      params:
         limits:
           # pylint too-many-arguments default 5; results are not limited for Python.
           params:
@@ -146,7 +146,7 @@ spec:
             test: -1
           results: -1
     rust:
-      options:
+      params:
         limits:
           params:
             default: 7
@@ -155,7 +155,7 @@ spec:
             entrypoint: -1
             test: -1
     typescript:
-      options:
+      params:
         limits:
           params:
             default: 3
@@ -191,7 +191,7 @@ spec:
         }
     expect:
     - line: 3
-    options:
+    params:
       kinds:
       - params
   - name: params-within-the-limit
@@ -206,7 +206,7 @@ spec:
         func build(a, b, c, d, e, f, g, h int) int {
             return a
         }
-    options:
+    params:
       kinds:
       - params
   - name: params-constructor-at-its-limit
@@ -224,7 +224,7 @@ spec:
         func NewServer(a, b, c, d, e, f, g, h, i int) *Server {
             return &Server{}
         }
-    options:
+    params:
       kinds:
       - params
     canonical: false
@@ -243,7 +243,7 @@ spec:
         }
     expect:
     - line: 5
-    options:
+    params:
       kinds:
       - params
   - name: params-interface-implementation
@@ -262,7 +262,7 @@ spec:
         type file struct{}
 
         func (file) Write(a, b, c, d, e, f, g, h, i int) {}
-    options:
+    params:
       kinds:
       - params
     canonical: false
@@ -281,7 +281,7 @@ spec:
         }
     expect:
     - line: 5
-    options:
+    params:
       kinds:
       - params
   - name: params-struct-shared-by-two-functions
@@ -302,7 +302,7 @@ spec:
         func other(r Request) int {
             return r.B
         }
-    options:
+    params:
       kinds:
       - params
     canonical: false
@@ -325,7 +325,7 @@ spec:
         }
     expect:
     - line: 5
-    options:
+    params:
       kinds:
       - params
   - name: params-struct-by-pointer-shared-by-two-functions
@@ -345,7 +345,7 @@ spec:
         func other(r *request) int {
             return r.B
         }
-    options:
+    params:
       kinds:
       - params
     canonical: false
@@ -364,7 +364,7 @@ spec:
         }
     expect:
     - line: 5
-    options:
+    params:
       kinds:
       - params
   - name: params-options-struct-of-optional-fields
@@ -381,7 +381,7 @@ spec:
         func build(a, b, c, d, e, f, g int, o BuildOptions) int {
             return a + *o.A
         }
-    options:
+    params:
       kinds:
       - params
     canonical: false
@@ -396,7 +396,7 @@ spec:
         pub fn build(a: i32, b: i32, c: i32, d: i32, e: i32, f: i32, g: i32) -> i32 {
             a
         }
-    options:
+    params:
       kinds:
       - params
   - name: params-rust-too-many-parameters
@@ -410,7 +410,7 @@ spec:
         }
     expect:
     - line: 1
-    options:
+    params:
       kinds:
       - params
   - name: params-rust-constructor-over-its-limit
@@ -428,7 +428,7 @@ spec:
         }
     expect:
     - line: 4
-    options:
+    params:
       kinds:
       - params
   - name: params-rust-the-receiver-is-not-counted
@@ -444,7 +444,7 @@ spec:
             /// Part of the example.
             pub fn handle(&self, a: i32, b: i32, c: i32, d: i32, e: i32, f: i32, g: i32) {}
         }
-    options:
+    params:
       kinds:
       - params
     canonical: false
@@ -461,7 +461,7 @@ spec:
         }
     expect:
     - line: 4
-    options:
+    params:
       kinds:
       - params
   - name: params-rust-single-use-struct-counts-its-fields
@@ -481,7 +481,7 @@ spec:
         }
     expect:
     - line: 7
-    options:
+    params:
       kinds:
       - params
   - name: params-rust-struct-shared-by-two-functions
@@ -506,7 +506,7 @@ spec:
         pub fn other(r: Request) -> i32 {
             r.b
         }
-    options:
+    params:
       kinds:
       - params
     canonical: false
@@ -527,7 +527,7 @@ spec:
         }
     expect:
     - line: 7
-    options:
+    params:
       kinds:
       - params
   - name: params-rust-options-struct-of-optional-fields
@@ -547,7 +547,7 @@ spec:
         pub fn build(a: i32, b: i32, c: i32, d: i32, e: i32, f: i32, g: i32, o: BuildOptions) -> i32 {
             a + o.b.len() as i32
         }
-    options:
+    params:
       kinds:
       - params
     canonical: false
@@ -569,14 +569,14 @@ spec:
         pub fn build(a: i32, b: i32, c: i32, d: i32, e: i32, f: i32, g: i32, o: BuildOptions) -> i32 {
             a + o.b
         }
-    options:
+    params:
       kinds:
       - params
     canonical: false
   - name: params-role-limits-merge-with-the-default
     language: go
     kind: invalid
-    options:
+    params:
       kinds:
       - params
       limits:
@@ -607,7 +607,7 @@ spec:
         }
     expect:
     - line: 3
-    options:
+    params:
       kinds:
       - results
   - name: results-constructor-is-not-limited
@@ -625,7 +625,7 @@ spec:
         func NewParser() (*Parser, int, int, error) {
             return &Parser{}, 0, 0, nil
         }
-    options:
+    params:
       kinds:
       - results
     canonical: false
@@ -647,7 +647,7 @@ spec:
         func (file) Read() (int, int, int, error) {
             return 0, 0, 0, nil
         }
-    options:
+    params:
       kinds:
       - results
     canonical: false
@@ -665,7 +665,7 @@ spec:
         func split() Pair {
             return Pair{}
         }
-    options:
+    params:
       kinds:
       - results
     canonical: false
@@ -680,7 +680,7 @@ spec:
         }
     expect:
     - line: 1
-    options:
+    params:
       kinds:
       - results
   - name: results-rust-result-counts-its-ok-value
@@ -694,7 +694,7 @@ spec:
         }
     expect:
     - line: 1
-    options:
+    params:
       kinds:
       - results
   - name: results-rust-a-named-struct-is-one-result
@@ -715,7 +715,7 @@ spec:
         pub fn split() -> Pair {
             Pair { a: 0, b: 0, c: 0, d: 0 }
         }
-    options:
+    params:
       kinds:
       - results
     canonical: false
@@ -730,7 +730,7 @@ spec:
         }
     expect:
     - line: 1
-    options:
+    params:
       kinds:
       - params
   - name: params-typescript-within-the-limit
@@ -743,7 +743,7 @@ spec:
         export function build(a: number, b: number, c: number): number {
           return a + b + c;
         }
-    options:
+    params:
       kinds:
       - params
   - name: params-typescript-parameter-interface
@@ -763,7 +763,7 @@ spec:
         }
     expect:
     - line: 7
-    options:
+    params:
       kinds:
       - params
   - name: params-typescript-method-over-the-limit
@@ -779,7 +779,7 @@ spec:
         }
     expect:
     - line: 2
-    options:
+    params:
       kinds:
       - params
   - name: params-typescript-interface-implementation
@@ -799,7 +799,7 @@ spec:
             void [a, b, c, d];
           }
         }
-    options:
+    params:
       kinds:
       - params
   - name: params-typescript-options-object-of-optional-fields
@@ -819,7 +819,7 @@ spec:
         export function build(a: number, b: number, c: number, options: BuildOptions): number {
           return a + b + c + (options.a ?? 0);
         }
-    options:
+    params:
       kinds:
       - params
   - name: params-javascript-too-many-parameters
@@ -833,7 +833,7 @@ spec:
         }
     expect:
     - line: 1
-    options:
+    params:
       kinds:
       - params
   - name: python-too-many-parameters

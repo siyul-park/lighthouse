@@ -20,7 +20,7 @@ spec:
   requirement: TODO, FIXME, BUG, HACK and XXX comments SHOULD be completed, filed
     as actionable work, or removed rather than left without a disposition.
   severity: info
-  options:
+  params:
     properties:
       enabled:
         type: boolean
@@ -94,12 +94,12 @@ spec:
         func Load() {}
     expect:
     - line: 3
-    options:
+    params:
       enabled: true
   - name: todo-owner-go-invalid
     language: go
     kind: invalid
-    options:
+    params:
       enabled: true
     files:
     - path: sample.go
@@ -113,7 +113,7 @@ spec:
   - name: todo-word-go-valid
     language: go
     kind: valid
-    options:
+    params:
       enabled: true
     files:
     - path: sample.go
@@ -136,7 +136,7 @@ spec:
   - name: todo-rust-invalid
     language: rust
     kind: invalid
-    options:
+    params:
       enabled: true
     files:
     - path: src/lib.rs
@@ -157,7 +157,7 @@ spec:
   - name: todo-toml-invalid
     language: toml
     kind: invalid
-    options:
+    params:
       enabled: true
     files:
     - path: example.toml
@@ -170,7 +170,7 @@ spec:
     language: toml
     kind: valid
     canonical: true
-    options:
+    params:
       enabled: true
     files:
     - path: example.toml
@@ -181,7 +181,7 @@ spec:
   - name: todo-typescript-invalid
     language: typescript
     kind: invalid
-    options:
+    params:
       enabled: true
     files:
     - path: sample.ts
@@ -193,7 +193,7 @@ spec:
   - name: todo-owner-typescript-invalid
     language: typescript
     kind: invalid
-    options:
+    params:
       enabled: true
     files:
     - path: sample.ts
@@ -215,7 +215,7 @@ spec:
   - name: todo-javascript-invalid
     language: typescript
     kind: invalid
-    options:
+    params:
       enabled: true
     files:
     - path: sample.js
@@ -229,7 +229,7 @@ spec:
   - name: python-todo-invalid
     language: python
     kind: invalid
-    options:
+    params:
       enabled: true
     files:
     - path: example.py

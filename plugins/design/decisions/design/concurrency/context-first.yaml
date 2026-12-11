@@ -15,7 +15,7 @@ spec:
   requirement: A Go function that accepts `context.Context` SHOULD take it as its
     first parameter, except for explicitly allowed framework types.
   severity: warn
-  options:
+  params:
     properties:
       allowTypesBefore:
         type: array
@@ -79,7 +79,7 @@ spec:
   - name: context-first-allowed-type-before
     language: go
     kind: valid
-    options:
+    params:
       allowTypesBefore:
       - "*testing.T"
     files:
@@ -98,7 +98,7 @@ spec:
   - name: context-first-type-not-allowed
     language: go
     kind: invalid
-    options:
+    params:
       allowTypesBefore:
       - "*testing.T"
     files:

@@ -190,7 +190,7 @@ fn facts_describe_the_subject_with_callers_split_and_file_measures() {
     let long = "// a\n".repeat(5);
     let lines = check(
         &format!("{long}pub fn open() {{}}\n"),
-        "\"core/max-lines\" = { level = \"warn\", options = { max = 2 } }\n",
+        "\"core/max-lines\" = { level = \"warn\", params = { max = 2 } }\n",
     );
     let finding = lines
         .diagnostics
@@ -206,7 +206,7 @@ fn facts_describe_the_subject_with_callers_split_and_file_measures() {
 fn outcome_lists_configured_rules_and_the_options_each_finding_ran_with() {
     let outcome = check(
         "pub fn open() {}\n",
-        "\"design/exported-doc\" = \"warn\"\n\"core/max-lines\" = { level = \"warn\", options = { max = 1 } }\n",
+        "\"design/exported-doc\" = \"warn\"\n\"core/max-lines\" = { level = \"warn\", params = { max = 1 } }\n",
     );
     assert!(outcome.active.contains(&"design/exported-doc".to_owned()));
     assert!(outcome.active.contains(&"core/max-lines".to_owned()));

@@ -96,7 +96,7 @@ fn a_meaning_key_in_a_personal_file_is_refused_naming_the_key_and_the_file() {
 
 #[test]
 fn a_meaning_key_of_a_rule_in_a_personal_file_is_refused_naming_the_key_and_the_file() {
-    for key in ["level", "options", "generated", "safety", "evaluation"] {
+    for key in ["level", "params", "generated", "safety", "evaluation"] {
         let text = format!("[rules.\"design/complexity\"]\n{key} = \"warn\"\n");
         let message = refused(USER_FILE, &text);
         assert!(

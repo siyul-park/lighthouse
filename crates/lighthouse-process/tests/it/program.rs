@@ -132,7 +132,7 @@ fn the_environment_is_the_allowlist_the_declared_variables_and_lighthouses_own()
         "HOME",
         "XDG_CONFIG_HOME",
         "LIGHTHOUSE_DECISION",
-        "LIGHTHOUSE_OPTIONS",
+        "LIGHTHOUSE_PARAMS",
         "LIGHTHOUSE_API_VERSION",
     ] {
         assert!(names.contains(&wanted), "{wanted} in {names:?}");

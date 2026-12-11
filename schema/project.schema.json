@@ -758,9 +758,9 @@
         "level": {
           "$ref": "#/$defs/Level"
         },
-        "options": {
+        "params": {
           "additionalProperties": true,
-          "description": "The decision's options, as its own schema declares them.",
+          "description": "The decision's params, as its own schema declares them.",
           "type": "object"
         },
         "safety": {
@@ -789,7 +789,7 @@
           "$ref": "#/$defs/RuleDetail"
         }
       ],
-      "description": "How a rule is written in a spec: `warn`, `off`, or\n`{ level: warn, options: { max: 10 } }`."
+      "description": "How a rule is written in a spec: `warn`, `off`, or\n`{ level: warn, params: { max: 10 } }`."
     },
     "Safety": {
       "description": "How much a proposed fix may be trusted to keep the program's meaning.",

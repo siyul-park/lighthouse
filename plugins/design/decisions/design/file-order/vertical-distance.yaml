@@ -18,7 +18,7 @@ spec:
   requirement: Related functions and methods SHOULD be physically close, and direct
     collaborators and symmetric siblings SHOULD be adjacent when practical.
   severity: warn
-  options:
+  params:
     from: design/declaration-groups
     properties: {}
     additionalProperties: false
@@ -169,7 +169,7 @@ spec:
   - name: gap-kind-valid
     language: go
     kind: valid
-    options:
+    params:
       blocks: kind
     files:
     - path: example.go
@@ -209,7 +209,7 @@ spec:
   - name: gap-kind-free-function-between
     language: go
     kind: invalid
-    options:
+    params:
       blocks: kind
     fixed:
     - path: example.go
@@ -248,7 +248,7 @@ spec:
   - name: gap-private-free-function-between
     language: go
     kind: invalid
-    options:
+    params:
       groups: [public-type, private-type, public-function, method, private]
       blocks: kind
     fixed:
@@ -292,7 +292,7 @@ spec:
   - name: gap-private-helper-chain-valid
     language: go
     kind: valid
-    options:
+    params:
       groups: [public-type, private-type, public-function, method, private]
       blocks: kind
     files:
@@ -316,7 +316,7 @@ spec:
   - name: gap-private-helper-after-caller-valid
     language: go
     kind: valid
-    options:
+    params:
       groups: [public-type, private-type, public-function, method, private]
       blocks: kind
     files:

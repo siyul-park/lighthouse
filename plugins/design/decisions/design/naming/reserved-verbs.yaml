@@ -40,7 +40,7 @@ spec:
   provenance:
     wasDerivedFrom:
     - 'Lighthouse, coding-patterns#naming-f81fdf16'
-  options:
+  params:
     properties:
       verbs:
         type: array

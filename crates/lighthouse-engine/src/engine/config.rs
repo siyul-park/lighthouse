@@ -49,12 +49,7 @@ pub(super) fn inheritance(catalog: &Catalog) -> BTreeMap<String, Inherited> {
         .decisions()
         .filter_map(|reader| {
             let source = catalog.decision(reader.options_from()?)?;
-            let keys = reader
-                .inheriting(source)
-                .options
-                .as_ref()?
-                .inherited
-                .clone();
+            let keys = reader.inheriting(source).params.as_ref()?.inherited.clone();
             Some((
                 reader.id().to_owned(),
                 Inherited {
@@ -83,7 +78,7 @@ pub(super) fn options_at<'a>(
     };
     let mut all = own.clone();
     for key in &inherited.keys {
-        if let Some(value) = source.options.get(key) {
+        if let Some(value) = source.params.get(key) {
             all.insert(key.clone(), value.clone());
         }
     }
@@ -139,7 +134,7 @@ pub(super) fn validate_config(
         if !listed(id) {
             return Err(Error::PluginNotListed(id.to_owned()));
         }
-        rule.validate(&config.options)?;
+        rule.validate(&config.params)?;
     }
     Ok(())
 }

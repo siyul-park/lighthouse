@@ -42,7 +42,7 @@ pub struct Example {
     pub expect: Vec<Expect>,
     /// Rule options the example runs with.
     #[serde(default, skip_serializing_if = "Map::is_empty")]
-    pub options: Map<String, Value>,
+    pub params: Map<String, Value>,
     /// What an invalid example's files become when the decision's fix is
     /// applied: the files that change, each with its whole new text. Applying
     /// the fix again must change nothing, and the rule must no longer fire.

@@ -14,7 +14,7 @@ fn sandbox_off() -> TempDir {
     fs::write(
         dir.path().join("lighthouse.toml"),
         lighthouse_test_support::project(
-            "[sandbox]\nenabled = false\n[rules]\n\"core/max-lines\" = { level = \"error\", options = { max = 3 } }\n",
+            "[sandbox]\nenabled = false\n[rules]\n\"core/max-lines\" = { level = \"error\", params = { max = 3 } }\n",
         ),
     )
     .unwrap();

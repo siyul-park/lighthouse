@@ -261,7 +261,7 @@ pub(crate) fn revision(
         &decision.check,
         &decision.scope,
         decision.severity,
-        &decision.options,
+        &decision.params,
         &decision.languages,
     ))
     .map(hash::sha256)

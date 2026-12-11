@@ -24,7 +24,7 @@ spec:
     a symbol with too many public methods SHOULD be reviewed for multiple reasons
     to change.
   severity: info
-  options:
+  params:
     properties:
       maxMembers:
         type: integer
@@ -92,7 +92,7 @@ spec:
         func (s *Store) Put() int { return 2 }
 
         func (s *Store) Drop() int { return 3 }
-    options:
+    params:
       maxMembers: 2
     expect:
     - line: 3
@@ -115,7 +115,7 @@ spec:
 
         // Drop is part of the example.
         func (s *Store) Drop() int { return 3 }
-    options:
+    params:
       maxMembers: 3
     canonical: true
   - name: members-rust-invalid
@@ -131,7 +131,7 @@ spec:
             pub fn put(&self) -> i32 { 2 }
             pub fn drop_all(&self) -> i32 { 3 }
         }
-    options:
+    params:
       maxMembers: 2
     expect:
     - line: 1
@@ -152,7 +152,7 @@ spec:
             /// Part of the example.
             pub fn drop_all(&self) -> i32 { 3 }
         }
-    options:
+    params:
       maxMembers: 3
     canonical: true
   - name: cohesion-go-invalid
@@ -234,7 +234,7 @@ spec:
   - name: members-typescript-invalid
     language: typescript
     kind: invalid
-    options:
+    params:
       maxMembers: 2
     files:
     - path: example.ts
@@ -257,7 +257,7 @@ spec:
   - name: members-typescript-valid
     language: typescript
     kind: valid
-    options:
+    params:
       maxMembers: 3
     files:
     - path: example.ts
@@ -340,7 +340,7 @@ spec:
   - name: members-python-invalid
     language: python
     kind: invalid
-    options:
+    params:
       maxMembers: 2
     files:
     - path: store.py
@@ -359,7 +359,7 @@ spec:
   - name: members-python-valid
     language: python
     kind: valid
-    options:
+    params:
       maxMembers: 3
     files:
     - path: store.py

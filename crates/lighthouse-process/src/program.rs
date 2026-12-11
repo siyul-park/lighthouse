@@ -242,10 +242,10 @@ pub fn expand_value(value: &str) -> Result<String, String> {
 }
 
 /// What a decision a program serves tells it, as `LIGHTHOUSE_*` variables.
-pub fn context(decision: &str, options: &str) -> Vec<(String, String)> {
+pub fn context(decision: &str, params: &str) -> Vec<(String, String)> {
     vec![
         ("LIGHTHOUSE_DECISION".to_owned(), decision.to_owned()),
-        ("LIGHTHOUSE_OPTIONS".to_owned(), options.to_owned()),
+        ("LIGHTHOUSE_PARAMS".to_owned(), params.to_owned()),
         ("LIGHTHOUSE_API_VERSION".to_owned(), API_VERSION.to_owned()),
     ]
 }

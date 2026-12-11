@@ -51,7 +51,7 @@ pub(crate) fn rule_options(
 /// declared types, and none of those it reads from another decision, which are
 /// set there.
 pub(crate) fn validate_options(decision: &Decision, configured: &Options) -> Result<(), Error> {
-    if let (Some(from), Some(schema)) = (decision.options_from(), decision.options.as_ref())
+    if let (Some(from), Some(schema)) = (decision.options_from(), decision.params.as_ref())
         && let Some(key) = schema
             .inherited
             .iter()

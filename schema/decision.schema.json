@@ -546,7 +546,7 @@
           "description": "The languages the decision applies to, by language id, with what each\nchanges: option values and the programs of a command. Absent or empty,\nit applies to every language; otherwise to exactly these, and `{}` lists\na language that changes nothing.",
           "type": "object"
         },
-        "options": {
+        "params": {
           "anyOf": [
             {
               "$ref": "#/$defs/OptionsSchema"
@@ -555,7 +555,7 @@
               "type": "null"
             }
           ],
-          "description": "Tunable values, as a JSON Schema object."
+          "description": "Tunable parameters, as a JSON Schema object."
         },
         "provenance": {
           "$ref": "#/$defs/Provenance",
@@ -677,7 +677,7 @@
         "name": {
           "type": "string"
         },
-        "options": {
+        "params": {
           "additionalProperties": true,
           "description": "Rule options the example runs with.",
           "type": "object"
@@ -1000,7 +1000,7 @@
     },
     "LanguageSpec": {
       "additionalProperties": false,
-      "description": "What one language changes about a decision: the values of its options and\nthe programs that check and fix its files.",
+      "description": "What one language changes about a decision: the values of its params and\nthe programs that check and fix its files.",
       "properties": {
         "check": {
           "anyOf": [
@@ -1024,9 +1024,9 @@
           ],
           "description": "The program that fixes the findings in files of this language, in\nplace of the decision's own `command` fix, which it needs to be."
         },
-        "options": {
+        "params": {
           "additionalProperties": true,
-          "description": "Values of the decision's options that replace their defaults here.",
+          "description": "Values of the decision's params that replace their defaults here.",
           "type": "object"
         }
       },

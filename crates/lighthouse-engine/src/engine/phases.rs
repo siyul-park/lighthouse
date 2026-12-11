@@ -470,7 +470,7 @@ impl Engine {
                 .insert((meta.id.clone(), Some(file.path.clone())));
             return None;
         }
-        let options = options_at(&self.inherited, resolved, &meta.id, &config.options);
+        let options = options_at(&self.inherited, resolved, &meta.id, &config.params);
         Some((options, level, applies))
     }
 

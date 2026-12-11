@@ -500,7 +500,7 @@ fn a_judgment_expires_when_the_evidence_it_judged_changes() {
     fs::write(
         dir.path().join("lighthouse.toml"),
         lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\nextends = [\"design/recommended\", \"design/strict\"]\n[rules]\n\"design/max-name-words\" = {{ level = \"warn\", options = {{ enabled = true, maxWords = 4 }} }}\n",
+            "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\nextends = [\"design/recommended\", \"design/strict\"]\n[rules]\n\"design/max-name-words\" = {{ level = \"warn\", params = {{ enabled = true, maxWords = 4 }} }}\n",
             plugin.to_str().unwrap()
         )),
     )
@@ -729,7 +729,7 @@ fn changed_resolves_the_findings_of_a_deleted_file() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(
         dir.path().join("lighthouse.toml"),
-        lighthouse_test_support::project("plugins = []\n[rules]\n\"core/max-lines\" = { level = \"warn\", options = { max = 5 } }\n"),
+        lighthouse_test_support::project("plugins = []\n[rules]\n\"core/max-lines\" = { level = \"warn\", params = { max = 5 } }\n"),
     )
     .unwrap();
     fs::write(dir.path().join("big.txt"), "a\nb\nc\nd\ne\nf\n").unwrap();

@@ -61,7 +61,7 @@ spec:
     The tests of a source file's symbols MUST live in that file's test file, and
     a test file MUST be named after a source file of its package.
   severity: error
-  options:
+  params:
     properties:
       allow:
         type: array

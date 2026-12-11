@@ -603,13 +603,13 @@ fn construction_validates_plugins_presets_rules_and_options() {
     ));
     assert!(matches!(
         err(
-            "plugins = [\"fake\"]\n[rules]\n\"fake/each\" = { level = \"warn\", options = { bad = 1 } }"
+            "plugins = [\"fake\"]\n[rules]\n\"fake/each\" = { level = \"warn\", params = { bad = 1 } }"
         ),
         Error::Plugin(PluginError::Options { .. })
     ));
     assert!(matches!(
         err(
-            "plugins = [\"fake\"]\n[[overrides]]\nrules = { \"fake/each\" = { level = \"warn\", options = { bad = 1 } } }"
+            "plugins = [\"fake\"]\n[[overrides]]\nrules = { \"fake/each\" = { level = \"warn\", params = { bad = 1 } } }"
         ),
         Error::Plugin(PluginError::Options { .. })
     ));

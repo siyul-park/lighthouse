@@ -16,7 +16,7 @@ const ALPHA: &str = "  title: Alpha holds
     select: symbol
     where: 'true'
     message: m
-  options:
+  params:
     properties:
       limit:
         type: integer
@@ -25,12 +25,12 @@ const ALPHA: &str = "  title: Alpha holds
     additionalProperties: false
   languages:
     go:
-      options: { limit: 5 }
+      params: { limit: 5 }
   examples:
     - name: broken
       language: go
       kind: invalid
-      options: { limit: 1 }
+      params: { limit: 1 }
       files:
         - { path: a.go, body: 'broken()' }
         - { path: b.go, body: 'also()' }

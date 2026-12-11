@@ -22,7 +22,7 @@ spec:
     called only by methods of one type SHOULD be a method of that type unless it is
     a genuine reusable helper.
   severity: warn
-  options:
+  params:
     properties:
       requireOwnerParam:
         type: boolean

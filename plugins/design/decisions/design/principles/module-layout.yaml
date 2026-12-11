@@ -31,7 +31,7 @@ spec:
     A module's direct implementation files and its child modules SHOULD form
     one coherent abstraction level.
   severity: warn
-  options:
+  params:
     properties:
       limits:
         type: object
@@ -78,7 +78,7 @@ spec:
 
         func Analyze() int { return parse() }
         func parse() int { return 1 }
-    options:
+    params:
       limits:
         directDeclarations: 3
     expect:
@@ -115,7 +115,7 @@ spec:
       body: |-
         pub fn analyze() -> usize { parse() }
         fn parse() -> usize { 1 }
-    options:
+    params:
       limits:
         directDeclarations: 3
     expect:
@@ -153,7 +153,7 @@ spec:
         export function analyze(): number {
           return 1;
         }
-    options:
+    params:
       limits:
         directDeclarations: 3
     expect:
@@ -172,7 +172,7 @@ spec:
   - name: python-mixed-level-module
     language: python
     kind: invalid
-    options:
+    params:
       limits:
         directDeclarations: 3
     files:

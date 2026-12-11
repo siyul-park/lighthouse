@@ -16,19 +16,19 @@ spec:
   languages:
     go: {}
     python:
-      options:
+      params:
         libraries:
         - pytest
     rust: {}
     typescript:
-      options:
+      params:
         libraries:
         - chai
   requirement: Tests SHOULD assert outcomes with the standard testing-library or language-native
     assertions rather than manually comparing values and failing without a useful
     diagnostic.
   severity: warn
-  options:
+  params:
     properties:
       libraries:
         type: array
@@ -71,7 +71,7 @@ spec:
   - name: hand-written-comparison
     language: go
     kind: invalid
-    options:
+    params:
       libraries:
       - assertions
     files:
@@ -112,7 +112,7 @@ spec:
   - name: no-assertion-library-in-use
     language: go
     kind: valid
-    options:
+    params:
       libraries:
       - assertions
     files:

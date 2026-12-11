@@ -40,7 +40,7 @@ spec:
     wasDerivedFrom:
     - 'Lighthouse, coding-patterns#naming-49da70c5'
     - 'Google TypeScript Style Guide, Naming, Camel case: treat acronyms as words: https://google.github.io/styleguide/tsguide.html#naming-camel-case-defined'
-  options:
+  params:
     from: design/exported-doc
     properties:
       style:
@@ -97,13 +97,13 @@ spec:
     go: {}
     python: {}
     rust:
-      options:
+      params:
         initialisms: []
     cel:
-      options:
+      params:
         style: lowerCamel
     typescript:
-      options:
+      params:
         style: lowerCamel
   examples:
   - name: protocol-method-typescript
@@ -208,7 +208,7 @@ spec:
   - name: rust-configured-initialism
     language: rust
     kind: invalid
-    options:
+    params:
       initialisms: [HTTP]
     files:
     - path: src/lib.rs

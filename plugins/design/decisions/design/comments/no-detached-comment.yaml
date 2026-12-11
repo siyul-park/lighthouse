@@ -24,9 +24,9 @@ spec:
     go: {}
     rust: {}
     typescript:
-      options:
+      params:
         docPrefix: "/**"
-  options:
+  params:
     properties:
       docPrefix:
         type: string

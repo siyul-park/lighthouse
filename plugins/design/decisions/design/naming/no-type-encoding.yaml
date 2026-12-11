@@ -14,17 +14,17 @@ spec:
   languages:
     go: {}
     python:
-      options:
+      params:
         enabled: true
     rust: {}
     cel: {}
     typescript:
-      options:
+      params:
         enabled: true
   requirement: A name SHOULD NOT encode its type, scope, or interface status in a
     prefix when the declaration already supplies that information.
   severity: warn
-  options:
+  params:
     properties:
       enabled:
         type: boolean
@@ -76,7 +76,7 @@ spec:
   - name: encoding-go-invalid
     language: go
     kind: invalid
-    options:
+    params:
       enabled: true
     files:
     - path: example.go
@@ -89,7 +89,7 @@ spec:
   - name: encoding-go-valid
     language: go
     kind: valid
-    options:
+    params:
       enabled: true
     files:
     - path: example.go
@@ -105,7 +105,7 @@ spec:
   - name: encoding-rust-invalid
     language: rust
     kind: invalid
-    options:
+    params:
       enabled: true
     files:
     - path: src/lib.rs
@@ -115,7 +115,7 @@ spec:
   - name: encoding-rust-valid
     language: rust
     kind: valid
-    options:
+    params:
       enabled: true
     files:
     - path: src/lib.rs
@@ -126,7 +126,7 @@ spec:
   - name: cel-type-prefix
     language: cel
     kind: invalid
-    options: { enabled: true }
+    params: { enabled: true }
     files:
     - path: decisions/example.yaml
       body: |-
@@ -152,7 +152,7 @@ spec:
     language: cel
     kind: valid
     canonical: true
-    options: { enabled: true }
+    params: { enabled: true }
     files:
     - path: decisions/example.yaml
       body: |-

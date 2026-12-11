@@ -77,7 +77,7 @@ pub(super) fn is_row(decision: &Decision) -> bool {
         && decision.supersedes.is_empty()
         && decision.consequences.is_none()
         && decision
-            .options
+            .params
             .as_ref()
             .is_none_or(|o| o.properties.is_empty())
         && decision.examples.is_empty()
@@ -154,7 +154,7 @@ fn entry(decision: &Decision, level_of_title: usize, sources: Option<&str>) -> S
         );
     }
     if let Some(options) = decision
-        .options
+        .params
         .as_ref()
         .filter(|o| !o.properties.is_empty())
     {
@@ -170,7 +170,7 @@ fn options_table(out: &mut String, decision: &Decision, options: &OptionsSchema)
     for (name, property) in &options.properties {
         let mut default = format!("`{}`", property.default);
         for (language, spec) in &decision.languages {
-            if let Some(value) = spec.options.get(name) {
+            if let Some(value) = spec.params.get(name) {
                 let _ = write!(default, "; {language}: `{value}`");
             }
         }

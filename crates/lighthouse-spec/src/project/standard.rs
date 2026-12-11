@@ -36,7 +36,7 @@ fn project(pack: &Pack, rules: &[&Decision], strict: bool) -> Resource<ProjectSp
             let setting = match strict_options(d).filter(|_| strict) {
                 Some(options) => RuleSetting::Detailed(RuleDetail {
                     level,
-                    options,
+                    params: options,
                     generated: None,
                     classification: None,
                     agent: None,
@@ -61,7 +61,7 @@ fn project(pack: &Pack, rules: &[&Decision], strict: bool) -> Resource<ProjectSp
 
 /// Options that the strict preset enables beyond the recommended defaults.
 fn strict_options(decision: &Decision) -> Option<Options> {
-    let schema = decision.options.as_ref()?;
+    let schema = decision.params.as_ref()?;
     let mut values = Vec::new();
     for (name, property) in &schema.properties {
         if property.strict_default {

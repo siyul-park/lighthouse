@@ -274,7 +274,7 @@ const CALLER_FIRST: &str =
     "package demo\n\nfunc Run() int { return helper() }\n\nfunc helper() int { return 1 }\n";
 const HELPER_FIRST: &str =
     "package demo\n\nfunc helper() int { return 1 }\n\nfunc Run() int { return helper() }\n";
-const PRIVATE_FIRST: &str = "[rules]\n\"design/top-down-order\" = \"warn\"\n\"design/declaration-groups\" = { level = \"warn\", options = { groups = [\"private-function\", \"public-function\"] } }\n";
+const PRIVATE_FIRST: &str = "[rules]\n\"design/top-down-order\" = \"warn\"\n\"design/declaration-groups\" = { level = \"warn\", params = { groups = [\"private-function\", \"public-function\"] } }\n";
 
 #[test]
 fn the_layout_reads_the_group_order_the_project_set_for_the_group_decision() {
@@ -335,7 +335,7 @@ fn an_order_set_for_the_group_decision_is_met_by_both_fixes_and_they_converge() 
 fn an_order_set_on_the_layout_itself_is_refused_it_is_read_from_the_group_decision() {
     let Some(dir) = go_project(
         &[("a.go", HELPER_FIRST)],
-        "[rules]\n\"design/top-down-order\" = { level = \"warn\", options = { groups = [\"public-function\"] } }\n",
+        "[rules]\n\"design/top-down-order\" = { level = \"warn\", params = { groups = [\"public-function\"] } }\n",
     ) else {
         return;
     };
@@ -350,7 +350,7 @@ fn an_order_set_on_the_layout_itself_is_refused_it_is_read_from_the_group_decisi
 
 const OTHER_HELPER_FIRST: &str =
     "package demo\n\nfunc other() int { return 1 }\n\nfunc Other() int { return other() }\n";
-const PRIVATE_FIRST_FOR_B: &str = "[rules]\n\"design/top-down-order\" = \"warn\"\n\"design/declaration-groups\" = \"warn\"\n[[overrides]]\nfiles = [\"b.go\"]\nrules = { \"design/declaration-groups\" = { level = \"warn\", options = { groups = [\"private-function\", \"public-function\"] } } }\n";
+const PRIVATE_FIRST_FOR_B: &str = "[rules]\n\"design/top-down-order\" = \"warn\"\n\"design/declaration-groups\" = \"warn\"\n[[overrides]]\nfiles = [\"b.go\"]\nrules = { \"design/declaration-groups\" = { level = \"warn\", params = { groups = [\"private-function\", \"public-function\"] } } }\n";
 
 /// How many findings of `decision` the project has in `file`.
 fn findings_in(dir: &tempfile::TempDir, decision: &str, file: &str) -> usize {

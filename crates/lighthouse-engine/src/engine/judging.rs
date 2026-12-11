@@ -167,7 +167,7 @@ impl Engine {
                 continue;
             }
             let applies = self.applies(&meta.applicability, config);
-            let options = options_at(&self.inherited, &resolved, &meta.id, &config.options);
+            let options = options_at(&self.inherited, &resolved, &meta.id, &config.params);
             tasks.push(self.task(run, *rule, (&options, level, applies)));
         }
         Ok(tasks)

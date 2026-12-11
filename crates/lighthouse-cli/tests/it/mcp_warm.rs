@@ -50,7 +50,7 @@ fn every_check_of_one_server_is_a_command_line_run() {
 /// The configuration with the rule `core/max-lines` at `max`.
 fn lines_config(max: usize) -> String {
     lighthouse_test_support::project(&format!(
-        "plugins = []\n[rules]\n\"core/max-lines\" = {{ level = \"warn\", options = {{ max = {max} }} }}\n\"local/short-notes\" = \"error\"\n"
+        "plugins = []\n[rules]\n\"core/max-lines\" = {{ level = \"warn\", params = {{ max = {max} }} }}\n\"local/short-notes\" = \"error\"\n"
     ))
 }
 

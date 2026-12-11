@@ -16,7 +16,7 @@ spec:
     the configured limits for lines, statements, decision paths, cognitive complexity,
     and nesting.
   severity: info
-  options:
+  params:
     properties:
       kinds:
         type: array
@@ -130,18 +130,18 @@ spec:
   languages:
     go: {}
     python:
-      options:
+      params:
         limits:
           # ruff C901 default max-complexity 10.
           cyclomatic: 10
     rust:
-      options:
+      params:
         limits:
           lines: 100
           statements: -1
           cognitive: 25
     cel:
-      options:
+      params:
         limits:
           lines: -1
           statements: 250
@@ -149,7 +149,7 @@ spec:
           cognitive: 100
           nesting: 10
     typescript:
-      options:
+      params:
         limits:
           cyclomatic: 20
   provenance:
@@ -200,7 +200,7 @@ spec:
         }
     expect:
     - line: 3
-    options:
+    params:
       kinds:
       - lines
       limits:
@@ -229,7 +229,7 @@ spec:
   - name: lines-rust-long-function
     language: rust
     kind: invalid
-    options:
+    params:
       kinds: [lines]
       limits:
         lines: 2
@@ -267,7 +267,7 @@ spec:
         }
     expect:
     - line: 3
-    options:
+    params:
       kinds:
       - lines
       limits:
@@ -297,7 +297,7 @@ spec:
             x := 1
             return x
         }
-    options:
+    params:
       kinds:
       - lines
       limits:
@@ -322,7 +322,7 @@ spec:
         }
     expect:
     - line: 3
-    options:
+    params:
       kinds:
       - statements
       limits:
@@ -367,7 +367,7 @@ spec:
         }
     expect:
     - line: 3
-    options:
+    params:
       kinds:
       - cyclomatic
       limits:
@@ -416,7 +416,7 @@ spec:
         }
     expect:
     - line: 3
-    options:
+    params:
       kinds:
       - cyclomatic
       limits:
@@ -507,7 +507,7 @@ spec:
         }
     expect:
     - line: 3
-    options:
+    params:
       kinds:
       - cognitive
       limits:
@@ -520,7 +520,7 @@ spec:
   - name: cognitive-rust-deep-loops
     language: rust
     kind: invalid
-    options:
+    params:
       kinds: [cognitive]
       limits:
         lines: 60
@@ -565,7 +565,7 @@ spec:
         }
     expect:
     - line: 3
-    options:
+    params:
       kinds:
       - nesting
       limits:
@@ -613,7 +613,7 @@ spec:
         }
     expect:
     - line: 3
-    options:
+    params:
       kinds:
       - nesting
       limits:
@@ -625,7 +625,7 @@ spec:
   - name: cel-complex-expression
     language: cel
     kind: invalid
-    options:
+    params:
       limits: { lines: -1, statements: 100, cyclomatic: 2, cognitive: 100, nesting: 100 }
     files:
     - path: decisions/example.yaml
@@ -652,7 +652,7 @@ spec:
     language: cel
     kind: valid
     canonical: true
-    options:
+    params:
       limits: { lines: -1, statements: 100, cyclomatic: 2, cognitive: 100, nesting: 100 }
     files:
     - path: decisions/example.yaml
@@ -677,7 +677,7 @@ spec:
   - name: lines-typescript-long-function
     language: typescript
     kind: invalid
-    options:
+    params:
       kinds:
       - lines
       limits:
@@ -715,7 +715,7 @@ spec:
   - name: cyclomatic-typescript-default-is-eslint-complexity
     language: typescript
     kind: invalid
-    options:
+    params:
       kinds:
       - cyclomatic
     files:
@@ -749,7 +749,7 @@ spec:
   - name: cyclomatic-typescript-below-the-limit
     language: typescript
     kind: valid
-    options:
+    params:
       kinds:
       - cyclomatic
     files:
@@ -764,7 +764,7 @@ spec:
   - name: cyclomatic-typescript-many-branches
     language: typescript
     kind: invalid
-    options:
+    params:
       kinds:
       - cyclomatic
       limits:
@@ -793,7 +793,7 @@ spec:
   - name: cyclomatic-typescript-dispatcher
     language: typescript
     kind: valid
-    options:
+    params:
       kinds:
       - cyclomatic
       limits:
@@ -819,7 +819,7 @@ spec:
   - name: nesting-typescript-deeply-nested
     language: typescript
     kind: invalid
-    options:
+    params:
       kinds:
       - nesting
       limits:
@@ -847,7 +847,7 @@ spec:
   - name: cognitive-javascript-deep-loops
     language: typescript
     kind: invalid
-    options:
+    params:
       kinds:
       - cognitive
       limits:

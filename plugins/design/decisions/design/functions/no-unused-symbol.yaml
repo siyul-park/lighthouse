@@ -17,7 +17,7 @@ spec:
     MUST be removed unless it is a fixture, an entry point, or a declaration implemented
     elsewhere.
   severity: error
-  options:
+  params:
     properties:
       symbols:
         type: array
@@ -40,7 +40,7 @@ spec:
     go: {}
     python: {}
     rust:
-      options:
+      params:
         symbols: []
     cel: {}
     typescript: {}
@@ -235,7 +235,7 @@ spec:
   - name: rust-unused-private-function
     language: rust
     kind: invalid
-    options:
+    params:
       symbols: [function]
     files:
     - path: src/lib.rs
@@ -246,7 +246,7 @@ spec:
   - name: rust-private-functions-used
     language: rust
     kind: valid
-    options:
+    params:
       symbols: [function]
     files:
     - path: src/lib.rs

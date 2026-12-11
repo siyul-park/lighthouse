@@ -260,7 +260,7 @@ fn observed(d: &Diagnostic, catalog: &Catalog, run: &engine::Run, seen: &mut See
     let mut record = Observed::from_diagnostic(d, facts.cloned().unwrap_or_else(|| json!({})));
     record.decision_uid = decision.and_then(|d| d.uid()).map(str::to_owned);
     record.authored_severity = authored_severity(d.severity, decision);
-    record.options = options(decision, d, facts, run);
+    record.params = options(decision, d, facts, run);
     let versions = decision.map(|d| seen.of(d));
     record.meaning_version = versions.map(|v| v.meaning.clone());
     record.check_revision = versions.map(|v| v.check.clone());
