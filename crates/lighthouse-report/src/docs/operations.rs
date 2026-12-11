@@ -218,7 +218,7 @@ pub fn fix_operations_markdown() -> String {
          The `command` type is a program like the others ([programs](../programs.md)): its \
          shape, environment, exit codes and sandboxing are the same everywhere, and it runs \
          without a shell. Structured data goes through `rpc`, not through commands.\n\n\
-         ```yaml\nfix:\n  safety: unsafe\n  type: command\n  command: [\"gofmt\", \"-s\", \"-w\", \"{file}\"]\n  output: files   # files | stdout\n  stdin: none     # none | file\n  env: {}         # extra variables\n  timeout: 30s\n  scope: file\n```\n\n\
+         ```yaml\nfix:\n  safety: unsafe\n  type: command\n  command: [\"gofmt\", \"-s\", \"-w\", \"{{ request.file.path }}\"]\n  output: files   # files | stdout\n  stdin: none     # none | file\n  env: {}         # extra variables\n  timeout: 30s\n  scope: file\n```\n\n\
          - **Exit codes:** a code in `success` (default `[0]`) means it ran; an empty result \
          changes nothing and is `unchanged`, with what the program said as the reason. Any other \
          code, a signal or a timeout is an error: nothing is applied and the tail of stderr is \
@@ -228,9 +228,10 @@ pub fn fix_operations_markdown() -> String {
          from stdout, which carries only that (`stdin: file`, no copy). stderr is for people \
          and is never parsed.\n\
          - **stdin:** `none` (default) or `file`, the content of the target file.\n\
-         - **Command line:** `{file}` (in the scratch copy), `{line}`, `{symbol}` and \
-         `{decision}` fill a whole argument each (`--out={file}` is refused, and so is a value \
-         that starts with `-`). The program runs with the scratch directory as its working \
+         - **Command line:** `{{ request.file.path }}` (in the scratch copy), \
+         `{{ request.finding.line }}`, `{{ request.finding.symbol }}` and \
+         `{{ request.decision.id }}` fill a whole argument each \
+         (`--out={{ request.file.path }}` is refused, and so is a value that starts with `-`). The program runs with the scratch directory as its working \
          directory.\n\
          - **Environment:** cleared to `PATH`, `USER`, `LOGNAME`, `LANG`, `HOME` and `TMPDIR`, \
          plus the declared `env`, plus `LIGHTHOUSE_DECISION` (the finding as JSON: decision, \

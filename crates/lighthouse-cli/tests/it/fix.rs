@@ -404,7 +404,7 @@ spec:
   fix:
     safety: safe
     type: command
-    command: [sh, "-c", "tr a-z A-Z < \"$1\"", sh, "{file}"]
+    command: [sh, "-c", "tr a-z A-Z < \"$1\"", sh, "{{ request.file.path }}"]
     output: stdout
   examples:
     - name: quiet
@@ -525,7 +525,7 @@ fn an_unknown_fixer_is_a_usage_error() {
 fn a_command_that_fails_is_declined_and_leaves_the_file() {
     let failing = UPPERCASE
         .replace(
-            "command: [sh, \"-c\", \"tr a-z A-Z < \\\"$1\\\"\", sh, \"{file}\"]",
+            "command: [sh, \"-c\", \"tr a-z A-Z < \\\"$1\\\"\", sh, \"{{ request.file.path }}\"]",
             "command: [sh, \"-c\", \"exit 3\"]",
         )
         .replace("    output: stdout\n", "")

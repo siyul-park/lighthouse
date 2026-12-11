@@ -65,7 +65,7 @@ fn ops_fix(safety: &str) -> String {
 
 fn command_fix(safety: &str) -> String {
     format!(
-        "  fix:\n    safety: {safety}\n    type: command\n    command: [sh, \"-c\", \"tr a-z A-Z < \\\"$1\\\"\", sh, \"{{file}}\"]\n    output: stdout\n"
+        "  fix:\n    safety: {safety}\n    type: command\n    command: [sh, \"-c\", \"tr a-z A-Z < \\\"$1\\\"\", sh, \"{{{{ request.file.path }}}}\"]\n    output: stdout\n"
     )
 }
 

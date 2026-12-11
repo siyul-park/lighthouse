@@ -173,7 +173,7 @@ pub enum FixKind {
 /// An external program that fixes a finding, by the process contract. Its
 /// `output` says what the result is: `files`, the files it changed in a
 /// scratch copy of the project (a repository of one commit, so tools that need
-/// one find their root), or `stdout`, the new text of `{file}`, which needs no
+/// one find their root), or `stdout`, the new text of `{{ request.file.path }}`, which needs no
 /// copy. A result with no change declines the finding, with stderr as the
 /// reason; a code outside `success`, a signal or a timeout is an error that
 /// applies nothing. stdout carries only the result; stderr is for people.

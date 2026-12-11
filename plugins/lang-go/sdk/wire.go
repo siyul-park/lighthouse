@@ -356,7 +356,7 @@ type Edge struct {
 // FileInfo: Identity and classification of an indexed file.
 type FileInfo struct {
 	// What the provider says of the file besides that, by name, for a
-	// program to name as `{file.<name>}`: the `edition` of a Rust file's
+	// program to name as `{{ request.file.<name> }}`: the `edition` of a Rust file's
 	// crate.
 	Facts map[string]string `json:"facts,omitempty"`
 	Path  string            `json:"path"`

@@ -127,7 +127,7 @@ The `command` type is a program like the others ([programs](../programs.md)): it
 fix:
   safety: unsafe
   type: command
-  command: ["gofmt", "-s", "-w", "{file}"]
+  command: ["gofmt", "-s", "-w", "{{ request.file.path }}"]
   output: files   # files | stdout
   stdin: none     # none | file
   env: {}         # extra variables
@@ -138,7 +138,7 @@ fix:
 - **Exit codes:** a code in `success` (default `[0]`) means it ran; an empty result changes nothing and is `unchanged`, with what the program said as the reason. Any other code, a signal or a timeout is an error: nothing is applied and the tail of stderr is the reason.
 - **Output:** `files` (default) diffs a scratch copy of the project, a repository with one commit of the base, against the original; `stdout` takes the new text of the file from stdout, which carries only that (`stdin: file`, no copy). stderr is for people and is never parsed.
 - **stdin:** `none` (default) or `file`, the content of the target file.
-- **Command line:** `{file}` (in the scratch copy), `{line}`, `{symbol}` and `{decision}` fill a whole argument each (`--out={file}` is refused, and so is a value that starts with `-`). The program runs with the scratch directory as its working directory.
+- **Command line:** `{{ request.file.path }}` (in the scratch copy), `{{ request.finding.line }}`, `{{ request.finding.symbol }}` and `{{ request.decision.id }}` fill a whole argument each (`--out={{ request.file.path }}` is refused, and so is a value that starts with `-`). The program runs with the scratch directory as its working directory.
 - **Environment:** cleared to `PATH`, `USER`, `LOGNAME`, `LANG`, `HOME` and `TMPDIR`, plus the declared `env`, plus `LIGHTHOUSE_DECISION` (the finding as JSON: decision, file, line, symbol, fingerprint, evidence), `LIGHTHOUSE_PARAMS` (the rule's params as JSON) and `LIGHTHOUSE_API_VERSION`.
 - **Limits:** the timeout sends SIGTERM to the process group, then SIGKILL after a grace period; stdout and stderr are capped.
 The `rpc` type, a language plugin's own fix method, is reserved: it loads, and the findings of its rule are declined as not yet supported.

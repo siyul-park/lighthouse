@@ -73,7 +73,7 @@ pub(crate) fn project(rule: &str) -> TempDir {
 const LINT: &str = "if grep -q hello \"$1\"; then echo \"$1:1: says hello\"; exit 1; fi\n";
 
 const BY_SCRIPT: &str =
-    "  check:\n    type: command\n    command: [sh, tools/lint.sh, \"{file}\"]\n";
+    "  check:\n    type: command\n    command: [sh, tools/lint.sh, \"{{ request.file.path }}\"]\n";
 
 fn scripted() -> TempDir {
     let dir = project(&decision(BY_SCRIPT));
@@ -145,39 +145,39 @@ fn a_program_ends_as_its_exit_code_and_its_output_say_for_every_exit_class() {
         // Findings by lines: exit 0 ran and found nothing; a code of `success` that
         // reports nothing is an error, not clean.
         (
-            "command: [sh, -c, \"exit 0\", sh, \"{file}\"]\n",
+            "command: [sh, -c, \"exit 0\", sh, \"{{ request.file.path }}\"]\n",
             "no codes",
             0,
             "",
         ),
         (
-            "command: [sh, -c, \"exit 1\", sh, \"{file}\"]\n",
+            "command: [sh, -c, \"exit 1\", sh, \"{{ request.file.path }}\"]\n",
             "1 prints nothing",
             3,
             "exited 1 and reported nothing",
         ),
         (
-            "command: [sh, -c, \"echo \\\"$1:1: found\\\"; exit 1\", sh, \"{file}\"]\n",
+            "command: [sh, -c, \"echo \\\"$1:1: found\\\"; exit 1\", sh, \"{{ request.file.path }}\"]\n",
             "1 prints",
             1,
             "found",
         ),
         // Another code is an error: the analysis is incomplete.
         (
-            "command: [sh, -c, \"exit 2\", sh, \"{file}\"]\n",
+            "command: [sh, -c, \"exit 2\", sh, \"{{ request.file.path }}\"]\n",
             "2 is an error",
             3,
             "exited 2",
         ),
         // The codes can be remapped.
         (
-            "command: [sh, -c, \"echo \\\"$1:1: found\\\"; exit 2\", sh, \"{file}\"]\n    success: [0, 2]\n",
+            "command: [sh, -c, \"echo \\\"$1:1: found\\\"; exit 2\", sh, \"{{ request.file.path }}\"]\n    success: [0, 2]\n",
             "2 remapped",
             1,
             "found",
         ),
         (
-            "command: [sh, -c, \"exit 1\", sh, \"{file}\"]\n    success: [0]\n",
+            "command: [sh, -c, \"exit 1\", sh, \"{{ request.file.path }}\"]\n    success: [0]\n",
             "1 not ran",
             3,
             "exited 1",
@@ -236,7 +236,7 @@ fn a_line_that_is_only_a_path_places_the_finding_at_line_one_once_however_it_is_
 fn a_program_run_in_the_directory_of_its_file_names_it_and_places_its_findings_from_there() {
     let script = "cat >/dev/null; echo \"$1:1: here\"; echo \"../a.txt:1: up\"; exit 1";
     let rule = decision(&format!(
-        "  check:\n    type: command\n    command: [sh, -c, {script:?}, sh, \"{{file}}\"]\n    stdin: file\n    cwd: file\n    files: [\"sub/c.txt\"]\n"
+        "  check:\n    type: command\n    command: [sh, -c, {script:?}, sh, \"{{{{ request.file.path }}}}\"]\n    stdin: file\n    cwd: file\n    files: [\"sub/c.txt\"]\n"
     ));
     let dir = project(&rule);
     write(dir.path(), "sub/c.txt", "hello\n");
@@ -283,7 +283,7 @@ fn a_file_scope_check_in_the_directory_of_its_file_keeps_findings_in_the_files_b
 fn a_program_sees_the_variables_a_plugin_declares_and_its_own_env_overrides_them() {
     let script = "echo \"$1:1: seen=$PLUGIN_SEEN other=$PLUGIN_OTHER\"; exit 1";
     let rule = decision(&format!(
-        "  check:\n    type: command\n    command: [sh, -c, {script:?}, sh, \"{{file}}\"]\n    env: {{ PLUGIN_OTHER: own }}\n    files: [\"a.txt\"]\n"
+        "  check:\n    type: command\n    command: [sh, -c, {script:?}, sh, \"{{{{ request.file.path }}}}\"]\n    env: {{ PLUGIN_OTHER: own }}\n    files: [\"a.txt\"]\n"
     ));
     let dir = project(&rule);
     write(
@@ -310,7 +310,7 @@ fn a_program_sees_the_variables_a_plugin_declares_and_its_own_env_overrides_them
 #[test]
 fn a_secret_a_check_prints_never_reaches_a_finding() {
     let rule = decision(
-        "  check:\n    type: command\n    command: [sh, -c, \"echo \\\"$1:1: key $TOKEN\\\"; exit 1\", sh, \"{file}\"]\n    env: { TOKEN: \"${LIGHTHOUSE_CHECK_TEST_SECRET}\" }\n",
+        "  check:\n    type: command\n    command: [sh, -c, \"echo \\\"$1:1: key $TOKEN\\\"; exit 1\", sh, \"{{ request.file.path }}\"]\n    env: { TOKEN: \"${LIGHTHOUSE_CHECK_TEST_SECRET}\" }\n",
     );
     let dir = project(&rule);
 
@@ -331,7 +331,7 @@ fn a_secret_a_check_prints_never_reaches_a_finding() {
 #[test]
 fn command_check_gets_the_same_environment_as_a_fix_command() {
     let dir = project(&decision(
-        "  check:\n    type: command\n    command: [sh, -c, \"test -n \\\"$HOME\\\" && test -n \\\"$LIGHTHOUSE_API_VERSION\\\" && test -z \\\"$LIGHTHOUSE_TEST_SECRET\\\" && echo \\\"$1:1: has the contract\\\"; exit 1\", sh, \"{file}\"]\n",
+        "  check:\n    type: command\n    command: [sh, -c, \"test -n \\\"$HOME\\\" && test -n \\\"$LIGHTHOUSE_API_VERSION\\\" && test -z \\\"$LIGHTHOUSE_TEST_SECRET\\\" && echo \\\"$1:1: has the contract\\\"; exit 1\", sh, \"{{ request.file.path }}\"]\n",
     ));
     lighthouse(dir.path())
         .env("LIGHTHOUSE_TEST_SECRET", "leaked")
@@ -344,7 +344,7 @@ fn command_check_gets_the_same_environment_as_a_fix_command() {
 #[test]
 fn command_check_output_past_the_cap_is_incomplete_not_clean() {
     let dir = project(&decision(
-        "  check:\n    type: command\n    command: [sh, -c, \"yes finding | head -c 2000000; exit 1\", sh, \"{file}\"]\n",
+        "  check:\n    type: command\n    command: [sh, -c, \"yes finding | head -c 2000000; exit 1\", sh, \"{{ request.file.path }}\"]\n",
     ));
     lighthouse(dir.path())
         .arg("check")
@@ -378,7 +378,7 @@ fn a_proposed_decision_is_tested_by_decision_test_but_not_enforced() {
 fn a_fact_of_a_file_its_provider_does_not_state_is_an_error_naming_the_file_and_the_fact() {
     let (code, report) = checked_at(
         "project",
-        "    command: [sh, -c, \"exit 0\", sh, \"{file.edition}\", \"{files}\"]\n    files: [\"a.txt\"]\n",
+        "    command: [sh, -c, \"exit 0\", sh, \"{{ request.file.edition }}\", \"{{ request.files }}\"]\n    files: [\"a.txt\"]\n",
     );
 
     assert_eq!(code, 3, "{report}");

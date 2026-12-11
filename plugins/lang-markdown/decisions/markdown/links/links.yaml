@@ -50,7 +50,7 @@ spec:
           - "--offline"
           - "--include-fragments"
           - "--no-progress"
-          - "{file}"
+          - "{{ request.file.path }}"
         output: status
         success: [0]
         follows: true

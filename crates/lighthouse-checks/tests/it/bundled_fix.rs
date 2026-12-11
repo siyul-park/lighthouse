@@ -24,7 +24,7 @@ spec:
   fix:
     safety: safe
     type: command
-    command: ["sh", "-c", ": > \"$1\"", "sh", "{file}"]
+    command: ["sh", "-c", ": > \"$1\"", "sh", "{{ request.file.path }}"]
   examples:
     - name: quiet
       language: text

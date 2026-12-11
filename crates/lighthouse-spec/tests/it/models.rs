@@ -430,8 +430,8 @@ fn the_decisions_a_model_may_fix_and_the_programs_that_verify_them_are_read_and_
             "`fix.verify[0]`: `command` needs a program",
         ),
         (
-            "[fix]\nverify = [[\"make\", \"{file}\"]]\n",
-            "`{file}` is not a placeholder of a `[fix] verify` program",
+            "[fix]\nverify = [[\"make\", \"{{ request.file.path }}\"]]\n",
+            "`{{ request.file.path }}` is not a placeholder of a `[fix] verify` program",
         ),
         (
             "[fix]\nverify = [{ command = [\"make\"], output = \"sarif\" }]\n",

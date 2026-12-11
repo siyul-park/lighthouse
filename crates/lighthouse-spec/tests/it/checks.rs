@@ -3,7 +3,7 @@
 use lighthouse_process::Policy;
 use lighthouse_spec::{
     Batching, Catalog, Check, CheckKind, CommandCheck, Cwd, Decision, DecisionStatus, ModelCheck,
-    Output, Point, Program, ProgramSpec, Sandbox, Stdin, Subject,
+    Output, Point, Program, ProgramSpec, Sandbox, Stdin, Subject, request,
 };
 use lighthouse_test_support::catalog::*;
 use serde_json::json;
@@ -73,15 +73,18 @@ fn a_program_defaults_follow_its_output_and_its_binding_point() {
 fn batching_follows_the_placeholders_of_the_command() {
     let batching =
         |args: &[&str]| Program::of(args.iter().map(|a| (*a).to_owned()).collect()).batching();
-    assert_eq!(batching(&["lint", "{files}"]), Batching::Files);
-    assert_eq!(batching(&["lint", "{file}"]), Batching::File);
+    assert_eq!(batching(&["lint", "{{ request.files }}"]), Batching::Files);
+    assert_eq!(
+        batching(&["lint", "{{ request.file.path }}"]),
+        Batching::File
+    );
     assert_eq!(batching(&["lint"]), Batching::Once);
 }
 
 #[test]
 fn command_check_reads_the_program_fields_and_refuses_strays() {
     let ok = command(json!({
-        "type": "command", "command": ["lint", "{files}"], "success": [0, 2],
+        "type": "command", "command": ["lint", "{{ request.files }}"], "success": [0, 2],
         "timeout": "5s", "output": "status", "files": ["**/*.go"],
         "env": {"TOKEN": "${TOKEN}"}, "sandbox": {"network": ["api.example.com"]}
     }));
@@ -149,22 +152,20 @@ fn a_placeholder_the_binding_point_does_not_accept_is_refused_at_load() {
         Catalog::from_files(decision_with(&spec), &lighthouse_test_support::cel())
             .map_err(|e| e.to_string())
     };
-    for fine in ["file", "files", "decision"] {
-        assert!(
-            refused(&format!("[lint, \"{{{fine}}}\"]")).is_ok(),
-            "{fine}"
-        );
+    for fine in [request::FILE, request::FILES, request::DECISION] {
+        assert!(refused(&format!("[lint, \"{fine}\"]")).is_ok(), "{fine}");
     }
     for (bad, hint) in [
-        ("model", "not a placeholder"),
-        ("line", "not a placeholder"),
-        ("rule", "it is gone"),
-        ("path", "it is gone"),
+        ("{model}", "not a placeholder"),
+        (request::LINE, "not a placeholder"),
+        ("{rule}", "it is gone"),
+        ("{path}", "it is gone"),
+        ("{file}", "it is `{{ request.file.path }}` now"),
     ] {
-        let why = refused(&format!("[lint, \"{{{bad}}}\"]")).unwrap_err();
+        let why = refused(&format!("[lint, \"{bad}\"]")).unwrap_err();
         assert!(why.contains(hint) && why.contains(bad), "{bad}: {why}");
     }
-    let mixed = refused("[lint, \"--file={file}\"]").unwrap_err();
+    let mixed = refused("[lint, \"--file={{ request.file.path }}\"]").unwrap_err();
     assert!(mixed.contains("fills a whole argument"), "{mixed}");
 }
 
@@ -235,8 +236,10 @@ fn a_command_cannot_be_a_placeholder() {
         );
         Catalog::from_files(decision_with(&spec), &lighthouse_test_support::cel())
     };
-    assert!(catalog("[lint, \"{file}\"]").is_ok());
-    let refused = catalog("[\"{file}\"]").unwrap_err().to_string();
+    assert!(catalog("[lint, \"{{ request.file.path }}\"]").is_ok());
+    let refused = catalog("[\"{{ request.file.path }}\"]")
+        .unwrap_err()
+        .to_string();
     assert!(refused.contains("cannot be a placeholder"), "{refused}");
 }
 
@@ -281,17 +284,24 @@ fn a_program_shows_its_command_line_and_names_what_is_wrong_with_it() {
     let program = |args: &[&str]| Program::of(args.iter().map(|a| (*a).to_owned()).collect());
 
     assert_eq!(
-        program(&["gofmt", "-l", "{files}"]).shown(),
-        "gofmt -l {files}"
+        program(&["gofmt", "-l", "{{ request.files }}"]).shown(),
+        "gofmt -l {{ request.files }}"
     );
-    assert_eq!(program(&["gofmt", "{files}"]).problem(Point::Check), None);
+    assert_eq!(
+        program(&["gofmt", "{{ request.files }}"]).problem(Point::Check),
+        None
+    );
     assert!(
-        program(&["lint", "{line}"])
+        program(&["lint", "{{ request.finding.line }}"])
             .problem(Point::Check)
             .unwrap()
-            .contains("{line}")
+            .contains("{{ request.finding.line }}")
     );
-    assert!(program(&["{file}"]).problem(Point::Fix).is_some());
+    assert!(
+        program(&["{{ request.file.path }}"])
+            .problem(Point::Fix)
+            .is_some()
+    );
 
     let filter = Program {
         stdin: Stdin::File,
@@ -308,10 +318,11 @@ fn a_program_shows_its_command_line_and_names_what_is_wrong_with_it() {
 
 #[test]
 fn a_binding_point_accepts_its_placeholders_and_an_output_finds_or_changes() {
-    assert_eq!(Point::Check.accepts(), ["file", "files", "decision"]);
-    assert_eq!(Point::Fix.accepts(), ["file", "line", "symbol", "decision"]);
+    use request::{DECISION, FILE, FILES, LINE, SYMBOL};
+    assert_eq!(Point::Check.accepts(), [FILE, FILES, DECISION]);
+    assert_eq!(Point::Fix.accepts(), [FILE, LINE, SYMBOL, DECISION]);
     assert!(Point::Verify.accepts().is_empty());
-    assert_eq!(Point::Agent.accepts(), ["model"]);
+    assert_eq!(Point::Agent.accepts(), ["{model}"]);
     for finds in [Output::Lines, Output::Sarif, Output::Status] {
         assert!(finds.finds(), "{finds:?}");
     }
@@ -379,37 +390,47 @@ fn a_decision_of_the_catalog_as_it_ships_is_bundled_and_an_edited_one_is_not() {
 #[test]
 fn file_fact() {
     assert_eq!(
-        lighthouse_spec::file_fact("{file.edition}"),
+        lighthouse_spec::file_fact("{{ request.file.edition }}"),
         Some("edition")
     );
-    assert_eq!(lighthouse_spec::file_fact("{file}"), None);
-    assert_eq!(lighthouse_spec::file_fact("--edition={file.edition}"), None);
-    assert_eq!(lighthouse_spec::file_fact("{file.}"), None);
-    assert_eq!(lighthouse_spec::file_fact("{file.Edition}"), None);
-    assert_eq!(lighthouse_spec::file_fact("{file.a-b}"), None);
+    assert_eq!(lighthouse_spec::file_fact("{{ request.file.path }}"), None);
+    assert_eq!(
+        lighthouse_spec::file_fact("--edition={{ request.file.edition }}"),
+        None
+    );
+    assert_eq!(lighthouse_spec::file_fact("{{ request.file. }}"), None);
+    assert_eq!(
+        lighthouse_spec::file_fact("{{ request.file.Edition }}"),
+        None
+    );
+    assert_eq!(lighthouse_spec::file_fact("{{ request.file.a-b }}"), None);
 }
 
 #[test]
 fn a_fact_of_a_file_is_a_placeholder_of_a_check_beside_its_files_and_of_a_fix() {
     let program = |args: &[&str]| Program::of(args.iter().map(|a| (*a).to_owned()).collect());
-    let fact = "{file.edition}";
+    let fact = "{{ request.file.edition }}";
 
     assert_eq!(
-        program(&["fmt", "--edition", fact, "{files}"]).problem(Point::Check),
+        program(&["fmt", "--edition", fact, "{{ request.files }}"]).problem(Point::Check),
         None
     );
     assert_eq!(
-        program(&["fmt", fact, "{file}"]).problem(Point::Check),
+        program(&["fmt", fact, "{{ request.file.path }}"]).problem(Point::Check),
         None
     );
     let alone = program(&["fmt", fact]).problem(Point::Check).unwrap();
     assert!(
-        alone.contains("needs `{file}`, `{files}` or `stdin: file`"),
+        alone.contains("needs `{{ request.file.path }}`, `{{ request.files }}` or `stdin: file`"),
         "{alone}"
     );
-    let mixed = program(&["fmt", "--edition={file.edition}", "{files}"])
-        .problem(Point::Check)
-        .unwrap();
+    let mixed = program(&[
+        "fmt",
+        "--edition={{ request.file.edition }}",
+        "{{ request.files }}",
+    ])
+    .problem(Point::Check)
+    .unwrap();
     assert!(mixed.contains("fills a whole argument"), "{mixed}");
     assert_eq!(program(&["fmt", fact]).problem(Point::Fix), None);
     for point in [Point::Verify, Point::Provider, Point::Agent] {
@@ -428,20 +449,20 @@ fn a_batch_tells_many_files_what_the_command_tells_one_and_cwd_file_needs_the_te
     };
     let ok = Program {
         independent: true,
-        ..one(&["fmt", "{files}"], Stdin::File, Cwd::File)
+        ..one(&["fmt", "{{ request.files }}"], Stdin::File, Cwd::File)
     };
     assert_eq!(ok.problem(Point::Check), None);
-    assert_eq!(ok.together(), ["fmt", "{files}"]);
+    assert_eq!(ok.together(), ["fmt", "{{ request.files }}"]);
     assert_eq!(one(&[], Stdin::File, Cwd::Root).together(), ["fmt"]);
 
-    let dependent = one(&["fmt", "{files}"], Stdin::File, Cwd::Root);
+    let dependent = one(&["fmt", "{{ request.files }}"], Stdin::File, Cwd::Root);
     assert!(
         dependent
             .problem(Point::Check)
             .unwrap()
             .contains("`independent`")
     );
-    let no_stdin = one(&["fmt", "{files}"], Stdin::None, Cwd::Root);
+    let no_stdin = one(&["fmt", "{{ request.files }}"], Stdin::None, Cwd::Root);
     assert!(
         no_stdin
             .problem(Point::Check)
@@ -456,22 +477,22 @@ fn a_batch_tells_many_files_what_the_command_tells_one_and_cwd_file_needs_the_te
         no_files
             .problem(Point::Check)
             .unwrap()
-            .contains("`{files}`")
+            .contains("`{{ request.files }}`")
     );
     let fix = Program {
         independent: true,
-        ..one(&["fmt", "{files}"], Stdin::File, Cwd::Root)
+        ..one(&["fmt", "{{ request.files }}"], Stdin::File, Cwd::Root)
     };
     assert!(fix.problem(Point::Fix).is_some());
     let cwd = one(&[], Stdin::None, Cwd::File);
     assert!(cwd.problem(Point::Check).unwrap().contains("`cwd: file`"));
     let many = Program {
-        command: vec!["tidy".to_owned(), "{files}".to_owned()],
+        command: vec!["tidy".to_owned(), "{{ request.files }}".to_owned()],
         ..one(&[], Stdin::None, Cwd::File)
     };
     assert!(many.problem(Point::Check).unwrap().contains("`cwd: file`"));
     let named = Program {
-        command: vec!["tidy".to_owned(), "{file}".to_owned()],
+        command: vec!["tidy".to_owned(), "{{ request.file.path }}".to_owned()],
         ..one(&[], Stdin::None, Cwd::File)
     };
     assert_eq!(named.problem(Point::Check), None);

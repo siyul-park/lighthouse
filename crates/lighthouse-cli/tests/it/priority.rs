@@ -27,7 +27,7 @@ spec:
   severity: error
   check:
     type: command
-    command: [sh, -c, "grep -q start \"$1\" && echo \"$1:1: says start\"; exit 0", sh, "{{file}}"]
+    command: [sh, -c, "grep -q start \"$1\" && echo \"$1:1: says start\"; exit 0", sh, "{{{{ request.file.path }}}}"]
   fix:
     type: command
     safety: {safety}

@@ -22,7 +22,7 @@ spec:
   severity: error
   check:
     type: command
-    command: [sh, -c, "touch ran; exit 1", sh, "{file}"]
+    command: [sh, -c, "touch ran; exit 1", sh, "{{ request.file.path }}"]
   examples:
     - name: bad
       language: text

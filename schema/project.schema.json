@@ -10,7 +10,7 @@
         },
         {
           "const": "file",
-          "description": "The directory of `{file}`.",
+          "description": "The directory of `{{ request.file.path }}`.",
           "type": "string"
         }
       ]
@@ -390,7 +390,7 @@
         },
         {
           "const": "stdout",
-          "description": "The new text of `{file}`, on stdout.",
+          "description": "The new text of `{{ request.file.path }}`, on stdout.",
           "type": "string"
         }
       ]
@@ -949,7 +949,7 @@
         },
         {
           "const": "file",
-          "description": "The text of `{file}`.",
+          "description": "The text of `{{ request.file.path }}`.",
           "type": "string"
         }
       ]
@@ -1023,7 +1023,7 @@
       "description": "A program as the files write it. Where a program is a table of its own\n(a `check` or a `fix`), its fields stand beside the others.",
       "properties": {
         "batch": {
-          "description": "The command that tells many files at once, for a check whose `command`\ntakes the text of one file on stdin (`stdin: file`): a run over `{files}`\nthat names the files it finds something in. A bundled check uses it\nfor the files of a run that have no stored findings, and `command` for\nthe one file an edit changed. Only bundled, and only with `independent`\nfindings. What it names outside the files it was given is left out, and a\nfile it names is run alone with `command`: only the files it does not\nname are answered from it.",
+          "description": "The command that tells many files at once, for a check whose `command`\ntakes the text of one file on stdin (`stdin: file`): a run over `{{ request.files }}`\nthat names the files it finds something in. A bundled check uses it\nfor the files of a run that have no stored findings, and `command` for\nthe one file an edit changed. Only bundled, and only with `independent`\nfindings. What it names outside the files it was given is left out, and a\nfile it names is run alone with `command`: only the files it does not\nname are answered from it.",
           "items": {
             "type": "string"
           },
@@ -1031,7 +1031,7 @@
         },
         "command": {
           "default": [],
-          "description": "The program and its arguments, run without a shell. `{file}`,\n`{files}`, `{line}`, `{symbol}`, `{decision}` and `{model}` fill whole\narguments where the binding point accepts them; they say how many\nfiles a run is given. A decision's `check` and `fix` may leave it out\nwhen each language it covers gives its own program under\n`languages.<id>`.",
+          "description": "The program and its arguments, run without a shell. `{{ request.file.path }}`,\n`{{ request.files }}`, `{{ request.finding.line }}`, `{{ request.finding.symbol }}`, `{{ request.decision.id }}` and `{model}` fill whole\narguments where the binding point accepts them; they say how many\nfiles a run is given. A decision's `check` and `fix` may leave it out\nwhen each language it covers gives its own program under\n`languages.<id>`.",
           "items": {
             "type": "string"
           },
@@ -1039,7 +1039,7 @@
         },
         "cwd": {
           "$ref": "#/$defs/Cwd",
-          "description": "Where it runs: the project's root, or the directory of `{file}`, which\na tool that looks for its configuration from where it runs needs\n(`rustfmt` on stdin). `file` needs `stdin: file` or `{file}` in `command`,\nor a check of a decision whose scope subject is `file`: a run has one\nfile. `{file}` is then the file's name from that directory, and a\nrelative path the program prints is relative to it. A directory not on\ndisk runs at the root."
+          "description": "Where it runs: the project's root, or the directory of `{{ request.file.path }}`, which\na tool that looks for its configuration from where it runs needs\n(`rustfmt` on stdin). `file` needs `stdin: file` or `{{ request.file.path }}` in `command`,\nor a check of a decision whose scope subject is `file`: a run has one\nfile. `{{ request.file.path }}` is then the file's name from that directory, and a\nrelative path the program prints is relative to it. A directory not on\ndisk runs at the root."
         },
         "env": {
           "additionalProperties": {
@@ -1053,7 +1053,7 @@
           "type": "boolean"
         },
         "independent": {
-          "description": "What the program finds in a file depends on that file and the\nprogram's configuration alone, as `gofmt -l` and `markdownlint-cli2`\ndo; not so for a program that follows what a file names, as `rustfmt`\nfollows `mod` and `lychee` follows links. A run over several files\n(`{files}`) then finds in each what a run over it alone finds, which\nlets a check run one program for the files of a batch and tell each\nfile its findings. A bundled check that is `independent` keeps the\nfindings of a file for as long as the file, the program and its\nconfiguration are as they were.",
+          "description": "What the program finds in a file depends on that file and the\nprogram's configuration alone, as `gofmt -l` and `markdownlint-cli2`\ndo; not so for a program that follows what a file names, as `rustfmt`\nfollows `mod` and `lychee` follows links. A run over several files\n(`{{ request.files }}`) then finds in each what a run over it alone finds, which\nlets a check run one program for the files of a batch and tell each\nfile its findings. A bundled check that is `independent` keeps the\nfindings of a file for as long as the file, the program and its\nconfiguration are as they were.",
           "type": "boolean"
         },
         "matrix": {
@@ -1098,7 +1098,7 @@
         },
         "stdin": {
           "$ref": "#/$defs/Stdin",
-          "description": "What it reads on stdin: nothing, or the text of `{file}`."
+          "description": "What it reads on stdin: nothing, or the text of `{{ request.file.path }}`."
         },
         "stream": {
           "$ref": "#/$defs/Stream",

@@ -95,8 +95,8 @@ fn a_program_inside_the_project_runs_as_written() {
         "#!/bin/sh\ntr a-z A-Z < \"$1\"\n",
     );
     let rule = read(&dir, ".lighthouse/decisions/shout.yaml").replace(
-        "command: [sh, \"-c\", \"tr a-z A-Z < \\\"$1\\\"\", sh, \"{file}\"]",
-        "command: [\"./tools/shout.sh\", \"{file}\"]",
+        "command: [sh, \"-c\", \"tr a-z A-Z < \\\"$1\\\"\", sh, \"{{ request.file.path }}\"]",
+        "command: [\"./tools/shout.sh\", \"{{ request.file.path }}\"]",
     );
     write(dir.path(), ".lighthouse/decisions/shout.yaml", &rule);
     #[cfg(unix)]

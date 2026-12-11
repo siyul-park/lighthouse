@@ -256,22 +256,31 @@ fn only_a_name_in_braces_is_a_variable() {
 #[test]
 fn placeholders_fill_whole_arguments_and_a_value_never_grows_into_an_option() {
     let fill = |arg: &str| match arg {
-        "{file}" | "{files}" => Some(vec!["a.go".to_owned(), "b.go".to_owned()]),
-        "{line}" => Some(vec!["7".to_owned()]),
+        "{{ request.file.path }}" | "{{ request.files }}" => {
+            Some(vec!["a.go".to_owned(), "b.go".to_owned()])
+        }
+        "{{ request.finding.line }}" => Some(vec!["7".to_owned()]),
         _ => None,
     };
 
     let got = expand(
-        &line(&["tool", "--flag={file}", "{files}", "{line}"]),
+        &line(&[
+            "tool",
+            "--flag={file}",
+            "{{ request.files }}",
+            "{{ request.finding.line }}",
+        ]),
         Path::new("/proj"),
         fill,
     )
     .unwrap();
 
     assert_eq!(got, ["tool", "--flag={file}", "a.go", "b.go", "7"]);
-    let dashed = expand(&line(&["tool", "{file}"]), Path::new("/proj"), |_| {
-        Some(vec!["-rf".to_owned()])
-    })
+    let dashed = expand(
+        &line(&["tool", "{{ request.file.path }}"]),
+        Path::new("/proj"),
+        |_| Some(vec!["-rf".to_owned()]),
+    )
     .unwrap_err();
     assert!(dashed.contains("starts with `-`"), "{dashed}");
     let own = expand(&line(&["scripts/lint", "x"]), Path::new("/proj"), |_| None).unwrap();

@@ -1,4 +1,4 @@
-//! Formatters in batches. A bundled program that takes `{files}` and reads
+//! Formatters in batches. A bundled program that takes `{{ request.files }}` and reads
 //! nothing from the environment is run once for the files of a batch, by the
 //! first file of the run to be judged, and the others take its answer.
 //!

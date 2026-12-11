@@ -466,7 +466,7 @@ spec:
   languages:
     notes:
       check:
-        command: [lighthouse-no-such-tool, \"{file}\"]
+        command: [lighthouse-no-such-tool, \"{{ request.file.path }}\"]
         output: status
   examples:
     - name: bad

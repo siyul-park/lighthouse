@@ -508,7 +508,7 @@ pub struct Fragment {
 pub struct FileInfo {
     pub path: String,
     /// What the provider says of the file besides that, by name, for a
-    /// program to name as `{file.<name>}`: the `edition` of a Rust file's
+    /// program to name as `{{ request.file.<name> }}`: the `edition` of a Rust file's
     /// crate.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub facts: BTreeMap<String, String>,

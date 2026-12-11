@@ -33,14 +33,14 @@ spec:
   check:
     type: command
     files: ["**/go.mod"]
-    command: [go, mod, tidy, -diff, -modfile, "{file}"]
+    command: [go, mod, tidy, -diff, -modfile, "{{ request.file.path }}"]
     cwd: file
     output: status
     success: [0]
   fix:
     type: command
     safety: unsafe
-    command: [go, mod, tidy, -modfile, "{file}"]
+    command: [go, mod, tidy, -modfile, "{{ request.file.path }}"]
     cwd: file
     output: files
   provenance:

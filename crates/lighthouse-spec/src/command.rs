@@ -14,7 +14,7 @@ use crate::{DecisionSpec, Point, Program, Programs, Subject, glob_set};
 /// people, unless `stream: stderr` says the findings are on it (`go vet`):
 /// only the lines that place themselves in a file of the project are findings
 /// then. It runs without a shell in the project root, read-only by
-/// contract. `{file}` runs it once per file, `{files}` over as many files as
+/// contract. `{{ request.file.path }}` runs it once per file, `{{ request.files }}` over as many files as
 /// the argument list allows, neither once over the project.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct CommandCheck {

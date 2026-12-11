@@ -43,7 +43,7 @@ spec:
       check:
         command:
           - markdownlint-cli2
-          - "{file}"
+          - "{{ request.file.path }}"
         output: status
         success: [0]
         independent: true
@@ -51,7 +51,7 @@ spec:
         command:
           - markdownlint-cli2
           - "--fix"
-          - "{file}"
+          - "{{ request.file.path }}"
         output: files
         success: [0, 1]
   provenance:

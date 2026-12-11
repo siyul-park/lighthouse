@@ -26,6 +26,7 @@ use lighthouse_process::{Environment, Home, Job, Ran, context, copy_project, exp
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
     Batching, Cwd, GlobSet, Output, Point, Program, Programs, Stdin, Stream, file_fact, glob_set,
+    request::{DECISION, FILE, FILES},
 };
 use serde_json::{Map, Value, json};
 use tempfile::TempDir;
@@ -399,7 +400,7 @@ impl Invocation<'_> {
         Ok(groups.into_values().collect())
     }
 
-    /// The facts of a file the command names, as `{file.<fact>}`.
+    /// The facts of a file the command names, as `{{ request.file.<fact> }}`.
     fn facts(&self) -> Vec<&str> {
         let mut facts: Vec<&str> = self
             .program
@@ -430,8 +431,8 @@ impl Invocation<'_> {
             })
     }
 
-    /// The command line: `{file}`, `{files}`, `{file.<fact>}` (the value the
-    /// files of the run share) and `{decision}` fill whole arguments.
+    /// The command line: `{{ request.file.path }}`, `{{ request.files }}`, `{{ request.file.<fact> }}` (the value the
+    /// files of the run share) and `{{ request.decision.id }}` fill whole arguments.
     fn arguments(&self, files: &[PathBuf]) -> Result<Vec<String>, PluginError> {
         self.arguments_of(&self.program.command, files)
     }
@@ -452,15 +453,15 @@ impl Invocation<'_> {
         };
         expand(command, &self.root, |arg| match arg {
             // Under `cwd: file` the file is named from its own directory.
-            "{file}" if self.program.cwd == Cwd::File => Some(
+            FILE if self.program.cwd == Cwd::File => Some(
                 files
                     .iter()
                     .filter_map(|f| f.file_name())
                     .map(|name| name.to_string_lossy().into_owned())
                     .collect(),
             ),
-            "{file}" | "{files}" => Some(files.iter().map(|f| slashed(f)).collect()),
-            "{decision}" => Some(vec![self.meta.id.clone()]),
+            FILE | FILES => Some(files.iter().map(|f| slashed(f)).collect()),
+            DECISION => Some(vec![self.meta.id.clone()]),
             _ => file_fact(arg)
                 .and_then(|fact| facts.get(fact))
                 .map(|value| vec![value.clone()]),

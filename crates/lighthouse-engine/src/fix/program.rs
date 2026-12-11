@@ -9,7 +9,10 @@ use lighthouse_model::Diagnostic;
 use lighthouse_plugin::Workspace;
 use lighthouse_process::{Environment, Home, Job, Ran, context, expand};
 use lighthouse_protocol::hash;
-use lighthouse_spec::{Cwd, Output, Point, Program, Stdin, file_fact};
+use lighthouse_spec::{
+    Cwd, Output, Point, Program, Stdin, file_fact,
+    request::{DECISION, FILE, LINE, SYMBOL},
+};
 use serde_json::json;
 
 use super::{
@@ -36,7 +39,7 @@ pub(super) struct Launch<'a> {
     pub(super) text: &'a str,
     /// The options the finding's rule ran with.
     pub(super) options: &'a serde_json::Map<String, serde_json::Value>,
-    /// What the provider says of the finding's file, for `{file.<fact>}`.
+    /// What the provider says of the finding's file, for `{{ request.file.<fact> }}`.
     pub(super) facts: &'a BTreeMap<String, String>,
 }
 
@@ -104,17 +107,17 @@ pub(super) fn run(
         )));
     }
     let command = expand(&program.command, dir, |arg| match arg {
-        "{file}" if program.cwd == Cwd::File => Some(vec![
+        FILE if program.cwd == Cwd::File => Some(vec![
             finding
                 .file
                 .file_name()
                 .map(|name| name.to_string_lossy().into_owned())
                 .unwrap_or_default(),
         ]),
-        "{file}" => Some(vec![finding.file.to_string_lossy().replace('\\', "/")]),
-        "{line}" => Some(vec![finding.span.start.line.to_string()]),
-        "{symbol}" => Some(vec![finding.symbol.clone().unwrap_or_default()]),
-        "{decision}" => Some(vec![finding.rule_id.clone()]),
+        FILE => Some(vec![finding.file.to_string_lossy().replace('\\', "/")]),
+        LINE => Some(vec![finding.span.start.line.to_string()]),
+        SYMBOL => Some(vec![finding.symbol.clone().unwrap_or_default()]),
+        DECISION => Some(vec![finding.rule_id.clone()]),
         _ => file_fact(arg).and_then(|fact| launch.facts.get(fact).map(|v| vec![v.clone()])),
     })
     .map_err(fail)?;

@@ -61,7 +61,7 @@ fn fix(edits: &str) -> String {
 #[test]
 fn a_decision_without_a_check_or_with_a_model_or_a_command_is_text() {
     let model = "  check:\n    type: model\n    prompt: p\n";
-    let command = "  check:\n    type: command\n    files: [\"**/*.md\"]\n    command: [echo, \"{file}\"]\n    output: status\n    success: [0]\n";
+    let command = "  check:\n    type: command\n    files: [\"**/*.md\"]\n    command: [echo, \"{{ request.file.path }}\"]\n    output: status\n    success: [0]\n";
 
     assert_eq!(classify("", ""), (Tier::T, "no-check".to_owned()));
     assert_eq!(classify(model, ""), (Tier::T, "model".to_owned()));

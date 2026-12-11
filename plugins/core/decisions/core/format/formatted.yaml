@@ -42,7 +42,7 @@ spec:
         - goimports
         - "-l"
         - "-format-only"
-        - "{files}"
+        - "{{ request.files }}"
         independent: true
       fix:
         command:
@@ -55,7 +55,7 @@ spec:
         command:
         - rustfmt
         - "--edition"
-        - "{file.edition}"
+        - "{{ request.file.edition }}"
         - "--check"
         - "-l"
         stdin: file
@@ -64,15 +64,15 @@ spec:
         batch:
         - rustfmt
         - "--edition"
-        - "{file.edition}"
+        - "{{ request.file.edition }}"
         - "--check"
         - "-l"
-        - "{files}"
+        - "{{ request.files }}"
       fix:
         command:
         - rustfmt
         - "--edition"
-        - "{file.edition}"
+        - "{{ request.file.edition }}"
         - "--emit"
         - stdout
         stdin: file
@@ -89,7 +89,7 @@ spec:
         - "--force-exclude"
         - "--output-format"
         - concise
-        - "{files}"
+        - "{{ request.files }}"
         independent: true
       fix:
         command:
@@ -99,7 +99,7 @@ spec:
         - "--no-cache"
         - "--force-exclude"
         - "--stdin-filename"
-        - "{file}"
+        - "{{ request.file.path }}"
         - "-"
         stdin: file
         output: stdout
@@ -108,13 +108,13 @@ spec:
         command:
         - prettier
         - "--list-different"
-        - "{files}"
+        - "{{ request.files }}"
         independent: true
       fix:
         command:
         - prettier
         - "--stdin-filepath"
-        - "{file}"
+        - "{{ request.file.path }}"
         stdin: file
         output: stdout
   provenance:

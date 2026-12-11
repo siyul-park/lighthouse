@@ -219,7 +219,7 @@ pub struct File {
     pub test: bool,
     /// What the provider says of the file besides that, by name: the edition
     /// of the crate a Rust file is in, say. A program names one as
-    /// `{file.<name>}`.
+    /// `{{ request.file.<name> }}`.
     #[serde(default)]
     pub facts: BTreeMap<String, String>,
 }

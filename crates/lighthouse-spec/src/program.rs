@@ -23,8 +23,36 @@ pub const LONG_TIMEOUT: Duration = Duration::from_secs(600);
 
 /// The levels SARIF defines for a result.
 const LEVELS: [&str; 4] = ["error", "warning", "note", "none"];
+/// The placeholders of a command line that fill from the request.
+pub mod request {
+    /// The files of a run (`request.files`): as many per run as the argument list
+    /// allows.
+    pub const FILES: &str = "{{ request.files }}";
+    /// The one file of a run (`request.file.path`).
+    pub const FILE: &str = "{{ request.file.path }}";
+    /// The id of the decision the program serves (`request.decision.id`).
+    pub const DECISION: &str = "{{ request.decision.id }}";
+    /// The line of the finding a fix is for (`request.finding.line`).
+    pub const LINE: &str = "{{ request.finding.line }}";
+    /// The symbol of the finding a fix is for (`request.finding.symbol`).
+    pub const SYMBOL: &str = "{{ request.finding.symbol }}";
+}
+
+use request::{DECISION, FILE, FILES, LINE, SYMBOL};
+/// The model a provider command or an agent runs for; not a request path.
+const MODEL: &str = "{model}";
+/// What opens and closes the fact of a file, `{{ request.file.<fact> }}`.
+const FACT: (&str, &str) = ("{{ request.file.", " }}");
 /// Every placeholder a command line may have at some binding point.
-const PLACEHOLDERS: [&str; 6] = ["file", "files", "line", "symbol", "decision", "model"];
+const PLACEHOLDERS: [&str; 6] = [FILES, FILE, DECISION, LINE, SYMBOL, MODEL];
+/// The one-word placeholders the request paths replaced, with their spellings.
+const RENAMED: [(&str, &str); 5] = [
+    ("file", FILE),
+    ("files", FILES),
+    ("line", LINE),
+    ("symbol", SYMBOL),
+    ("decision", DECISION),
+];
 /// Names that were placeholders once, so that the refusal can say they are gone.
 const RETIRED: [&str; 3] = ["rule", "path", "root"];
 
@@ -67,9 +95,9 @@ pub enum Point {
 /// How many files a run of a program is given, which its placeholders say.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Batching {
-    /// `{files}`: as many files per run as the argument list allows.
+    /// `{{ request.files }}`: as many files per run as the argument list allows.
     Files,
-    /// `{file}`: one run per file.
+    /// `{{ request.file.path }}`: one run per file.
     File,
     /// Neither: one run over the project.
     Once,
@@ -124,8 +152,8 @@ impl Programs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[schemars(rename = "program")]
 pub struct Program {
-    /// The program and its arguments, run without a shell. `{file}`,
-    /// `{files}`, `{line}`, `{symbol}`, `{decision}` and `{model}` fill whole
+    /// The program and its arguments, run without a shell. `{{ request.file.path }}`,
+    /// `{{ request.files }}`, `{{ request.finding.line }}`, `{{ request.finding.symbol }}`, `{{ request.decision.id }}` and `{model}` fill whole
     /// arguments where the binding point accepts them; they say how many
     /// files a run is given. A decision's `check` and `fix` may leave it out
     /// when each language it covers gives its own program under
@@ -133,7 +161,7 @@ pub struct Program {
     #[serde(default)]
     pub command: Vec<String>,
     /// The command that tells many files at once, for a check whose `command`
-    /// takes the text of one file on stdin (`stdin: file`): a run over `{files}`
+    /// takes the text of one file on stdin (`stdin: file`): a run over `{{ request.files }}`
     /// that names the files it finds something in. A bundled check uses it
     /// for the files of a run that have no stored findings, and `command` for
     /// the one file an edit changed. Only bundled, and only with `independent`
@@ -160,14 +188,14 @@ pub struct Program {
     /// an agent and for a `[fix] verify` program.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout: Option<Duration>,
-    /// What it reads on stdin: nothing, or the text of `{file}`.
+    /// What it reads on stdin: nothing, or the text of `{{ request.file.path }}`.
     #[serde(default, skip_serializing_if = "Stdin::is_none")]
     pub stdin: Stdin,
-    /// Where it runs: the project's root, or the directory of `{file}`, which
+    /// Where it runs: the project's root, or the directory of `{{ request.file.path }}`, which
     /// a tool that looks for its configuration from where it runs needs
-    /// (`rustfmt` on stdin). `file` needs `stdin: file` or `{file}` in `command`,
+    /// (`rustfmt` on stdin). `file` needs `stdin: file` or `{{ request.file.path }}` in `command`,
     /// or a check of a decision whose scope subject is `file`: a run has one
-    /// file. `{file}` is then the file's name from that directory, and a
+    /// file. `{{ request.file.path }}` is then the file's name from that directory, and a
     /// relative path the program prints is relative to it. A directory not on
     /// disk runs at the root.
     #[serde(default, skip_serializing_if = "Cwd::is_root")]
@@ -191,7 +219,7 @@ pub struct Program {
     /// program's configuration alone, as `gofmt -l` and `markdownlint-cli2`
     /// do; not so for a program that follows what a file names, as `rustfmt`
     /// follows `mod` and `lychee` follows links. A run over several files
-    /// (`{files}`) then finds in each what a run over it alone finds, which
+    /// (`{{ request.files }}`) then finds in each what a run over it alone finds, which
     /// lets a check run one program for the files of a batch and tell each
     /// file its findings. A bundled check that is `independent` keeps the
     /// findings of a file for as long as the file, the program and its
@@ -262,9 +290,9 @@ impl Program {
     /// How many files a run is given.
     pub fn batching(&self) -> Batching {
         let uses = |placeholder: &str| self.command.iter().any(|arg| arg == placeholder);
-        if uses("{files}") {
+        if uses(FILES) {
             Batching::Files
-        } else if uses("{file}") || self.stdin == Stdin::File {
+        } else if uses(FILE) || self.stdin == Stdin::File {
             Batching::File
         } else {
             Batching::Once
@@ -326,9 +354,9 @@ impl Program {
             .or_else(|| self.sandbox_problem())
     }
 
-    /// `batch` is a check's, tells files from `{files}`, and goes with a
+    /// `batch` is a check's, tells files from `{{ request.files }}`, and goes with a
     /// `command` that reads one file; `cwd: file` too, which a run of one file
-    /// has: `stdin: file`, `{file}`, or the check of a decision of scope `file`.
+    /// has: `stdin: file`, `{{ request.file.path }}`, or the check of a decision of scope `file`.
     fn batch_problem(&self, point: Point, file_scope: bool) -> Option<String> {
         if !self.batch.is_empty() {
             if point != Point::Check {
@@ -343,35 +371,31 @@ impl Program {
             if !self.independent {
                 return Some("`batch` needs `independent`: its answer for a file is what `command` finds in that file alone".to_owned());
             }
-            if !self.batch.contains(&"{files}".to_owned()) {
-                return Some("`batch` needs `{files}`".to_owned());
+            if !self.batch.iter().any(|arg| arg == FILES) {
+                return Some(format!("`batch` needs `{FILES}`"));
             }
         }
-        let one_file = file_scope
-            || self.stdin == Stdin::File
-            || self.command.iter().any(|arg| arg == "{file}");
+        let one_file =
+            file_scope || self.stdin == Stdin::File || self.command.iter().any(|arg| arg == FILE);
         (self.cwd == Cwd::File && !one_file).then(|| {
-            "`cwd: file` needs `stdin: file`, `{file}` or a decision of scope `file`: a run has one file"
-                .to_owned()
+            format!(
+                "`cwd: file` needs `stdin: file`, `{FILE}` or a decision of scope `file`: a run has one file"
+            )
         })
     }
 
     /// A check reads a fact of a file for the files of a run, so the run must
-    /// have them: `{file}` or `{files}` must be there too. A fix has the file
+    /// have them: `{{ request.file.path }}` or `{{ request.files }}` must be there too. A fix has the file
     /// of its finding.
     fn fact_problem(&self, point: Point) -> Option<String> {
         if point != Point::Check {
             return None;
         }
         let fact = self.command.iter().find(|arg| file_fact(arg).is_some())?;
-        let has_files = self.stdin == Stdin::File
-            || self
-                .command
-                .iter()
-                .any(|arg| arg == "{file}" || arg == "{files}");
-        (!has_files).then(|| {
-            format!("`{fact}` needs `{{file}}`, `{{files}}` or `stdin: file` in the command")
-        })
+        let has_files =
+            self.stdin == Stdin::File || self.command.iter().any(|arg| arg == FILE || arg == FILES);
+        (!has_files)
+            .then(|| format!("`{fact}` needs `{FILE}`, `{FILES}` or `stdin: file` in the command"))
     }
 
     fn output_problem(&self, point: Point) -> Option<String> {
@@ -386,13 +410,14 @@ impl Program {
             ));
         }
         if self.stdin == Stdin::File && self.batching() == Batching::Files {
-            return Some("`stdin: file` needs one file: use `{file}`, not `{files}`".to_owned());
+            return Some(format!(
+                "`stdin: file` needs one file: use `{FILE}`, not `{FILES}`"
+            ));
         }
         if (self.independent || self.follows) && self.batching() == Batching::Once {
-            return Some(
-                "`independent` and `follows` are for a program run over `{files}` or `{file}`"
-                    .to_owned(),
-            );
+            return Some(format!(
+                "`independent` and `follows` are for a program run over `{FILES}` or `{FILE}`"
+            ));
         }
         if self.independent && self.follows {
             return Some("`independent` and `follows` exclude each other".to_owned());
@@ -403,12 +428,11 @@ impl Program {
         if self.sarif.is_some() && output != Output::Sarif {
             return Some("`sarif` needs `output: sarif`".to_owned());
         }
-        let names_file = self.stdin == Stdin::File || self.command.contains(&"{file}".to_owned());
+        let names_file = self.stdin == Stdin::File || self.command.iter().any(|arg| arg == FILE);
         if point == Point::Fix && output == Output::Stdout && !names_file {
-            return Some(
-                "`output: stdout` is the new text of `{file}`: it needs `{file}` or `stdin: file`"
-                    .to_owned(),
-            );
+            return Some(format!(
+                "`output: stdout` is the new text of `{FILE}`: it needs `{FILE}` or `stdin: file`"
+            ));
         }
         let bad_level = self
             .sarif
@@ -512,7 +536,7 @@ impl From<ProgramSpec> for Program {
 pub enum Stdin {
     #[default]
     None,
-    /// The text of `{file}`.
+    /// The text of `{{ request.file.path }}`.
     File,
 }
 
@@ -529,7 +553,7 @@ pub enum Cwd {
     /// The root of the project.
     #[default]
     Root,
-    /// The directory of `{file}`.
+    /// The directory of `{{ request.file.path }}`.
     File,
 }
 
@@ -573,7 +597,7 @@ pub enum Output {
     Status,
     /// The files the program changed in its scratch copy of the project.
     Files,
-    /// The new text of `{file}`, on stdout.
+    /// The new text of `{{ request.file.path }}`, on stdout.
     Stdout,
 }
 
@@ -648,10 +672,10 @@ impl Point {
     /// The placeholders a command line may have here.
     pub fn accepts(self) -> &'static [&'static str] {
         match self {
-            Self::Check => &["file", "files", "decision"],
-            Self::Fix => &["file", "line", "symbol", "decision"],
+            Self::Check => &[FILE, FILES, DECISION],
+            Self::Fix => &[FILE, LINE, SYMBOL, DECISION],
             Self::Verify => &[],
-            Self::Provider | Self::Agent => &["model"],
+            Self::Provider | Self::Agent => &[MODEL],
         }
     }
 
@@ -723,12 +747,14 @@ impl From<&Program> for ProgramSpec {
 }
 
 /// The name of the fact of a file that `arg` is the placeholder of, when it
-/// is one of its own: `edition` for `{file.edition}`, and nothing for
-/// `{file}` or `--edition={file.edition}`.
+/// is one of its own: `edition` for `{{ request.file.edition }}`, and nothing
+/// for `{{ request.file.path }}` or `--edition={{ request.file.edition }}`.
 pub fn file_fact(arg: &str) -> Option<&str> {
-    let name = arg.strip_prefix("{file.")?.strip_suffix('}')?;
+    let name = arg.strip_prefix(FACT.0)?.strip_suffix(FACT.1)?;
     let mut chars = name.chars();
-    (chars.next()?.is_ascii_lowercase() && chars.all(|c| c.is_ascii_alphanumeric())).then_some(name)
+    (chars.next()?.is_ascii_lowercase() && chars.all(|c| c.is_ascii_alphanumeric()))
+        .then_some(name)
+        .filter(|name| *name != "path")
 }
 
 /// What is wrong with `key` as the name of a variable `field` sets.
@@ -742,56 +768,104 @@ fn env_name_problem(field: &str, key: &str) -> Option<String> {
         .then(|| format!("`{field}` cannot set `{key}`: Lighthouse sets it"))
 }
 
-/// `arg` as a placeholder, when it is one of its own: `{file}` and not
-/// `--file={file}`.
+/// `arg` as a placeholder, when it is one of its own: `{{ request.file.path }}`
+/// and not `--file={{ request.file.path }}`.
 fn placeholder(arg: &str) -> Option<&str> {
-    arg.strip_prefix('{')?
-        .strip_suffix('}')
-        .filter(|name| PLACEHOLDERS.contains(name))
+    PLACEHOLDERS.contains(&arg).then_some(arg)
 }
 
 /// Why `arg` is not a command-line argument at `point`: it has a placeholder
-/// the point does not accept, or mixes one into other text.
+/// the point does not accept, mixes one into other text, or spells one the
+/// way it was spelled before.
 fn refused(arg: &str, point: Point) -> Option<String> {
     let accepted = point.accepts();
     if arg.contains("{file.") {
-        return match file_fact(arg) {
-            None => Some(format!(
-                "`{arg}` is not a placeholder of its own: `{{file.<fact>}}` fills a whole argument, and a fact is a name such as `edition`"
-            )),
-            Some(_) if accepted.contains(&"file") => None,
-            Some(_) => Some(format!("`{arg}` is not a placeholder of a {point}")),
-        };
+        return Some(format!(
+            "`{arg}` is gone; a fact of the file is `{}<fact>{}`",
+            FACT.0, FACT.1
+        ));
     }
-    for name in names_in(arg) {
-        if !PLACEHOLDERS.contains(&name) && !RETIRED.contains(&name) {
-            continue;
-        }
-        let own = arg == format!("{{{name}}}");
+    for hole in holes_in(arg) {
+        let (own, fact) = (arg == hole, file_fact(hole));
+        let name = match fact {
+            Some(_) => FILE,
+            None if PLACEHOLDERS.contains(&hole) => hole,
+            None if hole.starts_with(FACT.0) => {
+                return Some(format!(
+                    "`{arg}` is not a placeholder of its own: `{}<fact>{}` fills a whole argument, and a fact is a name such as `edition`",
+                    FACT.0, FACT.1
+                ));
+            }
+            None => continue,
+        };
         if accepted.contains(&name) {
             if !own {
                 return Some(format!(
-                    "`{arg}` is not a placeholder of its own: `{{{name}}}` fills a whole argument"
+                    "`{arg}` is not a placeholder of its own: `{hole}` fills a whole argument"
                 ));
             }
+        } else if fact.is_some() {
+            return Some(format!("`{arg}` is not a placeholder of a {point}"));
         } else {
-            let list: Vec<String> = accepted.iter().map(|p| format!("`{{{p}}}`")).collect();
-            let list = if list.is_empty() {
-                "none".to_owned()
-            } else {
-                list.join(", ")
-            };
-            let gone = if RETIRED.contains(&name) {
-                " (it is gone)"
-            } else {
-                ""
-            };
             return Some(format!(
-                "`{{{name}}}` is not a placeholder of a {point}{gone}; it accepts {list}"
+                "`{hole}` is not a placeholder of a {point}; it accepts {}",
+                listed(accepted)
             ));
         }
     }
+    for name in names_in(arg) {
+        let renamed = RENAMED.iter().find(|(old, _)| *old == name);
+        if renamed.is_none() && !RETIRED.contains(&name) && name != "model" {
+            continue;
+        }
+        if name == "model" {
+            if accepted.contains(&MODEL) {
+                if arg != MODEL {
+                    return Some(format!(
+                        "`{arg}` is not a placeholder of its own: `{MODEL}` fills a whole argument"
+                    ));
+                }
+            } else {
+                return Some(format!(
+                    "`{MODEL}` is not a placeholder of a {point}; it accepts {}",
+                    listed(accepted)
+                ));
+            }
+            continue;
+        }
+        let now = match renamed {
+            Some((_, now)) => format!("it is `{now}` now"),
+            None => "it is gone".to_owned(),
+        };
+        return Some(format!(
+            "`{{{name}}}` is not a placeholder of a {point} ({now}); it accepts {}",
+            listed(accepted)
+        ));
+    }
     None
+}
+
+/// The placeholders of a list, as the refusals name them.
+fn listed(accepted: &[&str]) -> String {
+    if accepted.is_empty() {
+        return "none".to_owned();
+    }
+    let list: Vec<String> = accepted.iter().map(|p| format!("`{p}`")).collect();
+    list.join(", ")
+}
+
+/// The `{{ hole }}` words in `text`, each as spelled, braces included.
+fn holes_in(text: &str) -> Vec<&str> {
+    let mut holes = Vec::new();
+    let mut from = 0;
+    while let Some(open) = text[from..].find("{{").map(|at| from + at) {
+        let Some(close) = text[open + 2..].find("}}").map(|at| open + 2 + at + 2) else {
+            break;
+        };
+        holes.push(&text[open..close]);
+        from = close;
+    }
+    holes
 }
 
 /// The `{name}` words in `text`.

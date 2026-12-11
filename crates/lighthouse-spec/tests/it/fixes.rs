@@ -1,7 +1,7 @@
 //! The `fix:` block of a decision: what a catalog accepts and what it refuses.
 
 use lighthouse_model::{Safety, Severity, ucm::Capability};
-use lighthouse_spec::{Catalog, CommandSpec, DecisionSpec, Fix, FixKind, FixScope, Point};
+use lighthouse_spec::{Catalog, CommandSpec, DecisionSpec, Fix, FixKind, FixScope, Point, request};
 use lighthouse_test_support::catalog::*;
 
 fn rejected(files: Files, needle: &str) {
@@ -199,7 +199,9 @@ fn a_command_needs_a_program_and_a_usable_timeout() {
         "`output`",
     );
     rejected(fixable(&command("argv: [gofmt]")), "argv");
-    let ok = command("command: [gofmt, -w, '{file}']\n    output: files\n    timeout: 2m");
+    let ok = command(
+        "command: [gofmt, -w, '{{ request.file.path }}']\n    output: files\n    timeout: 2m",
+    );
     let catalog = Catalog::from_files(fixable(&ok), &lighthouse_test_support::cel()).unwrap();
     let fix: &Fix = catalog.decision("p/a").unwrap().fix.as_ref().unwrap();
     let FixKind::Command(command) = &fix.kind else {
@@ -217,22 +219,27 @@ fn a_command_needs_a_program_and_a_usable_timeout() {
 fn a_command_fix_has_the_placeholders_of_a_fix_and_a_scope_of_its_output() {
     let command =
         |fields: &str| format!("  fix:\n    safety: unsafe\n    type: command\n    {fields}\n");
-    for fine in ["file", "line", "symbol", "decision"] {
-        let fix = command(&format!("command: [fixer, '{{{fine}}}']"));
+    for fine in [
+        request::FILE,
+        request::LINE,
+        request::SYMBOL,
+        request::DECISION,
+    ] {
+        let fix = command(&format!("command: [fixer, '{fine}']"));
         assert!(
             Catalog::from_files(fixable(&fix), &lighthouse_test_support::cel()).is_ok(),
             "{fine}"
         );
     }
-    for bad in ["files", "model", "rule", "path"] {
-        let fix = command(&format!("command: [fixer, '{{{bad}}}']"));
-        rejected(fixable(&fix), &format!("`{{{bad}}}` is not a placeholder"));
+    for bad in [request::FILES, "{model}", "{rule}", "{path}"] {
+        let fix = command(&format!("command: [fixer, '{bad}']"));
+        rejected(fixable(&fix), &format!("`{bad}` is not a placeholder"));
     }
     let filter = command("command: [gofmt]\n    stdin: file\n    output: stdout");
     assert!(Catalog::from_files(fixable(&filter), &lighthouse_test_support::cel()).is_ok());
     rejected(
         fixable(&command("command: [gofmt]\n    output: stdout")),
-        "needs `{file}` or `stdin: file`",
+        "needs `{{ request.file.path }}` or `stdin: file`",
     );
     rejected(
         fixable(&command(

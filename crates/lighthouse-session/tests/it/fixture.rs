@@ -40,7 +40,7 @@ spec:
   fix:
     safety: SAFETY
     type: command
-    command: [sh, "-c", "head -n 2 \"$1\"", sh, "{file}"]
+    command: [sh, "-c", "head -n 2 \"$1\"", sh, "{{ request.file.path }}"]
     output: stdout
   examples:
     - name: long
