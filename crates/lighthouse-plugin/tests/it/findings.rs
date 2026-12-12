@@ -410,7 +410,7 @@ fn judged_with_attributes() {
         plain
             .clone()
             .with_attributes(std::collections::BTreeMap::from([(
-                "design/declaration-layout".to_owned(),
+                "design/layout".to_owned(),
                 serde_json::from_str::<Options>(params).unwrap(),
             )]))
     };

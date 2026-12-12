@@ -7,7 +7,7 @@ use lighthouse_model::ucm::{EdgeKind, SymbolKind};
 use serde_json::json;
 
 const GROUPS: &str = "design/declaration-groups";
-const LAYOUT: &str = "design/declaration-layout";
+const LAYOUT: &str = "design/layout";
 const CLOSE: &str = "design/vertical-distance";
 const CALLERS: &str = "design/top-down-order";
 const BANNERS: &str = "design/no-noise-comment";

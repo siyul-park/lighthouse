@@ -2243,7 +2243,7 @@ Values the decisions of the pack read as fields of their subjects, evaluated onc
 | --- | --- | --- |
 | `methods` | `["String","Error","Unwrap"]`; python: `["__init__"]`; typescript: `["toString","toJSON","valueOf"]` | Method names that implement well-known interfaces, when the provider cannot tell they do. |
 
-### `design/declaration-layout`
+### `design/layout`
 
 `layout` of a file · The layout of the declarations a file-order decision places: the declarations in file order, the owner block, block rank and group place of each, and the private members that follow their users. The group order, the hook names and the block layout are the params; the lists named `owners_of`, `block_ranks`, `displays` and `places` are aligned with `placed_ids`.
 

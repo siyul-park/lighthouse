@@ -2,7 +2,7 @@
 apiVersion: lighthouse/v1alpha1
 kind: Attribute
 metadata:
-  name: design/declaration-layout
+  name: design/layout
 spec:
   subject: file
   field: layout

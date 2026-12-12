@@ -74,7 +74,7 @@ spec:
     type: cel
     select: symbol
     variables:
-      # The layout of the file, as the attribute `design/declaration-layout`
+      # The layout of the file, as the attribute `design/layout`
       # lists it, by declaration id.
       - name: place
         params: [s]
@@ -335,7 +335,7 @@ spec:
       language: go
       kind: invalid
       attributes:
-        design/declaration-layout:
+        design/layout:
           groups: [public-type, private-type, public-const, private-const, var, init, public-function, method, private-function]
       fixed:
         - path: example.go
@@ -808,7 +808,7 @@ spec:
       language: go
       kind: invalid
       attributes:
-        design/declaration-layout:
+        design/layout:
           blocks: kind
       fixed:
         - path: example.go
@@ -887,7 +887,7 @@ spec:
       language: go
       kind: invalid
       attributes:
-        design/declaration-layout:
+        design/layout:
           groups: [public-type, private-type, public-const, private-const, var, init, method, public-function, private]
           blocks: kind
       fixed:
@@ -945,7 +945,7 @@ spec:
       language: go
       kind: valid
       attributes:
-        design/declaration-layout:
+        design/layout:
           groups: [public-type, private-type, public-const, private-const, var, init, method, public-function, private]
           blocks: kind
       files:

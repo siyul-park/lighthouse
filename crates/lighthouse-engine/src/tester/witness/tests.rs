@@ -351,7 +351,7 @@ fn language_groups() {
 fn the_alphabet_follows_the_decisions_of_the_cell() {
     let groups = bundled().decision("design/declaration-groups").unwrap();
     let layout = bundled().decision("testing/file-layout").unwrap();
-    let attribute = bundled().attribute("design/declaration-layout").unwrap();
+    let attribute = bundled().attribute("design/layout").unwrap();
     let none = Map::new();
     let read = [(attribute, &none)];
 
@@ -378,10 +378,10 @@ fn the_alphabet_follows_the_decisions_of_the_cell() {
 #[test]
 fn a_group_or_hook_the_alphabet_cannot_produce_makes_the_cell_incomplete() {
     let groups = bundled().decision("design/declaration-groups").unwrap();
-    let attribute = bundled().attribute("design/declaration-layout").unwrap();
+    let attribute = bundled().attribute("design/layout").unwrap();
     let options = |value: serde_json::Value| value.as_object().cloned().unwrap();
     let missing = |group: &str, language: &str| Incomplete::Alphabet {
-        decision: "design/declaration-layout".to_owned(),
+        decision: "design/layout".to_owned(),
         language: language.to_owned(),
         group: group.to_owned(),
     };

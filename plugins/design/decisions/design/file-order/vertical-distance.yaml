@@ -208,7 +208,7 @@ spec:
     language: go
     kind: valid
     attributes:
-      design/declaration-layout:
+      design/layout:
         blocks: kind
     files:
     - path: example.go
@@ -249,7 +249,7 @@ spec:
     language: go
     kind: invalid
     attributes:
-      design/declaration-layout:
+      design/layout:
         blocks: kind
     fixed:
     - path: example.go
@@ -289,7 +289,7 @@ spec:
     language: go
     kind: invalid
     attributes:
-      design/declaration-layout:
+      design/layout:
         groups: [public-type, private-type, public-function, method, private]
         blocks: kind
     fixed:
@@ -334,7 +334,7 @@ spec:
     language: go
     kind: valid
     attributes:
-      design/declaration-layout:
+      design/layout:
         groups: [public-type, private-type, public-function, method, private]
         blocks: kind
     files:
@@ -359,7 +359,7 @@ spec:
     language: go
     kind: valid
     attributes:
-      design/declaration-layout:
+      design/layout:
         groups: [public-type, private-type, public-function, method, private]
         blocks: kind
     files:
