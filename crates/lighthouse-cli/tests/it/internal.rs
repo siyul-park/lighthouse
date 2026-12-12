@@ -8,7 +8,7 @@ use assert_cmd::Command;
 use serde_json::Value;
 use tempfile::TempDir;
 
-use crate::checks::{home};
+use crate::checks::home;
 
 const DOC: &str = "design/exported-doc";
 const MISSING: &str = "testing/no-missing-owner";

@@ -171,4 +171,3 @@ fn the_project_is_told_a_notice_once_per_session() {
     assert!(baseline::first_telling(dir.path(), "s1", "other").unwrap());
     assert!(baseline::first_telling(dir.path(), "s2", "notice").unwrap());
 }
-

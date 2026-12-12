@@ -199,12 +199,7 @@ fn node(name: &str) -> Node {
 }
 
 fn evaluate(fix: &str, finding: &Diagnostic) -> Result<FixOutcome, Error> {
-    run(
-        local(fix).as_ref(),
-        &project(&["a", "b", "c"]),
-        finding,
-        "",
-    )
+    run(local(fix).as_ref(), &project(&["a", "b", "c"]), finding, "")
 }
 
 #[test]

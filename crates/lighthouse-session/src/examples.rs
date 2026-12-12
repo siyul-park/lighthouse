@@ -66,11 +66,10 @@ pub(crate) fn run(
     let testers: Vec<(&String, RuleTester<'_>)> = languages
         .iter()
         .map(|language| {
-            let tester = RuleTester::new(fresh, catalog)
-                .planting(
-                    plant(session, catalog, (plugins, &failed)),
-                    session.orders(),
-                );
+            let tester = RuleTester::new(fresh, catalog).planting(
+                plant(session, catalog, (plugins, &failed)),
+                session.orders(),
+            );
             (
                 language,
                 tester

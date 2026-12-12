@@ -22,7 +22,6 @@ pub(crate) struct Personal {
     pub(crate) layer: Layer,
 }
 
-
 /// An environment key as `config show` prints it.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct Setting {

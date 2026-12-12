@@ -79,8 +79,7 @@ pub fn isolate() {
         std::mem::forget(home);
         let moved = ["XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"]
             .map(|name| (name.to_owned(), Some(path.clone().into_os_string())));
-        let unset =
-            ["LIGHTHOUSE_ATTRIBUTED_TO"].map(|name| (name.to_owned(), None));
+        let unset = ["LIGHTHOUSE_ATTRIBUTED_TO"].map(|name| (name.to_owned(), None));
         assert!(lighthouse_model::replace_vars(
             moved.into_iter().chain(unset)
         ));

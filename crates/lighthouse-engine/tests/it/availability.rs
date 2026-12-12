@@ -39,7 +39,10 @@ fn what_needs_nothing_runs_and_what_nothing_serves_does_not() {
 fn a_program_runs_without_any_trust_step() {
     let models = models("");
 
-    assert_eq!(Availability::new(false, &models).of(&Needs::Program), Ok(()));
+    assert_eq!(
+        Availability::new(false, &models).of(&Needs::Program),
+        Ok(())
+    );
 }
 
 #[test]

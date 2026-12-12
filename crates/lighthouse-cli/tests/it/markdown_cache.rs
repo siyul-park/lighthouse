@@ -12,10 +12,7 @@ use std::{
 
 use assert_cmd::Command;
 
-use crate::{
-    cache_fixtures::write,
-    checks::{home},
-};
+use crate::{cache_fixtures::write, checks::home};
 
 /// Fails (exit 1) on a file that holds the word BAD, as the real tools do on a
 /// finding, and logs the arguments of each run.

@@ -49,10 +49,7 @@ fn a_preview_is_applied_by_its_fingerprint_and_the_model_is_asked_once() {
     let (fingerprint, args) = previewed(&done);
     assert_eq!(calls(&marks.path().join("calls")), 1);
 
-    let out = lighthouse(dir.path())
-        .args(&args)
-        .output()
-        .unwrap();
+    let out = lighthouse(dir.path()).args(&args).output().unwrap();
     assert!(
         String::from_utf8_lossy(&out.stderr).contains("1 fix(es) applied"),
         "{out:?}"
@@ -101,10 +98,7 @@ fn a_deterministic_preview_is_applied_as_it_was_shown() {
     let done = fix(dir.path(), json!({"decision": ["local/command-unsafe"]}));
     let (_, args) = previewed(&done);
 
-    let out = lighthouse(dir.path())
-        .args(&args)
-        .output()
-        .unwrap();
+    let out = lighthouse(dir.path()).args(&args).output().unwrap();
     assert!(
         String::from_utf8_lossy(&out.stderr).contains("1 fix(es) applied"),
         "{out:?}"
@@ -120,10 +114,7 @@ fn a_changed_base_gives_a_conflict_and_nothing_is_written() {
     let (_, args) = previewed(&done);
     write(dir.path(), "model.txt", "a\nb\nc\nd\ne\n");
 
-    let out = lighthouse(dir.path())
-        .args(&args)
-        .output()
-        .unwrap();
+    let out = lighthouse(dir.path()).args(&args).output().unwrap();
 
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(stderr.contains("not fixed model.txt"), "{stderr}");
@@ -243,10 +234,7 @@ fn the_findings_of_one_run_of_an_agent_are_previewed_and_applied_together() {
     }
     let (_, args) = previewed(&done);
 
-    let out = lighthouse(dir.path())
-        .args(&args)
-        .output()
-        .unwrap();
+    let out = lighthouse(dir.path()).args(&args).output().unwrap();
 
     assert!(
         String::from_utf8_lossy(&out.stderr).contains("2 fix(es) applied"),
@@ -267,10 +255,7 @@ fn applying_a_preview_without_the_cache_declines_it_as_not_kept() {
     let (_, mut args) = previewed(&done);
     args.push("--no-cache".to_owned());
 
-    let out = lighthouse(dir.path())
-        .args(&args)
-        .output()
-        .unwrap();
+    let out = lighthouse(dir.path()).args(&args).output().unwrap();
 
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(
@@ -342,10 +327,7 @@ fn a_deterministic_preview_over_a_changed_base_is_a_conflict_and_is_not_made_aga
     let (_, args) = previewed(&done);
     write(dir.path(), "command-unsafe.txt", "a\nb\nc\nd\ne\n");
 
-    let out = lighthouse(dir.path())
-        .args(&args)
-        .output()
-        .unwrap();
+    let out = lighthouse(dir.path()).args(&args).output().unwrap();
 
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(

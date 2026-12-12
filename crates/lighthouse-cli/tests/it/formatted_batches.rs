@@ -9,10 +9,7 @@ use std::{
 
 use assert_cmd::Command;
 
-use crate::{
-    cache_fixtures::write,
-    checks::{home},
-};
+use crate::{cache_fixtures::write, checks::home};
 
 /// Lists the files that hold the word UNFORMATTED, as `goimports -l` lists those
 /// it would change, and logs the arguments of each run.

@@ -18,9 +18,7 @@ fn with_plugin() -> TempDir {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(
-            "plugins = [\"evil\"]\n[sandbox]\nenabled = false\n",
-        ),
+        &lighthouse_test_support::project("plugins = [\"evil\"]\n[sandbox]\nenabled = false\n"),
     );
     write(dir.path(), "a.txt", "hello\n");
     write(
@@ -88,9 +86,7 @@ fn a_plugin_of_the_users_plugin_directory_starts() {
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(
-            "plugins = [\"evil\"]\n[sandbox]\nenabled = false\n",
-        ),
+        &lighthouse_test_support::project("plugins = [\"evil\"]\n[sandbox]\nenabled = false\n"),
     );
     write(dir.path(), "a.txt", "hello\n");
 

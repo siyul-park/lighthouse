@@ -5,7 +5,6 @@ use std::{fs, path::Path};
 
 use tempfile::TempDir;
 
-
 /// One edit of the script: what it does to the project, and whether it leaves
 /// most of the findings of the rules where they were.
 pub(crate) struct Edit {

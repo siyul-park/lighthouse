@@ -60,11 +60,10 @@ fn fresh(config: &Config) -> impl Fn() -> Registry + '_ {
 fn same(catalog: &Catalog, config: &Config, language: &str, stride: usize) {
     let decisions = applying(catalog, language, stride);
     assert!(!decisions.is_empty(), "no decision applies to {language}");
-    let per_example = RuleTester::new(fresh(config), catalog)
-        .language(language);
+    let per_example = RuleTester::new(fresh(config), catalog).language(language);
     let pool = RuleTester::new(
         lighthouse_test_support::pooled(lighthouse_test_support::registry, config),
-        catalog
+        catalog,
     )
     .language(language);
     assert_eq!(found(&pool, &decisions), found(&per_example, &decisions));

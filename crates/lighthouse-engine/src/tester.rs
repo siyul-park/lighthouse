@@ -73,10 +73,7 @@ pub struct Planted {
 impl<'a> RuleTester<'a> {
     /// A tester over `catalog` that builds a fresh registry from `registry` for
     /// every example.
-    pub fn new(
-        registry: impl Fn() -> Registry + Send + Sync + 'a,
-        catalog: &'a Catalog,
-    ) -> Self {
+    pub fn new(registry: impl Fn() -> Registry + Send + Sync + 'a, catalog: &'a Catalog) -> Self {
         Self {
             registry: Box::new(registry),
             catalog,

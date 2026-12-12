@@ -141,11 +141,7 @@ fn not_overlaid(_: &Graph, _: &str) -> Result<Option<String>, lighthouse_graph::
 }
 
 fn graph() -> Graph {
-    let runtime = Runtime::new(
-        registry(),
-        (nothing, not_overlaid),
-        Workspace::new(""),
-    );
+    let runtime = Runtime::new(registry(), (nothing, not_overlaid), Workspace::new(""));
     Graph::in_memory(GraphOptions::default().data(Arc::new(runtime))).unwrap()
 }
 
@@ -370,11 +366,7 @@ impl Plugin for Shared {
 /// A graph that does not run green nodes again to check them: a report that
 /// is answered from its first dependencies is not one it can check.
 fn unverified() -> Graph {
-    let runtime = Runtime::new(
-        registry(),
-        (nothing, not_overlaid),
-        Workspace::new(""),
-    );
+    let runtime = Runtime::new(registry(), (nothing, not_overlaid), Workspace::new(""));
     let options = GraphOptions {
         verify: 0,
         ..GraphOptions::default()

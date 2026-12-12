@@ -530,11 +530,7 @@ fn model_fixes_are_given_only_to_the_listed_rules_that_have_a_check_and_no_fix_o
         .map(str::to_owned)
         .into();
 
-    let plan = FixPlan::from_catalog(catalog).with_model_fixes(
-        catalog,
-        &listed,
-        FixScope::Files,
-    );
+    let plan = FixPlan::from_catalog(catalog).with_model_fixes(catalog, &listed, FixScope::Files);
 
     let documented = plan.get("design/exported-doc").unwrap();
     assert_eq!(documented.fixer, FixedBy::Model);

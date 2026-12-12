@@ -379,11 +379,8 @@ impl Session {
     /// Why `name` of the pack `pack` cannot be resolved: the plugin that
     /// provides the pack is not listed.
     fn missing_pack(&self, name: &str, pack: &str) -> String {
-        let plugin = lighthouse_rpc::plugin_of_pack(
-            pack,
-            &[],
-            &lighthouse_rpc::search_dirs(&self.root),
-        );
+        let plugin =
+            lighthouse_rpc::plugin_of_pack(pack, &[], &lighthouse_rpc::search_dirs(&self.root));
         format!("`{name}`: pack `{pack}` comes from plugin `{plugin}`; add it to `plugins`")
     }
 
@@ -537,11 +534,7 @@ pub(crate) fn repository_catalog(
 /// and command checks of its own decisions. A program outside the project
 /// names no file; the programs of a plugin's catalog are not among them.
 /// The warm cache reads these back, so a change to one reloads the project.
-pub(crate) fn program_files(
-    config: &Config,
-    local: Option<&Catalog>,
-    root: &Path,
-) -> Vec<PathBuf> {
+pub(crate) fn program_files(config: &Config, local: Option<&Catalog>, root: &Path) -> Vec<PathBuf> {
     let mut argv: Vec<Vec<String>> = config
         .fix()
         .verify

@@ -166,8 +166,7 @@ fn show_with_brief() {
     // a brief.
     let session = session(dir.path());
     let shown =
-        review::show_with_brief(dir.path(), Some(&session), &fingerprint, Detail::Compact)
-            .unwrap();
+        review::show_with_brief(dir.path(), Some(&session), &fingerprint, Detail::Compact).unwrap();
     assert_eq!(shown.finding.fingerprint, fingerprint);
     assert!(
         shown

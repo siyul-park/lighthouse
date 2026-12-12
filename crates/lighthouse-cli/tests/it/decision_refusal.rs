@@ -7,7 +7,7 @@ use predicates::prelude::*;
 use serde_json::{Value, json};
 
 use crate::{
-    checks::{write},
+    checks::write,
     contradictions::{lighthouse, project},
     mcp::Client,
 };

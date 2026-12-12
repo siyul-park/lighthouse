@@ -480,4 +480,3 @@ fn a_conflict_an_example_declares_is_told_as_a_record() {
     assert_eq!(checked.verdict, Verdict::Interferes);
     assert_eq!(checked.code(), 0);
 }
-

@@ -8,7 +8,7 @@ use assert_cmd::Command;
 use serde_json::Value;
 use tempfile::TempDir;
 
-use crate::checks::{home};
+use crate::checks::home;
 use crate::review::{HELPER, rust_project};
 
 const DOCUMENTED: &str = "/// Runs.\npub fn run(x: u8) -> u8 {\n    x + 1\n}\n";
@@ -20,8 +20,7 @@ const SMALL: &str = "a\n";
 
 fn lighthouse(dir: &Path) -> Command {
     let mut cmd = Command::cargo_bin("lighthouse").unwrap();
-    cmd.current_dir(dir)
-        .envs(home(dir));
+    cmd.current_dir(dir).envs(home(dir));
     cmd
 }
 

@@ -39,8 +39,7 @@ pub(crate) fn user_home() -> &'static Path {
 /// nothing leaks between tests.
 pub(crate) fn lighthouse(dir: &Path) -> Command {
     let mut cmd = Command::cargo_bin("lighthouse").unwrap();
-    cmd.current_dir(dir)
-        .envs(home(dir));
+    cmd.current_dir(dir).envs(home(dir));
     cmd
 }
 
