@@ -17,13 +17,12 @@ GO_TOOLCHAIN := $(shell cd plugins/lang-go && go env GOROOT 2>/dev/null)
 TOOLS := $(CURDIR)/target/tools
 export PATH := $(TOOLS):$(GO_TOOLCHAIN)/bin:$(PATH)
 
-# The Go tools the bundled decisions run (go/compiler-assertions, core/formatted),
-# installed at these versions into target/tools with the toolchain above, so
-# their examples run instead of being skipped. renovate.json tracks them.
-# renovate: datasource=go depName=github.com/jordanlewis/gcassert
-GCASSERT_VERSION := v0.0.0-20260313214104-ad3fae17affe
-# renovate: datasource=go depName=golang.org/x/tools
-GOIMPORTS_VERSION := v0.53.0
+# The Go tools the bundled decisions run (go/compiler-assertions, core/formatted)
+# are the `tool` directives of scripts/tools/go.mod, installed into target/tools
+# with the toolchain above, so their examples run instead of being skipped. The
+# module pins their dependencies too: gcassert needs an x/tools that reads the
+# export data of this toolchain.
+TOOLS_MODULE := scripts/tools
 
 # Test builds of the gates keep no incremental state: it grows the debug
 # target by tens of gigabytes. Plain `cargo` outside make keeps its default.
@@ -86,13 +85,12 @@ $(BUILT): $(SOURCES) Makefile
 	touch $(BUILT)
 
 # `go install` is a no-op when the pinned version is built already, so the
-# stamp is the Makefile: a new pin installs again.
+# stamp is the module: a new pin installs again.
 tools: $(TOOLS)/.installed
 
-$(TOOLS)/.installed: Makefile
+$(TOOLS)/.installed: $(TOOLS_MODULE)/go.mod $(TOOLS_MODULE)/go.sum
 	mkdir -p $(TOOLS)
-	GOBIN=$(TOOLS) go install github.com/jordanlewis/gcassert/cmd/gcassert@$(GCASSERT_VERSION)
-	GOBIN=$(TOOLS) go install golang.org/x/tools/cmd/goimports@$(GOIMPORTS_VERSION)
+	cd $(TOOLS_MODULE) && GOBIN=$(TOOLS) go install tool
 	touch $@
 
 # The release binary every check below runs; cargo knows when it is fresh.
