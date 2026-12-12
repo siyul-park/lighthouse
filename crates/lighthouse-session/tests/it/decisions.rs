@@ -132,7 +132,8 @@ fn test_decisions() {
         ".lighthouse/decisions/short.yaml",
         &text.replace("object.lines > 2", "object.lines > 5"),
     );
-    let failing = lighthouse_session::test_decisions(&session, &ids, Some("text"), None).unwrap();
+    let edited = crate::fixture::session(dir.path());
+    let failing = lighthouse_session::test_decisions(&edited, &ids, Some("text"), None).unwrap();
     assert!(!failing.failures.is_empty());
     assert!(
         failing.failures[0].starts_with("[text]"),
