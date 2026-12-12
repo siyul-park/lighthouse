@@ -81,8 +81,25 @@ fn declared(names: &[&str], extents: bool) -> Project {
             test: false,
             facts: Default::default(),
         }],
+        modules: vec![lighthouse_model::ucm::Module {
+            path: "m".to_owned(),
+            name: None,
+            test_of: None,
+            language: None,
+            example: false,
+        }],
         places,
         symbols,
+        functions: names
+            .iter()
+            .map(|name| {
+                serde_json::from_value(json!({
+                    "symbol": id(name), "max_nesting": 0, "statements": 1, "top_level": 1,
+                    "params": 0, "returns": 0, "tokens": 1, "flow": [], "forwards_to": null,
+                }))
+                .unwrap()
+            })
+            .collect(),
         ..Fragment::default()
     }])
 }
@@ -301,7 +318,7 @@ fn remove_names_a_node_or_a_span() {
 #[test]
 fn rename_and_replace_take_their_text_from_cel() {
     let rename = "safety: unsafe\ntype: cel\nedits: \"[rename(request.finding.symbol, 'aNew' + string(1 + 1))]\"";
-    let replace = "safety: unsafe\ntype: cel\nedits: \"[replace(request.finding.span, '// ' + request.finding.decision)]\"";
+    let replace = "safety: unsafe\ntype: cel\nedits: \"[replace(request.finding.span, '// ' + request.decision.id)]\"";
 
     let renamed = ops(evaluate(rename, &finding(Some("a"), json!({}))).unwrap());
     let replaced = ops(evaluate(replace, &finding(Some("a"), json!({}))).unwrap());
@@ -550,4 +567,125 @@ fn the_bundled_fixers_of_a_pack_are_those_of_its_decisions_with_a_fix() {
     .collect();
 
     assert_eq!(ids, ["testing/file-layout"]);
+}
+
+/// The plugin of a decision about `subject` (a scope and a `select`) whose fix
+/// is `fix`, with `check_extra` lines after the check.
+fn plugin_about(
+    (subject, select): (&str, &str),
+    fix: &str,
+    check_extra: &str,
+) -> Result<Checks, lighthouse_checks::Error> {
+    let check = format!(
+        "  check:\n    type: cel\n    select: {select}\n    where: 'true'\n    message: m\n{check_extra}"
+    );
+    let text = document("local/probe", fix, &check).replace(
+        "scope: { subject: file }",
+        &format!("scope: {{ subject: {subject} }}"),
+    );
+    let layer = Catalog::from_local(
+        BTreeMap::from([("probe.yaml".to_owned(), text)]),
+        &lighthouse_test_support::cel(),
+    )
+    .unwrap();
+    Checks::new(&lighthouse_test_support::composition(), "local", &layer)
+}
+
+/// A fixer of a decision about `subject` (a scope and a `select`), whose fix is `fix`.
+fn about(subject: &str, select: &str, fix: &str) -> Box<dyn Fixer> {
+    plugin_about((subject, select), fix, "")
+        .unwrap()
+        .fixers()
+        .remove(0)
+}
+
+#[test]
+fn the_object_of_a_fix_of_a_module_is_the_module_its_check_read() {
+    let fix = "safety: unsafe\ntype: cel\nedits: \"[replace(request.finding.span, 'module ' + object.path)]\"";
+    let mut about_module = finding(None, json!({}));
+    about_module.subject = Some(format!("{FILE}\0m"));
+
+    let outcome = run(
+        about("module", "module", fix).as_ref(),
+        &project(&["a", "b"]),
+        &about_module,
+        "",
+    )
+    .unwrap();
+
+    assert_eq!(
+        ops(outcome),
+        [EditOp::Replace {
+            file: PathBuf::from(FILE),
+            span: span((2, 3), (2, 8)),
+            text: "module m".to_owned()
+        }]
+    );
+}
+
+#[test]
+fn a_finding_that_cannot_be_traced_to_its_object_is_an_error_not_a_null_object() {
+    let fix = "safety: unsafe\ntype: cel\nedits: \"[replace(request.finding.span, object.name)]\"";
+
+    let error = run(
+        about("symbol", "function", fix).as_ref(),
+        &project(&["a"]),
+        &finding(None, json!({})),
+        "",
+    )
+    .unwrap_err()
+    .to_string();
+
+    assert!(error.contains("object"), "{error}");
+}
+
+#[test]
+fn a_fix_reads_a_field_of_the_object_that_only_the_fix_needs() {
+    let fix = "safety: unsafe\ntype: cel\nedits: \"[replace(request.finding.span, 'fn ' + object.name)]\"";
+
+    let outcome = run(
+        about("symbol", "function", fix).as_ref(),
+        &project(&["a", "b"]),
+        &finding(Some("b"), json!({})),
+        "",
+    )
+    .unwrap();
+
+    assert_eq!(
+        ops(outcome),
+        [EditOp::Replace {
+            file: PathBuf::from(FILE),
+            span: span((2, 3), (2, 8)),
+            text: "fn b".to_owned()
+        }]
+    );
+}
+
+#[test]
+fn a_fix_reading_the_object_of_a_directive_is_refused_when_the_catalog_loads() {
+    let reads =
+        "safety: unsafe\ntype: cel\nedits: \"[replace(request.finding.span, object.snippet)]\"";
+    let ignores = "safety: unsafe\ntype: cel\nedits: \"[replace(request.finding.span, '')]\"";
+
+    let refused = plugin_about(("file", "directive"), reads, "");
+    let allowed = plugin_about(("file", "directive"), ignores, "");
+
+    let message = refused.err().expect("refused").to_string();
+    assert!(message.contains("directive"), "{message}");
+    assert!(message.contains("FA-4"), "{message}");
+    assert!(allowed.is_ok());
+}
+
+#[test]
+fn a_fix_reading_the_object_of_an_edge_whose_check_sets_an_identity_is_refused() {
+    let reads =
+        "safety: unsafe\ntype: cel\nedits: \"[replace(request.finding.span, object.from)]\"";
+    let identity = "    identity: { subject: 'object.from' }\n";
+
+    let refused = plugin_about(("edge", "edge"), reads, identity);
+    let allowed = plugin_about(("edge", "edge"), reads, "");
+
+    let message = refused.err().expect("refused").to_string();
+    assert!(message.contains("identity"), "{message}");
+    assert!(allowed.is_ok());
 }

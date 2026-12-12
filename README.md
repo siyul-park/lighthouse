@@ -68,8 +68,8 @@ spec:
   check:                     # cel | command | rpc | model
     type: cel
     select: function
-    where: func.forwards_only
-    message: 'private helper {{ func.name }} is a single-use forwarding wrapper'
+    where: object.func.forwards_only
+    message: 'private helper {{ object.name }} is a single-use forwarding wrapper'
   examples: [...]            # executable valid/invalid fixtures, per language
 ```
 

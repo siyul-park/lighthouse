@@ -891,13 +891,18 @@ pub fn tested(project: &dyn Model) -> BTreeSet<String> {
         .collect()
 }
 
-fn subject_fact(builder: &Builder<'_>, kind: &str, symbol: &Symbol) -> Option<Fact> {
-    let value = match kind {
+/// The value of the symbol `symbol` as a subject of the sort `kind`: what a
+/// check and a fix of it both read as `object`.
+pub(crate) fn subject_value(builder: &Builder<'_>, kind: &str, symbol: &Symbol) -> Option<Value> {
+    match kind {
         FUNCTION => builder.function(symbol),
         TEST => builder.test(symbol),
         _ => Some(builder.symbol_value(symbol)),
-    };
-    value.map(|value| Fact::from(&value))
+    }
+}
+
+fn subject_fact(builder: &Builder<'_>, kind: &str, symbol: &Symbol) -> Option<Fact> {
+    subject_value(builder, kind, symbol).map(|value| Fact::from(&value))
 }
 
 /// The number of blank lines between line `after` and line `before` (1-based,

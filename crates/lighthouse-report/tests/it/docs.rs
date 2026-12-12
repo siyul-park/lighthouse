@@ -266,7 +266,7 @@ fn the_fix_operations_page_documents_every_operation_and_the_orders() {
         }
     }
     assert!(page.contains("## Orders"));
-    assert!(page.contains("declaration_group"));
+    assert!(page.contains("design/layout"));
     assert!(page.contains("returns a list of edits"));
     assert!(page.contains("`rpc` type"));
     assert!(page.contains("type: command"));

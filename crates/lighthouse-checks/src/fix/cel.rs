@@ -10,7 +10,10 @@ use lighthouse_spec::{
 };
 use serde_json::{Map, Value, json};
 
-use super::edits::{self, Lowered, Place};
+use super::{
+    edits::{self, Lowered, Place},
+    object::{Lookup, Object},
+};
 use crate::{
     Composition, Error, attribute,
     builder::{Builder, Over, span},
@@ -26,7 +29,8 @@ use crate::{
 pub(crate) struct CelFix {
     edits: Program,
     variables: Vec<(String, Arc<Program>)>,
-    select: Option<Select>,
+    /// The node the edits or a variable read as `object`, when they do.
+    object: Option<Object>,
     needs: Needs,
     decision: Decision,
     /// The attributes the expressions read.
@@ -131,16 +135,26 @@ impl CelFix {
         let names: Vec<&str> = variables.iter().map(|(name, _)| name.as_str()).collect();
         library::check_roots(id, &names, read.iter().copied(), true)?;
         let (used, called) = library::reached(&variables, &declared.functions, &bodies, &[&edits]);
-        let needs = Needs::reading_attributed(
-            library::read_by(&[&edits], &variables, &used, &bodies, &called),
-            decision.attribute_use().fields().clone(),
-        );
+        let reached = library::read_by(&[&edits], &variables, &used, &bodies, &called);
+        let object = reached
+            .iter()
+            .any(|program| lighthouse_spec::program_identifiers(program).contains(OBJECT))
+            .then(|| {
+                let identity = check.as_ref().is_some_and(|check| check.identity.is_some());
+                Object::of(
+                    select.or_else(|| Select::of(decision.scope.subject)),
+                    identity,
+                )
+                .map_err(|why| Error::invalid(id, format!("fix: {why}")))
+            })
+            .transpose()?;
+        let needs = Needs::reading_attributed(reached, decision.attribute_use().fields().clone());
         Ok(Self {
             needs,
             used,
             edits,
             variables,
-            select,
+            object,
             decision: decision.clone(),
             attributes: decision.attribute_use().refs().to_vec(),
             library,
@@ -171,45 +185,39 @@ impl CelFix {
         let mut own: Vec<(String, Var)> = Vec::new();
         let mut scope = self.library.new_inner_scope();
         let finding_value = cel_fact(&json!({
-            "decision": finding.rule_id,
             "message": finding.message,
             "file": slashed(&finding.file),
             "span": span(&finding.file, finding.span),
             "symbol": finding.symbol.clone().unwrap_or_default(),
             "evidence": if finding.evidence.is_null() { json!({}) } else { finding.evidence.clone() },
             "fingerprint": finding.fingerprint.as_str(),
-            "facts": request.facts,
         }));
-        let symbol = finding
-            .symbol
-            .as_deref()
-            .and_then(lighthouse_model::ucm::SymbolId::parse)
-            .and_then(|id| project.symbol(&id));
-        let comment = || {
-            let comment = project
-                .comments_in(&finding.file)
-                .find(|c| c.span == finding.span)?;
-            Some(cel_fact(&builder.comment(comment, request.text)))
-        };
-        let read = attribute::read(
+        // An attribute with no value for the language leaves the fix nothing
+        // to read: it proposes no edits.
+        let Some(read) = attribute::read(
             request.queries,
             &self.attributes,
             &slashed(&finding.file),
             id,
         )?
-        .unwrap_or_default();
-        let made = |mut value: Value| {
-            attribute::inject(&mut value, &read, finding.symbol.as_deref());
-            cel_fact(&value)
+        else {
+            return Ok(Ok(Vec::new()));
         };
-        let subject = match self.select {
-            Some(Select::Comment) => comment(),
-            Some(Select::File) => file_value.as_ref().map(|f| f.clone_as_boxed()),
-            Some(Select::Function) => symbol.and_then(|s| builder.function(s)).map(made),
-            Some(Select::Test) => symbol.and_then(|s| builder.test(s)).map(made),
-            _ => symbol.map(|s| made(builder.symbol_value(s))),
-        };
-        scope.add_variable_as_val(OBJECT, subject.unwrap_or_else(|| cel_fact(&Value::Null)));
+        if let Some(object) = self.object {
+            let lookup = Lookup {
+                object,
+                finding,
+                project,
+                builder: &builder,
+                text: request.text,
+                file: file_value.as_ref(),
+                attributes: &read,
+            };
+            let object = lookup
+                .object()
+                .map_err(|why| fail(format!("`object` of the finding: {why}")))?;
+            scope.add_variable_as_val(OBJECT, object);
+        }
         scope.add_variable_as_val(PARAMS, cel_fact(&Value::Object(options.clone())));
         let asked = Request::new(
             self.decision.id(),
@@ -285,7 +293,7 @@ impl CelFix {
             ws: request.workspace,
         };
         let builder = Builder::over(over, &self.needs, language);
-        let needs_file = self.needs.request_file() || self.select == Some(Select::File);
+        let needs_file = self.needs.request_file() || self.object == Some(Object::File);
         let file = request
             .project
             .file(request.file)
@@ -293,13 +301,16 @@ impl CelFix {
             .map(|f| builder.file(f, &Text::given(request.text)));
         let file = match file {
             Some(mut file) => {
-                let read = attribute::read(
+                let Some(read) = attribute::read(
                     request.queries,
                     &self.attributes,
                     &request.file.to_string_lossy(),
                     id,
-                )?;
-                attribute::inject_file(&mut file, &read.unwrap_or_default());
+                )?
+                else {
+                    return Ok(json!({ "file": null, "variables": {} }));
+                };
+                attribute::inject_file(&mut file, &read);
                 Some(file)
             }
             None => None,

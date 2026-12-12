@@ -166,7 +166,7 @@ spec: { ... }
 | `Attribute` | a named value computed for each node of one subject kind and read like a fact: `subject field description params value languages` | `plugins/<plugin>/decisions/<pack>/<section>/<name>.yaml`, `.lighthouse/decisions/` |
 | `Pack` | title, intro and the ordered sections, each listing its decisions | `plugins/<plugin>/decisions/<pack>/pack.yaml` |
 | `SourceMap` | which decision covers each normative line of the documents a catalog came from | `plugins/<plugin>/decisions/<pack>/sources.yaml` |
-| `Project` | `lighthouse.toml`: `plugins extends injections ignores versionFiles languages rules overrides generated`; also a shareable configuration, which `extends` names like an ESLint shareable config and which brings its `rules`, `overrides`, `injections`, `ignores`, `versionFiles`, `generated` files and `plugins` (the union of the `plugins`, `ignores`, `versionFiles` and `generated` files over the chain; a later `injections` entry of the same `id` replaces the earlier). `<pack>/recommended` and `<pack>/strict` are Projects derived from the decisions (`strict` also switches on every kind of a decision whose `kinds` option enables only some by default); a catalog layer may hold more | project root, `.lighthouse/decisions/` |
+| `Project` | `lighthouse.toml`: `plugins extends injections ignores versionFiles languages rules attributes overrides generated`; also a shareable configuration, which `extends` names like an ESLint shareable config and which brings its `rules`, `attributes`, `overrides`, `injections`, `ignores`, `versionFiles`, `generated` files and `plugins` (the union of the `plugins`, `ignores`, `versionFiles` and `generated` files over the chain; a later `injections` entry of the same `id` replaces the earlier). `<pack>/recommended` and `<pack>/strict` are Projects derived from the decisions (`strict` also switches on every kind of a decision whose `kinds` option enables only some by default); a catalog layer may hold more | project root, `.lighthouse/decisions/` |
 | `Plugin` | `lighthouse-plugin.toml`: `runtime {command, args}` and `provides` | plugin directory |
 | `Judgment`, `Suppression` | records of the decision log | `.lighthouse/decisions.jsonl` |
 
@@ -269,9 +269,9 @@ A decision with no `check` is documentation. How a decision is checked is not pa
 check:
   type: cel
   select: symbol            # symbol | function | edge | module | file | test
-  where: 'symbol.kind == "var" && symbol.visibility != "private"'
-  message: 'exported variable {{ symbol.name }} is mutable package state'
-  evidence: { symbol: symbol.id }
+  where: 'object.kind == "var" && object.visibility != "private"'
+  message: 'exported variable {{ object.name }} is mutable package state'
+  evidence: { symbol: object.id }
 ```
 
 `select` binds one variable of the same name (`func` for `function`, which CEL
