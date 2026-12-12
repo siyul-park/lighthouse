@@ -93,14 +93,11 @@ pub(super) fn assemble(
 }
 
 /// A decision of the local layer is `local/<name>` and names no bundled rule.
-pub(super) fn check_local(file: &str, decision: &Decision) -> Result<(), Error> {
-    if !decision.id().starts_with("local/") {
+pub(super) fn check_local(file: &str, id: &str) -> Result<(), Error> {
+    if !id.starts_with("local/") {
         return Err(Error::layout(
             file,
-            format!(
-                "id is `{}`, a local decision is `local/<name>`",
-                decision.id()
-            ),
+            format!("id is `{id}`, a local decision or attribute is `local/<name>`"),
         ));
     }
     Ok(())

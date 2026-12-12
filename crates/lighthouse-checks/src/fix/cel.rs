@@ -127,13 +127,10 @@ impl CelFix {
         let names: Vec<&str> = variables.iter().map(|(name, _)| name.as_str()).collect();
         library::check_roots(id, &names, read.iter().copied(), true)?;
         let (used, called) = library::reached(&variables, &declared.functions, &bodies, &[&edits]);
-        let needs = Needs::reading(library::read_by(
-            &[&edits],
-            &variables,
-            &used,
-            &bodies,
-            &called,
-        ));
+        let needs = Needs::reading_attributed(
+            library::read_by(&[&edits], &variables, &used, &bodies, &called),
+            decision.attribute_use().fields().clone(),
+        );
         Ok(Self {
             needs,
             used,

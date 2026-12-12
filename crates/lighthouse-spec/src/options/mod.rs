@@ -152,3 +152,38 @@ impl Deref for OptionSchema {
         &self.shape
     }
 }
+
+/// Defaults filled in and `configured` keys checked against `schema`; each of
+/// `layers` (the values a language sets) is put over the defaults in order,
+/// and `configured` over all of them.
+pub(crate) fn resolve(
+    id: &str,
+    schema: &OptionsSchema,
+    layers: [Option<&Map<String, Value>>; 2],
+    configured: &Map<String, Value>,
+) -> Result<Map<String, Value>, crate::Error> {
+    for (key, value) in configured {
+        let property = schema
+            .properties
+            .get(key)
+            .ok_or_else(|| crate::Error::invalid(id, format!("unknown option `{key}`")))?;
+        property
+            .check(value, &format!("option `{key}`"))
+            .map_err(|problem| crate::Error::invalid(id, problem))?;
+    }
+    let mut resolved = Map::new();
+    for (key, property) in &schema.properties {
+        let [own, inherited] = layers;
+        let stack = [
+            own.and_then(|options| options.get(key)),
+            inherited.and_then(|options| options.get(key)),
+            configured.get(key),
+        ];
+        let value = stack
+            .into_iter()
+            .flatten()
+            .fold(property.default.clone(), |base, over| merge(&base, over));
+        resolved.insert(key.clone(), value);
+    }
+    Ok(resolved)
+}

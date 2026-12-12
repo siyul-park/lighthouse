@@ -2,6 +2,8 @@
 //! that merges them, and the CEL environment their expressions run in. It
 //! knows no plugins and no libraries.
 
+mod attribute;
+mod attribute_use;
 mod catalog;
 mod check;
 mod command;
@@ -30,6 +32,11 @@ mod walk;
 
 use lighthouse_model::Schema;
 
+pub use attribute::{
+    Attribute, AttributeLanguage, AttributeSpec, AttributeSubject, AttributeValue, CelValue,
+    RESERVED_FIELDS,
+};
+pub use attribute_use::AttributeUse;
 pub use catalog::Catalog;
 pub use catalog::load::{Files, load_local, local_dir, local_files};
 pub use check::{At, CelCheck, Check, CheckKind, Identity, Select, Variable};
@@ -41,9 +48,9 @@ pub use env::{Env, base};
 pub use error::Error;
 pub use example::{Example, ExampleFile, ExampleKind, Expect};
 pub use expression::{
-    Call, OBJECT, PARAMS, REQUEST, REQUEST_FIELDS, ROOTS, RootReads, TemplatePart, VARIABLES,
-    children, free_variables, identifiers, is_empty_list, parse_template, program_calls,
-    program_identifiers, root_reads, variable_reads,
+    Anchor, Call, FieldRead, OBJECT, PARAMS, REQUEST, REQUEST_FIELDS, ROOTS, RootReads,
+    TemplatePart, VARIABLES, children, field_reads, free_variables, identifiers, is_empty_list,
+    parse_template, program_calls, program_identifiers, root_reads, variable_reads,
 };
 pub use files::{Listing, ProjectFiles};
 pub use fix::{CommandSpec, Fix, FixKind, FixScope};
@@ -89,6 +96,7 @@ pub fn descriptors() -> Vec<Schema> {
     }
     vec![
         decision,
+        Schema::new::<AttributeSpec>(),
         Schema::bare::<EnvironmentSpec>(),
         Schema::new::<PackSpec>(),
         Schema::new::<ProjectSpec>(),

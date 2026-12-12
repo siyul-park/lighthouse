@@ -37,6 +37,7 @@ fn example() -> Example {
         canonical: false,
         expect: Vec::new(),
         params: serde_json::Map::new(),
+        attributes: Default::default(),
         fixed: vec![ExampleFile::inline("x.go", "good\n")],
         conflicts: Vec::new(),
     }

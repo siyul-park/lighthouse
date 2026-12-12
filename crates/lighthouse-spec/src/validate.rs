@@ -30,6 +30,7 @@ pub(crate) fn layer(catalog: &Catalog, cel: &Env) -> Result<(), Error> {
         })
         .collect();
     judged.into_iter().collect::<Result<(), _>>()?;
+    attributes(catalog, cel)?;
     option_sources(catalog)?;
     lifecycle(catalog, catalog.decisions())?;
     sources(catalog)
@@ -40,6 +41,7 @@ pub(crate) fn layer(catalog: &Catalog, cel: &Env) -> Result<(), Error> {
 /// supersession the decisions of `local` declare.
 pub(crate) fn overlay(merged: &Catalog, local: &Catalog) -> Result<(), Error> {
     unique(merged)?;
+    example_attributes(merged, local.decisions())?;
     lifecycle(merged, local.decisions())
 }
 
@@ -117,6 +119,44 @@ pub(crate) fn decision(
 
 pub(crate) fn relative(path: &str) -> bool {
     !path.is_empty() && !path.starts_with('/') && path.split('/').all(|part| part != "..")
+}
+
+/// Each attribute holds to what it says of itself, and the examples of the
+/// decisions name attributes that exist.
+fn attributes(catalog: &Catalog, cel: &Env) -> Result<(), Error> {
+    for attribute in catalog.attributes() {
+        if let Some(problem) = attribute.problem(cel) {
+            return Err(Error::invalid(attribute.id(), problem));
+        }
+        attribute_params(attribute)?;
+    }
+    example_attributes(catalog, catalog.decisions().filter(|d| d.pack() != "local"))
+}
+
+/// The attributes the examples of `decisions` set exist in `catalog`, and the
+/// values are the ones their params declare.
+fn example_attributes<'c>(
+    catalog: &Catalog,
+    decisions: impl Iterator<Item = &'c Decision>,
+) -> Result<(), Error> {
+    for decision in decisions {
+        for example in &decision.examples {
+            for (attribute, params) in &example.attributes {
+                let Some(found) = catalog.attribute(attribute) else {
+                    return Err(Error::invalid(
+                        decision.id(),
+                        format!("example `{}`: no attribute `{attribute}`", example.name),
+                    ));
+                };
+                found
+                    .resolve_params(params, Some(&example.language))
+                    .map_err(|e| {
+                        Error::invalid(decision.id(), format!("example `{}`: {e}", example.name))
+                    })?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// No two decisions share an id or a uid.
@@ -268,9 +308,31 @@ fn fix(decision: &Decision, cel: &Env) -> Result<(), Error> {
 }
 
 fn options(decision: &Decision) -> Result<(), Error> {
-    let id = decision.id();
     let empty = crate::OptionsSchema::default();
     let schema = decision.params.as_ref().unwrap_or(&empty);
+    let languages = decision
+        .languages
+        .iter()
+        .map(|(l, s)| (l.as_str(), &s.params));
+    option_schema(decision.id(), schema, languages)
+}
+
+/// The params an attribute declares: the same rules as a decision's options.
+fn attribute_params(attribute: &crate::Attribute) -> Result<(), Error> {
+    let empty = crate::OptionsSchema::default();
+    let schema = attribute.params.as_ref().unwrap_or(&empty);
+    let languages = attribute
+        .languages
+        .iter()
+        .map(|(l, s)| (l.as_str(), &s.params));
+    option_schema(attribute.id(), schema, languages)
+}
+
+fn option_schema<'a>(
+    id: &str,
+    schema: &crate::OptionsSchema,
+    languages: impl Iterator<Item = (&'a str, &'a serde_json::Map<String, serde_json::Value>)>,
+) -> Result<(), Error> {
     if schema.additional_properties {
         return Err(Error::invalid(
             id,
@@ -326,8 +388,8 @@ fn options(decision: &Decision) -> Result<(), Error> {
     if let Some(kinds) = schema.properties.get(KINDS) {
         kinds_shape(id, kinds)?;
     }
-    for (language, spec) in &decision.languages {
-        for (key, value) in &spec.params {
+    for (language, params) in languages {
+        for (key, value) in params {
             let property = schema.properties.get(key).ok_or_else(|| {
                 Error::invalid(
                     id,

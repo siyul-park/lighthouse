@@ -131,3 +131,51 @@ fn a_variable_over_a_map_of_a_range_may_name_a_field() {
 
     assert!(needs.field("callers"));
 }
+
+fn attributed(source: &str, fields: &[&str]) -> Needs {
+    let program = lighthouse_spec::Env::standard()
+        .unwrap()
+        .compile(source)
+        .unwrap();
+    Needs::reading_attributed([&program], fields.iter().map(|f| (*f).to_owned()).collect())
+}
+
+#[test]
+fn an_attribute_field_and_what_is_read_beneath_it_are_no_fields_of_the_model() {
+    let needs = attributed(
+        "request.file.layout.blocks.filter(b, b.keys.size() > 0).size() > request.file.layout.places[object.name].at + object.owner.size()",
+        &["layout"],
+    );
+
+    assert!(needs.field("owner") && needs.field("name"));
+    for read in ["layout", "blocks", "keys", "places", "at"] {
+        assert!(!needs.field(read), "{read}");
+    }
+    assert!(needs.request_file());
+}
+
+#[test]
+fn a_computed_key_beneath_an_attribute_is_not_dynamic() {
+    let needs = attributed(
+        "request.file.layout[key] == object.conventional_method",
+        &["layout", "conventional_method"],
+    );
+
+    assert!(!needs.field("anything"));
+    assert!(!needs.field("conventional_method"));
+}
+
+#[test]
+fn a_variable_or_a_param_named_like_an_attribute_field_is_not_one() {
+    let needs = attributed("variables.layout.a == 1 && object.doc != null", &["layout"]);
+
+    assert!(!needs.field("layout"));
+    assert!(needs.field("doc"));
+}
+
+#[test]
+fn without_attributes_the_same_expression_reads_its_fields_as_before() {
+    let needs = attributed("request.file.layout.blocks.size() > 0", &[]);
+
+    assert!(needs.field("layout") && needs.field("blocks"));
+}

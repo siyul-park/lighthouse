@@ -1,5 +1,16 @@
 {
   "$defs": {
+    "AttributeSetting": {
+      "additionalProperties": false,
+      "description": "What a project says about one attribute: values for its params.",
+      "properties": {
+        "params": {
+          "additionalProperties": true,
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
     "Cwd": {
       "description": "Where a program runs.",
       "oneOf": [
@@ -399,6 +410,13 @@
       "additionalProperties": false,
       "description": "Rules for the files and languages that match.",
       "properties": {
+        "attributes": {
+          "additionalProperties": {
+            "$ref": "#/$defs/AttributeSetting"
+          },
+          "description": "Values for the params of attributes, after the project's.",
+          "type": "object"
+        },
         "files": {
           "description": "Globs of project-relative paths; empty matches every path.",
           "items": {
@@ -504,6 +522,13 @@
       "additionalProperties": false,
       "description": "A project's configuration, and the shape of a shareable one: `extends`\nnames any project, the way an ESLint config extends a shareable config.\nAn extended project contributes its `extends`, `rules`, `overrides`,\n`injections`, `ignores`, `generated` and `plugins`, the way an ESLint shareable config brings its\n`plugins`. Its `languages` belong to the project that is run.",
       "properties": {
+        "attributes": {
+          "additionalProperties": {
+            "$ref": "#/$defs/AttributeSetting"
+          },
+          "description": "Values for the params of attributes, by attribute id.",
+          "type": "object"
+        },
         "extends": {
           "description": "Projects whose rules apply first, in order: the `recommended` and\n`strict` projects of each pack (`core/recommended`), or any `Project`\ndocument of the catalog.",
           "items": {

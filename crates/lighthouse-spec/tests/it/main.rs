@@ -1,5 +1,6 @@
 //! The decision catalog, its checks, fixes and documents, one binary.
 
+mod attributes;
 mod catalog;
 mod checks;
 mod clean_code;

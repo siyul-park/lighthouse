@@ -637,6 +637,14 @@
       "additionalProperties": false,
       "description": "A fixture project for one language and what a rule must report on it:\nnothing for `valid`, the diagnostics of `expect` for `invalid`.",
       "properties": {
+        "attributes": {
+          "additionalProperties": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "description": "Params of attributes the example runs with, by attribute id.",
+          "type": "object"
+        },
         "canonical": {
           "description": "The example that best shows the decision in its language; at most one\nper language and kind. Agent output prefers it.",
           "type": "boolean"

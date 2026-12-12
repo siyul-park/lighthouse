@@ -43,7 +43,7 @@ pub use models::{Evaluation, Models, Routing};
 pub use provider::{CommandProtocol, ModelProvider, ProviderSpec, RESERVED_PROVIDERS, Task};
 use resolved::Resolved;
 use rules::Place;
-pub use rules::{Level, RuleConfig, RuleSetting, Rules, Stage, Step, Trace};
+pub use rules::{AttributeSetting, Level, RuleConfig, RuleSetting, Rules, Stage, Step, Trace};
 pub use sandbox::SandboxSpec;
 pub use signals::{SignalsSpec, Surface};
 use spec::PluginEntry;
@@ -180,6 +180,7 @@ pub struct Config {
     signals: SignalsSpec,
     extends: Vec<String>,
     rules: Rules,
+    attributes: BTreeMap<String, AttributeSetting>,
     /// The model bindings of single decisions the personal layers set: they
     /// win over every rule of the project.
     environment: BTreeMap<String, EnvironmentRule>,
@@ -248,6 +249,7 @@ impl Config {
                     files: globs(&o.files)?,
                     languages: o.languages,
                     rules: rules(o.rules),
+                    attributes: o.attributes,
                 })
             })
             .collect::<Result<_, Error>>()?;
@@ -287,6 +289,7 @@ impl Config {
             signals: spec.signals,
             extends: spec.extends,
             rules: rules(spec.rules),
+            attributes: spec.attributes,
             environment: BTreeMap::new(),
             overrides,
             resolved: Resolved::default(),
@@ -526,6 +529,50 @@ impl Config {
         }))
     }
 
+    /// The params the project sets for each attribute at a file: the projects
+    /// it extends, then its own `attributes`, then the matching overrides in
+    /// order.
+    pub fn attribute_params(
+        &self,
+        path: &Path,
+        lang: &str,
+        projects: &Projects,
+    ) -> Result<BTreeMap<String, Options>, Error> {
+        let mut out = BTreeMap::new();
+        for config in self.chain(projects)? {
+            rules::merge_attributes(&mut out, &config.attributes);
+            for o in config.overrides.iter().filter(|o| o.matches(path, lang)) {
+                rules::merge_attributes(&mut out, &o.attributes);
+            }
+        }
+        Ok(out)
+    }
+
+    /// Fails when the project, or one it extends, sets params of an attribute
+    /// the catalog does not have, a param it does not declare, or one of
+    /// another type.
+    pub fn check_attributes(
+        &self,
+        projects: &Projects,
+        catalog: &crate::Catalog,
+    ) -> Result<(), Error> {
+        for config in self.chain(projects)? {
+            let sets = config
+                .attributes
+                .iter()
+                .chain(config.overrides.iter().flat_map(|o| &o.attributes));
+            for (id, setting) in sets {
+                let attribute = catalog.attribute(id).ok_or_else(|| {
+                    Error::Config(format!("`attributes.\"{id}\"`: no such attribute"))
+                })?;
+                attribute
+                    .resolve_params(&setting.params, None)
+                    .map_err(|e| Error::Config(format!("`attributes.\"{id}\"`: {e}")))?;
+            }
+        }
+        Ok(())
+    }
+
     /// This project and every project it extends, the extended ones first.
     fn chain<'a>(&'a self, projects: &'a Projects) -> Result<Vec<&'a Config>, Error> {
         let mut out = Vec::new();
@@ -572,6 +619,7 @@ struct Override {
     files: Option<GlobSet>,
     languages: Vec<String>,
     rules: Rules,
+    attributes: BTreeMap<String, AttributeSetting>,
 }
 
 /// A listed plugin. `path` (relative to the config directory) names the

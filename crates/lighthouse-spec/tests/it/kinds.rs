@@ -16,7 +16,14 @@ fn every_kind_of_the_catalog_has_a_schema() {
 
     assert_eq!(
         kinds,
-        ["Decision", "Environment", "Pack", "Project", "SourceMap"]
+        [
+            "Decision",
+            "Attribute",
+            "Environment",
+            "Pack",
+            "Project",
+            "SourceMap"
+        ]
     );
     for descriptor in descriptors() {
         if descriptor.kind == "Environment" {

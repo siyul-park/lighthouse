@@ -782,6 +782,7 @@ mod tests {
             canonical: false,
             expect: Vec::new(),
             params: Map::new(),
+            attributes: Default::default(),
             fixed: Vec::new(),
             conflicts: Vec::new(),
         }

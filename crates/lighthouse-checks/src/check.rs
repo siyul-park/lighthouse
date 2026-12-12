@@ -255,7 +255,7 @@ pub(crate) fn revision(
     decision: &Decision,
     libraries: &BTreeMap<String, String>,
 ) -> Result<String, serde_json::Error> {
-    serde_json::to_vec(&(
+    let base = (
         libraries,
         decision.uid(),
         &decision.check,
@@ -263,6 +263,10 @@ pub(crate) fn revision(
         decision.severity,
         &decision.params,
         &decision.languages,
-    ))
+    );
+    match decision.attribute_use().revision() {
+        None => serde_json::to_vec(&base),
+        Some(attributes) => serde_json::to_vec(&(base, attributes)),
+    }
     .map(hash::sha256)
 }

@@ -78,7 +78,7 @@ impl Sets {
                     problems.push(problem(&label, e));
                 }
             }
-            "Pack" | "Decision" | "SourceMap" => {
+            "Pack" | "Decision" | "Attribute" | "SourceMap" => {
                 let dir = file.parent().unwrap_or(Path::new("")).to_owned();
                 if kind == "Pack" {
                     self.packs.insert(dir.clone());

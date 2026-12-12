@@ -118,9 +118,10 @@ impl CelRule {
         library::check_roots(id, &names, read.iter().copied(), false)?;
         let roots: Vec<&Program> = read[variables.len() + bodies.len()..].to_vec();
         let (used, called) = library::reached(&variables, &declared.functions, &bodies, &roots);
-        let needs = Needs::reading(library::read_by(
-            &roots, &variables, &used, &bodies, &called,
-        ));
+        let needs = Needs::reading_attributed(
+            library::read_by(&roots, &variables, &used, &bodies, &called),
+            decision.attribute_use().fields().clone(),
+        );
         if needs.reads_file_directives() && select != Select::Directive {
             return Err(Error::invalid(
                 id,

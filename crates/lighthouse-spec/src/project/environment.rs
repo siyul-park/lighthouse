@@ -22,8 +22,9 @@ use crate::Error;
 
 /// The tables of the project file that decide findings or what may change the
 /// shared repository.
-const MEANING: [&str; 7] = [
+const MEANING: [&str; 8] = [
     "plugins",
+    "attributes",
     "extends",
     "languages",
     "overrides",

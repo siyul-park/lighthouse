@@ -1,0 +1,266 @@
+{
+  "$defs": {
+    "AttributeLanguage": {
+      "additionalProperties": false,
+      "description": "What one language changes about an attribute.",
+      "properties": {
+        "params": {
+          "additionalProperties": true,
+          "description": "Values of the attribute's params that replace their defaults here.",
+          "type": "object"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AttributeValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The block that computes the value here, in place of the attribute's\nown: no merge."
+        }
+      },
+      "type": "object"
+    },
+    "AttributeSpec": {
+      "additionalProperties": false,
+      "description": "The spec of the `Attribute` kind.",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "field": {
+          "description": "The name nodes of the subject read it by: snake_case, and no field of\nthe node or of its ancestors kinds.",
+          "type": "string"
+        },
+        "languages": {
+          "additionalProperties": {
+            "$ref": "#/$defs/AttributeLanguage"
+          },
+          "description": "What one language changes: the values of the params, and the block that\ncomputes the value there.",
+          "type": "object"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OptionsSchema"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a project may tune, as a decision's `params`."
+        },
+        "subject": {
+          "$ref": "#/$defs/AttributeSubject",
+          "description": "The kind of node the attribute is a field of."
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AttributeValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the value of a node is computed, for every language that has no\n`value` of its own."
+        }
+      },
+      "required": [
+        "subject",
+        "field",
+        "description"
+      ],
+      "type": "object"
+    },
+    "AttributeSubject": {
+      "description": "What an attribute is about: the kind of node it is a field of.",
+      "oneOf": [
+        {
+          "enum": [
+            "file",
+            "symbol",
+            "function",
+            "test",
+            "comment",
+            "directive"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "module",
+          "description": "Not supported before FA-4.",
+          "type": "string"
+        },
+        {
+          "const": "project",
+          "description": "Not supported before FA-4.",
+          "type": "string"
+        },
+        {
+          "const": "edge",
+          "description": "Not supported before FA-4.",
+          "type": "string"
+        },
+        {
+          "const": "event",
+          "description": "Not supported before FA-4.",
+          "type": "string"
+        },
+        {
+          "const": "decision",
+          "description": "Not supported before FA-4.",
+          "type": "string"
+        }
+      ]
+    },
+    "AttributeValue": {
+      "description": "The computing block of an attribute: one kind selected by `type`.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A CEL expression over `object`, `request`, `params` and `variables`.",
+          "properties": {
+            "expression": {
+              "type": "string"
+            },
+            "type": {
+              "const": "cel",
+              "type": "string"
+            },
+            "variables": {
+              "description": "Named intermediate values, as a check's `variables`; function\nvariables are allowed until they are removed from every kind.",
+              "items": {
+                "$ref": "#/$defs/Variable"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "type",
+            "expression"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Metadata": {
+      "additionalProperties": false,
+      "description": "Who a resource is. Identity is `name`; grouping is by label, never by\nwhere the document is stored.",
+      "properties": {
+        "annotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Free notes; never used to select.",
+          "type": "object"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Selectable facts, keyed `lighthouse/<name>`.",
+          "type": "object"
+        },
+        "name": {
+          "description": "Fully qualified name, such as `design/no-redundant-qualifier`.",
+          "type": "string"
+        },
+        "uid": {
+          "description": "Identity that outlives the name: a UUID v4 assigned once, never derived\nfrom the name (Kubernetes `metadata.uid`). Renaming a resource keeps it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "OptionSchema": {
+      "additionalProperties": true,
+      "description": "One tunable value: its shape, default and description. The shape's keys\nsit beside `default` and `description`; a key that is none of them is\nrefused.",
+      "type": "object"
+    },
+    "OptionsSchema": {
+      "additionalProperties": false,
+      "description": "A JSON Schema object that declares the options of a decision. Keys not\ndeclared are refused: `additionalProperties` is `false`.",
+      "properties": {
+        "additionalProperties": {
+          "default": false,
+          "type": "boolean"
+        },
+        "from": {
+          "description": "The decision whose options this one reads: the options it does not\ndeclare are those of that decision, as the project configured them. A\nproject sets them there, once, and both decisions judge by them.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "properties": {
+          "additionalProperties": {
+            "$ref": "#/$defs/OptionSchema"
+          },
+          "default": {},
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "Variable": {
+      "additionalProperties": false,
+      "description": "A named CEL value: an intermediate result the check, its message, its\nevidence and its fix all see by name.",
+      "properties": {
+        "expression": {
+          "description": "CEL.",
+          "type": "string"
+        },
+        "name": {
+          "description": "A lower-case identifier that no expression variable already uses.",
+          "type": "string"
+        },
+        "params": {
+          "description": "With parameters, the variable is a function of them: `name(a, b)` is\nthe expression, with its parameters bound to the arguments. It sees the\n`params` and the `request` of the caller, and nothing else.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "expression"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/attribute.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": {
+      "const": "lighthouse/v1alpha1"
+    },
+    "kind": {
+      "const": "Attribute"
+    },
+    "metadata": {
+      "$ref": "#/$defs/Metadata"
+    },
+    "spec": {
+      "$ref": "#/$defs/AttributeSpec"
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "title": "Attribute",
+  "type": "object"
+}

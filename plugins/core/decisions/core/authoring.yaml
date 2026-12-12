@@ -38,6 +38,28 @@ spec:
           name: $.name
           params: $.params[*]
           shared: false
+    - id: attribute-variables
+      files: ['**/decisions/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Attribute").spec..value.variables[*]'
+      language: cel
+      context:
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
+        variable:
+          value: $.expression
+          name: $.name
+          params: $.params[*]
+          shared: false
+    - id: attribute-expressions
+      files: ['**/decisions/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Attribute").spec..value[''expression'']'
+      language: cel
+      context:
+        declared: true
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
     - id: decision-expressions
       files: ['**/decisions/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
       select: '$.documents[*]?(@.kind == "Decision" && @.spec.check.type == "cel").spec.check[''where'',''abstain'']'

@@ -424,6 +424,7 @@ impl Engine {
         let config = config.inheriting(&projects)?;
         let binding = config.models(&projects)?;
         validate_config(&registry, &config, &binding, &projects)?;
+        config.check_attributes(&projects, catalog)?;
         let root = root.canonicalize().map_err(io_error(root))?;
         let (providers, languages) = load_languages(&registry, &config, &root)?;
         let ignores = ignores(&registry, &config);

@@ -57,6 +57,24 @@ pub struct Call {
     pub args: usize,
 }
 
+/// A field `field` read of a node: `object.f`, `request.file.f`, `n.f`.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct FieldRead {
+    pub anchor: Anchor,
+    pub field: String,
+}
+
+/// What a read value is rooted in, for a field read of a node.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Anchor {
+    /// The `object` itself.
+    Object,
+    /// The file of the run, `request.file`.
+    RequestFile,
+    /// Any other value of the model: an element of a list, a bound name.
+    Other,
+}
+
 /// The expressions directly inside `expr`: the operands of a call or a
 /// selection, the parts of a comprehension, the elements and the entries of a
 /// literal.
@@ -260,6 +278,91 @@ pub fn identifiers(cel: &Env, source: &str) -> BTreeSet<String> {
             names
         },
     )
+}
+
+/// The fields `program` reads by name of values of the model: not of the
+/// `params`, the `variables` or the other fields of `request`, which are data.
+pub fn field_reads(program: &cel::Program) -> BTreeSet<FieldRead> {
+    fn is_keyed(name: &str) -> bool {
+        matches!(name, INDEX | OPT_INDEX | OPT_SELECT)
+    }
+    fn operands(call: &cel::common::ast::CallExpr) -> Vec<&IdedExpr> {
+        call.target.iter().map(|t| &**t).chain(&call.args).collect()
+    }
+    /// The root of a chain of selections, and the first field read of it.
+    fn root(expr: &IdedExpr) -> (&IdedExpr, Option<&str>) {
+        let mut at = expr;
+        let mut first = None;
+        loop {
+            match &at.expr {
+                Expr::Select(select) => {
+                    first = Some(select.field.as_str());
+                    at = &select.operand;
+                }
+                Expr::Call(call) if is_keyed(&call.func_name) => match operands(call).as_slice() {
+                    [operand, key] => {
+                        first = match &key.expr {
+                            Expr::Literal(LiteralValue::String(s)) => Some(s.inner()),
+                            _ => None,
+                        };
+                        at = operand;
+                    }
+                    _ => return (at, first),
+                },
+                _ => return (at, first),
+            }
+        }
+    }
+    fn anchor(operand: &IdedExpr) -> Option<Anchor> {
+        let (base, first) = root(operand);
+        match &base.expr {
+            Expr::Ident(name) if name == PARAMS || name == VARIABLES => None,
+            Expr::Ident(name) if name == REQUEST => {
+                if first != Some("file") {
+                    return None;
+                }
+                let exact = matches!(&operand.expr, Expr::Select(s) if s.field == "file"
+                    && matches!(&s.operand.expr, Expr::Ident(n) if n == REQUEST));
+                Some(if exact {
+                    Anchor::RequestFile
+                } else {
+                    Anchor::Other
+                })
+            }
+            Expr::Ident(name) if name == OBJECT && matches!(&operand.expr, Expr::Ident(_)) => {
+                Some(Anchor::Object)
+            }
+            _ => Some(Anchor::Other),
+        }
+    }
+    fn walk(expr: &IdedExpr, into: &mut BTreeSet<FieldRead>) {
+        match &expr.expr {
+            Expr::Select(select) => {
+                if let Some(anchor) = anchor(&select.operand) {
+                    into.insert(FieldRead {
+                        anchor,
+                        field: select.field.clone(),
+                    });
+                }
+            }
+            Expr::Call(call) if is_keyed(&call.func_name) => {
+                if let [operand, key] = operands(call).as_slice()
+                    && let Expr::Literal(LiteralValue::String(field)) = &key.expr
+                    && let Some(anchor) = anchor(operand)
+                {
+                    into.insert(FieldRead {
+                        anchor,
+                        field: field.inner().to_owned(),
+                    });
+                }
+            }
+            _ => {}
+        }
+        children(expr).into_iter().for_each(|c| walk(c, into));
+    }
+    let mut reads = BTreeSet::new();
+    walk(program.expression(), &mut reads);
+    reads
 }
 
 /// Splits a template into its text and its `{{ cel }}` holes; the one parser
