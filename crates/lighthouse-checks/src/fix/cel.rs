@@ -5,12 +5,14 @@ use std::sync::Arc;
 
 use cel::{Context, ExecutionError, Program, common::value::Val};
 use lighthouse_plugin::{Error as PluginError, FixRequest, Text, ValuesRequest};
-use lighthouse_spec::{CelCheck, Decision, OBJECT, PARAMS, REQUEST, Select, VARIABLES};
+use lighthouse_spec::{
+    AttributeRef, CelCheck, Decision, OBJECT, PARAMS, REQUEST, Select, VARIABLES,
+};
 use serde_json::{Map, Value, json};
 
 use super::edits::{self, Lowered, Place};
 use crate::{
-    Composition, Error,
+    Composition, Error, attribute,
     builder::{Builder, Over, span},
     eval::{Var, cel_fact, compile, compile_shared, to_json},
     glob::slashed,
@@ -27,6 +29,8 @@ pub(crate) struct CelFix {
     select: Option<Select>,
     needs: Needs,
     decision: Decision,
+    /// The attributes the expressions read.
+    attributes: Vec<AttributeRef>,
     library: Context<'static, 'static>,
     /// Per variable, whether it reads nothing of the finding: its value is the
     /// same for every finding of one file.
@@ -138,6 +142,7 @@ impl CelFix {
             variables,
             select,
             decision: decision.clone(),
+            attributes: decision.attribute_use().refs().to_vec(),
             library,
             shared: shared_by_finding,
         })
@@ -186,14 +191,23 @@ impl CelFix {
                 .find(|c| c.span == finding.span)?;
             Some(cel_fact(&builder.comment(comment, request.text)))
         };
+        let read = attribute::read(
+            request.queries,
+            &self.attributes,
+            &slashed(&finding.file),
+            id,
+        )?
+        .unwrap_or_default();
+        let made = |mut value: Value| {
+            attribute::inject(&mut value, &read, finding.symbol.as_deref());
+            cel_fact(&value)
+        };
         let subject = match self.select {
             Some(Select::Comment) => comment(),
             Some(Select::File) => file_value.as_ref().map(|f| f.clone_as_boxed()),
-            Some(Select::Function) => symbol
-                .and_then(|s| builder.function(s))
-                .map(|v| cel_fact(&v)),
-            Some(Select::Test) => symbol.and_then(|s| builder.test(s)).map(|v| cel_fact(&v)),
-            _ => symbol.map(|s| cel_fact(&builder.symbol_value(s))),
+            Some(Select::Function) => symbol.and_then(|s| builder.function(s)).map(made),
+            Some(Select::Test) => symbol.and_then(|s| builder.test(s)).map(made),
+            _ => symbol.map(|s| made(builder.symbol_value(s))),
         };
         scope.add_variable_as_val(OBJECT, subject.unwrap_or_else(|| cel_fact(&Value::Null)));
         scope.add_variable_as_val(PARAMS, cel_fact(&Value::Object(options.clone())));
@@ -277,6 +291,19 @@ impl CelFix {
             .file(request.file)
             .filter(|_| needs_file)
             .map(|f| builder.file(f, &Text::given(request.text)));
+        let file = match file {
+            Some(mut file) => {
+                let read = attribute::read(
+                    request.queries,
+                    &self.attributes,
+                    &request.file.to_string_lossy(),
+                    id,
+                )?;
+                attribute::inject_file(&mut file, &read.unwrap_or_default());
+                Some(file)
+            }
+            None => None,
+        };
         let mut scope = self.library.new_inner_scope();
         scope.add_variable_as_val(PARAMS, cel_fact(&Value::Object(options)));
         let held = Request::new(

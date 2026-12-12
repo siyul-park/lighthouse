@@ -351,9 +351,11 @@ fn language_groups() {
 fn the_alphabet_follows_the_decisions_of_the_cell() {
     let groups = bundled().decision("design/declaration-groups").unwrap();
     let layout = bundled().decision("testing/file-layout").unwrap();
+    let attribute = bundled().attribute("design/declaration-layout").unwrap();
     let none = Map::new();
+    let read = [(attribute, &none)];
 
-    let go = Alphabet::of(Language::Go, &[(groups, &none)]).unwrap();
+    let go = Alphabet::of(Language::Go, &[(groups, &none)], &read).unwrap();
     assert_eq!(
         go,
         Alphabet {
@@ -361,9 +363,9 @@ fn the_alphabet_follows_the_decisions_of_the_cell() {
             hook: Some("Clone")
         }
     );
-    let go_tests = Alphabet::of(Language::Go, &[(groups, &none), (layout, &none)]).unwrap();
+    let go_tests = Alphabet::of(Language::Go, &[(groups, &none), (layout, &none)], &read).unwrap();
     assert!(go_tests.tests);
-    let rust = Alphabet::of(Language::Rust, &[(groups, &none)]).unwrap();
+    let rust = Alphabet::of(Language::Rust, &[(groups, &none)], &read).unwrap();
     assert_eq!(
         rust,
         Alphabet {
@@ -376,39 +378,39 @@ fn the_alphabet_follows_the_decisions_of_the_cell() {
 #[test]
 fn a_group_or_hook_the_alphabet_cannot_produce_makes_the_cell_incomplete() {
     let groups = bundled().decision("design/declaration-groups").unwrap();
+    let attribute = bundled().attribute("design/declaration-layout").unwrap();
     let options = |value: serde_json::Value| value.as_object().cloned().unwrap();
     let missing = |group: &str, language: &str| Incomplete::Alphabet {
-        decision: "design/declaration-groups".to_owned(),
+        decision: "design/declaration-layout".to_owned(),
         language: language.to_owned(),
         group: group.to_owned(),
     };
+    let none = Map::new();
+    let of = |language, configured: serde_json::Value| {
+        Alphabet::of(
+            language,
+            &[(groups, &none)],
+            &[(attribute, &options(configured))],
+        )
+    };
 
     assert_eq!(
-        Alphabet::of(
-            Language::Rust,
-            &[(groups, &options(json!({ "groups": ["init"] })))]
-        ),
+        of(Language::Rust, json!({ "groups": ["init"] })),
         Err(missing("init", "rust"))
     );
     assert_eq!(
-        Alphabet::of(
-            Language::Go,
-            &[(groups, &options(json!({ "hooks": ["MarshalJSON"] })))]
-        ),
+        of(Language::Go, json!({ "hooks": ["MarshalJSON"] })),
         Err(missing("hooks", "go"))
     );
-    let hook = Alphabet::of(
-        Language::Go,
-        &[(
-            groups,
-            &options(json!({ "hooks": ["MarshalJSON", "Error"] })),
-        )],
+    assert_eq!(
+        of(Language::Go, json!({ "hooks": ["MarshalJSON", "Error"] }))
+            .unwrap()
+            .hook,
+        Some("Error")
     );
-    assert_eq!(hook.unwrap().hook, Some("Error"));
-    let no_hook = Alphabet::of(Language::Go, &[(groups, &options(json!({ "hooks": [] })))]);
-    assert_eq!(no_hook.unwrap().hook, None);
+    assert_eq!(of(Language::Go, json!({ "hooks": [] })).unwrap().hook, None);
     assert!(matches!(
-        Alphabet::of(Language::Go, &[(groups, &options(json!({ "nope": 1 })))]),
+        of(Language::Go, json!({ "nope": 1 })),
         Err(Incomplete::Options { .. })
     ));
 }

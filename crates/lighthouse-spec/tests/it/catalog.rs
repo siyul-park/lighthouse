@@ -76,10 +76,10 @@ fn subject_run_scope() {
 #[test]
 fn decision_options_from() {
     assert_eq!(
-        bundled("design/top-down-order").options_from(),
-        Some("design/declaration-groups")
+        bundled("design/abbreviations").options_from(),
+        Some("design/exported-doc")
     );
-    assert_eq!(bundled("design/declaration-groups").options_from(), None);
+    assert_eq!(bundled("design/exported-doc").options_from(), None);
 }
 
 #[test]
@@ -483,45 +483,47 @@ fn an_option_schema_refuses_keys_it_does_not_know() {
 
 #[test]
 fn decision_inheriting() {
-    let layout = bundled("design/top-down-order");
-    let source = bundled("design/declaration-groups");
+    let reader = bundled("design/abbreviations");
+    let source = bundled("design/exported-doc");
 
-    let over = layout.inheriting(source);
+    let over = reader.inheriting(source);
 
     let none = Map::new();
-    let own = layout.resolve_options(&none, None).unwrap();
+    let own = reader.resolve_options(&none, None).unwrap();
     assert!(
-        !own.contains_key("groups"),
+        !own.contains_key("exemptMethods"),
         "a reader without its source has none"
     );
-    let resolved = over.resolve_options(&none, Some("rust")).unwrap();
+    let resolved = over.resolve_options(&none, Some("typescript")).unwrap();
     assert_eq!(
-        resolved["groups"][0], "const",
+        resolved["exemptMethods"][0], "toString",
         "the values of the language of the source"
     );
-    assert_eq!(resolved["hooks"], json!([]));
+    assert!(resolved.contains_key("style"), "its own option stays");
     assert!(
-        resolved.contains_key("sharedAfterLastCaller"),
-        "its own option stays"
-    );
-    assert_eq!(
-        over.params.as_ref().unwrap().inherited,
-        ["blocks", "groups", "hooks"]
+        over.params
+            .as_ref()
+            .unwrap()
+            .inherited
+            .contains(&"exemptMethods".to_owned())
     );
 }
 
 #[test]
 fn decision_seen_among() {
-    let layout = bundled("design/top-down-order");
-    let source = bundled("design/declaration-groups");
-    let groups = json!(["type", "public-function"]);
-    let given = Map::from_iter([("groups".to_owned(), groups.clone())]);
+    let reader = bundled("design/abbreviations");
+    let source = bundled("design/exported-doc");
+    let methods = json!(["Close"]);
+    let given = Map::from_iter([("exemptMethods".to_owned(), methods.clone())]);
     let none = Map::new();
 
-    let (view, options) = layout.seen_among(&none, &[(source, &given)]);
-    let (alone, kept) = layout.seen_among(&none, &[]);
+    let (view, options) = reader.seen_among(&none, &[(source, &given)]);
+    let (alone, kept) = reader.seen_among(&none, &[]);
 
-    assert_eq!(options["groups"], groups, "it has what its source is given");
+    assert_eq!(
+        options["exemptMethods"], methods,
+        "it has what its source is given"
+    );
     assert!(view.resolve_options(&options, None).is_ok());
     assert!(kept.is_empty() && alone.resolve_options(&kept, None).is_ok());
 }

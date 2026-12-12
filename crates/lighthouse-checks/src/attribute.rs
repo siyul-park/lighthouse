@@ -21,7 +21,7 @@ use lighthouse_model::{
 };
 use lighthouse_plugin::{AttributeDef, Queries, Reads, Text, Workspace};
 use lighthouse_spec::{
-    Attribute, AttributeSubject, AttributeValue, OBJECT, PARAMS, REQUEST, VARIABLES,
+    Attribute, AttributeRef, AttributeSubject, AttributeValue, OBJECT, PARAMS, REQUEST, VARIABLES,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -336,6 +336,31 @@ pub(crate) fn pull(
         .pull(KIND, &key(id, file))?
         .downcast::<Evaluated>()
         .map_err(|_| lighthouse_plugin::Error::Failed(format!("`{KIND}` has an unexpected value")))
+}
+
+/// The values of the attributes `reads` in `file`; none when one of them has no
+/// value for the file's language, where the reader is not applicable. An
+/// attribute that failed makes the read incomplete, naming `rule`.
+pub(crate) fn read(
+    queries: &dyn Queries,
+    reads: &[AttributeRef],
+    file: &str,
+    rule: &str,
+) -> Result<Option<Values>, lighthouse_plugin::Error> {
+    let mut found = Vec::new();
+    for read in reads {
+        let values = pull(queries, &read.id, file)?;
+        if let Some(error) = &values.error {
+            return Err(lighthouse_plugin::Error::Incomplete(format!(
+                "{rule}: execution error: {error}"
+            )));
+        }
+        if !values.applicable {
+            return Ok(None);
+        }
+        found.push((read.field.clone(), read.subject, values));
+    }
+    Ok(Some(found))
 }
 
 /// Puts the values of the attributes of `deps` into `value`: those of a file

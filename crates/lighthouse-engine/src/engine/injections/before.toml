@@ -10,6 +10,20 @@ language = "cel"
 context = { identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" }, variable = { value = "$.expression", name = "$.name", params = "$.params[*]", shared = true } }
 
 [[injections]]
+id = "attribute-variables"
+files = ["**/decisions/**/*.yaml", "**/decisions/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
+select = "$.documents[*]?(@.kind == \"Attribute\").spec..value.variables[*]"
+language = "cel"
+context = { identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" }, variable = { value = "$.expression", name = "$.name", params = "$.params[*]", shared = false } }
+
+[[injections]]
+id = "attribute-expressions"
+files = ["**/decisions/**/*.yaml", "**/decisions/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
+select = "$.documents[*]?(@.kind == \"Attribute\").spec..value['expression']"
+language = "cel"
+context = { declared = true, identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" } }
+
+[[injections]]
 id = "decision-variables"
 files = ["**/decisions/**/*.yaml", "**/decisions/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
 select = "$.documents[*]?(@.kind == \"Decision\" && @.spec.check.type == \"cel\").spec.check.variables[*]"

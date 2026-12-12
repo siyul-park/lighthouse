@@ -4,12 +4,12 @@
 //! kept in the graph under everything they depend on, so an unchanged
 //! decision is never run again.
 
-use std::sync::Arc;
+use std::{collections::BTreeSet, sync::Arc};
 
 use lighthouse_graph::{Durability, Graph};
 use lighthouse_logic::Assumption;
 use lighthouse_plugin::Registry;
-use lighthouse_spec::{Catalog, Decision};
+use lighthouse_spec::{Attribute, Catalog, Decision};
 use serde_json::{Map, Value};
 
 use super::{
@@ -91,7 +91,20 @@ impl<'a> Oracle<'a> {
             .collect();
         let viewed: Vec<(&Decision, &Map<String, Value>)> =
             seen.iter().map(|(d, o)| (d, o)).collect();
-        let alphabet = Alphabet::of(language, &viewed)?;
+        // The search runs the attributes the decisions read with their
+        // defaults for the language.
+        let defaults = Map::new();
+        let read: BTreeSet<&str> = pairs
+            .iter()
+            .flat_map(|(decision, _)| decision.attribute_use().closure())
+            .map(String::as_str)
+            .collect();
+        let attributes: Vec<(&Attribute, &Map<String, Value>)> = read
+            .into_iter()
+            .filter_map(|id| self.catalog.attribute(id))
+            .map(|attribute| (attribute, &defaults))
+            .collect();
+        let alphabet = Alphabet::of(language, &viewed, &attributes)?;
         let registry = (self.registry)();
         let shapes = enumerate(language, alphabet, bound)?;
         let provenance = Provenance {

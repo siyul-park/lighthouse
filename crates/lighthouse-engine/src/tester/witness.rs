@@ -6,7 +6,7 @@
 
 use std::collections::BTreeSet;
 
-use lighthouse_spec::Decision;
+use lighthouse_spec::{Attribute, Decision};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -263,6 +263,7 @@ impl Alphabet {
     pub fn of(
         language: Language,
         cell: &[(&Decision, &Map<String, Value>)],
+        attributes: &[(&Attribute, &Map<String, Value>)],
     ) -> Result<Self, Incomplete> {
         let mut alphabet = Self {
             tests: false,
@@ -277,32 +278,55 @@ impl Alphabet {
                     decision: id.to_owned(),
                     reason: error.to_string(),
                 })?;
-            let missing = |group: &str| Incomplete::Alphabet {
-                decision: id.to_owned(),
-                language: language.id().to_owned(),
-                group: group.to_owned(),
-            };
             alphabet.tests |= id.starts_with(TESTING_PREFIX);
-            if let Some(group) = names(&options, "groups")
-                .into_iter()
-                .find(|group| !language.groups().contains(group))
-            {
-                return Err(missing(group));
-            }
-            let hooks = names(&options, "hooks");
-            if !hooks.is_empty() {
-                // Only Go renders a named hook; a Rust trait impl stands for
-                // the hooks of a language whose `hooks` is empty.
-                let renderable = hooks
-                    .iter()
-                    .find_map(|hook| GO_HOOKS.iter().find(|go| *go == hook));
-                alphabet.hook = match (language, renderable) {
-                    (Language::Go, Some(hook)) => Some(hook),
-                    _ => return Err(missing("hooks")),
-                };
-            }
+            alphabet.admit(language, id, &options)?;
+        }
+        for (attribute, configured) in attributes {
+            let id = attribute.id();
+            let options = attribute
+                .resolve_params(configured, Some(language.id()))
+                .map_err(|error| Incomplete::Options {
+                    decision: id.to_owned(),
+                    reason: error.to_string(),
+                })?;
+            alphabet.admit(language, id, &options)?;
         }
         Ok(alphabet)
+    }
+
+    /// Takes the hook `options` name, when the language renders one; a group
+    /// the alphabet cannot produce, or a hook it cannot render, makes the cell
+    /// incomplete.
+    fn admit(
+        &mut self,
+        language: Language,
+        id: &str,
+        options: &Map<String, Value>,
+    ) -> Result<(), Incomplete> {
+        let missing = |group: &str| Incomplete::Alphabet {
+            decision: id.to_owned(),
+            language: language.id().to_owned(),
+            group: group.to_owned(),
+        };
+        if let Some(group) = names(options, "groups")
+            .into_iter()
+            .find(|group| !language.groups().contains(group))
+        {
+            return Err(missing(group));
+        }
+        let hooks = names(options, "hooks");
+        if !hooks.is_empty() {
+            // Only Go renders a named hook; a Rust trait impl stands for
+            // the hooks of a language whose `hooks` is empty.
+            let renderable = hooks
+                .iter()
+                .find_map(|hook| GO_HOOKS.iter().find(|go| *go == hook));
+            self.hook = match (language, renderable) {
+                (Language::Go, Some(hook)) => Some(hook),
+                _ => return Err(missing("hooks")),
+            };
+        }
+        Ok(())
     }
 
     /// The declaration labels of the language, in order.

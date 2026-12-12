@@ -257,21 +257,12 @@ impl CelRule {
         let Some((file, _)) = ctx.file.filter(|_| !self.attributes.is_empty()) else {
             return Ok(Some(Vec::new()));
         };
-        let name = file.path.to_string_lossy();
-        let mut found = Vec::new();
-        for read in &self.attributes {
-            let values = attribute::pull(ctx.queries, &read.id, &name)?;
-            if let Some(error) = &values.error {
-                return Err(PluginError::Incomplete(format!(
-                    "{rule}: execution error: {error}"
-                )));
-            }
-            if !values.applicable {
-                return Ok(None);
-            }
-            found.push((read.field.clone(), read.subject, values));
-        }
-        Ok(Some(found))
+        attribute::read(
+            ctx.queries,
+            &self.attributes,
+            &file.path.to_string_lossy(),
+            rule,
+        )
     }
 }
 
