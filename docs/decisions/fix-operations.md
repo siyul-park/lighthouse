@@ -11,7 +11,7 @@ fix:
   edits: "[...]"
 ```
 
-The `cel` type is one CEL expression, `edits`, that returns a list of edits (an empty list proposes none), as a Kubernetes MutatingAdmissionPolicy returns patches. CEL never mutates: the constructors below build values that state edits over code-model nodes; the orchestrator lowers them to text edits with the spans the language provider reports, formats, re-checks and rolls back what gets worse. The expression sees `request.finding` (`message`, `file`, `span`, `symbol`, `evidence`, `fingerprint`), `object` (the finding's subject, found again from it, with the fields and attributes the check and the fix read; a fix that reads `object` of a directive or a decision document is refused at load), `request.file` (its file, with `symbols` and `comments`), `params` (the params the rule ran with) and the `variables` of the decision's check, so a fix never redefines what its check computed. `requires` follows from the constructors it calls: `move`, `reorder`, `before` and `after` need `extent`, `rename` needs `complete-references`; what `remove` and `replace` need depends on their target, so the fix says it.
+The `cel` type is one CEL expression, `edits`, that returns a list of edits (an empty list proposes none), as a Kubernetes MutatingAdmissionPolicy returns patches. CEL never mutates: the constructors below build values that state edits over code-model nodes; the orchestrator lowers them to text edits with the spans the language provider reports, formats, re-checks and rolls back what gets worse. The expression sees `request.finding` (`message`, `span`, `symbol`, `evidence`, `fingerprint`), `object` (the finding's subject, found again from it, with the fields and attributes the check and the fix read; a fix that reads `object` of a directive or a decision document is refused at load), `request.file` (its file, with `symbols` and `comments`), `params` (the params the rule ran with) and the `variables` of the decision's check, so a fix never redefines what its check computed. `requires` follows from the constructors it calls: `move`, `reorder`, `before` and `after` need `extent`, `rename` needs `complete-references`; what `remove` and `replace` need depends on their target, so the fix says it.
 
 ## `remove`
 
@@ -103,7 +103,7 @@ spec:
   params: { ... groups, hooks, blocks }
   value:
     type: cel
-    expression: '{ "groups": params.groups, "placed": ..., ... }'
+    expression: '{ "groups": params.groups, "placed_ids": ..., ... }'
 
 # design/file-order/declaration-groups.yaml
 check:
@@ -111,14 +111,16 @@ check:
   select: symbol
   variables:
     - name: displaced
-      expression: request.file.layout.placed.misplaced() ...
+      expression: request.file.layout.places.misplaced() ...
+      - name: ordered
+      expression: ...
   where: size(variables.displaced) > 0
 fix:
   type: cel
-  edits: "[reorder(request.file.layout.placed)]"
+  edits: "[reorder(variables.ordered)]"
 ```
 
-A project tunes the attribute once, for every decision that reads it: `[spec.attributes."design/layout"] params = { ... }`. `list.misplaced()` gives the indexes of the fewest elements of a list of ints that, moved, put it in order.
+A project tunes the attribute once, for every decision that reads it: `[attributes."design/layout"] params = { ... }`. `list.misplaced()` gives the indexes of the fewest elements of a list of ints that, moved, put it in order.
 
 
 ## Commands

@@ -100,10 +100,13 @@ impl Lookup<'_, '_> {
             .project
             .symbol(&id)
             .ok_or_else(|| format!("`{text}` is no symbol of the project"))?;
-        let mut value = subject_value(self.builder, kind, symbol)
+        let value = subject_value(self.builder, kind, symbol)
             .ok_or_else(|| format!("`{text}` is not a {kind}"))?;
-        attribute::inject(&mut value, self.attributes, Some(symbol.id.as_str()));
-        Ok(cel_fact(&value))
+        Ok(attribute::attributed(
+            &value,
+            self.attributes,
+            symbol.id.as_str(),
+        ))
     }
 
     fn comment(&self) -> Result<Var, String> {

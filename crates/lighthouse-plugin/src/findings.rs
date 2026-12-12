@@ -101,11 +101,7 @@ impl Judged {
         hash.update(self.options.as_bytes());
         hash.update(format!("{:?}", self.applies).as_bytes());
         if !self.attributes.is_empty() {
-            hash.update(
-                serde_json::to_string(&self.attributes)
-                    .unwrap_or_default()
-                    .as_bytes(),
-            );
+            hash.update(format!("{:?}", self.attributes).as_bytes());
         }
         hash.hex()
     }

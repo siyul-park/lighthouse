@@ -1,31 +1,164 @@
 //! The variables of a check that have parameters: functions of CEL written in
 //! the decision or its pack, such as `group(n)`.
 
-use std::sync::Arc;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 use cel::{Context, ExecutionError, FunctionContext, Program, Value, extractors::Arguments};
-use lighthouse_spec::{Env, PARAMS, REQUEST, VARIABLES, Variable};
+use lighthouse_spec::{Env, OBJECT, PARAMS, REQUEST, VARIABLES, Variable};
 
-use crate::{Error, eval::compile_shared};
+use super::{Needs, check_calls, libraries_called};
+use crate::{Composition, Error, cel_rule::file_level, eval::compile_shared};
 
 /// What a function variable reads of its caller's scope: the `params`, the
 /// `request` and, through the `variables` root, the variables that read no
 /// subject.
 const SEEN: [&str; 3] = [PARAMS, REQUEST, VARIABLES];
 
+/// The variables of a check, a fix or an attribute block, compiled and checked
+/// once for the three: what is common to them is here, and what each reads
+/// besides is its own. See [`Compiled::reading`] for the second step.
+pub(crate) struct Compiled {
+    library: Context<'static, 'static>,
+    values: Vec<(String, Arc<Program>)>,
+    functions: Vec<Variable>,
+    bodies: Vec<Arc<Program>>,
+    level: Vec<bool>,
+}
+
+/// The variables of a block of CEL once its expressions are known: what the
+/// expressions read, and which variables they reach.
+pub(crate) struct Variables {
+    /// The context with the function variables, which every evaluation extends.
+    pub(crate) library: Context<'static, 'static>,
+    pub(crate) values: Vec<(String, Arc<Program>)>,
+    /// Per value variable, whether it reads nothing of the selected node.
+    pub(crate) level: Vec<bool>,
+    /// Per value variable, whether the expressions reach it: the others are
+    /// not evaluated.
+    pub(crate) used: Vec<bool>,
+    /// Whether the expressions, the variables they reach or the functions they
+    /// call read the `object`.
+    pub(crate) reads_object: bool,
+    /// What the expressions, the variables they reach and the functions they
+    /// call read of the code model.
+    pub(crate) needs: Needs,
+    /// The libraries (id and version) whose functions the programs call.
+    pub(crate) libraries: BTreeMap<String, String>,
+}
+
+impl Variables {
+    /// Per variable, whether a file holds its value: it is file-level, and the
+    /// run has a file (`per_file`).
+    pub(crate) fn held(&self, per_file: bool) -> Vec<bool> {
+        self.level.iter().map(|level| *level && per_file).collect()
+    }
+}
+
+impl Compiled {
+    /// The value variables and, per one, whether it is file-level.
+    pub(crate) fn values(&self) -> impl Iterator<Item = (&str, &Program, bool)> {
+        self.values
+            .iter()
+            .zip(&self.level)
+            .map(|((name, program), level)| (name.as_str(), program.as_ref(), *level))
+    }
+
+    /// Checks the functions the programs call and the roots they read, and
+    /// finds what the `roots` (the expressions of the block) reach and read:
+    /// `fix` says whether `request.finding` exists, and `attributes` are the
+    /// fields of the attributes the roots read.
+    pub(crate) fn reading(
+        self,
+        comp: &Composition,
+        id: &str,
+        roots: &[&Program],
+        fix: bool,
+        attributes: BTreeSet<String>,
+    ) -> Result<Variables, Error> {
+        let functions: Vec<&Variable> = self.functions.iter().collect();
+        let read: Vec<&Program> = self
+            .values
+            .iter()
+            .map(|(_, program)| program.as_ref())
+            .chain(self.bodies.iter().map(Arc::as_ref))
+            .chain(roots.iter().copied())
+            .collect();
+        check_calls(comp, id, &self.library, &functions, read.iter().copied())?;
+        let names: Vec<&str> = self.values.iter().map(|(name, _)| name.as_str()).collect();
+        check_roots(id, &names, read.iter().copied(), fix)?;
+        let (used, called) = reached(&self.values, &functions, &self.bodies, roots);
+        let reached = read_by(roots, &self.values, &used, &self.bodies, &called);
+        let reads_object = reached
+            .iter()
+            .any(|program| lighthouse_spec::program_identifiers(program).contains(OBJECT));
+        let needs = Needs::reading_attributed(reached, attributes);
+        let libraries = libraries_called(comp, read.iter().copied());
+        Ok(Variables {
+            library: self.library,
+            values: self.values,
+            level: self.level,
+            used,
+            reads_object,
+            needs,
+            libraries,
+        })
+    }
+}
+
 /// What [`declare`] made of the variables of a check.
-pub(crate) struct Declared<'a> {
+struct Declared<'a> {
     /// The variables that are values.
-    pub(crate) values: Vec<&'a Variable>,
+    values: Vec<&'a Variable>,
     /// The variables that are functions, and their compiled bodies.
-    pub(crate) functions: Vec<&'a Variable>,
-    pub(crate) bodies: Vec<Arc<Program>>,
+    functions: Vec<&'a Variable>,
+    bodies: Vec<Arc<Program>>,
+}
+
+/// Declares and compiles the `variables` of `id`, and refuses a function that
+/// sees what it may not.
+pub(crate) fn compile(
+    comp: &Composition,
+    id: &str,
+    variables: &[Variable],
+) -> Result<Compiled, Error> {
+    let cel = comp.cel();
+    let mut library = cel.context();
+    let declared = declare(cel, id, &mut library, variables)?;
+    let values: Vec<(String, Arc<Program>)> = declared
+        .values
+        .iter()
+        .map(|v| {
+            Ok((
+                v.name.clone(),
+                compile_shared(cel, id, &format!("variable `{}`", v.name), &v.expression)?,
+            ))
+        })
+        .collect::<Result<_, Error>>()?;
+    let level = file_level(&values);
+    let shared = |name: &str| {
+        values
+            .iter()
+            .zip(&level)
+            .any(|((variable, _), level)| *level && variable == name)
+    };
+    check_scope(cel, id, &declared.functions, &declared.bodies, &shared)?;
+    let functions = declared.functions.into_iter().cloned().collect();
+    Ok(Compiled {
+        library,
+        values,
+        functions,
+        bodies: declared.bodies,
+        level,
+    })
 }
 
 /// Declares the variables that have parameters as functions of `context`, and
 /// gives the others, with the compiled bodies of the functions. A function sees the `params` and the `request` of its
 /// caller, besides its arguments.
-pub(crate) fn declare<'a>(
+fn declare<'a>(
     cel: &Env,
     id: &str,
     context: &mut Context<'static, 'static>,
@@ -61,7 +194,7 @@ pub(crate) fn declare<'a>(
 /// Refuses a function variable whose body reads anything but its parameters,
 /// `params`, `request`, or a variable of `shared` (the file-level ones): a
 /// function does not see the variable of whoever calls it.
-pub(crate) fn check_scope(
+fn check_scope(
     cel: &Env,
     id: &str,
     functions: &[&Variable],
@@ -94,7 +227,7 @@ pub(crate) fn check_scope(
 /// Refuses the programs that read `variables` or `request` in a way that has
 /// no meaning: `variables` whole or by a computed key, a variable that `names`
 /// does not declare, and a field `request` has not (`finding` only for a fix).
-pub(crate) fn check_roots<'p>(
+fn check_roots<'p>(
     id: &str,
     names: &[&str],
     programs: impl IntoIterator<Item = &'p Program>,
@@ -142,7 +275,7 @@ pub(crate) fn check_roots<'p>(
 /// variable it is read by, or through a function variable they call; and per
 /// function variable, whether they call it. A variable that nothing reads is
 /// not evaluated, and what only it reads is not asked of the code.
-pub(crate) fn reached(
+fn reached(
     values: &[(String, Arc<Program>)],
     functions: &[&Variable],
     bodies: &[Arc<Program>],
@@ -172,7 +305,7 @@ pub(crate) fn reached(
 
 /// The programs the code reads: `roots`, the value variables `used` and the
 /// function bodies `called`.
-pub(crate) fn read_by<'p>(
+fn read_by<'p>(
     roots: &[&'p Program],
     values: &'p [(String, Arc<Program>)],
     used: &[bool],

@@ -2,35 +2,51 @@
 //! read class of their own, configured by the project, and absent for the
 //! languages that have no block.
 
-use std::{collections::BTreeMap, sync::Mutex};
+use std::collections::BTreeMap;
+
+use lighthouse_engine::Run;
+use lighthouse_model::ucm::EdgeKind;
 
 use crate::support::{Subject, World};
 use lighthouse_checks::Checks;
-use lighthouse_model::ucm::SymbolKind;
 use lighthouse_spec::Catalog;
 use serde_json::json;
-
-/// The attribute tests share the counters.
-static SERIAL: Mutex<()> = Mutex::new(());
 
 /// A local file attribute `local/size` whose field `size` counts the symbols
 /// of the file, with `extra` lines after its spec, and a probe over symbols
 /// that reads it: `where` and `message` are the probe's.
 fn layer(extra: &str, probe: &str) -> (Catalog, Checks) {
+    layer_of(extra, &[("probe", probe)])
+}
+
+/// Like [`layer`], with a probe `local/<name>` for each of `probes`.
+fn layer_of(extra: &str, probes: &[(&str, &str)]) -> (Catalog, Checks) {
     let attribute = format!(
         "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/size\nspec:\n  subject: file\n  field: size\n  description: How many symbols a file has.\n  params:\n    properties:\n      scale:\n        {{ type: integer, default: 1, description: A factor. }}\n{extra}"
     );
-    let decision = format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: symbol, tests: include }}\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n    select: function\n{probe}  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
-    );
-    let local = Catalog::from_local(
-        BTreeMap::from([
-            ("size.yaml".to_owned(), attribute),
-            ("probe.yaml".to_owned(), decision),
-        ]),
-        &lighthouse_test_support::cel(),
-    )
-    .unwrap();
+    layer_with(&attribute, probes)
+}
+
+/// A local layer of `attribute` (a whole document) and a probe `local/<name>`
+/// for each of `probes`, each with its `where` and `message`.
+fn layer_with(attribute: &str, probes: &[(&str, &str)]) -> (Catalog, Checks) {
+    layer_over(&[("size", attribute)], probes)
+}
+
+/// A local layer of `attributes` (`p/<name>` and a whole document each) and a
+/// probe for each of `probes`.
+fn layer_over(attributes: &[(&str, &str)], probes: &[(&str, &str)]) -> (Catalog, Checks) {
+    let mut files: BTreeMap<String, String> = attributes
+        .iter()
+        .map(|(name, document)| (format!("{name}.yaml"), (*document).to_owned()))
+        .collect();
+    for (name, probe) in probes {
+        let decision = format!(
+            "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/{name}\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: symbol, tests: include }}\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n    select: function\n{probe}  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
+        );
+        files.insert(format!("{name}.yaml"), decision);
+    }
+    let local = Catalog::from_local(files, &lighthouse_test_support::cel()).unwrap();
     let comp = lighthouse_test_support::composition();
     let checks = Checks::new(&comp, "local", &local).unwrap();
     let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &local).unwrap();
@@ -64,47 +80,88 @@ fn messages(catalog: &Catalog, checks: &Checks, w: &World) -> Result<Vec<String>
 }
 
 #[test]
-fn an_attribute_is_read_like_a_fact_and_evaluated_once_per_file() {
-    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+fn an_attribute_is_read_like_a_fact() {
     let (catalog, checks) = layer(VALUE, READS);
-    let before = lighthouse_checks::counters()
-        .get("local/size")
-        .copied()
-        .unwrap_or_default();
 
     let found = messages(&catalog, &checks, &world()).unwrap();
 
     assert_eq!(found, ["size 3 of One", "size 3 of Three", "size 3 of Two"]);
-    let after = lighthouse_checks::counters()["local/size"];
-    assert_eq!(
-        after.evaluations - before.evaluations,
-        1,
-        "three readers, one evaluation"
+}
+
+#[test]
+fn two_decisions_reading_an_attribute_evaluate_it_once_per_file() {
+    let (catalog, checks) = layer_of(VALUE, &[("probe", READS), ("other", READS)]);
+    let subject = Subject {
+        plugin: &checks,
+        id: "local",
+    };
+
+    let run = world()
+        .try_run(
+            &catalog,
+            &[(&subject, "local/probe"), (&subject, "local/other")],
+            json!({}),
+        )
+        .unwrap();
+
+    let counter = run.timings.attributes["local/size"];
+    assert_eq!(counter.evaluations, 1, "two readers, one evaluation");
+    assert_eq!(counter.pulls, 2);
+    assert_eq!(counter.hits(), 1);
+}
+
+/// The attribute `local/fan-in`: how many callers a symbol has.
+const FAN_IN: &str = "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/fan-in\nspec:\n  subject: symbol\n  field: fan_in\n  description: How many callers a symbol has.\n  value:\n    type: cel\n    expression: 'object.callers.size()'\n";
+
+/// Three functions, `Three` called by `One` and `Two`.
+fn world_with_callers() -> World {
+    let mut w = world();
+    let (one, two, three) = (
+        w.func("m", "One", "m/a.ucm"),
+        w.func("m", "Two", "m/a.ucm"),
+        w.func("m", "Three", "m/a.ucm"),
     );
+    w.edge(EdgeKind::Calls, &one, &three);
+    w.edge(EdgeKind::Calls, &two, &three);
+    w
+}
+
+#[test]
+fn an_attribute_reading_a_fact_only_it_needs_is_valued_for_every_reader() {
+    let reader = "    where: 'true'\n    message: 'in {{ object.fan_in }} at {{ object.name }}'\n";
+    let (catalog, checks) = layer_with(FAN_IN, &[("probe", reader)]);
+
+    let found = messages(&catalog, &checks, &world_with_callers()).unwrap();
+
+    assert_eq!(found, ["in 0 at One", "in 0 at Two", "in 2 at Three"]);
 }
 
 #[test]
 fn the_value_is_the_same_whichever_decision_reads_it() {
-    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
-    let (catalog, checks) = layer(VALUE, READS);
-    let wide = "    where: 'object.statements >= 0'\n    message: 'size {{ request.file.size }} of {{ object.name }} at {{ object.callers.size() }}'\n";
-    let (wide_catalog, wide_checks) = layer(VALUE, wide);
+    let narrow = "    where: 'true'\n    message: 'in {{ object.fan_in }} at {{ object.name }}'\n";
+    let wide = "    where: 'object.statements >= 0'\n    message: 'in {{ object.fan_in }} at {{ object.name }} of {{ object.callers.size() }}'\n";
+    let (narrow_catalog, narrow_checks) = layer_with(FAN_IN, &[("probe", narrow)]);
+    let (wide_catalog, wide_checks) = layer_with(FAN_IN, &[("probe", wide)]);
+    let w = world_with_callers();
 
-    let narrow = messages(&catalog, &checks, &world()).unwrap();
-    let wide = messages(&wide_catalog, &wide_checks, &world()).unwrap();
+    let narrow = messages(&narrow_catalog, &narrow_checks, &w).unwrap();
+    let wide = messages(&wide_catalog, &wide_checks, &w).unwrap();
 
-    let size = |found: &[String]| -> Vec<String> {
+    let valued = |found: &[String]| -> Vec<String> {
         found
             .iter()
             .map(|m| m.split(" of ").next().unwrap().to_owned())
             .collect()
     };
-    assert_eq!(size(&narrow), size(&wide));
+    assert_eq!(
+        valued(&narrow),
+        ["in 0 at One", "in 0 at Two", "in 2 at Three"]
+    );
+    assert_eq!(valued(&narrow), valued(&wide));
 }
 
 #[test]
 fn a_language_without_a_block_leaves_the_readers_not_applicable() {
-    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let only_rust =
         "  languages:\n    rust:\n      value:\n        type: cel\n        expression: '1'\n";
     let (catalog, checks) = layer(only_rust, READS);
@@ -116,8 +173,30 @@ fn a_language_without_a_block_leaves_the_readers_not_applicable() {
 }
 
 #[test]
+fn an_attribute_reading_one_that_has_no_value_in_the_language_has_none_either() {
+    let header = |name: &str, field: &str| {
+        format!(
+            "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/{name}\nspec:\n  subject: file\n  field: {field}\n  description: d\n"
+        )
+    };
+    let size = format!(
+        "{}  languages:\n    rust:\n      value:\n        type: cel\n        expression: '1'\n",
+        header("size", "size")
+    );
+    let twice = format!(
+        "{}  value:\n    type: cel\n    expression: 'request.file.size * 2'\n",
+        header("twice", "twice")
+    );
+    let reads = "    where: 'request.file.twice > 0'\n    message: m\n";
+    let (catalog, checks) = layer_over(&[("size", &size), ("twice", &twice)], &[("probe", reads)]);
+
+    let found = messages(&catalog, &checks, &world());
+
+    assert_eq!(found, Ok(Vec::new()));
+}
+
+#[test]
 fn a_language_block_replaces_the_default_without_a_merge() {
-    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let both = format!(
         "{VALUE}  languages:\n    go:\n      value:\n        type: cel\n        expression: '42'\n"
     );
@@ -133,7 +212,6 @@ fn a_language_block_replaces_the_default_without_a_merge() {
 
 #[test]
 fn configuring_only_the_attribute_changes_what_its_readers_find() {
-    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let (catalog, checks) = layer(VALUE, READS);
     let mut w = world();
     let plain = messages(&catalog, &checks, &w).unwrap();
@@ -147,21 +225,20 @@ fn configuring_only_the_attribute_changes_what_its_readers_find() {
 
 #[test]
 fn an_attribute_that_cannot_be_valued_leaves_the_analysis_incomplete_naming_it() {
-    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let broken = "  value:\n    type: cel\n    expression: 'request.file.symbols[99].name'\n";
     let (catalog, checks) = layer(broken, READS);
 
     let error = messages(&catalog, &checks, &world()).unwrap_err();
 
     assert!(
-        error.contains("local/size") && error.contains("m/a.ucm"),
+        error.contains("local/probe: execution error: attribute `local/size` in `m/a.ucm`")
+            && !error.contains("local/probe: local/probe"),
         "{error}"
     );
 }
 
 #[test]
 fn a_symbol_attribute_is_a_field_of_the_symbol_it_is_read_on() {
-    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let symbol = "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/shout\nspec:\n  subject: symbol\n  field: shout\n  description: The name in capitals.\n  value:\n    type: cel\n    expression: 'object.name.upperAscii()'\n";
     let decision = "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: { subject: symbol, tests: include }\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n    select: function\n    where: 'true'\n    message: '{{ object.shout }}'\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
     let local = Catalog::from_local(
@@ -178,5 +255,250 @@ fn a_symbol_attribute_is_a_field_of_the_symbol_it_is_read_on() {
     let found = messages(&catalog, &checks, &world()).unwrap();
 
     assert_eq!(found, ["ONE", "THREE", "TWO"]);
-    let _ = SymbolKind::Function;
+}
+
+#[test]
+fn the_attributes_of_an_example_reach_the_attribute() {
+    let reads = "    where: 'request.file.size > 10'\n    message: m\n";
+    let attribute = "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/size\nspec:\n  subject: file\n  field: size\n  description: How long a file is, times a factor.\n  params:\n    properties:\n      scale:\n        { type: integer, default: 1, description: A factor. }\n  value:\n    type: cel\n    expression: '10 * params.scale'\n";
+    let decision = format!(
+        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/long\nspec:\n  title: Long\n  context: A file is long.\n  scope: {{ subject: file }}\n  requirement: A file MUST NOT be long.\n  severity: error\n  check:\n    type: cel\n    select: file\n{reads}  examples:\n    - name: scaled\n      language: text\n      kind: invalid\n      attributes: {{ local/size: {{ scale: 3 }} }}\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}, {{ line: 1 }}]\n    - name: plain\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
+    );
+    let local = Catalog::from_local(
+        BTreeMap::from([
+            ("size.yaml".to_owned(), attribute.to_owned()),
+            ("long.yaml".to_owned(), decision),
+        ]),
+        &lighthouse_test_support::cel(),
+    )
+    .unwrap();
+    let comp = lighthouse_test_support::composition();
+    let checks = Checks::new(&comp, "local", &local).unwrap();
+    let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &local).unwrap();
+    let fresh = || {
+        let mut registry = lighthouse_test_support::registry();
+        registry.register(&checks).unwrap();
+        registry
+    };
+
+    let failures = crate::support::tester(fresh, &catalog)
+        .language("text")
+        .tested(catalog.decision("local/long").unwrap())
+        .failures;
+
+    assert!(failures.is_empty(), "{failures:?}");
+}
+
+/// The decision `local/plain`, which reads no attribute, next to `local/long`.
+const PLAIN: &str = "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/plain\nspec:\n  title: Plain\n  context: A file is plain.\n  scope: { subject: file }\n  requirement: A file MUST NOT be plain.\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'request.file.lines > 5'\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: \"1\\n2\\n3\\n4\\n5\\n6\\n\" }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
+
+/// A project over one text file whose decision `local/long` flags a file
+/// when `local/size` (`expression`, 10 times `scale` for the bundled one) is
+/// over 10, next to `local/plain`, which reads no attribute; run against a
+/// cache kept in `cache`, with the project's `attributes` configuration.
+fn long(at: (&std::path::Path, &std::path::Path), attributes: &str, expression: &str) -> Run {
+    let attribute = format!(
+        "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/size\nspec:\n  subject: file\n  field: size\n  description: How long a file is, times a factor.\n  params:\n    properties:\n      scale:\n        {{ type: integer, default: 1, description: A factor. }}\n  value:\n    type: cel\n    expression: '{expression}'\n"
+    );
+    kept(at, &attribute, attributes, None)
+}
+
+/// [`long`] over `attribute`, a whole document, whose evaluations may take at
+/// most `deadline`.
+fn kept(
+    (project, cache): (&std::path::Path, &std::path::Path),
+    attribute: &str,
+    attributes: &str,
+    deadline: Option<std::time::Duration>,
+) -> Run {
+    let decision = "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/long\nspec:\n  title: Long\n  context: A file is long.\n  scope: { subject: file }\n  requirement: A file MUST NOT be long.\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'request.file.size > 10'\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      attributes: { local/size: { scale: 3 } }\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
+    let local = Catalog::from_local(
+        BTreeMap::from([
+            ("size.yaml".to_owned(), attribute.to_owned()),
+            ("long.yaml".to_owned(), decision.to_owned()),
+            ("plain.yaml".to_owned(), PLAIN.to_owned()),
+        ]),
+        &lighthouse_test_support::cel(),
+    )
+    .unwrap();
+    let checks = Checks::new(&lighthouse_test_support::composition(), "local", &local).unwrap();
+    let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &local).unwrap();
+    let mut registry = lighthouse_test_support::registry();
+    registry.register(&checks).unwrap();
+    let config = lighthouse_spec::Config::parse_inline(&format!(
+        "plugins = [\"core\", \"local\"]\n[rules]\n\"local/long\" = \"error\"\n\"local/plain\" = \"error\"\n{attributes}"
+    ))
+    .unwrap();
+    let engine = lighthouse_engine::Engine::new(registry, config, &catalog, project)
+        .unwrap()
+        .with_cache(cache.to_owned(), 1 << 30);
+    let engine = match deadline {
+        Some(deadline) => engine.with_attribute_deadline(deadline),
+        None => engine,
+    };
+    engine.check(&[], &[]).unwrap()
+}
+
+/// A project directory holding the text file `long` is run over, written long
+/// enough ago for the graph to tell it from a file changed since.
+fn project() -> tempfile::TempDir {
+    let project = tempfile::tempdir().unwrap();
+    let text = project.path().join("a.txt");
+    std::fs::write(&text, "hello\n").unwrap();
+    std::fs::File::options()
+        .write(true)
+        .open(&text)
+        .unwrap()
+        .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(3600))
+        .unwrap();
+    project
+}
+
+const TENFOLD: &str = "10 * params.scale";
+
+/// How often `local/size` was evaluated, and how many rules were judged anew
+/// and how many were still green.
+fn spent(run: &Run) -> (usize, usize, usize) {
+    (
+        run.timings
+            .attributes
+            .get("local/size")
+            .map_or(0, |counter| counter.evaluations),
+        run.timings.findings_run,
+        run.timings.findings_green,
+    )
+}
+
+#[test]
+fn a_warm_graph_judges_again_when_only_the_params_of_the_attribute_change() {
+    let (project, cache) = (project(), tempfile::tempdir().unwrap());
+    let at = (project.path(), cache.path());
+    let scaled = "[attributes.\"local/size\"]\nparams = { scale = 3 }\n";
+
+    let plain = long(at, "", TENFOLD);
+    let configured = long(at, scaled, TENFOLD);
+    let again = long(at, "", TENFOLD);
+
+    assert_eq!(
+        [plain, configured, again].map(|run| run.diagnostics.len()),
+        [0, 1, 0]
+    );
+}
+
+#[test]
+fn a_warm_run_evaluates_again_only_the_attribute_whose_configuration_changed_and_its_readers() {
+    let (project, cache) = (project(), tempfile::tempdir().unwrap());
+    let at = (project.path(), cache.path());
+    let scaled = "[attributes.\"local/size\"]\nparams = { scale = 3 }\n";
+
+    let cold = long(at, "", TENFOLD);
+    let warm = long(at, "", TENFOLD);
+    let configured = long(at, scaled, TENFOLD);
+
+    // (evaluations of the attribute, rules judged, rules still green)
+    assert_eq!(spent(&cold), (1, 2, 0));
+    assert_eq!(spent(&warm), (0, 0, 0));
+    assert_eq!(spent(&configured), (1, 1, 1));
+}
+
+#[test]
+fn a_warm_run_evaluates_the_attribute_again_when_only_how_it_is_computed_changes() {
+    let (project, cache) = (project(), tempfile::tempdir().unwrap());
+    let at = (project.path(), cache.path());
+
+    let cold = long(at, "", TENFOLD);
+    let same = long(at, "", TENFOLD);
+    let changed = long(at, "", "20 * params.scale");
+
+    assert_eq!(spent(&cold), (1, 2, 0));
+    assert_eq!(spent(&same), (0, 0, 0));
+    assert_eq!(spent(&changed), (1, 1, 1));
+    assert_eq!(changed.diagnostics.len(), 1);
+}
+
+#[test]
+fn a_local_decision_reads_the_attributes_of_the_bundled_catalog() {
+    let decision = "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: { subject: symbol, tests: include }\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n    select: function\n    where: 'true'\n    message: 'groups {{ request.file.layout.groups.size() > 0 }}'\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
+    let local = Catalog::from_local(
+        BTreeMap::from([("probe.yaml".to_owned(), decision.to_owned())]),
+        &lighthouse_test_support::cel(),
+    )
+    .unwrap();
+    let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &local).unwrap();
+    let checks = Checks::new(&lighthouse_test_support::composition(), "local", &catalog).unwrap();
+
+    let found = messages(&catalog, &checks, &world()).unwrap();
+
+    assert_eq!(found, ["groups true", "groups true", "groups true"]);
+}
+
+#[test]
+fn a_fix_reads_the_attributes_with_the_params_of_its_example() {
+    let attribute = "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/size\nspec:\n  subject: file\n  field: size\n  description: How long a file is, times a factor.\n  params:\n    properties:\n      scale:\n        { type: integer, default: 1, description: A factor. }\n  value:\n    type: cel\n    expression: '10 * params.scale'\n";
+    let decision = "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/long\nspec:\n  title: Long\n  context: A file is long.\n  scope: { subject: file }\n  requirement: A file MUST NOT be long.\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'request.file.size > 10 && object.lines == 1'\n    message: m\n  fix:\n    safety: unsafe\n    type: cel\n    edits: \"[replace(request.finding.span, request.file.size == 30 ? 'ok\\\\n' : 'wrong\\\\n')]\"\n  examples:\n    - name: scaled\n      language: text\n      kind: invalid\n      attributes: { local/size: { scale: 3 } }\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }, { line: 1 }]\n      fixed: [{ path: a.txt, body: \"ok\\nx\" }]\n    - name: plain\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
+    let local = Catalog::from_local(
+        BTreeMap::from([
+            ("size.yaml".to_owned(), attribute.to_owned()),
+            ("long.yaml".to_owned(), decision.to_owned()),
+        ]),
+        &lighthouse_test_support::cel(),
+    )
+    .unwrap();
+    let checks = Checks::new(&lighthouse_test_support::composition(), "local", &local).unwrap();
+    let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &local).unwrap();
+    let fresh = || {
+        let mut registry = lighthouse_test_support::registry();
+        registry.register(&checks).unwrap();
+        registry
+    };
+
+    let failures = crate::support::tester(fresh, &catalog)
+        .language("text")
+        .tested(catalog.decision("local/long").unwrap())
+        .failures;
+
+    assert!(failures.is_empty(), "{failures:?}");
+}
+
+#[test]
+fn an_attribute_that_outlasts_its_deadline_is_incomplete_and_is_valued_again_with_more_time() {
+    let (project, cache) = (project(), tempfile::tempdir().unwrap());
+    let at = (project.path(), cache.path());
+    let attribute = "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/size\nspec:\n  subject: file\n  field: size\n  description: A size.\n  params:\n    properties:\n      scale:\n        { type: integer, default: 1, description: A factor. }\n  value:\n    type: cel\n    expression: '20'\n";
+
+    let late = kept(at, attribute, "", Some(std::time::Duration::ZERO));
+    let timely = kept(at, attribute, "", None);
+
+    let reasons: Vec<&str> = late.incomplete.iter().map(|i| i.reason.as_str()).collect();
+    assert_eq!(
+        reasons,
+        ["local/long: attribute `local/size` in `a.txt`: it took more than 0s"]
+    );
+    assert!(timely.incomplete.is_empty(), "{:?}", timely.incomplete);
+    assert_eq!(timely.diagnostics.len(), 1);
+}
+
+#[test]
+fn a_warm_run_values_an_attribute_again_when_a_block_is_added_for_a_language_that_had_none() {
+    let (project, cache) = (project(), tempfile::tempdir().unwrap());
+    let at = (project.path(), cache.path());
+    let document = |languages: &str| {
+        format!(
+            "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/size\nspec:\n  subject: file\n  field: size\n  description: A size.\n  params:\n    properties:\n      scale:\n        {{ type: integer, default: 1, description: A factor. }}\n  languages:\n{languages}"
+        )
+    };
+    let block = |language: &str| {
+        format!("    {language}:\n      value:\n        type: cel\n        expression: '20'\n")
+    };
+
+    let without = kept(at, &document(&block("rust")), "", None);
+    let with = kept(
+        at,
+        &document(&format!("{}{}", block("rust"), block("text"))),
+        "",
+        None,
+    );
+
+    assert_eq!(without.diagnostics.len(), 0);
+    assert_eq!(with.diagnostics.len(), 1);
 }

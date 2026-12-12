@@ -246,7 +246,10 @@ fn conflicts_search_once() {
     let found = conflicts.search_once(
         &registry,
         "text",
-        vec![(first, lighthouse_model::Options::new())],
+        (
+            vec![(first, lighthouse_model::Options::new())],
+            Default::default(),
+        ),
     );
 
     assert!(found.nogoods.is_empty());

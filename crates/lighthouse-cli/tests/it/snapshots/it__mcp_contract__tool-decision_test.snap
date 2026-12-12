@@ -80,6 +80,13 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "minimum": 0,
         "type": "integer"
       },
+      "not_applicable": {
+        "description": "One line per example that was not run because an attribute the decision\nreads has no value for its language: what reads it is not applicable\nthere. Neither a failure nor a skip.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
       "ok": {
         "description": "False when any example fails.",
         "type": "boolean"

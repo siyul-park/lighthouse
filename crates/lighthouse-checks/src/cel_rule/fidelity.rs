@@ -5,11 +5,11 @@
 use std::collections::BTreeMap;
 
 use lighthouse_logic::{Const, Cq, Op, Operand, Path, Root, Ucq};
-use lighthouse_model::{Options, RunScope};
+use lighthouse_model::Options;
 use lighthouse_spec::{CheckKind, Select};
 use serde_json::{Map, Value, json};
 
-use super::{CelRule, Frame, Judged, Shared};
+use super::{CelRule, FileScope, Frame, NodeScope};
 use crate::{eval::cel_fact, fact::Subject, manifest::rule_options, views::Request};
 
 const SAMPLES: usize = 300;
@@ -411,12 +411,18 @@ fn judge(
     options: &Value,
 ) -> Option<bool> {
     let request = Request::new(id, "warn", "");
-    let shared = Shared::new(rule, RunScope::File, cel_fact(options), request);
+    let shared = FileScope::new(
+        &rule.variables,
+        cel_fact(options),
+        request,
+        rule.variables.held(true),
+    );
     // A check that selects files reads the file it judges as `request.file`.
     let file = if selects_file { value } else { file };
-    shared.request.set_file(cel_fact(file));
-    let judged = Judged::new(&shared, Subject::from(cel_fact(value)));
-    let mut frame = Frame::new(id, &rule.library);
+    shared.request().set_file(cel_fact(file));
+    let subject = Subject::from(cel_fact(value));
+    let judged = NodeScope::new(&shared, Some(subject.val()));
+    let mut frame = Frame::new(id, &rule.variables.library);
     frame.share(&judged);
     frame.truth(&rule.condition).ok()
 }

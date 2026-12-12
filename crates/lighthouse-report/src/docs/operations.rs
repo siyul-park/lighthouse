@@ -143,21 +143,23 @@ const ORDERS: &str = "## Orders\n\n\
      params: { ... groups, hooks, blocks }\n  \
      value:\n    \
      type: cel\n    \
-     expression: '{ \"groups\": params.groups, \"placed\": ..., ... }'\n\n\
+     expression: '{ \"groups\": params.groups, \"placed_ids\": ..., ... }'\n\n\
      # design/file-order/declaration-groups.yaml\n\
      check:\n  \
      type: cel\n  \
      select: symbol\n  \
      variables:\n    \
      - name: displaced\n      \
-       expression: request.file.layout.placed.misplaced() ...\n  \
+       expression: request.file.layout.places.misplaced() ...\n      \
+     - name: ordered\n      \
+       expression: ...\n  \
      where: size(variables.displaced) > 0\n\
      fix:\n  \
      type: cel\n  \
-     edits: \"[reorder(request.file.layout.placed)]\"\n\
+     edits: \"[reorder(variables.ordered)]\"\n\
      ```\n\n\
      A project tunes the attribute once, for every decision that reads it: \
-     `[spec.attributes.\"design/layout\"] params = { ... }`. `list.misplaced()` gives the \
+     `[attributes.\"design/layout\"] params = { ... }`. `list.misplaced()` gives the \
      indexes of the fewest elements of a list of ints that, moved, put it in order.\n\n";
 
 /// One edit constructor.
@@ -189,7 +191,7 @@ pub fn fix_operations_markdown() -> String {
          patches. CEL never mutates: the constructors below build values that state \
          edits over code-model nodes; the orchestrator lowers them to text edits with \
          the spans the language provider reports, formats, re-checks and rolls back \
-         what gets worse. The expression sees `request.finding` (`message`, `file`, \
+         what gets worse. The expression sees `request.finding` (`message`, \
          `span`, `symbol`, `evidence`, `fingerprint`), `object` (the finding's \
          subject, found again from it, with the fields and attributes the check and the fix read; \
          a fix that reads `object` of a directive or a decision document is refused at load), \

@@ -6,8 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::{Map, Value};
 
 use crate::{
-    Anchor, Attribute, AttributeRef, AttributeSubject, AttributeUse, CheckKind, Decision, Env,
-    Error, FieldRead, FixKind, Pack, Select, TemplatePart, field_reads, parse_template,
+    Anchor, Attribute, AttributeRef, AttributeSubject, AttributeUse, Decision, Env, Error,
+    FieldRead, FixKind, Pack, Select, TemplatePart, field_reads, parse_template,
 };
 
 /// The fields the blocks of `attribute` read, `fields` being those of the
@@ -29,8 +29,10 @@ pub(super) fn reads_of_decision(
     decision: Decision,
     fields: &BTreeSet<String>,
 ) -> Result<Decision, Error> {
+    let id = decision.id();
     let mut sources: Vec<String> = Vec::new();
-    if let Some(CheckKind::Cel(check)) = decision.check.as_ref().map(|c| &c.kind) {
+    let check = decision.cel_check();
+    if let Some(check) = &check {
         sources.push(check.condition.clone());
         sources.extend(check.variables.iter().map(|v| v.expression.clone()));
         sources.extend(check.evidence.values().cloned());
@@ -47,56 +49,52 @@ pub(super) fn reads_of_decision(
             sources.extend(identity.snippet.clone());
         }
         sources.extend(check.abstain.clone());
-        sources.extend(
-            parse_template(&check.message)
-                .unwrap_or_default()
-                .into_iter()
-                .filter_map(|part| match part {
-                    TemplatePart::Hole(source) => Some(source),
-                    TemplatePart::Text(_) => None,
-                }),
-        );
+        let message = parse_template(&check.message)
+            .map_err(|e| Error::invalid(id, format!("message: {e}")))?;
+        sources.extend(message.into_iter().filter_map(|part| match part {
+            TemplatePart::Hole(source) => Some(source),
+            TemplatePart::Text(_) => None,
+        }));
     }
     if let Some(FixKind::Cel { edits, .. }) = decision.fix.as_ref().map(|f| &f.kind) {
         sources.push(edits.clone());
     }
-    let select = match decision.check.as_ref().map(|c| &c.kind) {
-        Some(CheckKind::Cel(check)) => check.selects(decision.scope.subject),
-        _ => Select::of(decision.scope.subject),
-    }
-    .and_then(subject_of);
-    let found = reads(
-        cel,
-        decision.id(),
-        sources.iter().map(String::as_str),
-        fields,
-    )?;
+    let select = check
+        .as_ref()
+        .and_then(|check| check.selects(decision.scope.subject))
+        .or_else(|| Select::of(decision.scope.subject))
+        .and_then(AttributeSubject::of);
+    let found = reads(cel, id, sources.iter().map(String::as_str), fields)?;
     let uses = AttributeUse {
         reads: found.into_iter().collect(),
         select,
         ..AttributeUse::default()
     };
+    drop(check);
     Ok(decision.with_attribute_use(uses))
 }
 
-/// The ids of the attributes `attribute` reads directly, among `attributes`.
-pub(super) fn direct_of(attribute: &Attribute, attributes: &[Attribute]) -> Vec<String> {
-    direct(attribute.read_fields(), Some(attribute.subject), attributes)
-}
-
-/// The rules the attributes hold to together, and for each decision the
-/// attributes it reads.
-pub(super) fn settle(packs: &mut [Pack], attributes: &[Attribute]) -> Result<(), Error> {
+/// The rules the attributes hold to together, each one's direct reads, and for
+/// each decision the attributes it reads.
+pub(super) fn settle(packs: &mut [Pack], attributes: &mut [Attribute]) -> Result<(), Error> {
     let mut ids = BTreeSet::new();
-    for attribute in attributes {
+    for attribute in attributes.iter() {
         if !ids.insert(attribute.id()) {
             return Err(Error::invalid(attribute.id(), "defined twice"));
         }
     }
     fields(attributes)?;
-    let graph: BTreeMap<&str, Vec<String>> = attributes
+    let own: Vec<Vec<AttributeRef>> = attributes
         .iter()
-        .map(|a| (a.id(), direct(a.read_fields(), Some(a.subject), attributes)))
+        .map(|a| refs(a.read_fields(), Some(a.subject), attributes))
+        .collect();
+    for (attribute, refs) in attributes.iter_mut().zip(own) {
+        attribute.set_refs(refs);
+    }
+    let attributes: &[Attribute] = attributes;
+    let graph: BTreeMap<&str, Vec<&str>> = attributes
+        .iter()
+        .map(|a| (a.id(), a.refs().iter().map(|r| r.id.as_str()).collect()))
         .collect();
     cycles(&graph)?;
     let by_id: BTreeMap<&str, &Attribute> = attributes.iter().map(|a| (a.id(), a)).collect();
@@ -106,38 +104,26 @@ pub(super) fn settle(packs: &mut [Pack], attributes: &[Attribute]) -> Result<(),
         .flat_map(|s| &mut s.decisions)
     {
         let uses = decision.attribute_use();
-        let direct = direct(&uses.reads, uses.select, attributes);
+        let direct = refs(&uses.reads, uses.select, attributes);
         let closure = closure(&direct, &graph);
         let mut settled = uses.clone();
-        if !closure.is_empty() {
+        if closure.is_empty() {
+            settled.meaning = None;
+            settled.revision = None;
+        } else {
             let content = |f: fn(&Attribute) -> Value| -> Value {
                 Value::Object(
                     closure
                         .iter()
-                        .map(|id| (id.clone(), f(by_id[id.as_str()])))
+                        .map(|id| ((*id).to_owned(), f(by_id[id])))
                         .collect::<Map<_, _>>(),
                 )
             };
             settled.meaning = Some(content(Attribute::meaning_content));
             settled.revision = Some(content(Attribute::revision_content));
-        } else {
-            settled.meaning = None;
-            settled.revision = None;
         }
-        settled.fields = direct
-            .iter()
-            .map(|id| by_id[id.as_str()].field.clone())
-            .collect();
-        settled.refs = direct
-            .iter()
-            .map(|id| AttributeRef {
-                id: id.clone(),
-                field: by_id[id.as_str()].field.clone(),
-                subject: by_id[id.as_str()].subject,
-            })
-            .collect();
-        settled.direct = direct;
-        settled.closure = closure;
+        settled.closure = closure.into_iter().map(str::to_owned).collect();
+        settled.refs = direct;
         decision.set_attribute_use(settled);
     }
     Ok(())
@@ -161,29 +147,25 @@ fn reads<'a>(
     Ok(found)
 }
 
-fn subject_of(select: Select) -> Option<AttributeSubject> {
-    Some(match select {
-        Select::Symbol => AttributeSubject::Symbol,
-        Select::Function => AttributeSubject::Function,
-        Select::Test => AttributeSubject::Test,
-        Select::File => AttributeSubject::File,
-        Select::Comment => AttributeSubject::Comment,
-        Select::Directive => AttributeSubject::Directive,
-        _ => return None,
-    })
-}
-
-fn direct(
+/// The attributes the `reads` name, as seen from a node of `select`.
+fn refs(
     reads: &[FieldRead],
     select: Option<AttributeSubject>,
     attributes: &[Attribute],
-) -> Vec<String> {
-    let found: BTreeSet<&str> = attributes
+) -> Vec<AttributeRef> {
+    let found: BTreeMap<&str, &Attribute> = attributes
         .iter()
         .filter(|a| reads.iter().any(|r| names(r, select, a)))
-        .map(Attribute::id)
+        .map(|a| (a.id(), a))
         .collect();
-    found.into_iter().map(str::to_owned).collect()
+    found
+        .into_values()
+        .map(|a| AttributeRef {
+            id: a.id().to_owned(),
+            field: a.field.clone(),
+            subject: a.subject,
+        })
+        .collect()
 }
 
 /// Whether the read names `attribute`: its field, from a node it is a field of.
@@ -218,19 +200,21 @@ fn fields(attributes: &[Attribute]) -> Result<(), Error> {
 }
 
 /// The attributes reached from `start` through `graph`, each once, in id order.
-fn closure(start: &[String], graph: &BTreeMap<&str, Vec<String>>) -> Vec<String> {
-    let mut seen: BTreeSet<String> = BTreeSet::new();
-    let mut stack: Vec<&String> = start.iter().collect();
+fn closure<'a>(start: &[AttributeRef], graph: &BTreeMap<&'a str, Vec<&'a str>>) -> Vec<&'a str> {
+    let mut seen: BTreeSet<&str> = BTreeSet::new();
+    let mut stack: Vec<&str> = start.iter().map(|r| r.id.as_str()).collect();
     while let Some(id) = stack.pop() {
-        if seen.insert(id.clone()) {
-            stack.extend(graph.get(id.as_str()).into_iter().flatten());
+        if let Some((&key, next)) = graph.get_key_value(id)
+            && seen.insert(key)
+        {
+            stack.extend(next);
         }
     }
     seen.into_iter().collect()
 }
 
 /// An attribute that reads itself, directly or through others, is refused.
-fn cycles(graph: &BTreeMap<&str, Vec<String>>) -> Result<(), Error> {
+fn cycles(graph: &BTreeMap<&str, Vec<&str>>) -> Result<(), Error> {
     for &start in graph.keys() {
         let mut path = vec![start];
         let mut stack: Vec<(&str, usize)> = vec![(start, 0)];
@@ -241,7 +225,7 @@ fn cycles(graph: &BTreeMap<&str, Vec<String>>) -> Result<(), Error> {
                 continue;
             };
             stack.push((at, next + 1));
-            if to == start {
+            if *to == start {
                 path.push(start);
                 return Err(Error::invalid(
                     start,
@@ -251,7 +235,7 @@ fn cycles(graph: &BTreeMap<&str, Vec<String>>) -> Result<(), Error> {
                     ),
                 ));
             }
-            if seen.insert(to.as_str()) {
+            if seen.insert(*to) {
                 path.push(to);
                 stack.push((to, 0));
             }

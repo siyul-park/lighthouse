@@ -72,9 +72,9 @@ fn origins_enter() {
     let over_params = comprehension("params.groups.map(g, g)");
     let over_variables = comprehension("variables.groups.map(g, g)");
 
-    origins.enter(&over_params);
+    let mark = origins.enter(&over_params);
     let bound = origins.origin(&expression("g"));
-    origins.leave(0);
+    origins.leave(mark);
     origins.enter(&over_variables);
     let unbound = origins.origin(&expression("g"));
 

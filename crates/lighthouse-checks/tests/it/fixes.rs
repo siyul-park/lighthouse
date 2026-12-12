@@ -15,7 +15,9 @@ use lighthouse_model::{
         SymbolKind, Visibility,
     },
 };
-use lighthouse_plugin::{Error, FixDecision, FixRequest, Fixer, Plugin, ValuesRequest, Workspace};
+use lighthouse_plugin::{
+    Error, FixDecision, FixRequest, Fixer, Plugin, Queries, ValuesRequest, Workspace,
+};
 use lighthouse_spec::Catalog;
 use serde_json::{Value, json};
 
@@ -166,6 +168,17 @@ fn run(
     finding: &Diagnostic,
     text: &str,
 ) -> Result<FixOutcome, Error> {
+    run_over(fixer, project, finding, text, false)
+}
+
+/// [`run`], the attributes having a value for the file unless `absent`.
+fn run_over(
+    fixer: &dyn Fixer,
+    project: &Project,
+    finding: &Diagnostic,
+    text: &str,
+    absent: bool,
+) -> Result<FixOutcome, Error> {
     let decision = FixDecision {
         id: "local/probe".to_owned(),
         requirement: String::new(),
@@ -175,12 +188,18 @@ fn run(
     let ws = Workspace::new(root.path());
     let options = Options::new();
     let facts = json!({});
-    let queries = lighthouse_checks::probe::queries(project, &ws);
+    let queries: Box<dyn Queries> = if absent {
+        Box::new(lighthouse_checks::probe::queries_without_attributes(
+            project, &ws,
+        ))
+    } else {
+        Box::new(lighthouse_checks::probe::queries(project, &ws))
+    };
     let values = fixer.values(&ValuesRequest {
         file: Path::new(FILE),
         options: &options,
         project,
-        queries: &queries,
+        queries: queries.as_ref(),
         workspace: &ws,
         text,
     })?;
@@ -190,7 +209,7 @@ fn run(
         decision: &decision,
         options: &options,
         project,
-        queries: &queries,
+        queries: queries.as_ref(),
         workspace: &ws,
         text,
         values: &Arc::new(values),
@@ -365,13 +384,13 @@ fn add_inserts_text_at_an_anchor() {
 
     assert_eq!(at("before(request.finding.symbol)"), inserted(2, 1));
     assert_eq!(at("after(request.finding.symbol)"), inserted(3, 1));
-    assert_eq!(at("start(request.finding.file)"), inserted(1, 1));
-    assert_eq!(at("end(request.finding.file)"), inserted(3, 1));
+    assert_eq!(at("start(request.file.path)"), inserted(1, 1));
+    assert_eq!(at("end(request.file.path)"), inserted(3, 1));
 }
 
 #[test]
 fn add_ends_its_text_with_the_line_ending_of_the_file() {
-    let fix = "safety: unsafe\ntype: cel\nedits: \"[add(start(request.finding.file), 'x'), add(end(request.finding.file), 'y\\\\n')]\"";
+    let fix = "safety: unsafe\ntype: cel\nedits: \"[add(start(request.file.path), 'x'), add(end(request.file.path), 'y\\\\n')]\"";
 
     let crlf = ops(run(
         local(fix).as_ref(),
@@ -418,7 +437,8 @@ fn an_expression_that_fails_is_an_error_naming_the_fix() {
 
 #[test]
 fn a_function_the_fix_never_calls_in_a_branch_no_example_takes_is_found_at_load() {
-    let fix = "safety: unsafe\ntype: cel\nedits: \"request.finding.file == 'x' ? [] : [remove(nope(1))]\"";
+    let fix =
+        "safety: unsafe\ntype: cel\nedits: \"request.file.path == 'x' ? [] : [remove(nope(1))]\"";
     let layer = local_layer(fix).unwrap();
 
     let error = Checks::new(&lighthouse_test_support::composition(), "local", &layer)
@@ -688,4 +708,35 @@ fn a_fix_reading_the_object_of_an_edge_whose_check_sets_an_identity_is_refused()
     let message = refused.err().expect("refused").to_string();
     assert!(message.contains("identity"), "{message}");
     assert!(allowed.is_ok());
+}
+
+#[test]
+fn a_fix_reading_an_attribute_the_language_has_no_value_for_proposes_nothing() {
+    let attribute = "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/size\nspec:\n  subject: file\n  field: size\n  description: d\n  value:\n    type: cel\n    expression: '1'\n";
+    let fix = "safety: unsafe\ntype: cel\nedits: \"[replace(request.finding.span, string(request.file.size))]\"";
+    let text = document("local/probe", fix, CEL);
+    let layer = Catalog::from_local(
+        BTreeMap::from([
+            ("size.yaml".to_owned(), attribute.to_owned()),
+            ("probe.yaml".to_owned(), text),
+        ]),
+        &lighthouse_test_support::cel(),
+    )
+    .unwrap();
+    let plugin = Checks::new(&lighthouse_test_support::composition(), "local", &layer).unwrap();
+    let fixer = plugin.fixers().remove(0);
+
+    let outcome = run_over(
+        fixer.as_ref(),
+        &project(&["a"]),
+        &finding(None, json!({})),
+        "",
+        true,
+    )
+    .unwrap();
+
+    assert!(
+        matches!(outcome, FixOutcome::Declined { .. }),
+        "{outcome:?}"
+    );
 }

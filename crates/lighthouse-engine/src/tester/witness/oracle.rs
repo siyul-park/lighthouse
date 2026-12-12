@@ -4,13 +4,18 @@
 //! kept in the graph under everything they depend on, so an unchanged
 //! decision is never run again.
 
-use std::{collections::BTreeSet, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 use lighthouse_graph::{Durability, Graph};
 use lighthouse_logic::Assumption;
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{Attribute, Catalog, Decision};
 use serde_json::{Map, Value};
+
+use crate::engine::Params;
 
 use super::{
     Alphabet, CellKey, FLAGS, Flags, FlagsKey, Incomplete, Language, Provenance, Scratch, Setting,
@@ -28,6 +33,9 @@ pub struct Oracle<'a> {
 pub struct Cell<'a> {
     pub language: &'a str,
     pub decisions: Vec<(&'a Decision, Map<String, Value>)>,
+    /// What the project configures of the params of the attributes the
+    /// decisions read, by attribute id: the same configuration they run with.
+    pub attributes: BTreeMap<String, Map<String, Value>>,
 }
 
 /// A verdict, and which decisions had to be run to give it: none when every
@@ -85,8 +93,6 @@ impl<'a> Oracle<'a> {
         let language = Language::of(cell.language)?;
         let pairs: Vec<(&Decision, &Map<String, Value>)> =
             cell.decisions.iter().map(|(d, o)| (*d, o)).collect();
-        // The search runs the attributes the decisions read with their
-        // defaults for the language.
         let defaults = Map::new();
         let read: BTreeSet<&str> = pairs
             .iter()
@@ -96,9 +102,15 @@ impl<'a> Oracle<'a> {
         let attributes: Vec<(&Attribute, &Map<String, Value>)> = read
             .into_iter()
             .filter_map(|id| self.catalog.attribute(id))
-            .map(|attribute| (attribute, &defaults))
+            .map(|attribute| {
+                (
+                    attribute,
+                    cell.attributes.get(attribute.id()).unwrap_or(&defaults),
+                )
+            })
             .collect();
-        let alphabet = Alphabet::of(language, &pairs, &attributes)?;
+        let params = resolved(language, &attributes)?;
+        let alphabet = Alphabet::of(language, &pairs, &params)?;
         let registry = (self.registry)();
         let shapes = enumerate(language, alphabet, bound)?;
         let provenance = Provenance {
@@ -108,14 +120,23 @@ impl<'a> Oracle<'a> {
             injected: run::injected(self.catalog, language).map_err(Incomplete::Failed)?,
         };
         let setting = Setting::new(language, alphabet, bound, provenance);
-        let members = members(language, &pairs).map_err(Incomplete::Failed)?;
+        let members = members(language, &pairs, &params).map_err(Incomplete::Failed)?;
         let missing = missing(graph, &setting, &members).map_err(Incomplete::Failed)?;
         let ran: Vec<String> = missing.iter().map(|m| m.assumption.uid.clone()).collect();
         if !missing.is_empty() {
             let rules: Vec<(&Decision, &Map<String, Value>)> =
                 missing.iter().map(|m| (m.decision, m.options)).collect();
-            let flags = run::flags(self.catalog, registry, (language, alphabet, bound), &rules)
-                .map_err(Incomplete::Failed)?;
+            let configured: BTreeMap<String, Map<String, Value>> = attributes
+                .iter()
+                .map(|(attribute, params)| (attribute.id().to_owned(), (*params).clone()))
+                .collect();
+            let flags = run::flags(
+                self.catalog,
+                registry,
+                (language, alphabet, bound),
+                (&rules, &configured),
+            )
+            .map_err(Incomplete::Failed)?;
             for member in &missing {
                 let key = key(&setting, member);
                 let found = flags.get(member.decision.id()).cloned().unwrap_or_default();
@@ -146,10 +167,17 @@ fn failed(why: impl std::fmt::Display) -> Incomplete {
 fn members<'d>(
     language: Language,
     pairs: &[(&'d Decision, &'d Map<String, Value>)],
+    attributes: &BTreeMap<String, Map<String, Value>>,
 ) -> Result<Vec<Member<'d>>, String> {
     let mut members = Vec::new();
     for &(decision, options) in pairs {
-        let assumption = Assumption::of(decision, options, Some(language.id()))
+        let read: BTreeMap<String, Map<String, Value>> = decision
+            .attribute_use()
+            .closure()
+            .iter()
+            .filter_map(|id| Some((id.clone(), attributes.get(id)?.clone())))
+            .collect();
+        let assumption = Assumption::of(decision, options, Some(language.id()), &read)
             .map_err(|why| why.to_string())?;
         members.push(Member {
             assumption,
@@ -159,6 +187,25 @@ fn members<'d>(
     }
     members.sort_by(|a, b| a.assumption.cmp(&b.assumption));
     Ok(members)
+}
+
+/// The params each attribute runs with for `language`, defaults applied.
+fn resolved(
+    language: Language,
+    attributes: &[(&Attribute, &Map<String, Value>)],
+) -> Result<Params, Incomplete> {
+    attributes
+        .iter()
+        .map(|(attribute, configured)| {
+            let params = attribute
+                .resolve_params(configured, Some(language.id()))
+                .map_err(|error| Incomplete::Options {
+                    decision: attribute.id().to_owned(),
+                    reason: error.to_string(),
+                })?;
+            Ok((attribute.id().to_owned(), params))
+        })
+        .collect()
 }
 
 /// The members whose flags the graph does not hold.

@@ -23,7 +23,7 @@ mod merge;
 
 const SOURCES_FILE: &str = "sources.yaml";
 /// The pack and section the decisions of a project's own layer belong to.
-const LOCAL_PACK: &str = "local";
+pub(crate) const LOCAL_PACK: &str = "local";
 const LOCAL_SECTION: &str = "rules";
 
 /// A set of packs with the sources they came from. A catalog is a layer:
@@ -227,7 +227,7 @@ impl Catalog {
         if let Some(cel) = read {
             self.read_attributes(cel)?;
         }
-        attributes::settle(&mut self.packs, &self.attributes)?;
+        attributes::settle(&mut self.packs, &mut self.attributes)?;
         let listing: String = self
             .decisions()
             .map(|d| format!("{}:{}\n", d.id(), d.version()))
@@ -249,12 +249,6 @@ impl Catalog {
     /// The attribute with this `<pack>/<name>` id.
     pub fn attribute(&self, id: &str) -> Option<&Attribute> {
         self.attributes.get(*self.attribute_index.get(id)?)
-    }
-
-    /// The ids of the attributes `id` reads directly.
-    pub fn direct(&self, id: &str) -> Vec<String> {
-        self.attribute(id)
-            .map_or_else(Vec::new, |a| attributes::direct_of(a, &self.attributes))
     }
 
     /// Records what the expressions of the layer read of nodes, so that the

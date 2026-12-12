@@ -13,8 +13,8 @@ impl Evaluation<'_> {
         let Some((file, text)) = ctx.file else {
             return Ok(Vec::new());
         };
-        if self.rule.select != Select::File && self.rule.needs.request_file() {
-            self.shared.request.set_file(self.file_value(file, text));
+        if self.rule.select != Select::File && self.rule.variables.needs.request_file() {
+            self.shared.request().set_file(self.file_value(file, text));
         }
         let symbols = matches!(
             self.rule.select,
@@ -26,7 +26,7 @@ impl Evaluation<'_> {
         match self.rule.select {
             Select::File if ctx.applies.admits_file(file) => {
                 let value = self.file_value(file, text);
-                self.shared.request.set_file(value.clone_as_boxed());
+                self.shared.request().set_file(value.clone_as_boxed());
                 let anchor = Anchor {
                     file: file.path.clone(),
                     span: top_of_file(),
@@ -65,6 +65,10 @@ impl Evaluation<'_> {
             Select::Event => None,
             _ => Some(self.facts(kind, &file.path)?),
         };
+        let reads_symbols = self
+            .attributes
+            .iter()
+            .any(|(_, subject, _)| *subject != AttributeSubject::File);
         let mut found = Vec::new();
         for symbol in project
             .symbols_in(&file.path)
@@ -82,35 +86,18 @@ impl Evaluation<'_> {
             if let Some(at) = place
                 && let Some(subject) = held(facts, at)
             {
-                let subject = self.attributed(subject, facts, at, symbol);
+                let subject = match facts.at(at).and_then(|built| built.fact()) {
+                    Some(fact) if reads_symbols => Subject::Made(attribute::attributed(
+                        &fact.json(),
+                        &self.attributes,
+                        symbol.id.as_str(),
+                    )),
+                    _ => subject,
+                };
                 found.extend(self.judge_symbol(symbol, subject)?);
             }
         }
         Ok(found)
-    }
-
-    /// The symbol `subject` with the values of the attributes of symbols the
-    /// rule reads.
-    fn attributed(
-        &self,
-        subject: Subject,
-        facts: &Arc<Facts>,
-        at: usize,
-        symbol: &Symbol,
-    ) -> Subject {
-        let reads_symbols = self
-            .attributes
-            .iter()
-            .any(|(_, subject, _)| *subject != AttributeSubject::File);
-        let Some(fact) = facts.at(at).and_then(|built| built.fact_ref()) else {
-            return subject;
-        };
-        if !reads_symbols {
-            return subject;
-        }
-        let mut value = fact.json();
-        attribute::inject(&mut value, &self.attributes, Some(symbol.id.as_str()));
-        Subject::Made(cel_fact(&value))
     }
 
     /// The facts of the subjects of the sort `kind` in `file` as the graph
@@ -283,7 +270,7 @@ impl Evaluation<'_> {
         key: &str,
     ) -> Result<Option<Diagnostic>, PluginError> {
         self.judge_value(value.into(), place, key).map_err(|error| {
-            self.shared.failed.get().map_or(error, |message| {
+            self.shared.failure().map_or(error, |message| {
                 PluginError::Incomplete(format!("{}: execution error: {message}", self.meta.id))
             })
         })
@@ -296,8 +283,8 @@ impl Evaluation<'_> {
         key: &str,
     ) -> Result<Option<Diagnostic>, PluginError> {
         let rule = self.rule;
-        let judged = Judged::new(&self.shared, value);
-        let mut frame = Frame::new(&self.meta.id, &rule.library);
+        let judged = NodeScope::new(&self.shared, Some(value.val()));
+        let mut frame = Frame::new(&self.meta.id, &rule.variables.library);
         frame.share(&judged);
         let found = frame.truth(&rule.condition)?;
         let abstain = rule.abstain.as_ref().filter(|_| self.reviewing);

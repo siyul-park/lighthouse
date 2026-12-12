@@ -16,12 +16,9 @@ pub struct AttributeUse {
     /// The kind of node the decision selects, when it is one an attribute can
     /// be a field of.
     pub(crate) select: Option<AttributeSubject>,
-    /// The attributes the expressions read, by id.
-    pub(crate) direct: Vec<String>,
-    /// The same, with what a reader needs to inject each.
+    /// The attributes the expressions read, with what a reader needs to inject
+    /// each.
     pub(crate) refs: Vec<AttributeRef>,
-    /// Their fields.
-    pub(crate) fields: BTreeSet<String>,
     /// Those and the ones they read in their turn.
     pub(crate) closure: Vec<String>,
     pub(crate) meaning: Option<Value>,
@@ -43,8 +40,8 @@ impl AttributeUse {
     }
 
     /// The attributes read directly, by id.
-    pub fn direct(&self) -> &[String] {
-        &self.direct
+    pub fn direct(&self) -> Vec<&str> {
+        self.refs.iter().map(|r| r.id.as_str()).collect()
     }
 
     /// The attributes read directly or through others, by id.
@@ -54,8 +51,8 @@ impl AttributeUse {
 
     /// The fields of the attributes read directly: what the expressions of the
     /// decision read that is no field of the model.
-    pub fn fields(&self) -> &BTreeSet<String> {
-        &self.fields
+    pub fn fields(&self) -> BTreeSet<String> {
+        self.refs.iter().map(|r| r.field.clone()).collect()
     }
 
     /// What the attributes mean, none when there are none.

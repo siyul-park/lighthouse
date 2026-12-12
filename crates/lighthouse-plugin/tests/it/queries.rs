@@ -81,7 +81,7 @@ impl Pulling for Nothing {
         &self,
         _: &mut lighthouse_graph::Graph,
         _: &str,
-        _: &str,
+        _: &std::path::Path,
         _: lighthouse_model::Options,
     ) -> Result<(), lighthouse_graph::Error> {
         Ok(())
@@ -97,6 +97,9 @@ impl Pulling for Nothing {
     }
     fn queries<'g>(&self, _: &'g Graph) -> Box<dyn Queries + 'g> {
         Box::new(NoQueries)
+    }
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
     }
 }
 

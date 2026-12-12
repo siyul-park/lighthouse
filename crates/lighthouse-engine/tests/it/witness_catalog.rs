@@ -39,6 +39,7 @@ fn the_order_decisions_of_the_bundled_catalog() {
             let cell = Cell {
                 language,
                 decisions,
+                attributes: Default::default(),
             };
             let dir = tempfile::tempdir().unwrap();
             let db = dir.path().join("graph.db");
@@ -68,6 +69,7 @@ fn types_that_hold_each_other_in_a_cycle_are_not_ordered_by_top_down_order() {
     let cell = Cell {
         language: "rust",
         decisions: vec![(decision, Map::new())],
+        attributes: Default::default(),
     };
     let mut graph = Graph::in_memory(Options::default()).unwrap();
 
@@ -122,6 +124,7 @@ fn the_bundled_catalog_has_no_contradiction_up_to_three_declarations() {
         let cell = Cell {
             language,
             decisions,
+            attributes: Default::default(),
         };
         let mut graph = Graph::in_memory(Options::default()).unwrap();
 
@@ -177,4 +180,38 @@ fn oracle() -> (Oracle<'static>, bool) {
         Oracle::new(pooled(registry, config), bundled()),
         go.is_some(),
     )
+}
+
+#[test]
+fn the_search_runs_with_the_params_the_project_configures_for_an_attribute() {
+    let (oracle, _) = oracle();
+    let catalog = bundled();
+    let decision = catalog.decision("design/declaration-groups").unwrap();
+    let mut cell = Cell {
+        language: "rust",
+        decisions: vec![(decision, Map::new())],
+        attributes: Default::default(),
+    };
+    cell.attributes.insert(
+        "design/layout".to_owned(),
+        serde_json::json!({ "groups": ["init"] })
+            .as_object()
+            .cloned()
+            .unwrap(),
+    );
+    let mut graph = Graph::in_memory(Options::default()).unwrap();
+
+    let found = oracle.search(&mut graph, &cell, 2);
+
+    // `init` is no group a Rust shape can have: only the configured params
+    // say so, the defaults do not.
+    let Basis::Incomplete(reasons) = &found.verdict.basis else {
+        panic!("{:?}", found.verdict.basis);
+    };
+    assert!(
+        reasons
+            .iter()
+            .any(|r| r.to_string().contains("design/layout")),
+        "{reasons:?}"
+    );
 }

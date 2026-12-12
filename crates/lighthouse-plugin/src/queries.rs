@@ -31,12 +31,16 @@ pub trait Pulling: Send + Sync {
         &self,
         graph: &mut Graph,
         id: &str,
-        file: &str,
+        file: &std::path::Path,
         params: lighthouse_model::Options,
     ) -> Result<(), lighthouse_graph::Error>;
 
     /// The queries over `graph` a rule may pull from.
     fn queries<'g>(&self, graph: &'g Graph) -> Box<dyn Queries + 'g>;
+
+    /// This value as `Any`, for the queries of the graph that need what the
+    /// plugin holds (the code of its attributes) and cannot take it as input.
+    fn as_any(&self) -> &dyn Any;
 }
 
 /// The queries of a run that has no graph: every pull fails.

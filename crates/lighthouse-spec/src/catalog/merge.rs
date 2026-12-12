@@ -6,7 +6,7 @@ use crate::{
     Decision, Error, Example, ExampleFile, Pack, PackSpec, Section, SectionSpec, validate,
 };
 
-use super::load::Files;
+use super::{LOCAL_PACK, load::Files};
 
 /// Packs with their decisions, in the order the packs list them. Every
 /// decision is listed once, in the section of the pack its id names.
@@ -86,7 +86,10 @@ pub(super) fn assemble(
 
 /// A decision of the local layer is `local/<name>` and names no bundled rule.
 pub(super) fn check_local(file: &str, id: &str) -> Result<(), Error> {
-    if !id.starts_with("local/") {
+    if id
+        .split_once('/')
+        .is_none_or(|(pack, _)| pack != LOCAL_PACK)
+    {
         return Err(Error::layout(
             file,
             format!("id is `{id}`, a local decision or attribute is `local/<name>`"),

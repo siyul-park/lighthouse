@@ -8,7 +8,7 @@
 #[cfg(test)]
 mod tests;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use lighthouse_protocol::hash;
 use lighthouse_spec::{Decision, Error};
@@ -30,15 +30,17 @@ pub struct Assumption {
 
 impl Assumption {
     /// The assumption `decision` is when it runs with the `configured`
-    /// options for `language`; see [`digest`].
+    /// options for `language` and reads attributes with `attributes`; see
+    /// [`digest`].
     pub fn of(
         decision: &Decision,
         configured: &Map<String, Value>,
         language: Option<&str>,
+        attributes: &BTreeMap<String, Map<String, Value>>,
     ) -> Result<Self, Error> {
         Ok(Self {
             uid: decision.key().to_owned(),
-            digest: digest(decision, configured, language)?,
+            digest: digest(decision, configured, language, attributes)?,
         })
     }
 }
@@ -225,7 +227,8 @@ impl std::error::Error for Unsolved {}
 /// the `configured` ones resolved for `language` (defaults applied), so a
 /// configuration that spells a default out is the same identity as one that
 /// leaves it out. Fails as [`Decision::resolve_options`] does, on an option
-/// the decision does not declare or a value of the wrong type.
+/// the decision does not declare or a value of the wrong type. `attributes`
+/// are the resolved params of the attributes it reads, by id.
 /// The one definition of that identity: the cache of a witness search keys on
 /// it too, so a stored answer and an assumption never disagree about what
 /// changed.
@@ -233,16 +236,20 @@ pub fn digest(
     decision: &Decision,
     configured: &Map<String, Value>,
     language: Option<&str>,
+    attributes: &BTreeMap<String, Map<String, Value>>,
 ) -> Result<String, Error> {
     let options = decision.resolve_options(configured, language)?;
-    Ok(hash::short_digest(
-        &json!({
-            "check": decision.check_revision(),
-            "meaning": decision.meaning_version(),
-            "options": options,
-        }),
-        8,
-    ))
+    let mut identity = json!({
+        "check": decision.check_revision(),
+        "meaning": decision.meaning_version(),
+        "options": options,
+    });
+    // The params of the attributes it reads are what it runs with too; a
+    // decision that reads none keeps the identity it always had.
+    if !attributes.is_empty() {
+        identity["attributes"] = json!(attributes);
+    }
+    Ok(hash::short_digest(&identity, 8))
 }
 
 /// Whether `env` flags every arrangement: it holds a decision of each

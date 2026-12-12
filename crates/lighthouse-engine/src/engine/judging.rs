@@ -7,7 +7,7 @@
 //! about the project's own documents, a command that reads more than the files)
 //! is judged here every run, through the same function.
 
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 use lighthouse_graph::{Durability, Error as GraphError, Graph};
 use lighthouse_model::ucm::Applicability;
@@ -265,11 +265,13 @@ impl Engine {
         }
         if let Some(pulling) = self.registry.pulling() {
             for file in &plan.files {
-                let name = file.input.file.path.to_string_lossy();
-                for task in &file.tasks {
-                    for (id, params) in &task.judged.attributes {
-                        pulling.attribute_params(graph, id, &name, params.clone())?;
-                    }
+                let attributes: BTreeMap<&String, &Options> = file
+                    .tasks
+                    .iter()
+                    .flat_map(|task| &task.judged.attributes)
+                    .collect();
+                for (id, params) in attributes {
+                    pulling.attribute_params(graph, id, &file.input.file.path, params.clone())?;
                 }
             }
         }
@@ -390,7 +392,9 @@ impl Engine {
             .count();
         timings.findings_run += run;
         timings.findings_green += pulled.saturating_sub(run);
-        all.times = Runtime::of(graph)?.take_times();
+        let runtime = Runtime::of(graph)?;
+        all.times = runtime.take_times();
+        timings.add_attributes(runtime.take_attributes());
         Ok(all)
     }
 

@@ -68,16 +68,6 @@ pub fn check(ctx: &Context, command: &CheckCommand) -> Result<Reply> {
                 .timings
                 .lines(reporting.elapsed(), started.elapsed()),
         );
-        reply.notes.extend(
-            lighthouse_session::attribute_counters()
-                .into_iter()
-                .map(|(id, c)| {
-                    format!(
-                        "attribute {id}: {} evaluation(s) over {} node(s), {:.3}s",
-                        c.evaluations, c.nodes, c.seconds
-                    )
-                }),
-        );
     }
     reply.code = checked.run.exit_code(
         FailOn {

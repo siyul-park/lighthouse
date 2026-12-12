@@ -8,19 +8,15 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use crate::{Env, Error, FieldRead, OptionsSchema, Variable, expression::compile_problem};
+use crate::{
+    AttributeRef, Error, FieldRead, OBJECT, OptionsSchema, PARAMS, REQUEST, Select, VARIABLES,
+    Variable,
+};
 
 /// The names an attribute's field may not take: the roots of an expression and
 /// the fields every node has.
 pub const RESERVED_FIELDS: [&str; 8] = [
-    "object",
-    "syntax",
-    "id",
-    "kind",
-    "type",
-    "params",
-    "variables",
-    "request",
+    OBJECT, "syntax", "id", "kind", "type", PARAMS, VARIABLES, REQUEST,
 ];
 
 /// The spec of the `Attribute` kind.
@@ -94,9 +90,23 @@ impl AttributeSubject {
         }
     }
 
+    /// The subject whose nodes a check that selects `select` judges, when
+    /// attributes can be a field of them.
+    pub fn of(select: Select) -> Option<Self> {
+        Some(match select {
+            Select::Symbol => Self::Symbol,
+            Select::Function => Self::Function,
+            Select::Test => Self::Test,
+            Select::File => Self::File,
+            Select::Comment => Self::Comment,
+            Select::Directive => Self::Directive,
+            _ => return None,
+        })
+    }
+
     /// Whether attributes of this subject are supported: the nodes of one file
     /// that facts are built for. Comments and directives are not yet.
-    pub(crate) fn supported(self) -> bool {
+    pub fn supported(self) -> bool {
         matches!(
             self,
             Self::File | Self::Symbol | Self::Function | Self::Test
@@ -173,44 +183,34 @@ impl AttributeValue {
             .chain([cel.expression.as_str()])
             .collect()
     }
-
-    fn problem(&self, cel: &Env, what: &str) -> Option<String> {
-        let block = self.cel();
-        let mut seen = std::collections::BTreeSet::new();
-        for variable in &block.variables {
-            if let Some(problem) = variable.problem(cel) {
-                return Some(format!("{what}: {problem}"));
-            }
-            if !seen.insert(variable.name.as_str()) {
-                return Some(format!(
-                    "{what}: variable `{}` is defined twice",
-                    variable.name
-                ));
-            }
-        }
-        compile_problem(cel, &format!("{what} expression"), &block.expression)
-    }
 }
 
 /// One `Attribute` document. `metadata.name` is its `<pack>/<name>` id.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(transparent)]
-pub struct Attribute(
-    Resource<AttributeSpec>,
+pub struct Attribute {
+    resource: Resource<AttributeSpec>,
     /// The fields the block expressions read of nodes, set when it is loaded.
     #[serde(skip)]
-    Vec<FieldRead>,
-);
+    reads: Vec<FieldRead>,
+    /// The attributes it reads directly, set when its catalog is sealed.
+    #[serde(skip)]
+    refs: Vec<AttributeRef>,
+}
 
 impl Attribute {
     /// An attribute with this identity and content.
     pub(crate) fn new(metadata: Metadata, spec: AttributeSpec) -> Self {
-        Self(Resource::new(metadata, spec), Vec::new())
+        Self {
+            resource: Resource::new(metadata, spec),
+            reads: Vec::new(),
+            refs: Vec::new(),
+        }
     }
 
     /// The `<pack>/<name>` id.
     pub fn id(&self) -> &str {
-        &self.0.metadata.name
+        &self.resource.metadata.name
     }
 
     /// The pack the attribute belongs to: the prefix of its id.
@@ -220,17 +220,27 @@ impl Attribute {
 
     /// The same attribute with what its blocks read of nodes.
     pub(crate) fn with_reads(mut self, reads: Vec<FieldRead>) -> Self {
-        self.1 = reads;
+        self.reads = reads;
         self
     }
 
     pub(crate) fn read_fields(&self) -> &[FieldRead] {
-        &self.1
+        &self.reads
+    }
+
+    /// Records the attributes this one reads directly.
+    pub(crate) fn set_refs(&mut self, refs: Vec<AttributeRef>) {
+        self.refs = refs;
+    }
+
+    /// The attributes this one reads directly, with their fields and subjects.
+    pub fn refs(&self) -> &[AttributeRef] {
+        &self.refs
     }
 
     /// What the attribute says.
     pub fn spec(&self) -> &AttributeSpec {
-        &self.0.spec
+        &self.resource.spec
     }
 
     /// Every computing block: the attribute's own and the languages'.
@@ -242,14 +252,14 @@ impl Attribute {
         )
     }
 
-    /// Whether the attribute has a value for `language`: a block of its own
-    /// there, or the default one. Without, what reads it is not applicable.
-    pub fn has_value(&self, language: &str) -> bool {
-        self.value.is_some()
-            || self
-                .languages
-                .get(language)
-                .is_some_and(|l| l.value.is_some())
+    /// The block that computes the attribute in `language`: the language's own,
+    /// else the default; none where it has no value, and what reads it is not
+    /// applicable.
+    pub fn value_in(&self, language: &str) -> Option<&AttributeValue> {
+        self.languages
+            .get(language)
+            .and_then(|l| l.value.as_ref())
+            .or(self.value.as_ref())
     }
 
     /// Defaults filled in and configured keys checked against the declared
@@ -271,36 +281,21 @@ impl Attribute {
     /// and defaults of its params and the values each language sets. Never
     /// what a project configures, and never how the value is computed.
     pub(crate) fn meaning_content(&self) -> Value {
-        let empty = OptionsSchema::default();
-        let schema = self.params.as_ref().unwrap_or(&empty);
-        let properties: Map<String, Value> = schema
-            .properties
-            .iter()
-            .map(|(name, p)| (name.clone(), crate::decision::option_content(p)))
-            .collect();
-        let languages: Map<String, Value> = self
-            .languages
-            .iter()
-            .filter(|(_, l)| !l.params.is_empty())
-            .map(|(id, l)| (id.clone(), Value::Object(l.params.clone())))
-            .collect();
         json!({
             "subject": self.subject,
             "field": self.field,
-            "params": { "properties": properties, "languages": languages },
+            "params": crate::options::content(
+                self.params.as_ref(),
+                self.languages.iter().map(|(id, l)| (id, &l.params)),
+            ),
         })
     }
 
     /// What the value in `language` depends on besides the code: what the
     /// attribute means (subject, field, params) and the block that computes it
-    /// there, the language's own or else the default.
+    /// there.
     pub fn revision_in(&self, language: &str) -> Value {
-        let block = self
-            .languages
-            .get(language)
-            .and_then(|l| l.value.as_ref())
-            .or(self.value.as_ref());
-        json!({ "meaning": self.meaning_content(), "value": block })
+        json!({ "meaning": self.meaning_content(), "value": self.value_in(language) })
     }
 
     /// How the value is computed, in every language.
@@ -309,66 +304,12 @@ impl Attribute {
             .filter_map(|(id, l)| l.value.as_ref().map(|v| (id.clone(), v)))
             .collect::<BTreeMap<_, _>>() })
     }
-
-    /// What is wrong with the attribute on its own, described.
-    pub(crate) fn problem(&self, cel: &Env) -> Option<String> {
-        let spec = self.spec();
-        let id = self.id();
-        let Some((pack, name)) = id.split_once('/') else {
-            return Some("an id is `<pack>/<name>`".to_owned());
-        };
-        if !kebab(pack) || !kebab(name) {
-            return Some("an id is `<pack>/<name>`, both kebab-case".to_owned());
-        }
-        if !spec.subject.supported() {
-            return Some(format!(
-                "subject `{}` is not supported before FA-4",
-                spec.subject.name()
-            ));
-        }
-        if !snake(&spec.field) {
-            return Some(format!("field `{}` is not snake_case", spec.field));
-        }
-        if RESERVED_FIELDS.contains(&spec.field.as_str()) {
-            return Some(format!("field `{}` is reserved", spec.field));
-        }
-        if spec.description.trim().is_empty() {
-            return Some("a description is required".to_owned());
-        }
-        for (what, block) in self.values() {
-            let what = what.map_or("value".to_owned(), |l| format!("languages.{l}.value"));
-            if let Some(problem) = block.problem(cel, &what) {
-                return Some(problem);
-            }
-        }
-        None
-    }
 }
 
 impl Deref for Attribute {
     type Target = AttributeSpec;
 
     fn deref(&self) -> &AttributeSpec {
-        &self.0.spec
+        &self.resource.spec
     }
-}
-
-fn kebab(name: &str) -> bool {
-    !name.is_empty()
-        && name.split('-').all(|part| {
-            !part.is_empty()
-                && part
-                    .chars()
-                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
-        })
-}
-
-fn snake(name: &str) -> bool {
-    !name.is_empty()
-        && name.chars().next().is_some_and(|c| c.is_ascii_lowercase())
-        && name
-            .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
-        && !name.ends_with('_')
-        && !name.contains("__")
 }

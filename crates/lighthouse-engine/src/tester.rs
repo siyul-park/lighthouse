@@ -175,6 +175,7 @@ impl<'a> RuleTester<'a> {
                 continue;
             }
             if self.unrunnable(decision, example).is_some()
+                || self.not_applicable_for(decision, example).is_some()
                 || !self.lacking(&registry, example).is_empty()
             {
                 continue;
@@ -202,6 +203,23 @@ impl<'a> RuleTester<'a> {
     /// the tool is the user's to install. An example that needs a plugin
     /// that is not available is counted by [`lacking`](Self::lacking) instead.
     pub fn skipped(&self, decision: &Decision) -> Vec<String> {
+        self.unrun(decision, Self::unrunnable)
+    }
+
+    /// The examples of `decision` that are not run because an attribute it
+    /// reads has no value for their language, one line each: what reads it is
+    /// not applicable there. Not failures, not skips.
+    pub fn not_applicable(&self, decision: &Decision) -> Vec<String> {
+        self.unrun(decision, Self::not_applicable_for)
+    }
+
+    /// One line for each selected example of `decision` that `why` says
+    /// cannot run.
+    fn unrun(
+        &self,
+        decision: &Decision,
+        why: impl Fn(&Self, &Decision, &Example) -> Option<String>,
+    ) -> Vec<String> {
         if !self.applies(decision) {
             return Vec::new();
         }
@@ -210,10 +228,28 @@ impl<'a> RuleTester<'a> {
             .iter()
             .filter(|example| self.selects(example))
             .filter_map(|example| {
-                let reason = self.unrunnable(decision, example)?;
+                let reason = why(self, decision, example)?;
                 Some(format!("{} {}: {reason}", decision.id(), example.name))
             })
             .collect()
+    }
+
+    /// Why `example` is not applicable: the attribute `decision` reads that
+    /// has no value for its language.
+    fn not_applicable_for(&self, decision: &Decision, example: &Example) -> Option<String> {
+        decision
+            .attribute_use()
+            .closure()
+            .iter()
+            .filter_map(|id| self.catalog.attribute(id))
+            .find(|attribute| attribute.value_in(&example.language).is_none())
+            .map(|attribute| {
+                format!(
+                    "not applicable: attribute `{}` has no value for `{}`",
+                    attribute.id(),
+                    example.language
+                )
+            })
     }
 
     /// The plugins that examples of `decision` need and the registry lacks,
@@ -228,7 +264,9 @@ impl<'a> RuleTester<'a> {
         }
         let registry = (self.registry)();
         for example in decision.examples.iter().filter(|e| self.selects(e)) {
-            if self.unrunnable(decision, example).is_some() {
+            if self.unrunnable(decision, example).is_some()
+                || self.not_applicable_for(decision, example).is_some()
+            {
                 continue;
             }
             for plugin in self.lacking(&registry, example) {
@@ -806,5 +844,24 @@ mod tests {
 
         let text = fs::read_to_string(dir.path().join(VERSION_FILE)).unwrap();
         assert_eq!(text, "3.9\n");
+    }
+
+    #[test]
+    fn the_config_of_a_run_carries_the_params_the_example_sets_for_attributes() {
+        let params = BTreeMap::from([(
+            "local/size".to_owned(),
+            Map::from_iter([("scale".to_owned(), serde_json::json!(3))]),
+        )]);
+
+        let config = rules_config(&Registry::default(), &[], &[], &params).unwrap();
+
+        let set = config
+            .attribute_params(
+                Path::new("a.txt"),
+                NEUTRAL,
+                &lighthouse_spec::Projects::default(),
+            )
+            .unwrap();
+        assert_eq!(set, params);
     }
 }

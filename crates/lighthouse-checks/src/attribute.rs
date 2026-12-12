@@ -4,255 +4,223 @@
 //! are made for what its own block reads, whichever decision reads it.
 
 use std::{
-    collections::BTreeMap,
-    sync::{Arc, Mutex, OnceLock, PoisonError},
-    time::{Duration, Instant},
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+    sync::Arc,
+    time::Instant,
 };
 
-use cel::{
-    ExecutionError, Program,
-    common::value::{CowVal, Val},
-    context::VariableResolver,
-};
+use cel::{Program, common::value::Val};
 use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
 use lighthouse_model::{
     Options,
     ucm::{File, Held, Model, View},
 };
-use lighthouse_plugin::{AttributeDef, Queries, Reads, Text, Workspace};
-use lighthouse_spec::{
-    Attribute, AttributeRef, AttributeSubject, AttributeValue, OBJECT, PARAMS, REQUEST, VARIABLES,
-};
+use lighthouse_plugin::{Queries, Reads, Runtime, Text};
+use lighthouse_protocol::hash;
+use lighthouse_spec::{Attribute, AttributeRef, AttributeSubject, AttributeValue, Catalog};
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 use crate::{
     Composition,
     builder::{Builder, Over},
-    cel_rule::file_level,
-    eval::{Var, cel_fact, compile, compile_shared, to_json},
+    eval::{Var, cel_fact, compile, to_json},
     fact::{FUNCTION, Fact, Facts, SYMBOL, TEST, class_of},
-    graph::{Pull, READS, SUBJECT, workspace},
+    glob::slashed,
+    graph::{Pull, Pulls, READS, SUBJECT, workspace},
     indexes::Queried,
-    library::{self, Needs},
-    views::{Fields, Request, View as Fieldview},
+    library::{self, FileScope, NodeScope, Variables},
+    views::Request,
 };
 
 /// The kind a [`Queries`] answers an attribute by.
 pub const KIND: &str = "attribute";
 
-/// The attributes of the run, by id. `Stable`.
-pub static ATTRIBUTES: Input<String, AttributeDef> = Input::new("attribute-def");
 /// What the project configures of the params of an attribute at a file, by
-/// `<id>\0<file>`: as the engine resolved them there.
+/// `<id>\0<file>`: as the engine resolved them there. Set for every file a
+/// reader judges; a value asked without them is an error.
 pub static ATTRIBUTE_PARAMS: Input<String, Options> = Input::new("attribute-params");
-/// The values of an attribute at the nodes of its subject in a file.
-pub static ATTRIBUTE: Query<(String, String), Evaluated> =
-    Query::new("attribute", evaluate).transient();
-static COUNTERS: Mutex<BTreeMap<String, Counter>> = Mutex::new(BTreeMap::new());
-/// The composition attributes compile in; the one the first graph set.
-static COMPOSITION: OnceLock<Composition> = OnceLock::new();
-static COMPILED: Cache = Mutex::new(BTreeMap::new());
+/// What the values of an attribute depend on besides the code and the params:
+/// all its blocks and what the attribute means in each language, by id. It is
+/// read before the language of a file is looked at, so adding a block for a
+/// language that had none values the attribute again there. `Stable`, set from
+/// the compiled attributes.
+pub static ATTRIBUTE_REVISION: Input<String, String> = Input::new("attribute-revision");
+/// The values of an attribute at the nodes of its subject in a file. Kept like
+/// any query: a value computed under an unchanged revision, params and facts
+/// is the one the next process finds.
+pub static ATTRIBUTE: Query<(String, String), Evaluated> = Query::new("attribute", evaluate);
 
 /// The values of the attributes a rule reads: field, subject and values.
 pub(crate) type Values = Vec<(String, AttributeSubject, Arc<Evaluated>)>;
 
-#[derive(Clone, Copy)]
-struct NodeVariables<'s, 'a>(&'s Node<'a>);
-
-impl Fields for NodeVariables<'_, '_> {
-    fn field(&self, name: &str) -> Result<&(dyn Val + 'static), ExecutionError> {
-        self.0.variable(name)
-    }
+/// The attributes of a catalog, compiled: what the queries of a graph evaluate.
+/// Made once for a catalog, with the composition its checks are made in.
+pub(crate) struct Attributes {
+    compiled: BTreeMap<String, Arc<Compiled>>,
 }
 
-/// One node being valued: the roots an expression reads.
-struct Node<'a> {
-    block: &'a Block,
-    object: &'a dyn Val,
-    params: Var,
-    request: Request,
-    values: Vec<OnceLock<Option<Var>>>,
-    failed: OnceLock<String>,
-}
-
-impl<'a> Node<'a> {
-    fn new(
-        block: &'a Block,
-        object: &'a dyn Val,
-        params: &Map<String, Value>,
-        language: &str,
-        id: &str,
-        file: Option<&Var>,
-    ) -> Self {
-        let request = Request::new(id, "", language);
-        if let Some(file) = file {
-            request.set_file(file.clone_as_boxed());
+impl Attributes {
+    /// Compiles every attribute of `catalog`.
+    pub(crate) fn new(comp: &Composition, catalog: &Catalog) -> Result<Self, crate::Error> {
+        let mut compiled = BTreeMap::new();
+        for attribute in catalog.attributes() {
+            compiled.insert(
+                attribute.id().to_owned(),
+                Arc::new(Compiled::new(comp, attribute)?),
+            );
         }
-        Self {
-            block,
-            object,
-            params: cel_fact(&Value::Object(params.clone())),
-            request,
-            values: block.variables.iter().map(|_| OnceLock::new()).collect(),
-            failed: OnceLock::new(),
-        }
+        Ok(Self { compiled })
     }
 
-    fn value(&self) -> Result<Value, String> {
-        let mut scope = self.block.library.new_inner_scope();
-        scope.set_variable_resolver(self);
-        let value = self.block.expression.execute(&scope);
-        if let Some(message) = self.failed.get() {
-            return Err(message.clone());
-        }
-        value.map(|v| to_json(&v)).map_err(|e| e.to_string())
-    }
-
-    fn variable(&self, name: &str) -> Result<&(dyn Val + 'static), ExecutionError> {
-        let at = self
-            .block
-            .variables
-            .iter()
-            .position(|(variable, _)| variable == name)
-            .filter(|at| self.block.used[*at])
-            .ok_or_else(|| ExecutionError::no_such_key(name))?;
-        self.values[at]
-            .get_or_init(|| self.compute(at))
-            .as_ref()
-            .map(|v| v.as_ref())
-            .ok_or_else(|| ExecutionError::undeclared_reference(name))
-    }
-
-    fn compute(&self, at: usize) -> Option<Var> {
-        let (name, program) = &self.block.variables[at];
-        let mut scope = self.block.library.new_inner_scope();
-        scope.set_variable_resolver(self);
-        let made = program
-            .execute(&scope)
-            .map_err(|e| format!("variable `{name}`: {e}"))
-            .and_then(|v| {
-                Var::try_from(v).map_err(|_| format!("variable `{name}`: the value cannot be held"))
-            });
-        match made {
-            Ok(var) => Some(var),
-            Err(message) => {
-                let _ = self.failed.set(message);
-                None
+    /// Tells `graph` what each block of the attributes reads.
+    pub(crate) fn declare(&self, graph: &mut Graph) -> Result<(), Error> {
+        ATTRIBUTE.register(graph)?;
+        for (id, attribute) in &self.compiled {
+            for (_, block) in attribute.blocks() {
+                graph.set_input(
+                    &READS,
+                    &block.class(),
+                    block.reads.clone(),
+                    Durability::Stable,
+                )?;
             }
+            graph.set_input(
+                &ATTRIBUTE_REVISION,
+                id,
+                attribute.revision.clone(),
+                Durability::Stable,
+            )?;
         }
+        Ok(())
+    }
+
+    fn get(&self, id: &str) -> Option<&Compiled> {
+        self.compiled.get(id).map(Arc::as_ref)
     }
 }
-
-impl VariableResolver for Node<'_> {
-    fn resolve<'b>(&'b self, variable: &str) -> Option<CowVal<'b, 'b>> {
-        match variable {
-            OBJECT => Some(CowVal::Borrowed(self.object)),
-            PARAMS => Some(CowVal::Borrowed(self.params.as_ref())),
-            REQUEST => Some(CowVal::Borrowed(&self.request)),
-            VARIABLES => Some(CowVal::owned(Fieldview(NodeVariables(self)))),
-            _ => None,
-        }
-    }
-}
-
-type Cache = Mutex<BTreeMap<String, Arc<Compiled>>>;
 
 /// An attribute with every block compiled.
 pub(crate) struct Compiled {
     attribute: Attribute,
+    /// What the values depend on in every language: the revisions of the
+    /// blocks, by the language each is declared for.
+    revision: String,
     default: Option<Block>,
     languages: BTreeMap<String, Block>,
-    direct: Vec<(String, String, AttributeSubject)>,
 }
 
 impl Compiled {
-    fn block(&self, language: &str) -> Option<&Block> {
-        self.languages.get(language).or(self.default.as_ref())
+    fn new(comp: &Composition, attribute: &Attribute) -> Result<Self, crate::Error> {
+        let id = attribute.id();
+        let fields: BTreeSet<String> = attribute.refs().iter().map(|r| r.field.clone()).collect();
+        let compile = |language: &str, value: &AttributeValue| {
+            Block::compile(
+                comp,
+                id,
+                &attribute.revision_in(language),
+                value,
+                fields.clone(),
+            )
+        };
+        let default = attribute
+            .value
+            .as_ref()
+            .map(|value| compile("", value))
+            .transpose()?;
+        let languages = attribute
+            .languages
+            .iter()
+            .filter_map(|(language, spec)| spec.value.as_ref().map(|v| (language, v)))
+            .map(|(language, value)| Ok((language.clone(), compile(language, value)?)))
+            .collect::<Result<_, crate::Error>>()?;
+        let mut compiled = Self {
+            attribute: attribute.clone(),
+            revision: String::new(),
+            default,
+            languages,
+        };
+        let revisions: Vec<(&str, &str)> = compiled
+            .blocks()
+            .map(|(language, block)| (language, block.revision.as_str()))
+            .collect();
+        compiled.revision = serde_json::to_vec(&revisions)
+            .map(hash::sha256)
+            .map_err(|e| crate::Error::invalid(id, format!("it cannot be hashed: {e}")))?;
+        Ok(compiled)
     }
 
-    fn blocks(&self) -> impl Iterator<Item = &Block> {
-        self.default.iter().chain(self.languages.values())
+    /// The block that computes the attribute in `language`, with the language
+    /// it is declared for: empty for the default.
+    fn block(&self, language: &str) -> Option<(&str, &Block)> {
+        match self.languages.get_key_value(language) {
+            Some((own, block)) => Some((own, block)),
+            None => self.default.as_ref().map(|block| ("", block)),
+        }
+    }
+
+    fn blocks(&self) -> impl Iterator<Item = (&str, &Block)> {
+        self.default
+            .iter()
+            .map(|block| ("", block))
+            .chain(self.languages.iter().map(|(l, block)| (l.as_str(), block)))
     }
 }
 
 /// One computing block, compiled.
 pub(crate) struct Block {
-    library: cel::Context<'static, 'static>,
-    variables: Vec<(String, Arc<Program>)>,
-    used: Vec<bool>,
+    variables: Variables,
     expression: Program,
     reads: Reads,
-    needs: Needs,
+    /// What the values depend on besides the facts and the params.
+    revision: String,
 }
 
 impl Block {
+    /// `(id, content)` of the attribute: the content is what its value in the
+    /// block's language depends on, besides the libraries the block calls.
     fn compile(
         comp: &Composition,
         id: &str,
+        content: &Value,
         value: &AttributeValue,
-        fields: std::collections::BTreeSet<String>,
+        fields: BTreeSet<String>,
     ) -> Result<Self, crate::Error> {
-        let cel = comp.cel();
         let block = value.cel();
-        let mut library = cel.context();
-        let declared = library::declare_variables(cel, id, &mut library, &block.variables)?;
-        let variables: Vec<(String, Arc<Program>)> = declared
-            .values
-            .iter()
-            .map(|v| {
-                Ok((
-                    v.name.clone(),
-                    compile_shared(cel, id, &format!("variable `{}`", v.name), &v.expression)?,
-                ))
-            })
-            .collect::<Result<_, crate::Error>>()?;
-        let level = file_level(&variables);
-        let shared = |name: &str| {
-            variables
-                .iter()
-                .zip(&level)
-                .any(|((variable, _), level)| *level && variable == name)
-        };
-        library::check_scope(cel, id, &declared.functions, &declared.bodies, &shared)?;
-        let expression = compile(cel, id, "expression", &block.expression)?;
-        let read: Vec<&Program> = variables
-            .iter()
-            .map(|(_, p)| p.as_ref())
-            .chain(declared.bodies.iter().map(Arc::as_ref))
-            .chain([&expression])
-            .collect();
-        library::check_calls(
-            comp,
-            id,
-            &library,
-            &declared.functions,
-            read.iter().copied(),
-        )?;
-        let names: Vec<&str> = variables.iter().map(|(n, _)| n.as_str()).collect();
-        library::check_roots(id, &names, read.iter().copied(), false)?;
-        let (used, called) = library::reached(
-            &variables,
-            &declared.functions,
-            &declared.bodies,
-            &[&expression],
-        );
-        let needs = Needs::reading_attributed(
-            library::read_by(&[&expression], &variables, &used, &declared.bodies, &called),
-            fields,
-        );
+        let compiled = library::compile_variables(comp, id, &block.variables)?;
+        let expression = compile(comp.cel(), id, "expression", &block.expression)?;
+        let variables = compiled.reading(comp, id, &[&expression], false, fields)?;
+        let mut libraries = variables.libraries.clone();
+        library::with_macros(comp, &block.expression, &mut libraries);
+        for variable in &block.variables {
+            library::with_macros(comp, &variable.expression, &mut libraries);
+        }
+        let revision = serde_json::to_vec(&(&libraries, content))
+            .map(hash::sha256)
+            .map_err(|e| crate::Error::invalid(id, format!("it cannot be hashed: {e}")))?;
         Ok(Self {
-            reads: needs.reads(),
-            needs,
-            library,
+            reads: variables.needs.reads(),
             variables,
-            used,
             expression,
+            revision,
         })
     }
 
     fn class(&self) -> String {
         class_of(&self.reads)
+    }
+
+    /// The value of the node `node`, or why there is none.
+    fn value(&self, file: &FileScope<'_>, node: &dyn Val) -> Result<Value, String> {
+        let node = NodeScope::new(file, Some(node));
+        let mut scope = self.variables.library.new_inner_scope();
+        scope.set_variable_resolver(&node);
+        let value = self.expression.execute(&scope);
+        if let Some(message) = file.failure() {
+            return Err(message.to_owned());
+        }
+        value.map(|v| to_json(&v)).map_err(|e| e.to_string())
     }
 }
 
@@ -267,57 +235,44 @@ pub struct Evaluated {
     pub error: Option<String>,
 }
 
-/// What evaluations of one attribute cost, for `--timings`.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub struct Counter {
-    pub evaluations: usize,
-    pub nodes: usize,
-    pub seconds: f64,
+/// Why the values of an attribute in a file were not found.
+enum Stop {
+    /// The code of the attribute failed there: the failure is the value, which
+    /// is kept, for the same code fails again.
+    Failed(String),
+    /// It outlasted its deadline: not kept, for a run with more time may
+    /// find it.
+    Late(String),
+    /// The graph could not answer a query it was asked.
+    Graph(Error),
 }
 
-/// The key of the values of attribute `id` in `file`.
-pub fn key(id: &str, file: &str) -> String {
-    format!("{id}\0{file}")
-}
-
-/// What each attribute has cost so far in this process.
-pub fn counters() -> BTreeMap<String, Counter> {
-    COUNTERS
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .clone()
-}
-
-/// Declares the attributes of the run to `graph`: their definitions, and the
-/// read class of each block.
-pub(crate) fn declare(graph: &mut Graph, comp: &Composition, ws: &Workspace) -> Result<(), Error> {
-    let _ = COMPOSITION.set(comp.clone());
-    ATTRIBUTE.register(graph)?;
-    let all: BTreeMap<String, AttributeDef> = ws
-        .attributes
-        .iter()
-        .filter_map(|d| {
-            let id = d.document["metadata"]["name"].as_str()?.to_owned();
-            Some((id, d.clone()))
-        })
-        .collect();
-    for (id, def) in &all {
-        graph.set_input(&ATTRIBUTES, id, def.clone(), Durability::Stable)?;
-        let made = compiled(def, &all).map_err(|e| Error::Encode(format!("{id}: {e}")))?;
-        for block in made.blocks() {
-            graph.set_input(
-                &READS,
-                &block.class(),
-                block.reads.clone(),
-                Durability::Stable,
-            )?;
-        }
+impl From<String> for Stop {
+    fn from(message: String) -> Self {
+        Self::Failed(message)
     }
-    Ok(())
+}
+
+impl From<&str> for Stop {
+    fn from(message: &str) -> Self {
+        Self::Failed(message.to_owned())
+    }
+}
+
+impl From<Error> for Stop {
+    fn from(error: Error) -> Self {
+        Self::Graph(error)
+    }
+}
+
+/// The key of the values of attribute `id` in `file`, spelled the same wherever
+/// it is asked.
+pub fn key(id: &str, file: &Path) -> String {
+    format!("{id}\0{}", slashed(file))
 }
 
 /// Sets what the project configures of the params of `id` at `file`.
-pub fn set_params(graph: &mut Graph, id: &str, file: &str, params: Options) -> Result<(), Error> {
+pub fn set_params(graph: &mut Graph, id: &str, file: &Path, params: Options) -> Result<(), Error> {
     graph.set_input(
         &ATTRIBUTE_PARAMS,
         &key(id, file),
@@ -330,7 +285,7 @@ pub fn set_params(graph: &mut Graph, id: &str, file: &str, params: Options) -> R
 pub(crate) fn pull(
     queries: &dyn Queries,
     id: &str,
-    file: &str,
+    file: &Path,
 ) -> Result<Arc<Evaluated>, lighthouse_plugin::Error> {
     queries
         .pull(KIND, &key(id, file))?
@@ -340,19 +295,18 @@ pub(crate) fn pull(
 
 /// The values of the attributes `reads` in `file`; none when one of them has no
 /// value for the file's language, where the reader is not applicable. An
-/// attribute that failed makes the read incomplete, naming `rule`.
+/// attribute that failed makes the read incomplete.
 pub(crate) fn read(
     queries: &dyn Queries,
     reads: &[AttributeRef],
-    file: &str,
-    rule: &str,
+    file: &Path,
 ) -> Result<Option<Values>, lighthouse_plugin::Error> {
     let mut found = Vec::new();
     for read in reads {
         let values = pull(queries, &read.id, file)?;
         if let Some(error) = &values.error {
             return Err(lighthouse_plugin::Error::Incomplete(format!(
-                "{rule}: execution error: {error}"
+                "execution error: {error}"
             )));
         }
         if !values.applicable {
@@ -373,6 +327,14 @@ pub(crate) fn inject_file(value: &mut Value, deps: &[(String, AttributeSubject, 
             inject(symbol, deps, id.as_deref());
         }
     }
+}
+
+/// The node `id` as `value` has it, with the values of the attributes of
+/// `deps` that are its fields.
+pub(crate) fn attributed(value: &Value, deps: &Values, id: &str) -> Var {
+    let mut value = value.clone();
+    inject(&mut value, deps, Some(id));
+    cel_fact(&value)
 }
 
 /// Puts the values of the attributes of `deps` that are fields of the node
@@ -397,25 +359,34 @@ pub(crate) fn inject(
     }
 }
 
+/// The values of attribute `id` in `file`, counted as asked for.
+pub(crate) fn pulled(graph: &Graph, id: &str, file: &str) -> Result<Arc<Evaluated>, Error> {
+    Runtime::of(graph)?.count_attribute(id, |counter| counter.pulls += 1);
+    graph.query(&ATTRIBUTE, &(id.to_owned(), file.to_owned()))
+}
+
 fn evaluate(graph: &Graph, (id, file): &(String, String)) -> Result<Evaluated, Error> {
     graph.input(&VERSION, &"binary".to_owned())?;
+    let runtime = Runtime::of(graph)?;
     let started = Instant::now();
     let mut nodes = 0;
     let found = run(graph, id, file, started, &mut nodes);
-    let mut counters = COUNTERS.lock().unwrap_or_else(PoisonError::into_inner);
-    let counter = counters.entry(id.clone()).or_default();
-    counter.evaluations += 1;
-    counter.nodes += nodes;
-    counter.seconds += started.elapsed().as_secs_f64();
-    drop(counters);
-    Ok(match found {
-        Ok(found) => found,
-        Err(message) => Evaluated {
+    runtime.count_attribute(id, |counter| {
+        counter.evaluations += 1;
+        counter.nodes += nodes;
+        counter.spent += started.elapsed();
+    });
+    let named = |message: String| format!("attribute `{id}` in `{file}`: {message}");
+    match found {
+        Ok(found) => Ok(found),
+        Err(Stop::Failed(message)) => Ok(Evaluated {
             applicable: true,
-            error: Some(format!("attribute `{id}` in `{file}`: {message}")),
+            error: Some(named(message)),
             ..Evaluated::default()
-        },
-    })
+        }),
+        Err(Stop::Late(message)) => Err(Error::Incomplete(named(message))),
+        Err(Stop::Graph(error)) => Err(error),
+    }
 }
 
 fn run(
@@ -424,31 +395,25 @@ fn run(
     file: &str,
     started: Instant,
     nodes: &mut usize,
-) -> Result<Evaluated, String> {
-    let broken = |e: Error| e.to_string();
-    let def = graph
-        .input(&ATTRIBUTES, &id.to_owned())
-        .map_err(broken)?
-        .ok_or("it is not declared")?;
-    let all = BTreeMap::new();
-    let attribute = compiled(&def, &all).or_else(|_| {
-        // Dependencies are compiled with the definitions of the run.
-        let all = definitions(graph, &def).map_err(|e| e.to_string())?;
-        compiled(&def, &all)
-    })?;
+) -> Result<Evaluated, Stop> {
+    let attribute = attributes_of(graph)?.get(id).ok_or("it is not declared")?;
+    let path = std::path::Path::new(file);
+    let revision = graph.input(&ATTRIBUTE_REVISION, &id.to_owned())?;
+    if revision.as_deref() != Some(&attribute.revision) {
+        return Err("its revision was not set from the compiled blocks".into());
+    }
     let configured = graph
-        .input(&ATTRIBUTE_PARAMS, &key(id, file))
-        .map_err(broken)?
-        .map(|p| p.as_ref().clone())
-        .unwrap_or_default();
-    let ws = workspace(graph).map_err(broken)?;
+        .input(&ATTRIBUTE_PARAMS, &key(id, path))?
+        .ok_or("the project's params for it were not set for the file")?;
+    let ws = workspace(graph)?;
     let held = Held::default();
-    let view = View::new(graph, &held).map_err(broken)?;
+    let view = View::new(graph, &held)?;
     let language = view
-        .file(std::path::Path::new(file))
-        .map_or("", |f| f.analysis_language())
+        .file(path)
+        .ok_or("the file is not in the model")?
+        .analysis_language()
         .to_owned();
-    let Some(block) = attribute.block(&language) else {
+    let Some((_, block)) = attribute.block(&language) else {
         return Ok(Evaluated::default());
     };
     let params = attribute
@@ -456,14 +421,16 @@ fn run(
         .resolve_params(&configured, Some(&language))
         .map_err(|e| e.to_string())?;
     let mut deps = Vec::new();
-    for (dep, field, subject) in &attribute.direct {
-        let values = graph
-            .query(&ATTRIBUTE, &(dep.clone(), file.to_owned()))
-            .map_err(broken)?;
+    for dep in attribute.attribute.refs() {
+        let values = pulled(graph, &dep.id, file)?;
         if let Some(error) = &values.error {
-            return Err(error.clone());
+            return Err(error.clone().into());
         }
-        deps.push((field.clone(), *subject, values));
+        if !values.applicable {
+            // What it reads has no value in this language: nor has it.
+            return Ok(Evaluated::default());
+        }
+        deps.push((dep.field.clone(), dep.subject, values));
     }
     let pull = Pull::new(graph);
     let indexes = Queried::new(&pull);
@@ -472,23 +439,36 @@ fn run(
         indexes: &indexes,
         ws: &ws,
     };
-    let path = std::path::Path::new(file);
-    let request_file =
-        if block.needs.request_file() || attribute.attribute.subject == AttributeSubject::File {
-            Some(file_value(graph, over, block, path, &language, &deps)?)
-        } else {
-            None
-        };
+    let request_file = if block.variables.needs.request_file()
+        || attribute.attribute.subject == AttributeSubject::File
+    {
+        Some(file_value(graph, over, block, path, &language, &deps)?)
+    } else {
+        None
+    };
+    let request = Request::new(id, "", &language);
+    if let Some(file) = &request_file {
+        request.set_file(file.clone_as_boxed());
+    }
+    let common = FileScope::new(
+        &block.variables,
+        cel_fact(&Value::Object(params)),
+        request,
+        block.variables.held(true),
+    );
     let mut values = BTreeMap::new();
-    let limit = deadline();
-    let mut judge = |node: &dyn Val, key: String| -> Result<(), String> {
+    let limit = Runtime::of(graph)?.attribute_deadline();
+    let mut judge = |node: &dyn Val, key: String| -> Result<(), Stop> {
+        let late = || Stop::Late(format!("it took more than {}s", limit.as_secs_f64()));
         if started.elapsed() > limit {
-            return Err(format!("it took more than {}s", limit.as_secs_f64()));
+            return Err(late());
         }
-        let result =
-            Node::new(block, node, &params, &language, id, request_file.as_ref()).value()?;
+        let result = block.value(&common, node)?;
         *nodes += 1;
         values.insert(key, Fact::from(&result));
+        if started.elapsed() > limit {
+            return Err(late());
+        }
         Ok(())
     };
     match attribute.attribute.subject {
@@ -502,25 +482,21 @@ fn run(
                 AttributeSubject::Test => TEST,
                 AttributeSubject::Symbol => SYMBOL,
                 other => {
-                    return Err(format!(
-                        "`{}` attributes are not evaluated yet",
-                        other.name()
-                    ));
+                    return Err(
+                        format!("`{}` attributes are not evaluated yet", other.name()).into(),
+                    );
                 }
             };
-            let facts: Arc<Facts> = graph
-                .query(&SUBJECT, &(sort.to_owned(), block.class(), file.to_owned()))
-                .map_err(broken)?;
+            let facts: Arc<Facts> =
+                graph.query(&SUBJECT, &(sort.to_owned(), block.class(), file.to_owned()))?;
             for (place, id) in facts.ids().enumerate() {
                 let Some(built) = facts.at(place) else {
                     continue;
                 };
                 let own: Var;
-                let held: &dyn Val = match built.fact_ref() {
+                let held: &dyn Val = match built.fact() {
                     Some(fact) if !deps.is_empty() => {
-                        let mut json = fact.json();
-                        inject(&mut json, &deps, Some(id));
-                        own = cel_fact(&json);
+                        own = attributed(&fact.json(), &deps, id);
                         own.as_ref()
                     }
                     Some(_) => built.val().ok_or("a node has no value")?,
@@ -537,27 +513,14 @@ fn run(
     })
 }
 
-fn deadline() -> Duration {
-    std::env::var("LIGHTHOUSE_ATTRIBUTE_DEADLINE")
-        .ok()
-        .and_then(|v| v.parse::<f64>().ok())
-        .map_or(Duration::from_secs(10), Duration::from_secs_f64)
-}
-
-/// The definitions of the attribute and of what it reads.
-fn definitions(graph: &Graph, def: &AttributeDef) -> Result<BTreeMap<String, AttributeDef>, Error> {
-    let mut all = BTreeMap::new();
-    let mut pending: Vec<String> = def.direct.clone();
-    while let Some(id) = pending.pop() {
-        if all.contains_key(&id) {
-            continue;
-        }
-        if let Some(found) = graph.input(&ATTRIBUTES, &id)? {
-            pending.extend(found.direct.iter().cloned());
-            all.insert(id, found.as_ref().clone());
-        }
-    }
-    Ok(all)
+/// The compiled attributes of the registry `graph` runs.
+fn attributes_of(graph: &Graph) -> Result<&Attributes, Error> {
+    Runtime::of(graph)?
+        .registry()
+        .pulling()
+        .and_then(|pulling| pulling.as_any().downcast_ref::<Pulls>())
+        .map(Pulls::attributes)
+        .ok_or_else(|| Error::Unprovided("the compiled attributes of the registry".to_owned()))
 }
 
 /// The file as an expression sees it, with the values of the attributes of
@@ -566,76 +529,22 @@ fn file_value(
     graph: &Graph,
     over: Over<'_>,
     block: &Block,
-    path: &std::path::Path,
+    path: &Path,
     language: &str,
     deps: &[(String, AttributeSubject, Arc<Evaluated>)],
-) -> Result<Var, String> {
+) -> Result<Var, Stop> {
     let file: &File = over
         .model
         .file(path)
         .ok_or("the file is not in the model")?;
-    let text = lighthouse_spec::text(graph, &path.to_string_lossy())
-        .map_err(|e| e.to_string())?
-        .unwrap_or_default();
+    let text =
+        lighthouse_spec::text(graph, &path.to_string_lossy())?.ok_or("the file has no text")?;
     let text = Text::lazy(|| Ok(Arc::new(Some(text.clone()))));
-    let builder = Builder::over(over, &block.needs, language);
+    let builder = Builder::over(over, &block.variables.needs, language);
     let mut value = builder.file(file, &text);
     if let Some(error) = builder.failure() {
-        return Err(error.to_string());
+        return Err(error.to_string().into());
     }
     inject_file(&mut value, deps);
     Ok(cel_fact(&value))
-}
-
-/// The compiled attribute of `def`, made once for each wording of it.
-fn compiled(
-    def: &AttributeDef,
-    all: &BTreeMap<String, AttributeDef>,
-) -> Result<Arc<Compiled>, String> {
-    let comp = COMPOSITION
-        .get()
-        .ok_or_else(|| "attributes are evaluated before any was declared".to_owned())?;
-    let key = serde_json::to_string(&(&def.document, &def.direct)).unwrap_or_default();
-    let mut cache = COMPILED.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some(found) = cache.get(&key) {
-        return Ok(found.clone());
-    }
-    let made = Arc::new(compile_def(comp, def, all)?);
-    cache.insert(key, made.clone());
-    Ok(made)
-}
-
-fn compile_def(
-    comp: &Composition,
-    def: &AttributeDef,
-    all: &BTreeMap<String, AttributeDef>,
-) -> Result<Compiled, String> {
-    let attribute: Attribute = serde_json::from_value(def.document.clone())
-        .map_err(|e| format!("an attribute document: {e}"))?;
-    let id = attribute.id().to_owned();
-    let mut direct = Vec::new();
-    for dep in &def.direct {
-        let other: Attribute = all
-            .get(dep)
-            .ok_or_else(|| format!("{id}: reads `{dep}`, which is no attribute"))
-            .and_then(|d| serde_json::from_value(d.document.clone()).map_err(|e| e.to_string()))?;
-        direct.push((dep.clone(), other.field.clone(), other.subject));
-    }
-    let fields: std::collections::BTreeSet<String> = direct.iter().map(|d| d.1.clone()).collect();
-    let compile = |value: &AttributeValue| {
-        Block::compile(comp, &id, value, fields.clone()).map_err(|e| e.to_string())
-    };
-    let default = attribute.value.as_ref().map(compile).transpose()?;
-    let languages = attribute
-        .languages
-        .iter()
-        .filter_map(|(l, spec)| spec.value.as_ref().map(|v| (l, v)))
-        .map(|(l, v)| Ok((l.clone(), compile(v)?)))
-        .collect::<Result<_, String>>()?;
-    Ok(Compiled {
-        attribute,
-        default,
-        languages,
-        direct,
-    })
 }

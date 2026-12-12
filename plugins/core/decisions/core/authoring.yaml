@@ -26,7 +26,19 @@ spec:
           params: $.params[*]
     - id: attribute-variables
       files: ['**/decisions/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
-      select: '$.documents[*]?(@.kind == "Attribute").spec..value.variables[*]'
+      select: '$.documents[*]?(@.kind == "Attribute").spec.value.variables[*]'
+      language: cel
+      context:
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
+        variable:
+          value: $.expression
+          name: $.name
+          params: $.params[*]
+    - id: attribute-language-variables
+      files: ['**/decisions/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Attribute").spec.languages.*.value.variables[*]'
       language: cel
       context:
         identity:
@@ -38,7 +50,16 @@ spec:
           params: $.params[*]
     - id: attribute-expressions
       files: ['**/decisions/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
-      select: '$.documents[*]?(@.kind == "Attribute").spec..value[''expression'']'
+      select: '$.documents[*]?(@.kind == "Attribute").spec.value[''expression'']'
+      language: cel
+      context:
+        declared: true
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
+    - id: attribute-language-expressions
+      files: ['**/decisions/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Attribute").spec.languages.*.value[''expression'']'
       language: cel
       context:
         declared: true

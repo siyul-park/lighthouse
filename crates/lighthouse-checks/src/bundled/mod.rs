@@ -3,11 +3,13 @@
 
 pub(crate) mod core_pack;
 
+use std::sync::Arc;
+
 use lighthouse_plugin::{Plugin, Registry};
 use lighthouse_spec::Catalog;
 use rayon::prelude::*;
 
-use crate::{Checks, Composition, Error, metrics::Metrics};
+use crate::{Checks, Composition, Error, attribute::Attributes, metrics::Metrics};
 
 /// Pack whose plugin provides the fallback text language and that the
 /// `metrics` plugin is listed after.
@@ -41,10 +43,15 @@ pub fn registry_of(
             "the bundled registry needs the composition from `compose()`",
         ));
     }
+    // The bundled catalog is built on rayon: a worker of the `par_iter` below
+    // that built it first would wait for itself when it stole a pack that asks
+    // for it.
+    bundled(comp)?;
+    let attributes = Arc::new(Attributes::new(comp, catalog)?);
     let built: Vec<_> = catalog
         .packs()
         .par_iter()
-        .map(|pack| Checks::new(comp, &pack.id, catalog))
+        .map(|pack| Checks::with(comp, &pack.id, catalog, attributes.clone()))
         .collect();
     for (pack, checks) in catalog.packs().iter().zip(built) {
         let checks = checks?;

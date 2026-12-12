@@ -19,6 +19,7 @@ use lighthouse_model::ucm::{Held, Model, SymbolId, View};
 use lighthouse_plugin::{ANALYSIS, Pulling, Queries, Reads, Rule, TestNaming, Workspace};
 use serde::{Deserialize, Serialize};
 
+use crate::attribute::Attributes;
 use crate::layout::contains;
 use crate::{
     builder::{
@@ -153,7 +154,10 @@ impl Queries for Pull<'_> {
         kind: &str,
         key: &str,
     ) -> Result<Arc<dyn Any + Send + Sync>, lighthouse_plugin::Error> {
-        let broken = |e: Error| lighthouse_plugin::Error::Failed(e.to_string());
+        let broken = |e: Error| match e {
+            Error::Incomplete(message) => lighthouse_plugin::Error::Incomplete(message),
+            other => lighthouse_plugin::Error::Failed(other.to_string()),
+        };
         if kind == FACT {
             let (sort, class, id) = fact_of(key);
             let built = self
@@ -166,14 +170,10 @@ impl Queries for Pull<'_> {
             return Ok(built);
         }
         if kind == crate::attribute::KIND {
-            let (id, file) = key.split_once('\0').unwrap_or_default();
-            let values = self
-                .graph
-                .query(
-                    &crate::attribute::ATTRIBUTE,
-                    &(id.to_owned(), file.to_owned()),
-                )
-                .map_err(broken)?;
+            let (id, file) = key.split_once('\0').ok_or_else(|| {
+                lighthouse_plugin::Error::Failed(format!("`{key}` is no attribute key"))
+            })?;
+            let values = crate::attribute::pulled(self.graph, id, file).map_err(broken)?;
             return Ok(values);
         }
         if kind == MEASURES {
@@ -204,21 +204,33 @@ impl Queries for Pull<'_> {
 }
 
 /// What the engine needs of the facts: their inputs and the queries.
-pub struct Pulls(pub(crate) crate::Composition);
+pub struct Pulls {
+    attributes: Arc<Attributes>,
+}
+
+impl Pulls {
+    pub(crate) fn new(attributes: Arc<Attributes>) -> Self {
+        Self { attributes }
+    }
+
+    pub(crate) fn attributes(&self) -> &Attributes {
+        &self.attributes
+    }
+}
 
 impl Pulling for Pulls {
     fn attribute_params(
         &self,
         graph: &mut Graph,
         id: &str,
-        file: &str,
+        file: &std::path::Path,
         params: lighthouse_model::Options,
     ) -> Result<(), Error> {
         crate::attribute::set_params(graph, id, file, params)
     }
 
     fn inputs(&self, graph: &mut Graph, rules: &[&dyn Rule], ws: &Workspace) -> Result<(), Error> {
-        crate::attribute::declare(graph, &self.0, ws)?;
+        self.attributes.declare(graph)?;
         let classes: BTreeMap<String, Reads> = rules
             .iter()
             .filter_map(|rule| rule.reads())
@@ -239,6 +251,10 @@ impl Pulling for Pulls {
 
     fn queries<'g>(&self, graph: &'g Graph) -> Box<dyn Queries + 'g> {
         Box::new(Pull::new(graph))
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
     }
 }
 

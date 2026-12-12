@@ -382,16 +382,21 @@ fn attribute_use_refs() {
 }
 
 #[test]
-fn catalog_direct() {
+fn attribute_refs() {
     let chain = [
         file_attribute("l", "layout", "object.inner", ""),
         file_attribute("i", "inner", "1", ""),
     ];
     let catalog = catalog(&chain, "").unwrap();
 
-    assert_eq!(catalog.direct("p/l"), ["p/i"]);
-    assert!(catalog.direct("p/i").is_empty());
-    assert!(catalog.direct("p/none").is_empty());
+    let direct = |id: &str| -> Vec<&str> {
+        catalog.attribute(id).map_or_else(Vec::new, |a| {
+            a.refs().iter().map(|r| r.id.as_str()).collect()
+        })
+    };
+    assert_eq!(direct("p/l"), ["p/i"]);
+    assert!(direct("p/i").is_empty());
+    assert!(direct("p/none").is_empty());
 }
 
 #[test]
@@ -461,13 +466,13 @@ fn rust_only() -> Catalog {
 }
 
 #[test]
-fn attribute_has_value() {
+fn attribute_value_in() {
     let default = catalog(&[file_attribute("l", "layout", "{}", "")], "").unwrap();
     let only = rust_only();
 
-    assert!(default.attribute("p/l").unwrap().has_value("go"));
-    assert!(only.attribute("p/l").unwrap().has_value("rust"));
-    assert!(!only.attribute("p/l").unwrap().has_value("go"));
+    assert!(default.attribute("p/l").unwrap().value_in("go").is_some());
+    assert!(only.attribute("p/l").unwrap().value_in("rust").is_some());
+    assert!(only.attribute("p/l").unwrap().value_in("go").is_none());
 }
 
 #[test]
@@ -480,4 +485,64 @@ fn attribute_revision_in() {
     assert_eq!(rust["value"]["expression"], "1");
     assert_eq!(attribute.revision_in("rust"), rust);
     assert!(attribute.revision_in("go")["value"].is_null());
+}
+
+#[test]
+fn a_model_check_reads_the_attributes_its_select_names() {
+    let model = "  check:
+    type: model
+    select: 'request.file.layout.blocks.size() > 1'
+    prompt: Is it arranged?
+  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{ path: a.go, body: 'package a' }]
+      expect: [{ line: 1 }]
+    - name: good
+      language: go
+      kind: valid
+      files: [{ path: a.go, body: 'package a' }]
+";
+    let catalog = catalog(&[file_attribute("l", "layout", "{}", "")], model).unwrap();
+
+    let uses = catalog.decision("p/a").unwrap().attribute_use();
+
+    assert_eq!(uses.direct(), ["p/l"]);
+}
+
+#[test]
+fn a_message_that_does_not_parse_is_refused_when_the_reads_are_found() {
+    let broken = READS_LAYOUT.replace("message: m", "message: '{{ never closed'");
+
+    let error = catalog(&[file_attribute("l", "layout", "{}", "")], &broken)
+        .unwrap_err()
+        .to_string();
+
+    assert!(error.contains("message"), "{error}");
+}
+
+#[test]
+fn attribute_subject_of() {
+    use lighthouse_spec::{AttributeSubject, Select};
+
+    assert_eq!(
+        AttributeSubject::of(Select::Function),
+        Some(AttributeSubject::Function)
+    );
+    assert_eq!(
+        AttributeSubject::of(Select::File),
+        Some(AttributeSubject::File)
+    );
+    assert_eq!(AttributeSubject::of(Select::Event), None);
+}
+
+#[test]
+fn attribute_subject_supported() {
+    use lighthouse_spec::AttributeSubject;
+
+    assert!(AttributeSubject::File.supported());
+    assert!(AttributeSubject::Test.supported());
+    assert!(!AttributeSubject::Comment.supported());
+    assert!(!AttributeSubject::Directive.supported());
 }

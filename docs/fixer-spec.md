@@ -28,7 +28,7 @@ fix:
   MutatingAdmissionPolicy returns patches; an empty list proposes none. CEL never mutates: the
   six constructors `remove`, `add`, `replace`, `move`, `rename` and `reorder` (with the
   anchors `before`, `after`, `start` and `end`) build values that state edits over code-model
-  nodes. The expression sees `request.finding` (`message`, `file`, `span`, `symbol`,
+  nodes. The expression sees `request.finding` (`message`, `span`, `symbol`,
   `evidence`, `fingerprint`), `object` (the node of the finding, found again from it and built
   as the check built it, with the same facts and attributes, and the fields the fix reads; a
   finding that cannot be traced to its node is an error, and a fix that reads `object` of a

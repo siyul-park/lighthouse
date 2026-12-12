@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::{
     Catalog, CheckKind, Decision, DecisionStatus, Env, Error, Example, ExampleKind, FixKind,
     OptionType, Point,
+    catalog::LOCAL_PACK,
     options::KINDS,
     sources::{SourceLine, has_keyword},
 };
@@ -111,12 +112,13 @@ pub(crate) fn relative(path: &str) -> bool {
 /// decisions name attributes that exist.
 fn attributes(catalog: &Catalog, cel: &Env) -> Result<(), Error> {
     for attribute in catalog.attributes() {
-        if let Some(problem) = attribute.problem(cel) {
-            return Err(Error::invalid(attribute.id(), problem));
-        }
+        attribute_alone(attribute, cel)?;
         attribute_params(attribute)?;
     }
-    example_attributes(catalog, catalog.decisions().filter(|d| d.pack() != "local"))
+    example_attributes(
+        catalog,
+        catalog.decisions().filter(|d| d.pack() != LOCAL_PACK),
+    )
 }
 
 /// The attributes the examples of `decisions` set exist in `catalog`, and the
@@ -274,6 +276,71 @@ fn options(decision: &Decision) -> Result<(), Error> {
         .iter()
         .map(|(l, s)| (l.as_str(), &s.params));
     option_schema(decision.id(), schema, languages)
+}
+
+/// What an attribute holds to on its own: its id, subject, field,
+/// description and blocks.
+fn attribute_alone(attribute: &crate::Attribute, cel: &Env) -> Result<(), Error> {
+    let id = attribute.id();
+    let invalid = |reason: String| Error::invalid(id, reason);
+    let (pack, name) = id
+        .split_once('/')
+        .ok_or_else(|| invalid("an id is `<pack>/<name>`".to_owned()))?;
+    kebab(pack)?;
+    kebab(name)?;
+    if !attribute.subject.supported() {
+        return Err(invalid(format!(
+            "subject `{}` is not supported before FA-4",
+            attribute.subject.name()
+        )));
+    }
+    if !snake(&attribute.field) {
+        return Err(invalid(format!(
+            "field `{}` is not snake_case",
+            attribute.field
+        )));
+    }
+    if crate::RESERVED_FIELDS.contains(&attribute.field.as_str()) {
+        return Err(invalid(format!("field `{}` is reserved", attribute.field)));
+    }
+    if attribute.description.trim().is_empty() {
+        return Err(invalid("a description is required".to_owned()));
+    }
+    for (language, block) in attribute.values() {
+        let what = language.map_or("value".to_owned(), |l| format!("languages.{l}.value"));
+        let block = block.cel();
+        let mut seen = BTreeSet::new();
+        for variable in &block.variables {
+            if let Some(problem) = variable.problem(cel) {
+                return Err(invalid(format!("{what}: {problem}")));
+            }
+            if !seen.insert(variable.name.as_str()) {
+                return Err(invalid(format!(
+                    "{what}: variable `{}` is defined twice",
+                    variable.name
+                )));
+            }
+        }
+        if let Some(problem) = crate::expression::compile_problem(
+            cel,
+            &format!("{what} expression"),
+            &block.expression,
+        ) {
+            return Err(invalid(problem));
+        }
+    }
+    Ok(())
+}
+
+/// A snake_case name: lowercase letters, digits and single underscores, not
+/// ending in one.
+fn snake(name: &str) -> bool {
+    name.chars().next().is_some_and(|c| c.is_ascii_lowercase())
+        && name
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+        && !name.ends_with('_')
+        && !name.contains("__")
 }
 
 /// The params an attribute declares: the same rules as a decision's options.

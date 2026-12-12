@@ -291,7 +291,11 @@ impl Session {
             CommandModel::new(&cel, &commands_root, name, model, provider, &policy)
                 .map(|command| Box::new(command) as Box<dyn ModelClient>)
         });
-        Ok(Engine::new(registry, config, catalog, root)?.with_commands(commands))
+        let engine = Engine::new(registry, config, catalog, root)?.with_commands(commands);
+        Ok(match attribute_deadline()? {
+            Some(deadline) => engine.with_attribute_deadline(deadline),
+            None => engine,
+        })
     }
 
     /// Which decisions of a catalog order declarations.
@@ -412,8 +416,8 @@ impl Session {
     /// language plugin.
     pub fn in_process_registry(&self) -> Result<Registry> {
         let mut registry = self.bare_registry()?;
-        if let Some(local) = &self.local {
-            lighthouse_checks::with_local(&self.comp, &mut registry, local)?;
+        if self.local.is_some() {
+            lighthouse_checks::with_local(&self.comp, &mut registry, &self.catalog)?;
         }
         Ok(registry)
     }
@@ -624,5 +628,28 @@ fn layered(base: &Catalog, local: Option<&Catalog>) -> Result<Catalog> {
     match local {
         Some(local) => Ok(Catalog::overlay(base, local)?),
         None => Ok(base.clone()),
+    }
+}
+
+/// How long one attribute may take in one file, when
+/// `LIGHTHOUSE_ATTRIBUTE_DEADLINE` (seconds) says.
+fn attribute_deadline() -> Result<Option<std::time::Duration>> {
+    const NAME: &str = "LIGHTHOUSE_ATTRIBUTE_DEADLINE";
+    match std::env::var(NAME) {
+        Err(std::env::VarError::NotPresent) => Ok(None),
+        Err(e) => Err(invalid(NAME, e.to_string()).into()),
+        Ok(value) => value
+            .parse::<f64>()
+            .ok()
+            .filter(|seconds| seconds.is_finite() && *seconds >= 0.0)
+            .map(|seconds| Some(std::time::Duration::from_secs_f64(seconds)))
+            .ok_or_else(|| invalid(NAME, format!("`{value}` is no number of seconds")).into()),
+    }
+}
+
+fn invalid(name: &str, message: String) -> lighthouse_model::Error {
+    lighthouse_model::Error::Invalid {
+        path: name.to_owned(),
+        message,
     }
 }

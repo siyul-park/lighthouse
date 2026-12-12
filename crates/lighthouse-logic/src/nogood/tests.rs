@@ -47,6 +47,10 @@ fn orders<T: Clone>(items: &[T]) -> Vec<Vec<T>> {
         .collect()
 }
 
+fn none() -> std::collections::BTreeMap<String, Map<String, serde_json::Value>> {
+    std::collections::BTreeMap::new()
+}
+
 #[test]
 fn an_environment_is_a_sorted_set_of_assumptions() {
     let e = env(&["b", "a", "b"]);
@@ -77,38 +81,48 @@ fn decision(requirement: &str, condition: &str) -> Decision {
 #[test]
 fn what_changes_the_flagging_makes_another_assumption() {
     let base = decision("A probe MUST hold.", "object.n > 1");
-    let same = Assumption::of(&base, &options(4), None).unwrap();
+    let same = Assumption::of(&base, &options(4), None, &none()).unwrap();
 
-    assert_eq!(same, Assumption::of(&base, &options(4), None).unwrap());
+    assert_eq!(
+        same,
+        Assumption::of(&base, &options(4), None, &none()).unwrap()
+    );
     assert_eq!(same.uid, "local/probe");
-    assert_eq!(same.digest, digest(&base, &options(4), None).unwrap());
-    let other_options = Assumption::of(&base, &options(5), None).unwrap();
+    assert_eq!(
+        same.digest,
+        digest(&base, &options(4), None, &none()).unwrap()
+    );
+    let other_options = Assumption::of(&base, &options(5), None, &none()).unwrap();
     assert_ne!(same, other_options, "the options");
     let other_check = decision("A probe MUST hold.", "object.n > 2");
     assert_ne!(
         same,
-        Assumption::of(&other_check, &options(4), None).unwrap(),
+        Assumption::of(&other_check, &options(4), None, &none()).unwrap(),
         "the check"
     );
     let other_meaning = decision("A probe MUST NOT hold.", "object.n > 1");
     assert_ne!(
         same,
-        Assumption::of(&other_meaning, &options(4), None).unwrap(),
+        Assumption::of(&other_meaning, &options(4), None, &none()).unwrap(),
         "the meaning"
     );
     assert_eq!(
-        Assumption::of(&base, &Map::new(), None).unwrap().uid,
-        Assumption::of(&other_check, &Map::new(), None).unwrap().uid
+        Assumption::of(&base, &Map::new(), None, &none())
+            .unwrap()
+            .uid,
+        Assumption::of(&other_check, &Map::new(), None, &none())
+            .unwrap()
+            .uid
     );
 }
 
 #[test]
 fn a_default_spelled_out_is_the_same_identity_as_one_left_out() {
     let base = decision("A probe MUST hold.", "object.n > 1");
-    let left_out = digest(&base, &Map::new(), None).unwrap();
+    let left_out = digest(&base, &Map::new(), None, &none()).unwrap();
 
-    assert_eq!(left_out, digest(&base, &options(3), None).unwrap());
-    assert_ne!(left_out, digest(&base, &options(4), None).unwrap());
+    assert_eq!(left_out, digest(&base, &options(3), None, &none()).unwrap());
+    assert_ne!(left_out, digest(&base, &options(4), None, &none()).unwrap());
 }
 
 #[test]
@@ -116,8 +130,8 @@ fn an_option_the_decision_does_not_declare_is_an_error() {
     let base = decision("A probe MUST hold.", "object.n > 1");
     let unknown = json!({ "min": 1 }).as_object().cloned().unwrap();
 
-    assert!(digest(&base, &unknown, None).is_err());
-    assert!(Assumption::of(&base, &unknown, None).is_err());
+    assert!(digest(&base, &unknown, None, &none()).is_err());
+    assert!(Assumption::of(&base, &unknown, None, &none()).is_err());
 }
 
 /// The configured options `{ max: value }`.
@@ -336,4 +350,18 @@ fn is_resolved_when_a_member_is_superseded_by_another() {
     assert!(is_resolved(&env(&["a", "c"]), over));
     assert!(!is_resolved(&env(&["new", "other"]), supersedes));
     assert!(!is_resolved(&env(&["old"]), supersedes));
+}
+
+#[test]
+fn the_params_of_the_attributes_a_decision_reads_make_another_assumption() {
+    let base = decision("A probe MUST hold.", "object.n > 1");
+    let params =
+        |scale: i64| std::collections::BTreeMap::from([("local/size".to_owned(), options(scale))]);
+
+    let plain = digest(&base, &Map::new(), None, &none()).unwrap();
+    let one = digest(&base, &Map::new(), None, &params(1)).unwrap();
+    let two = digest(&base, &Map::new(), None, &params(2)).unwrap();
+
+    assert_ne!(plain, one, "reading an attribute is part of the identity");
+    assert_ne!(one, two, "its params are too");
 }

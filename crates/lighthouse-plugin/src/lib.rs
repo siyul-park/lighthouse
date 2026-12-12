@@ -32,7 +32,10 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use thiserror::Error;
 
-pub use analysis::{ANALYSIS, AnalyzerContext, OverlaidOf, Runtime, TextOf};
+pub use analysis::{
+    ANALYSIS, AnalyzerContext, AttributeCounter, DEFAULT_ATTRIBUTE_DEADLINE, OverlaidOf, Runtime,
+    TextOf,
+};
 pub use cel::{
     CatalogFunction, CelCatalog, CelLibrary, CelLibraryManifest, Function, Overload, Precedence,
 };
@@ -84,7 +87,6 @@ impl Workspace {
             cel_libraries: Vec::new(),
             sandbox: Policy::default(),
             ignores: Vec::new(),
-            attributes: Vec::new(),
         }
     }
 
@@ -222,17 +224,6 @@ pub struct Workspace {
     /// The `ignores` of the project, with those of its plugins first: what
     /// keeps files out of the project, for whoever lists its files again.
     pub ignores: Vec<String>,
-    /// The attributes of the project's catalog: values the rules read like facts.
-    pub attributes: Vec<AttributeDef>,
-}
-
-/// An `Attribute` document and the attributes it reads, as a run is told of it.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct AttributeDef {
-    /// The document, as it is written.
-    pub document: serde_json::Value,
-    /// The ids of the attributes its blocks read.
-    pub direct: Vec<String>,
 }
 
 /// What a language provider declares about itself: which files are its own and

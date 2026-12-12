@@ -87,6 +87,11 @@ pub struct DecisionTest {
     /// examples need and is not available, with how many examples that keeps
     /// from running; none of them is a failure.
     pub skipped: Vec<String>,
+    /// One line per example that was not run because an attribute the decision
+    /// reads has no value for its language: what reads it is not applicable
+    /// there. Neither a failure nor a skip.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub not_applicable: Vec<String>,
     /// One line per conflict with another decision that an example declares
     /// and still has: a candidate for a contradiction, not a failure.
     pub conflicts: Vec<String>,
@@ -355,6 +360,7 @@ pub(crate) fn test_catalog(
         runs: found.per_unit.len(),
         failures: found.failures,
         skipped,
+        not_applicable: found.not_applicable,
         conflicts: found.conflicts,
         incomplete: found.incomplete,
         timings: TestTimings {

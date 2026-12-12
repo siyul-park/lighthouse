@@ -200,6 +200,39 @@ fn registry_analyzer() {
 }
 
 #[test]
+fn attribute_counter_hits() {
+    let counter = lighthouse_plugin::AttributeCounter {
+        evaluations: 2,
+        pulls: 5,
+        ..Default::default()
+    };
+    let unasked = lighthouse_plugin::AttributeCounter {
+        evaluations: 2,
+        ..Default::default()
+    };
+
+    assert_eq!(counter.hits(), 3);
+    assert_eq!(unasked.hits(), 0);
+}
+
+#[test]
+fn runtime_with_attribute_deadline() {
+    let deadline = std::time::Duration::from_millis(5);
+
+    let runtime = runtime().with_attribute_deadline(deadline);
+
+    assert_eq!(runtime.attribute_deadline(), deadline);
+}
+
+#[test]
+fn runtime_attribute_deadline() {
+    assert_eq!(
+        runtime().attribute_deadline(),
+        lighthouse_plugin::DEFAULT_ATTRIBUTE_DEADLINE
+    );
+}
+
+#[test]
 fn runtime_of() {
     assert!(Runtime::of(&graph()).is_ok());
 
@@ -244,6 +277,31 @@ fn runtime_take_times() {
     let runtime = Runtime::of(&graph).unwrap();
 
     assert!(runtime.take_times().is_empty());
+}
+
+#[test]
+fn runtime_count_attribute() {
+    let runtime = runtime();
+
+    runtime.count_attribute("a/b", |counter| counter.pulls += 1);
+    runtime.count_attribute("a/b", |counter| counter.pulls += 1);
+    runtime.count_attribute("a/c", |counter| counter.evaluations += 1);
+
+    let counted = runtime.take_attributes();
+    assert_eq!(counted["a/b"].pulls, 2);
+    assert_eq!(counted["a/c"].evaluations, 1);
+}
+
+#[test]
+fn runtime_take_attributes() {
+    let runtime = runtime();
+    runtime.count_attribute("a/b", |counter| counter.nodes += 4);
+
+    let first = runtime.take_attributes();
+    let second = runtime.take_attributes();
+
+    assert_eq!(first["a/b"].nodes, 4);
+    assert!(second.is_empty());
 }
 
 #[test]
@@ -432,4 +490,8 @@ fn judged_with_attributes() {
         set(r#"{"blocks":"kind"}"#).variant(),
         set(r#"{"blocks":"type"}"#).variant()
     );
+}
+
+fn runtime() -> Runtime {
+    Runtime::new(registry(), (nothing, not_overlaid), Workspace::new(""))
 }

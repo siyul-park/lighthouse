@@ -520,6 +520,18 @@ impl World {
         rule: &str,
         options: Value,
     ) -> Result<Vec<lighthouse_model::Diagnostic>, String> {
+        self.try_run(catalog, &[(subject, rule)], options)
+            .map(|run| run.diagnostics)
+    }
+
+    /// Runs the `rules` (each of a `subject`) over the world, with `options`
+    /// for each, and gives the whole run.
+    pub fn try_run(
+        &self,
+        catalog: &Catalog,
+        rules: &[(&Subject, &str)],
+        options: Value,
+    ) -> Result<lighthouse_engine::Run, String> {
         let dir = tempfile::tempdir().unwrap();
         for (path, fragment) in self.fragments() {
             let target = dir.path().join(path);
@@ -535,14 +547,16 @@ impl World {
         if !settings.is_empty() {
             level.insert("params".to_owned(), settings.into());
         }
-        let mut rules = toml::Table::new();
-        rules.insert(rule.to_owned(), level.into());
+        let mut table = toml::Table::new();
+        for (_, rule) in rules {
+            table.insert((*rule).to_owned(), level.clone().into());
+        }
+        let mut plugins = vec!["fixture", "metrics"];
+        plugins.extend(rules.iter().map(|(subject, _)| subject.id));
+        plugins.dedup();
         let mut root = toml::Table::new();
-        root.insert(
-            "plugins".to_owned(),
-            vec!["fixture", "metrics", subject.id].into(),
-        );
-        root.insert("rules".to_owned(), rules.into());
+        root.insert("plugins".to_owned(), plugins.into());
+        root.insert("rules".to_owned(), table.into());
         if let Some(attributes) = &self.attributes {
             let mut set = toml::Table::new();
             for (id, params) in attributes.as_object().unwrap() {
@@ -566,10 +580,17 @@ impl World {
         let mut registry = Registry::default();
         registry.register(&Fixture::new()).unwrap();
         registry.register(&Metrics).unwrap();
-        registry.register(subject.plugin).unwrap();
+        let mut seen = Vec::new();
+        for (subject, _) in rules {
+            if !seen.contains(&subject.id) {
+                seen.push(subject.id);
+                registry.register(subject.plugin).unwrap();
+            }
+        }
+        let ids: Vec<String> = rules.iter().map(|(_, rule)| (*rule).to_owned()).collect();
         let outcome = Engine::new(registry, config, catalog, dir.path())
             .unwrap()
-            .check(&[], &[rule.to_owned()])
+            .check(&[], &ids)
             .unwrap();
         if !outcome.notices.is_empty() {
             return Err(format!("{:?}", outcome.notices));
@@ -580,7 +601,7 @@ impl World {
                 outcome.incomplete
             ));
         }
-        Ok(outcome.diagnostics)
+        Ok(outcome)
     }
 
     pub fn names(&self, found: &[(String, u32)]) -> Vec<String> {

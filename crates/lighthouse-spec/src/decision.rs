@@ -317,6 +317,18 @@ impl Decision {
         }
     }
 
+    /// The CEL check that judges the decision: its own, or the one a model
+    /// check stands on.
+    pub fn cel_check(&self) -> Option<std::borrow::Cow<'_, crate::CelCheck>> {
+        match &self.check.as_ref()?.kind {
+            CheckKind::Cel(check) => Some(std::borrow::Cow::Borrowed(check)),
+            CheckKind::Model(model) => model
+                .as_cel(self.scope.subject)
+                .map(std::borrow::Cow::Owned),
+            _ => None,
+        }
+    }
+
     /// The attributes the decision reads, directly or through others.
     pub fn attribute_use(&self) -> &AttributeUse {
         &self.1
@@ -338,30 +350,15 @@ impl Decision {
             "requirement": squash(&self.requirement),
             "severity": self.severity,
             "scope": self.scope,
-            "options": self.options_content(),
+            "options": crate::options::content(
+                self.params.as_ref(),
+                self.languages.iter().map(|(id, l)| (id, &l.params)),
+            ),
         });
         if let Some(attributes) = self.1.meaning() {
             content["attributes"] = attributes.clone();
         }
         content
-    }
-
-    /// The option types and defaults, and the values each language sets.
-    fn options_content(&self) -> Value {
-        let empty = OptionsSchema::default();
-        let schema = self.params.as_ref().unwrap_or(&empty);
-        let properties: Map<String, Value> = schema
-            .properties
-            .iter()
-            .map(|(name, p)| (name.clone(), option_content(p)))
-            .collect();
-        let languages: Map<String, Value> = self
-            .languages
-            .iter()
-            .filter(|(_, l)| !l.params.is_empty())
-            .map(|(id, l)| (id.clone(), Value::Object(l.params.clone())))
-            .collect();
-        json!({ "properties": properties, "languages": languages })
     }
 
     pub(crate) fn into_resource(self) -> Resource<DecisionSpec> {
@@ -419,14 +416,4 @@ impl DecisionSpec {
 /// has: what decides whether a judgment may hide it and a fix may be safe.
 pub fn authored_severity(severity: Severity, decision: Option<&Decision>) -> Severity {
     decision.and_then(|d| d.severity).unwrap_or(severity)
-}
-
-/// What an option contributes to the meaning: its type and default, and the
-/// alternatives or named shape a plain type does not say.
-pub(crate) fn option_content(property: &crate::OptionSchema) -> Value {
-    let mut content = json!({ "type": property.kind, "default": property.default });
-    if !property.one_of.is_empty() || property.reference.is_some() {
-        content["shape"] = json!(property.shape);
-    }
-    content
 }

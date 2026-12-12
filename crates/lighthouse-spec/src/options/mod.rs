@@ -167,3 +167,30 @@ pub(crate) fn resolve(
     }
     Ok(resolved)
 }
+
+/// What `schema` and the values the `languages` set contribute to a meaning:
+/// each option's type and default, the alternatives or named shape a plain type
+/// does not say, and what each language sets.
+pub(crate) fn content<'a>(
+    schema: Option<&OptionsSchema>,
+    languages: impl IntoIterator<Item = (&'a String, &'a Map<String, Value>)>,
+) -> Value {
+    let properties: Map<String, Value> = schema
+        .into_iter()
+        .flat_map(|schema| &schema.properties)
+        .map(|(name, property)| {
+            let mut content =
+                serde_json::json!({ "type": property.kind, "default": property.default });
+            if !property.one_of.is_empty() || property.reference.is_some() {
+                content["shape"] = serde_json::json!(property.shape);
+            }
+            (name.clone(), content)
+        })
+        .collect();
+    let languages: Map<String, Value> = languages
+        .into_iter()
+        .filter(|(_, params)| !params.is_empty())
+        .map(|(id, params)| (id.clone(), Value::Object(params.clone())))
+        .collect();
+    serde_json::json!({ "properties": properties, "languages": languages })
+}

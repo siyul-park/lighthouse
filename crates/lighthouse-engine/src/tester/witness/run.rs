@@ -8,7 +8,10 @@ use lighthouse_spec::{Catalog, Config, Decision};
 use serde_json::{Map, Value};
 
 use super::{Alphabet, Language, Scratch, enumerate};
-use crate::{Engine, tester::rules_config};
+use crate::{Engine, engine::Params, tester::rules_config};
+
+/// A decision with the options it runs with.
+type Decided<'a> = (&'a Decision, &'a Map<String, Value>);
 
 /// The packages each of these decisions flags, by decision id, from one run of
 /// the engine with only them over a scratch project of all the shapes of up
@@ -19,7 +22,7 @@ pub(super) fn flags(
     catalog: &Catalog,
     registry: Arc<Registry>,
     setting: (Language, Alphabet, usize),
-    decisions: &[(&Decision, &Map<String, Value>)],
+    (decisions, attributes): (&[Decided<'_>], &Params),
 ) -> Result<BTreeMap<String, Vec<usize>>, String> {
     let (language, alphabet, bound) = setting;
     let shapes = enumerate(language, alphabet, bound).map_err(|why| why.to_string())?;
@@ -28,12 +31,7 @@ pub(super) fn flags(
         .iter()
         .map(|(decision, options)| (*decision, Some(*options)))
         .collect();
-    let config = rules_config(
-        &registry,
-        &rules,
-        &extends(catalog, language),
-        &BTreeMap::new(),
-    )?;
+    let config = rules_config(&registry, &rules, &extends(catalog, language), attributes)?;
     let ids: Vec<String> = decisions.iter().map(|(d, _)| d.id().to_owned()).collect();
     let engine =
         Engine::new(registry, config, catalog, scratch.root()).map_err(|why| why.to_string())?;

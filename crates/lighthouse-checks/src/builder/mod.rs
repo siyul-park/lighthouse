@@ -819,7 +819,7 @@ pub fn subject(
         .file(&symbol.file)
         .map_or("", |file| file.analysis_language());
     let builder = Builder::over(over, &needs, language);
-    let found = subject_fact(&builder, kind, symbol);
+    let found = subject_value(&builder, kind, symbol).map(|value| Fact::from(&value));
     match builder.failure() {
         Some(error) => Err(error),
         None => Ok(found),
@@ -847,7 +847,7 @@ pub fn subjects(
         .map(|symbol| {
             (
                 symbol.id.as_str().to_owned(),
-                subject_fact(&builder, kind, symbol),
+                subject_value(&builder, kind, symbol).map(|value| Fact::from(&value)),
             )
         })
         .collect();
@@ -899,10 +899,6 @@ pub(crate) fn subject_value(builder: &Builder<'_>, kind: &str, symbol: &Symbol) 
         TEST => builder.test(symbol),
         _ => Some(builder.symbol_value(symbol)),
     }
-}
-
-fn subject_fact(builder: &Builder<'_>, kind: &str, symbol: &Symbol) -> Option<Fact> {
-    subject_value(builder, kind, symbol).map(|value| Fact::from(&value))
 }
 
 /// The number of blank lines between line `after` and line `before` (1-based,

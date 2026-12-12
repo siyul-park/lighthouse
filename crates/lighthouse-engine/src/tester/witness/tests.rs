@@ -353,9 +353,16 @@ fn the_alphabet_follows_the_decisions_of_the_cell() {
     let layout = bundled().decision("testing/file-layout").unwrap();
     let attribute = bundled().attribute("design/layout").unwrap();
     let none = Map::new();
-    let read = [(attribute, &none)];
+    let read = |language: Language| {
+        BTreeMap::from([(
+            attribute.id().to_owned(),
+            attribute
+                .resolve_params(&none, Some(language.id()))
+                .unwrap(),
+        )])
+    };
 
-    let go = Alphabet::of(Language::Go, &[(groups, &none)], &read).unwrap();
+    let go = Alphabet::of(Language::Go, &[(groups, &none)], &read(Language::Go)).unwrap();
     assert_eq!(
         go,
         Alphabet {
@@ -363,9 +370,14 @@ fn the_alphabet_follows_the_decisions_of_the_cell() {
             hook: Some("Clone")
         }
     );
-    let go_tests = Alphabet::of(Language::Go, &[(groups, &none), (layout, &none)], &read).unwrap();
+    let go_tests = Alphabet::of(
+        Language::Go,
+        &[(groups, &none), (layout, &none)],
+        &read(Language::Go),
+    )
+    .unwrap();
     assert!(go_tests.tests);
-    let rust = Alphabet::of(Language::Rust, &[(groups, &none)], &read).unwrap();
+    let rust = Alphabet::of(Language::Rust, &[(groups, &none)], &read(Language::Rust)).unwrap();
     assert_eq!(
         rust,
         Alphabet {
@@ -386,11 +398,17 @@ fn a_group_or_hook_the_alphabet_cannot_produce_makes_the_cell_incomplete() {
         group: group.to_owned(),
     };
     let none = Map::new();
-    let of = |language, configured: serde_json::Value| {
+    let of = |language: Language, configured: serde_json::Value| {
+        let params = attribute
+            .resolve_params(&options(configured), Some(language.id()))
+            .map_err(|error| Incomplete::Options {
+                decision: attribute.id().to_owned(),
+                reason: error.to_string(),
+            })?;
         Alphabet::of(
             language,
             &[(groups, &none)],
-            &[(attribute, &options(configured))],
+            &BTreeMap::from([(attribute.id().to_owned(), params)]),
         )
     };
 

@@ -125,12 +125,7 @@ impl Built {
     }
 
     /// The tree.
-    #[cfg(test)]
     pub fn fact(&self) -> Option<&Fact> {
-        self.fact.as_ref()
-    }
-
-    pub(crate) fn fact_ref(&self) -> Option<&Fact> {
         self.fact.as_ref()
     }
 
