@@ -544,7 +544,7 @@ pub(crate) fn program_files(config: &Config, local: Option<&Catalog>, root: &Pat
     for plugin in lighthouse_rpc::local_plugins(config, root, &lighthouse_rpc::search_dirs(root)) {
         argv.push(plugin.argv);
     }
-    for (_, provider) in config.providers() {
+    for provider in config.providers().values() {
         if let lighthouse_spec::ModelProvider::Command { program, .. } = provider {
             argv.push(program.command.clone());
         }
