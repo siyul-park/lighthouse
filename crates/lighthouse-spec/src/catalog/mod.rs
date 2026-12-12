@@ -112,7 +112,6 @@ impl Catalog {
         }
         packs.sort_by(|a, b| a.1.metadata.name.cmp(&b.1.metadata.name));
         catalog.packs = assemble(&files, packs, decisions)?;
-        catalog.read_attributes(cel);
         for attribute in &catalog.attributes {
             let pack = attribute.pack();
             if !catalog.packs.iter().any(|p| p.id == pack) {
@@ -122,7 +121,7 @@ impl Catalog {
                 ));
             }
         }
-        catalog.sealed(|layer| validate::layer(layer, cel))
+        catalog.sealed(Some(cel), |layer| validate::layer(layer, cel))
     }
 
     /// Builds the project-local layer from the files of
@@ -167,8 +166,7 @@ impl Catalog {
                 }],
             });
         }
-        catalog.read_attributes(cel);
-        catalog.sealed(|layer| validate::layer(layer, cel))
+        catalog.sealed(Some(cel), |layer| validate::layer(layer, cel))
     }
 
     /// `base` with `local` on top. Local packs, sections and decisions are
@@ -188,14 +186,20 @@ impl Catalog {
         merged.attributes.extend(local.attributes.iter().cloned());
         merged.sources.extend(local.sources.iter().cloned());
         merged.projects.extend(local.projects.iter().cloned());
-        let merged = merged.sealed(|merged| validate::overlay(merged, local))?;
+        let merged = merged.sealed(None, |merged| validate::overlay(merged, local))?;
         validate::projects(&merged)?;
         Ok(merged)
     }
 
-    /// Indexes the decisions, has `validate` judge the layer, and settles what
-    /// derives from the decisions, once: the version and the shareable projects.
-    fn sealed(mut self, validate: impl FnOnce(&Self) -> Result<(), Error>) -> Result<Self, Error> {
+    /// Indexes the decisions, has `validate` judge the layer, reads what the
+    /// expressions of the layer (`read`, when it is a layer of its own) read of
+    /// nodes, and settles what derives from the decisions, once: the attributes
+    /// each reads, the version and the shareable projects.
+    fn sealed(
+        mut self,
+        read: Option<&Env>,
+        validate: impl FnOnce(&Self) -> Result<(), Error>,
+    ) -> Result<Self, Error> {
         self.index = self
             .packs
             .iter()
@@ -219,8 +223,11 @@ impl Catalog {
             .enumerate()
             .map(|(at, a)| (a.id().to_owned(), at))
             .collect();
-        attributes::settle(&mut self.packs, &self.attributes)?;
         validate(&self)?;
+        if let Some(cel) = read {
+            self.read_attributes(cel)?;
+        }
+        attributes::settle(&mut self.packs, &self.attributes)?;
         let listing: String = self
             .decisions()
             .map(|d| format!("{}:{}\n", d.id(), d.version()))
@@ -252,15 +259,18 @@ impl Catalog {
 
     /// Records what the expressions of the layer read of nodes, so that the
     /// attributes they read can be found once the layer is sealed.
-    fn read_attributes(&mut self, cel: &Env) {
+    fn read_attributes(&mut self, cel: &Env) -> Result<(), Error> {
+        let fields: std::collections::BTreeSet<String> =
+            self.attributes.iter().map(|a| a.field.clone()).collect();
         for attribute in &mut self.attributes {
-            *attribute = attributes::reads_of_attribute(cel, attribute);
+            *attribute = attributes::reads_of_attribute(cel, attribute, &fields)?;
         }
         for section in self.packs.iter_mut().flat_map(|p| &mut p.sections) {
             for decision in &mut section.decisions {
-                *decision = attributes::reads_of_decision(cel, decision.clone());
+                *decision = attributes::reads_of_decision(cel, decision.clone(), &fields)?;
             }
         }
+        Ok(())
     }
 
     /// The packs, in id order.

@@ -94,9 +94,11 @@ fn a_field_is_unique_over_the_hierarchy_snake_case_and_not_reserved() {
         let bad = [symbol("a", "file", field)];
         assert!(catalog(&bad, "").is_err(), "{field}");
     }
-    let module = [symbol("a", "module", "ok")];
-    let error = catalog(&module, "").unwrap_err().to_string();
-    assert!(error.contains("FA-4"), "{error}");
+    for subject in ["module", "comment", "directive"] {
+        let unsupported = [symbol("a", subject, "ok")];
+        let error = catalog(&unsupported, "").unwrap_err().to_string();
+        assert!(error.contains("FA-4"), "{subject}: {error}");
+    }
 }
 
 fn meaning_and_revision(attribute: (String, String)) -> (String, String) {
@@ -303,7 +305,8 @@ fn attribute_use_revision() {
 #[test]
 fn field_reads() {
     let cel = lighthouse_test_support::cel();
-    let reads = |source: &str| lighthouse_spec::field_reads(&cel.compile(source).unwrap());
+    let fields = std::collections::BTreeSet::from(["layout".to_owned()]);
+    let reads = |source: &str| lighthouse_spec::field_reads(&cel.compile(source).unwrap(), &fields);
     let read = |anchor, field: &str| lighthouse_spec::FieldRead {
         anchor,
         field: field.to_owned(),
@@ -319,6 +322,38 @@ fn field_reads() {
     for data in ["d", "e", "f", "g"] {
         assert!(!found.iter().any(|r| r.field == data), "{data}");
     }
+}
+
+#[test]
+fn what_runs_over_params_or_an_attribute_value_is_data() {
+    let cel = lighthouse_test_support::cel();
+    let fields = std::collections::BTreeSet::from(["layout".to_owned()]);
+    let reads = |source: &str| lighthouse_spec::field_reads(&cel.compile(source).unwrap(), &fields);
+    let names =
+        |source: &str| -> Vec<String> { reads(source).into_iter().map(|r| r.field).collect() };
+
+    // The element of a list of params is a value of the params.
+    assert!(names("params.groups.map(g, g.layout)").is_empty());
+    // So is what the value of an attribute holds, and what runs over it.
+    assert!(names("request.file.layout.blocks.map(b, b.layout)").contains(&"layout".to_owned()));
+    assert!(!names("request.file.layout.blocks.map(b, b.name)").contains(&"name".to_owned()));
+    // An element of a list of the file is a node.
+    assert!(names("request.file.symbols.map(s, s.layout)").contains(&"layout".to_owned()));
+}
+
+#[test]
+fn an_element_of_params_named_like_an_attribute_field_is_not_a_dependency() {
+    let check = "  params:\n    properties:\n      groups: { type: array, items: { type: string }, default: [], description: d }\n  check:\n    type: cel\n    where: 'params.groups.exists(g, g.layout == 1)'\n    message: m\n  examples:\n    - name: bad\n      language: go\n      kind: invalid\n      files: [{ path: a.go, body: 'package a' }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: go\n      kind: valid\n      files: [{ path: a.go, body: 'package a' }]\n";
+    let catalog = catalog(&[file_attribute("l", "layout", "{}", "")], check).unwrap();
+
+    assert!(
+        catalog
+            .decision("p/a")
+            .unwrap()
+            .attribute_use()
+            .direct()
+            .is_empty()
+    );
 }
 
 #[test]
@@ -416,4 +451,33 @@ fn variable() {
     }
     let usable = "{ name: f, params: [a, b_2], expression: 'a + b_2' }";
     assert!(catalog(&[], &check(usable)).is_ok());
+}
+
+/// A file attribute `p/l` with no default value, valued only for rust.
+fn rust_only() -> Catalog {
+    let spec = "  subject: file\n  field: layout\n  description: d\n  languages:\n    rust:\n      value:\n        type: cel\n        expression: '1'\n";
+    let files = [("p/l.yaml".to_owned(), attribute("p/l", spec))];
+    catalog(&files, "").unwrap()
+}
+
+#[test]
+fn attribute_has_value() {
+    let default = catalog(&[file_attribute("l", "layout", "{}", "")], "").unwrap();
+    let only = rust_only();
+
+    assert!(default.attribute("p/l").unwrap().has_value("go"));
+    assert!(only.attribute("p/l").unwrap().has_value("rust"));
+    assert!(!only.attribute("p/l").unwrap().has_value("go"));
+}
+
+#[test]
+fn attribute_revision_in() {
+    let catalog = rust_only();
+    let attribute = catalog.attribute("p/l").unwrap();
+
+    let rust = attribute.revision_in("rust");
+
+    assert_eq!(rust["value"]["expression"], "1");
+    assert_eq!(attribute.revision_in("rust"), rust);
+    assert!(attribute.revision_in("go")["value"].is_null());
 }

@@ -60,7 +60,9 @@ pub enum AttributeSubject {
     Symbol,
     Function,
     Test,
+    /// Not supported before FA-4.
     Comment,
+    /// Not supported before FA-4.
     Directive,
     /// Not supported before FA-4.
     Module,
@@ -92,17 +94,12 @@ impl AttributeSubject {
         }
     }
 
-    /// Whether attributes of this subject are supported: the kinds that live
-    /// inside one file.
+    /// Whether attributes of this subject are supported: the nodes of one file
+    /// that facts are built for. Comments and directives are not yet.
     pub(crate) fn supported(self) -> bool {
         matches!(
             self,
-            Self::File
-                | Self::Symbol
-                | Self::Function
-                | Self::Test
-                | Self::Comment
-                | Self::Directive
+            Self::File | Self::Symbol | Self::Function | Self::Test
         )
     }
 
@@ -245,6 +242,16 @@ impl Attribute {
         )
     }
 
+    /// Whether the attribute has a value for `language`: a block of its own
+    /// there, or the default one. Without, what reads it is not applicable.
+    pub fn has_value(&self, language: &str) -> bool {
+        self.value.is_some()
+            || self
+                .languages
+                .get(language)
+                .is_some_and(|l| l.value.is_some())
+    }
+
     /// Defaults filled in and configured keys checked against the declared
     /// params; `language` selects its values over the defaults.
     pub fn resolve_params(
@@ -282,6 +289,18 @@ impl Attribute {
             "field": self.field,
             "params": { "properties": properties, "languages": languages },
         })
+    }
+
+    /// What the value in `language` depends on besides the code: what the
+    /// attribute means (subject, field, params) and the block that computes it
+    /// there, the language's own or else the default.
+    pub fn revision_in(&self, language: &str) -> Value {
+        let block = self
+            .languages
+            .get(language)
+            .and_then(|l| l.value.as_ref())
+            .or(self.value.as_ref());
+        json!({ "meaning": self.meaning_content(), "value": block })
     }
 
     /// How the value is computed, in every language.

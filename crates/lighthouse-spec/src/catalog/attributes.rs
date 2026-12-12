@@ -10,14 +10,25 @@ use crate::{
     Error, FieldRead, FixKind, Pack, Select, TemplatePart, field_reads, parse_template,
 };
 
-/// The fields the blocks of `attribute` read.
-pub(super) fn reads_of_attribute(cel: &Env, attribute: &Attribute) -> Attribute {
-    let found = reads(cel, attribute.values().flat_map(|(_, v)| v.sources()));
-    attribute.clone().with_reads(found.into_iter().collect())
+/// The fields the blocks of `attribute` read, `fields` being those of the
+/// attributes of the layer.
+pub(super) fn reads_of_attribute(
+    cel: &Env,
+    attribute: &Attribute,
+    fields: &BTreeSet<String>,
+) -> Result<Attribute, Error> {
+    let sources = attribute.values().flat_map(|(_, v)| v.sources());
+    let found = reads(cel, attribute.id(), sources, fields)?;
+    Ok(attribute.clone().with_reads(found.into_iter().collect()))
 }
 
-/// `decision` with what its expressions read of nodes.
-pub(super) fn reads_of_decision(cel: &Env, decision: Decision) -> Decision {
+/// `decision` with what its expressions read of nodes, `fields` being those
+/// of the attributes of the layer.
+pub(super) fn reads_of_decision(
+    cel: &Env,
+    decision: Decision,
+    fields: &BTreeSet<String>,
+) -> Result<Decision, Error> {
     let mut sources: Vec<String> = Vec::new();
     if let Some(CheckKind::Cel(check)) = decision.check.as_ref().map(|c| &c.kind) {
         sources.push(check.condition.clone());
@@ -54,13 +65,18 @@ pub(super) fn reads_of_decision(cel: &Env, decision: Decision) -> Decision {
         _ => Select::of(decision.scope.subject),
     }
     .and_then(subject_of);
-    let found = reads(cel, sources.iter().map(String::as_str));
+    let found = reads(
+        cel,
+        decision.id(),
+        sources.iter().map(String::as_str),
+        fields,
+    )?;
     let uses = AttributeUse {
         reads: found.into_iter().collect(),
         select,
         ..AttributeUse::default()
     };
-    decision.with_attribute_use(uses)
+    Ok(decision.with_attribute_use(uses))
 }
 
 /// The ids of the attributes `attribute` reads directly, among `attributes`.
@@ -127,13 +143,22 @@ pub(super) fn settle(packs: &mut [Pack], attributes: &[Attribute]) -> Result<(),
     Ok(())
 }
 
-/// The fields `sources` read of nodes.
-fn reads<'a>(cel: &Env, sources: impl IntoIterator<Item = &'a str>) -> BTreeSet<FieldRead> {
-    sources
-        .into_iter()
-        .filter_map(|source| cel.compile_shared(source).ok())
-        .flat_map(|program| field_reads(&program))
-        .collect()
+/// The fields `sources` of `id` read of nodes, an expression that does not
+/// compile being an error.
+fn reads<'a>(
+    cel: &Env,
+    id: &str,
+    sources: impl IntoIterator<Item = &'a str>,
+    fields: &BTreeSet<String>,
+) -> Result<BTreeSet<FieldRead>, Error> {
+    let mut found = BTreeSet::new();
+    for source in sources {
+        let program = cel
+            .compile_shared(source)
+            .map_err(|e| Error::invalid(id, format!("`{source}` does not compile: {e}")))?;
+        found.extend(field_reads(&program, fields));
+    }
+    Ok(found)
 }
 
 fn subject_of(select: Select) -> Option<AttributeSubject> {
@@ -167,7 +192,8 @@ fn names(read: &FieldRead, select: Option<AttributeSubject>, attribute: &Attribu
         && match read.anchor {
             Anchor::Object => select.is_some_and(|s| attribute.subject.covers(s)),
             Anchor::RequestFile => attribute.subject == AttributeSubject::File,
-            Anchor::Other => true,
+            // A node of a list the file holds: no file among them.
+            Anchor::Other => attribute.subject != AttributeSubject::File,
         }
 }
 

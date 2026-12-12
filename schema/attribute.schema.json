@@ -83,10 +83,18 @@
             "file",
             "symbol",
             "function",
-            "test",
-            "comment",
-            "directive"
+            "test"
           ],
+          "type": "string"
+        },
+        {
+          "const": "comment",
+          "description": "Not supported before FA-4.",
+          "type": "string"
+        },
+        {
+          "const": "directive",
+          "description": "Not supported before FA-4.",
           "type": "string"
         },
         {

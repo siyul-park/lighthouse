@@ -3,12 +3,9 @@
 
 use std::collections::BTreeSet;
 
-use cel::common::ast::{
-    EntryExpr, Expr, IdedEntryExpr, IdedExpr, LiteralValue,
-    operators::{INDEX, OPT_INDEX, OPT_SELECT},
-};
+use cel::common::ast::{EntryExpr, Expr, IdedEntryExpr, IdedExpr, LiteralValue};
 
-use crate::Env;
+use crate::{Env, Origin, Origins, is_root, origin::is_keyed, rooted_in};
 
 /// The value a check judges: the selected subject, whatever its kind.
 pub const OBJECT: &str = "object";
@@ -140,7 +137,7 @@ pub fn root_reads(program: &cel::Program, root: &str) -> RootReads {
             Expr::Call(call) => {
                 let operands: Vec<&IdedExpr> =
                     call.target.iter().map(|t| &**t).chain(&call.args).collect();
-                let keyed = matches!(call.func_name.as_str(), INDEX | OPT_INDEX | OPT_SELECT);
+                let keyed = is_keyed(&call.func_name);
                 match keyed.then(|| field_of(&operands, root, bound)).flatten() {
                     Some(Some(field)) => {
                         reads.fields.insert(field);
@@ -281,87 +278,65 @@ pub fn identifiers(cel: &Env, source: &str) -> BTreeSet<String> {
 }
 
 /// The fields `program` reads by name of values of the model: not of the
-/// `params`, the `variables` or the other fields of `request`, which are data.
-pub fn field_reads(program: &cel::Program) -> BTreeSet<FieldRead> {
-    fn is_keyed(name: &str) -> bool {
-        matches!(name, INDEX | OPT_INDEX | OPT_SELECT)
-    }
+/// `params`, the `variables`, the other fields of `request` or the value of an
+/// attribute (its fields are among `attributes`), which are data.
+pub fn field_reads(program: &cel::Program, attributes: &BTreeSet<String>) -> BTreeSet<FieldRead> {
     fn operands(call: &cel::common::ast::CallExpr) -> Vec<&IdedExpr> {
         call.target.iter().map(|t| &**t).chain(&call.args).collect()
     }
-    /// The root of a chain of selections, and the first field read of it.
-    fn root(expr: &IdedExpr) -> (&IdedExpr, Option<&str>) {
-        let mut at = expr;
-        let mut first = None;
-        loop {
-            match &at.expr {
-                Expr::Select(select) => {
-                    first = Some(select.field.as_str());
-                    at = &select.operand;
-                }
-                Expr::Call(call) if is_keyed(&call.func_name) => match operands(call).as_slice() {
-                    [operand, key] => {
-                        first = match &key.expr {
-                            Expr::Literal(LiteralValue::String(s)) => Some(s.inner()),
-                            _ => None,
-                        };
-                        at = operand;
-                    }
-                    _ => return (at, first),
-                },
-                _ => return (at, first),
-            }
+    /// What `field` read of `operand` is a read of, when it is of a node.
+    fn read(origins: &Origins, operand: &IdedExpr, field: &str) -> Option<FieldRead> {
+        if origins.origin(operand) != Origin::Node
+            || rooted_in(operand, VARIABLES)
+            || (rooted_in(operand, REQUEST) && !beneath_request_file(operand))
+        {
+            return None;
         }
+        let anchor = if is_root(operand, OBJECT) {
+            Anchor::Object
+        } else if matches!(&operand.expr, Expr::Select(s) if s.field == "file"
+            && is_root(&s.operand, REQUEST))
+        {
+            Anchor::RequestFile
+        } else {
+            Anchor::Other
+        };
+        Some(FieldRead {
+            anchor,
+            field: field.to_owned(),
+        })
     }
-    fn anchor(operand: &IdedExpr) -> Option<Anchor> {
-        let (base, first) = root(operand);
-        match &base.expr {
-            Expr::Ident(name) if name == PARAMS || name == VARIABLES => None,
-            Expr::Ident(name) if name == REQUEST => {
-                if first != Some("file") {
-                    return None;
-                }
-                let exact = matches!(&operand.expr, Expr::Select(s) if s.field == "file"
-                    && matches!(&s.operand.expr, Expr::Ident(n) if n == REQUEST));
-                Some(if exact {
-                    Anchor::RequestFile
-                } else {
-                    Anchor::Other
-                })
-            }
-            Expr::Ident(name) if name == OBJECT && matches!(&operand.expr, Expr::Ident(_)) => {
-                Some(Anchor::Object)
-            }
-            _ => Some(Anchor::Other),
-        }
-    }
-    fn walk(expr: &IdedExpr, into: &mut BTreeSet<FieldRead>) {
+    fn walk(expr: &IdedExpr, origins: &mut Origins, into: &mut BTreeSet<FieldRead>) {
         match &expr.expr {
             Expr::Select(select) => {
-                if let Some(anchor) = anchor(&select.operand) {
-                    into.insert(FieldRead {
-                        anchor,
-                        field: select.field.clone(),
-                    });
-                }
+                into.extend(read(origins, &select.operand, &select.field));
             }
             Expr::Call(call) if is_keyed(&call.func_name) => {
                 if let [operand, key] = operands(call).as_slice()
                     && let Expr::Literal(LiteralValue::String(field)) = &key.expr
-                    && let Some(anchor) = anchor(operand)
                 {
-                    into.insert(FieldRead {
-                        anchor,
-                        field: field.inner().to_owned(),
-                    });
+                    into.extend(read(origins, operand, field.inner()));
                 }
             }
             _ => {}
         }
-        children(expr).into_iter().for_each(|c| walk(c, into));
+        let bound = match &expr.expr {
+            Expr::Comprehension(c) => Some(origins.enter(c)),
+            _ => None,
+        };
+        children(expr)
+            .into_iter()
+            .for_each(|c| walk(c, origins, into));
+        if let Some(mark) = bound {
+            origins.leave(mark);
+        }
     }
     let mut reads = BTreeSet::new();
-    walk(program.expression(), &mut reads);
+    walk(
+        program.expression(),
+        &mut Origins::new(attributes.clone()),
+        &mut reads,
+    );
     reads
 }
 
@@ -410,6 +385,22 @@ pub(crate) fn template_problem(cel: &Env, what: &str, text: &str) -> Option<Stri
             }
             TemplatePart::Text(_) => None,
         }),
+    }
+}
+
+/// Whether `expr` is `request.file` or read beneath it: the only part of the
+/// `request` that is a node of the model.
+fn beneath_request_file(expr: &IdedExpr) -> bool {
+    match &expr.expr {
+        Expr::Select(select) => {
+            (select.field == "file" && is_root(&select.operand, REQUEST))
+                || beneath_request_file(&select.operand)
+        }
+        Expr::Call(call) if is_keyed(&call.func_name) => {
+            call.args.first().is_some_and(beneath_request_file)
+                || call.target.as_deref().is_some_and(beneath_request_file)
+        }
+        _ => false,
     }
 }
 

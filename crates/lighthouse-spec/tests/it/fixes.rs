@@ -38,7 +38,7 @@ const MOVE: &str = "  fix:
       [move(request.finding.evidence.callee, after(request.finding.evidence.caller)),
        reorder(request.file.symbols), remove(request.finding.span),
        rename(request.finding.symbol, object.name + 'Value'),
-       replace(request.finding.span, '// ' + request.finding.decision)]
+       replace(request.finding.span, '// ' + request.decision.id)]
 ";
 
 #[test]

@@ -21,6 +21,7 @@ mod ignores;
 mod kinds;
 mod model_check;
 mod options;
+mod origin;
 mod pack;
 mod program;
 mod project;
@@ -63,6 +64,7 @@ pub use kinds::{
 };
 pub use model_check::ModelCheck;
 pub use options::{LIMIT_ROLES, OptionSchema, OptionType, OptionsSchema, Shape, limit};
+pub use origin::{Origin, Origins, is_root, is_subject, rooted_in};
 pub use pack::{Pack, Section};
 pub(crate) use pack::{PackSpec, SectionSpec};
 pub use program::{
