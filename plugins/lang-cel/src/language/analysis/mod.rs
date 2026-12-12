@@ -40,11 +40,6 @@ const CONTEXT_VARIABLES: [&str; 12] = [
     "item",
 ];
 
-/// The document of a pack: the variables a decision of the pack may use
-/// without declaring them.
-const PACK: &str = "Pack";
-const DECISION: &str = "Decision";
-
 /// The root of the value variables of a decision: `variables.<name>`.
 const VARIABLES: &str = "variables";
 
@@ -52,14 +47,9 @@ const VARIABLES: &str = "variables";
 /// symbols of functions outside the project they found on the way.
 pub(super) struct Analysis<'a> {
     variables: &'a [VariableDecl],
-    packs: &'a PackVariables,
     libraries: &'a [CelLibraryManifest],
     external: &'a mut BTreeMap<SymbolId, (Symbol, Place)>,
 }
-
-/// The shared variables of the packs by name: the document that declares each,
-/// its symbol and whether it takes parameters.
-pub(super) type PackVariables = BTreeMap<String, Vec<(String, SymbolId, bool)>>;
 
 /// One expression to analyze: its program and text, the symbol that holds it,
 /// the document it belongs to and the parameters it may name.
@@ -83,13 +73,11 @@ struct Resolved {
 impl<'a> Analysis<'a> {
     pub(super) fn new(
         variables: &'a [VariableDecl],
-        packs: &'a PackVariables,
         libraries: &'a [CelLibraryManifest],
         external: &'a mut BTreeMap<SymbolId, (Symbol, Place)>,
     ) -> Self {
         Self {
             variables,
-            packs,
             libraries,
             external,
         }
@@ -136,9 +124,7 @@ impl<'a> Analysis<'a> {
             Expr::Ident(name) => name.as_str(),
             _ => variable_read(expression)?,
         };
-        let target = self
-            .declared(name, doc_id)
-            .or_else(|| self.pack_variable(name, doc_id).map(|(id, _)| id.clone()))?;
+        let target = self.declared(name, doc_id)?;
         (target != *from).then(|| Target::Path(target.as_str().to_owned()))
     }
 
@@ -148,22 +134,6 @@ impl<'a> Analysis<'a> {
             .iter()
             .find(|variable| variable.doc_id == doc_id && variable.name == name)
             .map(|variable| variable.id.clone())
-    }
-
-    /// The shared variable `name` of the pack that the decision `doc_id`
-    /// belongs to, and whether it takes parameters; none when the pack
-    /// declares it more than once.
-    fn pack_variable(&self, name: &str, doc_id: &str) -> Option<(&SymbolId, bool)> {
-        let decision = doc_id.strip_prefix(DECISION)?.strip_prefix(':')?;
-        let pack_doc = format!("{PACK}:{}", decision.rsplit_once('/')?.0);
-        let mut candidates = self
-            .packs
-            .get(name)?
-            .iter()
-            .filter(|(owner, _, _)| *owner == pack_doc)
-            .map(|(_, id, has_params)| (id, *has_params));
-        let found = candidates.next()?;
-        candidates.next().is_none().then_some(found)
     }
 
     fn walk(
@@ -205,12 +175,7 @@ impl<'a> Analysis<'a> {
             .iter()
             .find(|parameter| parameter.name == name)
             .map(|parameter| parameter.id.clone());
-        let target = parameter
-            .or_else(|| self.declared(name, at.doc_id))
-            .or_else(|| {
-                self.pack_variable(name, at.doc_id)
-                    .map(|(id, _)| id.clone())
-            });
+        let target = parameter.or_else(|| self.declared(name, at.doc_id));
         let (id, resolution) = match target {
             Some(id) => (id, Resolution::Syntactic),
             None if CONTEXT_VARIABLES.contains(&name) => return,
@@ -281,9 +246,6 @@ impl<'a> Analysis<'a> {
         if let Some(variable) = local {
             return found(variable.id.clone(), false);
         }
-        if let Some((id, true)) = self.pack_variable(&call.func_name, at.doc_id) {
-            return found(id.clone(), false);
-        }
         if let Some(standard) = standard_target(call) {
             let id = standard.symbol.0.id.clone();
             self.external.entry(id.clone()).or_insert(standard.symbol);
@@ -328,10 +290,7 @@ impl<'a> Analysis<'a> {
         };
         if let Some(name) = variable_read(expr)
             && !bound.contains(VARIABLES)
-            && let Some(id) = self.declared(name, at.doc_id).or_else(|| {
-                self.pack_variable(name, at.doc_id)
-                    .map(|(id, _)| id.clone())
-            })
+            && let Some(id) = self.declared(name, at.doc_id)
         {
             edges.push(edge(
                 EdgeKind::References,

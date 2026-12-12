@@ -320,7 +320,7 @@ fn what_is_refused_is_named_by_its_construct() {
     assert!(rejected("object.a == (object.b ? 1 : 2)").contains("ternary"));
     assert!(rejected("object.name == 'a' + object.b").contains("concatenation"));
     assert!(rejected("object.m['k'] == 1").contains("index"));
-    assert!(rejected("declaration_group > 1").contains("undefined name or pack variable"));
+    assert!(rejected("declaration_group > 1").contains("undefined name `declaration_group`"));
     assert!(rejected("object.k in object.kinds").contains("membership in a field"));
 }
 

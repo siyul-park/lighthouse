@@ -109,7 +109,7 @@ impl<'a> Translator {
                     mark(&used);
                     self.term(x, &inner)
                 }
-                _ => Err(Construct::PackVariable(name.to_owned()).into()),
+                _ => Err(Construct::Undefined(name.to_owned()).into()),
             };
         }
         if is_request_file(e) {
@@ -125,7 +125,7 @@ impl<'a> Translator {
                 Some(Binding::Root(root)) => Ok(Operand::Path(Path::of(root))),
                 Some(Binding::Macro(..)) => Err(Construct::Bare(name.to_owned()).into()),
                 None if name == PARAMS => Ok(Operand::Option(Vec::new())),
-                None => Err(Construct::PackVariable(name.to_owned()).into()),
+                None => Err(Construct::Undefined(name.to_owned()).into()),
             },
             Expr::Select(select) if !select.test => match self.term(&select.operand, scope)? {
                 Operand::Path(path) if path.offset != 0 => Err(Construct::Arithmetic.into()),

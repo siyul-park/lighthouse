@@ -72,7 +72,6 @@ impl Host {
 pub(super) struct VariableDecl {
     pub(super) doc_id: String,
     pub(super) name: String,
-    pub(super) shared: bool,
     pub(super) id: SymbolId,
     pub(super) span: Span,
     pub(super) extent: Span,

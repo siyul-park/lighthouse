@@ -20,7 +20,6 @@ use merge::{assemble, check_local, merge_sections, resolve_examples};
 mod attributes;
 pub(crate) mod load;
 mod merge;
-mod variables;
 
 const SOURCES_FILE: &str = "sources.yaml";
 /// The pack and section the decisions of a project's own layer belong to.
@@ -112,7 +111,7 @@ impl Catalog {
             catalog.sources.extend(loaded.sources);
         }
         packs.sort_by(|a, b| a.1.metadata.name.cmp(&b.1.metadata.name));
-        catalog.packs = assemble(cel, &files, packs, decisions)?;
+        catalog.packs = assemble(&files, packs, decisions)?;
         catalog.read_attributes(cel);
         for attribute in &catalog.attributes {
             let pack = attribute.pack();
@@ -157,7 +156,6 @@ impl Catalog {
                 id: LOCAL_PACK.to_owned(),
                 title: "Local decisions".to_owned(),
                 intro: "Decisions of this project, from `.lighthouse/decisions`.".to_owned(),
-                variables: Vec::new(),
                 sections: vec![Section {
                     id: LOCAL_SECTION.to_owned(),
                     title: "Decisions".to_owned(),

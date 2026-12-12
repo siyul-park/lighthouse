@@ -3,18 +3,11 @@
 # regions of these.
 
 [[injections]]
-id = "pack-variables"
-files = ["**/decisions/**/*.yaml", "**/decisions/**/*.yml"]
-select = "$.documents[*]?(@.kind == \"Pack\").spec.variables[*]"
-language = "cel"
-context = { identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" }, variable = { value = "$.expression", name = "$.name", params = "$.params[*]", shared = true } }
-
-[[injections]]
 id = "attribute-variables"
 files = ["**/decisions/**/*.yaml", "**/decisions/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
 select = "$.documents[*]?(@.kind == \"Attribute\").spec..value.variables[*]"
 language = "cel"
-context = { identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" }, variable = { value = "$.expression", name = "$.name", params = "$.params[*]", shared = false } }
+context = { identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" }, variable = { value = "$.expression", name = "$.name", params = "$.params[*]" } }
 
 [[injections]]
 id = "attribute-expressions"
@@ -28,7 +21,7 @@ id = "decision-variables"
 files = ["**/decisions/**/*.yaml", "**/decisions/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
 select = "$.documents[*]?(@.kind == \"Decision\" && @.spec.check.type == \"cel\").spec.check.variables[*]"
 language = "cel"
-context = { identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" }, variable = { value = "$.expression", name = "$.name", params = "$.params[*]", shared = false } }
+context = { identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" }, variable = { value = "$.expression", name = "$.name", params = "$.params[*]" } }
 
 [[injections]]
 id = "decision-where"

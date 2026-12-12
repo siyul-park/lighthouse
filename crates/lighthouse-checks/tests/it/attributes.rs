@@ -10,7 +10,7 @@ use lighthouse_model::ucm::SymbolKind;
 use lighthouse_spec::Catalog;
 use serde_json::json;
 
-/// The attribute tests share the deadline variable and the counters.
+/// The attribute tests share the counters.
 static SERIAL: Mutex<()> = Mutex::new(());
 
 /// A local file attribute `local/size` whose field `size` counts the symbols
@@ -153,22 +153,6 @@ fn an_attribute_that_cannot_be_valued_leaves_the_analysis_incomplete_naming_it()
 
     let error = messages(&catalog, &checks, &world()).unwrap_err();
 
-    assert!(
-        error.contains("local/size") && error.contains("m/a.ucm"),
-        "{error}"
-    );
-}
-
-#[test]
-fn an_attribute_over_its_deadline_is_incomplete_naming_attribute_and_file() {
-    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
-    let (catalog, checks) = layer(VALUE, READS);
-    // The deadline is read when an attribute is evaluated.
-    unsafe { std::env::set_var("LIGHTHOUSE_ATTRIBUTE_DEADLINE", "0") };
-    let error = messages(&catalog, &checks, &world());
-    unsafe { std::env::remove_var("LIGHTHOUSE_ATTRIBUTE_DEADLINE") };
-
-    let error = error.unwrap_err();
     assert!(
         error.contains("local/size") && error.contains("m/a.ucm"),
         "{error}"

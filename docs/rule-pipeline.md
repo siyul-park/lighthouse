@@ -226,6 +226,17 @@ evaluation = { precision = 0.9 }          # recall = 0.8 optional
 - A deterministic check decides every subject it selects unless it abstains (`abstain`); abstained subjects fall through to the model bindings, like a model's abstention. Providers are never stacked.
 - Deterministic evaluation is the **preferred** endpoint when the boundary can be expressed faithfully. It is not a required one: some decisions stay model-evaluated for good.
 
+## Attributes
+
+An `Attribute` is a value derived from facts (and other attributes) for each node of one subject kind (`file`, `symbol`, `function`, `test`, `comment` or `directive`), which decisions read as a field of that node: `request.file.layout`, `object.conventional_method`. It is the one place a value several decisions need is computed.
+
+- **Document.** `subject`, `field` (snake_case; no field of the node or of the kinds it covers, and none of `object syntax id kind type params variables request`), `description`, `params` (as a decision's, without `from`), `value` and `languages.<id>` (`params` values and a `value` that replaces the block for that language, with no merge). A `value` is `{type: cel, variables, expression}`: the expression sees `object` (the node), `request`, `params` and `variables`, like a check. An attribute may read other attributes; a cycle is refused and named.
+- **Reading.** A decision names an attribute by reading its field; the catalog finds the reads by the origin of the value (`object.<field>` on a node of a covered kind, `request.file.<field>`), never by a variable that happens to share the name. A read of an attribute is data: what is read beneath it is no field of the code model.
+- **Evaluation.** An attribute is evaluated once for each file and id, in the incremental graph, whichever decisions read it, with the params configured at that file; an error makes the readers of the file incomplete and names the attribute and the file, as does an evaluation that outlasts its deadline (`LIGHTHOUSE_ATTRIBUTE_DEADLINE`, default 10 s). `lighthouse check --timings` reports the evaluations of each attribute.
+- **Params.** `[attributes."<id>"] params = { ... }` in a project, `[[overrides]] attributes` for the files that match, `attributes: {<id>: {<param>: <value>}}` in an example; unknown ids, keys and wrongly typed values are refused when the configuration is read. The configured params of the attributes a decision reads are part of the findings' variant, so changing one revalidates the findings of its readers.
+- **Versions.** A decision's meaning version adds, for each attribute it reads directly or through another, its id, params schema, defaults and the values each language sets; never the configured values and never how the value is computed. The decision's `check_revision` adds the effective `value` blocks. A decision that reads none hashes as before.
+- **Absence.** A language with no `value` (neither the attribute's own nor its own) gives no value; the decisions that read the attribute are not applicable there and run nothing.
+
 ## Evidence
 
 Evidence is what was observed. It carries no result. Every record (evidence, judgment,

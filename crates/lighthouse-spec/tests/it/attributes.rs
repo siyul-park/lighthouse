@@ -373,3 +373,47 @@ fn a_variable_named_like_an_attribute_field_is_not_a_dependency() {
             .is_empty()
     );
 }
+
+const EXAMPLES: &str = "  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{ path: a.go, body: x }]
+      expect: [{ line: 1 }]
+    - name: good
+      language: go
+      kind: valid
+      files: [{ path: a.go, body: y }]
+";
+
+#[test]
+fn identifiers_name_the_variables_the_comprehensions_and_the_calls_of_an_expression() {
+    let names = lighthouse_spec::identifiers(
+        &lighthouse_test_support::cel(),
+        "xs.filter(x, f(x) > variables.limit)",
+    );
+
+    for name in ["f", "limit", "x", "xs"] {
+        assert!(names.contains(name), "{name} in {names:?}");
+    }
+    assert!(lighthouse_spec::identifiers(&lighthouse_test_support::cel(), "1 +").is_empty());
+}
+
+#[test]
+fn variable() {
+    let check = |variable: &str| {
+        format!(
+            "  check:\n    type: cel\n    variables:\n      - {variable}\n    where: 'true'\n    message: m\n{EXAMPLES}"
+        )
+    };
+    for variable in [
+        "{ name: Bad, expression: '1' }",
+        "{ name: object, expression: '1' }",
+        "{ name: f, params: [params], expression: '1' }",
+        "{ name: f, params: [File], expression: '1' }",
+    ] {
+        assert!(catalog(&[], &check(variable)).is_err(), "{variable}");
+    }
+    let usable = "{ name: f, params: [a, b_2], expression: 'a + b_2' }";
+    assert!(catalog(&[], &check(usable)).is_ok());
+}

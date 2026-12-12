@@ -4,12 +4,13 @@
 use std::fmt::Write;
 
 use lighthouse_model::squash;
-use lighthouse_spec::{Pack, Section};
+use lighthouse_spec::{Attribute, Pack, Section};
 
-use super::decision::{Density, NOTICE, decision_markdown, is_row};
+use super::decision::{Density, NOTICE, cell, decision_markdown, is_row};
 
-/// The page of `pack`, whose catalog lies in `catalog_dir` of the repository.
-pub fn pack_markdown(pack: &Pack, catalog_dir: &str) -> String {
+/// The page of `pack`, whose catalog lies in `catalog_dir` of the repository,
+/// with the `attributes` its decisions read.
+pub fn pack_markdown(pack: &Pack, attributes: &[&Attribute], catalog_dir: &str) -> String {
     let mut out = format!(
         "{NOTICE}\n\n# {}\n\n{}\n\n",
         pack.title,
@@ -17,6 +18,9 @@ pub fn pack_markdown(pack: &Pack, catalog_dir: &str) -> String {
     );
     for section in &pack.sections {
         section_markdown(&mut out, pack, section, catalog_dir);
+    }
+    if !attributes.is_empty() {
+        attributes_markdown(&mut out, attributes);
     }
     out.truncate(out.trim_end().len());
     out.push('\n');
@@ -46,5 +50,44 @@ fn section_markdown(out: &mut String, pack: &Pack, section: &Section, catalog_di
             sources: Some(&sources),
         };
         out.push_str(&decision_markdown(decision, density));
+    }
+}
+
+/// The attributes of the pack: what each is a field of, and the params that
+/// tune it.
+fn attributes_markdown(out: &mut String, attributes: &[&Attribute]) {
+    let _ = write!(
+        out,
+        "## Attributes\n\nValues the decisions of the pack read as fields of their subjects, evaluated once for each file.\n\n"
+    );
+    for attribute in attributes {
+        let spec = attribute.spec();
+        let _ = write!(
+            out,
+            "### `{}`\n\n`{}` of a {} · {}\n\n",
+            attribute.id(),
+            spec.field,
+            spec.subject.name(),
+            squash(&spec.description)
+        );
+        let Some(params) = spec.params.as_ref().filter(|p| !p.properties.is_empty()) else {
+            continue;
+        };
+        let _ = writeln!(out, "| param | default | meaning |");
+        let _ = writeln!(out, "| --- | --- | --- |");
+        for (name, property) in &params.properties {
+            let mut default = format!("`{}`", property.default);
+            for (language, set) in &spec.languages {
+                if let Some(value) = set.params.get(name) {
+                    let _ = write!(default, "; {language}: `{value}`");
+                }
+            }
+            let _ = writeln!(
+                out,
+                "| `{name}` | {default} | {} |",
+                cell(&property.description)
+            );
+        }
+        out.push('\n');
     }
 }
