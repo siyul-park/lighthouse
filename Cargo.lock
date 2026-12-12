@@ -1861,8 +1861,6 @@ dependencies = [
 name = "lang-toml"
 version = "0.1.0"
 dependencies = [
- "globset",
- "lighthouse-plugin",
  "lighthouse-protocol",
  "serde",
  "serde_json",
@@ -1873,8 +1871,6 @@ dependencies = [
 name = "lang-yaml"
 version = "0.1.0"
 dependencies = [
- "globset",
- "lighthouse-plugin",
  "lighthouse-protocol",
  "saphyr",
  "serde",

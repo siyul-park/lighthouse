@@ -9,8 +9,6 @@ name = "lang-yaml"
 path = "src/main.rs"
 
 [dependencies]
-globset.workspace = true
-lighthouse-plugin.workspace = true
 lighthouse-protocol.workspace = true
 saphyr.workspace = true
 serde.workspace = true
