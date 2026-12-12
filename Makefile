@@ -85,12 +85,13 @@ $(BUILT): $(SOURCES) Makefile
 	touch $(BUILT)
 
 # `go install` is a no-op when the pinned version is built already, so the
-# stamp is the module: a new pin installs again.
+# stamp is the module: a new pin installs again. `go mod tidy -diff` caches
+# what the module names beyond the tools, so go/mod-tidy judges it offline.
 tools: $(TOOLS)/.installed
 
 $(TOOLS)/.installed: $(TOOLS_MODULE)/go.mod $(TOOLS_MODULE)/go.sum
 	mkdir -p $(TOOLS)
-	cd $(TOOLS_MODULE) && GOBIN=$(TOOLS) go install tool
+	cd $(TOOLS_MODULE) && GOBIN=$(TOOLS) go install tool && go mod tidy -diff
 	touch $@
 
 # The release binary every check below runs; cargo knows when it is fresh.
