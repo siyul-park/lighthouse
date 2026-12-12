@@ -451,6 +451,14 @@ impl Engine {
                 .collect(),
             sandbox: config.sandbox().clone(),
             ignores,
+            attributes: catalog
+                .attributes()
+                .iter()
+                .map(|attribute| lighthouse_plugin::AttributeDef {
+                    document: serde_json::to_value(attribute).unwrap_or_default(),
+                    direct: catalog.direct(attribute.id()),
+                })
+                .collect(),
         };
         let enabled = active(&config, &projects)?;
         let mut setup = Hasher::new();

@@ -70,6 +70,10 @@ pub struct Judged {
     /// the plugins, the conventions of the languages and the rule's own
     /// revision. A change moves exactly the findings of the rule.
     pub environment: String,
+    /// The params of the attributes the rule reads, as the configuration
+    /// resolved them, by attribute id.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub attributes: BTreeMap<String, Options>,
 }
 
 impl Judged {
@@ -79,7 +83,15 @@ impl Judged {
             options: serde_json::to_string(options).unwrap_or_default(),
             applies,
             environment,
+            attributes: BTreeMap::new(),
         }
+    }
+
+    /// The same configuration with the params of the attributes it reads.
+    #[must_use]
+    pub fn with_attributes(mut self, attributes: BTreeMap<String, Options>) -> Self {
+        self.attributes = attributes;
+        self
     }
 
     /// The name that tells this configuration of a rule from the others: its
@@ -88,6 +100,13 @@ impl Judged {
         let mut hash = lighthouse_protocol::hash::Hasher::new();
         hash.update(self.options.as_bytes());
         hash.update(format!("{:?}", self.applies).as_bytes());
+        if !self.attributes.is_empty() {
+            hash.update(
+                serde_json::to_string(&self.attributes)
+                    .unwrap_or_default()
+                    .as_bytes(),
+            );
+        }
         hash.hex()
     }
 }

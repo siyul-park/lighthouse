@@ -77,6 +77,16 @@ impl Plugin for Pulled {
 struct Nothing;
 
 impl Pulling for Nothing {
+    fn attribute_params(
+        &self,
+        _: &mut lighthouse_graph::Graph,
+        _: &str,
+        _: &str,
+        _: lighthouse_model::Options,
+    ) -> Result<(), lighthouse_graph::Error> {
+        Ok(())
+    }
+
     fn inputs(
         &self,
         _: &mut Graph,

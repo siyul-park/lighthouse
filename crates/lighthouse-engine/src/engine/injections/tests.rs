@@ -510,6 +510,7 @@ fn repository_asts(files: &[PathBuf], globs: &[String], root: &Path) -> Vec<Sour
         cel_libraries: Vec::new(),
         sandbox: lighthouse_process::Policy::default(),
         ignores: Vec::new(),
+        attributes: Vec::new(),
     };
     let mut asts = Vec::new();
     for language in registry.languages() {

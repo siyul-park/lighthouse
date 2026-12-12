@@ -6,8 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::{Map, Value};
 
 use crate::{
-    Anchor, Attribute, AttributeSubject, AttributeUse, CheckKind, Decision, Env, Error, FieldRead,
-    FixKind, Pack, Select, TemplatePart, field_reads, parse_template,
+    Anchor, Attribute, AttributeRef, AttributeSubject, AttributeUse, CheckKind, Decision, Env,
+    Error, FieldRead, FixKind, Pack, Select, TemplatePart, field_reads, parse_template,
 };
 
 /// The fields the blocks of `attribute` read.
@@ -63,6 +63,11 @@ pub(super) fn reads_of_decision(cel: &Env, decision: Decision) -> Decision {
     decision.with_attribute_use(uses)
 }
 
+/// The ids of the attributes `attribute` reads directly, among `attributes`.
+pub(super) fn direct_of(attribute: &Attribute, attributes: &[Attribute]) -> Vec<String> {
+    direct(attribute.read_fields(), Some(attribute.subject), attributes)
+}
+
 /// The rules the attributes hold to together, and for each decision the
 /// attributes it reads.
 pub(super) fn settle(packs: &mut [Pack], attributes: &[Attribute]) -> Result<(), Error> {
@@ -106,6 +111,14 @@ pub(super) fn settle(packs: &mut [Pack], attributes: &[Attribute]) -> Result<(),
         settled.fields = direct
             .iter()
             .map(|id| by_id[id.as_str()].field.clone())
+            .collect();
+        settled.refs = direct
+            .iter()
+            .map(|id| AttributeRef {
+                id: id.clone(),
+                field: by_id[id.as_str()].field.clone(),
+                subject: by_id[id.as_str()].subject,
+            })
             .collect();
         settled.direct = direct;
         settled.closure = closure;

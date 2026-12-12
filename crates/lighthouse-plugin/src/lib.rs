@@ -84,6 +84,7 @@ impl Workspace {
             cel_libraries: Vec::new(),
             sandbox: Policy::default(),
             ignores: Vec::new(),
+            attributes: Vec::new(),
         }
     }
 
@@ -221,6 +222,17 @@ pub struct Workspace {
     /// The `ignores` of the project, with those of its plugins first: what
     /// keeps files out of the project, for whoever lists its files again.
     pub ignores: Vec<String>,
+    /// The attributes of the project's catalog: values the rules read like facts.
+    pub attributes: Vec<AttributeDef>,
+}
+
+/// An `Attribute` document and the attributes it reads, as a run is told of it.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct AttributeDef {
+    /// The document, as it is written.
+    pub document: serde_json::Value,
+    /// The ids of the attributes its blocks read.
+    pub direct: Vec<String>,
 }
 
 /// What a language provider declares about itself: which files are its own and
@@ -488,6 +500,11 @@ pub trait Rule: Send + Sync {
     /// and the engine works out (see [`Documents`]); a run that selects the
     /// rule works them out, and a run that does not never does.
     fn reads_documents(&self) -> Vec<String> {
+        Vec::new()
+    }
+    /// The ids of the attributes the rule reads, directly or through others:
+    /// the engine tells the graph what the project configures of each.
+    fn attributes(&self) -> Vec<String> {
         Vec::new()
     }
 }

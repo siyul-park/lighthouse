@@ -402,3 +402,34 @@ fn set_run_to_another_state_leaves_no_report_to_give() {
     set_run(&mut graph, "two".to_owned()).unwrap();
     assert_eq!(quiet_report(&graph, "all").unwrap(), None);
 }
+
+#[test]
+fn judged_with_attributes() {
+    let plain = judged(r#"{"max":3}"#);
+    let set = |params: &str| {
+        plain
+            .clone()
+            .with_attributes(std::collections::BTreeMap::from([(
+                "design/declaration-layout".to_owned(),
+                serde_json::from_str::<Options>(params).unwrap(),
+            )]))
+    };
+
+    // A rule that reads no attribute is judged and named as it was.
+    assert_eq!(plain.attributes, Default::default());
+    assert!(
+        !serde_json::to_string(&plain)
+            .unwrap()
+            .contains("attributes")
+    );
+    assert_eq!(
+        plain.variant(),
+        plain.clone().with_attributes(Default::default()).variant()
+    );
+    // What the project sets of an attribute moves the variant of its readers.
+    assert_ne!(plain.variant(), set("{}").variant());
+    assert_ne!(
+        set(r#"{"blocks":"kind"}"#).variant(),
+        set(r#"{"blocks":"type"}"#).variant()
+    );
+}

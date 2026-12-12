@@ -112,6 +112,9 @@ impl Engine {
         // What the merged model says of the file: a provider may know it is
         // generated where the host, reading it, did not.
         let file = run.project.file(&input.file.path).unwrap_or(&input.file);
+        let attributes =
+            self.config
+                .attribute_params(&input.file.path, &input.file.lang, &self.projects)?;
         let mut tasks = Vec::new();
         for rule in run
             .rules
@@ -123,7 +126,8 @@ impl Engine {
             else {
                 continue;
             };
-            tasks.push(self.task(run, *rule, (&options, level, applies)));
+            let read = attributes_read(*rule, &attributes);
+            tasks.push(self.task(run, *rule, (&options, level, applies), read));
         }
         Ok((
             FilePlan {
@@ -168,7 +172,7 @@ impl Engine {
             }
             let applies = self.applies(&meta.applicability, config);
             let options = options_at(&self.inherited, &resolved, &meta.id, &config.params);
-            tasks.push(self.task(run, *rule, (&options, level, applies)));
+            tasks.push(self.task(run, *rule, (&options, level, applies), BTreeMap::new()));
         }
         Ok(tasks)
     }
@@ -178,9 +182,11 @@ impl Engine {
         run: &Judgment<'s>,
         rule: &'s dyn Rule,
         (options, level, applies): (&Options, Severity, Applicability),
+        attributes: BTreeMap<String, Options>,
     ) -> Task<'s> {
         let meta = rule.manifest();
-        let judged = Judged::of(options, applies, self.environment(rule));
+        let judged =
+            Judged::of(options, applies, self.environment(rule)).with_attributes(attributes);
         let node = meta.revision.is_some()
             && !self.documented.contains(&meta.id)
             && !(rule.reviews() && run.models.asks(&meta.id));
@@ -252,6 +258,16 @@ impl Engine {
             }
             batching |= task.rule.batches();
             programs.extend(task.rule.manifest().tools.iter().cloned());
+        }
+        if let Some(pulling) = self.registry.pulling() {
+            for file in &plan.files {
+                let name = file.input.file.path.to_string_lossy();
+                for task in &file.tasks {
+                    for (id, params) in &task.judged.attributes {
+                        pulling.attribute_params(graph, id, &name, params.clone())?;
+                    }
+                }
+            }
         }
         COMMAND.register(graph)?;
         let tools: Vec<String> = programs.into_iter().collect();
@@ -463,4 +479,19 @@ fn batches_of(graph: &Graph, plan: &Plan) -> Result<Vec<Key>, GraphError> {
         }
     }
     Ok(batches.into_iter().collect())
+}
+
+/// The params the project configures, at a file, of the attributes `rule`
+/// reads: one entry for each, empty when nothing is configured.
+fn attributes_read(
+    rule: &dyn Rule,
+    configured: &BTreeMap<String, Options>,
+) -> BTreeMap<String, Options> {
+    rule.attributes()
+        .into_iter()
+        .map(|id| {
+            let params = configured.get(&id).cloned().unwrap_or_default();
+            (id, params)
+        })
+        .collect()
 }

@@ -246,6 +246,12 @@ impl Catalog {
         self.attributes.get(*self.attribute_index.get(id)?)
     }
 
+    /// The ids of the attributes `id` reads directly.
+    pub fn direct(&self, id: &str) -> Vec<String> {
+        self.attribute(id)
+            .map_or_else(Vec::new, |a| attributes::direct_of(a, &self.attributes))
+    }
+
     /// Records what the expressions of the layer read of nodes, so that the
     /// attributes they read can be found once the layer is sealed.
     fn read_attributes(&mut self, cel: &Env) {

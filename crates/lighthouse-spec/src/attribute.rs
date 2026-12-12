@@ -161,7 +161,7 @@ impl AttributeValue {
     }
 
     /// The block as CEL.
-    pub(crate) fn cel(&self) -> &CelValue {
+    pub fn cel(&self) -> &CelValue {
         match self {
             Self::Cel(cel) => cel,
         }

@@ -14,6 +14,7 @@ use crate::{
 
 /// A plugin whose rules and fixers are the decisions of one catalog pack.
 pub struct Checks {
+    comp: Composition,
     manifest: PluginManifest,
     checks: Vec<Check>,
     fixers: Vec<Fixer>,
@@ -42,6 +43,7 @@ impl Checks {
             Vec::new
         };
         Ok(Self {
+            comp: comp.clone(),
             manifest: PluginManifest {
                 id: id.to_owned(),
                 version: env!("CARGO_PKG_VERSION").to_owned(),
@@ -66,7 +68,7 @@ impl Plugin for Checks {
 
     /// The facts of the checks, pulled from the graph.
     fn pulling(&self) -> Option<std::sync::Arc<dyn lighthouse_plugin::Pulling>> {
-        Some(std::sync::Arc::new(crate::graph::Pulls))
+        Some(std::sync::Arc::new(crate::graph::Pulls(self.comp.clone())))
     }
 
     /// The generated-code markers of the manifest of `core`.

@@ -212,6 +212,10 @@ impl Rule for Check {
         }
     }
 
+    fn attributes(&self) -> Vec<String> {
+        self.decision.attribute_use().closure().to_vec()
+    }
+
     fn reads_documents(&self) -> Vec<String> {
         match &*self.kind {
             Kind::Cel(rule) => rule.reads_documents(),

@@ -25,6 +25,16 @@ pub trait Pulling: Send + Sync {
         ws: &Workspace,
     ) -> Result<(), lighthouse_graph::Error>;
 
+    /// Sets what the project configures of the params of attribute `id` at
+    /// `file`.
+    fn attribute_params(
+        &self,
+        graph: &mut Graph,
+        id: &str,
+        file: &str,
+        params: lighthouse_model::Options,
+    ) -> Result<(), lighthouse_graph::Error>;
+
     /// The queries over `graph` a rule may pull from.
     fn queries<'g>(&self, graph: &'g Graph) -> Box<dyn Queries + 'g>;
 }

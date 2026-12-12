@@ -320,3 +320,56 @@ fn field_reads() {
         assert!(!found.iter().any(|r| r.field == data), "{data}");
     }
 }
+
+#[test]
+fn attribute_value_cel() {
+    let catalog = catalog(&[file_attribute("l", "layout", "{}", "")], "").unwrap();
+    let value = catalog.attribute("p/l").unwrap().value.as_ref().unwrap();
+
+    assert_eq!(value.cel().expression, "{}");
+    assert_eq!(value.name(), "cel");
+}
+
+#[test]
+fn attribute_use_refs() {
+    let catalog = catalog(&[file_attribute("l", "layout", "{}", "")], READS_LAYOUT).unwrap();
+    let uses = catalog.decision("p/a").unwrap().attribute_use();
+
+    assert_eq!(uses.refs().len(), 1);
+    assert_eq!(
+        (uses.refs()[0].id.as_str(), uses.refs()[0].field.as_str()),
+        ("p/l", "layout")
+    );
+    assert_eq!(
+        uses.refs()[0].subject,
+        lighthouse_spec::AttributeSubject::File
+    );
+}
+
+#[test]
+fn catalog_direct() {
+    let chain = [
+        file_attribute("l", "layout", "object.inner", ""),
+        file_attribute("i", "inner", "1", ""),
+    ];
+    let catalog = catalog(&chain, "").unwrap();
+
+    assert_eq!(catalog.direct("p/l"), ["p/i"]);
+    assert!(catalog.direct("p/i").is_empty());
+    assert!(catalog.direct("p/none").is_empty());
+}
+
+#[test]
+fn a_variable_named_like_an_attribute_field_is_not_a_dependency() {
+    let check = "  check:\n    type: cel\n    variables:\n      - { name: layout, expression: '1' }\n    where: 'variables.layout > 0'\n    message: m\n  examples:\n    - name: bad\n      language: go\n      kind: invalid\n      files: [{ path: a.go, body: 'package a' }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: go\n      kind: valid\n      files: [{ path: a.go, body: 'package a' }]\n";
+    let catalog = catalog(&[file_attribute("l", "layout", "{}", "")], check).unwrap();
+
+    assert!(
+        catalog
+            .decision("p/a")
+            .unwrap()
+            .attribute_use()
+            .direct()
+            .is_empty()
+    );
+}

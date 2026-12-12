@@ -130,6 +130,10 @@ impl Built {
         self.fact.as_ref()
     }
 
+    pub(crate) fn fact_ref(&self) -> Option<&Fact> {
+        self.fact.as_ref()
+    }
+
     /// The fact as a variable of the runtime, made when first read and held
     /// by the node: what judges it borrows it, and copies nothing.
     pub(crate) fn val(&self) -> Option<&dyn Val> {
@@ -153,6 +157,11 @@ impl Facts {
     pub fn of(mut subjects: Vec<(String, Built)>) -> Self {
         subjects.sort_by(|a, b| a.0.cmp(&b.0));
         Self(subjects)
+    }
+
+    /// The ids of the subjects, in order.
+    pub(crate) fn ids(&self) -> impl Iterator<Item = &str> {
+        self.0.iter().map(|(id, _)| id.as_str())
     }
 
     /// The place of the subject `id`, if the file has one.

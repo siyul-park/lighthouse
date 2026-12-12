@@ -36,7 +36,7 @@ pub use attribute::{
     Attribute, AttributeLanguage, AttributeSpec, AttributeSubject, AttributeValue, CelValue,
     RESERVED_FIELDS,
 };
-pub use attribute_use::AttributeUse;
+pub use attribute_use::{AttributeRef, AttributeUse};
 pub use catalog::Catalog;
 pub use catalog::load::{Files, load_local, local_dir, local_files};
 pub use check::{At, CelCheck, Check, CheckKind, Identity, Select, Variable};

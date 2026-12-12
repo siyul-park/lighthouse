@@ -28,7 +28,13 @@ pub(super) fn flags(
         .iter()
         .map(|(decision, options)| (*decision, Some(*options)))
         .collect();
-    let config = rules_config(catalog, &registry, &rules, &extends(catalog, language))?;
+    let config = rules_config(
+        catalog,
+        &registry,
+        &rules,
+        &extends(catalog, language),
+        &BTreeMap::new(),
+    )?;
     let ids: Vec<String> = decisions.iter().map(|(d, _)| d.id().to_owned()).collect();
     let engine =
         Engine::new(registry, config, catalog, scratch.root()).map_err(|why| why.to_string())?;

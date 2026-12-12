@@ -3,7 +3,8 @@
 
 use std::{cell::LazyCell, path::Path};
 
-use lighthouse_plugin::Documents;
+use lighthouse_plugin::{Documents, Text};
+use lighthouse_spec::AttributeSubject;
 
 use super::*;
 
@@ -13,9 +14,7 @@ impl Evaluation<'_> {
             return Ok(Vec::new());
         };
         if self.rule.select != Select::File && self.rule.needs.request_file() {
-            self.shared
-                .request
-                .set_file(cel_fact(&self.builder.file(file, text)));
+            self.shared.request.set_file(self.file_value(file, text));
         }
         let symbols = matches!(
             self.rule.select,
@@ -26,7 +25,7 @@ impl Evaluation<'_> {
         }
         match self.rule.select {
             Select::File if ctx.applies.admits_file(file) => {
-                let value = cel_fact(&self.builder.file(file, text));
+                let value = self.file_value(file, text);
                 self.shared.request.set_file(value.clone_as_boxed());
                 let anchor = Anchor {
                     file: file.path.clone(),
@@ -45,6 +44,13 @@ impl Evaluation<'_> {
             Select::Directive => self.check_directives(file),
             Select::File | Select::Edge | Select::Module | Select::Decision => Ok(Vec::new()),
         }
+    }
+
+    /// The file as the expressions see it, with the attributes they read.
+    fn file_value(&self, file: &File, text: &Text) -> Var {
+        let mut value = self.builder.file(file, text);
+        attribute::inject_file(&mut value, &self.attributes);
+        cel_fact(&value)
     }
 
     /// The symbols of `file` that are subjects of the decision's scope.
@@ -73,11 +79,38 @@ impl Evaluation<'_> {
                 continue;
             };
             let place = facts.position(symbol.id.as_str());
-            if let Some(subject) = place.and_then(|at| held(facts, at)) {
+            if let Some(at) = place
+                && let Some(subject) = held(facts, at)
+            {
+                let subject = self.attributed(subject, facts, at, symbol);
                 found.extend(self.judge_symbol(symbol, subject)?);
             }
         }
         Ok(found)
+    }
+
+    /// The symbol `subject` with the values of the attributes of symbols the
+    /// rule reads.
+    fn attributed(
+        &self,
+        subject: Subject,
+        facts: &Arc<Facts>,
+        at: usize,
+        symbol: &Symbol,
+    ) -> Subject {
+        let reads_symbols = self
+            .attributes
+            .iter()
+            .any(|(_, subject, _)| *subject != AttributeSubject::File);
+        let Some(fact) = facts.at(at).and_then(|built| built.fact_ref()) else {
+            return subject;
+        };
+        if !reads_symbols {
+            return subject;
+        }
+        let mut value = fact.json();
+        attribute::inject(&mut value, &self.attributes, Some(symbol.id.as_str()));
+        Subject::Made(cel_fact(&value))
     }
 
     /// The facts of the subjects of the sort `kind` in `file` as the graph

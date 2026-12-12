@@ -5,6 +5,7 @@
 mod analyzers;
 mod annotations;
 mod attribute_fields;
+mod attributes;
 mod bundled_fix;
 mod bundled_manifests;
 mod command_sarif;

@@ -17,12 +17,15 @@ use lighthouse_model::{
     ucm::{Edge, File, Node, Symbol, SymbolId},
 };
 use lighthouse_plugin::{Context, Error as PluginError, Queries, Reads, RuleManifest};
-use lighthouse_spec::{CelCheck, Decision, Env, OBJECT, PARAMS, REQUEST, Select, VARIABLES};
+use lighthouse_spec::{
+    AttributeRef, CelCheck, Decision, Env, OBJECT, PARAMS, REQUEST, Select, VARIABLES,
+};
 use serde_json::{Map, Value};
 
 use crate::{
     Composition, Error,
     abstain::{Abstain, Candidate},
+    attribute::{self, Values},
     builder::Builder,
     eval::{Frame, Template, Var, cel_fact, compile, compile_all, compile_shared},
     fact::{COMMENT, FACT, FUNCTION, Facts, SYMBOL, Subject, TEST, class_of, fact_key},
@@ -130,6 +133,7 @@ impl CelRule {
         }
         let libraries = library::libraries_called(comp, read.iter().copied());
         Ok(Self {
+            attributes: decision.attribute_use().refs().to_vec(),
             libraries,
             select,
             file_level: level,
@@ -204,11 +208,15 @@ impl CelRule {
         options: &Map<String, Value>,
         focus: Option<&str>,
     ) -> Result<Vec<Diagnostic>, PluginError> {
+        let Some(attributes) = self.attribute_values(ctx, &meta.id)? else {
+            return Ok(Vec::new());
+        };
         let indexes = Queried::new(ctx.queries);
         let builder = Builder::new(ctx, &indexes, &self.needs)?;
         let reviewing = self.reviews() && ctx.models.asks(&meta.id);
         let run = Evaluation {
             rule: self,
+            attributes,
             reviewing,
             meta,
             builder,
@@ -241,10 +249,36 @@ impl CelRule {
         }
         Ok(found)
     }
+
+    /// The values of the attributes the rule reads in the focused file; none
+    /// when one of them has no value for the file's language, where the rule
+    /// is not applicable.
+    fn attribute_values(&self, ctx: &Context, rule: &str) -> Result<Option<Values>, PluginError> {
+        let Some((file, _)) = ctx.file.filter(|_| !self.attributes.is_empty()) else {
+            return Ok(Some(Vec::new()));
+        };
+        let name = file.path.to_string_lossy();
+        let mut found = Vec::new();
+        for read in &self.attributes {
+            let values = attribute::pull(ctx.queries, &read.id, &name)?;
+            if let Some(error) = &values.error {
+                return Err(PluginError::Incomplete(format!(
+                    "{rule}: execution error: {error}"
+                )));
+            }
+            if !values.applicable {
+                return Ok(None);
+            }
+            found.push((read.field.clone(), read.subject, values));
+        }
+        Ok(Some(found))
+    }
 }
 
 struct Evaluation<'a> {
     rule: &'a CelRule,
+    /// The values of the attributes the rule reads, in the file it judges.
+    attributes: Values,
     /// Whether the `abstain` route is evaluated: the run asks the models of this rule.
     reviewing: bool,
     meta: &'a RuleManifest,
@@ -262,6 +296,8 @@ struct Evaluation<'a> {
 
 /// A CEL check with every expression compiled.
 pub(crate) struct CelRule {
+    /// The attributes the expressions read.
+    attributes: Vec<AttributeRef>,
     select: Select,
     variables: Vec<(String, Arc<Program>)>,
     condition: Program,

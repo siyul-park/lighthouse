@@ -165,6 +165,17 @@ impl Queries for Pull<'_> {
                 .map_err(broken)?;
             return Ok(built);
         }
+        if kind == crate::attribute::KIND {
+            let (id, file) = key.split_once('\0').unwrap_or_default();
+            let values = self
+                .graph
+                .query(
+                    &crate::attribute::ATTRIBUTE,
+                    &(id.to_owned(), file.to_owned()),
+                )
+                .map_err(broken)?;
+            return Ok(values);
+        }
         if kind == MEASURES {
             let (_, file) = subject_of(key);
             let json = self
@@ -193,10 +204,21 @@ impl Queries for Pull<'_> {
 }
 
 /// What the engine needs of the facts: their inputs and the queries.
-pub struct Pulls;
+pub struct Pulls(pub(crate) crate::Composition);
 
 impl Pulling for Pulls {
+    fn attribute_params(
+        &self,
+        graph: &mut Graph,
+        id: &str,
+        file: &str,
+        params: lighthouse_model::Options,
+    ) -> Result<(), Error> {
+        crate::attribute::set_params(graph, id, file, params)
+    }
+
     fn inputs(&self, graph: &mut Graph, rules: &[&dyn Rule], ws: &Workspace) -> Result<(), Error> {
+        crate::attribute::declare(graph, &self.0, ws)?;
         let classes: BTreeMap<String, Reads> = rules
             .iter()
             .filter_map(|rule| rule.reads())
@@ -218,6 +240,17 @@ impl Pulling for Pulls {
     fn queries<'g>(&self, graph: &'g Graph) -> Box<dyn Queries + 'g> {
         Box::new(Pull::new(graph))
     }
+}
+
+pub(crate) fn workspace(graph: &Graph) -> Result<Workspace, Error> {
+    let conventions = graph
+        .input(&CONVENTIONS, &())?
+        .map(|c| c.as_ref().clone())
+        .unwrap_or_default();
+    let mut ws = Workspace::new("");
+    ws.test_naming = conventions.test_naming;
+    ws.constructors = conventions.constructors;
+    Ok(ws)
 }
 
 fn aggregate(graph: &Graph, sort: &Sort) -> Result<Aggregate, Error> {
@@ -336,17 +369,6 @@ fn fact(graph: &Graph, (kind, class, file): &(String, String, String)) -> Result
             .collect()
     };
     view.failure().map_or(Ok(Facts::of(facts)), Err)
-}
-
-fn workspace(graph: &Graph) -> Result<Workspace, Error> {
-    let conventions = graph
-        .input(&CONVENTIONS, &())?
-        .map(|c| c.as_ref().clone())
-        .unwrap_or_default();
-    let mut ws = Workspace::new("");
-    ws.test_naming = conventions.test_naming;
-    ws.constructors = conventions.constructors;
-    Ok(ws)
 }
 
 fn failed(error: impl std::fmt::Display) -> Error {

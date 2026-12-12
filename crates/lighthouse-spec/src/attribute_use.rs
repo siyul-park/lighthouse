@@ -18,6 +18,8 @@ pub struct AttributeUse {
     pub(crate) select: Option<AttributeSubject>,
     /// The attributes the expressions read, by id.
     pub(crate) direct: Vec<String>,
+    /// The same, with what a reader needs to inject each.
+    pub(crate) refs: Vec<AttributeRef>,
     /// Their fields.
     pub(crate) fields: BTreeSet<String>,
     /// Those and the ones they read in their turn.
@@ -26,7 +28,20 @@ pub struct AttributeUse {
     pub(crate) revision: Option<Value>,
 }
 
+/// One attribute a decision reads.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AttributeRef {
+    pub id: String,
+    pub field: String,
+    pub subject: AttributeSubject,
+}
+
 impl AttributeUse {
+    /// The attributes read directly, with their fields and subjects.
+    pub fn refs(&self) -> &[AttributeRef] {
+        &self.refs
+    }
+
     /// The attributes read directly, by id.
     pub fn direct(&self) -> &[String] {
         &self.direct

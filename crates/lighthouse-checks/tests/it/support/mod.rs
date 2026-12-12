@@ -118,6 +118,8 @@ pub struct World {
     /// The `[languages.go] testNaming` the project sets, over what the
     /// language declares.
     pub naming: Option<Value>,
+    /// The params the project sets for attributes: `{ "<id>": { "<param>": .. } }`.
+    pub attributes: Option<Value>,
 }
 
 /// An import edge of module `from` to module `to` that comes from `file`,
@@ -541,6 +543,15 @@ impl World {
             vec!["fixture", "metrics", subject.id].into(),
         );
         root.insert("rules".to_owned(), rules.into());
+        if let Some(attributes) = &self.attributes {
+            let mut set = toml::Table::new();
+            for (id, params) in attributes.as_object().unwrap() {
+                let mut setting = toml::Table::new();
+                setting.insert("params".to_owned(), toml::Value::try_from(params).unwrap());
+                set.insert(id.clone(), setting.into());
+            }
+            root.insert("attributes".to_owned(), set.into());
+        }
         if let Some(naming) = &self.naming {
             let mut wire = toml::Table::new();
             wire.insert(

@@ -334,6 +334,7 @@ impl<'a> RuleTester<'a> {
             &registry,
             &configured,
             &self.extends(&example.language),
+            &example.attributes,
         )?;
         // A valid example is checked once for its own decision and the others,
         // and the findings are told apart by their rule.
@@ -632,6 +633,7 @@ fn rules_config(
     registry: &Registry,
     rules: &[(&Decision, Option<&Map<String, Value>>)],
     extends: &[String],
+    attributes: &BTreeMap<String, Map<String, Value>>,
 ) -> Result<Config, String> {
     let mut table = toml::Table::new();
     let mut set = |id: &str, level: String, options: toml::Table| {
@@ -685,6 +687,19 @@ fn rules_config(
     let mut root = toml::Table::new();
     root.insert("plugins".to_owned(), plugins.into());
     root.insert("rules".to_owned(), table.into());
+    if !attributes.is_empty() {
+        let mut set = toml::Table::new();
+        for (id, params) in attributes {
+            let mut setting = toml::Table::new();
+            let values = params
+                .iter()
+                .map(|(key, value)| Ok((key.clone(), toml_value(value)?)))
+                .collect::<Result<toml::Table, String>>()?;
+            setting.insert("params".to_owned(), values.into());
+            set.insert(id.clone(), setting.into());
+        }
+        root.insert("attributes".to_owned(), set.into());
+    }
     if !extends.is_empty() {
         root.insert(
             "extends".to_owned(),
