@@ -75,7 +75,15 @@ fn a_project_runs_the_examples_of_command_checks_without_any_trust_step() {
     ];
     let dir = project(&plugins, &["markdown/recommended"], "");
     let bin = dir.path().join("bin");
-    write(&bin, "markdownlint-cli2", "#!/bin/sh\nexit 0\n");
+    // A stand-in for markdownlint-cli2 that knows MD018 (no space after `#`),
+    // the rule of the decision's examples: it fails such a file and fixes it.
+    write(
+        &bin,
+        "markdownlint-cli2",
+        "#!/bin/sh\n\
+         if [ \"$1\" = --fix ]; then sed -i.orig 's/^#\\([^# ]\\)/# \\1/' \"$2\" && rm -f \"$2.orig\"; exit 0; fi\n\
+         ! grep -q '^#[^# ]' \"$1\"\n",
+    );
     #[cfg(unix)]
     fs::set_permissions(
         bin.join("markdownlint-cli2"),
