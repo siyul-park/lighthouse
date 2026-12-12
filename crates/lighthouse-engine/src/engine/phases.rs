@@ -1,7 +1,7 @@
 //! The phases of a run between reading files and collecting findings: read the
 //! files, have the providers index them, compute the facts and apply the rules.
 
-use std::{borrow::Cow, sync::OnceLock};
+use std::sync::OnceLock;
 
 use lighthouse_model::ucm::Capability;
 use lighthouse_plugin::RuleManifest;
@@ -452,7 +452,7 @@ impl Engine {
         resolved: &'a lighthouse_spec::Rules,
         file: &File,
         gathered: &mut Gathered,
-    ) -> Option<(Cow<'a, Options>, Severity, Applicability)> {
+    ) -> Option<(&'a Options, Severity, Applicability)> {
         let meta = rule.manifest();
         let config = resolved.get(&meta.id)?;
         let level = config.level?;
@@ -470,8 +470,7 @@ impl Engine {
                 .insert((meta.id.clone(), Some(file.path.clone())));
             return None;
         }
-        let options = options_at(&self.inherited, resolved, &meta.id, &config.params);
-        Some((options, level, applies))
+        Some((&config.params, level, applies))
     }
 
     /// The first language the rule looks at in `file` whose provider lacks a

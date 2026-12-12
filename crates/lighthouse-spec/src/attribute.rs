@@ -257,7 +257,7 @@ impl Attribute {
         let own = language
             .and_then(|l| self.languages.get(l))
             .map(|l| &l.params);
-        crate::options::resolve(self.id(), schema, [own, None], configured)
+        crate::options::resolve(self.id(), schema, own, configured)
     }
 
     /// What the attribute means to a reader: its subject and field, the types
@@ -315,9 +315,6 @@ impl Attribute {
         }
         if spec.description.trim().is_empty() {
             return Some("a description is required".to_owned());
-        }
-        if spec.params.as_ref().is_some_and(|p| p.from.is_some()) {
-            return Some("`params.from` is a decision's: an attribute declares its own".to_owned());
         }
         for (what, block) in self.values() {
             let what = what.map_or("value".to_owned(), |l| format!("languages.{l}.value"));

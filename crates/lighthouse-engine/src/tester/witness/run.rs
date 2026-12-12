@@ -29,7 +29,6 @@ pub(super) fn flags(
         .map(|(decision, options)| (*decision, Some(*options)))
         .collect();
     let config = rules_config(
-        catalog,
         &registry,
         &rules,
         &extends(catalog, language),

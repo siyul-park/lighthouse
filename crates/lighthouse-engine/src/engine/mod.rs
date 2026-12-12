@@ -56,10 +56,7 @@ mod text;
 pub use availability::{Availability, Needs};
 pub use client::CommandModels;
 pub use config::active;
-use config::{
-    Inherited, constructors, inheritance, io_error, load_languages, options_at, test_naming,
-    validate_config,
-};
+use config::{constructors, io_error, load_languages, test_naming, validate_config};
 pub use conflicts::{
     Conflicts, Contradicted, Contradictions, Found, Gaps, Nogood, NogoodKind, Orders,
 };
@@ -339,8 +336,6 @@ pub struct Engine {
     /// How generated code is told apart.
     generated: Generated,
     pub(crate) ws: Workspace,
-    /// What the decisions that read the options of another read.
-    inherited: BTreeMap<String, Inherited>,
     /// Providers from listed plugins; indexes into `languages`.
     providers: Vec<usize>,
     languages: Vec<Language>,
@@ -482,7 +477,6 @@ impl Engine {
             files,
             generated,
             ws,
-            inherited: inheritance(catalog),
             providers,
             languages,
             active: enabled,

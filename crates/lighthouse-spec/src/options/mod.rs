@@ -64,21 +64,6 @@ pub struct OptionsSchema {
     pub properties: BTreeMap<String, OptionSchema>,
     #[serde(default)]
     pub additional_properties: bool,
-    /// The decision whose options this one reads: the options it does not
-    /// declare are those of that decision, as the project configured them. A
-    /// project sets them there, once, and both decisions judge by them.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub from: Option<String>,
-    /// The options read from `from`, once the decision is built over it.
-    #[serde(skip)]
-    #[schemars(skip)]
-    pub inherited: Vec<String>,
-    /// The values the languages of that decision give those options, by
-    /// language: its own `languages` entries stay as authored, since they say
-    /// where it applies.
-    #[serde(skip)]
-    #[schemars(skip)]
-    pub inherited_languages: BTreeMap<String, Map<String, Value>>,
 }
 
 impl OptionsSchema {
@@ -87,9 +72,6 @@ impl OptionsSchema {
         Self {
             properties,
             additional_properties: false,
-            from: None,
-            inherited: Vec::new(),
-            inherited_languages: BTreeMap::new(),
         }
     }
 }
@@ -153,13 +135,13 @@ impl Deref for OptionSchema {
     }
 }
 
-/// Defaults filled in and `configured` keys checked against `schema`; each of
-/// `layers` (the values a language sets) is put over the defaults in order,
-/// and `configured` over all of them.
+/// Defaults filled in and `configured` keys checked against `schema`; `own`
+/// (the values a language sets) is put over the defaults, and `configured`
+/// over both.
 pub(crate) fn resolve(
     id: &str,
     schema: &OptionsSchema,
-    layers: [Option<&Map<String, Value>>; 2],
+    own: Option<&Map<String, Value>>,
     configured: &Map<String, Value>,
 ) -> Result<Map<String, Value>, crate::Error> {
     for (key, value) in configured {
@@ -173,10 +155,8 @@ pub(crate) fn resolve(
     }
     let mut resolved = Map::new();
     for (key, property) in &schema.properties {
-        let [own, inherited] = layers;
         let stack = [
             own.and_then(|options| options.get(key)),
-            inherited.and_then(|options| options.get(key)),
             configured.get(key),
         ];
         let value = stack

@@ -22,16 +22,9 @@ pub(crate) fn layer(catalog: &Catalog, cel: &Env) -> Result<(), Error> {
     unique(catalog)?;
     // Side by side; the first error in catalog order is the one reported.
     let decisions: Vec<_> = catalog.decisions().collect();
-    let judged: Vec<_> = decisions
-        .par_iter()
-        .map(|d| {
-            let source = d.options_from().and_then(|from| catalog.decision(from));
-            decision(d, source, cel)
-        })
-        .collect();
+    let judged: Vec<_> = decisions.par_iter().map(|d| decision(d, cel)).collect();
     judged.into_iter().collect::<Result<(), _>>()?;
     attributes(catalog, cel)?;
-    option_sources(catalog)?;
     lifecycle(catalog, catalog.decisions())?;
     sources(catalog)
 }
@@ -57,13 +50,7 @@ pub(crate) fn projects(catalog: &Catalog) -> Result<(), Error> {
     Ok(())
 }
 
-/// `source` is the decision this one reads the options of, whose options its
-/// examples may set too.
-pub(crate) fn decision(
-    decision: &Decision,
-    source: Option<&Decision>,
-    cel: &Env,
-) -> Result<(), Error> {
+pub(crate) fn decision(decision: &Decision, cel: &Env) -> Result<(), Error> {
     let id = decision.id();
     let (pack, name) = id
         .split_once('/')
@@ -106,11 +93,10 @@ pub(crate) fn decision(
         return Err(Error::invalid(id, "`supersedes` entries are not empty"));
     }
     options(decision)?;
-    let reading = source.map(|source| decision.inheriting(source));
     decision
         .examples
         .iter()
-        .try_for_each(|e| example(reading.as_ref().unwrap_or(decision), e))?;
+        .try_for_each(|e| example(decision, e))?;
     canonical(decision)?;
     check(decision, cel)?;
     fix(decision, cel)?;
@@ -176,33 +162,6 @@ fn unique(catalog: &Catalog) -> Result<(), Error> {
                     "uid `{uid}` is also the uid of `{other}`; a uid is assigned once and never copied"
                 ),
             ));
-        }
-    }
-    Ok(())
-}
-
-/// A decision that reads the params of another (`params.from`) names one
-/// that exists, is not itself, and reads none in its turn.
-fn option_sources(catalog: &Catalog) -> Result<(), Error> {
-    for decision in catalog.decisions() {
-        let Some(from) = decision.options_from() else {
-            continue;
-        };
-        let source = catalog.decision(from).filter(|s| s.id() != decision.id());
-        match source {
-            None => {
-                return Err(Error::invalid(
-                    decision.id(),
-                    format!("`params.from` names `{from}`, which is no other decision"),
-                ));
-            }
-            Some(source) if source.options_from().is_some() => {
-                return Err(Error::invalid(
-                    decision.id(),
-                    format!("`params.from` names `{from}`, which reads the params of another"),
-                ));
-            }
-            Some(_) => {}
         }
     }
     Ok(())

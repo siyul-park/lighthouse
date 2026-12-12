@@ -330,7 +330,6 @@ impl<'a> RuleTester<'a> {
                 .map(|d| (d, None)),
         );
         let config = rules_config(
-            catalog,
             &registry,
             &configured,
             &self.extends(&example.language),
@@ -625,11 +624,9 @@ fn found(run: &Run) -> Vec<(u32, &str)> {
 }
 
 /// A configuration that enables each of `rules` at its decision's severity,
-/// with the options of the example it is given, else the decision's own. The
-/// options an example sets that its decision reads from another
-/// (`params.from`) go to that decision, which is enabled with them.
+/// with the options of the example it is given, else the decision's own, and
+/// the params the example sets for attributes.
 fn rules_config(
-    catalog: &Catalog,
     registry: &Registry,
     rules: &[(&Decision, Option<&Map<String, Value>>)],
     extends: &[String],
@@ -656,28 +653,11 @@ fn rules_config(
         let level = decision
             .severity
             .ok_or_else(|| "a decision without severity has no rule".to_owned())?;
-        let source = decision
-            .options_from()
-            .and_then(|from| catalog.decision(from));
-        let inherited = source
-            .map(|s| decision.inheriting(s))
-            .and_then(|d| d.params.as_ref().map(|options| options.inherited.clone()));
-        let (mut own, mut read) = (toml::Table::new(), toml::Table::new());
+        let mut own = toml::Table::new();
         for (key, value) in example.iter().flat_map(|options| options.iter()) {
-            let into = if inherited.as_ref().is_some_and(|keys| keys.contains(key)) {
-                &mut read
-            } else {
-                &mut own
-            };
-            into.insert(key.clone(), toml_value(value)?);
+            own.insert(key.clone(), toml_value(value)?);
         }
         set(decision.id(), level.to_string(), own);
-        if let Some(source) = source.filter(|_| !read.is_empty()) {
-            let level = source
-                .severity
-                .ok_or_else(|| "a decision without severity has no rule".to_owned())?;
-            set(source.id(), level.to_string(), read);
-        }
     }
     let plugins: Vec<toml::Value> = registry
         .manifests()

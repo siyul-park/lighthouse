@@ -127,7 +127,7 @@ impl Engine {
                 continue;
             };
             let read = attributes_read(*rule, &attributes);
-            tasks.push(self.task(run, *rule, (&options, level, applies), read));
+            tasks.push(self.task(run, *rule, (options, level, applies), read));
         }
         Ok((
             FilePlan {
@@ -171,8 +171,12 @@ impl Engine {
                 continue;
             }
             let applies = self.applies(&meta.applicability, config);
-            let options = options_at(&self.inherited, &resolved, &meta.id, &config.params);
-            tasks.push(self.task(run, *rule, (&options, level, applies), BTreeMap::new()));
+            tasks.push(self.task(
+                run,
+                *rule,
+                (&config.params, level, applies),
+                BTreeMap::new(),
+            ));
         }
         Ok(tasks)
     }

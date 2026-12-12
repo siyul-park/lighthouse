@@ -29,11 +29,6 @@ impl Checks {
         let mut checks = Vec::new();
         let mut fixers = Vec::new();
         for decision in catalog.decisions().filter(|d| d.id().starts_with(&prefix)) {
-            let over = decision
-                .options_from()
-                .and_then(|from| catalog.decision(from));
-            let decision =
-                &over.map_or_else(|| decision.clone(), |source| decision.inheriting(source));
             checks.extend(Check::new(comp, decision)?);
             fixers.extend(Fixer::new(comp, decision)?);
         }

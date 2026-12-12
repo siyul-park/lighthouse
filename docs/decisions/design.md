@@ -1284,7 +1284,7 @@ Also: rust, typescript, python
 
 `design/abbreviations` · symbol · warn · cel · cel, go, python, rust, typescript
 
-*Nonstandard abbreviations increase the number of terms readers must learn and make the same concept appear under multiple spellings. Go writes common initialisms in capitals (golint `commonInitialisms`, revive `var-naming`); Rust writes an acronym as one word (Rust API Guidelines, C-CASE), so its list is empty; TypeScript does the same (Google TypeScript Style Guide, treat acronyms as words, so `loadHttpUrl` and not `loadHTTPURL`). A method whose name a language protocol dictates (`toJSON` for `JSON.stringify`, Go's `String`) keeps it, as the methods `design/exported-doc` exempts, taken from it, so the list is stated once.*
+*Nonstandard abbreviations increase the number of terms readers must learn and make the same concept appear under multiple spellings. Go writes common initialisms in capitals (golint `commonInitialisms`, revive `var-naming`); Rust writes an acronym as one word (Rust API Guidelines, C-CASE), so its list is empty; TypeScript does the same (Google TypeScript Style Guide, treat acronyms as words, so `loadHttpUrl` and not `loadHTTPURL`). A method whose name a language protocol dictates (`toJSON` for `JSON.stringify`, Go's `String`) keeps it, as the methods `design/exported-doc` exempts; both read them from the attribute `design/conventional-method`, so the list is stated once.*
 
 Names SHOULD use standard abbreviations and initialisms in their conventional form, such as `HTTP`, `URL`, `ID`, and `JSON`.
 
@@ -2123,7 +2123,6 @@ Derived from: Martin, Clean Code (2008), ch. 4 Good comments
 | option | default | meaning |
 | --- | --- | --- |
 | `exemptInterfaceMethods` | `true` | Do not require docs on a method that implements an interface (or trait) method, since the interface fixes its name and contract. |
-| `exemptMethods` | `["String","Error","Unwrap"]`; python: `["__init__"]`; typescript: `["toString","toJSON","valueOf"]` | Method names that implement well-known interfaces and need no doc comment of their own, when the provider cannot tell they do. |
 | `includeInternal` | `false` | Also require docs for symbols exported only inside the project, such as under an internal path. |
 | `symbols` | `["function","method","type","interface","const","var"]`; python: `["function","method","type","interface"]` | Symbol kinds that must be documented when exported. |
 

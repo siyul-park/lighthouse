@@ -74,15 +74,6 @@ fn subject_run_scope() {
 }
 
 #[test]
-fn decision_options_from() {
-    assert_eq!(
-        bundled("design/abbreviations").options_from(),
-        Some("design/exported-doc")
-    );
-    assert_eq!(bundled("design/exported-doc").options_from(), None);
-}
-
-#[test]
 fn decision_resolve_options_checks_the_shape_of_lists_and_objects() {
     let decision = bundled("design/layers");
     let options = |ignore| Map::from_iter([("ignore".to_owned(), ignore)]);
@@ -479,53 +470,6 @@ fn an_option_schema_refuses_keys_it_does_not_know() {
     let text = "type: integer\ndefault: 1\ndescription: d\nminmum: 0\n";
     let parsed: Result<lighthouse_spec::OptionSchema, _> = serde_norway::from_str(text);
     assert!(parsed.is_err(), "a misspelled keyword is refused");
-}
-
-#[test]
-fn decision_inheriting() {
-    let reader = bundled("design/abbreviations");
-    let source = bundled("design/exported-doc");
-
-    let over = reader.inheriting(source);
-
-    let none = Map::new();
-    let own = reader.resolve_options(&none, None).unwrap();
-    assert!(
-        !own.contains_key("exemptMethods"),
-        "a reader without its source has none"
-    );
-    let resolved = over.resolve_options(&none, Some("typescript")).unwrap();
-    assert_eq!(
-        resolved["exemptMethods"][0], "toString",
-        "the values of the language of the source"
-    );
-    assert!(resolved.contains_key("style"), "its own option stays");
-    assert!(
-        over.params
-            .as_ref()
-            .unwrap()
-            .inherited
-            .contains(&"exemptMethods".to_owned())
-    );
-}
-
-#[test]
-fn decision_seen_among() {
-    let reader = bundled("design/abbreviations");
-    let source = bundled("design/exported-doc");
-    let methods = json!(["Close"]);
-    let given = Map::from_iter([("exemptMethods".to_owned(), methods.clone())]);
-    let none = Map::new();
-
-    let (view, options) = reader.seen_among(&none, &[(source, &given)]);
-    let (alone, kept) = reader.seen_among(&none, &[]);
-
-    assert_eq!(
-        options["exemptMethods"], methods,
-        "it has what its source is given"
-    );
-    assert!(view.resolve_options(&options, None).is_ok());
-    assert!(kept.is_empty() && alone.resolve_options(&kept, None).is_ok());
 }
 
 #[test]

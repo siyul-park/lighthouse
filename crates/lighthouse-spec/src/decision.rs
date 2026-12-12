@@ -278,70 +278,6 @@ impl Decision {
             .only(self.languages.keys().cloned())
     }
 
-    /// The id of the decision whose options this one reads (`params.from`).
-    pub fn options_from(&self) -> Option<&str> {
-        self.params.as_ref()?.from.as_deref()
-    }
-
-    /// The same decision over the options of `source`: the options `source`
-    /// declares and this does not, with their defaults and the values the
-    /// languages of `source` set, are this decision's too, and listed in
-    /// `options.inherited`; the languages it applies to stay its own.
-    #[must_use]
-    pub fn inheriting(&self, source: &Decision) -> Self {
-        let mut spec = self.spec().clone();
-        let schema = spec.params.get_or_insert_with(OptionsSchema::default);
-        let own: Vec<String> = schema.properties.keys().cloned().collect();
-        if let Some(from) = &source.params {
-            for (key, property) in &from.properties {
-                if !own.contains(key) {
-                    schema.properties.insert(key.clone(), property.clone());
-                    schema.inherited.push(key.clone());
-                }
-            }
-        }
-        for (language, source_language) in &source.languages {
-            for (key, value) in &source_language.params {
-                if schema.inherited.contains(key) {
-                    schema
-                        .inherited_languages
-                        .entry(language.clone())
-                        .or_default()
-                        .insert(key.clone(), value.clone());
-                }
-            }
-        }
-        Self(Resource::new(self.metadata().clone(), spec), self.1.clone())
-    }
-
-    /// This decision, configured with `options`, as the others it runs with
-    /// see it: when it reads the options of one of them (`params.from`) it is
-    /// [`inheriting`](Self::inheriting) it, and has the values that decision
-    /// is configured with for the options it inherits. What the decision does
-    /// is keyed by all of that.
-    #[must_use]
-    pub fn seen_among(
-        &self,
-        options: &Map<String, Value>,
-        others: &[(&Decision, &Map<String, Value>)],
-    ) -> (Self, Map<String, Value>) {
-        let source = self
-            .options_from()
-            .and_then(|from| others.iter().find(|(other, _)| other.id() == from));
-        let Some(&(source, given)) = source else {
-            return (self.clone(), options.clone());
-        };
-        let view = self.inheriting(source);
-        let mut all = options.clone();
-        let inherited = view.params.iter().flat_map(|o| o.inherited.iter());
-        for key in inherited {
-            if let Some(value) = given.get(key) {
-                all.insert(key.clone(), value.clone());
-            }
-        }
-        (view, all)
-    }
-
     /// Defaults filled in and configured keys checked against the declared
     /// options; `language` selects its option values over the defaults.
     pub fn resolve_options(
@@ -355,8 +291,7 @@ impl Decision {
         let own = language
             .and_then(|l| spec.languages.get(l))
             .map(|l| &l.params);
-        let inherited = language.and_then(|l| schema.inherited_languages.get(l));
-        crate::options::resolve(self.id(), schema, [own, inherited], configured)
+        crate::options::resolve(self.id(), schema, own, configured)
     }
 
     /// Identifies what the decision means: the hash of its requirement,

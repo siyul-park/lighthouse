@@ -85,12 +85,6 @@ impl<'a> Oracle<'a> {
         let language = Language::of(cell.language)?;
         let pairs: Vec<(&Decision, &Map<String, Value>)> =
             cell.decisions.iter().map(|(d, o)| (*d, o)).collect();
-        let seen: Vec<_> = pairs
-            .iter()
-            .map(|&(decision, options)| decision.seen_among(options, &pairs))
-            .collect();
-        let viewed: Vec<(&Decision, &Map<String, Value>)> =
-            seen.iter().map(|(d, o)| (d, o)).collect();
         // The search runs the attributes the decisions read with their
         // defaults for the language.
         let defaults = Map::new();
@@ -104,7 +98,7 @@ impl<'a> Oracle<'a> {
             .filter_map(|id| self.catalog.attribute(id))
             .map(|attribute| (attribute, &defaults))
             .collect();
-        let alphabet = Alphabet::of(language, &viewed, &attributes)?;
+        let alphabet = Alphabet::of(language, &pairs, &attributes)?;
         let registry = (self.registry)();
         let shapes = enumerate(language, alphabet, bound)?;
         let provenance = Provenance {
@@ -114,7 +108,7 @@ impl<'a> Oracle<'a> {
             injected: run::injected(self.catalog, language).map_err(Incomplete::Failed)?,
         };
         let setting = Setting::new(language, alphabet, bound, provenance);
-        let members = members(language, &pairs, &viewed).map_err(Incomplete::Failed)?;
+        let members = members(language, &pairs).map_err(Incomplete::Failed)?;
         let missing = missing(graph, &setting, &members).map_err(Incomplete::Failed)?;
         let ran: Vec<String> = missing.iter().map(|m| m.assumption.uid.clone()).collect();
         if !missing.is_empty() {
@@ -152,12 +146,11 @@ fn failed(why: impl std::fmt::Display) -> Incomplete {
 fn members<'d>(
     language: Language,
     pairs: &[(&'d Decision, &'d Map<String, Value>)],
-    viewed: &[(&Decision, &Map<String, Value>)],
 ) -> Result<Vec<Member<'d>>, String> {
     let mut members = Vec::new();
-    for (&(decision, options), &(view, seen)) in pairs.iter().zip(viewed) {
-        let assumption =
-            Assumption::of(view, seen, Some(language.id())).map_err(|why| why.to_string())?;
+    for &(decision, options) in pairs {
+        let assumption = Assumption::of(decision, options, Some(language.id()))
+            .map_err(|why| why.to_string())?;
         members.push(Member {
             assumption,
             decision,

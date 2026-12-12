@@ -63,7 +63,6 @@ impl RuleTester<'_> {
         let rules: Vec<(&Decision, Option<&Map<String, Value>>)> =
             others.iter().map(|d| (*d, None)).collect();
         let config = rules_config(
-            self.catalog,
             &registry,
             &rules,
             &self.extends(&example.language),

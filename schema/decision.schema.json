@@ -1088,13 +1088,6 @@
           "default": false,
           "type": "boolean"
         },
-        "from": {
-          "description": "The decision whose options this one reads: the options it does not\ndeclare are those of that decision, as the project configured them. A\nproject sets them there, once, and both decisions judge by them.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "properties": {
           "additionalProperties": {
             "$ref": "#/$defs/OptionSchema"
