@@ -32,7 +32,7 @@ pub(crate) fn rule_manifest(decision: &Decision) -> Option<RuleManifest> {
 
 /// The options of `language` over the decision's defaults, with a failure
 /// reported as the options error of this rule. The options a decision reads
-/// from another (`options.from`) are in `configured`: the engine puts the ones
+/// from another (`params.from`) are in `configured`: the engine puts the ones
 /// the project sets for the source at the file there.
 pub(crate) fn rule_options(
     decision: &Decision,

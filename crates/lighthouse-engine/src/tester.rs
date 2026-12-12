@@ -626,7 +626,7 @@ fn found(run: &Run) -> Vec<(u32, &str)> {
 /// A configuration that enables each of `rules` at its decision's severity,
 /// with the options of the example it is given, else the decision's own. The
 /// options an example sets that its decision reads from another
-/// (`options.from`) go to that decision, which is enabled with them.
+/// (`params.from`) go to that decision, which is enabled with them.
 fn rules_config(
     catalog: &Catalog,
     registry: &Registry,

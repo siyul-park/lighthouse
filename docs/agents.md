@@ -78,7 +78,7 @@ cannot drift. `review prune`, `cache clean`, `spec validate`, `schema`, `docs`, 
 Every key an agent reads or writes is lowerCamelCase: the arguments (`dryRun`,
 `unsafeFixes`), the results (`lastSeen`, `catalogError`, `endLine`) and the
 `check --format json` records. The contents of `evidence`, `facts` and
-`options` are data and keep their names: option names are the decision's own, and the
+`params` are data and keep their names: param names are the decision's own, and the
 code-model facts keep the snake_case of the plugin protocol (`max_nesting`), which
 external plugins already speak (see [plugin-protocol.md](plugin-protocol.md)).
 
@@ -250,7 +250,7 @@ The candidate is validated, compiled and tested through the whole engine before
 anything is written, to `.lighthouse/decisions/<name>.yaml`; a failure names the
 example and writes nothing. `decision_update` takes the whole document of an existing
 local decision and replaces it through the same gate. A bundled decision is not
-changed in place: its level and options are the `rules` of `lighthouse.toml`, and
+changed in place: its level and params are the `rules` of `lighthouse.toml`, and
 different wording or examples are a local decision.
 Decision names are lowercase letters, digits, `.`, `_` and `-` (no `/`, `\` or
 `..`), checked before anything else runs, and authoring takes a per-project

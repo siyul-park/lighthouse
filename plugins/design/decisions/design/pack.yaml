@@ -55,7 +55,7 @@ spec:
       expression: variables.placed.filter(s, s.kind == 'method' && s.owner_key != '').map(s, s.owner_key).distinct()
     # The group order and the hook names of the file: the options `groups` and
     # `hooks` of `design/declaration-groups`, which `design/top-down-order` reads from
-    # it (`options.from`), so that the project sets them once.
+    # it (`params.from`), so that the project sets them once.
     - name: groups
       expression: params.groups
     - name: hooks

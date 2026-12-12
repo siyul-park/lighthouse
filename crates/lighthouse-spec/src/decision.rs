@@ -272,7 +272,7 @@ impl Decision {
             .only(self.languages.keys().cloned())
     }
 
-    /// The id of the decision whose options this one reads (`options.from`).
+    /// The id of the decision whose options this one reads (`params.from`).
     pub fn options_from(&self) -> Option<&str> {
         self.params.as_ref()?.from.as_deref()
     }
@@ -309,7 +309,7 @@ impl Decision {
     }
 
     /// This decision, configured with `options`, as the others it runs with
-    /// see it: when it reads the options of one of them (`options.from`) it is
+    /// see it: when it reads the options of one of them (`params.from`) it is
     /// [`inheriting`](Self::inheriting) it, and has the values that decision
     /// is configured with for the options it inherits. What the decision does
     /// is keyed by all of that.

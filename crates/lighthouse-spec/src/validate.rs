@@ -141,7 +141,7 @@ fn unique(catalog: &Catalog) -> Result<(), Error> {
     Ok(())
 }
 
-/// A decision that reads the options of another (`options.from`) names one
+/// A decision that reads the params of another (`params.from`) names one
 /// that exists, is not itself, and reads none in its turn.
 fn option_sources(catalog: &Catalog) -> Result<(), Error> {
     for decision in catalog.decisions() {
@@ -153,13 +153,13 @@ fn option_sources(catalog: &Catalog) -> Result<(), Error> {
             None => {
                 return Err(Error::invalid(
                     decision.id(),
-                    format!("`options.from` names `{from}`, which is no other decision"),
+                    format!("`params.from` names `{from}`, which is no other decision"),
                 ));
             }
             Some(source) if source.options_from().is_some() => {
                 return Err(Error::invalid(
                     decision.id(),
-                    format!("`options.from` names `{from}`, which reads the options of another"),
+                    format!("`params.from` names `{from}`, which reads the params of another"),
                 ));
             }
             Some(_) => {}

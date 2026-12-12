@@ -14,7 +14,7 @@ use lighthouse_spec::{Catalog, Config, ModelProvider, Models, Projects, Rules, T
 
 use super::{Error, Language};
 
-/// The options a decision reads from another (`options.from`).
+/// The options a decision reads from another (`params.from`).
 #[derive(Debug, Clone)]
 pub(super) struct Inherited {
     /// The decision whose options these are.

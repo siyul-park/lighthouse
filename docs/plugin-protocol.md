@@ -221,7 +221,7 @@ Result `{ units, notices, incomplete, timings? }`: `notices` and `incomplete` ar
 - `fragments`: one per analyzed file of the unit, sorted by path, each
   `{ file: { path, facts? }, modules, symbols, edges, functions, tests, comments }`;
   `facts` is what the provider says of the file by name, text to text, which a program names as
-  `{file.<name>}` ([programs](programs.md#the-command-line)); the Rust provider states the `edition` of
+  `{{ request.file.<name> }}` ([programs](programs.md#the-command-line)); the Rust provider states the `edition` of
   the crate that holds each file.
   A requested file with no fragment is incomplete. Files the provider
   deliberately skips (excluded by the build context) get an empty
