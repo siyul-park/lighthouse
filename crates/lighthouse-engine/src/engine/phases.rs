@@ -11,7 +11,7 @@ use rayon::ThreadPool;
 use super::{project::Units, regions::Views, *};
 use crate::graph::Detected;
 use lighthouse_plugin::ANALYSIS;
-use lighthouse_spec::{Attributes, Content, Readable};
+use lighthouse_spec::{Content, GitAttributes, Readable};
 
 /// Why a file the languages claim is not an input: a notice for binary data a
 /// fallback provider claims, otherwise a gap in the analysis.
@@ -98,7 +98,7 @@ impl Engine {
         &self,
         rel: &Path,
         content: &Content,
-        attributes: &Attributes,
+        attributes: &GitAttributes,
         overlays: &Overlays,
     ) -> Option<Result<Input, Skipped>> {
         let &language = self

@@ -2,7 +2,6 @@
 //! that merges them, and the CEL environment their expressions run in. It
 //! knows no plugins and no libraries.
 
-mod attributes;
 mod catalog;
 mod check;
 mod command;
@@ -15,6 +14,7 @@ mod expression;
 mod files;
 mod fix;
 mod generated;
+mod gitattributes;
 mod ignores;
 mod kinds;
 mod model_check;
@@ -30,7 +30,6 @@ mod walk;
 
 use lighthouse_model::Schema;
 
-pub use attributes::Attributes;
 pub use catalog::Catalog;
 pub use catalog::load::{Files, load_local, local_dir, local_files};
 pub use check::{At, CelCheck, Check, CheckKind, Identity, Select, Variable};
@@ -49,6 +48,7 @@ pub use expression::{
 pub use files::{Listing, ProjectFiles};
 pub use fix::{CommandSpec, Fix, FixKind, FixScope};
 pub use generated::markers as generated_markers;
+pub use gitattributes::GitAttributes;
 pub use ignores::matcher as ignore_matcher;
 pub use kinds::{
     CONFIG, CONTENT, Content, ENTRIES, FILES, Hash, Held, OVERLAY, ROOT, Readable, STAT, Stamped,
