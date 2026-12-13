@@ -64,27 +64,16 @@ spec:
         expression: "request.file.symbols.filter(s, s.kind == 'test')"
       - name: first
         expression: "size(variables.tests) > 0 ? variables.tests[0] : {}"
-      - name: group_rank
-        params: [s]
-        expression: >-
-          s.kind == 'type' || s.kind == 'interface' ? 0
-            : s.kind == 'const' ? 1 : s.kind == 'var' ? 2 : 3
       # The fixture is put before the first declaration of a later group, or
-      # the first test; below the declarations it needs as the file loads.
-      - name: floor_of
-        params: [s]
-        expression: "size(s.load_after) > 0 ? s.load_after[size(s.load_after) - 1].pos : 0"
-      - name: anchor_after
-        params: [s, below]
-        expression: >-
-          cel.bind(c, request.file.symbols.filter(d, d.id != s.id && 1000 * d.pos > below
-              && (d.kind == 'test' || d.declaration && group_rank(d) > group_rank(s))).sortBy(d, d.pos),
-            size(c) > 0 ? c[0] : variables.first)
-      - name: anchor_of
-        params: [s]
-        expression: "anchor_after(s, 1000 * floor_of(s))"
+      # the first test; below the declarations it needs as the file loads. The
+      # rank of a group: types first, then constants, variables and the rest.
       - name: anchor
-        expression: "anchor_of(object)"
+        expression: >-
+          cel.bind(below, 1000 * (size(object.load_after) > 0 ? object.load_after[size(object.load_after) - 1].pos : 0),
+          cel.bind(rank, (object.kind == 'type' || object.kind == 'interface' ? 0 : object.kind == 'const' ? 1 : object.kind == 'var' ? 2 : 3),
+          cel.bind(c, request.file.symbols.filter(d, d.id != object.id && 1000 * d.pos > below
+              && (d.kind == 'test' || d.declaration && (d.kind == 'type' || d.kind == 'interface' ? 0 : d.kind == 'const' ? 1 : d.kind == 'var' ? 2 : 3) > rank)).sortBy(d, d.pos),
+            size(c) > 0 ? c[0] : variables.first)))
       # The first use of the helper below it, for the message.
       - name: user
         expression: >-
@@ -93,26 +82,17 @@ spec:
       # Python, JavaScript and TypeScript evaluate a file in the order it is
       # written: `load_after` are the declarations a declaration needs bound
       # above it as the file loads, `load_before` the code that needs it bound
-      # above that. A move that breaks one is not asked for.
-      - name: late_fixture
-        params: [s]
-        expression: >-
-          s.test_role == 'fixture' && size(variables.first) > 0 && variables.first.pos < s.pos
-            && s.load_after.all(b, b.pos < variables.first.pos)
-      # The uses a helper can go below: the first is the one it is reported
-      # for, the last the one it is moved after.
-      - name: sinks
-        params: [s]
-        expression: >-
-          request.file.symbols.filter(u, u.id in s.file_users && u.pos > s.pos
-              && s.load_before.all(x, x.pos > u.pos)).sortBy(u, u.pos)
-      - name: late_helper
-        params: [s]
-        expression: "s.test_role == 'test-helper' && size(sinks(s)) > 0"
+      # above that. A move that breaks one is not asked for. A helper goes below
+      # the uses it can go below: the first is the one it is reported for, the
+      # last the one it is moved after.
       - name: misplaced_fixture
-        expression: "late_fixture(object)"
+        expression: >-
+          object.test_role == 'fixture' && size(variables.first) > 0 && variables.first.pos < object.pos
+            && object.load_after.all(b, b.pos < variables.first.pos)
       - name: misplaced_helper
-        expression: "late_helper(object)"
+        expression: >-
+          object.test_role == 'test-helper' && size(request.file.symbols.filter(u, u.id in object.file_users
+              && u.pos > object.pos && object.load_before.all(x, x.pos > u.pos)).sortBy(u, u.pos)) > 0
       - name: owner_tests
         expression: "variables.tests.filter(t, has(t.owned) && t.owned != null && t.owned.file != '')"
       - name: homes
@@ -150,88 +130,101 @@ spec:
         expression: "variables.comparable.all(t, size(t.load_after) == 0)"
       - name: slots
         expression: "variables.comparable.map(t, t.pos).sortBy(p, p)"
-      - name: is_comparable
-        params: [s]
+      # The position of each declaration of the file, to read a list aligned with
+      # `request.file.symbols` by id.
+      - name: symbol_ids
+        expression: "request.file.symbols.map(s, s.id)"
+      # The place of each declaration before the helpers and fixtures move, in
+      # thousandths of a position.
+      - name: bases
         expression: >-
-          s.kind == 'test' && has(s.owned) && s.owned != null && variables.home != '' && s.owned.file == variables.home
-      - name: base
-        params: [s]
+          request.file.symbols.map(s, 1000 * (s.kind == 'test' && has(s.owned) && s.owned != null && variables.home != ''
+              && s.owned.file == variables.home && variables.permuting
+            ? variables.slots[variables.sorted_tests.indexOf(s.id)] : s.pos))
+      # Per declaration, the position of the last use a helper that moves goes
+      # below, -1 for what is not such a helper.
+      - name: sinks
         expression: >-
-          1000 * (is_comparable(s) && variables.permuting ? variables.slots[variables.sorted_tests.indexOf(s.id)] : s.pos)
-      # The last use each helper that moves goes below, as [id, use].
-      - name: sink_pairs
-        expression: >-
-          request.file.symbols.filter(d, late_helper(d)).map(d, [d.id, sinks(d)[size(sinks(d)) - 1]])
-      - name: sink_of
-        params: [s]
-        expression: >-
-          cel.bind(f, variables.sink_pairs.filter(p, p[0] == s.id),
-            size(f) > 0 ? request.file.symbols.filter(d, d.id == f[0][1].id)[0] : {})
-      - name: moves_below
-        params: [s]
-        expression: "s.test_role == 'test-helper' && variables.sink_pairs.exists(p, p[0] == s.id)"
-      - name: below_1
-        params: [s]
-        expression: "moves_below(s) ? base(sink_of(s)) + 1 : base(s)"
-      - name: below_2
-        params: [s]
-        expression: "moves_below(s) ? below_1(sink_of(s)) + 1 : base(s)"
-      - name: below_3
-        params: [s]
-        expression: "moves_below(s) ? below_2(sink_of(s)) + 1 : base(s)"
+          request.file.symbols.map(s, s.test_role != 'test-helper' ? -1
+            : cel.bind(c, request.file.symbols.filter(u, u.id in s.file_users && u.pos > s.pos
+                  && s.load_before.all(x, x.pos > u.pos)).sortBy(u, u.pos),
+                size(c) > 0 ? variables.symbol_ids.indexOf(c[size(c) - 1].id) : -1))
       # A fixture goes before its anchor, the fixtures of one anchor in the
       # order of their groups. One that needs a fixture below the tests goes
       # after it: the fixtures that move are found step by step (a fixture
       # whose needs are above the tests, then one whose needs are those, and so
-      # on to three steps; a longer chain is met in the next round).
-      - name: below_tests
-        params: [s]
-        expression: "s.test_role == 'fixture' && size(variables.first) > 0 && variables.first.pos < s.pos"
-      - name: top
-        params: [places]
-        expression: "size(places) > 0 ? places.sort()[size(places) - 1] : 0"
-      - name: lift
-        params: [s]
+      # on to three steps; a longer chain is met in the next round). Per
+      # declaration, where a fixture below the tests goes: before the anchor it
+      # needs, after the declarations it needs as the file loads.
+      - name: lifts
         expression: >-
-          1000 * anchor_after(s, 1000 * top(s.load_after.filter(c, c.pos < variables.first.pos).map(c, c.pos))).pos
-            - 500 + group_rank(s)
+          request.file.symbols.map(s, !(s.test_role == 'fixture' && size(variables.first) > 0 && variables.first.pos < s.pos) ? 0
+            : cel.bind(p, s.load_after.filter(c, c.pos < variables.first.pos).map(c, c.pos),
+              cel.bind(below, 1000 * (size(p) > 0 ? p.sort()[size(p) - 1] : 0),
+              cel.bind(rank, (s.kind == 'type' || s.kind == 'interface' ? 0 : s.kind == 'const' ? 1 : s.kind == 'var' ? 2 : 3),
+              cel.bind(c, request.file.symbols.filter(d, d.id != s.id && 1000 * d.pos > below
+                  && (d.kind == 'test' || d.declaration && (d.kind == 'type' || d.kind == 'interface' ? 0 : d.kind == 'const' ? 1 : d.kind == 'var' ? 2 : 3) > rank)).sortBy(d, d.pos),
+                1000 * (size(c) > 0 ? c[0] : variables.first).pos - 500 + rank)))))
       - name: step_1
-        expression: "request.file.symbols.filter(d, late_fixture(d))"
+        expression: >-
+          request.file.symbols.filter(d, d.test_role == 'fixture' && size(variables.first) > 0 && variables.first.pos < d.pos
+            && d.load_after.all(b, b.pos < variables.first.pos))
       - name: ids_1
         expression: "variables.step_1.map(e, e.id)"
       - name: step_2
         expression: >-
-          request.file.symbols.filter(d, below_tests(d)
+          request.file.symbols.filter(d, d.test_role == 'fixture' && size(variables.first) > 0 && variables.first.pos < d.pos
             && d.load_after.all(c, c.pos < variables.first.pos || c.id in variables.ids_1))
       - name: ids_2
         expression: "variables.step_2.map(e, e.id)"
       - name: step_3
         expression: >-
-          request.file.symbols.filter(d, below_tests(d)
+          request.file.symbols.filter(d, d.test_role == 'fixture' && size(variables.first) > 0 && variables.first.pos < d.pos
             && d.load_after.all(c, c.pos < variables.first.pos || c.id in variables.ids_2))
       # The place of each fixture of a step, as [id, place].
       - name: places_1
-        expression: "variables.step_1.map(d, [d.id, lift(d)])"
+        expression: >-
+          variables.step_1.map(d, [d.id,
+            cel.bind(i, variables.symbol_ids.indexOf(d.id), variables.lifts.slice(i, i + 1)[0])])
       - name: places_2
         expression: >-
-          variables.step_2.map(d, [d.id, top([lift(d)]
-            + d.load_after.filter(c, variables.places_1.exists(p, p[0] == c.id))
-                .map(c, variables.places_1.filter(p, p[0] == c.id)[0][1] + 1))])
+          variables.step_2.map(d, [d.id,
+            cel.bind(p, [cel.bind(i, variables.symbol_ids.indexOf(d.id), variables.lifts.slice(i, i + 1)[0])]
+              + d.load_after.filter(c, variables.places_1.exists(q, q[0] == c.id))
+                  .map(c, variables.places_1.filter(q, q[0] == c.id)[0][1] + 1),
+              p.sort()[size(p) - 1])])
       - name: places_3
         expression: >-
-          variables.step_3.map(d, [d.id, top([lift(d)]
-            + d.load_after.filter(c, variables.places_2.exists(p, p[0] == c.id))
-                .map(c, variables.places_2.filter(p, p[0] == c.id)[0][1] + 1))])
-      - name: place
-        params: [s]
+          variables.step_3.map(d, [d.id,
+            cel.bind(p, [cel.bind(i, variables.symbol_ids.indexOf(d.id), variables.lifts.slice(i, i + 1)[0])]
+              + d.load_after.filter(c, variables.places_2.exists(q, q[0] == c.id))
+                  .map(c, variables.places_2.filter(q, q[0] == c.id)[0][1] + 1),
+              p.sort()[size(p) - 1])])
+      # Per declaration, where it settles when it is not a fixture that moves: its
+      # own place, or, for a helper that moves, one after the place of the use it
+      # goes below (a helper used by a helper goes after that one; chains of
+      # three are placed in one step, longer ones in the next round).
+      - name: settled
         expression: >-
-          late_fixture(s) ? lift(s)
-          : below_tests(s) ? cel.bind(f, variables.places_3.filter(p, p[0] == s.id), size(f) > 0 ? f[0][1] : below_3(s))
-          : below_3(s)
+          cel.bind(sinks, variables.sinks,
+          cel.bind(bases, variables.bases,
+          lists.range(size(sinks)).map(i,
+            cel.bind(a, sinks[i],
+              a < 0 ? bases[i]
+              : cel.bind(b, sinks.slice(a, a + 1)[0],
+                  b < 0 ? bases.slice(a, a + 1)[0] + 1
+                  : cel.bind(c, sinks.slice(b, b + 1)[0],
+                      c < 0 ? bases.slice(b, b + 1)[0] + 2 : bases.slice(c, c + 1)[0] + 3))))))
       - name: ordered
         expression: >-
-          (request.file.symbols.filter(s, (s.declaration || s.kind == 'test') && !is_comparable(s))
-              .sortBy(s, s.pos).map(s, [place(s), s.pos, s.id])
+          (request.file.symbols.filter(s, (s.declaration || s.kind == 'test')
+              && !(s.kind == 'test' && has(s.owned) && s.owned != null && variables.home != '' && s.owned.file == variables.home))
+              .sortBy(s, s.pos)
+              .map(s, cel.bind(i, variables.symbol_ids.indexOf(s.id),
+                cel.bind(fixture, s.test_role == 'fixture' && size(variables.first) > 0 && variables.first.pos < s.pos,
+                  [fixture && s.load_after.all(x, x.pos < variables.first.pos) ? variables.lifts.slice(i, i + 1)[0]
+                   : fixture ? cel.bind(f, variables.places_3.filter(q, q[0] == s.id), size(f) > 0 ? f[0][1] : variables.settled.slice(i, i + 1)[0])
+                   : variables.settled.slice(i, i + 1)[0], s.pos, s.id])))
             + (variables.permuting
                ? lists.range(size(variables.comparable)).map(i, [1000 * variables.slots[i], 0, variables.sorted_tests[i]])
                : variables.comparable.map(t, [1000 * t.pos, 0, t.id])))
