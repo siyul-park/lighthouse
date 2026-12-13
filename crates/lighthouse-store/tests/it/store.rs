@@ -4,7 +4,7 @@ use std::{fs, thread};
 
 use crate::support::*;
 use lighthouse_model::Judgment;
-use lighthouse_store::{Error, Store};
+use lighthouse_store::{Error, NewJudgment, Store};
 use rusqlite::Connection;
 
 #[test]
@@ -100,10 +100,14 @@ fn two_stores_on_one_cache_can_record_and_resolve_at_once() {
     };
     let judge = thread::spawn(move || {
         let mut store = Store::open(&root).unwrap();
-        for _ in 0..25 {
-            store
-                .resolve(&review("f1", Judgment::Fail), stamp("sem1"))
-                .unwrap();
+        // Each judgment says something of its own: two identical ones in one
+        // millisecond are one record, as the log addresses records by content.
+        for n in 0..25 {
+            let review = NewJudgment {
+                reason: Some(format!("judgment {n}")),
+                ..review("f1", Judgment::Fail)
+            };
+            store.resolve(&review, stamp("sem1")).unwrap();
         }
     });
     recorder.join().unwrap();

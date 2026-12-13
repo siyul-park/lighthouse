@@ -1,0 +1,67 @@
+name: CI
+
+# The full gate (`make ci`: test, lint, rules, docs) on every pull request and on main.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal --component clippy --component rustfmt --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: plugins/lang-go/.go-version
+          cache-dependency-path: |
+            plugins/lang-go/go.sum
+            scripts/tools/go.sum
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: plugins/lang-typescript/package-lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Sandbox (bubblewrap, user namespaces)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Install ruff
+        run: python3 -m pip install ruff
+      # The programs the rule examples run, at the versions they were verified
+      # with; the gate fails on a skipped example.
+      - name: Install lychee
+        env:
+          LYCHEE: lychee-x86_64-unknown-linux-gnu
+          LYCHEE_SHA256: 1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a
+        # Downloaded outside the checkout, which the gate checks.
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSLO "https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/$LYCHEE.tar.gz"
+          echo "$LYCHEE_SHA256  $LYCHEE.tar.gz" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf "$LYCHEE.tar.gz" -C "$HOME/.local/bin" --strip-components=1 "$LYCHEE/lychee"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Install prettier and markdownlint-cli2
+        run: npm install --global prettier@3.9.10 markdownlint-cli2@0.24.0
+      - name: Put the built lighthouse first on PATH
+        run: echo "$GITHUB_WORKSPACE/target/release" >> "$GITHUB_PATH"
+      - name: Gate
+        run: make ci

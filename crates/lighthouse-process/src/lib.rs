@@ -20,9 +20,9 @@ pub use program::{
 /// Whether sandboxed programs can run on this machine, and if not, why.
 pub use sandbox::available as sandbox_available;
 pub use sandbox::{
-    Bridge, DENIED, Denied, Plan, Policy, Profile, Proxy, Sandbox, Simulation, allows, bridge,
-    bridge_on, bwrap_argv, check_host, check_write, is_project_secret, seatbelt_profile, secrets,
-    simulate_unavailable,
+    Alias, Bridge, DENIED, Denied, Plan, Policy, Profile, Proxy, Sandbox, Simulation, allows,
+    bridge, bridge_on, bwrap_argv, check_host, check_write, is_project_secret, seatbelt_profile,
+    secrets, simulate_unavailable,
 };
 
 use launch::{Running, start};
@@ -202,7 +202,7 @@ fn reap_running(child: &mut dyn Running) {
 fn run_with(invocation: &Invocation, lines: Option<Lines>) -> Result<Ran, String> {
     let program = invocation.argv.first().ok_or("no program")?;
     let sandboxed = match invocation.sandbox {
-        Sandbox::On(profile) => Some(Started::new(profile, invocation.dir)?),
+        Sandbox::On(profile) => Some(Started::new(profile, invocation.argv, invocation.dir)?),
         Sandbox::Off => None,
     };
     if sandboxed.is_some() && !runnable(program, invocation.dir, invocation.env) {

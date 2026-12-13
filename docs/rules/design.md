@@ -33,6 +33,8 @@ Derived from: Martin, Clean Code (2008), ch. 10 Classes should be small; Martin,
 | `maxMembers` | `10` | Most public methods a type may have. |
 | `minMethods` | `4` | Fewest methods a type has to have for its cohesion to be judged. |
 
+invalid with `maxMembers: 2`:
+
 ```go invalid
 package sample
 
@@ -44,6 +46,8 @@ func (s *Store) Put() int { return 2 }
 
 func (s *Store) Drop() int { return 3 }
 ```
+
+valid with `maxMembers: 3`:
 
 ```go valid
 package sample
@@ -237,6 +241,8 @@ Derived from: Ousterhout, A Philosophy of Software Design, chs. 4 and 9
 | --- | --- | --- |
 | `limits` | `{"directDeclarations":3}` | Direct declaration count above which code beside a language directory is a warning rather than a model-review candidate. |
 
+invalid with `limits: {"directDeclarations":3}`:
+
 ```go invalid engine.go
 package sample
 
@@ -293,6 +299,8 @@ Derived from: import-linter, layers, independence and forbidden contracts; ArchU
 | `independent` | `true` | Modules of one layer that match different globs do not import each other. |
 | `layers` | `[]` | The layers from the top down, each a list of module globs, such as `[["app/cli"], ["app/**"], ["app/model"]]`. A module imports only modules of its own layer or below. |
 
+invalid with `layers: [["infra"],["domain"]]`:
+
 ```go invalid domain/domain.go
 package domain
 
@@ -306,6 +314,8 @@ package infra
 
 func Read() string { return "" }
 ```
+
+valid with `layers: [["domain"],["infra"]]`:
 
 ```go valid domain/domain.go
 package domain
@@ -466,6 +476,8 @@ Derived from: Lighthouse catalog: the CEL limits are the largest values among th
 | `kinds` | `["lines","statements","cyclomatic","cognitive","nesting"]` | What to report; a function is reported once, with every kind that matched in the evidence. |
 | `limits` | `{"cognitive":30,"cyclomatic":30,"lines":60,"nesting":4,"statements":40}`; cel: `{"cognitive":100,"cyclomatic":40,"lines":-1,"nesting":10,"statements":250}`; python: `{"cyclomatic":10}`; rust: `{"cognitive":25,"lines":100,"statements":-1}`; typescript: `{"cyclomatic":20}` | The most each measure may have: an integer for every role, or an object with `default` and one entry per role (`function`, `method`, `constructor`, `implementation`, `entrypoint`, `test`); a role left out takes `default`, and -1 is no limit. A project that sets an object replaces the whole option. |
 
+invalid with `kinds: ["lines"]`, `limits: {"cognitive":30,"cyclomatic":30,"lines":4,"nesting":4,"statements":40}`:
+
 ```go invalid
 package sample
 
@@ -525,6 +537,8 @@ Derived from: funlen lines 60: https://golangci-lint.run/usage/linters/#funlen; 
 | option | default | meaning |
 | --- | --- | --- |
 | `hub` | `{"coordinatorFanOut":12,"coordinatorMaxFanIn":1,"coordinatorStatements":15,"fanIn":8,"fanOut":6,"statements":20}` | What marks a dependency hub or a high fan-out coordinator. `fanIn`: Callers that, with `fanOut` and `statements`, mark a dependency hub. `fanOut`: Callees of a dependency hub. `statements`: Statement count of a dependency hub. `coordinatorFanOut`: Callees that, with the other `coordinator*` options, mark a coordinator. `coordinatorMaxFanIn`: Most callers a coordinator may have. `coordinatorStatements`: Statement count of a coordinator. |
+
+invalid with `hub: {"coordinatorFanOut":12,"coordinatorMaxFanIn":1,"coordinatorStatements":15,"fanIn":2,"fanOut":2,"statements":1}`:
 
 ```go invalid
 package sample
@@ -614,6 +628,8 @@ Derived from: revive argument-limit 8: https://revive.run/r#argument-limit; clip
 | `kinds` | `["params","results"]` | What to report; a function is reported once, with every kind that matched in the evidence. |
 | `limits` | `{"params":{"constructor":9,"default":8,"entrypoint":-1,"implementation":-1,"test":-1},"results":{"constructor":-1,"default":3,"implementation":-1,"test":-1}}`; python: `{"params":{"constructor":5,"default":5,"entrypoint":-1,"implementation":-1,"test":-1},"results":-1}`; rust: `{"params":{"constructor":8,"default":7,"entrypoint":-1,"implementation":-1,"test":-1}}`; typescript: `{"params":{"constructor":3,"default":3,"entrypoint":-1,"implementation":-1,"test":-1},"results":-1}` | The most each signature part may have: an integer for every role, or an object with `default` and one entry per role (`function`, `method`, `constructor`, `implementation`, `entrypoint`, `test`); a role left out takes `default`, and -1 is no limit. A project that sets an object replaces the whole option. `params`: Most parameters a function may have. `results`: Most results a function may have. |
 
+invalid with `kinds: ["params"]`:
+
 ```go invalid
 package sample
 
@@ -621,6 +637,8 @@ func build(a, b, c, d, e, f, g, h, i int) int {
     return a
 }
 ```
+
+valid with `kinds: ["params"]`:
 
 ```go valid
 package sample
@@ -758,6 +776,8 @@ Derived from: Fowler, Refactoring 2nd ed., Feature Envy; Lanza and Marinescu, Ob
 | `envy` | `{"includeExported":false,"minMembers":3,"minStatements":3}` | What makes a function a candidate for `envy`. `minMembers`: Fewest distinct members of the type the function must use. `minStatements`: Fewest statements a function must have to be judged. `includeExported`: Also judge exported functions, whose callers outside the module would have to change. |
 | `kinds` | `[]` | Review feature envy against a type (`type`). |
 
+invalid with `kinds: ["type"]`:
+
 ```go invalid
 package sample
 
@@ -776,6 +796,8 @@ func summary(s *Store) int {
 	return n
 }
 ```
+
+valid with `kinds: ["type"]`:
 
 ```go valid
 package sample
@@ -1123,11 +1145,15 @@ Derived from: Martin, Clean Code (2008), G20 Function Names Should Say What They
 | `enabled` | `false` | Enable name-length findings in the strict project. |
 | `maxWords` | `3` | Most words a name may have. |
 
+invalid with `enabled: true`:
+
 ```go invalid
 package sample
 
 func parseHTTPRequestBodyBytes() {}
 ```
+
+valid with `enabled: true`:
 
 ```go valid
 package sample
@@ -1152,11 +1178,15 @@ Derived from: Martin, Clean Code (2008), G20 Function Names Should Say What They
 | `enabled` | `false`; python: `true`; typescript: `true` | Enable type-encoding findings in the strict project. |
 | `encodings` | `[{"pattern":"^m_[A-Za-z]"},{"pattern":"^(str|sz|psz|lp|lpsz|arr|dw)[A-Z]"},{"kinds":["interface"],"pattern":"^I[A-Z][a-z]"}]` | Prefixes that encode the type or scope of a name: a `pattern`, and the `kinds` of symbol it applies to (all when absent). |
 
+invalid with `enabled: true`:
+
 ```go invalid
 package sample
 
 type IReader interface{ Read() }
 ```
+
+valid with `enabled: true`:
 
 ```go valid
 package sample
@@ -1775,6 +1805,8 @@ Derived from: go-errorlint comparison, asserts, errorf: https://github.com/polyf
 | --- | --- | --- |
 | `kinds` | `["compare","assert","wrap"]` | What to report: Go errors compared with `==` (`compare`), asserted by type (`assert`) or formatted without `%w` (`wrap`), and the places production code can panic: a `panic` call or macro (`panic`) and a Rust `.unwrap()` or `.expect(..)` call (`unwrap`). |
 
+invalid with `kinds: ["wrap"]`:
+
 ```go invalid
 package sample
 
@@ -1784,6 +1816,8 @@ func Load(name string, err error) error {
 	return fmt.Errorf("load %s: %v", name, err)
 }
 ```
+
+valid with `kinds: ["wrap"]`:
 
 ```go valid
 package sample
@@ -1811,6 +1845,8 @@ Derived from: go-errorlint comparison, asserts, errorf: https://github.com/polyf
 | `allowPrefixes` | `["Must","must"]` | Name prefixes of functions that may panic. |
 | `kinds` | `[]` | What to report: panic-capable calls (`panic`) or fallible unwrap calls (`unwrap`). Both are enabled by the strict project. |
 
+invalid with `kinds: ["panic"]`:
+
 ```go invalid
 package sample
 
@@ -1821,6 +1857,8 @@ func Read(n int) int {
     return n
 }
 ```
+
+valid with `kinds: ["panic"]`:
 
 ```go valid
 package sample
@@ -2214,6 +2252,8 @@ Derived from: Martin, Clean Code (2008), C1 Inappropriate Information; Martin, C
 | --- | --- | --- |
 | `enabled` | `false` | Enable TODO-comment findings in the strict project. |
 | `todoKeywords` | `["TODO","FIXME","BUG","HACK","XXX"]` | Words that start a comment that defers work. |
+
+invalid with `enabled: true`:
 
 ```go invalid
 package sample

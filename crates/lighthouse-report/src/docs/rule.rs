@@ -228,6 +228,7 @@ fn pick<'a>(
 /// The files of `example` that differ from `other`'s: boilerplate both sides
 /// share (a manifest, an unchanged source file) is left out.
 fn example_block(out: &mut String, example: &Example, other: Option<&Example>) {
+    example_params(out, example);
     let many = example.files.len() > 1;
     let differs = |file: &&ExampleFile| {
         other.is_none_or(|other| {
@@ -256,6 +257,20 @@ fn example_block(out: &mut String, example: &Example, other: Option<&Example>) {
     }
 }
 
+/// The options `example` runs with, when it sets any: what it shows holds
+/// under them (a platform, a limit), not under the defaults.
+fn example_params(out: &mut String, example: &Example) {
+    if example.params.is_empty() {
+        return;
+    }
+    let params: Vec<String> = example
+        .params
+        .iter()
+        .map(|(name, value)| format!("`{name}: {value}`"))
+        .collect();
+    let _ = writeln!(out, "{} with {}:\n", example.kind, params.join(", "));
+}
+
 /// The language a fence names for a file of an example: the example's own,
 /// except for the files that are not written in it (a Go module file, a Cargo
 /// manifest, a YAML rule), which a reader and a tool that reads the fence take as what
@@ -272,6 +287,7 @@ fn fence_language<'a>(language: &'a str, path: &str) -> &'a str {
 }
 
 fn diff_block(out: &mut String, example: &Example) {
+    example_params(out, example);
     for fixed in &example.fixed {
         let before = example
             .files

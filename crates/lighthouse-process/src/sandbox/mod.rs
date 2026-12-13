@@ -29,7 +29,7 @@ use bridge::Uplink;
 pub use bridge::{bridge, bridge_on};
 pub use bubblewrap::argv as bwrap_argv;
 pub use entries::{check_host, check_write};
-pub use plan::{Bridge, Denied, Plan};
+pub use plan::{Alias, Bridge, Denied, Plan};
 pub use probe::{Simulation, available, simulate_unavailable};
 pub use proxy::{Proxy, allows};
 pub use seatbelt::profile as seatbelt_profile;
@@ -73,6 +73,9 @@ pub enum Sandbox<'a> {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Profile {
     pub writes: Vec<PathBuf>,
+    /// What it reads even where a backend hides a place of the host (`/tmp`
+    /// on Linux): the project.
+    pub reads: Vec<PathBuf>,
     /// Hosts, as `name`, `*.suffix` or either with `:port`.
     pub network: Vec<String>,
     pub deny: Vec<PathBuf>,
@@ -167,6 +170,7 @@ impl Profile {
         let home = env::var_os("HOME").map(PathBuf::from);
         Self {
             deny: secrets(home.as_deref(), root),
+            reads: vec![root.to_owned()],
             ..Self::default()
         }
     }
@@ -190,8 +194,9 @@ pub(crate) struct Started {
 }
 
 impl Started {
-    /// Gets everything a run under `profile` needs, or says why it cannot be.
-    pub(crate) fn new(profile: &Profile, cwd: &Path) -> Result<Self, String> {
+    /// Gets everything a run of `argv` under `profile` needs, or says why it
+    /// cannot be.
+    pub(crate) fn new(profile: &Profile, argv: &[String], cwd: &Path) -> Result<Self, String> {
         if env::var_os("HOME").is_none_or(|home| home.is_empty()) {
             return Err("cannot locate the user's secrets: HOME is not set".to_owned());
         }
@@ -210,7 +215,7 @@ impl Started {
             .then(|| Proxy::start(&profile.network))
             .transpose()
             .map_err(|e| format!("no network proxy: {e}"))?;
-        let plan = Plan::of(profile, &tmp, cwd, proxy.as_ref().map(Proxy::port))?;
+        let plan = Plan::of(profile, argv, &tmp, cwd, proxy.as_ref().map(Proxy::port))?;
         let uplink = plan
             .bridge
             .as_ref()
@@ -295,17 +300,17 @@ pub(crate) fn runnable(program: &str, dir: &Path, env: Option<&[(String, String)
     std::env::split_paths(&path).any(|place| place.join(program).is_file())
 }
 
-/// The directory the OS keeps a user's caches in.
+/// The directory a program keeps its caches in: the one the OS gives a user
+/// below `HOME`, the only variable of the user's home that a program inherits
+/// ([`crate::PERSONAL`]). Without `XDG_CACHE_HOME` a program on Linux falls
+/// back to `~/.cache`, so that is where it must be able to write.
 fn user_cache() -> Option<PathBuf> {
-    let absolute = |name: &str| {
-        env::var_os(name)
-            .map(PathBuf::from)
-            .filter(|p| p.is_absolute())
-    };
-    let home = absolute("HOME")?;
+    let home = env::var_os("HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())?;
     if cfg!(target_os = "macos") {
         Some(home.join("Library/Caches"))
     } else {
-        absolute("XDG_CACHE_HOME").or_else(|| Some(home.join(".cache")))
+        Some(home.join(".cache"))
     }
 }

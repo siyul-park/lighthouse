@@ -1,7 +1,10 @@
 //! The bubblewrap command line of Linux: the namespaces Docker uses, with the
 //! host's files read-only, the secrets and the places where programs leave
 //! their sockets (`/run` and `/tmp`) covered, and what the run needs below them
-//! bound again after the cover.
+//! bound again after the cover. The secrets are covered last, so that no
+//! place to write bound over them uncovers one. A cover is made read-only once everything is
+//! bound below it: a program writes only where its plan says, as under
+//! Seatbelt, and not into the covers.
 
 use super::Plan;
 
@@ -26,6 +29,17 @@ pub fn argv(plan: &Plan, program: &[String]) -> Vec<String> {
         let path = path.to_string_lossy().into_owned();
         args.extend(["--ro-bind".to_owned(), path.clone(), path]);
     }
+    for alias in &plan.aliases {
+        args.extend([
+            "--ro-bind".to_owned(),
+            alias.target.to_string_lossy().into_owned(),
+            alias.path.to_string_lossy().into_owned(),
+        ]);
+    }
+    for path in &plan.writes {
+        let path = path.to_string_lossy().into_owned();
+        args.extend(["--bind".to_owned(), path.clone(), path]);
+    }
     for denied in &plan.deny {
         let path = denied.path.to_string_lossy().into_owned();
         if denied.dir {
@@ -34,9 +48,15 @@ pub fn argv(plan: &Plan, program: &[String]) -> Vec<String> {
             args.extend(["--ro-bind".to_owned(), "/dev/null".to_owned(), path]);
         }
     }
-    for path in &plan.writes {
-        let path = path.to_string_lossy().into_owned();
-        args.extend(["--bind".to_owned(), path.clone(), path]);
+    let covers = plan
+        .mask
+        .iter()
+        .chain(plan.deny.iter().filter(|d| d.dir).map(|d| &d.path));
+    for cover in covers {
+        args.extend([
+            "--remount-ro".to_owned(),
+            cover.to_string_lossy().into_owned(),
+        ]);
     }
     args.extend(words(&[
         "--unshare-all",

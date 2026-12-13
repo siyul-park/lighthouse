@@ -78,6 +78,8 @@ impl Builder<'_> {
     /// holding graph, itself included and ascending, empty when it is on no
     /// cycle. A type that holds itself is on a cycle of one.
     fn build_holding(&self, file: &Path) -> Holding {
+        #[cfg(test)]
+        self.holding_builds.set(self.holding_builds.get() + 1);
         let edges = self.holding_edges(file);
         let ids: Vec<&String> = edges
             .iter()
@@ -175,3 +177,6 @@ impl Builder<'_> {
         })
     }
 }
+
+#[cfg(test)]
+mod tests;

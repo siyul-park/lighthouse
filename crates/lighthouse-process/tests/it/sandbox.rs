@@ -3,10 +3,7 @@
 
 use std::{
     fs,
-    os::{
-        fd::AsRawFd,
-        unix::net::{UnixListener, UnixStream},
-    },
+    os::unix::net::{UnixListener, UnixStream},
     path::{Path, PathBuf},
     time::Duration,
 };
@@ -45,6 +42,7 @@ impl World {
             writes: vec![self.work.path().to_owned()],
             network: network.to_vec(),
             deny: secrets(Some(self.home.path()), self.work.path()),
+            ..Profile::default()
         }
     }
 
@@ -55,6 +53,12 @@ impl World {
 
     /// Runs `script` as the fake agent in `dir`.
     fn run_in(&self, dir: &Path, script: &str, profile: &Profile) -> Ran {
+        let argv = ["bash".to_owned(), "-c".to_owned(), script.to_owned()];
+        self.run_argv(dir, &argv, profile)
+    }
+
+    /// Runs `argv` as the fake agent in `dir`.
+    fn run_argv(&self, dir: &Path, argv: &[String], profile: &Profile) -> Ran {
         let path = std::env::var("PATH").unwrap();
         let env = [
             ("PATH".to_owned(), path),
@@ -65,9 +69,8 @@ impl World {
                 self.outside.path().display().to_string(),
             ),
         ];
-        let argv = ["bash".to_owned(), "-c".to_owned(), script.to_owned()];
         run(&Invocation {
-            argv: &argv,
+            argv,
             dir,
             stdin: b"",
             env: Some(&env),
@@ -126,6 +129,7 @@ fn a_program_reads_the_toolchain_and_the_project_but_not_its_secrets() {
     fs::write(root.path().join(".lighthouse/local.toml"), "[approval]").unwrap();
     let profile = Profile {
         deny: secrets(Some(world.home.path()), root.path()),
+        reads: vec![root.path().to_owned()],
         ..Profile::default()
     };
     let script = format!(
@@ -143,6 +147,39 @@ fn a_program_reads_the_toolchain_and_the_project_but_not_its_secrets() {
     let ran = world.run(&script, &profile);
 
     assert_eq!(lines(&ran), ["read-others", "read-toolchain"], "{ran:?}");
+}
+
+#[test]
+fn a_script_the_command_names_through_a_symlink_runs() {
+    let world = World::new();
+    let scripts = tempfile::tempdir().unwrap();
+    let links = tempfile::tempdir().unwrap();
+    let script = scripts.path().join("agent.sh");
+    fs::write(&script, "echo ran\n").unwrap();
+    let link = links.path().join("link.sh");
+    std::os::unix::fs::symlink(&script, &link).unwrap();
+    let argv = ["sh".to_owned(), link.display().to_string()];
+
+    let ran = world.run_argv(world.work.path(), &argv, &world.profile(&[]));
+
+    assert_eq!(lines(&ran), ["ran"], "{ran:?}");
+}
+
+#[test]
+fn a_secret_named_through_a_symlink_on_the_command_line_is_not_read() {
+    let world = World::new();
+    let links = tempfile::tempdir().unwrap();
+    let link = links.path().join("link");
+    std::os::unix::fs::symlink(world.home.path().join(".ssh/id"), &link).unwrap();
+    let argv = ["cat".to_owned(), link.display().to_string()];
+
+    let ran = world.run_argv(world.work.path(), &argv, &world.profile(&[]));
+
+    assert!(
+        !String::from_utf8_lossy(&ran.stdout).contains("fake-secret"),
+        "{ran:?}"
+    );
+    assert_ne!(ran.code, Some(0), "{ran:?}");
 }
 
 #[test]
@@ -322,6 +359,8 @@ except OSError:
 #[cfg(target_os = "macos")]
 #[test]
 fn a_program_inherits_no_descriptor_but_the_three_standard_ones() {
+    use std::os::fd::AsRawFd;
+
     let world = World::new();
     let leaked = fs::File::open("/dev/null").unwrap();
     // SAFETY: fcntl only clears the close-on-exec flag of a descriptor we own.

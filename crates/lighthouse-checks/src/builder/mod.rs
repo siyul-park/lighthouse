@@ -94,6 +94,9 @@ pub(crate) struct Builder<'a> {
     loads: RefCell<BTreeMap<PathBuf, Rc<Vec<LoadNeed>>>>,
     /// The holding graph of each file, found once.
     holdings: RefCell<BTreeMap<PathBuf, Rc<holding::Holding>>>,
+    /// How many holding graphs were built: one per file, which a test holds.
+    #[cfg(test)]
+    holding_builds: std::cell::Cell<usize>,
     related_needs: Needs,
 }
 
@@ -149,6 +152,8 @@ impl<'a> Builder<'a> {
             related: RefCell::default(),
             loads: RefCell::default(),
             holdings: RefCell::default(),
+            #[cfg(test)]
+            holding_builds: std::cell::Cell::default(),
             related_needs: needs.of_related(),
         }
     }

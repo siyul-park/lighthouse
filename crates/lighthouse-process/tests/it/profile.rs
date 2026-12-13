@@ -3,8 +3,8 @@
 use std::{fs, path::PathBuf};
 
 use lighthouse_process::{
-    Bridge, DENIED, Denied, Plan, Policy, Profile, Sandbox, bwrap_argv, check_host, check_write,
-    is_project_secret, seatbelt_profile, secrets,
+    Alias, Bridge, DENIED, Denied, Plan, Policy, Profile, Sandbox, bwrap_argv, check_host,
+    check_write, is_project_secret, seatbelt_profile, secrets,
 };
 
 fn path(text: &str) -> PathBuf {
@@ -35,6 +35,7 @@ fn command_check() -> Plan {
         bridge: None,
         mask: Vec::new(),
         reads: Vec::new(),
+        aliases: Vec::new(),
     }
 }
 
@@ -47,6 +48,7 @@ fn scratch_only() -> Plan {
         bridge: None,
         mask: vec![path("/run"), path("/var/run"), path("/tmp")],
         reads: Vec::new(),
+        aliases: Vec::new(),
     }
 }
 
@@ -63,6 +65,7 @@ fn edit_agent() -> Plan {
         }),
         mask: vec![path("/run"), path("/var/run")],
         reads: Vec::new(),
+        aliases: Vec::new(),
     }
 }
 
@@ -117,7 +120,8 @@ fn bubblewrap_binds_the_host_read_only_and_covers_the_secrets() {
     assert_eq!(
         argv.join(" "),
         "bwrap --ro-bind / / --dev /dev --proc /proc --tmpfs /run --tmpfs /var/run --tmpfs /tmp \
-         --tmpfs /home/u/.ssh --bind /tmp/run-2 /tmp/run-2 --bind /tmp/scratch /tmp/scratch \
+         --bind /tmp/run-2 /tmp/run-2 --bind /tmp/scratch /tmp/scratch --tmpfs /home/u/.ssh \
+         --remount-ro /run --remount-ro /var/run --remount-ro /tmp --remount-ro /home/u/.ssh \
          --unshare-all --die-with-parent --new-session -- fmt -x"
     );
 }
@@ -149,6 +153,64 @@ fn bubblewrap_binds_what_the_run_needs_in_tmp_after_the_tmpfs_that_covers_it() {
         at("--ro-bind /tmp/project") < at("--bind /tmp/run-4"),
         "{argv}"
     );
+    assert!(at("--bind /tmp/home") < at("--remount-ro /tmp"), "{argv}");
+}
+
+#[test]
+fn bubblewrap_covers_a_secret_inside_a_place_to_write_after_binding_it() {
+    let plan = Plan {
+        writes: vec![path("/home/u")],
+        deny: vec![dir("/home/u/.ssh"), file("/home/u/.netrc")],
+        ..Plan::default()
+    };
+
+    let argv = bwrap_argv(&plan, &["true".to_owned()]).join(" ");
+
+    let at = |needle: &str| {
+        argv.find(needle)
+            .unwrap_or_else(|| panic!("{needle}: {argv}"))
+    };
+    assert!(
+        at("--bind /home/u /home/u") < at("--tmpfs /home/u/.ssh"),
+        "{argv}"
+    );
+    assert!(
+        at("--bind /home/u /home/u") < at("--ro-bind /dev/null /home/u/.netrc"),
+        "{argv}"
+    );
+    assert!(
+        at("--tmpfs /home/u/.ssh") < at("--remount-ro /home/u/.ssh"),
+        "{argv}"
+    );
+}
+
+#[test]
+fn bubblewrap_binds_a_symlinked_script_at_the_path_the_command_names() {
+    let plan = Plan {
+        mask: vec![path("/tmp")],
+        reads: vec![path("/tmp/a/agent.sh")],
+        aliases: vec![Alias {
+            target: path("/tmp/a/agent.sh"),
+            path: path("/tmp/b/link.sh"),
+        }],
+        ..Plan::default()
+    };
+
+    let argv = bwrap_argv(&plan, &["sh".to_owned(), "/tmp/b/link.sh".to_owned()]).join(" ");
+
+    let at = |needle: &str| {
+        argv.find(needle)
+            .unwrap_or_else(|| panic!("{needle}: {argv}"))
+    };
+    assert!(
+        at("--ro-bind /tmp/a/agent.sh /tmp/a/agent.sh")
+            < at("--ro-bind /tmp/a/agent.sh /tmp/b/link.sh"),
+        "{argv}"
+    );
+    assert!(
+        at("--ro-bind /tmp/a/agent.sh /tmp/b/link.sh") < at("--remount-ro /tmp"),
+        "{argv}"
+    );
 }
 
 #[test]
@@ -173,8 +235,9 @@ fn bubblewrap_starts_the_program_under_the_bridge_when_it_reaches_hosts() {
     assert_eq!(
         argv.join(" "),
         "bwrap --ro-bind / / --dev /dev --proc /proc --tmpfs /run --tmpfs /var/run \
-         --tmpfs /home/u/.ssh --ro-bind /dev/null /home/u/.netrc \
          --bind /tmp/run-3 /tmp/run-3 --bind /tmp/copy /tmp/copy --bind /tmp/home /tmp/home \
+         --tmpfs /home/u/.ssh --ro-bind /dev/null /home/u/.netrc \
+         --remount-ro /run --remount-ro /var/run --remount-ro /home/u/.ssh \
          --unshare-all --die-with-parent --new-session -- \
          /usr/bin/lighthouse internal bridge /tmp/run-3/proxy.sock 40001 -- agent run"
     );
