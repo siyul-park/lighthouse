@@ -3,10 +3,7 @@
 
 use std::{
     fs,
-    os::{
-        fd::AsRawFd,
-        unix::net::{UnixListener, UnixStream},
-    },
+    os::unix::net::{UnixListener, UnixStream},
     path::{Path, PathBuf},
     time::Duration,
 };
@@ -324,6 +321,8 @@ except OSError:
 #[cfg(target_os = "macos")]
 #[test]
 fn a_program_inherits_no_descriptor_but_the_three_standard_ones() {
+    use std::os::fd::AsRawFd;
+
     let world = World::new();
     let leaked = fs::File::open("/dev/null").unwrap();
     // SAFETY: fcntl only clears the close-on-exec flag of a descriptor we own.
