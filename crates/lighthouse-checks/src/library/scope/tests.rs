@@ -77,6 +77,27 @@ fn a_variable_that_fails_for_one_node_fails_that_node_only() {
 }
 
 #[test]
+fn file_scope_found() {
+    let (variables, _) = compiled(&[("a", "params.k"), ("b", "variables.a + 1")]);
+    let found = |names: &[&str]| {
+        let values = names
+            .iter()
+            .map(|name| ((*name).to_owned(), cel_fact(&json!(7))))
+            .collect();
+        let request = Request::new("test/scope", "", "");
+        FileScope::found(&variables, cel_fact(&json!({})), request, values)
+    };
+
+    let held = found(&["a"]).unwrap().held_values().unwrap();
+    let unknown = found(&["c"]).err();
+    let twice = found(&["a", "a"]).err();
+
+    assert_eq!(serde_json::Value::Object(held), json!({ "a": 7 }));
+    assert_eq!(unknown.as_deref(), Some("variable `c` is not declared"));
+    assert_eq!(twice.as_deref(), Some("variable `a` is found twice"));
+}
+
+#[test]
 fn file_scope_held_values() {
     let (variables, _) = compiled(&[("a", "params.k"), ("b", "variables.a + 1")]);
     let file = file_scope(&variables, json!({ "k": 4 }));

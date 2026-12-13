@@ -71,6 +71,13 @@ impl Variables {
     pub(crate) fn held(&self, per_file: bool) -> Vec<bool> {
         self.level.iter().map(|level| *level && per_file).collect()
     }
+
+    /// The place of the value variable `name` among [`values`](Self::values).
+    pub(crate) fn index(&self, name: &str) -> Option<usize> {
+        self.values
+            .iter()
+            .position(|(variable, _)| variable == name)
+    }
 }
 
 /// What [`declare`] made of the variables of a check.

@@ -137,7 +137,8 @@ impl CelFix {
             cel_fact(&Value::Object(options)),
             asked,
             found,
-        );
+        )
+        .map_err(fail)?;
         let node = NodeScope::new(&file, object.as_deref());
         let mut scope = self.variables.library.new_inner_scope();
         scope.set_variable_resolver(&node);

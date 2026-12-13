@@ -61,9 +61,7 @@ impl<'a> NodeScope<'a> {
     pub(crate) fn variable(&self, name: &str) -> Result<&(dyn Val + 'static), ExecutionError> {
         let variables = self.file.variables;
         let at = variables
-            .values
-            .iter()
-            .position(|(variable, _)| variable == name)
+            .index(name)
             .filter(|at| variables.used[*at] && !self.file.held[*at]);
         match at {
             Some(at) => self.own[at]
@@ -131,13 +129,14 @@ impl<'a> FileScope<'a> {
         }
     }
 
-    /// The file holds the variables `found`, with the values already found.
+    /// The file holds the variables `found`, with the values already found;
+    /// one that is not declared, or found twice, is refused.
     pub(crate) fn found(
         variables: &'a Variables,
         params: Var,
         request: Request,
         found: Vec<(String, Var)>,
-    ) -> Self {
+    ) -> Result<Self, String> {
         let held: Vec<bool> = variables
             .values
             .iter()
@@ -145,20 +144,21 @@ impl<'a> FileScope<'a> {
             .collect();
         let scope = Self::new(variables, params, request, held);
         for (name, value) in found {
-            if let Some(at) = variables.values.iter().position(|(n, _)| *n == name) {
-                let _ = scope.cells[at].set(Some(value));
-            }
+            let at = variables
+                .index(&name)
+                .ok_or_else(|| format!("variable `{name}` is not declared"))?;
+            scope.cells[at]
+                .set(Some(value))
+                .map_err(|_| format!("variable `{name}` is found twice"))?;
         }
-        scope
+        Ok(scope)
     }
 
     /// The value of the held variable `name`, found when first read.
     pub(crate) fn variable(&self, name: &str) -> Result<&(dyn Val + 'static), ExecutionError> {
         let at = self
             .variables
-            .values
-            .iter()
-            .position(|(variable, _)| variable == name)
+            .index(name)
             .filter(|at| self.held[*at] && self.variables.used[*at])
             .ok_or_else(|| ExecutionError::no_such_key(name))?;
         self.cells[at]
