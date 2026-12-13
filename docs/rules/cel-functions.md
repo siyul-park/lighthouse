@@ -28,6 +28,18 @@ Whether a module path matches a glob, by segment: `*` is a run of characters ins
 glob.matches('app/http', 'app/*')
 ```
 
+## `lang-cel/graph` 0.1.0
+
+### `graph.reach` (step 3)
+
+The indexes reached from the start indexes in at most `depth` steps along a list that holds, per index, the indexes it uses: the starts included, distinct and ascending. Only an index reached in fewer than `depth` steps is expanded. An error for a start or an expanded index outside the list, or a negative depth.
+
+- `graph.reach(list<list<int>>, list<int>, int) -> list<int>`
+
+```text
+graph.reach([[1], [2], []], [0], 1) == [0, 1]
+```
+
 ## `lang-cel/lists` 0.1.0
 
 ### `indexOf` (step 2)

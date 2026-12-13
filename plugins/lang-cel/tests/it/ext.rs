@@ -159,3 +159,58 @@ fn matches_does_not_backtrack_on_a_run_of_double_stars() {
     is(&format!("glob.matches('{path}', '{pattern}')"), "false");
     assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
 }
+
+#[test]
+fn graph_reach_follows_the_uses_within_the_depth() {
+    is("graph.reach([[1], [2], []], [0], 1)", "[0, 1]");
+    is("graph.reach([[1], [2], []], [0], 2)", "[0, 1, 2]");
+    is("graph.reach([[1], [2], []], [0], 0)", "[0]");
+    is("graph.reach([[1], [2], []], [2, 0], 0)", "[0, 2]");
+    is("graph.reach([[1], [2], []], [], 5)", "[]");
+    // Distinct and ascending, whatever the order of the uses and the starts.
+    is("graph.reach([[2, 1, 1], [2], []], [0, 0], 1)", "[0, 1, 2]");
+}
+
+#[test]
+fn graph_reach_survives_a_cycle() {
+    is("graph.reach([[1], [0, 2], []], [0], 100)", "[0, 1, 2]");
+    is("graph.reach([[0]], [0], 3)", "[0]");
+}
+
+#[test]
+fn graph_reach_does_not_expand_an_index_first_reached_at_the_depth() {
+    // Index 1 is reached in one step and is not expanded: its use, out of the
+    // list, is never read.
+    is("graph.reach([[1], [7]], [0], 1)", "[0, 1]");
+    fails("graph.reach([[1], [7]], [0], 2)", "outside");
+}
+
+#[test]
+fn graph_reach_is_the_depth_fold_of_one_step() {
+    let uses: [&[usize]; 7] = [&[1, 3], &[2], &[4], &[4], &[5], &[0], &[]];
+    let mut reached = std::collections::BTreeSet::from([0_usize]);
+    for depth in 0..9 {
+        let expected = format!(
+            "[{}]",
+            reached
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        let source = "[[1, 3], [2], [4], [4], [5], [0], []]";
+        is(&format!("graph.reach({source}, [0], {depth})"), &expected);
+        reached = reached
+            .iter()
+            .flat_map(|&at| std::iter::once(at).chain(uses[at].iter().copied()))
+            .collect();
+    }
+}
+
+#[test]
+fn graph_reach_refuses_what_the_slice_form_refuses() {
+    fails("graph.reach([[]], [1], 0)", "outside");
+    fails("graph.reach([[]], [-1], 1)", "outside");
+    fails("graph.reach([[]], [0], -1)", "negative");
+    fails("graph.reach([['a']], [0], 1)", "holds ints");
+}
