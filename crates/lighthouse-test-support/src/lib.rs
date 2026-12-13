@@ -123,6 +123,12 @@ use lighthouse_plugin::Registry;
 use lighthouse_rpc::Started;
 use lighthouse_spec::{Catalog, Config, Env};
 
+/// The directory inside a test project where the tests keep the user-level
+/// directories (`XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`) of the
+/// programs they start. On Linux the Go tools keep their build cache and
+/// telemetry there, which change while a run reads the project.
+pub const USER_DIRS: &str = ".home";
+
 static LANG_GO: OnceLock<Option<PathBuf>> = OnceLock::new();
 static LANG_TYPESCRIPT: OnceLock<Option<PathBuf>> = OnceLock::new();
 static LANG_PYTHON: OnceLock<Option<PathBuf>> = OnceLock::new();
@@ -147,9 +153,15 @@ static MODEL_HTTP: OnceLock<PathBuf> = OnceLock::new();
 /// bare TOML of its `spec` (`plugins`, `[rules]`, ...). It is four lines long,
 /// the spec on one, so that a test that sets a small line limit on its files
 /// does not trip over the configuration. Panics when `spec` is not TOML, so
-/// that a typo in a test fails at once.
+/// that a typo in a test fails at once. The spec `ignores` [`USER_DIRS`]
+/// besides what it says, as a real project ignores the caches in it.
 pub fn project(spec: &str) -> String {
-    let spec: toml::Table = toml::from_str(spec).expect("a project spec is TOML");
+    let mut spec: toml::Table = toml::from_str(spec).expect("a project spec is TOML");
+    spec.entry("ignores")
+        .or_insert_with(|| toml::Value::Array(Vec::new()))
+        .as_array_mut()
+        .expect("`ignores` is an array")
+        .push(toml::Value::String(format!("{USER_DIRS}/")));
     format!(
         "apiVersion = \"{API_VERSION}\"\nkind = \"Project\"\nmetadata = {{ name = \"test\" }}\nspec = {}\n",
         inline(&toml::Value::Table(spec))
