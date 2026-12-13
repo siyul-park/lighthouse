@@ -117,13 +117,15 @@ Derived from: Go, build constraints: https://pkg.go.dev/cmd/go#hdr-Build_constra
 | --- | --- | --- |
 | `platforms` | `[]` | The platforms to compile for, each an object of environment variables for `go` (`GOOS`, `GOARCH`, `CGO_ENABLED`), for example `{ GOOS: linux, GOARCH: arm64 }`. With none the rule runs nothing. |
 
-```go invalid lib_darwin.go
+```go invalid lib_host.go
+//go:build !freebsd
+
 package example
 
-func platform() string { return "darwin" }
+func platform() string { return "host" }
 ```
 
-```go invalid lib_linux.go
+```go invalid lib_freebsd.go
 package example
 
 func platform() string { return other() }
