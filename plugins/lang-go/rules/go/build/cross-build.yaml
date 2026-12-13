@@ -1,6 +1,6 @@
-# yaml-language-server: $schema=../../../schema/decision.schema.json
+# yaml-language-server: $schema=../../../schema/rule.schema.json
 apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: go/cross-build
   uid: ec427333-02a0-4000-99df-6c81e67b79e4
@@ -19,7 +19,7 @@ spec:
     foreign, and `-run=^$` matches no test on the host. `go vet` is turned off
     (`-vet=off`) because its findings are those of the checks of the project,
     not of the platform. A package without tests is compiled too. The platforms are
-    the option `platforms`; with none the decision has nothing to run and is
+    the option `platforms`; with none the rule has nothing to run and is
     clean.
   scope:
     subject: file
@@ -46,7 +46,7 @@ spec:
         description: >-
           The platforms to compile for, each an object of environment variables
           for `go` (`GOOS`, `GOARCH`, `CGO_ENABLED`), for example
-          `{ GOOS: linux, GOARCH: arm64 }`. With none the decision runs nothing.
+          `{ GOOS: linux, GOARCH: arm64 }`. With none the rule runs nothing.
         items:
           type: object
           properties:

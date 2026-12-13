@@ -39,7 +39,7 @@ fn the_go_command_leaves_out_testdata_and_vendor_for_every_language() {
             "vendor/dep/e.go",
             "_tmp/f.go",
             ".github/ci.yaml",
-            ".lighthouse/decisions/x.yaml",
+            ".lighthouse/rules/x.yaml",
         ],
     );
     // `_*/` and `.*/` are the `ignores` of the Go language, which the provider declares.
@@ -47,7 +47,7 @@ fn the_go_command_leaves_out_testdata_and_vendor_for_every_language() {
         found,
         [
             ".github/ci.yaml",
-            ".lighthouse/decisions/x.yaml",
+            ".lighthouse/rules/x.yaml",
             "_tmp/f.go",
             "a.go",
             "pkg/b.go"

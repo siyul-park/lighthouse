@@ -4,14 +4,14 @@ use std::{fs, path::Path};
 
 use lighthouse_spec::Config;
 
-const WITH_CATALOG: &str = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"lang-x\"\n[spec]\nversion = \"1\"\ncatalog = \"decisions\"\n[spec.runtime]\ncommand = \"./run\"\n";
-const BUNDLED: &str = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"core\"\n[spec]\nversion = \"1\"\ncatalog = \"decisions\"\n";
+const WITH_CATALOG: &str = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"lang-x\"\n[spec]\nversion = \"1\"\ncatalog = \"rules\"\n[spec.runtime]\ncommand = \"./run\"\n";
+const BUNDLED: &str = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"core\"\n[spec]\nversion = \"1\"\ncatalog = \"rules\"\n";
 
 fn plugin(root: &Path, dir: &str, manifest: &str, pack: &str) {
     let at = root.join(dir);
-    fs::create_dir_all(at.join("decisions").join(pack)).unwrap();
+    fs::create_dir_all(at.join("rules").join(pack)).unwrap();
     fs::write(at.join("lighthouse-plugin.toml"), manifest).unwrap();
-    fs::write(at.join("decisions").join(pack).join("pack.yaml"), "").unwrap();
+    fs::write(at.join("rules").join(pack).join("pack.yaml"), "").unwrap();
 }
 
 #[test]
@@ -23,10 +23,7 @@ fn a_manifest_names_its_catalog_and_a_bundled_one_has_no_process() {
     let process = lighthouse_rpc::load(&dir.path().join("lang-x")).unwrap();
     let bundled = lighthouse_rpc::load(&dir.path().join("core")).unwrap();
 
-    assert_eq!(
-        process.catalog_dir(),
-        Some(dir.path().join("lang-x/decisions"))
-    );
+    assert_eq!(process.catalog_dir(), Some(dir.path().join("lang-x/rules")));
     assert!(process.resource.spec.runtime.is_some());
     assert!(bundled.resource.spec.runtime.is_none());
 }
@@ -45,7 +42,7 @@ fn the_catalogs_of_the_listed_plugins_are_found_and_the_projects_own_are_told_ap
     assert_eq!(found.len(), 1, "an unknown plugin ships nothing here");
     assert_eq!(found[0].plugin, "lang-x");
     assert!(found[0].local);
-    assert!(found[0].dir.ends_with("own/lang-x/decisions"));
+    assert!(found[0].dir.ends_with("own/lang-x/rules"));
 }
 
 #[test]

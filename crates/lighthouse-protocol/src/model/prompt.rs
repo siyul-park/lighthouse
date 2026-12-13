@@ -24,7 +24,7 @@ const REPLY: &str = "Answer with one word: `true` if the subject violates the re
 pub fn system(id: &str, question: &Question) -> String {
     let instructions = &question.instructions;
     let mut out = format!(
-        "{JOB} {REPLY}\n\nDecision: {id}\nRequirement: {}\n",
+        "{JOB} {REPLY}\n\nRule: {id}\nRequirement: {}\n",
         instructions.requirement
     );
     if instructions.prompt != instructions.requirement {

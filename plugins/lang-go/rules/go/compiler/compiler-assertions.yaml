@@ -1,6 +1,6 @@
-# yaml-language-server: $schema=../../../schema/decision.schema.json
+# yaml-language-server: $schema=../../../schema/rule.schema.json
 apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: go/compiler-assertions
   uid: 20328c51-38cc-4b67-99b0-fc7b02c71f5c
@@ -8,7 +8,7 @@ spec:
   title: Compiler assertions in comments hold
   context: >-
     A small function that must inline, or an index whose bounds check must
-    go, is a decision of the compiler. A change that pushes the function past
+    go, is a rule of the compiler. A change that pushes the function past
     the inliner's budget or hides the bound compiles and passes every test,
     and shows up only as a benchmark regression. A `//gcassert:` directive
     states the intent where the code is, and gcassert checks it against what

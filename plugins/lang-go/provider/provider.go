@@ -44,7 +44,7 @@ func (p *Provider) Manifest() []sdk.LanguageManifest {
 		Aliases: []string{"go", "golang"},
 		Globs:   []string{"**/*.go"},
 		// The go command ignores directories whose name starts with `.` or `_`
-		// (`go help packages`); `.lighthouse` holds the decisions of the project.
+		// (`go help packages`); `.lighthouse` holds the rules of the project.
 		Ignores: []string{"_*/", ".*/", "!/.lighthouse/"},
 		Conventions: sdk.Conventions{
 			TestGlobs:           []string{"**/*_test.go"},

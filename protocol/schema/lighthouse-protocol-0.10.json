@@ -4,7 +4,7 @@
       "description": "The answer to a question: P(fail).",
       "properties": {
         "noul": {
-          "description": "The probability that the subject fails the decision, from 0 to 1.",
+          "description": "The probability that the subject fails the rule, from 0 to 1.",
           "format": "double",
           "type": "number"
         },
@@ -193,7 +193,7 @@
       "type": "object"
     },
     "CreateFineTuningJobRequest": {
-      "description": "The body of OpenAI's fine-tuning job creation (`POST /v1/fine_tuning/jobs`),\nwhich `lighthouse/train` takes verbatim. `training_file` is the digest\n(`sha256:<hex>`) of a JSON Lines file of [`TrainingLine`]s in the host's\ndataset store; `metadata` names the `decision`, the `datasets` directory\nthe file is in (`<hex>.jsonl` under `sha256/`) and the `dir` the artifact\ngoes to.",
+      "description": "The body of OpenAI's fine-tuning job creation (`POST /v1/fine_tuning/jobs`),\nwhich `lighthouse/train` takes verbatim. `training_file` is the digest\n(`sha256:<hex>`) of a JSON Lines file of [`TrainingLine`]s in the host's\ndataset store; `metadata` names the `rule`, the `datasets` directory\nthe file is in (`<hex>.jsonl` under `sha256/`) and the `dir` the artifact\ngoes to.",
       "properties": {
         "metadata": {
           "additionalProperties": {
@@ -243,7 +243,7 @@
       "type": "object"
     },
     "Criteria": {
-      "description": "The two sides of a yes/no question: `true` is that the subject fails the\ndecision, `false` that it passes.",
+      "description": "The two sides of a yes/no question: `true` is that the subject fails the\nrule, `false` that it passes.",
       "properties": {
         "false": {
           "$ref": "#/$defs/Criterion"
@@ -527,7 +527,7 @@
       ]
     },
     "Example": {
-      "description": "One valid or invalid example of a decision.",
+      "description": "One valid or invalid example of a rule.",
       "properties": {
         "code": {
           "type": "string"
@@ -1973,7 +1973,7 @@
       ]
     },
     "SystemOneRequest": {
-      "description": "The body of TypeSafe's System One API (`POST /v1/systemone`), for one\nsubject and the decisions judged on it, keyed by decision id.",
+      "description": "The body of TypeSafe's System One API (`POST /v1/systemone`), for one\nsubject and the rules judged on it, keyed by rule id.",
       "properties": {
         "model": {
           "description": "The model asked: the part of the reference after the provider.",

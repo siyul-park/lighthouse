@@ -1,6 +1,6 @@
-# yaml-language-server: $schema=../../../schema/decision.schema.json
+# yaml-language-server: $schema=../../../schema/rule.schema.json
 apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: go/mod-tidy
   uid: 3cad06ab-4999-4ce8-8882-05995ec33ac3

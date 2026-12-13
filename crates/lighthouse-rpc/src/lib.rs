@@ -42,7 +42,7 @@ pub struct LocalPlugin {
     pub argv: Vec<String>,
 }
 
-/// The decision catalog of a listed plugin, not yet read.
+/// The rule catalog of a listed plugin, not yet read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PluginCatalog {
     pub plugin: String,

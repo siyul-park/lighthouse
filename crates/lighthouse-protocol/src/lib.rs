@@ -33,8 +33,8 @@ pub use model::{
         FineTuningJobStatus, LineKeys, ListModelResponse, Model, Supports, TrainingLine,
     },
     methods::{
-        Answer, Criteria, Criterion, DecisionRef, Example, Instructions, ModelMethods, NOUL,
-        Neighbor, Question, State, Subject, SystemOneRequest, SystemOneResponse,
+        Answer, Criteria, Criterion, Example, Instructions, ModelMethods, NOUL, Neighbor, Question,
+        RuleRef, State, Subject, SystemOneRequest, SystemOneResponse,
     },
     prompt,
     store::{DATASETS_DIR, MODELS_DIR, artifact_path, content_dir, dataset_path},
@@ -42,13 +42,13 @@ pub use model::{
 pub use route::{FINE_TUNING_JOBS, Http, ROUTES, Route, SYSTEM_ONE};
 
 /// Protocol version spoken by this crate. Peers must agree on it exactly.
-pub const VERSION: &str = "0.9";
+pub const VERSION: &str = "0.10";
 
 /// Request: handshake; the first message of a session.
 pub const INITIALIZE: &str = "initialize";
 /// Request: index the files of one language.
 pub const INDEX: &str = "lighthouse/index";
-/// Request: put the subjects of a decision to a model.
+/// Request: put the subjects of a rule to a model.
 pub const CLASSIFY: &str = "lighthouse/classify";
 /// Request: fit a model on labelled subjects.
 pub const TRAIN: &str = "lighthouse/train";

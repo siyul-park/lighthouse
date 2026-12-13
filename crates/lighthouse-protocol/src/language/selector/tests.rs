@@ -2,10 +2,9 @@ use super::*;
 
 #[test]
 fn selector_parses_keys_indices_wildcards_and_filters() {
-    let selector = Selector::parse(
-        "$['spec']['rules'][*].condition?(@.kind == 'Decision' && @.enabled != false)",
-    )
-    .unwrap();
+    let selector =
+        Selector::parse("$['spec']['rules'][*].condition?(@.kind == 'Rule' && @.enabled != false)")
+            .unwrap();
     assert_eq!(
         selector.parts(),
         &[
@@ -18,7 +17,7 @@ fn selector_parses_keys_indices_wildcards_and_filters() {
                     SelectorComparison {
                         path: Selector::parse("$.kind").unwrap(),
                         equal: true,
-                        value: Value::String("Decision".to_owned()),
+                        value: Value::String("Rule".to_owned()),
                     },
                     SelectorComparison {
                         path: Selector::parse("$.enabled").unwrap(),
@@ -38,7 +37,7 @@ fn selector_parses_keys_indices_wildcards_and_filters() {
         ]
     );
     assert_eq!(
-        Selector::parse("$[?(@.kind == 'Decision')]")
+        Selector::parse("$[?(@.kind == 'Rule')]")
             .unwrap()
             .parts()
             .len(),
