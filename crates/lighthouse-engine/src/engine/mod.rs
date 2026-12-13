@@ -29,8 +29,8 @@ use lighthouse_plugin::{
 };
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
-    Catalog, Config, GlobSet, Held, Models as BoundModels, ProjectFiles, Projects, Routing,
-    RuleConfig, Subject as DecisionSubject,
+    Attribute, Catalog, Config, GlobSet, Held, Models as BoundModels, ProjectFiles, Projects,
+    Routing, RuleConfig, Subject as DecisionSubject,
 };
 use rayon::prelude::*;
 use serde_json::Value;
@@ -331,6 +331,9 @@ pub struct Engine {
     /// Rules whose decision is about the project's own documents (the `spec`
     /// domain): a run that selects one finds those documents first.
     documented: BTreeSet<String>,
+    /// The attributes of the catalog by id, whose params a run resolves for
+    /// the rules that read them.
+    attributes: BTreeMap<String, Attribute>,
     /// The files of the project: what every walk of it lists.
     pub(crate) files: ProjectFiles,
     /// How generated code is told apart.
@@ -468,6 +471,11 @@ impl Engine {
                 .decisions()
                 .filter(|d| d.scope.subject == DecisionSubject::Decision)
                 .map(|d| d.id().to_owned())
+                .collect(),
+            attributes: catalog
+                .attributes()
+                .iter()
+                .map(|attribute| (attribute.id().to_owned(), attribute.clone()))
                 .collect(),
             files,
             generated,

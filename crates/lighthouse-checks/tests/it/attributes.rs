@@ -488,6 +488,19 @@ fn a_warm_run_evaluates_again_only_the_attribute_whose_configuration_changed_and
 }
 
 #[test]
+fn a_warm_run_judges_nothing_again_when_the_configuration_sets_a_param_to_its_default() {
+    let (project, cache) = (project(), tempfile::tempdir().unwrap());
+    let default = "[attributes.\"local/size\"]\nparams = { scale = 1 }\n";
+
+    let cold = long(project.path(), cache.path(), "", TENFOLD);
+    let same = long(project.path(), cache.path(), default, TENFOLD);
+
+    // (evaluations of the attribute, rules judged, rules still green)
+    assert_eq!(spent(&cold), (1, 2, 0));
+    assert_eq!(spent(&same), (0, 0, 2));
+}
+
+#[test]
 fn a_warm_run_evaluates_the_attribute_again_when_only_how_it_is_computed_changes() {
     let (project, cache) = (project(), tempfile::tempdir().unwrap());
 
