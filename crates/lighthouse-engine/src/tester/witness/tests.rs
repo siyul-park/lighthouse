@@ -434,6 +434,41 @@ fn a_group_or_hook_the_alphabet_cannot_produce_makes_the_cell_incomplete() {
 }
 
 #[test]
+fn the_flags_are_found_with_the_params_of_the_attributes_the_decisions_read() {
+    let catalog = bundled();
+    let groups = catalog.decision("design/declaration-groups").unwrap();
+    let config = lighthouse_spec::Config::parse_inline(&format!(
+        "plugins = [{{ id = \"lang-rust\", path = {:?} }}]",
+        lighthouse_test_support::lang_rust().display().to_string()
+    ))
+    .unwrap();
+    let registry = lighthouse_test_support::pooled(lighthouse_test_support::registry, &config);
+    let none = Map::new();
+    let flagged = |order: serde_json::Value| {
+        let attributes = BTreeMap::from([(
+            "design/layout".to_owned(),
+            json!({ "groups": order }).as_object().cloned().unwrap(),
+        )]);
+        run::flags(
+            catalog,
+            std::sync::Arc::new(registry()),
+            Language::Rust,
+            NO_HOOK,
+            2,
+            &[(groups, &none)],
+            &attributes,
+        )
+        .unwrap()
+    };
+
+    let public_first = flagged(json!(["public-function", "private-function"]));
+    let private_first = flagged(json!(["private-function", "public-function"]));
+
+    assert!(!public_first.is_empty(), "a control: some shape is flagged");
+    assert_ne!(public_first, private_first);
+}
+
+#[test]
 fn constants_and_variables_are_always_separate_declarations() {
     let shapes = enumerate(Language::Go, GO, 2).unwrap();
     let scratch = Scratch::render(Language::Go, GO, &shapes).unwrap();
