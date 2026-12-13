@@ -98,7 +98,7 @@ $(TOOLS)/.installed: $(TOOLS_MODULE)/go.mod $(TOOLS_MODULE)/go.sum
 cli:
 	cargo build --release -p lighthouse-cli
 
-test: plugins
+test: plugins tools
 	cargo test --workspace
 	cd plugins/lang-go && go test ./...
 	cd plugins/lang-typescript && npm test
