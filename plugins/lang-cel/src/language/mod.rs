@@ -14,7 +14,7 @@ mod analysis;
 mod source;
 
 use analysis::{Analysis, external_module, function_catalog};
-use source::{FileDraft, Host, MappedText, Parameter, Snippet, VariableDecl};
+use source::{FileDraft, Host, MappedText, Snippet, VariableDecl};
 
 pub struct Language {
     manifest: LanguageManifest,
@@ -174,7 +174,7 @@ fn add_source(
         lighthouse_model::ucm::SymbolKind::Function
     };
     let id = SymbolId::new(&draft.module, &[&document, &source.id], "expression", kind);
-    let params = variable_decl(draft, source, &document, &name, &id);
+    variable_decl(draft, source, &document, &name, &id);
     if let Some(template) = template {
         for (index, (start, end)) in template.into_iter().enumerate() {
             let id = SymbolId::new(
@@ -188,7 +188,6 @@ fn add_source(
                 id,
                 source: mapped.slice(start, end),
                 name: name.clone(),
-                params: params.clone(),
                 declared,
                 summarized: declared || is_variable,
             });
@@ -199,7 +198,6 @@ fn add_source(
             id,
             source: mapped,
             name,
-            params,
             declared,
             summarized: declared || is_variable,
         });
@@ -252,9 +250,9 @@ fn variable_decl(
     document: &str,
     name: &str,
     id: &SymbolId,
-) -> Vec<Parameter> {
+) {
     let Some(value) = source.context.get("variable") else {
-        return Vec::new();
+        return;
     };
     let position = |key: &str, fallback: u32| {
         value
@@ -262,28 +260,6 @@ fn variable_decl(
             .and_then(serde_json::Value::as_u64)
             .unwrap_or(fallback as u64) as usize
     };
-    let params: Vec<Parameter> = value
-        .get("paramsSpans")
-        .and_then(serde_json::Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(|param| {
-            let name = param.get("name")?.as_str()?.to_owned();
-            let start = param.get("start")?.as_u64()? as usize;
-            let end = param.get("end")?.as_u64()? as usize;
-            Some(Parameter {
-                id: SymbolId::new(
-                    &draft.module,
-                    &[document, "variables", name.as_str()],
-                    &name,
-                    lighthouse_model::ucm::SymbolKind::Var,
-                ),
-                owner: id.clone(),
-                span: draft.host.span(start, end),
-                name,
-            })
-        })
-        .collect();
     let name_start = position("nameStart", source.source_range[0]);
     let name_end = position("nameEnd", name_start as u32);
     let extent_start = position("extentStart", source.source_range[0]);
@@ -294,9 +270,7 @@ fn variable_decl(
         id: id.clone(),
         span: draft.host.span(name_start, name_end),
         extent: draft.host.span(extent_start, extent_end),
-        params: params.clone(),
     });
-    params
 }
 
 fn source_document(context: &serde_json::Value, path: &std::path::Path, pointer: &str) -> String {
@@ -382,13 +356,6 @@ fn declare_variables(fragment: &mut Fragment, draft: &FileDraft) {
             Node::Module(draft.module.clone()),
             variable.symbol(&draft.file),
         );
-        for param in &variable.params {
-            declare(
-                fragment,
-                Node::Symbol(variable.id.clone()),
-                param.symbol(&draft.file),
-            );
-        }
     }
 }
 
@@ -409,13 +376,8 @@ fn index_snippets(
         }
         match env.compile(&snippet.source.text) {
             Ok(program) => {
-                let (summary, edges) = analysis.run(
-                    &program,
-                    &snippet.source,
-                    &snippet.id,
-                    &snippet.doc_id,
-                    &snippet.params,
-                );
+                let (summary, edges) =
+                    analysis.run(&program, &snippet.source, &snippet.id, &snippet.doc_id);
                 if snippet.summarized {
                     fragment.functions.push(summary);
                 }

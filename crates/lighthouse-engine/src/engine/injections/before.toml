@@ -7,14 +7,14 @@ id = "attribute-variables"
 files = ["**/rules/**/*.yaml", "**/rules/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
 select = "$.documents[*]?(@.kind == \"Attribute\").spec.value.variables[*]"
 language = "cel"
-context = { identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" }, variable = { value = "$.expression", name = "$.name", params = "$.params[*]" } }
+context = { identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" }, variable = { value = "$.expression", name = "$.name" } }
 
 [[injections]]
 id = "attribute-language-variables"
 files = ["**/rules/**/*.yaml", "**/rules/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
 select = "$.documents[*]?(@.kind == \"Attribute\").spec.languages.*.value.variables[*]"
 language = "cel"
-context = { identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" }, variable = { value = "$.expression", name = "$.name", params = "$.params[*]" } }
+context = { identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" }, variable = { value = "$.expression", name = "$.name" } }
 
 [[injections]]
 id = "attribute-expressions"
@@ -35,7 +35,7 @@ id = "rule-variables"
 files = ["**/rules/**/*.yaml", "**/rules/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
 select = "$.documents[*]?(@.kind == \"Rule\" && @.spec.check.type == \"cel\").spec.check.variables[*]"
 language = "cel"
-context = { identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" }, variable = { value = "$.expression", name = "$.name", params = "$.params[*]" } }
+context = { identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" }, variable = { value = "$.expression", name = "$.name" } }
 
 [[injections]]
 id = "rule-where"

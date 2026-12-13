@@ -20,7 +20,6 @@ fn compiled(declared: &[(&str, &str)]) -> (Variables, cel::Program) {
         .map(|(name, expression)| Variable {
             name: (*name).to_owned(),
             expression: (*expression).to_owned(),
-            params: Vec::new(),
         })
         .collect();
     let last = declared.last().unwrap().name.clone();

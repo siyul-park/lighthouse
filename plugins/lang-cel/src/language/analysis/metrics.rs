@@ -106,7 +106,6 @@ impl Metrics {
     pub(super) fn summary(
         self,
         symbol: SymbolId,
-        params: u32,
         tokens: u32,
         forwards_to: Option<Target>,
     ) -> FunctionSummary {
@@ -115,20 +114,13 @@ impl Metrics {
             max_nesting: self.max_nesting,
             statements: self.nodes,
             top_level: 1,
-            params,
+            params: 0,
             returns: 1,
             tokens,
             flow: self.flow,
             forwards_to,
             signature: Signature {
-                params: vec![
-                    TypeRef {
-                        text: "dyn".to_owned(),
-                        symbol: None,
-                        exported: None,
-                    };
-                    params as usize
-                ],
+                params: Vec::new(),
                 results: vec![TypeRef {
                     text: "dyn".to_owned(),
                     symbol: None,

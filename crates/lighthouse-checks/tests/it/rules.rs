@@ -174,11 +174,6 @@ fn error() {
         ),
         (
             "symbol",
-            "select: symbol\nvariables:\n  - { name: weight, params: [k], expression: 'k + object.span.start.line' }\nwhere: 'weight(1) > 0'\nmessage: x",
-            "`object` is not a parameter",
-        ),
-        (
-            "symbol",
             "select: symbol\nwhere: \"object.name == 'x' ? true : nope(1)\"\nmessage: x",
             "`nope` is not a function",
         ),
@@ -194,8 +189,8 @@ fn error() {
         ),
         (
             "symbol",
-            "select: symbol\nvariables:\n  - { name: plus, params: [n], expression: 'n + 1' }\nwhere: 'object.name == \"x\" ? true : plus(1, 2) > 0'\nmessage: x",
-            "`plus` takes 1 argument(s), not 2",
+            "select: symbol\nvariables:\n  - { name: plus, expression: '1' }\nwhere: 'object.name == \"x\" ? true : plus(1) > 0'\nmessage: x",
+            "`plus` is not a function",
         ),
         (
             "symbol",
@@ -482,24 +477,17 @@ fn file_directives_can_only_be_read_by_directive_checks() {
 }
 
 #[test]
-fn file_directives_cannot_be_reached_through_a_variable_or_function() {
-    for check in [
-        "select: file\nvariables:\n  - name: source\n    expression: request.file\nwhere: variables.source.directives.size() > 0\nmessage: x",
-        "select: file\nvariables:\n  - name: has_directives\n    params: [source]\n    expression: source.directives.size() > 0\nwhere: has_directives(request.file)\nmessage: x",
-    ] {
-        let bad = probe("file", check);
-        let error = lighthouse_checks::probe::revision(
-            &lighthouse_test_support::composition(),
-            &bad,
-            |_| None,
-        )
-        .unwrap_err()
-        .to_string();
-        assert!(
-            error.contains("`request.file.directives` is only available with `select: directive`"),
-            "{error}"
-        );
-    }
+fn file_directives_cannot_be_reached_through_a_variable() {
+    let check = "select: file\nvariables:\n  - name: source\n    expression: request.file\nwhere: variables.source.directives.size() > 0\nmessage: x";
+    let bad = probe("file", check);
+    let error =
+        lighthouse_checks::probe::revision(&lighthouse_test_support::composition(), &bad, |_| None)
+            .unwrap_err()
+            .to_string();
+    assert!(
+        error.contains("`request.file.directives` is only available with `select: directive`"),
+        "{error}"
+    );
 }
 
 #[test]

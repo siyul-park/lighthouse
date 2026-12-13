@@ -568,26 +568,6 @@ fn resolve_variable(
                 resolved.insert("nameStart".to_owned(), Value::from(range[0]));
                 resolved.insert("nameEnd".to_owned(), Value::from(range[1]));
             }
-            "params" => {
-                let selector = setting
-                    .as_str()
-                    .ok_or_else(|| "context.variable.params must be a selector".to_owned())?;
-                let selected = evaluate(source_ast, &candidate.pointer, selector)?;
-                let mut values = Vec::with_capacity(selected.len());
-                let mut spans = Vec::with_capacity(selected.len());
-                for item in selected {
-                    let value = scalar(item.value)?;
-                    let range = source_range(source_ast, &item.pointer)?;
-                    spans.push(serde_json::json!({
-                        "name": value.as_str().unwrap_or(""),
-                        "start": range[0],
-                        "end": range[1]
-                    }));
-                    values.push(value);
-                }
-                resolved.insert(field.clone(), Value::Array(values));
-                resolved.insert("paramsSpans".to_owned(), Value::Array(spans));
-            }
             _ => {
                 resolved.insert(field.clone(), setting.clone());
             }

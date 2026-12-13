@@ -117,11 +117,8 @@ spec:
     type: cel
     select: symbol
     variables:
-      - name: visible_symbols
-        params: [internal]
-        expression: "internal ? ['public', 'internal'] : ['public']"
       - name: visible
-        expression: visible_symbols(params.includeInternal)
+        expression: "params.includeInternal ? ['public', 'internal'] : ['public']"
       - name: owner
         expression: object.owner
       - name: owners
