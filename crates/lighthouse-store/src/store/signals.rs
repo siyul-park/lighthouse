@@ -1,5 +1,5 @@
 //! Session signals and the proposals agents recorded from them: local
-//! Evidence of the cache, never committed and never part of the decision log.
+//! Evidence of the cache, never committed and never part of the rule log.
 
 use lighthouse_model::{Attribution, Fingerprint, SignalClass, SignalStatus};
 use rusqlite::{OptionalExtension, Row, ToSql, TransactionBehavior, params, params_from_iter};
@@ -123,19 +123,19 @@ impl Store {
     }
 
     /// Records that an agent or a person created the proposal `uid`, with the
-    /// ids of the decisions the dedupe check named.
+    /// ids of the rules the dedupe check named.
     pub fn add_proposal(
         &mut self,
         uid: &str,
-        decision: &str,
+        rule: &str,
         duplicates: &[String],
     ) -> Result<(), Error> {
         self.conn.execute(
-            "INSERT OR REPLACE INTO proposals (decision_uid, decision, generated_at, duplicates) \
+            "INSERT OR REPLACE INTO proposals (rule_uid, rule, generated_at, duplicates) \
              VALUES (?1, ?2, ?3, ?4)",
             params![
                 uid,
-                decision,
+                rule,
                 lighthouse_model::now(),
                 serde_json::to_string(duplicates)?
             ],
@@ -146,8 +146,8 @@ impl Store {
     /// Every proposal recorded, oldest first.
     pub fn proposals(&self) -> Result<Vec<Proposal>, Error> {
         let mut stmt = self.conn.prepare(
-            "SELECT decision_uid, decision, generated_at, duplicates FROM proposals \
-             ORDER BY generated_at, decision_uid",
+            "SELECT rule_uid, rule, generated_at, duplicates FROM proposals \
+             ORDER BY generated_at, rule_uid",
         )?;
         let rows = stmt.query_map([], |row| {
             Ok((
@@ -158,10 +158,10 @@ impl Store {
             ))
         })?;
         rows.map(|row| {
-            let (decision_uid, decision, time, duplicates) = row?;
+            let (rule_uid, rule, time, duplicates) = row?;
             Ok(Proposal {
-                decision_uid,
-                decision,
+                rule_uid,
+                rule,
                 time,
                 duplicates: serde_json::from_str(&duplicates)?,
             })

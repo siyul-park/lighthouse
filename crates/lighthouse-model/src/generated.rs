@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 /// How generated code is told apart: the same shape in a project, in a
 /// plugin manifest and in anything `extends` brings; both lists merge as the
-/// union. Whether generated code is a subject is not said here: a decision's
+/// union. Whether generated code is a subject is not said here: a rule's
 /// `scope.generated` and a rule's `generated` say that.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

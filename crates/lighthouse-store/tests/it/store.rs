@@ -11,7 +11,7 @@ use rusqlite::Connection;
 fn store_opens_a_cache_and_builds_one_of_another_version_again_from_the_log() {
     let dir = tempfile::tempdir().unwrap();
     assert!(Store::path_in(dir.path()).ends_with(".lighthouse/lighthouse.db"));
-    assert!(Store::log_path_in(dir.path()).ends_with(".lighthouse/decisions.jsonl"));
+    assert!(Store::log_path_in(dir.path()).ends_with(".lighthouse/judgments.jsonl"));
     assert!(Store::open_existing(dir.path()).unwrap().is_none());
 
     let mut first = Store::open(dir.path()).unwrap();

@@ -16,7 +16,7 @@ pub enum SignalClass {
     Preference,
     /// A finding the session introduced or resolved.
     Finding,
-    /// A message a rule proved says no decision (an acknowledgement).
+    /// A message a rule proved says no rule (an acknowledgement).
     None,
     /// A message no rule decides; a bound model could.
     Abstain,
@@ -36,19 +36,19 @@ vocabulary!(SignalClass, "signal class" {
     Abstain => "abstain",
 });
 
-/// Where a signal stands: open, or settled by recording a decision, linking
+/// Where a signal stands: open, or settled by recording a rule, linking
 /// an existing one, or dismissing it with a reason.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "status", rename_all = "camelCase")]
 pub enum SignalStatus {
     Open,
-    /// A decision was recorded from it: the uid of that decision.
+    /// A rule was recorded from it: the uid of that rule.
     Recorded {
-        decision: String,
+        rule: String,
     },
-    /// An existing decision already says it: its uid.
+    /// An existing rule already says it: its uid.
     Linked {
-        decision: String,
+        rule: String,
     },
     Dismissed {
         reason: String,
@@ -66,11 +66,11 @@ impl SignalStatus {
         }
     }
 
-    /// The decision uid or the reason that goes with the status.
+    /// The rule uid or the reason that goes with the status.
     pub fn detail(&self) -> Option<&str> {
         match self {
             Self::Open => None,
-            Self::Recorded { decision } | Self::Linked { decision } => Some(decision),
+            Self::Recorded { rule } | Self::Linked { rule } => Some(rule),
             Self::Dismissed { reason } => Some(reason),
         }
     }
@@ -80,8 +80,8 @@ impl SignalStatus {
         let detail = detail.unwrap_or_default();
         Some(match name {
             "open" => Self::Open,
-            "recorded" => Self::Recorded { decision: detail },
-            "linked" => Self::Linked { decision: detail },
+            "recorded" => Self::Recorded { rule: detail },
+            "linked" => Self::Linked { rule: detail },
             "dismissed" => Self::Dismissed { reason: detail },
             _ => return None,
         })

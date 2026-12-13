@@ -3,15 +3,15 @@ use rusqlite::{Connection, TransactionBehavior};
 use crate::Error;
 
 /// The schema version this build writes (`PRAGMA user_version`). The database
-/// is a cache of the decision log and of what runs saw, so it has no migration
+/// is a cache of the rule log and of what runs saw, so it has no migration
 /// chain: one with another version is dropped and built again, and the
-/// judgments come back from `decisions.jsonl`.
+/// judgments come back from `judgments.jsonl`.
 pub(crate) const VERSION: i64 = 15;
 
 /// Findings with the judgments and suppressions on them. Locators, evidence and
 /// facts are JSON text, so nothing here assumes the artifact is code.
 ///
-/// `judgments` and `suppressions` are a copy of the decision log, which is the
+/// `judgments` and `suppressions` are a copy of the rule log, which is the
 /// only source of truth: a record is written to the log first, and opening the
 /// store makes the tables hold exactly the log's records. While the cache is in
 /// use they are append-only, enforced by triggers. What a judgment does to a
@@ -19,8 +19,8 @@ pub(crate) const VERSION: i64 = 15;
 const SCHEMA: &str = "
 CREATE TABLE findings (
     fingerprint       TEXT PRIMARY KEY,
-    decision          TEXT NOT NULL,
-    decision_uid      TEXT,
+    rule          TEXT NOT NULL,
+    rule_uid      TEXT,
     severity          TEXT NOT NULL CHECK (severity IN ('error', 'warn', 'info')),
     authored_severity TEXT NOT NULL CHECK (authored_severity IN ('error', 'warn', 'info')),
     path              TEXT NOT NULL,
@@ -39,11 +39,11 @@ CREATE TABLE findings (
     meaning_version   TEXT,
     check_revision    TEXT,
     model_version     TEXT,
-    decision_hash     TEXT,
+    rule_hash     TEXT,
     evidence_digest   TEXT,
     observation       TEXT
 );
-CREATE INDEX findings_decision ON findings (decision);
+CREATE INDEX findings_rule ON findings (rule);
 CREATE INDEX findings_path ON findings (path);
 
 -- When and where a finding was last seen, apart from the finding so that a
@@ -65,12 +65,12 @@ CREATE TABLE meta (
 CREATE TABLE judgments (
     judgment_id        TEXT PRIMARY KEY,
     fingerprint        TEXT NOT NULL,
-    decision           TEXT NOT NULL,
-    decision_uid       TEXT,
+    rule           TEXT NOT NULL,
+    rule_uid       TEXT,
     meaning_version    TEXT,
     check_revision     TEXT,
     model_version      TEXT,
-    decision_hash      TEXT,
+    rule_hash      TEXT,
     catalog_version    TEXT,
     lighthouse_version TEXT,
     judgment           TEXT NOT NULL CHECK (judgment IN ('pass', 'fail', 'notApplicable')),
@@ -86,7 +86,7 @@ CREATE TABLE judgments (
     generated_at       TEXT NOT NULL
 );
 CREATE INDEX judgments_fingerprint ON judgments (fingerprint, generated_at);
-CREATE INDEX judgments_decision ON judgments (decision);
+CREATE INDEX judgments_rule ON judgments (rule);
 
 CREATE TABLE suppressions (
     suppression_id TEXT PRIMARY KEY,
@@ -102,7 +102,7 @@ CREATE TABLE suppressions (
 );
 CREATE INDEX suppressions_judgment ON suppressions (judgment_id);
 
--- Local Evidence that is not in the decision log: what a session told
+-- Local Evidence that is not in the rule log: what a session told
 -- Lighthouse, and the proposals agents made from it. Neither is committed.
 CREATE TABLE signals (
     signal_id    TEXT PRIMARY KEY,
@@ -124,8 +124,8 @@ CREATE TABLE signals (
 CREATE INDEX signals_session ON signals (session, generated_at);
 
 CREATE TABLE proposals (
-    decision_uid TEXT PRIMARY KEY,
-    decision     TEXT NOT NULL,
+    rule_uid TEXT PRIMARY KEY,
+    rule     TEXT NOT NULL,
     generated_at TEXT NOT NULL,
     duplicates   TEXT NOT NULL
 );

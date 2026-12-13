@@ -242,7 +242,7 @@ impl File {
 
     /// Whether the provider read the file from its source alone, as it does a
     /// test file the build context excludes: its tests count for what their
-    /// names say, and no decision judges it.
+    /// names say, and no rule judges it.
     pub fn is_syntactic(&self) -> bool {
         self.facts.contains_key(SYNTACTIC)
     }

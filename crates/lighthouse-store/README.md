@@ -2,7 +2,7 @@
 
 The SQLite store: findings, judgments, signals and records. Layer L3. Never: engine.
 
-The quality store: findings with their history in a local SQLite cache, and the judgments, suppressions and revisions on them in a committed, append-only decision log.
+The quality store: findings with their history in a local SQLite cache, and the judgments, suppressions and revisions on them in a committed, append-only rule log.
 
 **Depends on:** `lighthouse-model`, `lighthouse-protocol`.
 
@@ -11,7 +11,7 @@ The quality store: findings with their history in a local SQLite cache, and the 
 - `Store`: open, record a run, query findings.
 - `FindingRecord`, `Standing`, `StatusFilter`: a finding and whether a judgment stands on it.
 - `NewJudgment`, `JudgmentEvent`, `SuppressionEvent`: what is recorded.
-- `Records`, `append_revision`: the log (`.lighthouse/decisions.jsonl`).
+- `Records`, `append_revision`: the log (`.lighthouse/judgments.jsonl`).
 - `descriptors()`: schemas of the log records.
 
 ## Invariants

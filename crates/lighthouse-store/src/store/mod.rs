@@ -42,8 +42,8 @@ const RACY: Duration = Duration::from_secs(2);
 /// Format version of the feature snapshot of a judgment.
 const SNAPSHOT_VERSION: u32 = 2;
 
-const JUDGMENT_COLUMNS: &str = "judgment_id, fingerprint, decision, decision_uid, meaning_version, \
-     check_revision, model_version, decision_hash, catalog_version, lighthouse_version, judgment, reason, \
+const JUDGMENT_COLUMNS: &str = "judgment_id, fingerprint, rule, rule_uid, meaning_version, \
+     check_revision, model_version, rule_hash, catalog_version, lighthouse_version, judgment, reason, \
      agent_type, agent_id, agent_role, language, scope, evidence_digest, feature_snapshot, git_commit, \
      generated_at";
 
@@ -56,14 +56,14 @@ impl Store {
         root.join(STATE_DIR).join(FILE)
     }
 
-    /// Where a project's decision log lives: `<root>/.lighthouse/decisions.jsonl`.
+    /// Where a project's rule log lives: `<root>/.lighthouse/judgments.jsonl`.
     pub fn log_path_in(root: &Path) -> PathBuf {
         root.join(STATE_DIR).join(log::FILE)
     }
 
     /// Opens the store of the project at `root`, creating the cache and its
     /// directory, building its schema (a cache of another schema version is
-    /// emptied) and importing the decision log.
+    /// emptied) and importing the rule log.
     pub fn open(root: &Path) -> Result<Self, Error> {
         let path = Self::path_in(root);
         if let Some(dir) = path.parent() {
@@ -73,7 +73,7 @@ impl Store {
         Self::connect(&path, Some(log))
     }
 
-    /// Opens the store only if the project has a cache or a decision log.
+    /// Opens the store only if the project has a cache or a rule log.
     pub fn open_existing(root: &Path) -> Result<Option<Self>, Error> {
         let exists = Self::path_in(root).is_file() || Self::log_path_in(root).is_file();
         exists.then(|| Self::open(root)).transpose()
@@ -136,8 +136,8 @@ impl Store {
 
     /// Records what a run saw. Seen findings are inserted or refreshed (a
     /// resolved one is reopened); findings that were open inside the run's
-    /// reported paths and decisions and are not seen now are resolved, except
-    /// where the run could not check; findings of decisions the configuration
+    /// reported paths and rules and are not seen now are resolved, except
+    /// where the run could not check; findings of rules the configuration
     /// no longer enables become inactive.
     pub fn record(&mut self, run: &Run) -> Result<RunSummary, Error> {
         let tx = self
@@ -190,7 +190,7 @@ impl Store {
 
     /// What the judgment that stands does to each of `subjects`, the findings a
     /// run saw: it keeps one out of reports, stands without hiding it, has
-    /// expired because the decision or the evidence moved, or cannot hide it
+    /// expired because the rule or the evidence moved, or cannot hide it
     /// because the finding is an error (its authored severity, not its
     /// severity, decides). It is computed from the judgments alone, so it holds
     /// on a clone that has no findings recorded yet.
@@ -205,13 +205,11 @@ impl Store {
     /// The findings matching `filter`, by path and first sighting.
     pub fn list(&self, filter: &Filter) -> Result<Vec<FindingRecord>, Error> {
         let mut stmt = self.conn.prepare(&format!(
-            "SELECT {FINDING_COLUMNS} WHERE (?1 IS NULL OR f.decision = ?1) \
+            "SELECT {FINDING_COLUMNS} WHERE (?1 IS NULL OR f.rule = ?1) \
              ORDER BY f.path, f.first_seen, f.fingerprint"
         ))?;
         let standings = standings(&self.conn)?;
-        let rows = stmt.query_map(params![filter.decision], |row| {
-            finding_record(row, &standings)
-        })?;
+        let rows = stmt.query_map(params![filter.rule], |row| finding_record(row, &standings))?;
         let found: Vec<FindingRecord> = rows.collect::<Result<_, _>>()?;
         Ok(found
             .into_iter()
@@ -225,17 +223,17 @@ impl Store {
     }
 
     /// The judgments on a finding, oldest first. The finding need not have
-    /// been seen on this machine: a judgment from the decision log is enough.
+    /// been seen on this machine: a judgment from the rule log is enough.
     pub fn history(&self, fingerprint: &str) -> Result<Vec<JudgmentEvent>, Error> {
         let full = expand(&self.conn, fingerprint)?;
         judgments_of(&self.conn, Some(&full))
     }
 
     /// Appends a judgment, and the suppression that goes with it, to the
-    /// decision log, then to the cache. The finding is read inside the
+    /// rule log, then to the cache. The finding is read inside the
     /// transaction that records the judgment, and its evidence and the facts
     /// of its last sighting are frozen as the feature snapshot. `versions`
-    /// supplies the versions of the finding's decision. A suppression belongs
+    /// supplies the versions of the finding's rule. A suppression belongs
     /// to a `fail`, and when `expect_seen` is set the finding must not have
     /// been seen again since.
     pub fn resolve(
@@ -319,7 +317,7 @@ impl Store {
         Ok(deleted)
     }
 
-    /// Makes the cache hold exactly what the decision log holds, the only source
+    /// Makes the cache hold exactly what the rule log holds, the only source
     /// of truth: records the log has are imported, records it lacks (a branch
     /// switch, a removed line) are dropped from the cache. The log is read after
     /// the write lock is taken, so a record being appended is never half seen.
@@ -379,7 +377,7 @@ impl Store {
 
 /// The quality store of one project. Findings and their sightings live in a
 /// SQLite file that is a local cache; judgments and suppressions live in the
-/// committed decision log, which the cache is synchronized from whenever the
+/// committed rule log, which the cache is synchronized from whenever the
 /// store is opened, so that anyone with the log reaches the same standings.
 /// Safe to share between processes.
 pub struct Store {
@@ -501,15 +499,15 @@ fn observation(observed: &Observed, run: &Run) -> String {
         hasher.update(text.as_bytes());
     };
     part(&observed.fingerprint);
-    part(&observed.decision);
-    part(observed.decision_uid.as_deref().unwrap_or_default());
+    part(&observed.rule);
+    part(observed.rule_uid.as_deref().unwrap_or_default());
     part(&observed.path);
     part(observed.symbol.as_deref().unwrap_or_default());
     part(&observed.message);
     part(observed.meaning_version.as_deref().unwrap_or_default());
     part(observed.check_revision.as_deref().unwrap_or_default());
     part(observed.model_version.as_deref().unwrap_or_default());
-    part(observed.decision_hash.as_deref().unwrap_or_default());
+    part(observed.rule_hash.as_deref().unwrap_or_default());
     part(&run.lighthouse_version);
     part(run.catalog_version.as_deref().unwrap_or_default());
     part(&observed.severity.to_string());
@@ -556,16 +554,16 @@ fn upsert(
         Some(false) => Seen::Open,
     };
     tx.prepare_cached(
-        "INSERT INTO findings (fingerprint, decision, decision_uid, severity, authored_severity, path, locator, symbol, \
+        "INSERT INTO findings (fingerprint, rule, rule_uid, severity, authored_severity, path, locator, symbol, \
              first_seen, last_message, last_evidence, last_facts, last_params, \
              lighthouse_version, catalog_version, meaning_version, \
-             check_revision, model_version, decision_hash, evidence_digest, observation) \
-         VALUES (:fingerprint, :decision, :decision_uid, :severity, :authored, :path, :locator, :symbol, :now, \
+             check_revision, model_version, rule_hash, evidence_digest, observation) \
+         VALUES (:fingerprint, :rule, :rule_uid, :severity, :authored, :path, :locator, :symbol, :now, \
              :message, :evidence, :facts, :params, :version, :catalog, \
-             :meaning_version, :check_revision, :model_version, :decision_hash, :digest, :observation) \
+             :meaning_version, :check_revision, :model_version, :rule_hash, :digest, :observation) \
          ON CONFLICT (fingerprint) DO UPDATE SET \
-             decision = excluded.decision, \
-             decision_uid = COALESCE(excluded.decision_uid, decision_uid), \
+             rule = excluded.rule, \
+             rule_uid = COALESCE(excluded.rule_uid, rule_uid), \
              severity = excluded.severity, \
              authored_severity = excluded.authored_severity, path = excluded.path, locator = excluded.locator, \
              symbol = excluded.symbol, \
@@ -576,14 +574,14 @@ fn upsert(
              lighthouse_version = excluded.lighthouse_version, \
              catalog_version = excluded.catalog_version, meaning_version = excluded.meaning_version, \
              check_revision = excluded.check_revision, model_version = excluded.model_version, \
-             decision_hash = excluded.decision_hash, evidence_digest = excluded.evidence_digest, \
+             rule_hash = excluded.rule_hash, evidence_digest = excluded.evidence_digest, \
              observation = excluded.observation",
     )?
     .execute(
         named_params! {
             ":fingerprint": observed.fingerprint,
-            ":decision": observed.decision,
-            ":decision_uid": observed.decision_uid,
+            ":rule": observed.rule,
+            ":rule_uid": observed.rule_uid,
             ":severity": observed.severity.to_string(),
             ":authored": observed.authored_severity.to_string(),
             ":path": observed.path,
@@ -599,7 +597,7 @@ fn upsert(
             ":meaning_version": observed.meaning_version,
             ":check_revision": observed.check_revision,
             ":model_version": observed.model_version,
-            ":decision_hash": observed.decision_hash,
+            ":rule_hash": observed.rule_hash,
             ":digest": observed.evidence_digest(),
             ":observation": digest,
         },
@@ -618,7 +616,7 @@ fn resolve_absent(tx: &Transaction, run: &Run, now: &str) -> Result<usize, Error
         .map(|o| o.fingerprint.as_str())
         .collect();
     let mut stmt =
-        tx.prepare("SELECT fingerprint, decision, path FROM findings WHERE resolved_at IS NULL")?;
+        tx.prepare("SELECT fingerprint, rule, path FROM findings WHERE resolved_at IS NULL")?;
     let open = stmt.query_map([], |row| {
         Ok((
             row.get::<_, String>(0)?,
@@ -628,8 +626,8 @@ fn resolve_absent(tx: &Transaction, run: &Run, now: &str) -> Result<usize, Error
     })?;
     let mut gone = Vec::new();
     for entry in open {
-        let (fingerprint, decision, path) = entry?;
-        let in_scope = run.ran.contains(&decision)
+        let (fingerprint, rule, path) = entry?;
+        let in_scope = run.ran.contains(&rule)
             && run.reported.iter().any(|p| Path::new(&path).starts_with(p))
             && !run.unchecked.covers(&path);
         if in_scope && !seen.contains(fingerprint.as_str()) {
@@ -645,11 +643,11 @@ fn resolve_absent(tx: &Transaction, run: &Run, now: &str) -> Result<usize, Error
     Ok(gone.len())
 }
 
-/// Marks open findings of decisions the configuration no longer enables as
-/// inactive, and clears the mark of those whose decision is enabled again.
+/// Marks open findings of rules the configuration no longer enables as
+/// inactive, and clears the mark of those whose rule is enabled again.
 fn reconcile_inactive(tx: &Transaction, run: &Run, now: &str) -> Result<usize, Error> {
     let mut stmt = tx.prepare(
-        "SELECT fingerprint, decision, inactive_at IS NOT NULL FROM findings \
+        "SELECT fingerprint, rule, inactive_at IS NOT NULL FROM findings \
          WHERE resolved_at IS NULL OR inactive_at IS NOT NULL",
     )?;
     let candidates = stmt.query_map([], |row| {
@@ -661,8 +659,8 @@ fn reconcile_inactive(tx: &Transaction, run: &Run, now: &str) -> Result<usize, E
     })?;
     let mut deactivated = 0;
     for entry in candidates {
-        let (fingerprint, decision, inactive) = entry?;
-        let active = run.active.contains(&decision);
+        let (fingerprint, rule, inactive) = entry?;
+        let active = run.active.contains(&rule);
         if active == inactive {
             let value = (!active).then_some(now);
             tx.execute(

@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use crate::{API_VERSION, Error, Format, Position, documents};
 
-/// A document of the project that is not code, such as a decision of a
+/// A document of the project that is not code, such as a rule of a
 /// catalog: a thing with a kind, a name and labels, written at a line of a
 /// file. It is the first subject of the model that no language provider
 /// states; the engine finds the documents itself.
@@ -16,7 +16,7 @@ pub struct Document {
     pub file: PathBuf,
     /// Where the name is written.
     pub at: Position,
-    /// The document's `kind`, such as `Decision`.
+    /// The document's `kind`, such as `Rule`.
     pub kind: String,
     /// The document's `metadata.name`.
     pub name: String,

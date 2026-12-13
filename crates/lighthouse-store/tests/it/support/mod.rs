@@ -11,8 +11,8 @@ use serde_json::json;
 pub fn observed(fingerprint: &str, rule: &str, path: &str) -> Observed {
     Observed {
         fingerprint: fingerprint.to_owned(),
-        decision: rule.to_owned(),
-        decision_uid: None,
+        rule: rule.to_owned(),
+        rule_uid: None,
         severity: Severity::Info,
         authored_severity: Severity::Info,
         path: path.to_owned(),
@@ -25,7 +25,7 @@ pub fn observed(fingerprint: &str, rule: &str, path: &str) -> Observed {
         meaning_version: Some("sem1".to_owned()),
         check_revision: None,
         model_version: None,
-        decision_hash: Some("full1".to_owned()),
+        rule_hash: Some("full1".to_owned()),
     }
 }
 
@@ -58,10 +58,10 @@ pub fn review(fingerprint: &str, judgment: Judgment) -> NewJudgment {
 
 pub fn stamp(version: &str) -> impl Fn(&lighthouse_store::FindingRecord) -> Versions + '_ {
     move |_| Versions {
-        decision_uid: None,
+        rule_uid: None,
         meaning_version: Some(version.to_owned()),
         check_revision: Some("chk1".to_owned()),
-        decision_hash: Some("full1".to_owned()),
+        rule_hash: Some("full1".to_owned()),
         catalog_version: Some("cat1".to_owned()),
         scope: Some("symbol".to_owned()),
     }
@@ -105,23 +105,20 @@ pub fn standing_for(store: &Store, finding: &Observed) -> Option<Standing> {
         .map(|r| r.standing)
 }
 
-/// The text of the decision log of the project at `dir`; empty if it has none.
+/// The text of the rule log of the project at `dir`; empty if it has none.
 pub fn log_of(dir: &std::path::Path) -> String {
     std::fs::read_to_string(Store::log_path_in(dir)).unwrap_or_default()
 }
 
 pub fn all() -> Filter {
     Filter {
-        decision: None,
+        rule: None,
         status: StatusFilter::All,
     }
 }
 
 pub fn status(status: StatusFilter) -> Filter {
-    Filter {
-        decision: None,
-        status,
-    }
+    Filter { rule: None, status }
 }
 
 pub fn fingerprints(store: &Store, filter: &Filter) -> Vec<String> {

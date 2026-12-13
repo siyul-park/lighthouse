@@ -16,10 +16,10 @@ pub enum Error {
     #[error(
         "{path} is not a usable database; nothing was deleted. Move it aside \
          (for example `mv {path} {path}.bak`) and run the command again: the cache is rebuilt \
-         from the decision log, and only the history of sightings is lost"
+         from the rule log, and only the history of sightings is lost"
     )]
     Corrupt { path: String },
-    #[error("the decision log {path} line {line}: {reason}")]
+    #[error("the rule log {path} line {line}: {reason}")]
     Log {
         path: String,
         line: usize,

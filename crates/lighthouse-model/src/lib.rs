@@ -57,7 +57,7 @@ pub use usage::Usage;
 pub use vars::{replace_vars, var, var_os};
 pub use vocabulary::UnknownTerm;
 
-/// Decision options as configured in `lighthouse.toml`.
+/// Rule options as configured in `lighthouse.toml`.
 pub type Options = serde_json::Map<String, serde_json::Value>;
 
 /// Errors cross threads: the MCP server runs operations on a blocking pool.

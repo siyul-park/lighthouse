@@ -72,7 +72,7 @@ fn standings_follow_the_latest_judgment() {
 }
 
 #[test]
-fn a_judgment_expires_when_the_decision_or_the_evidence_changes() {
+fn a_judgment_expires_when_the_rule_or_the_evidence_changes() {
     let mut store = memory_with(&[
         observed("rule", "design/a", "a.go"),
         observed("evidence", "design/a", "b.go"),
@@ -184,7 +184,7 @@ fn as_str_names_each_standing() {
 }
 
 #[test]
-fn a_finding_asks_for_review_when_its_decision_did_not_author_an_error_and_nobody_judged_it() {
+fn a_finding_asks_for_review_when_its_rule_did_not_author_an_error_and_nobody_judged_it() {
     let mut store = memory_with(&[observed("f1", "design/a", "a.go")]);
     let finding = |store: &Store| store.finding("f1").unwrap();
     assert!(finding(&store).needs_review(), "authored info");
@@ -213,8 +213,8 @@ fn a_finding_asks_for_review_when_its_decision_did_not_author_an_error_and_nobod
 }
 
 #[test]
-fn changing_only_how_a_decision_is_checked_keeps_its_judgments_and_changing_what_it_means_expires_them()
- {
+fn changing_only_how_a_rule_is_checked_keeps_its_judgments_and_changing_what_it_means_expires_them()
+{
     let mut store = memory_with(&[observed("f1", "design/a", "a.go")]);
     judge(&mut store, "f1", Judgment::Pass);
 

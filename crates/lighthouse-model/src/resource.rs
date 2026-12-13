@@ -14,7 +14,7 @@ pub const API_VERSION: &str = "lighthouse/v1alpha1";
 
 /// The content of one kind of resource.
 pub trait Spec {
-    /// The `kind` of a document with this content, such as `Decision`.
+    /// The `kind` of a document with this content, such as `Rule`.
     const KIND: &'static str;
 }
 

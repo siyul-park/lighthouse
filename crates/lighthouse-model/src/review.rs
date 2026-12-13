@@ -16,7 +16,7 @@ vocabulary!(Role, "role" {
     Model => "model",
 });
 
-/// A judgment on a subject of a decision, as the store records it: what
+/// A judgment on a subject of a rule, as the store records it: what
 /// learning reads of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Judged {
@@ -122,22 +122,22 @@ pub enum Role {
 
 /// A recorded label on one subject, as SARIF's `result.kind` says it: not
 /// ground truth. `pass` and `fail` label the check's conformance part;
-/// `notApplicable` labels its applicability part (the decision should not
+/// `notApplicable` labels its applicability part (the rule should not
 /// apply here).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 pub enum Judgment {
     /// The subject conforms: a finding about it was a false positive.
     #[serde(rename = "pass")]
     Pass,
-    /// The subject violates the decision: a finding about it is right.
+    /// The subject violates the rule: a finding about it is right.
     #[serde(rename = "fail")]
     Fail,
-    /// The decision does not apply to the subject.
+    /// The rule does not apply to the subject.
     #[serde(rename = "notApplicable")]
     NotApplicable,
 }
 
-/// What a judgment teaches a model about the decision that raised the
+/// What a judgment teaches a model about the rule that raised the
 /// finding. An unjudged finding has no label: it is not a negative.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]

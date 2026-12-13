@@ -1,11 +1,11 @@
-//! Reading the decision log without the cache: the judgments that are labels,
-//! and the revisions that bind models to decisions.
+//! Reading the rule log without the cache: the judgments that are labels,
+//! and the revisions that bind models to rules.
 
 use std::{collections::BTreeMap, path::Path};
 
 use crate::{Error, JudgmentEvent, RevisionEvent, RevisionSpec, Store, log};
 
-/// What the decision log of a project holds.
+/// What the rule log of a project holds.
 #[derive(Debug, Default)]
 pub struct Records {
     /// Every judgment, with the suppressions that go with it.
@@ -21,24 +21,24 @@ impl Records {
         log::read(&Store::log_path_in(root))
     }
 
-    /// The latest revision of `decision` (its uid, else its name), in log order.
-    pub fn latest(&self, decision: &str) -> Option<&RevisionEvent> {
+    /// The latest revision of `rule` (its uid, else its name), in log order.
+    pub fn latest(&self, rule: &str) -> Option<&RevisionEvent> {
         self.revisions
             .iter()
             .rev()
-            .find(|revision| revision.spec.decision == decision)
+            .find(|revision| revision.spec.rule == rule)
     }
 
-    /// The model each decision is bound to by its latest revision, by the
-    /// decision's uid (its name when it has none). A revision that binds no
+    /// The model each rule is bound to by its latest revision, by the
+    /// rule's uid (its name when it has none). A revision that binds no
     /// model unbinds it.
     pub fn attached(&self) -> BTreeMap<String, String> {
         let mut bound = BTreeMap::new();
         for revision in &self.revisions {
             let spec = &revision.spec;
             match &spec.model {
-                Some(model) => bound.insert(spec.decision.clone(), model.clone()),
-                None => bound.remove(&spec.decision),
+                Some(model) => bound.insert(spec.rule.clone(), model.clone()),
+                None => bound.remove(&spec.rule),
             };
         }
         bound

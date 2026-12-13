@@ -18,7 +18,7 @@ vocabulary!(Severity, "severity" {
 });
 
 impl Severity {
-    /// Whether a finding of a decision that authored this severity asks for
+    /// Whether a finding of a rule that authored this severity asks for
     /// review: the check is not deterministic (an `error` is definitive: only a
     /// suppression waives it) and nobody has judged the finding yet.
     pub fn needs_review(self, judged: bool) -> bool {
@@ -109,7 +109,7 @@ pub enum SuppressionKind {
     /// By a directive in the code.
     #[serde(rename = "inSource")]
     InSource,
-    /// Outside the code: a recorded decision to leave the finding in place.
+    /// Outside the code: a recorded rule to leave the finding in place.
     #[serde(rename = "external")]
     External,
 }
@@ -165,7 +165,7 @@ pub struct Diagnostic {
     pub suppression: Option<Suppression>,
     /// What the finding is about, as the rule that found it identifies the
     /// selected value (the `identity.subject` of its check, else the file and
-    /// the key of the value): the same for two decisions that report on the
+    /// the key of the value): the same for two rules that report on the
     /// same value, which the fingerprint, hashed with the rule, is not. Set by
     /// the rules that select values; a finding of a command or a model has
     /// none, and a plugin's findings are without it. No output (check JSON,
@@ -248,7 +248,7 @@ impl Diagnostic {
 
 /// How hard a finding fails a run; serialized and parsed as the lowercase
 /// variant name. Whether a finding also asks for review is not a level: it
-/// follows from the severity its decision authored.
+/// follows from the severity its rule authored.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
 )]

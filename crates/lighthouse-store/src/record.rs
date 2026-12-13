@@ -27,10 +27,10 @@ pub struct Run {
     /// Project-relative paths whose findings the run reports: a file or a
     /// directory prefix; the empty path is everything.
     pub reported: Vec<String>,
-    /// The decisions that ran.
+    /// The rules that ran.
     pub ran: Vec<String>,
-    /// Every decision the configuration enables; remembered findings of any
-    /// other decision become inactive.
+    /// Every rule the configuration enables; remembered findings of any
+    /// other rule become inactive.
     pub active: Vec<String>,
     pub unchecked: Unchecked,
     /// The commit and whether the working tree differed from it.
@@ -68,13 +68,13 @@ impl Unchecked {
 #[serde(rename_all = "camelCase")]
 pub struct Observed {
     pub fingerprint: String,
-    pub decision: String,
-    /// The uid of the finding's decision, when the catalog gave it one.
+    pub rule: String,
+    /// The uid of the finding's rule, when the catalog gave it one.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub decision_uid: Option<String>,
+    pub rule_uid: Option<String>,
     pub severity: Severity,
-    /// The severity its decision authored: what decides whether a judgment may
-    /// hide the finding. For a rule without a decision, the severity it
+    /// The severity its rule authored: what decides whether a judgment may
+    /// hide the finding. For a rule without a rule, the severity it
     /// reported.
     pub authored_severity: Severity,
     /// The artifact, project-relative with `/` separators.
@@ -90,9 +90,9 @@ pub struct Observed {
     pub facts: Value,
     /// The params the rule ran with, defaults included.
     pub params: Value,
-    /// Hash of what the rule's decision means; judgments expire when it moves.
+    /// Hash of what the rule's rule means; judgments expire when it moves.
     pub meaning_version: Option<String>,
-    /// Hash of how the decision is checked. Recorded, never compared to
+    /// Hash of how the rule is checked. Recorded, never compared to
     /// expire a judgment; a record does not show it.
     #[serde(skip)]
     pub check_revision: Option<String>,
@@ -100,21 +100,21 @@ pub struct Observed {
     /// (`provider/model@hash`). Recorded, never compared to expire a judgment.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub model_version: Option<String>,
-    /// Hash of the whole decision definition, wording and examples included;
+    /// Hash of the whole rule definition, wording and examples included;
     /// a record does not show it.
     #[serde(skip)]
-    pub decision_hash: Option<String>,
+    pub rule_hash: Option<String>,
 }
 
 impl Observed {
     /// The record of a diagnostic, with the facts the analysis gathered for
-    /// it. The decision's uid, params and versions start unknown; set them
+    /// it. The rule's uid, params and versions start unknown; set them
     /// directly.
     pub fn from_diagnostic(diagnostic: &Diagnostic, facts: Value) -> Self {
         Self {
             fingerprint: diagnostic.fingerprint.as_str().to_owned(),
-            decision: diagnostic.rule_id.clone(),
-            decision_uid: None,
+            rule: diagnostic.rule_id.clone(),
+            rule_uid: None,
             severity: diagnostic.severity,
             authored_severity: diagnostic.severity,
             path: diagnostic.file.to_string_lossy().replace('\\', "/"),
@@ -127,7 +127,7 @@ impl Observed {
             meaning_version: None,
             check_revision: None,
             model_version: diagnostic.model_version.clone(),
-            decision_hash: None,
+            rule_hash: None,
         }
     }
 
@@ -160,7 +160,7 @@ pub struct RunSummary {
 /// What a listing selects.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Filter {
-    pub decision: Option<String>,
+    pub rule: Option<String>,
     pub status: StatusFilter,
 }
 
@@ -171,9 +171,9 @@ pub enum StatusFilter {
     Open,
     /// Kept out of reports by their latest judgment.
     Suppressed,
-    /// Judged `notApplicable`: the decision should be narrowed.
+    /// Judged `notApplicable`: the rule should be narrowed.
     Narrowing,
-    /// Of a decision the configuration no longer enables.
+    /// Of a rule the configuration no longer enables.
     Inactive,
     /// No longer reported by a complete run.
     Resolved,
@@ -213,7 +213,7 @@ pub enum Standing {
     /// The finding is judged and stays in the report (`fail` with no
     /// suppression).
     Judged,
-    /// The decision's meaning changed since the judgment: ask again.
+    /// The rule's meaning changed since the judgment: ask again.
     RuleChanged,
     /// The finding's evidence changed since the judgment: ask again.
     EvidenceChanged,
@@ -258,21 +258,21 @@ pub struct NewJudgment {
     pub lighthouse_version: String,
 }
 
-/// What a judgment records about the decision beyond the finding: the versions
-/// of the decision it judged and its scope.
+/// What a judgment records about the rule beyond the finding: the versions
+/// of the rule it judged and its scope.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Versions {
-    /// The uid of the finding's decision, when it differs from what the
+    /// The uid of the finding's rule, when it differs from what the
     /// finding was recorded with.
-    pub decision_uid: Option<String>,
-    /// Meaning version of the decision, which decides when the judgment expires.
+    pub rule_uid: Option<String>,
+    /// Meaning version of the rule, which decides when the judgment expires.
     pub meaning_version: Option<String>,
-    /// How the decision was checked; recorded, never expires the judgment.
+    /// How the rule was checked; recorded, never expires the judgment.
     pub check_revision: Option<String>,
-    /// Hash of the whole decision definition.
-    pub decision_hash: Option<String>,
+    /// Hash of the whole rule definition.
+    pub rule_hash: Option<String>,
     pub catalog_version: Option<String>,
-    /// The decision's scope (`symbol`, `file`, ...).
+    /// The rule's scope (`symbol`, `file`, ...).
     pub scope: Option<String>,
 }
 
@@ -311,7 +311,7 @@ pub struct FindingRecord {
     /// The justification of the suppression that goes with the judgment.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub justification: Option<String>,
-    /// The judgment said the decision does not apply here.
+    /// The judgment said the rule does not apply here.
     pub narrowing: bool,
 }
 
@@ -324,7 +324,7 @@ impl std::ops::Deref for FindingRecord {
 }
 
 impl FindingRecord {
-    /// Whether the finding asks for review: its decision authored `warn` or
+    /// Whether the finding asks for review: its rule authored `warn` or
     /// `info`, and no judgment stands for it.
     pub fn needs_review(&self) -> bool {
         self.authored_severity

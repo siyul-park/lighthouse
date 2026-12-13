@@ -107,7 +107,7 @@ fn applicability_excludes_files_without_subjects() {
 }
 
 #[test]
-fn applicability_excludes_by_asks_for_test_code_only_when_a_decision_needs_it() {
+fn applicability_excludes_by_asks_for_test_code_only_when_a_rule_needs_it() {
     let production = file("a.go", false, false);
     let asked = std::cell::Cell::new(0);
     let has_test_code = |answer: bool| {
