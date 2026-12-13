@@ -46,9 +46,9 @@ def compare(base, tip):
     lines = [
         f"  only in base: {len(only_base)}, only in tip: {len(only_tip)}, same: {same}"
     ]
-    delta = collections.Counter(f["decision"] for f in only_tip.values())
-    delta.subtract(collections.Counter(f["decision"] for f in only_base.values()))
-    lines += [f"    {decision}: {n:+d}" for decision, n in sorted(delta.items())]
+    delta = collections.Counter(f["rule"] for f in only_tip.values())
+    delta.subtract(collections.Counter(f["rule"] for f in only_base.values()))
+    lines += [f"    {rule}: {n:+d}" for rule, n in sorted(delta.items())]
     if base[1] != tip[1]:
         lines.append(f"  exit codes differ: base {base[1]}, tip {tip[1]}")
     differs = (

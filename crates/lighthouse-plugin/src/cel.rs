@@ -1,4 +1,4 @@
-//! The CEL library plugin kind: functions a decision's expressions may call,
+//! The CEL library plugin kind: functions a rule's expressions may call,
 //! beyond the `cel` crate's own. A library describes itself in a manifest (its
 //! id, version and the functions it provides) and registers them into a CEL
 //! environment; the registry's union of the manifests is the one function
@@ -70,7 +70,7 @@ impl fmt::Display for Function {
     }
 }
 
-/// Where a function comes from, in the order a decision's author prefers them
+/// Where a function comes from, in the order a rule's author prefers them
 /// (`rules/cel-everywhere.md` section 2.4). A library never holds step 1: the
 /// `cel` crate already provides it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

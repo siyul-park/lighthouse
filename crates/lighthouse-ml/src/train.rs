@@ -1,5 +1,5 @@
 //! `lighthouse model train`, the host's half: the labelled subjects of a
-//! decision become the rows of a dataset (the one writer of training files),
+//! rule become the rows of a dataset (the one writer of training files),
 //! and a model that learns from labels is asked for a fine-tuning job on it.
 //! Finding the subjects takes a project's checks and stays with the caller.
 
@@ -10,8 +10,8 @@ use std::{
 
 use lighthouse_model::{AgentKind, Attribution, Judgment, ModelRef, Result, Role};
 use lighthouse_plugin::{
-    CreateFineTuningJobRequest, DATASETS_DIR, DecisionRef, FineTuneMethod,
-    FineTuneSupervisedMethod, FineTuningJob, MODELS_DIR, ModelClient, Subject, fails, request_of,
+    CreateFineTuningJobRequest, DATASETS_DIR, FineTuneMethod, FineTuneSupervisedMethod,
+    FineTuningJob, MODELS_DIR, ModelClient, RuleRef, Subject, fails, request_of,
 };
 use lighthouse_protocol::hash::Digest;
 use schemars::JsonSchema;
@@ -28,7 +28,7 @@ use crate::{
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Trained {
-    pub decision: String,
+    pub rule: String,
     pub model: String,
     /// Labelled subjects handed over, by source.
     pub subjects: usize,
@@ -59,7 +59,7 @@ impl Rows {
         labels: &[Sample],
         observed: &BTreeMap<String, Subject>,
         teacher: Option<&dyn ModelClient>,
-        decision: &DecisionRef,
+        rule: &RuleRef,
     ) -> Result<Self> {
         let (mut rows, seen) = rows_of(labels, observed);
         let unresolved = labels.iter().filter(|l| teaches(l)).count() - rows.len();
@@ -69,7 +69,7 @@ impl Rows {
                 .filter(|(fingerprint, _)| !seen.contains(*fingerprint))
                 .map(|(fingerprint, subject)| (fingerprint.clone(), subject.clone()))
                 .collect();
-            rows.extend(taught(teacher, decision, unlabelled)?);
+            rows.extend(taught(teacher, rule, unlabelled)?);
         }
         Ok(Self { rows, unresolved })
     }
@@ -82,8 +82,8 @@ impl Rows {
 
     /// Writes the dataset of the rows under `root` and gives its digest
     /// (`sha256:<hex>`).
-    pub fn write(self, root: &Path, decision: &DecisionRef) -> Result<String> {
-        dataset::write(root, decision, self.rows)
+    pub fn write(self, root: &Path, rule: &RuleRef) -> Result<String> {
+        dataset::write(root, rule, self.rows)
     }
 }
 
@@ -93,7 +93,7 @@ pub struct Fit<'a> {
     pub root: &'a Path,
     /// The model trained, `<provider>/<model>`.
     pub reference: Option<&'a str>,
-    pub decision: &'a DecisionRef,
+    pub rule: &'a RuleRef,
     /// The bound model, to give the job to; it must be able to learn.
     pub model: Option<&'a dyn ModelClient>,
 }
@@ -105,7 +105,7 @@ pub fn train(rows: Rows, fit: &Fit) -> Result<Trained> {
         *by_source.entry(row.source.name().to_owned()).or_insert(0) += 1;
     }
     let (subjects, unresolved) = (rows.rows.len(), rows.unresolved);
-    let training_file = rows.write(fit.root, fit.decision)?;
+    let training_file = rows.write(fit.root, fit.rule)?;
     let reference = fit.reference.unwrap_or_default();
     let result = match fit
         .model
@@ -116,13 +116,13 @@ pub fn train(rows: Rows, fit: &Fit) -> Result<Trained> {
             reference,
             &training_file,
             fit.root,
-            &fit.decision.id,
+            &fit.rule.id,
         )?),
         None => None,
     };
     let card = result.as_ref().and_then(|job| card_of(fit.root, job));
     Ok(Trained {
-        decision: fit.decision.id.clone(),
+        rule: fit.rule.id.clone(),
         model: reference.to_owned(),
         subjects,
         by_source,
@@ -141,7 +141,7 @@ pub(crate) fn fine_tune(
     reference: &str,
     training_file: &str,
     root: &Path,
-    decision: &str,
+    rule: &str,
 ) -> Result<FineTuningJob> {
     let model = ModelRef::parse(reference).map_or(reference, |parsed| parsed.model);
     let digest = Digest::lenient(training_file);
@@ -161,7 +161,7 @@ pub(crate) fn fine_tune(
         seed,
         suffix: None,
         metadata: BTreeMap::from([
-            ("decision".to_owned(), decision.to_owned()),
+            ("rule".to_owned(), rule.to_owned()),
             (
                 "datasets".to_owned(),
                 root.join(DATASETS_DIR).to_string_lossy().into_owned(),
@@ -212,7 +212,7 @@ fn rows_of(
 /// sure the other way; what it is unsure of teaches nothing.
 fn taught(
     teacher: &dyn ModelClient,
-    decision: &DecisionRef,
+    rule: &RuleRef,
     unlabelled: Vec<(String, Subject)>,
 ) -> Result<Vec<Row>> {
     let attribution = Attribution {
@@ -222,8 +222,8 @@ fn taught(
     };
     let mut labelled = Vec::new();
     for (key, subject) in unlabelled {
-        let answered = teacher.classify(&request_of(subject.state.clone(), [decision]))?;
-        let Some(noul) = answered.answers.get(&decision.id).map(|a| a.noul) else {
+        let answered = teacher.classify(&request_of(subject.state.clone(), [rule]))?;
+        let Some(noul) = answered.answers.get(&rule.id).map(|a| a.noul) else {
             continue;
         };
         let fail = if fails(noul).is_some() {

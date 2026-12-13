@@ -19,7 +19,7 @@ struct Facts<'v> {
 type Members<'a> = Vec<Option<Cow<'a, Value>>>;
 
 impl Ucq {
-    /// Whether the subject violates the decision. The query is false where the
+    /// Whether the subject violates the rule. The query is false where the
     /// CEL gives no verdict (a path the facts lack, a comparison of values
     /// that do not compare); a run of the check reports those as incomplete.
     /// The one exception is a bound value that is read but fails in the CEL:

@@ -12,7 +12,7 @@ use lighthouse_model::{Diagnostic, Preview, Severity, Suppressed, slashed};
 use lighthouse_report::{
     Briefing, Compact, Descriptor, Detail, Format, Full, Report, render, report,
 };
-use lighthouse_spec::{Catalog, Decision};
+use lighthouse_spec::{Catalog, Rule};
 use lighthouse_store::Store;
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -35,7 +35,7 @@ pub struct CheckRequest {
     pub changed: bool,
     /// Report only files changed since the merge base with this ref.
     pub diff: Option<String>,
-    /// Run only these decisions: fully qualified ids, or globs over them
+    /// Run only these rules: fully qualified ids, or globs over them
     /// such as `design/*`.
     pub rules: Vec<String>,
     /// Record the run and apply judgments.
@@ -85,7 +85,7 @@ pub struct Summary {
     pub errors: usize,
     pub warnings: usize,
     pub infos: usize,
-    /// Findings of decisions that authored `warn` or `info` and that no
+    /// Findings of rules that authored `warn` or `info` and that no
     /// judgment stands for: the ones that ask for review.
     pub reviews: usize,
     pub incomplete: usize,
@@ -110,7 +110,7 @@ pub enum RunStatus {
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(untagged)]
 pub enum CheckReport {
-    /// The findings grouped by decision.
+    /// The findings grouped by rule.
     Compact {
         #[serde(flatten)]
         report: Compact,
@@ -139,8 +139,8 @@ pub struct Checked {
     pub messages: Vec<String>,
     /// The project root, to read the files SARIF columns are measured in.
     root: PathBuf,
-    /// How the check and the fix of each decision with a finding run, by
-    /// decision id.
+    /// How the check and the fix of each rule with a finding run, by
+    /// rule id.
     descriptors: BTreeMap<String, Descriptor>,
 }
 
@@ -381,10 +381,7 @@ pub(crate) fn check_with(
     });
     let setup = started.elapsed();
     let mut messages = Vec::new();
-    let enabled = catalog
-        .decisions()
-        .map(Decision::id)
-        .filter(|id| engine.active(id));
+    let enabled = catalog.rules().map(Rule::id).filter(|id| engine.active(id));
     let rules = Selector::new(&request.rules)?.expand(enabled)?;
     let mut run = analyze(engine, &root, request, &rules, &mut messages)?;
     run.timings.setup = setup;

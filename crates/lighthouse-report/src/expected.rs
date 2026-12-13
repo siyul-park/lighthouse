@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use lighthouse_spec::{Decision, Example, ExampleKind};
+use lighthouse_spec::{Example, ExampleKind, Rule};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -11,7 +11,7 @@ const EXCERPT_LINES: usize = 12;
 const EXCERPT_CHARS: usize = 600;
 
 /// A short picture of what the code should look like: a valid example of the
-/// decision.
+/// rule.
 #[derive(Serialize)]
 pub(crate) struct Expected {
     pub(crate) language: String,
@@ -63,8 +63,8 @@ impl<'a> ExampleKey<'a> {
 /// example whose name (or whose invalid counterpart's) mentions the kind or
 /// visibility of the finding's symbol; else the shortest valid example. Each
 /// kept short.
-pub(crate) fn expected(decision: &Decision, key: &ExampleKey, file: &Path) -> Option<Expected> {
-    let valid: Vec<&Example> = decision
+pub(crate) fn expected(rule: &Rule, key: &ExampleKey, file: &Path) -> Option<Expected> {
+    let valid: Vec<&Example> = rule
         .examples
         .iter()
         .filter(|e| e.kind == ExampleKind::Valid)
@@ -74,7 +74,7 @@ pub(crate) fn expected(decision: &Decision, key: &ExampleKey, file: &Path) -> Op
         .iter()
         .find(|e| e.canonical)
         .map(|e| (*e, "canonical".to_owned()))
-        .or_else(|| matching(decision, &valid, key))
+        .or_else(|| matching(rule, &valid, key))
         .or_else(|| {
             let shortest = valid
                 .iter()
@@ -88,12 +88,12 @@ pub(crate) fn expected(decision: &Decision, key: &ExampleKey, file: &Path) -> Op
 /// visibility, in its own name or in its invalid counterpart's; none when no
 /// example mentions either.
 fn matching<'a>(
-    decision: &'a Decision,
+    rule: &'a Rule,
     valid: &[&'a Example],
     key: &ExampleKey,
 ) -> Option<(&'a Example, String)> {
     let score = |example: &Example| {
-        let counterpart = decision
+        let counterpart = rule
             .examples
             .iter()
             .filter(|e| e.kind == ExampleKind::Invalid && e.language == example.language)

@@ -1,5 +1,5 @@
-//! Running the examples of decisions side by side: one unit of work is the
-//! examples of one decision in one language, workers take units in turn, and
+//! Running the examples of rules side by side: one unit of work is the
+//! examples of one rule in one language, workers take units in turn, and
 //! the results are put back in the order the units were listed in, so that a
 //! run reports the same whatever the number of workers.
 
@@ -9,10 +9,10 @@ use lighthouse_engine::{Plant, Planted, RuleTester, Spent, Tested};
 
 use lighthouse_plugin::Registry;
 use lighthouse_rpc::Started;
-use lighthouse_spec::{Catalog, Decision};
+use lighthouse_spec::{Catalog, Rule};
 use rayon::prelude::*;
 
-use crate::{Result, Session, contradictions, decisions::Analysis};
+use crate::{Result, Session, contradictions, rules::Analysis};
 
 /// Stack of a worker: the engine under an example recurses deeply.
 const WORKER_STACK: usize = 8 << 20;
@@ -33,21 +33,21 @@ pub(crate) struct Found {
     /// the failure lines.
     pub(crate) analysis: Analysis,
     pub(crate) spent: Spent,
-    /// The time of each unit: decision, language and total.
+    /// The time of each unit: rule, language and total.
     pub(crate) per_unit: Vec<(String, String, Duration)>,
 }
 
-/// The examples of one decision in one language, run.
+/// The examples of one rule in one language, run.
 struct Unit {
     language: String,
-    decision: String,
+    rule: String,
     skipped: Vec<String>,
     not_applicable: Vec<String>,
     lacking: Vec<(String, usize)>,
     tested: Tested,
 }
 
-/// Runs the examples of `decisions` in each of `languages` on `jobs` workers
+/// Runs the examples of `rules` in each of `languages` on `jobs` workers
 /// (one means in turn, on the calling thread). Each example gets a registry
 /// of its own over the processes `plugins` started; a worker uses the
 /// processes of the start its number picks, so that `plugins` holds as many
@@ -59,7 +59,7 @@ pub(crate) fn run(
     catalog: &Catalog,
     plugins: &[Started],
     languages: &BTreeSet<String>,
-    decisions: &[&Decision],
+    rules: &[&Rule],
     jobs: usize,
 ) -> Result<Found> {
     let failed = Mutex::new(None);
@@ -81,14 +81,14 @@ pub(crate) fn run(
             )
         })
         .collect();
-    let units: Vec<(&String, &RuleTester<'_>, &Decision)> = testers
+    let units: Vec<(&String, &RuleTester<'_>, &Rule)> = testers
         .iter()
         .flat_map(|(language, tester)| {
-            decisions
+            rules
                 .iter()
                 .copied()
-                .filter(|decision| tester.applies(decision))
-                .map(move |decision| (*language, tester, decision))
+                .filter(|rule| tester.applies(rule))
+                .map(move |rule| (*language, tester, rule))
         })
         .collect();
     let done: Vec<Unit> = if jobs <= 1 {
@@ -106,20 +106,19 @@ pub(crate) fn run(
         return Err(format!("plugins could not be started for every example: {e}").into());
     }
     let mut found = merge(done);
-    contradictions::in_catalog(session, catalog, fresh(), (languages, decisions))
-        .report(&mut found);
+    contradictions::in_catalog(session, catalog, fresh(), (languages, rules)).report(&mut found);
     Ok(found)
 }
 
-/// The examples of `decision` in `language`.
-fn unit(language: &str, tester: &RuleTester<'_>, decision: &Decision) -> Unit {
+/// The examples of `rule` in `language`.
+fn unit(language: &str, tester: &RuleTester<'_>, rule: &Rule) -> Unit {
     Unit {
         language: language.to_owned(),
-        decision: decision.id().to_owned(),
-        skipped: tester.skipped(decision),
-        not_applicable: tester.not_applicable(decision),
-        lacking: tester.lacking_plugins(decision).into_iter().collect(),
-        tested: tester.tested(decision),
+        rule: rule.id().to_owned(),
+        skipped: tester.skipped(rule),
+        not_applicable: tester.not_applicable(rule),
+        lacking: tester.lacking_plugins(rule).into_iter().collect(),
+        tested: tester.tested(rule),
     }
 }
 
@@ -139,9 +138,7 @@ fn merge(units: Vec<Unit>) -> Found {
         found.lacking.extend(unit.lacking);
         found.spent += unit.tested.spent;
         let total = unit.tested.spent.total();
-        found
-            .per_unit
-            .push((unit.decision, language.clone(), total));
+        found.per_unit.push((unit.rule, language.clone(), total));
         found.failures.extend(prefixed(unit.tested.failures));
         found
             .analysis
@@ -153,7 +150,7 @@ fn merge(units: Vec<Unit>) -> Found {
 }
 
 /// A registry over the processes of the start the calling worker uses, with
-/// the project's local decisions when `own`; when it cannot be built, the
+/// the project's local rules when `own`; when it cannot be built, the
 /// in-process rules alone, and `failed` says why.
 fn registry(
     session: &Session,
@@ -189,10 +186,10 @@ fn registry(
     })
 }
 
-/// The planting of examples: the local decisions an example writes are loaded
+/// The planting of examples: the local rules an example writes are loaded
 /// over `catalog` and their rules registered, in a registry over the processes
 /// of the start the calling worker uses and without the project's own local
-/// decisions, so that a decision about decisions is shown on decisions of its
+/// rules, so that a rule about rules is shown on rules of its
 /// own.
 fn plant<'a>(
     session: &'a Session,

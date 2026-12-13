@@ -28,7 +28,7 @@ const COMPARISONS: [(&str, Op); 9] = [
     ("contains", Op::Contains),
 ];
 
-/// The most steps of reading one decision: variables are inlined, so a
+/// The most steps of reading one rule: variables are inlined, so a
 /// chain of variables that each use the one before twice grows by powers.
 const MAX_STEPS: usize = 20_000;
 

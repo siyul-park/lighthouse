@@ -1,5 +1,5 @@
 //! The reading of the flags: for every shape, which arrangements which
-//! decisions flag, the nogoods the unsatisfiable shapes teach, and what shows
+//! rules flag, the nogoods the unsatisfiable shapes teach, and what shows
 //! each of them.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -16,7 +16,7 @@ pub(super) struct Table {
     pub(super) rows: Vec<Row>,
 }
 
-/// A shape, its arrangements and the decisions that flag each.
+/// A shape, its arrangements and the rules that flag each.
 pub(super) struct Row {
     pub(super) shape: Shape,
     arrangements: Vec<Arrangement>,
@@ -49,7 +49,7 @@ impl Table {
                         flags
                             .iter()
                             .filter(|(_, units)| units.contains(&unit))
-                            .map(|(decision, _)| decision.clone()),
+                            .map(|(rule, _)| rule.clone()),
                     )
                 })
                 .collect();
@@ -75,8 +75,8 @@ impl Table {
         let by = |flagged: &Env| -> Vec<String> {
             flagged
                 .iter()
-                .filter(|decision| env.has(decision))
-                .map(|decision| decision.uid.clone())
+                .filter(|rule| env.has(rule))
+                .map(|rule| rule.uid.clone())
                 .collect()
         };
         let arrangements = row
@@ -94,7 +94,7 @@ impl Table {
             })
             .collect();
         Contradiction {
-            decisions: env.iter().map(|decision| decision.uid.clone()).collect(),
+            rules: env.iter().map(|rule| rule.uid.clone()).collect(),
             witness: Witness {
                 shape: row.shape.clone(),
                 arrangements,
@@ -105,12 +105,12 @@ impl Table {
 }
 
 impl Search {
-    /// What `table` teaches. A decision must flag some arrangements of a
+    /// What `table` teaches. A rule must flag some arrangements of a
     /// shape of up to `bound` declarations and not others, else the alphabet
     /// cannot show what it asks of the order and the search is incomplete.
     pub(super) fn over<'a>(
         table: &Table,
-        decisions: impl Iterator<Item = &'a Assumption>,
+        rules: impl Iterator<Item = &'a Assumption>,
         bound: usize,
     ) -> Self {
         let mut search = Self {
@@ -123,9 +123,9 @@ impl Search {
             sensitivity(row, bound, &mut sensitive);
             search.row(at, row);
         }
-        for decision in decisions.filter(|decision| !sensitive.contains(decision)) {
+        for rule in rules.filter(|rule| !sensitive.contains(rule)) {
             search.reasons.push(Incomplete::Insensitive {
-                decision: decision.uid.clone(),
+                rule: rule.uid.clone(),
                 bound,
             });
         }
@@ -133,7 +133,7 @@ impl Search {
     }
 
     /// Learns what an unsatisfiable shape says: its minimal hitting sets are
-    /// nogoods, one decision alone included, which then refuses every set that
+    /// nogoods, one rule alone included, which then refuses every set that
     /// holds it.
     fn row(&mut self, at: usize, row: &Row) {
         if row.flagged.iter().any(Env::is_empty) {
@@ -162,27 +162,27 @@ impl Search {
     }
 }
 
-/// The decisions that flag some arrangements of a small shape and not
+/// The rules that flag some arrangements of a small shape and not
 /// others: those whose order the alphabet can see.
 fn sensitivity(row: &Row, bound: usize, sensitive: &mut BTreeSet<Assumption>) {
     if row.shape.size() > bound || row.flagged.len() < 2 {
         return;
     }
-    let decisions: BTreeSet<&Assumption> = row.flagged.iter().flat_map(Env::iter).collect();
-    for decision in decisions {
+    let rules: BTreeSet<&Assumption> = row.flagged.iter().flat_map(Env::iter).collect();
+    for rule in rules {
         let count = row
             .flagged
             .iter()
-            .filter(|flagged| flagged.has(decision))
+            .filter(|flagged| flagged.has(rule))
             .count();
         if count < row.flagged.len() {
-            sensitive.insert(decision.clone());
+            sensitive.insert(rule.clone());
         }
     }
 }
 
-/// The order each decision of `env` forces on two declarations of the row: the
-/// decision flags every arrangement that puts them the other way round (and
+/// The order each rule of `env` forces on two declarations of the row: the
+/// rule flags every arrangement that puts them the other way round (and
 /// at least one does).
 fn forced(row: &Row, env: &Env) -> Vec<Forced> {
     let above = |arrangement: &Arrangement, first: usize, second: usize| {
@@ -201,8 +201,8 @@ fn forced(row: &Row, env: &Env) -> Vec<Forced> {
                 .collect();
             let by: Vec<String> = env
                 .iter()
-                .filter(|decision| reversed.iter().all(|flagged| flagged.has(decision)))
-                .map(|decision| decision.uid.clone())
+                .filter(|rule| reversed.iter().all(|flagged| flagged.has(rule)))
+                .map(|rule| rule.uid.clone())
                 .collect();
             if first != second && !reversed.is_empty() && !by.is_empty() {
                 forced.push(Forced { first, second, by });

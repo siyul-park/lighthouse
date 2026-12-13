@@ -1,5 +1,5 @@
 //! What Lighthouse generates from the catalog, the configuration and the
-//! crates that define the kinds: the decision docs, the JSON Schema of every
+//! crates that define the kinds: the rule docs, the JSON Schema of every
 //! kind of document and log record, and the agent skill.
 
 use std::{
@@ -37,7 +37,7 @@ pub fn pack_docs(root: &Path) -> Result<BTreeMap<String, String>> {
         homes
             .get(pack)
             .cloned()
-            .unwrap_or_else(|| format!("plugins/{pack}/decisions"))
+            .unwrap_or_else(|| format!("plugins/{pack}/rules"))
     });
     pages.insert(
         format!("{DOCS_DIR}/fix-operations.md"),
@@ -72,14 +72,14 @@ pub fn schema_of(kind: &str) -> Option<Schema> {
 
 /// The skill of the project: its catalog layers and its configuration.
 pub fn skill_for(session: &Session) -> Result<String> {
-    let active = crate::active_decisions(session)?;
+    let active = crate::active_rules(session)?;
     Ok(skill(&session.catalog, &active))
 }
 
 /// The text of `skills/lighthouse/SKILL.md`: what Lighthouse is for, the loop
-/// an agent follows, how to look decisions up, and a digest (id, title, authored severity)
-/// of the decisions `active` names. The decision text itself is never copied:
-/// the agent reads it from the MCP resources or `lighthouse decision show`.
+/// an agent follows, how to look rules up, and a digest (id, title, authored severity)
+/// of the rules `active` names. The rule text itself is never copied:
+/// the agent reads it from the MCP resources or `lighthouse rule show`.
 pub fn skill(catalog: &Catalog, active: &BTreeSet<String>) -> String {
     let mut out = HEAD.replace(
         "{{fix-loop}}",
@@ -90,7 +90,7 @@ pub fn skill(catalog: &Catalog, active: &BTreeSet<String>) -> String {
         let lines: Vec<String> = pack
             .sections
             .iter()
-            .flat_map(|s| &s.decisions)
+            .flat_map(|s| &s.rules)
             .filter(|d| active.contains(d.id()))
             .map(|d| {
                 let level = d.severity.map_or_else(
@@ -108,8 +108,8 @@ pub fn skill(catalog: &Catalog, active: &BTreeSet<String>) -> String {
         }
     }
     let total: usize = by_pack.iter().map(|(_, l)| l.len()).sum();
-    let _ = writeln!(out, "\n## Active decisions ({total})\n");
-    out.push_str("A decision declares the severity of its findings: `error` is definitive, so it needs no review and only a directive in the code suppresses it; `warn` and `info` are review tasks, and a judgment can hide them whatever level the configuration reports them at. `fixable: safe|unsafe` marks a decision with a fixer and the safety of its fix.\n");
+    let _ = writeln!(out, "\n## Active rules ({total})\n");
+    out.push_str("A rule declares the severity of its findings: `error` is definitive, so it needs no review and only a directive in the code suppresses it; `warn` and `info` are review tasks, and a judgment can hide them whatever level the configuration reports them at. `fixable: safe|unsafe` marks a rule with a fixer and the safety of its fix.\n");
     for (pack, lines) in by_pack {
         let _ = writeln!(out, "\n### {pack}\n");
         for line in lines {

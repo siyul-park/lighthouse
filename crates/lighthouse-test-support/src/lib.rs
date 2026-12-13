@@ -14,7 +14,7 @@ pub fn libraries() -> Registry {
 }
 
 /// The composition of the bundled CEL libraries, built the way every entry
-/// point of the tool builds it before it reads a decision.
+/// point of the tool builds it before it reads a rule.
 pub fn composition() -> Composition {
     lighthouse_checks::compose(&libraries()).expect("the bundled CEL libraries compose")
 }
@@ -49,7 +49,7 @@ const STARTS: usize = 4;
 
 /// A factory of registries over a few starts of the plugins `config` lists:
 /// every registry it makes is `base` with those plugins, and those made on one
-/// worker share its process of each, as the registries of a `decision test`
+/// worker share its process of each, as the registries of a `rule test`
 /// do. Starting a plugin per registry instead is what makes example tests
 /// slow.
 pub fn pooled(
@@ -90,7 +90,7 @@ pub fn full() -> &'static Catalog {
     FULL.get_or_init(|| {
         let mut files = lighthouse_spec::Files::new();
         for plugin in PACK_PLUGINS {
-            let dir = workspace().join("plugins").join(plugin).join("decisions");
+            let dir = workspace().join("plugins").join(plugin).join("rules");
             files.extend(Catalog::read_files(&dir).expect("a plugin catalog reads"));
         }
         Catalog::embedded_with(shared().cel(), files).expect("the catalogs of the plugins load")
@@ -178,7 +178,7 @@ pub fn listing(config: &str, plugin: &str) -> String {
 /// The version files that exist at the root of this repository, by name, with
 /// their text: the files a version manager's shim reads to choose a toolchain,
 /// as `core` and the plugins of the repository name them. A tester of the
-/// bundled examples is given them, as `lighthouse decision test` gives a
+/// bundled examples is given them, as `lighthouse rule test` gives a
 /// project's, so that a shimmed tool runs the toolchain the repository pins.
 pub fn version_files() -> BTreeMap<String, String> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -536,15 +536,15 @@ fn install_manifest(source: &Path, out: &Path, goroot: &str) {
     link_catalog(source, out);
 }
 
-/// Makes the `decisions` directory of the plugin source `source`, if it has
+/// Makes the `rules` directory of the plugin source `source`, if it has
 /// one, the catalog of the installed plugin `out`.
 fn link_catalog(source: &Path, out: &Path) {
-    let catalog = source.join("decisions");
+    let catalog = source.join("rules");
     if !catalog.is_dir() {
         return;
     }
     #[cfg(unix)]
-    install(&out.join("decisions"), |tmp| {
+    install(&out.join("rules"), |tmp| {
         std::os::unix::fs::symlink(&catalog, tmp).expect("link plugin catalog");
     });
 }

@@ -116,11 +116,11 @@ fn source_projection_uses_text_pointer_without_searching_values() {
 
 #[test]
 fn context_selectors_use_the_documented_scopes() {
-    let text = "Decision cel x > 1";
+    let text = "Rule cel x > 1";
     let ast = Source {
-        path: "decisions/example.yaml".to_owned(),
+        path: "rules/example.yaml".to_owned(),
         ast: serde_json::json!({
-            "kind":"Decision",
+            "kind":"Rule",
             "language":"cel",
             "where":"x > 1",
         }),
@@ -133,8 +133,8 @@ fn context_selectors_use_the_documented_scopes() {
     };
     let rule = InjectionSpec {
         id: "where".to_owned(),
-        files: vec!["decisions/**/*.yaml".to_owned()],
-        select: "$?(@.kind == 'Decision' && @.language == 'cel').where".to_owned(),
+        files: vec!["rules/**/*.yaml".to_owned()],
+        select: "$?(@.kind == 'Rule' && @.language == 'cel').where".to_owned(),
         language: Some("cel".to_owned()),
         language_from: None,
         syntax: None,
@@ -147,7 +147,7 @@ fn context_selectors_use_the_documented_scopes() {
     assert_eq!(result.len(), 1);
     assert_eq!(result[0].provider, "cel");
     assert_eq!(result[0].text, "x > 1");
-    assert_eq!(result[0].context["identity"]["kind"], "Decision");
+    assert_eq!(result[0].context["identity"]["kind"], "Rule");
 }
 
 #[test]
@@ -157,8 +157,8 @@ fn root_identity_selectors_are_scoped_to_the_candidate_document() {
         ast: serde_json::json!({
             "kind": "Stream",
             "documents": [
-                {"kind":"Decision","metadata":{"name":"first"},"spec":{"where":"one"}},
-                {"kind":"Decision","metadata":{"name":"second"},"spec":{"where":"two"}}
+                {"kind":"Rule","metadata":{"name":"first"},"spec":{"where":"one"}},
+                {"kind":"Rule","metadata":{"name":"second"},"spec":{"where":"two"}}
             ]
         }),
         mapping: BTreeMap::new(),
@@ -173,7 +173,7 @@ fn root_identity_selectors_are_scoped_to_the_candidate_document() {
 
     assert_eq!(kinds.len(), 1);
     assert_eq!(kinds[0].pointer, "/documents/1/kind");
-    assert_eq!(kinds[0].value, "Decision");
+    assert_eq!(kinds[0].value, "Rule");
     assert_eq!(names.len(), 1);
     assert_eq!(names[0].pointer, "/documents/1/metadata/name");
     assert_eq!(names[0].value, "second");

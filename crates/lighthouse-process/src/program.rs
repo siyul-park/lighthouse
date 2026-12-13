@@ -241,10 +241,10 @@ pub fn expand_value(value: &str) -> Result<String, String> {
     substitute(value, &|name| env::var(name).ok()).map(|(expanded, _)| expanded)
 }
 
-/// What a decision a program serves tells it, as `LIGHTHOUSE_*` variables.
-pub fn context(decision: &str, params: &str) -> Vec<(String, String)> {
+/// What a rule a program serves tells it, as `LIGHTHOUSE_*` variables.
+pub fn context(rule: &str, params: &str) -> Vec<(String, String)> {
     vec![
-        ("LIGHTHOUSE_DECISION".to_owned(), decision.to_owned()),
+        ("LIGHTHOUSE_RULE".to_owned(), rule.to_owned()),
         ("LIGHTHOUSE_PARAMS".to_owned(), params.to_owned()),
         ("LIGHTHOUSE_API_VERSION".to_owned(), API_VERSION.to_owned()),
     ]

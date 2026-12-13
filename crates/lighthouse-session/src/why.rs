@@ -1,6 +1,6 @@
 //! Why a remembered finding is as it is: the layers its severity went
 //! through, the judgment that hides it or not, and what the project decided
-//! about the same decision before. `review show --detail full` gives it.
+//! about the same rule before. `review show --detail full` gives it.
 
 use std::path::Path;
 
@@ -33,7 +33,7 @@ pub struct Hiding {
     pub note: String,
 }
 
-/// The judgments on the other findings of the same decision.
+/// The judgments on the other findings of the same rule.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Precedents {
@@ -44,7 +44,7 @@ pub struct Precedents {
     pub recent: Vec<Precedent>,
 }
 
-/// A judgment on another finding of the decision.
+/// A judgment on another finding of the rule.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Precedent {
@@ -56,15 +56,15 @@ pub struct Precedent {
     pub at: String,
 }
 
-/// How the severity of `finding` was reached: the decision's own, then each
+/// How the severity of `finding` was reached: the rule's own, then each
 /// layer of the project that set the level of the rule where the finding is
-/// (a decision judged over the project is resolved at no path, as the engine
-/// does), the last being the effective one. Without a session only the decision's own
+/// (a rule judged over the project is resolved at no path, as the engine
+/// does), the last being the effective one. Without a session only the rule's own
 /// is known.
 pub fn precedence(session: Option<&Session>, finding: &FindingRecord) -> Result<Vec<Step>> {
     let authored = Step {
         stage: Stage::Authored,
-        source: finding.decision.clone(),
+        source: finding.rule.clone(),
         matched: None,
         level: Some(finding.authored_severity).into(),
     };
@@ -73,7 +73,7 @@ pub fn precedence(session: Option<&Session>, finding: &FindingRecord) -> Result<
     };
     let judged_over_project = session
         .catalog
-        .decision(&finding.decision)
+        .rule(&finding.rule)
         .is_some_and(|d| d.scope.subject.run_scope() == RunScope::Project);
     let (path, language) = if judged_over_project {
         (Path::new(""), "")
@@ -85,7 +85,7 @@ pub fn precedence(session: Option<&Session>, finding: &FindingRecord) -> Result<
         .config
         .resolve(path, language, session.catalog.projects())?;
     let steps = rules
-        .get(&finding.decision)
+        .get(&finding.rule)
         .map(|rule| rule.trace.0.clone())
         .unwrap_or_default();
     Ok(std::iter::once(authored).chain(steps).collect())
@@ -115,10 +115,10 @@ pub fn hiding(store: &Store, finding: &FindingRecord) -> Result<Vec<Hiding>> {
     }])
 }
 
-/// The judgments on the other findings of `finding`'s decision.
+/// The judgments on the other findings of `finding`'s rule.
 pub fn precedents(store: &Store, finding: &FindingRecord) -> Result<Precedents> {
     let others = store.list(&Filter {
-        decision: Some(finding.decision.clone()),
+        rule: Some(finding.rule.clone()),
         status: StatusFilter::All,
     })?;
     let mut out = Precedents::default();
@@ -157,8 +157,7 @@ pub fn precedents(store: &Store, finding: &FindingRecord) -> Result<Precedents> 
 fn note(standing: Standing, judgment: Judgment, justification: Option<String>) -> String {
     match standing {
         Standing::Suppressed => {
-            "hidden: the judgment stands while its decision and evidence stay as they are"
-                .to_owned()
+            "hidden: the judgment stands while its rule and evidence stay as they are".to_owned()
         }
         Standing::Judged => "reported: a `fail` hides nothing without a suppression".to_owned(),
         other => findings::note(&Ruling {

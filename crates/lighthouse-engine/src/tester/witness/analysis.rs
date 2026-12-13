@@ -1,8 +1,8 @@
-//! What the flags of the decisions of a cell say of the shapes: which shapes
-//! no arrangement satisfies, the minimal sets of decisions that make them so,
+//! What the flags of the rules of a cell say of the shapes: which shapes
+//! no arrangement satisfies, the minimal sets of rules that make them so,
 //! and the smallest shape that shows each. The flags are inputs of the graph
-//! (a decision's, once, under everything it depends on) and the verdict is a
-//! query of them, so a changed decision is the only one run again.
+//! (a rule's, once, under everything it depends on) and the verdict is a
+//! query of them, so a changed rule is the only one run again.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -15,19 +15,19 @@ use super::{
     search::{Search, Table},
 };
 
-/// What a decision flags in a scratch project, set once it ran.
+/// What a rule flags in a scratch project, set once it ran.
 pub static FLAGS: Input<FlagsKey, Flags> = Input::new("witness-flags").persisted();
 
-/// The verdict on a cell, composed of the flags of its decisions.
+/// The verdict on a cell, composed of the flags of its rules.
 pub static VERDICT: Query<CellKey, Verdict> = Query::new("witness-verdict", verdict);
 
 /// What a search of a cell found.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Verdict {
-    /// The minimal sets of two or more decisions that cannot hold together,
-    /// each with its smallest shape, in the order of their decisions.
+    /// The minimal sets of two or more rules that cannot hold together,
+    /// each with its smallest shape, in the order of their rules.
     pub contradictions: Vec<Contradiction>,
-    /// Decisions that flag every arrangement of a shape alone: a nogood of
+    /// Rules that flag every arrangement of a shape alone: a nogood of
     /// one, which also keeps every set that holds it from being reported.
     pub single: Vec<Single>,
     pub basis: Basis,
@@ -50,28 +50,28 @@ pub struct Bounded {
     pub declarations: usize,
     pub alphabet: String,
     pub renderer: String,
-    /// The decisions as the search saw them, each with the digest of what it
+    /// The rules as the search saw them, each with the digest of what it
     /// asks and the params it ran with.
     pub params: Vec<Assumption>,
 }
 
-/// A set of decisions that cannot hold together and the smallest shape that
+/// A set of rules that cannot hold together and the smallest shape that
 /// shows it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Contradiction {
-    /// The uids (or ids) of the decisions, sorted.
-    pub decisions: Vec<String>,
+    /// The uids (or ids) of the rules, sorted.
+    pub rules: Vec<String>,
     pub witness: Witness,
 }
 
-/// A shape every arrangement of which one of the decisions flags.
+/// A shape every arrangement of which one of the rules flags.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Witness {
     pub shape: Shape,
-    /// Each arrangement, the decisions of the contradiction that flag it and
+    /// Each arrangement, the rules of the contradiction that flag it and
     /// the text of its files.
     pub arrangements: Vec<Flagged>,
-    /// The order a decision of the contradiction forces on two declarations:
+    /// The order a rule of the contradiction forces on two declarations:
     /// every arrangement that has them the other way round is flagged by it.
     pub forced: Vec<Forced>,
 }
@@ -84,7 +84,7 @@ pub struct Flagged {
     pub text: String,
 }
 
-/// A decision that wants `first` declared above `second`, by index.
+/// A rule that wants `first` declared above `second`, by index.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Forced {
     pub first: usize,
@@ -92,25 +92,25 @@ pub struct Forced {
     pub by: Vec<String>,
 }
 
-/// A decision that flags every arrangement of its smallest such shape: the
-/// decision is unsatisfiable by itself there, whatever the order, and is
+/// A rule that flags every arrangement of its smallest such shape: the
+/// rule is unsatisfiable by itself there, whatever the order, and is
 /// reported as its own nogood (`covering`, with: itself), never as a conflict
-/// with another decision.
+/// with another rule.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Single {
-    pub decision: String,
+    pub rule: String,
     pub shape: Shape,
 }
 
-/// The decisions of a cell, sorted, under one [`Setting`]: the key of a
+/// The rules of a cell, sorted, under one [`Setting`]: the key of a
 /// verdict.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CellKey {
     pub setting: Setting,
-    pub decisions: Vec<Assumption>,
+    pub rules: Vec<Assumption>,
 }
 
-/// The key of the flags of one decision: its assumption (uid and the digest
+/// The key of the flags of one rule: its assumption (uid and the digest
 /// of what it asks) under the setting.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct FlagsKey {
@@ -118,7 +118,7 @@ pub struct FlagsKey {
     pub setting: Setting,
 }
 
-/// What the search of a cell fixes besides its decisions: the key of flags and
+/// What the search of a cell fixes besides its rules: the key of flags and
 /// of the verdict.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct Setting {
@@ -135,7 +135,7 @@ pub struct Setting {
     /// The build of Lighthouse: its fact builders and built-in checks.
     pub tool: String,
     /// The digest of the projects that inject the language, which the options
-    /// of a decision do not hold (they decide the facts, not the decision), so
+    /// of a rule do not hold (they decide the facts, not the rule), so
     /// they are part of the key and not of the assumption.
     pub injected: String,
 }
@@ -149,7 +149,7 @@ pub struct Provenance {
     pub injected: String,
 }
 
-/// The packages of the scratch project a decision flags, by index, sorted.
+/// The packages of the scratch project a rule flags, by index, sorted.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Flags(pub Vec<usize>);
 
@@ -186,7 +186,7 @@ impl Verdict {
 }
 
 /// The contradictions among the shapes of the setting, given which packages
-/// each decision flags.
+/// each rule flags.
 pub(super) fn judge(setting: &Setting, flags: &BTreeMap<Assumption, BTreeSet<usize>>) -> Verdict {
     let Ok(language) = Language::of(&setting.language) else {
         return Verdict::incomplete(vec![Incomplete::NoRenderer(setting.language.clone())]);
@@ -222,9 +222,9 @@ pub(super) fn judge(setting: &Setting, flags: &BTreeMap<Assumption, BTreeSet<usi
             .nogoods
             .iter()
             .filter(|env| env.len() == 1)
-            .flat_map(|env| env.iter().map(|decision| (decision, search.shapes[env])))
-            .map(|(decision, at)| Single {
-                decision: decision.uid.clone(),
+            .flat_map(|env| env.iter().map(|rule| (rule, search.shapes[env])))
+            .map(|(rule, at)| Single {
+                rule: rule.uid.clone(),
                 shape: table.rows[at].shape.clone(),
             })
             .collect(),
@@ -232,10 +232,10 @@ pub(super) fn judge(setting: &Setting, flags: &BTreeMap<Assumption, BTreeSet<usi
     }
 }
 
-/// The verdict on the cell: the flags of each decision read, and judged.
+/// The verdict on the cell: the flags of each rule read, and judged.
 fn verdict(graph: &Graph, cell: &CellKey) -> Result<Verdict, Error> {
     let mut flags = BTreeMap::new();
-    for assumption in &cell.decisions {
+    for assumption in &cell.rules {
         let key = FlagsKey {
             assumption: assumption.clone(),
             setting: cell.setting.clone(),

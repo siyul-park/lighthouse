@@ -1,4 +1,4 @@
-//! The conflicts the examples of a project's own decisions declare: candidates,
+//! The conflicts the examples of a project's own rules declare: candidates,
 //! each shown by an example and proved by no search.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -9,9 +9,9 @@ use serde_json::{Value, json};
 
 use super::{Conflicts, supersedes};
 
-/// The conflicts the examples of the project's own decisions declare, by
-/// document: those that no search proved (a proven one is the error decision's
-/// to report) and, for one a decision settles by superseding the other, told
+/// The conflicts the examples of the project's own rules declare, by
+/// document: those that no search proved (a proven one is the error rule's
+/// to report) and, for one a rule settles by superseding the other, told
 /// `resolved`. Each is `empirical`: an example showed it, nothing proved it.
 pub(super) fn candidates(
     conflicts: &Conflicts,
@@ -20,8 +20,8 @@ pub(super) fn candidates(
 ) -> BTreeMap<String, Vec<Value>> {
     let catalog = &conflicts.catalog;
     let mut found = BTreeMap::new();
-    for document in documents.iter().filter(|d| d.kind == "Decision") {
-        let Some(decision) = catalog.decision(&document.name) else {
+    for document in documents.iter().filter(|d| d.kind == "Rule") {
+        let Some(rule) = catalog.rule(&document.name) else {
             continue;
         };
         let key = Documents::key(document).to_owned();
@@ -35,14 +35,14 @@ pub(super) fn candidates(
             .filter_map(Value::as_str)
             .collect();
         let mut list: Vec<Value> = Vec::new();
-        for example in &decision.examples {
+        for example in &rule.examples {
             for other in example
                 .conflicts
                 .iter()
                 .filter(|o| !proved.contains(o.as_str()))
             {
-                let settled = catalog.decision(other).is_some_and(|other| {
-                    supersedes(catalog, decision, other) || supersedes(catalog, other, decision)
+                let settled = catalog.rule(other).is_some_and(|other| {
+                    supersedes(catalog, rule, other) || supersedes(catalog, other, rule)
                 });
                 let entry = json!({
                     "with": [other],

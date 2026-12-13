@@ -1,4 +1,4 @@
-//! Fixes compiled from decisions: the edits a CEL expression returns for a
+//! Fixes compiled from rules: the edits a CEL expression returns for a
 //! finding, lowered to the edit IR. A command fix is run by the fix run itself, which the engine tests.
 
 use std::{
@@ -15,7 +15,7 @@ use lighthouse_model::{
         SymbolKind, Visibility,
     },
 };
-use lighthouse_plugin::{Error, FixDecision, FixRequest, Fixer, Plugin, ValuesRequest, Workspace};
+use lighthouse_plugin::{Error, FixRequest, FixRule, Fixer, Plugin, ValuesRequest, Workspace};
 use lighthouse_spec::Catalog;
 use serde_json::{Value, json};
 
@@ -117,17 +117,17 @@ const EXAMPLES: &str = "  examples:
       files: [{ path: a.txt, body: x }]
 ";
 
-/// A decision `id` with `fix` and `check`, as a document.
+/// A rule `id` with `fix` and `check`, as a document.
 fn document(id: &str, fix: &str, check: &str) -> String {
     let indented: String = fix.lines().map(|l| format!("    {l}\n")).collect();
     format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: {id}\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: file }}\n  requirement: A probe MUST hold.\n  severity: error\n{check}  fix:\n{indented}{EXAMPLES}"
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: {id}\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: file }}\n  requirement: A probe MUST hold.\n  severity: error\n{check}  fix:\n{indented}{EXAMPLES}"
     )
 }
 
 const CEL: &str = "  check:\n    type: cel\n    select: file\n    where: 'true'\n    message: m\n";
 
-/// A decision `local/probe` whose fix is `fix`.
+/// A rule `local/probe` whose fix is `fix`.
 fn local_layer(fix: &str) -> Result<Catalog, lighthouse_spec::Error> {
     let text = document("local/probe", fix, CEL);
     Catalog::from_local(
@@ -166,7 +166,7 @@ fn run(
     finding: &Diagnostic,
     text: &str,
 ) -> Result<FixOutcome, Error> {
-    let decision = FixDecision {
+    let rule = FixRule {
         id: "local/probe".to_owned(),
         requirement: String::new(),
         context: String::new(),
@@ -187,7 +187,7 @@ fn run(
     fixer.fix(&FixRequest {
         finding,
         facts: &facts,
-        decision: &decision,
+        rule: &rule,
         options: &options,
         project,
         queries: &queries,
@@ -318,7 +318,7 @@ fn remove_names_a_node_or_a_span() {
 #[test]
 fn rename_and_replace_take_their_text_from_cel() {
     let rename = "safety: unsafe\ntype: cel\nedits: \"[rename(request.finding.symbol, 'aNew' + string(1 + 1))]\"";
-    let replace = "safety: unsafe\ntype: cel\nedits: \"[replace(request.finding.span, '// ' + request.decision.id)]\"";
+    let replace = "safety: unsafe\ntype: cel\nedits: \"[replace(request.finding.span, '// ' + request.rule.id)]\"";
 
     let renamed = ops(evaluate(rename, &finding(Some("a"), json!({}))).unwrap());
     let replaced = ops(evaluate(replace, &finding(Some("a"), json!({}))).unwrap());
@@ -536,7 +536,7 @@ fn the_constructors_a_fix_calls_say_what_it_requires() {
 }
 
 #[test]
-fn only_decisions_with_a_fix_have_fixers() {
+fn only_rules_with_a_fix_have_fixers() {
     let plugin = Checks::new(
         &lighthouse_test_support::composition(),
         "design",
@@ -555,7 +555,7 @@ fn only_decisions_with_a_fix_have_fixers() {
 }
 
 #[test]
-fn the_bundled_fixers_of_a_pack_are_those_of_its_decisions_with_a_fix() {
+fn the_bundled_fixers_of_a_pack_are_those_of_its_rules_with_a_fix() {
     let ids: Vec<String> = Checks::new(
         &lighthouse_test_support::composition(),
         "testing",
@@ -570,7 +570,7 @@ fn the_bundled_fixers_of_a_pack_are_those_of_its_decisions_with_a_fix() {
     assert_eq!(ids, ["testing/file-layout"]);
 }
 
-/// The plugin of a decision about `subject` (a scope and a `select`) whose fix
+/// The plugin of a rule about `subject` (a scope and a `select`) whose fix
 /// is `fix`, with `check_extra` lines after the check.
 fn plugin_about(
     subject: &str,
@@ -593,7 +593,7 @@ fn plugin_about(
     Checks::new(&lighthouse_test_support::composition(), "local", &layer)
 }
 
-/// A fixer of a decision about `subject` (a scope and a `select`), whose fix is `fix`.
+/// A fixer of a rule about `subject` (a scope and a `select`), whose fix is `fix`.
 fn about(subject: &str, select: &str, fix: &str) -> Box<dyn Fixer> {
     plugin_about(subject, select, fix, "")
         .unwrap()

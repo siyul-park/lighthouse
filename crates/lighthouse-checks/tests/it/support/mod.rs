@@ -66,7 +66,7 @@ impl Plugin for Fixture {
     }
     // The world is a Go project in a made-up syntax, with files of a Python-like
     // language (`.pyu`, tests in `*_pytest.pyu`, `test_` names in snake case)
-    // when a test asks for them: decisions apply to the languages they list.
+    // when a test asks for them: rules apply to the languages they list.
     fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
         let go = LanguageManifest {
             conventions: Conventions {
@@ -652,7 +652,7 @@ impl World {
 }
 
 /// A tester of the examples of `catalog` over registries from `fresh`, that
-/// also plants the local decisions an example writes, as `decision test`
+/// also plants the local rules an example writes, as `rule test`
 /// does.
 pub fn tester<'a>(
     fresh: impl Fn() -> Registry + Send + Sync + 'a,
@@ -666,8 +666,8 @@ pub fn tester<'a>(
         let (registry, catalog) = lighthouse_checks::planted(&comp, fresh(), catalog, files)?;
         Ok(Planted { registry, catalog })
     });
-    let orders = Arc::new(move |decision: &lighthouse_spec::Decision| {
-        lighthouse_logic::tier(&cel, decision).tier == lighthouse_logic::Tier::O
+    let orders = Arc::new(move |rule: &lighthouse_spec::Rule| {
+        lighthouse_logic::tier(&cel, rule).tier == lighthouse_logic::Tier::O
     });
     RuleTester::new(move || own(), catalog)
         .version_files(lighthouse_test_support::version_files())

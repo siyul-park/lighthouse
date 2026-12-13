@@ -39,7 +39,7 @@ pub(crate) fn flagged(
     flagged_in(world, select, "", condition, options)
 }
 
-/// Like [`flagged`], for a decision whose scope also says `extra`, such as
+/// Like [`flagged`], for a rule whose scope also says `extra`, such as
 /// `tests: include`.
 pub(crate) fn flagged_in(
     world: &World,
@@ -50,7 +50,7 @@ pub(crate) fn flagged_in(
 ) -> BTreeSet<(String, u32)> {
     let subject = if select == "module" { "module" } else { "file" };
     let text = format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/facts\nspec:\n  title: Facts\n  context: A check.\n  scope: {{ subject: {subject}{extra} }}\n  requirement: A check MUST hold.\n  severity: warn\n  check:\n    type: cel\n    select: {select}\n    where: {}\n    message: \"{{{{ {} }}}}\"\n{EXAMPLES}",
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/facts\nspec:\n  title: Facts\n  context: A check.\n  scope: {{ subject: {subject}{extra} }}\n  requirement: A check MUST hold.\n  severity: warn\n  check:\n    type: cel\n    select: {select}\n    where: {}\n    message: \"{{{{ {} }}}}\"\n{EXAMPLES}",
         serde_json::to_string(condition).unwrap(),
         match select {
             "function" => "object.name",

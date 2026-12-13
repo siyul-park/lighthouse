@@ -1,5 +1,5 @@
-//! The search for contradictions between decisions starts only for a run in
-//! which a rule reads `decision.conflicts`.
+//! The search for contradictions between rules starts only for a run in
+//! which a rule reads `rule.conflicts`.
 
 use std::{
     fs,
@@ -18,14 +18,14 @@ const READING: &str = "core/no-contradictory-decisions";
 const NOT_READING: &str = "core/decision-naming";
 const CANDIDATES: &str = "core/no-conflicting-decisions";
 
-/// An engine over a project that writes one decision of the bundled catalog,
-/// with both decisions on, searching with a test that counts its questions.
+/// An engine over a project that writes one rule of the bundled catalog,
+/// with both rules on, searching with a test that counts its questions.
 fn engine() -> (Engine, Arc<AtomicUsize>, tempfile::TempDir) {
     let dir = tempfile::tempdir().unwrap();
-    fs::create_dir_all(dir.path().join("decisions/design")).unwrap();
+    fs::create_dir_all(dir.path().join("rules/design")).unwrap();
     fs::write(
-        dir.path().join("decisions/design/top-down-order.yaml"),
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: design/top-down-order\n",
+        dir.path().join("rules/design/top-down-order.yaml"),
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: design/top-down-order\n",
     )
     .unwrap();
     let config = Config::parse_inline(&format!(
@@ -36,9 +36,9 @@ fn engine() -> (Engine, Arc<AtomicUsize>, tempfile::TempDir) {
     let counted = Arc::clone(&asked);
     let conflicts = Conflicts::new(
         Arc::new(bundled().clone()),
-        Arc::new(move |decision: &lighthouse_spec::Decision| {
+        Arc::new(move |rule: &lighthouse_spec::Rule| {
             counted.fetch_add(1, Ordering::SeqCst);
-            decision.id().starts_with("design/")
+            rule.id().starts_with("design/")
         }),
     );
     let engine = Engine::new(registry(), config, bundled(), dir.path())
@@ -48,7 +48,7 @@ fn engine() -> (Engine, Arc<AtomicUsize>, tempfile::TempDir) {
 }
 
 #[test]
-fn a_run_without_the_decision_never_starts_the_search() {
+fn a_run_without_the_rule_never_starts_the_search() {
     let (engine, asked, _dir) = engine();
 
     let run = engine.check(&[], &[NOT_READING.to_owned()]).unwrap();
@@ -58,7 +58,7 @@ fn a_run_without_the_decision_never_starts_the_search() {
 }
 
 #[test]
-fn a_run_with_the_decision_starts_the_search() {
+fn a_run_with_the_rule_starts_the_search() {
     let (engine, asked, _dir) = engine();
 
     let run = engine.check(&[], &[READING.to_owned()]).unwrap();
@@ -68,7 +68,7 @@ fn a_run_with_the_decision_starts_the_search() {
 }
 
 #[test]
-fn a_run_with_the_decision_about_declared_conflicts_starts_the_search_too() {
+fn a_run_with_the_rule_about_declared_conflicts_starts_the_search_too() {
     let (engine, asked, _dir) = engine();
 
     let run = engine.check(&[], &[CANDIDATES.to_owned()]).unwrap();

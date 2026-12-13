@@ -120,7 +120,7 @@ impl Fixer for Done {
                     start: at(0),
                     end: at(text.len()),
                 },
-                // A line that says so is fixed into another decision's word.
+                // A line that says so is fixed into another rule's word.
                 text: text.replace(
                     "TODO",
                     if text.contains("(wip)") {
@@ -203,11 +203,11 @@ fn catalog_with(fix: &str, examples: &str) -> Catalog {
     Catalog::from_files(marker_files(fix, examples), &lighthouse_test_support::cel()).unwrap()
 }
 
-/// The pack `fake` with the decision `marker`.
+/// The pack `fake` with the rule `marker`.
 fn marker_files(fix: &str, examples: &str) -> lighthouse_spec::Files {
-    let decision = format!(
+    let rule = format!(
         "apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: fake/marker
 spec:
@@ -233,10 +233,10 @@ spec:
         under_spec(fix),
         under_spec(examples)
     );
-    let pack = "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata:\n  name: fake\nspec:\n  title: Fake\n  intro: x\n  sections:\n    - name: s\n      title: S\n      intro: x\n      decisions: [marker]\n";
+    let pack = "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata:\n  name: fake\nspec:\n  title: Fake\n  intro: x\n  sections:\n    - name: s\n      title: S\n      intro: x\n      rules: [marker]\n";
     [
         ("fake/pack.yaml", pack),
-        ("fake/s/marker.yaml", decision.as_str()),
+        ("fake/s/marker.yaml", rule.as_str()),
     ]
     .into_iter()
     .map(|(k, v)| (k.to_owned(), v.to_owned()))
@@ -285,7 +285,7 @@ fn holding_examples_pass_through_the_engine() {
 }
 
 #[test]
-fn broken_examples_report_the_decision_example_and_reason() {
+fn broken_examples_report_the_rule_example_and_reason() {
     let catalog = catalog(
         "  - name: wrong-line
     language: notes
@@ -349,11 +349,11 @@ fn engine_errors_in_an_example_are_failures_not_panics() {
 #[test]
 fn rule_tester_plugin_env() {
     let catalog = catalog(HOLDING);
-    let decision = catalog.decision("fake/marker").unwrap();
+    let rule = catalog.rule("fake/marker").unwrap();
 
     let failures = RuleTester::new(registry, &catalog)
         .plugin_env(vec![("PLUGIN_VARIABLE".to_owned(), "1".to_owned())])
-        .tested(decision)
+        .tested(rule)
         .failures;
 
     assert!(failures.is_empty(), "{failures:?}");
@@ -362,18 +362,16 @@ fn rule_tester_plugin_env() {
 #[test]
 fn rule_tester_version_files() {
     let catalog = catalog(HOLDING);
-    let decision = catalog.decision("fake/marker").unwrap();
+    let rule = catalog.rule("fake/marker").unwrap();
     // The rule flags the file the example is given, which only a version file
     // the tester copies in can be.
     let files = std::collections::BTreeMap::from([("v.txt".to_owned(), "TODO\n".to_owned())]);
 
     let given = RuleTester::new(registry, &catalog)
         .version_files(files)
-        .tested(decision)
+        .tested(rule)
         .failures;
-    let bare = RuleTester::new(registry, &catalog)
-        .tested(decision)
-        .failures;
+    let bare = RuleTester::new(registry, &catalog).tested(rule).failures;
 
     assert!(
         given.iter().any(|f| f.starts_with("fake/marker clean")),
@@ -385,16 +383,16 @@ fn rule_tester_version_files() {
 #[test]
 fn rule_tester_tested() {
     let catalog = catalog(HOLDING);
-    let decision = catalog.decision("fake/marker").unwrap();
+    let rule = catalog.rule("fake/marker").unwrap();
     assert!(
         RuleTester::new(registry, &catalog)
-            .tested(decision)
+            .tested(rule)
             .failures
             .is_empty()
     );
     let failures = RuleTester::new(registry, &catalog)
         .language("go")
-        .tested(decision)
+        .tested(rule)
         .failures;
     assert_eq!(failures, ["fake/marker: no example for language `go`"]);
 }
@@ -407,15 +405,15 @@ fn rule_tester_planting_runs_an_example_with_the_registry_and_catalog_it_plants(
     files:
       - path: a.txt
         body: fine
-      - path: decisions/mine.yaml
+      - path: rules/mine.yaml
         body: |-
           apiVersion: lighthouse/v1alpha1
-          kind: Decision
+          kind: Rule
           metadata:
             name: local/mine
 ";
     let catalog = catalog(&format!("{HOLDING}{planting}"));
-    let decision = catalog.decision("fake/marker").unwrap();
+    let rule = catalog.rule("fake/marker").unwrap();
     let plant: lighthouse_engine::Plant<'_> = Box::new(|files| {
         assert_eq!(files.keys().collect::<Vec<_>>(), ["mine.yaml"]);
         Ok(lighthouse_engine::Planted {
@@ -429,7 +427,7 @@ fn rule_tester_planting_runs_an_example_with_the_registry_and_catalog_it_plants(
 
     let planted = |tester: &RuleTester<'_>| {
         tester
-            .tested(decision)
+            .tested(rule)
             .failures
             .iter()
             .any(|failure| failure.contains("planted"))
@@ -439,7 +437,7 @@ fn rule_tester_planting_runs_an_example_with_the_registry_and_catalog_it_plants(
 }
 
 const MISSING_TOOL: &str = "apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: fake/tool
 spec:
@@ -468,9 +466,9 @@ spec:
       files: [{ path: a.txt, body: good }]
 ";
 
-/// A catalog whose only decision is the command check `tool`.
+/// A catalog whose only rule is the command check `tool`.
 fn tool_catalog(tool: &str) -> Catalog {
-    let pack = "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata:\n  name: fake\nspec:\n  title: Fake\n  intro: x\n  sections:\n    - name: s\n      title: S\n      intro: x\n      decisions: [tool]\n";
+    let pack = "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata:\n  name: fake\nspec:\n  title: Fake\n  intro: x\n  sections:\n    - name: s\n      title: S\n      intro: x\n      rules: [tool]\n";
     Catalog::from_files(
         [("fake/pack.yaml", pack), ("fake/s/tool.yaml", tool)]
             .into_iter()
@@ -487,7 +485,7 @@ fn rule_tester_skipped() {
     let tester = RuleTester::new(registry, &catalog);
 
     let failures = tester.check_all();
-    let skipped = tester.skipped(catalog.decision("fake/tool").unwrap());
+    let skipped = tester.skipped(catalog.rule("fake/tool").unwrap());
 
     assert!(failures.is_empty(), "{failures:?}");
     assert_eq!(
@@ -500,21 +498,15 @@ fn rule_tester_skipped() {
 }
 
 #[test]
-fn a_decision_has_nothing_to_show_in_a_language_it_does_not_apply_to() {
+fn a_rule_has_nothing_to_show_in_a_language_it_does_not_apply_to() {
     let catalog = catalog_with("languages:\n  notes: {}\n", HOLDING);
-    let decision = catalog.decision("fake/marker").unwrap();
+    let rule = catalog.rule("fake/marker").unwrap();
     let tester = || RuleTester::new(registry, &catalog);
 
-    assert!(tester().language("go").tested(decision).failures.is_empty());
-    assert!(!tester().language("go").applies(decision));
-    assert!(tester().language("notes").applies(decision));
-    assert!(
-        tester()
-            .language("notes")
-            .tested(decision)
-            .failures
-            .is_empty()
-    );
+    assert!(tester().language("go").tested(rule).failures.is_empty());
+    assert!(!tester().language("go").applies(rule));
+    assert!(tester().language("notes").applies(rule));
+    assert!(tester().language("notes").tested(rule).failures.is_empty());
 }
 
 const FIX: &str = "fix:
@@ -593,7 +585,7 @@ fn a_fix_example_fails_when_the_fixer_applies_nothing() {
 #[test]
 fn example_run_checks_an_example_with_the_given_configuration() {
     let catalog = catalog(HOLDING);
-    let decision = catalog.decisions().next().unwrap();
+    let rule = catalog.rules().next().unwrap();
     let config = lighthouse_spec::Config::parse_inline(
         "plugins = [\"fake\"]\n[rules.\"fake/marker\"]\nlevel = \"warn\"\n",
     )
@@ -607,19 +599,19 @@ fn example_run_checks_an_example_with_the_given_configuration() {
         conflicts: None,
     };
 
-    let outcome = run.run("fake/marker", &decision.examples[0]).unwrap();
+    let outcome = run.run("fake/marker", &rule.examples[0]).unwrap();
 
     assert_eq!(outcome.diagnostics.len(), 1);
     assert_eq!(outcome.diagnostics[0].span.start.line, 2);
 }
 
-/// Two decisions that flag a word: `fake/marker` (`TODO`) with the examples
+/// Two rules that flag a word: `fake/marker` (`TODO`) with the examples
 /// `marker`, and `fake/wip` (`WIP`) with the examples `wip`.
 fn pair(marker: &str, wip: &str, fix: &str) -> Catalog {
-    let decision = |name: &str, word: &str, fix: &str, examples: &str| {
+    let rule = |name: &str, word: &str, fix: &str, examples: &str| {
         format!(
             "apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: fake/{name}
 spec:
@@ -646,9 +638,9 @@ spec:
             under_spec(examples)
         )
     };
-    let pack = "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata:\n  name: fake\nspec:\n  title: Fake\n  intro: x\n  sections:\n    - name: s\n      title: S\n      intro: x\n      decisions: [marker, wip]\n";
-    let marker = decision("marker", "TODO", fix, marker);
-    let wip = decision("wip", "WIP", "", wip);
+    let pack = "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata:\n  name: fake\nspec:\n  title: Fake\n  intro: x\n  sections:\n    - name: s\n      title: S\n      intro: x\n      rules: [marker, wip]\n";
+    let marker = rule("marker", "TODO", fix, marker);
+    let wip = rule("wip", "WIP", "", wip);
     Catalog::from_files(
         [
             ("fake/pack.yaml", pack),
@@ -713,7 +705,7 @@ fn failures_of(catalog: &Catalog) -> Vec<String> {
 }
 
 #[test]
-fn a_valid_example_that_breaks_another_decision_is_a_failure() {
+fn a_valid_example_that_breaks_another_rule_is_a_failure() {
     let catalog = pair(
         &marker_valid("fine\nWIP here", ""),
         &(WIP_CLEAN.to_owned() + WIP_INVALID),
@@ -738,7 +730,7 @@ fn a_declared_conflict_is_reported_and_not_a_failure() {
     );
     let tester = RuleTester::new(registry, &catalog);
 
-    let tested = tester.tested(catalog.decision("fake/marker").unwrap());
+    let tested = tester.tested(catalog.rule("fake/marker").unwrap());
 
     assert!(tested.failures.is_empty(), "{:?}", tested.failures);
     assert_eq!(tested.conflicts.len(), 1, "{:?}", tested.conflicts);
@@ -793,7 +785,7 @@ fn fixing_pair(before: &str, after: &str) -> Catalog {
 }
 
 #[test]
-fn a_fix_that_introduces_a_finding_of_another_decision_is_a_failure() {
+fn a_fix_that_introduces_a_finding_of_another_rule_is_a_failure() {
     let catalog = fixing_pair("TODO (wip)", "WIP (wip)");
 
     let failures = failures_of(&catalog);
@@ -838,10 +830,10 @@ fn installed_tool() -> String {
 #[test]
 fn rule_tester_runs_the_command_of_a_project_without_any_trust_step() {
     let catalog = tool_catalog(&installed_tool());
-    let decision = catalog.decision("fake/tool").unwrap();
+    let rule = catalog.rule("fake/tool").unwrap();
     let tester = RuleTester::new(registry, &catalog);
 
-    assert!(tester.skipped(decision).is_empty());
+    assert!(tester.skipped(rule).is_empty());
 }
 
 /// A shareable project that says `notes` is written by injection and needs
@@ -869,10 +861,10 @@ spec:
 #[test]
 fn rule_tester_lacking_plugins_counts_the_examples_that_need_one_the_registry_lacks() {
     let catalog = authoring("lang-absent");
-    let decision = catalog.decision("fake/marker").unwrap();
+    let rule = catalog.rule("fake/marker").unwrap();
     let tester = RuleTester::new(registry, &catalog);
 
-    let lacking = tester.lacking_plugins(decision);
+    let lacking = tester.lacking_plugins(rule);
     let failures = tester.check_all();
 
     assert_eq!(lacking.len(), 1);
@@ -883,27 +875,27 @@ fn rule_tester_lacking_plugins_counts_the_examples_that_need_one_the_registry_la
 #[test]
 fn rule_tester_lacks_nothing_when_the_plugins_an_example_needs_are_there() {
     let catalog = authoring("fake");
-    let decision = catalog.decision("fake/marker").unwrap();
+    let rule = catalog.rule("fake/marker").unwrap();
     let tester = RuleTester::new(registry, &catalog);
 
-    assert!(tester.lacking_plugins(decision).is_empty());
+    assert!(tester.lacking_plugins(rule).is_empty());
     assert!(tester.check_all().is_empty());
 }
 
 #[test]
 fn examples_in_a_language_an_attribute_has_no_value_for_are_not_applicable() {
     let mut files = marker_files("", HOLDING);
-    let decision = files.get_mut("fake/s/marker.yaml").unwrap();
-    *decision = decision.replace("where: 'true'", "where: 'request.file.size > 0'");
+    let rule = files.get_mut("fake/s/marker.yaml").unwrap();
+    *rule = rule.replace("where: 'true'", "where: 'request.file.size > 0'");
     let attribute = "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: fake/size\nspec:\n  subject: file\n  field: size\n  description: How long a file is.\n  languages:\n    rust:\n      value:\n        type: cel\n        expression: 'request.file.path.size()'\n";
     files.insert("fake/size.yaml".to_owned(), attribute.to_owned());
     let catalog = Catalog::from_files(files, &lighthouse_test_support::cel()).unwrap();
     let tester = RuleTester::new(registry, &catalog);
-    let decision = catalog.decision("fake/marker").unwrap();
+    let rule = catalog.rule("fake/marker").unwrap();
 
-    let tested = tester.tested(decision);
-    let skipped = tester.skipped(decision);
-    let not_applicable = tester.not_applicable(decision);
+    let tested = tester.tested(rule);
+    let skipped = tester.skipped(rule);
+    let not_applicable = tester.not_applicable(rule);
 
     assert!(tested.failures.is_empty(), "{:?}", tested.failures);
     assert!(skipped.is_empty(), "{skipped:?}");
@@ -914,12 +906,12 @@ fn examples_in_a_language_an_attribute_has_no_value_for_are_not_applicable() {
     );
 }
 
-/// The marker decision reading `fake/twice`, which reads `fake/size` (a rust
+/// The marker rule reading `fake/twice`, which reads `fake/size` (a rust
 /// block only) unless `twice_notes` gives it a block for `notes`.
 fn twice_of_size(twice_notes: &str) -> Catalog {
     let mut files = marker_files("", HOLDING);
-    let decision = files.get_mut("fake/s/marker.yaml").unwrap();
-    *decision = decision.replace("where: 'true'", "where: 'request.file.twice > 0'");
+    let rule = files.get_mut("fake/s/marker.yaml").unwrap();
+    *rule = rule.replace("where: 'true'", "where: 'request.file.twice > 0'");
     let header = |name: &str, field: &str| {
         format!(
             "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: fake/{name}\nspec:\n  subject: file\n  field: {field}\n  description: d\n"
@@ -945,10 +937,10 @@ fn rule_tester_not_applicable_follows_the_block_of_the_example_language() {
     let (reading, own) = (twice_of_size(""), twice_of_size(notes));
     let applicable = |catalog: &Catalog| {
         let tester = RuleTester::new(registry, catalog);
-        let decision = catalog.decision("fake/marker").unwrap();
+        let rule = catalog.rule("fake/marker").unwrap();
         (
-            tester.not_applicable(decision).len(),
-            tester.tested(decision).failures,
+            tester.not_applicable(rule).len(),
+            tester.tested(rule).failures,
         )
     };
 

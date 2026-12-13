@@ -1,9 +1,9 @@
 # Fixer spec
 
-The `fix:` block of a decision is declarative and selects one fixer *kind*; every kind
+The `fix:` block of a rule is declarative and selects one fixer *kind*; every kind
 compiles into a provider of the single `Fixer` interface, the way declarative rules
 compile into `Rule`, and bundled fixers are such specs registered by their plugin through
-`Plugin::fixers()` under the decision's id. Local rules in `.lighthouse/decisions/*.yaml` carry
+`Plugin::fixers()` under the rule's id. Local rules in `.lighthouse/rules/*.yaml` carry
 a `fix:` too.
 
 ```yaml
@@ -32,29 +32,29 @@ fix:
   `evidence`, `fingerprint`), `object` (the node of the finding, found again from it and built
   as the check built it, with the same facts and attributes, and the fields the fix reads; a
   finding that cannot be traced to its node is an error, and a fix that reads `object` of a
-  directive, a decision document, or a module or edge whose check sets an `identity` is
-  refused when the catalog loads), `request.file`, `params` and the `variables.<name>` of the decision's check, so a
+  directive, a rule document, or a module or edge whose check sets an `identity` is
+  refused when the catalog loads), `request.file`, `params` and the `variables.<name>` of the rule's check, so a
   fix never redefines what its check computed. Text is computed with CEL's strings. `requires` follows from the
   constructors called (`move`, `reorder`, `before` and `after` need `extent`; `rename` needs
   `complete-references`). The constructors and their parameters are generated into
-  [decisions/fix-operations.md](decisions/fix-operations.md); what each means over the code
+  [rules/fix-operations.md](rules/fix-operations.md); what each means over the code
   model (the extent a move takes along, the group a removed `const` spec belongs to) lives in
   the lowering, not in per-rule code. `replace(symbol, ...)` and `remove(symbol)` need `extent`
   and are declined without it; `add` appends the end of line of the file it writes to.
 - **Scope** is one value for a `cel` and a `model` fix: `symbol` (the extent of the finding),
   `file` (its file), `references` (the default: its file and the files that refer to the symbols
   the change touches, transitively, so a changed signature comes with its callers, and a caller
-  whose own signature changes with its callers) or `files` (any indexed file). A decision
+  whose own signature changes with its callers) or `files` (any indexed file). A rule
   narrows `[fix] scope`, the project never widens it. A change outside the scope is declined
   `out-of-scope`, naming the file and the reason; the re-check covers the changed files and the
   files that refer to them.
-- **`model`** is a fix by an agent that edits, not a derivation. A decision has one when it is
-  listed in `[fix] decisions` and `[models] agent` is bound, whether it says `fix: {type: model}`
+- **`model`** is a fix by an agent that edits, not a derivation. A rule has one when it is
+  listed in `[fix] rules` and `[models] agent` is bound, whether it says `fix: {type: model}`
   (optionally with `prompt` and a `scope`) or has a check and no
   fix of its own. Without an `agent` binding the finding stays a review task carrying the brief.
   The agent runs in a scratch copy of the project, once per file; each changed file is a
-  whole-file `Replace`, `unsafe` unless the project says `[rules."<id>"] safety = "safe"` for the decision
-  (`safety: safe` in the decision itself is refused). The orchestrator
+  whole-file `Replace`, `unsafe` unless the project says `[rules."<id>"] safety = "safe"` for the rule
+  (`safety: safe` in the rule itself is refused). The orchestrator
   keeps it only if the scope holds, the finding is gone, nothing of `warn` or `error` is new in the
   changed and referencing files and they are fully analyzed, then writes it (`[fix] unsafe = true`,
   or `--unsafe-fixes`) or reports a preview; `--no-unsafe-fixes` previews it for one run, and
@@ -65,21 +65,21 @@ fix:
   is changes: `output: files` (the default) takes what it changed in a scratch copy of the project,
   `output: stdout` with `stdin: file` makes it a filter, which writes the new text of `{{ request.file.path }}` and
   needs no copy. It goes the way an agent's change goes: one scratch copy, one collection of what
-  changed, one scope check and one mapping to the classes (`scope` is `file` unless the decision
+  changed, one scope check and one mapping to the classes (`scope` is `file` unless the rule
   says otherwise; a filter is always `file`). A change that stays within the scope is the
   proposal; a run that changed no file declines the finding with what the program said (stderr) as the
   reason; an exit code outside `success`, a signal or a timeout fails it. `{{ request.file.path }}`,
-  `{{ request.finding.line }}`, `{{ request.finding.symbol }}` and `{{ request.decision.id }}` fill whole arguments; the finding is in `LIGHTHOUSE_DECISION` as JSON and the
+  `{{ request.finding.line }}`, `{{ request.finding.symbol }}` and `{{ request.rule.id }}` fill whole arguments; the finding is in `LIGHTHOUSE_RULE` as JSON and the
   rule's params in `LIGHTHOUSE_PARAMS`. The result goes through the same containment, verify and
   rollback as any other fix.
   **Programs run with your privileges.** Programs (command fixes and checks, plugins, command providers and `[fix] verify`) run as the project's own, whoever wrote them, like build scripts: only check projects whose config you have read. The repository cannot grant anything itself: no setting in `lighthouse.toml` changes that. A program named by a relative path is the project's own, run from the project root; programs outside the project (`gofmt`, `rustfmt`) run by command line.
-- **Validation** (every catalog load, local layers included): exactly one kind; a decision
-  with an implementation; `safe` only on decisions that author `error`; every CEL expression and
+- **Validation** (every catalog load, local layers included): exactly one kind; a rule
+  with an implementation; `safe` only on rules that author `error`; every CEL expression and
   template compiles; operation parameters are well-typed (one of `before`/`after`, `node`
   or `file` and `span`); a command is a valid program (a program, known placeholders, an output it may have);
   `rename` lists `complete-references`; placeholders fill whole arguments; an `rpc` fix is
   kept but only that rule's findings are declined as not yet supported (it does not fail
-  the pack); and the decision has an invalid example with
+  the pack); and the rule has an invalid example with
   `fixed`. The workspace tests also check that every bundled `fix` has its rule and a
   registered fixer, that every `reorder` key is registered and that the `requires` list
   covers what the operations need.
@@ -93,20 +93,20 @@ fix:
   in at most two passes. Those fixes become part of the fix and its preview, so unformatted output of a
   reorder or an agent is formatted and not declined as `introduced`; the rule holds for any safe
   cleanup. In a file that several fixes of a round edit they cannot be told apart, and each is
-  reported as an applied fix of its own decision (`follow_up: true`, `(follow-up)` in the text), so
+  reported as an applied fix of its own rule (`follow_up: true`, `(follow-up)` in the text), so
   that every change written belongs to exactly one fix. A preview is made in a round of its own
   where another would edit its file, so it carries the follow-ups of its own change. A finding no safe fix clears still counts against the change. A run that names its own
   `--fixer` settles nothing.
-- **The formatter is a decision.** `core/formatted` (severity `error`) has one program per language
+- **The formatter is a rule.** `core/formatted` (severity `error`) has one program per language
   under `languages.<id>`: it checks with the tool's list mode (`gofmt -l`, `rustfmt --check -l`) and
   fixes with the tool as a filter (`stdin: file`, `output: stdout`, `safe`, `priority: -100`); the
   Rust one runs with the edition of the crate that holds each file (`{{ request.file.edition }}`, which the Rust provider states: the nearest
   package's, in its manifest or in the workspace it inherits from, else Cargo's default, 2015;
   `cargo fmt` formats every target, not the files it is given, and needs a manifest at the root). They are in the recommended sets of
-  the language packs. To use another formatter, switch the decision off and add a
-  decision of the project that names it.
+  the language packs. To use another formatter, switch the rule off and add a
+  rule of the project that names it.
 - **Testing:** an invalid example may carry `fixed:`, the new text of each file that
   changes. `lighthouse rule test` applies the fix to the example (unsafe ones too),
   asserts the files equal `fixed` (a final newline aside), checks that the rule no longer
-  fires and that applying the fix again changes nothing. `decision_create` and `decision_update`
+  fires and that applying the fix again changes nothing. `rule_create` and `rule_update`
   run the same examples in their gate.

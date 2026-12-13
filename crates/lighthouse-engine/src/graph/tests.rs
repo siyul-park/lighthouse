@@ -344,7 +344,7 @@ fn a_body_edit_runs_no_resolution_and_the_symbol_table_stays_equal() {
     );
 }
 
-/// What a decision over the whole project reads of the model: the edges and
+/// What a rule over the whole project reads of the model: the edges and
 /// where the symbols are.
 static READER: Query<(), (usize, usize)> = Query::new("reader", read);
 

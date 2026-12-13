@@ -1,7 +1,7 @@
-//! The query a decision translates to agrees with the decision on the
-//! subjects of synthetic projects: a probe decision that reports every subject
-//! of the decision's own kind hands out its fact value, and the query must
-//! hold of exactly the subjects the shipped decision reports.
+//! The query a rule translates to agrees with the rule on the
+//! subjects of synthetic projects: a probe rule that reports every subject
+//! of the rule's own kind hands out its fact value, and the query must
+//! hold of exactly the subjects the shipped rule reports.
 
 use std::collections::BTreeMap;
 
@@ -67,13 +67,13 @@ fn varied() -> Vec<World> {
     vec![crowded(), called, types]
 }
 
-fn probe(decision: &lighthouse_spec::Decision, in_file: bool) -> String {
+fn probe(rule: &lighthouse_spec::Rule, in_file: bool) -> String {
     let message = if in_file {
         "{{ {'s': object, 'f': request.file} }}"
     } else {
         "{{ {'s': object} }}"
     };
-    let scope = serde_json::to_string(&decision.scope).unwrap();
+    let scope = serde_json::to_string(&rule.scope).unwrap();
     // The facts of a subject are built for the fields a check reads; indexing
     // by a computed key (never evaluated) asks for all of them.
     let all = if in_file {
@@ -82,7 +82,7 @@ fn probe(decision: &lighthouse_spec::Decision, in_file: bool) -> String {
         "true || object[string(1)] == null"
     };
     format!(
-        "apiVersion: lighthouse/v1alpha1\\nkind: Decision\\nmetadata:\\n  name: local/probe\\nspec:\\n  title: Probe\\n  context: A probe.\\n  scope: {scope}\\n  requirement: A probe MUST hold.\\n  severity: warn\\n  check:\\n    type: cel\\n    select: {select}\\n    where: {all}\\n    message: {message}\\n  examples:\\n    - name: bad\\n      language: text\\n      kind: invalid\\n      files: [{{ path: a.txt, body: x }}]\\n      expect: [{{ line: 1 }}]\\n    - name: good\\n      language: text\\n      kind: valid\\n      files: [{{ path: a.txt, body: x }}]\\n",
+        "apiVersion: lighthouse/v1alpha1\\nkind: Rule\\nmetadata:\\n  name: local/probe\\nspec:\\n  title: Probe\\n  context: A probe.\\n  scope: {scope}\\n  requirement: A probe MUST hold.\\n  severity: warn\\n  check:\\n    type: cel\\n    select: {select}\\n    where: {all}\\n    message: {message}\\n  examples:\\n    - name: bad\\n      language: text\\n      kind: invalid\\n      files: [{{ path: a.txt, body: x }}]\\n      expect: [{{ line: 1 }}]\\n    - name: good\\n      language: text\\n      kind: valid\\n      files: [{{ path: a.txt, body: x }}]\\n",
         select = "SELECT",
         message = serde_json::to_string(message).unwrap(),
         all = serde_json::to_string(all).unwrap(),
@@ -100,20 +100,20 @@ fn count(found: impl IntoIterator<Item = Key>) -> BTreeMap<Key, usize> {
 }
 
 #[test]
-fn the_query_holds_of_the_subjects_the_decision_reports() {
+fn the_query_holds_of_the_subjects_the_rule_reports() {
     let comp = lighthouse_test_support::composition();
     let bundled = lighthouse_test_support::bundled();
     let worlds = varied();
     let (mut compared, mut skipped, mut violating) =
         (Vec::new(), Vec::<(String, String)>::new(), 0usize);
-    for decision in bundled.decisions() {
-        let Some(CheckKind::Cel(check)) = decision.check.as_ref().map(|c| &c.kind) else {
+    for rule in bundled.rules() {
+        let Some(CheckKind::Cel(check)) = rule.check.as_ref().map(|c| &c.kind) else {
             continue;
         };
-        let Some(select) = check.selects(decision.scope.subject) else {
+        let Some(select) = check.selects(rule.scope.subject) else {
             continue;
         };
-        let id = decision.id().to_owned();
+        let id = rule.id().to_owned();
         let Ok(ucq) = lighthouse_logic::translate(comp.cel(), check, select) else {
             continue;
         };
@@ -121,21 +121,20 @@ fn the_query_holds_of_the_subjects_the_decision_reports() {
             skipped.push((id, "reported elsewhere than at the subject".to_owned()));
             continue;
         }
-        if !decision.applies_to("go") {
+        if !rule.applies_to("go") {
             skipped.push((id, "does not apply to Go".to_owned()));
             continue;
         }
-        let options = decision.resolve_options(&Map::new(), Some("go")).unwrap();
+        let options = rule.resolve_options(&Map::new(), Some("go")).unwrap();
         let options = Value::Object(options);
-        let text =
-            probe(decision, select.scope() == RunScope::File).replace("SELECT", select.name());
+        let text = probe(rule, select.scope() == RunScope::File).replace("SELECT", select.name());
         let probe_catalog = Catalog::from_local(
             BTreeMap::from([("probe.yaml".to_owned(), text.replace("\\n", "\n"))]),
             comp.cel(),
         )
         .unwrap_or_else(|e| panic!("{id}: the probe: {e}"));
         let probe_plugin = Checks::new(&comp, "local", &probe_catalog).unwrap();
-        let pack = decision.pack().to_owned();
+        let pack = rule.pack().to_owned();
         let shipped_plugin = Checks::new(&comp, &pack, bundled).unwrap();
         let mut saw = 0;
         let mut flagged = 0;
@@ -161,7 +160,7 @@ fn the_query_holds_of_the_subjects_the_decision_reports() {
                     &id,
                     json!({}),
                 )
-                .unwrap_or_else(|e| panic!("{id}: the decision on project {at}: {e}"));
+                .unwrap_or_else(|e| panic!("{id}: the rule on project {at}: {e}"));
             let place = |d: &lighthouse_model::Diagnostic| {
                 (d.file.to_string_lossy().into_owned(), d.span.start.line)
             };
@@ -175,7 +174,7 @@ fn the_query_holds_of_the_subjects_the_decision_reports() {
             flagged += found.values().sum::<usize>();
             assert_eq!(
                 found, expected,
-                "{id}: the query and the decision differ on the subjects of a project\n{ucq}"
+                "{id}: the query and the rule differ on the subjects of a project\n{ucq}"
             );
         }
         violating += flagged;

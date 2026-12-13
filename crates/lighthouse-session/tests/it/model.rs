@@ -14,10 +14,10 @@ use tempfile::TempDir;
 
 use crate::fixture::{canonical, in_dir, isolate, session, write};
 
-const DECISION: &str = "local/naming-ban";
+const RULE: &str = "local/naming-ban";
 
 const BAN: &str = r#"apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: local/naming-ban
   uid: 7d1c2a40-8b3e-4f6a-a2d5-9e0f1b2c3d4e
@@ -55,7 +55,7 @@ fn plugin() -> String {
 
 const PROVIDER: &str = "[models.providers.fake]\nplugin = \"fake-model\"\noptions = { tag = 1 }\n";
 
-/// A project with the decision, five files, and `models` for its spec.
+/// A project with the rule, five files, and `models` for its spec.
 fn project(models: &str) -> TempDir {
     isolate();
     let dir = tempfile::tempdir().unwrap();
@@ -67,7 +67,7 @@ fn project(models: &str) -> TempDir {
             plugin()
         )),
     );
-    write(dir.path(), ".lighthouse/decisions/ban.yaml", BAN);
+    write(dir.path(), ".lighthouse/rules/ban.yaml", BAN);
     for (name, text) in [
         ("bad_one.txt", "bad_one\n"),
         ("maybe_bad.txt", "maybe_bad\n"),
@@ -80,7 +80,7 @@ fn project(models: &str) -> TempDir {
     dir
 }
 
-/// The model bound to every decision nothing else binds.
+/// The model bound to every rule nothing else binds.
 fn bound() -> TempDir {
     project(&format!(
         "[models]\nclassification = \"fake/m1\"\n{PROVIDER}"
@@ -132,7 +132,7 @@ fn labelled(dir: &Path) {
 
 fn request(dir: &Path, model: Option<&str>) -> EvalRequest {
     EvalRequest {
-        decision: DECISION.to_owned(),
+        rule: RULE.to_owned(),
         labelling: Labelling {
             repos: Vec::new(),
             table: Some(dir.join("labels.tsv")),
@@ -153,7 +153,7 @@ fn trained(dir: &Path) -> String {
     let labelling = request(dir, None).labelling;
     let done = in_dir(dir, || {
         lighthouse_session::model::train(&TrainRequest {
-            decision: DECISION.to_owned(),
+            rule: RULE.to_owned(),
             model: Some("fake/m1".to_owned()),
             from_model: None,
             labelling,
@@ -181,10 +181,10 @@ fn bound_models() {
     assert_eq!(all.len(), 1);
     assert_eq!(all[0].model, "fake/m1");
     assert_eq!(all[0].binding, Binding::Classification);
-    assert_eq!(all[0].decision, None);
+    assert_eq!(all[0].rule, None);
     assert!(!all[0].remote, "a plugin on this machine");
 
-    // A model bound to a decision is not listed for the others.
+    // A model bound to a rule is not listed for the others.
     let none = lighthouse_session::model::bound_models(&session, &["local/naming-ban".to_owned()])
         .unwrap();
     assert!(none.is_empty(), "{none:?}");
@@ -214,7 +214,7 @@ fn labelling() {
     let dir = bound();
     labelled(dir.path());
     let mut asked = request(dir.path(), None);
-    // Without a table the decision has only its examples to be graded on.
+    // Without a table the rule has only its examples to be graded on.
     asked.labelling.table = None;
     let report = in_dir(dir.path(), || lighthouse_session::model::eval(&asked)).unwrap();
     assert_eq!(report.labelled, 1, "the invalid example's subject");
@@ -264,7 +264,7 @@ fn eval() {
         lighthouse_session::model::eval(&request(dir.path(), None))
     })
     .unwrap();
-    assert_eq!(report.decision, DECISION);
+    assert_eq!(report.rule, RULE);
     // Three reviewed rows and the one subject the invalid example shows.
     assert_eq!(report.labelled, 4);
     let precision = report.current.metrics.precision.unwrap();
@@ -274,7 +274,7 @@ fn eval() {
 
     let both = request(dir.path(), Some("fake/m1"));
     let mut exclusive = both;
-    exclusive.candidate = Some(dir.path().join(".lighthouse/decisions/ban.yaml"));
+    exclusive.candidate = Some(dir.path().join(".lighthouse/rules/ban.yaml"));
     let refused = in_dir(dir.path(), || lighthouse_session::model::eval(&exclusive));
     assert!(refused.err().unwrap().to_string().contains("exclusive"));
 }
@@ -286,7 +286,7 @@ fn train() {
     let labelling = request(dir.path(), None).labelling;
     let done = in_dir(dir.path(), || {
         lighthouse_session::model::train(&TrainRequest {
-            decision: DECISION.to_owned(),
+            rule: RULE.to_owned(),
             model: Some("fake/m1".to_owned()),
             from_model: None,
             labelling,
@@ -323,7 +323,7 @@ fn attach() {
     assert!(done.revision.is_some());
     assert_eq!(done.evaluation["labelled"], 4);
 
-    // From then on the project binds it to the decision.
+    // From then on the project binds it to the rule.
     let session = session(dir.path());
     let listed = lighthouse_session::model::bound_models(&session, &[]).unwrap();
     assert!(
@@ -349,7 +349,7 @@ fn detach() {
     let dir = declared();
     labelled(dir.path());
     let nothing = in_dir(dir.path(), || {
-        lighthouse_session::model::detach(None, DECISION, kim())
+        lighthouse_session::model::detach(None, RULE, kim())
     });
     assert!(
         nothing
@@ -361,12 +361,12 @@ fn detach() {
 
     let model = attached(dir.path());
     let done = in_dir(dir.path(), || {
-        lighthouse_session::model::detach(None, DECISION, kim())
+        lighthouse_session::model::detach(None, RULE, kim())
     })
     .unwrap();
     assert_eq!(
-        (done.decision.as_str(), done.model.as_str()),
-        (DECISION, model.as_str())
+        (done.rule.as_str(), done.model.as_str()),
+        (RULE, model.as_str())
     );
     assert!(!done.revision.is_empty());
     let session = session(dir.path());
@@ -379,13 +379,7 @@ fn detach() {
     let unknown = in_dir(dir.path(), || {
         lighthouse_session::model::detach(None, "local/none", kim())
     });
-    assert!(
-        unknown
-            .err()
-            .unwrap()
-            .to_string()
-            .contains("unknown decision")
-    );
+    assert!(unknown.err().unwrap().to_string().contains("unknown rule"));
 }
 
 #[test]
@@ -401,7 +395,7 @@ fn rebuild() {
     let rebuild = || -> Vec<(String, String)> {
         in_dir(dir.path(), || {
             lighthouse_session::model::rebuild(&RebuildRequest {
-                decisions: Vec::new(),
+                rules: Vec::new(),
                 labelling: request(dir.path(), None).labelling,
             })
         })

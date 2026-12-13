@@ -1,4 +1,4 @@
-//! The oracle over toy order decisions: a toy provider claims the rendered
+//! The oracle over toy order rules: a toy provider claims the rendered
 //! Rust files and each toy rule flags a file that puts one kind of
 //! declaration below another, read off the text.
 
@@ -12,7 +12,7 @@ use lighthouse_plugin::{
     Context, Error, Fragments, Indexed, LanguageManifest, LanguageProvider, Plugin, PluginManifest,
     Registry, Rule, RuleManifest, Unit, Workspace,
 };
-use lighthouse_spec::{Catalog, Decision};
+use lighthouse_spec::{self as spec, Catalog};
 use serde_json::{Map, Value};
 
 /// Claims the Rust files and reads nothing of them; or fails when it must.
@@ -116,7 +116,7 @@ struct Plug {
     crash: bool,
 }
 
-/// The toy decisions: id, and how it judges.
+/// The toy rules: id, and how it judges.
 const RULES: [(&str, Judge); 7] = [
     ("toy/pub-then-priv", Judge::Above("pub fn ", "fn ")),
     ("toy/priv-then-pub", Judge::Above("fn ", "pub fn ")),
@@ -177,14 +177,14 @@ fn registry(crash: bool) -> Registry {
     registry
 }
 
-/// The pack `toy` with a decision for each rule; `variant` is in the
-/// requirement of `toy/pub-then-priv`, so that another variant is a decision
+/// The pack `toy` with a rule for each rule; `variant` is in the
+/// requirement of `toy/pub-then-priv`, so that another variant is a rule
 /// that changed.
 fn catalog(variant: &str) -> Catalog {
     let mut files: Vec<(String, String)> = vec![(
         "toy/pack.yaml".to_owned(),
         format!(
-            "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata:\n  name: toy\nspec:\n  title: Toy\n  intro: x\n  sections:\n    - name: s\n      title: S\n      intro: x\n      decisions: [{}]\n",
+            "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata:\n  name: toy\nspec:\n  title: Toy\n  intro: x\n  sections:\n    - name: s\n      title: S\n      intro: x\n      rules: [{}]\n",
             RULES
                 .iter()
                 .map(|(id, _)| id.trim_start_matches("toy/"))
@@ -202,7 +202,7 @@ fn catalog(variant: &str) -> Catalog {
         files.push((
             format!("toy/s/{name}.yaml"),
             format!(
-                "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: {id}\nspec:\n  title: Order\n  context: Order is read.\n  scope: {{ subject: file }}\n  requirement: {requirement}\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'true'\n    message: m\n  examples:\n    - name: ok\n      language: rust\n      kind: valid\n      files:\n        - path: a.rs\n          body: fine\n    - name: bad\n      language: rust\n      kind: invalid\n      files:\n        - path: a.rs\n          body: bad\n      expect:\n        - line: 1\n"
+                "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: {id}\nspec:\n  title: Order\n  context: Order is read.\n  scope: {{ subject: file }}\n  requirement: {requirement}\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'true'\n    message: m\n  examples:\n    - name: ok\n      language: rust\n      kind: valid\n      files:\n        - path: a.rs\n          body: fine\n    - name: bad\n      language: rust\n      kind: invalid\n      files:\n        - path: a.rs\n          body: bad\n      expect:\n        - line: 1\n"
             ),
         ));
     }
@@ -216,10 +216,10 @@ fn catalog(variant: &str) -> Catalog {
 fn cell<'a>(catalog: &'a Catalog, language: &'a str, ids: &[&str]) -> Cell<'a> {
     Cell {
         language,
-        decisions: ids
+        rules: ids
             .iter()
-            .map(|id| -> (&Decision, Map<String, Value>) {
-                (catalog.decision(id).unwrap(), Map::new())
+            .map(|id| -> (&spec::Rule, Map<String, Value>) {
+                (catalog.rule(id).unwrap(), Map::new())
             })
             .collect(),
         attributes: Default::default(),
@@ -255,7 +255,7 @@ fn opposite_orders_have_a_witness_of_two_declarations() {
         panic!("{:?}", found.verdict);
     };
     assert_eq!(
-        contradiction.decisions,
+        contradiction.rules,
         ["toy/priv-then-pub", "toy/pub-then-priv"]
     );
     let shape = &contradiction.witness.shape;
@@ -279,7 +279,7 @@ fn opposite_orders_have_a_witness_of_two_declarations() {
     assert_eq!(
         contradiction.witness.forced.len(),
         2,
-        "each decision forces one order"
+        "each rule forces one order"
     );
     assert_eq!(bounded(&found.verdict), 2);
     assert!(found.verdict.single.is_empty());
@@ -298,13 +298,13 @@ fn a_cycle_of_three_orders_has_a_witness_of_three_declarations() {
     let [contradiction] = &found.verdict.contradictions[..] else {
         panic!("{:?}", found.verdict.contradictions);
     };
-    assert_eq!(contradiction.decisions.len(), 3);
+    assert_eq!(contradiction.rules.len(), 3);
     assert_eq!(contradiction.witness.shape.decls.len(), 3);
     assert_eq!(bounded(&found.verdict), 3);
 }
 
 #[test]
-fn a_nogood_is_minimal_each_decision_alone_flags_an_arrangement_the_others_do_not() {
+fn a_nogood_is_minimal_each_rule_alone_flags_an_arrangement_the_others_do_not() {
     let catalog = catalog("a");
     let ids = [
         "toy/type-then-pub",
@@ -314,13 +314,13 @@ fn a_nogood_is_minimal_each_decision_alone_flags_an_arrangement_the_others_do_no
     let found = search(&catalog, &mut graph(), &ids, 3);
 
     let contradiction = &found.verdict.contradictions[0];
-    for decision in &contradiction.decisions {
+    for rule in &contradiction.rules {
         let alone = contradiction
             .witness
             .arrangements
             .iter()
-            .any(|flagged| flagged.by == [decision.clone()]);
-        assert!(alone, "{decision} is needed");
+            .any(|flagged| flagged.by == [rule.clone()]);
+        assert!(alone, "{rule} is needed");
     }
 }
 
@@ -380,7 +380,7 @@ fn a_language_without_a_renderer_is_incomplete() {
 }
 
 #[test]
-fn unchanged_decisions_are_not_run_again() {
+fn unchanged_rules_are_not_run_again() {
     let catalog = catalog("a");
     let mut graph = graph();
     let ids = ["toy/pub-then-priv", "toy/priv-then-pub"];
@@ -411,8 +411,7 @@ fn flags_are_kept_in_the_store_between_processes() {
 }
 
 #[test]
-fn a_changed_decision_is_run_again_and_the_others_are_not_and_the_verdict_is_that_of_a_fresh_graph()
-{
+fn a_changed_rule_is_run_again_and_the_others_are_not_and_the_verdict_is_that_of_a_fresh_graph() {
     let before = catalog("a");
     let after = catalog("b");
     let ids = ["toy/pub-then-priv", "toy/priv-then-pub"];
@@ -447,7 +446,7 @@ fn two_runs_give_byte_identical_verdicts() {
 }
 
 #[test]
-fn a_decision_the_alphabet_cannot_tell_arrangements_by_makes_the_search_incomplete() {
+fn a_rule_the_alphabet_cannot_tell_arrangements_by_makes_the_search_incomplete() {
     let catalog = catalog("a");
     let found = search(
         &catalog,
@@ -472,7 +471,7 @@ fn a_decision_the_alphabet_cannot_tell_arrangements_by_makes_the_search_incomple
 }
 
 #[test]
-fn a_decision_that_flags_a_shape_alone_is_never_a_contradiction() {
+fn a_rule_that_flags_a_shape_alone_is_never_a_contradiction() {
     let catalog = catalog("a");
     let found = search(
         &catalog,
@@ -491,7 +490,7 @@ fn a_decision_that_flags_a_shape_alone_is_never_a_contradiction() {
             .verdict
             .single
             .iter()
-            .any(|single| single.decision == "toy/always")
+            .any(|single| single.rule == "toy/always")
     );
     assert!(matches!(found.verdict.basis, Basis::Incomplete(_)));
 }
@@ -520,7 +519,7 @@ fn a_finding_outside_the_shapes_makes_the_search_incomplete() {
 }
 
 #[test]
-fn a_decision_that_is_unsatisfiable_alone_keeps_its_pairs_out() {
+fn a_rule_that_is_unsatisfiable_alone_keeps_its_pairs_out() {
     let catalog = catalog("a");
     let ids = ["toy/always", "toy/pub-then-priv", "toy/priv-then-pub"];
     let found = search(&catalog, &mut graph(), &ids, 2);
@@ -529,14 +528,14 @@ fn a_decision_that_is_unsatisfiable_alone_keeps_its_pairs_out() {
         .verdict
         .single
         .iter()
-        .map(|s| s.decision.as_str())
+        .map(|s| s.rule.as_str())
         .collect();
     assert_eq!(singles, ["toy/always"]);
     let pairs: Vec<&Vec<String>> = found
         .verdict
         .contradictions
         .iter()
-        .map(|c| &c.decisions)
+        .map(|c| &c.rules)
         .collect();
     assert_eq!(
         pairs,

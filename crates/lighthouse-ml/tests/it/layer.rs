@@ -33,8 +33,8 @@ fn a_subject_the_model_fails_is_failed_and_the_rest_keep_the_outcome_they_had() 
     let models = |_: &str| -> Result<Box<dyn ModelClient>> {
         Ok(Box::new(table(&[("bad", 0.95), ("unsure", 0.6)])))
     };
-    let decision = decision();
-    let layered = over("fake/m", root.path(), &decision, &models)
+    let rule = rule();
+    let layered = over("fake/m", root.path(), &rule, &models)
         .apply(&run, &labels)
         .unwrap();
     let outcome = |key: &str| {
@@ -64,7 +64,7 @@ fn a_subject_the_model_fails_is_failed_and_the_rest_keep_the_outcome_they_had() 
 #[test]
 fn a_layer_that_fails_what_a_person_passed_proposes_to_detach() {
     let root = tempfile::tempdir().unwrap();
-    let decision = decision();
+    let rule = rule();
     let run = base(&[("one", "a.rs", "x"), ("two", "a.rs", "y")]);
     let labels = [
         label("one", Judgment::Pass, None, None),
@@ -73,7 +73,7 @@ fn a_layer_that_fails_what_a_person_passed_proposes_to_detach() {
     let failing = |_: &str| -> Result<Box<dyn ModelClient>> {
         Ok(Box::new(table(&[("x", 0.95), ("y", 0.95)])))
     };
-    let layered = over("fake/m", root.path(), &decision, &failing)
+    let layered = over("fake/m", root.path(), &rule, &failing)
         .apply(&run, &labels)
         .unwrap();
     let graded = report(&labels, &layered);
@@ -89,7 +89,7 @@ fn a_layer_that_fails_what_a_person_passed_proposes_to_detach() {
         label("one", Judgment::Fail, None, None),
         label("two", Judgment::Fail, None, None),
     ];
-    let layered = over("fake/m", root.path(), &decision, &failing)
+    let layered = over("fake/m", root.path(), &rule, &failing)
         .apply(&run, &right)
         .unwrap();
     assert!(report(&right, &layered).proposal.is_none());

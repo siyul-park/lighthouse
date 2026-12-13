@@ -2,7 +2,7 @@
 source: crates/lighthouse-checks/tests/it/tiers.rs
 expression: report
 ---
-98 decisions: F 12, O 4, T 82
+98 rules: F 12, O 4, T 82
 
 core/allow-reason	T	outside-fragment:index
 core/decision-naming	T	outside-fragment:concatenation

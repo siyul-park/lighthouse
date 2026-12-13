@@ -41,7 +41,7 @@ impl Evaluation<'_> {
             }
             Select::Comment => self.check_comments(ctx, file),
             Select::Directive => self.check_directives(file),
-            Select::File | Select::Edge | Select::Module | Select::Decision => Ok(Vec::new()),
+            Select::File | Select::Edge | Select::Module | Select::Rule => Ok(Vec::new()),
         }
     }
 
@@ -52,7 +52,7 @@ impl Evaluation<'_> {
         cel_fact(&value)
     }
 
-    /// The symbols of `file` that are subjects of the decision's scope.
+    /// The symbols of `file` that are subjects of the rule's scope.
     fn check_symbols(&self, ctx: &Context, file: &File) -> Result<Vec<Diagnostic>, PluginError> {
         let project = ctx.model;
         let facts = sort_of(self.rule.select)
@@ -110,7 +110,7 @@ impl Evaluation<'_> {
         Ok(found)
     }
 
-    /// The comments of `file` that are subjects of the decision's scope.
+    /// The comments of `file` that are subjects of the rule's scope.
     fn check_comments(&self, ctx: &Context, file: &File) -> Result<Vec<Diagnostic>, PluginError> {
         let project = ctx.model;
         let facts = self.facts(COMMENT, &file.path)?;
@@ -162,7 +162,7 @@ impl Evaluation<'_> {
 
     pub(super) fn check_project(&self, ctx: &Context) -> Result<Vec<Diagnostic>, PluginError> {
         let project = ctx.model;
-        // Where the modules are is read when a finding needs it: a decision
+        // Where the modules are is read when a finding needs it: a rule
         // about edges that finds none does not depend on it.
         let declared = LazyCell::new(|| modules::index(project));
         let mut found = Vec::new();
@@ -192,16 +192,16 @@ impl Evaluation<'_> {
                     found.extend(self.judge_at(value, place, &key)?);
                 }
             }
-            Select::Decision => found.extend(self.check_decisions(ctx.documents)?),
+            Select::Rule => found.extend(self.check_rules(ctx.documents)?),
             _ => {}
         }
         Ok(found)
     }
 
-    /// The decision documents of the project that are subjects.
-    fn check_decisions(&self, documents: &Documents) -> Result<Vec<Diagnostic>, PluginError> {
+    /// The rule documents of the project that are subjects.
+    fn check_rules(&self, documents: &Documents) -> Result<Vec<Diagnostic>, PluginError> {
         let mut found = Vec::new();
-        for document in documents.list().iter().filter(|d| d.kind == "Decision") {
+        for document in documents.list().iter().filter(|d| d.kind == "Rule") {
             let value = cel_fact(&facts::document(document, documents.facts_of(document)));
             let place = Anchor {
                 file: document.file.clone(),
@@ -211,7 +211,7 @@ impl Evaluation<'_> {
                 },
                 symbol: None,
             };
-            // A decision is the same one under another name.
+            // A rule is the same one under another name.
             let key = document.uid.as_deref().unwrap_or(&document.name);
             found.extend(self.judge(value, place, key)?);
         }
@@ -244,7 +244,7 @@ impl Evaluation<'_> {
     }
 
     /// [`Evaluation::judge`] for a subject whose place is found only when the
-    /// subject is, and that is no subject of the decision where it has none.
+    /// subject is, and that is no subject of the rule where it has none.
     fn judge_at(
         &self,
         value: impl Into<Subject>,

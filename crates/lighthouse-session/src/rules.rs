@@ -1,4 +1,4 @@
-//! Looking at decisions and running their examples.
+//! Looking at rules and running their examples.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -12,16 +12,16 @@ use std::{
 use lighthouse_engine::{Bounded, Contradicted, Interference};
 use lighthouse_logic::Classified;
 use lighthouse_plugin::Registry;
-use lighthouse_report::docs::{Density, decision_markdown};
+use lighthouse_report::docs::{Density, rule_markdown};
 use lighthouse_rpc::{StartOptions, Started};
-use lighthouse_spec::{Catalog, Decision, authored_severity};
+use lighthouse_spec::{Catalog, Rule, authored_severity};
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::{Result, Selector, Session, config_file, examples};
 
-/// A decision shown on its own: titled at heading 1, examples named without links.
+/// A rule shown on its own: titled at heading 1, examples named without links.
 const ENTRY: Density<'static> = Density::Entry {
     level: 1,
     sources: None,
@@ -30,27 +30,27 @@ const ENTRY: Density<'static> = Density::Entry {
 /// The language examples without a provider run in.
 const NEUTRAL: &str = "text";
 
-/// How many of the slowest decisions the timings name.
+/// How many of the slowest rules the timings name.
 const SLOWEST: usize = 10;
 
 /// Most starts of the plugins a run makes, one for each worker up to this
 /// many: a started plugin answers one request at a time.
 const MAX_STARTS: usize = 4;
 
-/// One line of a decision listing.
+/// One line of a rule listing.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
-pub struct DecisionRow {
+pub struct RuleRow {
     pub id: String,
     pub status: Implementation,
     pub severity: String,
     pub title: String,
-    /// How far the decision can be reasoned about, and why; absent for a rule
-    /// with no decision in the catalog.
+    /// How far the rule can be reasoned about, and why; absent for a rule
+    /// with no rule in the catalog.
     #[serde(flatten)]
     pub tier: Option<Classified>,
 }
 
-/// How far a decision is carried out.
+/// How far a rule is carried out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum Implementation {
@@ -76,8 +76,8 @@ lighthouse_model::vocabulary!(Implementation, "implementation" {
 
 /// The outcome of running examples.
 #[derive(Debug, Default, Serialize, JsonSchema)]
-pub struct DecisionTest {
-    pub decisions: usize,
+pub struct RuleTest {
+    pub rules: usize,
     pub languages: usize,
     pub runs: usize,
     /// One line per failing example; empty when every example holds.
@@ -87,15 +87,15 @@ pub struct DecisionTest {
     /// examples need and is not available, with how many examples that keeps
     /// from running; none of them is a failure.
     pub skipped: Vec<String>,
-    /// One line per example that was not run because an attribute the decision
+    /// One line per example that was not run because an attribute the rule
     /// reads has no value for its language: what reads it is not applicable
     /// there. Neither a failure nor a skip.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub not_applicable: Vec<String>,
-    /// One line per conflict with another decision that an example declares
+    /// One line per conflict with another rule that an example declares
     /// and still has: a candidate for a contradiction, not a failure.
     pub conflicts: Vec<String>,
-    /// One line per search for contradictions among the decisions that could
+    /// One line per search for contradictions among the rules that could
     /// not be done in full, with why; the search found no contradiction there,
     /// and says nothing of what it did not search. Not a failure.
     pub incomplete: Vec<String>,
@@ -104,22 +104,22 @@ pub struct DecisionTest {
     pub timings: TestTimings,
 }
 
-/// What a decision test learned that its report does not carry: the
-/// structured form of what `decision check` tells.
+/// What a rule test learned that its report does not carry: the
+/// structured form of what `rule check` tells.
 #[derive(Debug, Default)]
 pub(crate) struct Analysis {
     /// The conflicts the examples declare and still have, by language.
     pub(crate) declared: Vec<(String, Vec<Interference>)>,
-    /// The contradictions found among the decisions, settled or not.
+    /// The contradictions found among the rules, settled or not.
     pub(crate) contradicted: Vec<Contradicted>,
-    /// The failure lines among a decision test's that tell the contradictions
-    /// no decision settles, and not an example.
+    /// The failure lines among a rule test's that tell the contradictions
+    /// no rule settles, and not an example.
     pub(crate) contradictions: Vec<String>,
     /// What the searches done in full covered, by language.
     pub(crate) bounded: Vec<(String, Bounded)>,
 }
 
-/// Where the time of a decision test went, in seconds. The phases are summed
+/// Where the time of a rule test went, in seconds. The phases are summed
 /// over all examples (and, when examples run side by side, over all workers).
 #[derive(Debug, Clone, Default, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -130,16 +130,16 @@ pub struct TestTimings {
     pub check: f64,
     /// Applying the fixes and judging them.
     pub fix: f64,
-    /// Checking the examples against the other decisions.
+    /// Checking the examples against the other rules.
     pub crossing: f64,
-    /// The decisions that took longest, with the language they ran in.
-    pub slowest: Vec<SlowDecision>,
+    /// The rules that took longest, with the language they ran in.
+    pub slowest: Vec<SlowRule>,
 }
 
-/// A decision and the time its examples took in one language.
+/// A rule and the time its examples took in one language.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
-pub struct SlowDecision {
-    pub decision: String,
+pub struct SlowRule {
+    pub rule: String,
     pub language: String,
     pub seconds: f64,
 }
@@ -159,43 +159,43 @@ impl TestTimings {
         out.extend(self.slowest.iter().map(|slow| {
             format!(
                 "timings: slowest {} [{}] {:.1}s",
-                slow.decision, slow.language, slow.seconds
+                slow.rule, slow.language, slow.seconds
             )
         }));
         out
     }
 }
 
-/// The decisions the registry has a rule for, with their catalog titles; with
-/// `all`, every catalog decision too, implemented or not.
-pub fn decision_rows(session: &Session, registry: &Registry, all: bool) -> Vec<DecisionRow> {
+/// The rules the registry has a rule for, with their catalog titles; with
+/// `all`, every catalog rule too, implemented or not.
+pub fn rule_rows(session: &Session, registry: &Registry, all: bool) -> Vec<RuleRow> {
     let catalog = &session.catalog;
-    let tier = |decision: &Decision| Some(lighthouse_logic::tier(session.comp.cel(), decision));
+    let tier = |rule: &Rule| Some(lighthouse_logic::tier(session.comp.cel(), rule));
     let mut rows = Vec::new();
     if all {
-        for decision in catalog.decisions() {
-            rows.push(DecisionRow {
-                id: decision.id().to_owned(),
-                status: status(decision, registry),
-                severity: decision
+        for rule in catalog.rules() {
+            rows.push(RuleRow {
+                id: rule.id().to_owned(),
+                status: status(rule, registry),
+                severity: rule
                     .severity
                     .map_or_else(|| "-".to_owned(), |s| s.to_string()),
-                title: decision.title.clone(),
-                tier: tier(decision),
+                title: rule.title.clone(),
+                tier: tier(rule),
             });
         }
     }
     for rule in registry.rules() {
         let meta = rule.manifest();
-        if all && catalog.decision(&meta.id).is_some() {
+        if all && catalog.rule(&meta.id).is_some() {
             continue;
         }
-        rows.push(DecisionRow {
+        rows.push(RuleRow {
             id: meta.id.clone(),
             status: Implementation::Implemented,
             severity: meta.severity.to_string(),
             title: meta.description.clone(),
-            tier: catalog.decision(&meta.id).and_then(tier),
+            tier: catalog.rule(&meta.id).and_then(tier),
         });
     }
     rows
@@ -203,7 +203,7 @@ pub fn decision_rows(session: &Session, registry: &Registry, all: bool) -> Vec<D
 
 /// The rules the project's configuration enables for at least one file: the
 /// projects it extends and the entries it sets, resolved over the catalog.
-pub fn active_decisions(session: &Session) -> Result<BTreeSet<String>> {
+pub fn active_rules(session: &Session) -> Result<BTreeSet<String>> {
     session.require_extended_packs()?;
     Ok(lighthouse_engine::active(
         &session.config,
@@ -212,7 +212,7 @@ pub fn active_decisions(session: &Session) -> Result<BTreeSet<String>> {
 }
 
 /// The effective configuration of the project: its root, the plugins and
-/// projects it names, the decisions in force and the text of its file.
+/// projects it names, the rules in force and the text of its file.
 pub fn config_summary(session: &Session) -> Result<Value> {
     let plugins: Vec<&str> = session
         .config
@@ -225,53 +225,53 @@ pub fn config_summary(session: &Session) -> Result<Value> {
         "root": session.root.display().to_string(),
         "plugins": plugins,
         "extends": session.config.extends(),
-        "activeRules": active_decisions(session)?,
+        "activeRules": active_rules(session)?,
         "file": file,
     }))
 }
 
-/// The index of the project's catalog, one decision per line: id, authored
+/// The index of the project's catalog, one rule per line: id, authored
 /// severity, status and title, tab-separated.
 pub fn catalog_index(session: &Session) -> Result<String> {
     let mut out = String::new();
-    for decision in session.catalog.decisions() {
-        let severity = decision.severity.map_or_else(
+    for rule in session.catalog.rules() {
+        let severity = rule.severity.map_or_else(
             || "doc".to_owned(),
-            |s| authored_severity(s, Some(decision)).to_string(),
+            |s| authored_severity(s, Some(rule)).to_string(),
         );
         let _ = writeln!(
             out,
             "{}\t{severity}\t{}\t{}",
-            decision.id(),
-            decision.status,
-            decision.title
+            rule.id(),
+            rule.status,
+            rule.title
         );
     }
     Ok(out)
 }
 
-/// One decision of the project's catalog rendered as Markdown.
-pub fn decision_text(session: &Session, id: &str) -> Result<String> {
-    let decision = session
+/// One rule of the project's catalog rendered as Markdown.
+pub fn rule_text(session: &Session, id: &str) -> Result<String> {
+    let rule = session
         .catalog
-        .decision(id)
-        .ok_or_else(|| format!("unknown decision `{id}`"))?;
-    Ok(decision_markdown(decision, ENTRY))
+        .rule(id)
+        .ok_or_else(|| format!("unknown rule `{id}`"))?;
+    Ok(rule_markdown(rule, ENTRY))
 }
 
-/// The text that explains a decision or rule: context, requirement, examples and
+/// The text that explains a rule or rule: context, requirement, examples and
 /// status, then the rule's analyzers and capabilities.
 pub fn explain(catalog: &Catalog, registry: &Registry, id: &str) -> Result<String> {
-    let decision = catalog.decision(id);
-    let rule = registry.rule(id);
+    let rule = catalog.rule(id);
+    let runtime = registry.rule(id);
     let mut out = String::new();
-    match (decision, rule) {
-        (Some(decision), _) => {
-            out.push_str(&decision_markdown(decision, ENTRY));
-            let _ = writeln!(out, "Status: {}", status(decision, registry));
+    match (rule, runtime) {
+        (Some(rule), _) => {
+            out.push_str(&rule_markdown(rule, ENTRY));
+            let _ = writeln!(out, "Status: {}", status(rule, registry));
         }
-        (None, Some(rule)) => {
-            let meta = rule.manifest();
+        (None, Some(runtime)) => {
+            let meta = runtime.manifest();
             let _ = writeln!(
                 out,
                 "{}  (default: {})\n\n{}\n\n{}",
@@ -279,10 +279,10 @@ pub fn explain(catalog: &Catalog, registry: &Registry, id: &str) -> Result<Strin
             );
             let _ = writeln!(out, "Scope: {:?}", meta.scope);
         }
-        (None, None) => return Err(format!("unknown decision or rule `{id}`").into()),
+        (None, None) => return Err(format!("unknown rule `{id}`").into()),
     }
-    if let Some(rule) = rule {
-        let meta = rule.manifest();
+    if let Some(runtime) = runtime {
+        let meta = runtime.manifest();
         if !meta.analyzers.is_empty() {
             let _ = writeln!(out, "Analyzers: {}", meta.analyzers.join(", "));
         }
@@ -294,28 +294,28 @@ pub fn explain(catalog: &Catalog, registry: &Registry, id: &str) -> Result<Strin
     Ok(out)
 }
 
-/// Runs the examples of the checked decisions named by `ids` (all when
+/// Runs the examples of the checked rules named by `ids` (all when
 /// empty) in every language the project's plugins provide, or in `language`,
 /// on `jobs` workers (the available parallelism when `None`, one meaning in
 /// turn). What is reported does not depend on `jobs`.
-pub fn test_decisions(
+pub fn test_rules(
     session: &Session,
     ids: &[String],
     language: Option<&str>,
     jobs: Option<usize>,
-) -> Result<DecisionTest> {
+) -> Result<RuleTest> {
     test_catalog(session, &session.catalog, ids, language, jobs).map(|(test, _)| test)
 }
 
-/// Like [`test_decisions`], over `catalog` instead of the project's own.
+/// Like [`test_rules`], over `catalog` instead of the project's own.
 pub(crate) fn test_catalog(
     session: &Session,
     catalog: &Catalog,
     ids: &[String],
     language: Option<&str>,
     jobs: Option<usize>,
-) -> Result<(DecisionTest, Analysis)> {
-    let decisions = selected(catalog, ids)?;
+) -> Result<(RuleTest, Analysis)> {
+    let rules = selected(catalog, ids)?;
     let jobs = jobs.unwrap_or_else(available).max(1);
     let started = Instant::now();
     let env = hermetic_go();
@@ -340,9 +340,9 @@ pub(crate) fn test_catalog(
     } else {
         languages
     };
-    let mut found = examples::run(session, catalog, &plugins, &languages, &decisions, jobs)?;
+    let mut found = examples::run(session, catalog, &plugins, &languages, &rules, jobs)?;
     let mut lacking: BTreeMap<String, usize> = BTreeMap::new();
-    let unserved = unserved(&decisions, language, &registered);
+    let unserved = unserved(&rules, language, &registered);
     for (plugin, examples) in std::mem::take(&mut found.lacking)
         .into_iter()
         .chain(unserved)
@@ -354,8 +354,8 @@ pub(crate) fn test_catalog(
         format!("plugin `{plugin}` is not available: {examples} example(s) not run")
     }));
     let analysis = found.analysis;
-    let test = DecisionTest {
-        decisions: decisions.len(),
+    let test = RuleTest {
+        rules: rules.len(),
         languages: languages.len(),
         runs: found.per_unit.len(),
         failures: found.failures,
@@ -374,7 +374,7 @@ pub(crate) fn test_catalog(
     Ok((test, analysis))
 }
 
-/// What the Go tool is told in every plugin process of a decision test, so
+/// What the Go tool is told in every plugin process of a rule test, so
 /// that an example is judged the same on any machine: modules are read as the
 /// example's `go.mod` says, and nothing is fetched. The build cache is the
 /// user's own, which is shared by every example and keyed by content.
@@ -404,14 +404,14 @@ fn available() -> usize {
     thread::available_parallelism().map_or(1, NonZeroUsize::get)
 }
 
-/// The slowest of `spent`, longest first, ties by decision and language.
-fn slowest(mut spent: Vec<(String, String, Duration)>) -> Vec<SlowDecision> {
+/// The slowest of `spent`, longest first, ties by rule and language.
+fn slowest(mut spent: Vec<(String, String, Duration)>) -> Vec<SlowRule> {
     spent.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| (&a.0, &a.1).cmp(&(&b.0, &b.1))));
     spent.truncate(SLOWEST);
     spent
         .into_iter()
-        .map(|(decision, language, spent)| SlowDecision {
-            decision,
+        .map(|(rule, language, spent)| SlowRule {
+            rule,
             language,
             seconds: spent.as_secs_f64(),
         })
@@ -423,12 +423,12 @@ fn slowest(mut spent: Vec<(String, String, Duration)>) -> Vec<SlowDecision> {
 /// Only the language asked for counts, else every language; the
 /// language-neutral `text` needs none.
 fn unserved(
-    decisions: &[&Decision],
+    rules: &[&Rule],
     asked: Option<&str>,
     registered: &BTreeSet<String>,
 ) -> BTreeMap<String, usize> {
     let mut lacking = BTreeMap::new();
-    let examples = decisions.iter().flat_map(|d| &d.examples);
+    let examples = rules.iter().flat_map(|d| &d.examples);
     for example in examples {
         let language = &example.language;
         if language != NEUTRAL
@@ -441,39 +441,37 @@ fn unserved(
     lacking
 }
 
-fn status(decision: &Decision, registry: &Registry) -> Implementation {
-    if decision.check.is_some() && !decision.status.enforced() {
+fn status(rule: &Rule, registry: &Registry) -> Implementation {
+    if rule.check.is_some() && !rule.status.enforced() {
         Implementation::NotEnforced
-    } else if registry.rule(decision.id()).is_some()
-        && decision.check.is_some() == decision.automated()
-    {
+    } else if registry.rule(rule.id()).is_some() && rule.check.is_some() == rule.automated() {
         // A model check has a rule too, but a model judges it: it stays `judged`.
         Implementation::Implemented
-    } else if decision.check.is_none() {
+    } else if rule.check.is_none() {
         Implementation::Doc
-    } else if !decision.automated() {
+    } else if !rule.automated() {
         Implementation::Judged
     } else {
         Implementation::Unimplemented
     }
 }
 
-fn selected<'c>(catalog: &'c Catalog, ids: &[String]) -> Result<Vec<&'c Decision>> {
+fn selected<'c>(catalog: &'c Catalog, ids: &[String]) -> Result<Vec<&'c Rule>> {
     if ids.is_empty() {
-        return Ok(catalog.decisions().filter(|d| d.automated()).collect());
+        return Ok(catalog.rules().filter(|d| d.automated()).collect());
     }
     let named = ids;
-    let ids = Selector::new(ids)?.expand(catalog.decisions().map(Decision::id))?;
-    // A pattern (`design/*`) selects the matching decisions that have a check.
+    let ids = Selector::new(ids)?.expand(catalog.rules().map(Rule::id))?;
+    // A pattern (`design/*`) selects the matching rules that have a check.
     ids.iter()
         .map(|id| {
-            let decision = catalog
-                .decision(id)
-                .ok_or_else(|| format!("unknown decision `{id}`"))?;
-            if !decision.automated() && named.contains(id) {
+            let rule = catalog
+                .rule(id)
+                .ok_or_else(|| format!("unknown rule `{id}`"))?;
+            if !rule.automated() && named.contains(id) {
                 return Err(format!("`{id}` has no automated check to test").into());
             }
-            Ok(decision)
+            Ok(rule)
         })
         .filter(|found| found.as_ref().map_or(true, |d| d.automated()))
         .collect()

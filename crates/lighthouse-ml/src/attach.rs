@@ -1,4 +1,4 @@
-//! Attaching a model to a decision by revision (`lighthouse model attach`):
+//! Attaching a model to a rule by revision (`lighthouse model attach`):
 //! whether the evaluation of the model allows it, and what justifies it. The
 //! revision itself is the caller's to write.
 

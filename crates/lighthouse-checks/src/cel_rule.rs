@@ -9,7 +9,7 @@ use lighthouse_model::{
     ucm::{Edge, File, Node, Symbol, SymbolId},
 };
 use lighthouse_plugin::{Context, Error as PluginError, Queries, Reads, RuleManifest};
-use lighthouse_spec::{AttributeRef, CelCheck, Decision, Env, Select};
+use lighthouse_spec::{AttributeRef, CelCheck, Env, Rule, Select};
 use serde_json::{Map, Value};
 
 use crate::{
@@ -36,18 +36,14 @@ struct Anchor {
 }
 
 impl CelRule {
-    /// Compiles `check` for `decision`. The decision's scope has been checked
+    /// Compiles `check` for `rule`. The rule's scope has been checked
     /// against what the check selects when the catalog was validated.
-    pub(crate) fn new(
-        comp: &Composition,
-        decision: &Decision,
-        check: &CelCheck,
-    ) -> Result<Self, Error> {
+    pub(crate) fn new(comp: &Composition, rule: &Rule, check: &CelCheck) -> Result<Self, Error> {
         let cel = comp.cel();
-        let id = decision.id();
+        let id = rule.id();
         let select = check
-            .selects(decision.scope.subject)
-            .ok_or_else(|| Error::invalid(id, "a project decision needs a `select`"))?;
+            .selects(rule.scope.subject)
+            .ok_or_else(|| Error::invalid(id, "a project rule needs a `select`"))?;
         let condition = compile(cel, id, "where", &check.condition)?;
         let message = Template::compile(cel, id, "message", &check.message)?;
         let evidence = compile_all(cel, id, "evidence", &check.evidence)?;
@@ -61,7 +57,7 @@ impl CelRule {
             .as_ref()
             .map(|i| Identity::compile(cel, id, i))
             .transpose()?;
-        let abstain = Abstain::new(cel, decision, check, select)?;
+        let abstain = Abstain::new(cel, rule, check, select)?;
         let expressions = check
             .expressions()
             .map(|(what, source)| compile(cel, id, &what, source))
@@ -76,7 +72,7 @@ impl CelRule {
             &check.variables,
             &roots,
             Role::Check,
-            decision.attribute_use().fields(),
+            rule.attribute_use().fields(),
         )?;
         let needs = &variables.needs;
         if needs.reads_file_directives() && select != Select::Directive {
@@ -86,7 +82,7 @@ impl CelRule {
             ));
         }
         Ok(Self {
-            attributes: decision.attribute_use().refs().to_vec(),
+            attributes: rule.attribute_use().refs().to_vec(),
             select,
             class: class_of(&needs.reads()),
             abstain,
@@ -122,9 +118,9 @@ impl CelRule {
     }
 
     /// The fields of a document that the engine works out which the
-    /// expressions read: only a check that selects decisions reads documents.
+    /// expressions read: only a check that selects rules reads documents.
     pub(crate) fn reads_documents(&self) -> Vec<String> {
-        if self.select != Select::Decision {
+        if self.select != Select::Rule {
             return Vec::new();
         }
         facts::COMPUTED_DOCUMENT_FACTS
@@ -275,7 +271,7 @@ mod evaluation;
 mod fidelity;
 
 /// Where the findings about the edge at position `at` are reported, when it
-/// starts at a subject of the decision's scope: at the site of the edge when
+/// starts at a subject of the rule's scope: at the site of the edge when
 /// the provider reports it, else at its symbol or the top of its file. A
 /// module edge is judged by the file it comes from, so a module that declares
 /// no symbol is judged too; an edge of no one file goes to the module's anchor.
@@ -323,7 +319,7 @@ fn edge_anchor<'p>(
     }
 }
 
-/// Whether a module is a subject of the decision, by the files that declare it.
+/// Whether a module is a subject of the rule, by the files that declare it.
 fn admits_module(
     ctx: &Context,
     declared: &Declared,

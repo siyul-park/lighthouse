@@ -8,8 +8,8 @@ use toml_edit::{Array, DocumentMut, Item, TableLike, Value};
 
 use crate::{Result, config_file};
 
-/// The shareable project that says where the CEL of decisions, packs,
-/// projects and recipes is. A project that writes decisions extends it.
+/// The shareable project that says where the CEL of rules, packs,
+/// projects and recipes is. A project that writes rules extends it.
 pub const AUTHORING: &str = "core/authoring";
 
 /// What asking a project to extend another came to.

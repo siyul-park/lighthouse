@@ -7,8 +7,8 @@ description: Use when writing or changing code in a project with a lighthouse.to
 
 # Lighthouse
 
-Lighthouse is the project's decision memory. A **decision** is what was
-decided and why; **rules** are the checks the engine compiles from decisions;
+Lighthouse is the project's rule memory. A **rule** is what was
+decided and why; **rules** are the checks the engine compiles from rules;
 every change is checked against them. A **judgment** (`pass`, `fail` or
 `notApplicable`) is a label on one finding; a **suppression** says a finding
 that is right is left in place on purpose, either in the code (a directive) or
@@ -19,18 +19,18 @@ judged is remembered with its reason and is not raised again.
 
 1. **Check** the files you changed: MCP tool `check` (with `changed: true`), or
    `lighthouse check --changed --format json`.
-2. **Understand** the findings: they come grouped by decision, then by file.
-   A group says once what its decision requires and what the code should look
+2. **Understand** the findings: they come grouped by rule, then by file.
+   A group says once what its rule requires and what the code should look
    like (`expected`), plus the evidence all its findings share; a finding is
    `[line:col, message, fingerprint prefix]` with the evidence that sets it
    apart as an optional fourth element. For more (the context, every example),
-   read the decision: MCP resource `lighthouse://decisions/<id>`, tool
-   `decision_show`, or `lighthouse decision show <id>`. `detail: "full"` (`--detail full`)
+   read the rule: MCP resource `lighthouse://rules/<id>`, tool
+   `rule_show`, or `lighthouse rule show <id>`. `detail: "full"` (`--detail full`)
    returns one self-contained record per finding instead.
-3. **Fix** the code, then **recheck**. Each group says how its decision is
+3. **Fix** the code, then **recheck**. Each group says how its rule is
    fixed: `fix` names who makes the fix, its `safety` (`safe` or `unsafe`),
    whether it runs here and the call that applies it, and `brief` marks a
-   decision whose findings you fix by hand with the brief of `review_show`.
+   rule whose findings you fix by hand with the brief of `review_show`.
    The loop:
    {{fix-loop}}
    A check shows no diff; `fix` does. Only `safe` fixes are written, whoever
@@ -39,20 +39,20 @@ judged is remembered with its reason and is not raised again.
    makes the file worse. Review the diff like any other change. A run that
    reports `incomplete` did not check everything: it is not a pass.
 4. **Judge** the findings that ask for review (`review_list`: those of
-   decisions that authored `warn` or `info`, whatever level the configuration
+   rules that authored `warn` or `info`, whatever level the configuration
    reports them at): fix them, or record a judgment with `review_resolve`.
    `fail` means the finding is right; add `suppress: {justification}` to leave
    it in place on purpose. `pass` means the code conforms (a false positive).
-   `notApplicable` means the decision does not apply here, a hint to narrow
+   `notApplicable` means the rule does not apply here, a hint to narrow
    it. Give a `reason` that says why, written for the next reader. Pass `seen`
    (the `seen` evidence of a review task) so a judgment is refused if the
    finding changed under you. A fingerprint prefix as shown names the finding;
    an ambiguous or shorter than 7 characters one is refused. `review_show`
    reads one finding in full; with `detail: "full"` it also says why it is as
    it is: the layers its severity went through, the judgment that hides it or
-   not, and the judgments on other findings of its decision.
+   not, and the judgments on other findings of its rule.
 
-5. **Ask** before an edit you suspect a decision forbids: `decision_ask` with the
+5. **Ask** before an edit you suspect a rule forbids: `rule_ask` with the
    edit as a unified diff says which findings it would add (`fired`) or remove
    (`cleared`) and a `verdict` (`forbidden`, `permitted`, `unknown`), without
    writing a file or remembering anything.
@@ -65,19 +65,19 @@ judged is remembered with its reason and is not raised again.
   `lighthouse-disable` ... `lighthouse-enable` range) with a real reason; it
   is reviewed in the diff.
 - A judgment never hides an error; if the rule is wrong, narrow it with
-  `decision_update` (it is tested before it is written).
-- When the same decision comes up twice, write it down: `decision_create` writes
-  a project-local decision under `.lighthouse/decisions` and rejects it unless
+  `rule_update` (it is tested before it is written).
+- When the same rule comes up twice, write it down: `rule_create` writes
+  a project-local rule under `.lighthouse/rules` and rejects it unless
   its examples pass.
 - Analysis always covers the whole project; paths and `changed` only narrow
   what is reported.
 
 ## Looking things up
 
-Do not memorize decision text; ask for it when a finding names a rule.
+Do not memorize rule text; ask for it when a finding names a rule.
 
-- `decision_list` lists decisions; `lighthouse://catalog` is the index.
-- `lighthouse://decisions/<id>` renders one decision (context, requirement,
+- `rule_list` lists rules; `lighthouse://catalog` is the index.
+- `lighthouse://rules/<id>` renders one rule (context, requirement,
   examples).
 - `lighthouse://config` is the effective configuration.
 - `review_history` shows every judgment recorded on a finding.

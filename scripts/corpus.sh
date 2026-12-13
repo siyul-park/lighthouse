@@ -33,7 +33,7 @@
 # (strict-root.toml for a Cargo workspace), `--format json --detail full --limit 1000000`,
 # no cache and no store. The corpora run in parallel; the summaries print in
 # the order given: per repo the findings of each binary, the findings only one
-# has (by fingerprint, then by decision), and the exit codes. It exits 1 when
+# has (by fingerprint, then by rule), and the exit codes. It exits 1 when
 # any corpus differs. Everything it makes lives in one temporary directory,
 # removed on exit.
 set -eu

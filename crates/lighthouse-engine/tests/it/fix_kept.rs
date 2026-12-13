@@ -18,7 +18,7 @@ fn stuck() -> FixPlan {
     both.insert(
         "fake/bad",
         lighthouse_engine::FixBinding {
-            decision: lighthouse_plugin::FixDecision {
+            rule: lighthouse_plugin::FixRule {
                 id: "fake/bad".to_owned(),
                 requirement: String::new(),
                 context: String::new(),

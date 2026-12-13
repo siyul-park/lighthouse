@@ -8,22 +8,22 @@ review threads, style guides and people's heads. So they get made again, argued 
 and broken again, by humans and by coding agents that forget everything when the
 session ends.
 
-Lighthouse remembers them. It records each decision with its reasons, applies it to
-every later change, and turns the decisions that keep coming back into rules.
+Lighthouse remembers them. It records each rule with its reasons, applies it to
+every later change, and turns the rules that keep coming back into rules.
 
 ```text
  code ─▶ check ─▶ finding ─▶ review ─▶ judgment ─▶ memory
                                                     │
-        every change ◀── rule ◀── rule proposal ◀── recurring decision
+        every change ◀── rule ◀── rule proposal ◀── recurring rule
 ```
 
 It is not another multi-language linter and not an AI reviewer. What it adds is time:
 **design decisions remembered across every change, by every person and agent who touches
 the code.**
 
-## Decision Memory
+## Rule Memory
 
-A finding is a question: *does this code follow the decision?* When the answer is "yes,
+A finding is a question: *does this code follow the rule?* When the answer is "yes,
 on purpose", that answer is kept, so nobody is asked again.
 
 ```sh
@@ -31,30 +31,30 @@ lighthouse review resolve 395d1985afe8 --judgment fail --suppress intentional-ex
   --reason "composition root wires every service"
 ```
 
-- **Shared, not local.** Judgments and suppressions are appended to `.lighthouse/decisions.jsonl`, which
+- **Shared, not local.** Judgments and suppressions are appended to `.lighthouse/judgments.jsonl`, which
   is committed with the code (`merge=union`, so branches merge cleanly). Teammates and
-  CI see the same decisions.
-- **At the code, when it belongs there.** A decision about one place can be written
+  CI see the same rules.
+- **At the code, when it belongs there.** A rule about one place can be written
   where it happens and reviewed in the diff:
   `// lighthouse-disable-next-line design/complexity -- composition root wires every service`
   (ESLint's directive forms; `-line`, and `lighthouse-disable` / `lighthouse-enable` ranges too).
   Directives that stop matching anything are reported, so they cannot rot.
-- **Valid while it still applies.** A judgment holds while the decision's meaning and the
-  finding's evidence stay the same. Change the code materially or redefine the decision, and
+- **Valid while it still applies.** A judgment holds while the rule's meaning and the
+  finding's evidence stay the same. Change the code materially or redefine the rule, and
   the question comes back. Errors are never hidden by a judgment, only by a
   directive in the code, reviewed in the diff; `warn` and `info` findings can be, at any level.
 - **Evidence kept.** Every judgment stores a snapshot of what was judged: metrics, symbol
-  shape, rule options, commit. That history is what later turns decisions into rules.
+  shape, rule options, commit. That history is what later turns rules into rules.
 
-## Decision Catalog
+## Rule Catalog
 
-Each decision has one canonical specification. The checks, the rendered docs
-([docs/decisions](docs/decisions)) and the guidance agents read are all generated from it,
+Each rule has one canonical specification. The checks, the rendered docs
+([docs/rules](docs/rules)) and the guidance agents read are all generated from it,
 so docs, linter and agent cannot disagree.
 
 ```yaml
 apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: design/no-redundant-symbol
 spec:
@@ -73,11 +73,11 @@ spec:
   examples: [...]            # executable valid/invalid fixtures, per language
 ```
 
-A decision states its context once; each language realizes it in its own terms. Rules can
+A rule states its context once; each language realizes it in its own terms. Rules can
 be built in, written as CEL expressions over the code model, or added per project under
-`.lighthouse/decisions/`; the project that writes decisions of its own extends `core/authoring`, which
-says where the CEL of Lighthouse's resource files is (`lighthouse init` and `decision create` add it).
-Every decision ships executable examples, and `lighthouse decision test` runs them, each in a project
+`.lighthouse/rules/`; the project that writes rules of its own extends `core/authoring`, which
+says where the CEL of Lighthouse's resource files is (`lighthouse init` and `rule create` add it).
+Every rule ships executable examples, and `lighthouse rule test` runs them, each in a project
 of its own, so the same answer in any project; an example that cannot run here (a plugin that is not
 available, a command that is not installed) is reported as skipped. Every spec document, `lighthouse.toml` included, has a JSON Schema in [schema/](schema).
 
@@ -93,7 +93,7 @@ a wider one, or a narrower one. A proposal carries the occurrences, the judgment
 generated valid/invalid examples. It must pass every existing fixture before anyone
 approves it. Nothing is enabled automatically.
 
-Rules aim to be deterministic and explicit. Statistical models and decision models
+Rules aim to be deterministic and explicit. Statistical models and rule models
 assist, by finding similar code, estimating confidence and ranking proposals, but they
 do not replace the rule. The same evaluation pipeline is exposed to agents, so an agent
 writing a rule tests it exactly the way Lighthouse does.
@@ -115,7 +115,7 @@ design/no-panic  warn  src/lib.rs:2:7
   fingerprint: 395d1985afe8
 ```
 
-The agent fixes it, or records why not. Either way the decision is kept.
+The agent fixes it, or records why not. Either way the rule is kept.
 
 ## Why not another linter
 
@@ -124,8 +124,8 @@ The agent fixes it, or records why not. Either way the decision is kept.
 | Checks code against rules | yes | yes | yes |
 | Runs while an agent writes | no | yes | yes |
 | Design-level structure (ownership, dependency direction, cohesion, test contracts) | rarely | rarely | the focus |
-| Remembers every review decision, shared through git | no | no | yes |
-| Turns recurring decisions into new or tighter rules | no | no | yes |
+| Remembers every review rule, shared through git | no | no | yes |
+| Turns recurring rules into new or tighter rules | no | no | yes |
 | Rules, docs and agent guidance from one source | no | no | yes |
 
 ## Quick start
@@ -139,9 +139,9 @@ make plugins                                  # language plugins into target/plu
 lighthouse init                               # writes lighthouse.toml
 lighthouse check                              # analyze the project
 lighthouse check --changed --format json      # what the working tree changed, for an agent
-lighthouse decision show design/no-redundant-symbol  # context, requirement, examples
+lighthouse rule show design/no-redundant-symbol  # context, requirement, examples
 lighthouse review list                        # findings Lighthouse remembers
-lighthouse decision test                      # run every decision's examples
+lighthouse rule test                      # run every rule's examples
 ```
 
 A minimal `lighthouse.toml` for a Go project:
@@ -173,22 +173,22 @@ processes written in their own language (the Go plugin uses `go/packages` and
 a new language never requires Rust.
 
 Every plugin lives in `plugins/<id>/` with the same top level: `lighthouse-plugin.toml`,
-`README.md`, `decisions/<pack>/` when it provides packs, and its implementation. In
+`README.md`, `rules/<pack>/` when it provides packs, and its implementation. In
 `lighthouse.toml`, `plugins` lists only the external ones (the code that runs as a process)
 and `extends` is what is enabled: naming `go/recommended` loads the plugin that provides the
 pack `go`, `lang-go`. The bundled plugins (`core`, `design`, `testing`, `lang-cel`) are always
 there and are never listed.
 
-Code is the first domain. The engine is built around artifacts and decisions, so
+Code is the first domain. The engine is built around artifacts and rules, so
 documents and design files can follow.
 
 ## Status
 
 | Area | Available now | Next |
 | --- | --- | --- |
-| Decision Memory | committed decision log, expiring judgments with evidence snapshots, source directives, finding history | MCP tools for agents, hooks |
-| Decision Catalog | `design` and `testing` packs, generated docs, JSON Schemas, SARIF, shareable projects, CEL checks, `decision test` | more executable examples |
-| Rule Evolution | | decision index and similarity, coverage analysis, rule proposals |
+| Rule Memory | committed rule log, expiring judgments with evidence snapshots, source directives, finding history | MCP tools for agents, hooks |
+| Rule Catalog | `design` and `testing` packs, generated docs, JSON Schemas, SARIF, shareable projects, CEL checks, `rule test` | more executable examples |
+| Rule Evolution | | rule index and similarity, coverage analysis, rule proposals |
 | Rules | complexity, coupling, docs, wrappers, declaration order and layout, naming, banners, test contracts | dependency direction, cohesion, clones |
 | Languages | Go (semantic), Rust (syntactic) | TypeScript, Python |
 | Fixing | | one fixer interface: rule-based fixes first, then plugin and agent fixers |
@@ -196,13 +196,13 @@ documents and design files can follow.
 
 ## Documentation
 
-- [Decision catalog, rendered](docs/decisions): every decision Lighthouse knows
-- [Architecture](docs/architecture.md): code model, scopes, incomplete analysis, memory and shared decisions
+- [Rule catalog, rendered](docs/rules): every rule Lighthouse knows
+- [Architecture](docs/architecture.md): code model, scopes, incomplete analysis, memory and shared rules
 - [Plugin protocol](docs/plugin-protocol.md): writing a language plugin in any language
 - [Wrapping linters](docs/wrapping-linters.md): turning a linter's SARIF output into findings
 - [Baseline](docs/baseline.md): precision, timings and findings on the reference repositories
 - [Roadmap](docs/roadmap.md): what is done, what comes next, and why
-- [Rule pipeline](docs/rule-pipeline.md): the decision model: meaning, check, evidence, judgment, revision
+- [Rule pipeline](docs/rule-pipeline.md): the rule model: meaning, check, evidence, judgment, revision
 - [Learning](docs/learning.md): methods behind learned checks and repository mining
 
 Development: `make test` builds the plugins and runs the test suites, `make lint` runs

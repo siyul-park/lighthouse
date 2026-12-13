@@ -1,4 +1,4 @@
-//! The tier of a decision: how far it can be reasoned about without running
+//! The tier of a rule: how far it can be reasoned about without running
 //! it. `F` is formal: a cel check the translator reads as a query. `O`
 //! orders code: its fix moves or reorders declarations. `T` is the rest, with
 //! the reason, so that what widening the fragment would buy can be counted.
@@ -14,7 +14,7 @@ use cel::{
     Program,
     common::ast::{Expr, IdedExpr, LiteralValue},
 };
-use lighthouse_spec::{CelCheck, CheckKind, Decision, Env, FixKind, children};
+use lighthouse_spec::{CelCheck, CheckKind, Env, FixKind, Rule, children};
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -38,7 +38,7 @@ pub struct Classified {
     pub tier_reason: String,
 }
 
-/// How far a decision can be reasoned about without running it.
+/// How far a rule can be reasoned about without running it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, JsonSchema)]
 pub enum Tier {
     /// A formal check: a union of conjunctive queries with comparisons.
@@ -69,9 +69,9 @@ enum Ordering {
     Across,
 }
 
-/// The tier of `decision`, read from its document alone.
-pub fn tier(env: &Env, decision: &Decision) -> Classified {
-    let Some(check) = decision.check.as_ref() else {
+/// The tier of `rule`, read from its document alone.
+pub fn tier(env: &Env, rule: &Rule) -> Classified {
+    let Some(check) = rule.check.as_ref() else {
         return classified(Tier::T, "no-check");
     };
     let cel = match &check.kind {
@@ -79,7 +79,7 @@ pub fn tier(env: &Env, decision: &Decision) -> Classified {
         CheckKind::Command(_) => return classified(Tier::T, "command"),
         CheckKind::Model(_) => return classified(Tier::T, "model"),
     };
-    let Some(select) = cel.selects(decision.scope.subject) else {
+    let Some(select) = cel.selects(rule.scope.subject) else {
         return classified(Tier::T, "no-select");
     };
     if cel.abstain.is_some() {
@@ -88,7 +88,7 @@ pub fn tier(env: &Env, decision: &Decision) -> Classified {
     if never(env, cel) {
         return classified(Tier::T, "no-condition");
     }
-    match orders(env, decision) {
+    match orders(env, rule) {
         Some(Ordering::Across) => return classified(Tier::T, "placement"),
         Some(Ordering::Within(operation)) => {
             return classified(Tier::O, format!("fix:{operation}"));
@@ -117,8 +117,8 @@ fn never(env: &Env, cel: &CelCheck) -> bool {
 }
 
 /// The ordering the fix's edits call, if they call one.
-fn orders(env: &Env, decision: &Decision) -> Option<Ordering> {
-    let fix = decision.fix.as_ref()?;
+fn orders(env: &Env, rule: &Rule) -> Option<Ordering> {
+    let fix = rule.fix.as_ref()?;
     let FixKind::Cel { edits, .. } = &fix.kind else {
         return None;
     };

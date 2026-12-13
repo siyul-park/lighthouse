@@ -13,7 +13,7 @@ const SECOND: &str = "design/top-down-order";
 
 fn nogood<'c>(catalog: &'c Catalog, ids: &[&str], kind: NogoodKind) -> Nogood<'c> {
     Nogood {
-        members: ids.iter().map(|id| catalog.decision(id).unwrap()).collect(),
+        members: ids.iter().map(|id| catalog.rule(id).unwrap()).collect(),
         kind,
         witness: serde_json::json!({ "shape": "a public type A" }),
     }
@@ -21,7 +21,7 @@ fn nogood<'c>(catalog: &'c Catalog, ids: &[&str], kind: NogoodKind) -> Nogood<'c
 
 fn own<'c>(catalog: &'c Catalog, ids: &[&str]) -> BTreeSet<&'c str> {
     ids.iter()
-        .map(|id| catalog.decision(id).unwrap().key())
+        .map(|id| catalog.rule(id).unwrap().key())
         .collect()
 }
 
@@ -34,7 +34,7 @@ fn a_pair_is_told_to_each_member_that_is_a_document_of_the_project() {
 
     assert_eq!(entries.len(), 1);
     let (key, entry) = &entries[0];
-    assert_eq!(key, catalog.decision(FIRST).unwrap().key());
+    assert_eq!(key, catalog.rule(FIRST).unwrap().key());
     assert_eq!(entry["with"], serde_json::json!([SECOND]));
     assert_eq!(entry["kind"], "order");
     assert_eq!(entry["basis"], "proven");
@@ -43,7 +43,7 @@ fn a_pair_is_told_to_each_member_that_is_a_document_of_the_project() {
 }
 
 #[test]
-fn a_nogood_of_pack_decisions_alone_is_told_to_no_document() {
+fn a_nogood_of_pack_rules_alone_is_told_to_no_document() {
     let catalog = bundled();
     let pair = nogood(catalog, &[FIRST, SECOND], NogoodKind::Order);
 
@@ -51,7 +51,7 @@ fn a_nogood_of_pack_decisions_alone_is_told_to_no_document() {
 }
 
 #[test]
-fn a_decision_that_flags_every_order_alone_is_an_order_nogood_with_itself() {
+fn a_rule_that_flags_every_order_alone_is_an_order_nogood_with_itself() {
     let catalog = bundled();
     let single = nogood(catalog, &[FIRST], NogoodKind::Order);
 
@@ -65,7 +65,7 @@ fn a_decision_that_flags_every_order_alone_is_an_order_nogood_with_itself() {
 fn a_member_that_supersedes_another_settles_the_contradiction() {
     let text = |name: &str, extra: &str| {
         format!(
-            "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/{name}\nspec:\n  title: T\n  context: C\n  scope: {{ subject: file }}\n  requirement: R MUST hold.\n{extra}"
+            "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/{name}\nspec:\n  title: T\n  context: C\n  scope: {{ subject: file }}\n  requirement: R MUST hold.\n{extra}"
         )
     };
     let files = BTreeMap::from([
@@ -77,7 +77,7 @@ fn a_member_that_supersedes_another_settles_the_contradiction() {
         ("other.yaml".to_owned(), text("other", "")),
     ]);
     let local = Catalog::from_local(files, &cel()).unwrap();
-    let get = |id| local.decision(id).unwrap();
+    let get = |id| local.rule(id).unwrap();
 
     assert!(resolved(&local, &[get("local/new"), get("local/old")]));
     assert!(!resolved(&local, &[get("local/other"), get("local/old")]));
@@ -89,18 +89,18 @@ fn conflicts() {
 
     let found = Conflicts::new(catalog, std::sync::Arc::new(|_| true));
 
-    assert!(found.catalog.decision(FIRST).is_some());
+    assert!(found.catalog.rule(FIRST).is_some());
 }
 
 #[test]
-fn conflicts_new_holds_the_decisions_the_given_test_accepts() {
+fn conflicts_new_holds_the_rules_the_given_test_accepts() {
     let catalog = std::sync::Arc::new(bundled().clone());
-    let only_first = |decision: &lighthouse_spec::Decision| decision.id() == FIRST;
+    let only_first = |rule: &lighthouse_spec::Rule| rule.id() == FIRST;
 
     let found = Conflicts::new(catalog, std::sync::Arc::new(only_first));
 
-    let first = found.catalog.decision(FIRST).unwrap();
-    let second = found.catalog.decision(SECOND).unwrap();
+    let first = found.catalog.rule(FIRST).unwrap();
+    let second = found.catalog.rule(SECOND).unwrap();
     assert!((found.orders)(first));
     assert!(!(found.orders)(second));
 }
@@ -108,24 +108,21 @@ fn conflicts_new_holds_the_decisions_the_given_test_accepts() {
 #[test]
 fn an_incomplete_search_tells_each_own_member_that_nothing_is_proven_and_why() {
     let catalog = bundled();
-    let members = [
-        catalog.decision(FIRST).unwrap(),
-        catalog.decision(SECOND).unwrap(),
-    ];
+    let members = [catalog.rule(FIRST).unwrap(), catalog.rule(SECOND).unwrap()];
     let reasons = vec!["the bound".to_owned()];
 
     let entries = incomplete_entries(&members, &own(catalog, &[FIRST]), &reasons);
 
     assert_eq!(entries.len(), 1);
-    assert_eq!(entries[0].0, catalog.decision(FIRST).unwrap().key());
+    assert_eq!(entries[0].0, catalog.rule(FIRST).unwrap().key());
     assert_eq!(entries[0].1["basis"], "incomplete");
     assert_eq!(entries[0].1["reasons"], serde_json::json!(["the bound"]));
 }
 
-/// A local decision that declares, on its valid example, the conflicts given.
+/// A local rule that declares, on its valid example, the conflicts given.
 fn declaring(name: &str, conflicts: &str, extra: &str) -> String {
     format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/{name}\nspec:\n  title: T\n  context: C\n  scope: {{ subject: file }}\n  requirement: R MUST hold.\n  severity: warn\n{extra}  check:\n    type: cel\n    select: file\n    where: 'true'\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n      conflicts: [{conflicts}]\n"
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/{name}\nspec:\n  title: T\n  context: C\n  scope: {{ subject: file }}\n  requirement: R MUST hold.\n  severity: warn\n{extra}  check:\n    type: cel\n    select: file\n    where: 'true'\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n      conflicts: [{conflicts}]\n"
     )
 }
 
@@ -150,7 +147,7 @@ fn project(files: [(&str, String); 2]) -> (Conflicts, Vec<lighthouse_model::Docu
 }
 
 #[test]
-fn a_conflict_an_example_declares_is_an_empirical_candidate_of_its_decision() {
+fn a_conflict_an_example_declares_is_an_empirical_candidate_of_its_rule() {
     let (conflicts, documents) = project([
         ("a.yaml", declaring("a", "local/b", "")),
         ("b.yaml", declaring("b", "", "")),
@@ -168,7 +165,7 @@ fn a_conflict_an_example_declares_is_an_empirical_candidate_of_its_decision() {
 }
 
 #[test]
-fn a_candidate_that_a_search_proved_is_left_to_the_error_decision() {
+fn a_candidate_that_a_search_proved_is_left_to_the_error_rule() {
     let (conflicts, documents) = project([
         ("a.yaml", declaring("a", "local/b", "")),
         ("b.yaml", declaring("b", "", "")),
@@ -185,7 +182,7 @@ fn a_candidate_that_a_search_proved_is_left_to_the_error_decision() {
 }
 
 #[test]
-fn a_candidate_that_one_decision_settles_by_superseding_the_other_is_resolved() {
+fn a_candidate_that_one_rule_settles_by_superseding_the_other_is_resolved() {
     let (conflicts, documents) = project([
         (
             "a.yaml",
@@ -222,30 +219,30 @@ fn found() {
 
 #[test]
 fn conflicts_catalog() {
-    assert!(everything().catalog().decision(FIRST).is_some());
+    assert!(everything().catalog().rule(FIRST).is_some());
 }
 
 #[test]
 fn conflicts_orders() {
-    let only_first = |decision: &lighthouse_spec::Decision| decision.id() == FIRST;
+    let only_first = |rule: &lighthouse_spec::Rule| rule.id() == FIRST;
     let found = Conflicts::new(
         std::sync::Arc::new(bundled().clone()),
         std::sync::Arc::new(only_first),
     );
 
-    assert!(found.orders(bundled().decision(FIRST).unwrap()));
-    assert!(!found.orders(bundled().decision(SECOND).unwrap()));
+    assert!(found.orders(bundled().rule(FIRST).unwrap()));
+    assert!(!found.orders(bundled().rule(SECOND).unwrap()));
 }
 
 #[test]
 fn conflicts_search_once() {
-    let first = bundled().decision(FIRST).unwrap();
+    let first = bundled().rule(FIRST).unwrap();
     let registry = std::sync::Arc::new(lighthouse_plugin::Registry::default());
 
     let conflicts = everything();
     let cell = crate::Cell {
         language: "text",
-        decisions: vec![(first, lighthouse_model::Options::new())],
+        rules: vec![(first, lighthouse_model::Options::new())],
         attributes: Default::default(),
     };
     let found = conflicts.search_once(&registry, &cell);
@@ -269,7 +266,7 @@ fn found_lost_notice() {
 
     let told = found.lost_notice("go").unwrap();
 
-    assert!(told.contains("go decisions names decisions the catalog does not hold"));
+    assert!(told.contains("go rules names rules the catalog does not hold"));
     assert!(
         Found {
             lost: Vec::new(),
@@ -334,9 +331,9 @@ fn nogood_names() {
 }
 
 #[test]
-fn a_decision_is_told_by_its_id_and_by_its_key_only_when_it_has_no_id() {
+fn a_rule_is_told_by_its_id_and_by_its_key_only_when_it_has_no_id() {
     let conflicts = everything();
-    let first = bundled().decision(FIRST).unwrap();
+    let first = bundled().rule(FIRST).unwrap();
 
     assert_eq!(conflicts.id_of(first.key()), FIRST);
     assert_eq!(conflicts.id_of("unknown-key"), "unknown-key");

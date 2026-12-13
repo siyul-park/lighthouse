@@ -31,21 +31,17 @@ fn warm_session() {
     let at = (dir.path(), None);
 
     let first = warm.session(at, true).unwrap();
-    assert!(first.catalog.decision("local/short").is_some());
+    assert!(first.catalog.rule("local/short").is_some());
     assert!(
         warm.session(at, true)
             .unwrap()
             .catalog
-            .decision("local/short")
+            .rule("local/short")
             .is_some()
     );
 
     let edited = project("error");
-    write(
-        edited.path(),
-        ".lighthouse/decisions/short.yaml",
-        "not a decision",
-    );
+    write(edited.path(), ".lighthouse/rules/short.yaml", "not a rule");
     assert!(warm.session((edited.path(), None), true).is_err());
 
     let empty = tempfile::tempdir().unwrap();

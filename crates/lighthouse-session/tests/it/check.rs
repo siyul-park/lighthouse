@@ -184,7 +184,7 @@ fn checked_briefing() {
     assert!(
         briefing
             .catalog
-            .is_some_and(|c| c.decision("local/short").is_some())
+            .is_some_and(|c| c.rule("local/short").is_some())
     );
     let findings = checked.findings();
     assert!(briefing.needs_review(&findings[0]));
@@ -199,7 +199,7 @@ fn check() {
     assert_eq!(findings[0].rule_id, "local/short");
     assert_eq!(findings[0].file.to_str(), Some("a.txt"));
 
-    // Only the decisions asked for run; one that is not active is no decision.
+    // Only the rules asked for run; one that is not active is no rule.
     let local = run(
         &session(dir.path()),
         CheckRequest {
@@ -221,7 +221,7 @@ fn check() {
             .err()
             .unwrap()
             .to_string()
-            .contains("no decision matches")
+            .contains("no rule matches")
     );
 
     // A run that stores remembers its findings for review.
@@ -352,15 +352,15 @@ fn unremembered() {
 fn sized(dir: &std::path::Path, own: &str, rust: &str) {
     write(
         dir,
-        ".lighthouse/decisions/size.yaml",
+        ".lighthouse/rules/size.yaml",
         &format!(
             "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/size\nspec:\n  subject: file\n  field: size\n  description: A size.\n  value:\n    type: cel\n    expression: '{own}'\n  languages:\n    rust:\n      value:\n        type: cel\n        expression: '{rust}'\n"
         ),
     );
     write(
         dir,
-        ".lighthouse/decisions/sized.yaml",
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/sized\nspec:\n  title: Sized\n  context: A file has a size.\n  scope: { subject: file }\n  requirement: A file MUST NOT have a size.\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'request.file.size > 0 && object.path == \"a.txt\"'\n    message: sized\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: b.txt, body: x }]\n",
+        ".lighthouse/rules/sized.yaml",
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/sized\nspec:\n  title: Sized\n  context: A file has a size.\n  scope: { subject: file }\n  requirement: A file MUST NOT have a size.\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'request.file.size > 0 && object.path == \"a.txt\"'\n    message: sized\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: b.txt, body: x }]\n",
     );
 }
 

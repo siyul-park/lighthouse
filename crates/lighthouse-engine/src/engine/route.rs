@@ -40,7 +40,7 @@ pub(crate) enum Refusal {
 /// The models of every binding of a task and what a run has spent on them.
 pub(crate) struct Route<'a> {
     members: Vec<Member<'a>>,
-    /// Which models a decision is bound to.
+    /// Which models a rule is bound to.
     bound: &'a BoundModels,
     routing: Routing,
     /// Requests that went through the route, to rotate its models.
@@ -194,9 +194,9 @@ impl Route<'_> {
         Err(refusal)
     }
 
-    /// The models that fix `decision`: the ones it binds, else the project's.
-    pub(crate) fn agent_for(&self, decision: &str) -> &[String] {
-        self.bound.agent_for(decision)
+    /// The models that fix `rule`: the ones it binds, else the project's.
+    pub(crate) fn agent_for(&self, rule: &str) -> &[String] {
+        self.bound.agent_for(rule)
     }
 
     /// What the requests that went to a model this run took.

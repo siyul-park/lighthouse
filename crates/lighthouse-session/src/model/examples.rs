@@ -1,5 +1,5 @@
-//! The subjects the examples of a decision show: each example is written to a
-//! directory and checked the way `lighthouse decision test` checks it, with
+//! The subjects the examples of a rule show: each example is written to a
+//! directory and checked the way `lighthouse rule test` checks it, with
 //! the project's own configuration, so a rule bound to a model asks it. An
 //! invalid example is `fail` where it says it expects a diagnostic; a valid
 //! one is `pass` wherever the check looked.
@@ -7,17 +7,17 @@
 use lighthouse_engine::{ExampleRun, ModelOptions, Run};
 use lighthouse_ml::{labels::Sample, metrics::Outcome};
 use lighthouse_model::{Diagnostic, Judgment};
-use lighthouse_spec::{Decision, Example, ExampleKind};
+use lighthouse_spec::{Example, ExampleKind, Rule};
 
 use super::attached;
 use crate::{Result, Session};
 
-/// What the examples of a decision show, checked by `rule` (the decision's own
+/// What the examples of a rule show, checked by `checker` (the rule's own
 /// rule, or a candidate's) under `models`.
 pub(super) fn labels(
     session: &Session,
-    decision: &Decision,
-    rule: &str,
+    rule: &Rule,
+    checker: &str,
     models: &ModelOptions,
 ) -> Result<Vec<Sample>> {
     let models = ModelOptions {
@@ -26,7 +26,7 @@ pub(super) fn labels(
         ..models.clone()
     };
     let mut all = Vec::new();
-    for example in &decision.examples {
+    for example in &rule.examples {
         let (registry, _) = session.registry()?;
         let config = session.enabled_in(&registry);
         let run = ExampleRun {
@@ -37,18 +37,17 @@ pub(super) fn labels(
             version_files: Default::default(),
             conflicts: None,
         }
-        .run(rule, example)
-        .map_err(|e| format!("{} {}: {e}", decision.id(), example.name))?;
-        all.extend(of_example(decision.id(), example, &run));
+        .run(checker, example)
+        .map_err(|e| format!("{} {}: {e}", rule.id(), example.name))?;
+        all.extend(of_example(rule.id(), example, &run));
     }
     Ok(all)
 }
 
-fn of_example(decision: &str, example: &Example, run: &Run) -> Vec<Sample> {
-    let prefix = format!("example:{decision}:{}", example.name);
-    let label = |key, judgment, outcome, subject| {
-        Sample::example(decision, key, judgment, outcome, subject)
-    };
+fn of_example(rule: &str, example: &Example, run: &Run) -> Vec<Sample> {
+    let prefix = format!("example:{rule}:{}", example.name);
+    let label =
+        |key, judgment, outcome, subject| Sample::example(rule, key, judgment, outcome, subject);
     match example.kind {
         ExampleKind::Invalid => example
             .expect

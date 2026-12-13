@@ -1,15 +1,15 @@
-//! The meaning version of a decision is what its findings and judgments are
+//! The meaning version of a rule is what its findings and judgments are
 //! recorded against: a rename of a spelling must not move it.
 
 use std::collections::BTreeMap;
 
 const FIXTURE: &str = "tests/it/fixtures/meaning_versions.json";
 
-/// The meaning version of every bundled decision, by id.
+/// The meaning version of every bundled rule, by id.
 fn meanings() -> BTreeMap<String, String> {
     lighthouse_test_support::bundled()
-        .decisions()
-        .map(|decision| (decision.id().to_owned(), decision.meaning_version()))
+        .rules()
+        .map(|rule| (rule.id().to_owned(), rule.meaning_version()))
         .collect()
 }
 
@@ -25,6 +25,6 @@ fn bundled_meaning_versions_are_unchanged() {
         serde_json::from_str(&std::fs::read_to_string(FIXTURE).unwrap()).unwrap();
     assert_eq!(
         now, held,
-        "a meaning version moved; if the decision changed on purpose, run `UPDATE_MEANINGS=1 cargo test -p lighthouse-checks --test it meaning_versions`"
+        "a meaning version moved; if the rule changed on purpose, run `UPDATE_MEANINGS=1 cargo test -p lighthouse-checks --test it meaning_versions`"
     );
 }

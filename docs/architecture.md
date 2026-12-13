@@ -19,9 +19,9 @@
 
 Every plugin has one directory, `plugins/<id>/`, with the same top level:
 `lighthouse-plugin.toml` (the manifest: `metadata.name`, `spec.version`, `spec.runtime`
-only for a process, `spec.catalog = "decisions"` when it provides packs), `README.md`,
-`decisions/<pack>/` for its packs (with the pack's `sources.yaml`) and `labels/` for the
-labels of its decisions, and the implementation in its toolchain's standard layout. The
+only for a process, `spec.catalog = "rules"` when it provides packs), `README.md`,
+`rules/<pack>/` for its packs (with the pack's `sources.yaml`) and `labels/` for the
+labels of its rules, and the implementation in its toolchain's standard layout. The
 bundled plugins (`core`, `design`, `testing`, `lang-cel`) have no `runtime`: the binary compiles
 them in and embeds the catalogs of the first three. A language plugin provides its language's
 pack (`lang-go` provides `go`, `lang-rust` provides `rust`, `lang-markdown` provides `markdown`).
@@ -61,9 +61,9 @@ The `initialize` result of a plugin process is its `PluginManifest` plus one
 
 Dependencies point down only (see [Crates](#crates)): `spec` and `plugin` never depend on each other, `plugin` knows no configuration, and protocol stays dependency-free.
 The wire types are separate from the UCM: renaming a UCM field is not a
-protocol change. The bridge from a decision to its `Rule` (`rule_manifest`, option
+protocol change. The bridge from a rule to its `Rule` (`rule_manifest`, option
 resolution) lives in `checks`; `spec` only describes. `engine` takes the catalog it runs
-over, for the projects `extends` names and for which decisions are in force.
+over, for the projects `extends` names and for which rules are in force.
 
 ## Analysis scope and report scope
 
@@ -82,7 +82,7 @@ project is decided once, by the host, and every command that lists files
 fix runs in) uses that answer; unlike a report filter, it removes the files from
 the analysis. A file is *ignored* when, in this order:
 
-1. it is in `.git/`, or in the state directory but for `.lighthouse/decisions/`
+1. it is in `.git/`, or in the state directory but for `.lighthouse/rules/`
    (Lighthouse's own layout, the only built-in);
 2. a `.gitignore` (nested ones, `.git/info/exclude`) keeps it out: the
    repository's own statement of "not ours". The user's global excludes are not
@@ -96,7 +96,7 @@ the analysis. A file is *ignored* when, in this order:
    Later patterns win, as in a `.gitignore`, so `!` brings a file back;
 4. `.gitattributes` marks it `linguist-vendored`: third-party code is not the
    project's. (`linguist-generated` is a different thing: generated files stay
-   in the project and decisions skip them by `scope.generated`.) Nested
+   in the project and rules skip them by `scope.generated`.) Nested
    `.gitattributes` files follow git: a pattern is relative to its file's
    directory, a deeper file overrides a shallower one, later lines win, and
    each attribute is decided on its own.
@@ -115,7 +115,7 @@ outside it for type information may read them but never reports on them.
 
 ## Generated code
 
-Generated files stay in the project; decisions skip them by `scope.generated`. The host decides
+Generated files stay in the project; rules skip them by `scope.generated`. The host decides
 once, for every language, that a file is generated when one of these holds:
 
 1. a pattern of `generated.files` names it (the syntax and the matcher of `ignores`);
@@ -139,9 +139,9 @@ generators of its ecosystem write `@generated` (protobuf-es, Relay) or the Go ma
 
 | Term | Means |
 | --- | --- |
-| **decision** | What was decided and why: the catalog entry (`Decision`), with its severity, check, params, examples and fix. The one authored concept. |
-| **rule** | The executable form the engine compiles from a decision's `check`: the `Rule` trait, the rule ids that findings carry (a rule id is the id of its decision). |
-| **judgment** | A recorded label on one subject, as SARIF's `result.kind` says it: `pass`, `fail` or `notApplicable`. Not ground truth. It belongs to a decision's meaning version and is attributed (PROV `wasAttributedTo`, `generatedAtTime`). |
+| **rule** | What was decided and why: the catalog entry (`Rule`), with its severity, check, params, examples and fix. The one authored concept. |
+| **rule** | The executable form the engine compiles from a rule's `check`: the `Rule` trait, the rule ids that findings carry (a rule id is the id of its rule). |
+| **judgment** | A recorded label on one subject, as SARIF's `result.kind` says it: `pass`, `fail` or `notApplicable`. Not ground truth. It belongs to a rule's meaning version and is attributed (PROV `wasAttributedTo`, `generatedAtTime`). |
 | **suppression** | A finding that is right and is left in place on purpose, as SARIF says it: `inSource` (a directive in the code: `lighthouse-disable-next-line <rule> -- <reason>` or another form) or `external` (recorded with a `fail`), with a `justification`; `status` is `accepted` unless said otherwise. |
 
 ## Resource model
@@ -152,7 +152,7 @@ documents):
 
 ```yaml
 apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: core/max-lines        # the id, `<namespace>/<kebab-name>`
   uid: 8a4f0a2c-6b57-4a8e-9a42-0d2f3b9f5c11   # identity, a UUID v4 assigned once
@@ -162,28 +162,28 @@ spec: { ... }
 
 | Kind | Holds | Lives in |
 | --- | --- | --- |
-| `Decision` | a decision: `title context scope requirement status supersedes consequences severity params languages check fix provenance examples` | `plugins/<plugin>/decisions/<pack>/<section>/<name>.yaml`, `.lighthouse/decisions/` |
-| `Attribute` | a named value computed for each node of one subject kind and read like a fact: `subject field description params value languages` | `plugins/<plugin>/decisions/<pack>/<section>/<name>.yaml`, `.lighthouse/decisions/` |
-| `Pack` | title, intro and the ordered sections, each listing its decisions | `plugins/<plugin>/decisions/<pack>/pack.yaml` |
-| `SourceMap` | which decision covers each normative line of the documents a catalog came from | `plugins/<plugin>/decisions/<pack>/sources.yaml` |
-| `Project` | `lighthouse.toml`: `plugins extends injections ignores versionFiles languages rules attributes overrides generated`; also a shareable configuration, which `extends` names like an ESLint shareable config and which brings its `rules`, `attributes`, `overrides`, `injections`, `ignores`, `versionFiles`, `generated` files and `plugins` (the union of the `plugins`, `ignores`, `versionFiles` and `generated` files over the chain; a later `injections` entry of the same `id` replaces the earlier). `<pack>/recommended` and `<pack>/strict` are Projects derived from the decisions (`strict` also switches on every kind of a decision whose `kinds` option enables only some by default); a catalog layer may hold more | project root, `.lighthouse/decisions/` |
+| `Rule` | a rule: `title context scope requirement status supersedes consequences severity params languages check fix provenance examples` | `plugins/<plugin>/rules/<pack>/<section>/<name>.yaml`, `.lighthouse/rules/` |
+| `Attribute` | a named value computed for each node of one subject kind and read like a fact: `subject field description params value languages` | `plugins/<plugin>/rules/<pack>/<section>/<name>.yaml`, `.lighthouse/rules/` |
+| `Pack` | title, intro and the ordered sections, each listing its rules | `plugins/<plugin>/rules/<pack>/pack.yaml` |
+| `SourceMap` | which rule covers each normative line of the documents a catalog came from | `plugins/<plugin>/rules/<pack>/sources.yaml` |
+| `Project` | `lighthouse.toml`: `plugins extends injections ignores versionFiles languages rules attributes overrides generated`; also a shareable configuration, which `extends` names like an ESLint shareable config and which brings its `rules`, `attributes`, `overrides`, `injections`, `ignores`, `versionFiles`, `generated` files and `plugins` (the union of the `plugins`, `ignores`, `versionFiles` and `generated` files over the chain; a later `injections` entry of the same `id` replaces the earlier). `<pack>/recommended` and `<pack>/strict` are Projects derived from the rules (`strict` also switches on every kind of a rule whose `kinds` option enables only some by default); a catalog layer may hold more | project root, `.lighthouse/rules/` |
 | `Plugin` | `lighthouse-plugin.toml`: `runtime {command, args}` and `provides` | plugin directory |
-| `Judgment`, `Suppression` | records of the decision log | `.lighthouse/decisions.jsonl` |
+| `Judgment`, `Suppression` | records of the rule log | `.lighthouse/judgments.jsonl` |
 
-A decision's `metadata.uid` (Kubernetes `metadata.uid`) is its identity; the name is
+A rule's `metadata.uid` (Kubernetes `metadata.uid`) is its identity; the name is
 only what people call it. It is a random UUID v4, assigned once and never derived from
-the name, so renaming a decision touches no record: fingerprints and judgments are
-seeded by the uid. `decision_create` assigns one, and `spec validate` asks for one and
-refuses two decisions with the same.
+the name, so renaming a rule touches no record: fingerprints and judgments are
+seeded by the uid. `rule_create` assigns one, and `spec validate` asks for one and
+refuses two rules with the same.
 
 Conventions: keys are lowerCamelCase, option names included (`maxWords`), durations are strings (`30s`), enums are lowercase kebab,
-paths are relative with `/`. A decision belongs to the pack its id names and to
+paths are relative with `/`. A rule belongs to the pack its id names and to
 the section of that pack's file that lists it, so where the file lies carries no
-meaning. `scope` is `{subject, generated, tests, examples}` (`generated: true` makes generated code a subject, default false; `tests: exclude|include|only`, default `exclude`, set explicitly where a decision is about tests or covers them; `examples: exclude|include|only`, default `include`, is the same for the code that documentation shows: a decision that needs a whole unit or the project graph sets `exclude`). The host tells generated code apart once (see [Generated code](#generated-code)) and the engine leaves out the subjects the scope excludes before any check runs, so no expression guards against `generated` or `test`. A project overrides the scope for one decision with `rules."<id>".generated = true|false`; there is no project-wide switch. A `cel` check's `select` defaults to the scope's subject. `options` is a JSON
+meaning. `scope` is `{subject, generated, tests, examples}` (`generated: true` makes generated code a subject, default false; `tests: exclude|include|only`, default `exclude`, set explicitly where a rule is about tests or covers them; `examples: exclude|include|only`, default `include`, is the same for the code that documentation shows: a rule that needs a whole unit or the project graph sets `exclude`). The host tells generated code apart once (see [Generated code](#generated-code)) and the engine leaves out the subjects the scope excludes before any check runs, so no expression guards against `generated` or `test`. A project overrides the scope for one rule with `rules."<id>".generated = true|false`; there is no project-wide switch. A `cel` check's `select` defaults to the scope's subject. `options` is a JSON
 Schema object (`type`, `default`, `description` per property, closed with
 `additionalProperties: false`); `languages.<id>` holds the option values of one language and,
 for a `command` check or fix, the [program](programs.md) that runs for its files (`check`, `fix`), in place of
-the decision's own, whose `command` may then be left out. `check` and `fix` choose a provider by `type`: `check` is
+the rule's own, whose `command` may then be left out. `check` and `fix` choose a provider by `type`: `check` is
 `cel`, `command` or `model`; `fix` is `cel`, `command`, `model` or `rpc`, with the fields of its type
 next to `safety` and `requires`, and no others.
 
@@ -199,7 +199,7 @@ runs them). Readers accept the current format only.
 
 Meaning is shared; the environment is personal. The keys that decide findings, or what may change
 the shared repository, are the project's alone (`lighthouse.toml`, committed): `plugins`,
-`extends`, `injections`, `ignores`, `versionFiles`, `languages`, `overrides`, `generated`, `[fix]`, and per decision `level`, `params`,
+`extends`, `injections`, `ignores`, `versionFiles`, `languages`, `overrides`, `generated`, `[fix]`, and per rule `level`, `params`,
 `generated`, `evaluation` and `safety`. The keys that say how this machine computes and applies are the
 environment: `[models]` (bindings, `providers`, `routing`, `budget`, `explore`),
 `rules."<id>".classification` and `rules."<id>".agent`, `[fix] unsafe` and `[sandbox]`. They are read from four
@@ -224,7 +224,7 @@ not their budgets or bindings.
 The user and the local file are bare TOML with the environment keys only
 ([environment.schema.json](../schema/environment.schema.json)); a meaning key in either is a load
 error that names the key and the file. A binding (a reference or a route list) is replaced, never
-joined; a provider is replaced whole by a later layer that defines the same name. A decision a local
+joined; a provider is replaced whole by a later layer that defines the same name. A rule a local
 file binds must exist. Findings of deterministic checks are the same for everyone; only a model's answers can differ, and
 they are cached by model. `lighthouse config show [--origin]` (MCP `config_show`) prints each
 environment key with its effective value and, with `--origin`, the layer it came from, the way
@@ -233,18 +233,18 @@ environment key with its effective value and, with `--origin`, the layer it came
 ## Severity
 
 A finding is `error`, `warn` or `info` (and a rule may be `off` in
-configuration). A decision authors its severity (`severity: error|warn|info`); a decision without a `check` is documentation and yields no finding. A project's `level` changes what is reported and the exit code, never the authored severity. The same
+configuration). A rule authors its severity (`severity: error|warn|info`); a rule without a `check` is documentation and yields no finding. A project's `level` changes what is reported and the exit code, never the authored severity. The same
 three levels map to SARIF (`error`, `warning`, `note`). Exit code: `1` if any error;
 a warning fails only with `--strict` or past `--max-warnings N`; `info` never
 fails; an incomplete analysis is `3`.
 
 Needing review follows the *authored* severity: `error` is definitive (no review, only a directive in the code suppresses it, its fix may be `safe`); `warn` and `info` are review tasks whatever level the configuration reports them at, until a judgment stands for them (`needs_review`: a non-error authored severity and no judgment).
 `review list`, the MCP `review_list` tool, the JSON output and the hooks select by
-that property. A rule that has no decision is treated by its severity.
+that property. A rule that has no rule is treated by its severity.
 
 Hiding follows the same property, not the severity: a judgment can hide a finding of a
-`warn` or `info` decision even when the project configured it as `error`, and never one
-of an `error` decision even when configured as `warn`. So an agent is only asked for a
+`warn` or `info` rule even when the project configured it as `error`, and never one
+of an `error` rule even when configured as `warn`. So an agent is only asked for a
 judgment that can take effect.
 
 ## Rules
@@ -252,18 +252,18 @@ judgment that can take effect.
 Every external program (a command check or fix, a `[fix] verify` program, a model provider's command) is a
 [program](programs.md) with one shape and one contract; this page keeps what is the rule's.
 
-Every implemented rule belongs to a catalog decision whose `check` is
+Every implemented rule belongs to a catalog rule whose `check` is
 one provider of the union `cel | command | model`, with the common fields `requires` and `timeout`:
 
-- `cel` is an expression over the code model (UCM), written in the decision, with the model as fields of the selected `object` (`owner members callers callees references uses implementers prev next tests metrics params results type`, built only for the expressions that read them), the `words` field of a symbol (`parseHTTPServer` is `[parse, http, server]`) the `cycle` field of a module (the modules in its strongly connected component of the import graph, empty when it is on no cycle) and the `holders` and `hold_cycle` fields of a type (the types of its file that hold it as a field, and the types in its strongly connected component of the holding graph, itself included, empty when it is on no cycle; a type that holds itself is on one) and, for a check that selects `decision`, the `conflicts` field of a decision document, which the engine works out only for a run in which a selected rule reads it (the order decisions in force for a language are rendered over every set of up to two declarations and every order of them, and each smallest set no order of which they all accept is told to the project's own decisions that are members of it, as `{with, kind, basis, witness, resolved}`; a decision that flags every order alone is `order` with itself, a search that cannot be done in full is a notice naming the language and the reasons and an entry of `basis` `incomplete`, a contradiction one member settles by superseding another is `resolved`, and a contradiction among bundled decisions alone is told to no document); intermediate values are the check's `variables`, which its fix sees too. They run in one CEL environment: the `cel` crate's standard library with its strings, lists, math and encoders extensions and optional syntax, exactly as shipped (`s.trim()`, `l.join(", ")`, `s.split(",")`, `math.greatest(a, b)`), the edit constructors of a fix, and the functions of the CEL libraries that plugins register (a plugin kind, `CelLibrary`: its manifest lists each function with its overloads, doc, example and the step of the precedence rule that admitted it, and the registry's union of the manifests is the one function catalog, listed in [CEL functions](decisions/cel-functions.md)). The composition root builds the environment from the `cel` crate and every registered library and passes it on: the catalog loads and validates against it, and so do the checks, the fixes, the variables and the event mappings of a [model provider](models.md#what-an-agent-did); nothing keeps it in a global; a duplicate function across libraries is a load error, and so is a call of a function no library or the `cel` crate provides, or with arguments no overload takes. The bundled `lang-cel` plugin (`plugins/lang-cel`) provides the libraries our decisions need beyond the crate, one module each.
+- `cel` is an expression over the code model (UCM), written in the rule, with the model as fields of the selected `object` (`owner members callers callees references uses implementers prev next tests metrics params results type`, built only for the expressions that read them), the `words` field of a symbol (`parseHTTPServer` is `[parse, http, server]`) the `cycle` field of a module (the modules in its strongly connected component of the import graph, empty when it is on no cycle) and the `holders` and `hold_cycle` fields of a type (the types of its file that hold it as a field, and the types in its strongly connected component of the holding graph, itself included, empty when it is on no cycle; a type that holds itself is on one) and, for a check that selects `rule`, the `conflicts` field of a rule document, which the engine works out only for a run in which a selected rule reads it (the order rules in force for a language are rendered over every set of up to two declarations and every order of them, and each smallest set no order of which they all accept is told to the project's own rules that are members of it, as `{with, kind, basis, witness, resolved}`; a rule that flags every order alone is `order` with itself, a search that cannot be done in full is a notice naming the language and the reasons and an entry of `basis` `incomplete`, a contradiction one member settles by superseding another is `resolved`, and a contradiction among bundled rules alone is told to no document); intermediate values are the check's `variables`, which its fix sees too. They run in one CEL environment: the `cel` crate's standard library with its strings, lists, math and encoders extensions and optional syntax, exactly as shipped (`s.trim()`, `l.join(", ")`, `s.split(",")`, `math.greatest(a, b)`), the edit constructors of a fix, and the functions of the CEL libraries that plugins register (a plugin kind, `CelLibrary`: its manifest lists each function with its overloads, doc, example and the step of the precedence rule that admitted it, and the registry's union of the manifests is the one function catalog, listed in [CEL functions](rules/cel-functions.md)). The composition root builds the environment from the `cel` crate and every registered library and passes it on: the catalog loads and validates against it, and so do the checks, the fixes, the variables and the event mappings of a [model provider](models.md#what-an-agent-did); nothing keeps it in a global; a duplicate function across libraries is a load error, and so is a call of a function no library or the `cel` crate provides, or with arguments no overload takes. The bundled `lang-cel` plugin (`plugins/lang-cel`) provides the libraries our rules need beyond the crate, one module each.
   - A function node has a `role`, computed once for every rule, the first that fits: `test`, `implementation` (it satisfies an interface or trait), `constructor` (named by the language's `constructorPrefixes`, or a Rust associated function returning its owner), `entrypoint` (Go `main`/`init`, Rust `main` of a binary), then `method` or `function`. The test sub-role of a test-file declaration is `test_role`.
   - A limit option is declared `$ref: '#/$defs/limit'`: an integer for every role, or an object with `default` and one entry per role (`function method constructor implementation entrypoint test`), each an integer or null for no limit. The check reads the value for the object's role with `params.limits.params[?object.role].orValue(params.limits.params[?'default'].orValue(-1))` (an integer is for every role) and says it in its message (`NewServer needs 9 parameters`, `parse has 9 parameters`).
-  - An expression sees four roots: `object` (the selected value), `variables.<name>` (the check's value variables), `params` (the decision's params as configured) and `request` (`request.file`, `request.decision`, `request.language`, and in a fix `request.finding`).
-  - Intermediate values are the check's `variables`, each evaluated in order and seen by the later ones, the message, the evidence and the fix. A variable with `params` is a function of them (`in_private(id)`): it sees its parameters, the `params` and the `request` of its caller and the file-level variables, and nothing else; a body that names anything more is refused when the check is built, as is a call of a function that does not exist and a variable name used twice. A variable that names no selected value (only `request.file`, `params` and variables like it) is computed once per file, however many nodes the file has, and only when an expression reads it; a variable that nothing reads, directly or through another, is not evaluated at all, and one that reads the selected value is found for a subject when an expression first reads it (the message and evidence are read only for a finding). Decisions share a computed value through an `Attribute` (see [Attributes](rule-pipeline.md#attributes)), not through a pack: `design/layout` computes the layout of a file once, and `design/declaration-groups`, `design/top-down-order` and `design/vertical-distance` read it as `request.file.layout`, so the project sets the order once, with `[attributes."design/layout"]` and the `[[overrides]]` that match a file. A check that selects a node also sees `request.file` (its file, with `symbols` and `comments`) when it names it, and the order of siblings is `object.prev`, `object.next`, `request.file.symbols` and `list.indexOf`. The functions that order siblings, `list.misplaced()`, `list.anchors()` and `list.usersFirst()`, are in the catalog like any other.
+  - An expression sees four roots: `object` (the selected value), `variables.<name>` (the check's value variables), `params` (the rule's params as configured) and `request` (`request.file`, `request.rule`, `request.language`, and in a fix `request.finding`).
+  - Intermediate values are the check's `variables`, each evaluated in order and seen by the later ones, the message, the evidence and the fix. A variable with `params` is a function of them (`in_private(id)`): it sees its parameters, the `params` and the `request` of its caller and the file-level variables, and nothing else; a body that names anything more is refused when the check is built, as is a call of a function that does not exist and a variable name used twice. A variable that names no selected value (only `request.file`, `params` and variables like it) is computed once per file, however many nodes the file has, and only when an expression reads it; a variable that nothing reads, directly or through another, is not evaluated at all, and one that reads the selected value is found for a subject when an expression first reads it (the message and evidence are read only for a finding). Rules share a computed value through an `Attribute` (see [Attributes](rule-pipeline.md#attributes)), not through a pack: `design/layout` computes the layout of a file once, and `design/declaration-groups`, `design/top-down-order` and `design/vertical-distance` read it as `request.file.layout`, so the project sets the order once, with `[attributes."design/layout"]` and the `[[overrides]]` that match a file. A check that selects a node also sees `request.file` (its file, with `symbols` and `comments`) when it names it, and the order of siblings is `object.prev`, `object.next`, `request.file.symbols` and `list.indexOf`. The functions that order siblings, `list.misplaced()`, `list.anchors()` and `list.usersFirst()`, are in the catalog like any other.
 - `command` runs a [program](programs.md) whose result is findings: `output: lines` (the default; one finding per stdout line, with an optional `path:line[:col]:` prefix, and a line that is only a project path is a finding at line 1 of that file), `sarif` or `status`. `{{ request.file.path }}` runs it once per file, `{{ request.files }}` over batches of files, neither once; exit `0` and `1` ran (`success`), anything else is an execution error that leaves the analysis incomplete (exit 3). It runs with your privileges, like a build script: only check projects whose config you have read. A command runs in the project root, [sandboxed](#sandbox), under the one environment of every program (see [programs](programs.md#the-environment)). The sandbox protects it; a command that exits with an execution error, times out or prints more than the output cap leaves the analysis incomplete, never clean. `output: sarif` reads stdout as a SARIF log instead, which is how common linters are wrapped: see [wrapping linters](wrapping-linters.md).
-- `model` asks the `classification` task of the model the project binds to the decision (`select` and `prompt` optional); a subject nothing decides stays a review task. It is not deterministic and caps the severity at `warn`.
+- `model` asks the `classification` task of the model the project binds to the rule (`select` and `prompt` optional); a subject nothing decides stays a review task. It is not deterministic and caps the severity at `warn`.
 
-A decision with no `check` is documentation. How a decision is checked is not part of what it means: the *meaning version* hashes requirement, severity, scope (with its applicability) and params, and the `check_revision` records the check on findings and judgments without ever expiring one.
+A rule with no `check` is documentation. How a rule is checked is not part of what it means: the *meaning version* hashes requirement, severity, scope (with its applicability) and params, and the `check_revision` records the check on findings and judgments without ever expiring one.
 
 ```yaml
 check:
@@ -283,15 +283,15 @@ max_nesting tokens branches`; edges have `kind resolution from to` (each end wit
 lang test generated lines symbols functions`; tests add `nesting style targets
 target_count`. Absent values are empty strings, never null. `edge` and `module`
 rules run once over the project, the others once per file. Projects add their
-own decisions as `.lighthouse/decisions/*.yaml` (a `Decision` with id `local/<name>`
+own rules as `.lighthouse/rules/*.yaml` (a `Rule` with id `local/<name>`
 and a `cel` check), enabled through the `local` plugin of
-`lighthouse.toml`. `lighthouse decision test [ids]` runs every example of the
-bundled and local decisions through the whole engine, in each language whose
+`lighthouse.toml`. `lighthouse rule test [ids]` runs every example of the
+bundled and local rules through the whole engine, in each language whose
 plugin the configuration lists.
 
 Language specifics stay out of the rules: provider facts (symbols, owners,
 visibility, spans, comments) are the same everywhere, and per-language option
-defaults in the decision realize a rule per language; the context says what each language makes of it.
+defaults in the rule realize a rule per language; the context says what each language makes of it.
 
 ## Incomplete analysis
 
@@ -335,7 +335,7 @@ fingerprints and exit codes are the same on every run whatever the schedule;
 fingerprint assignment runs after the findings are collected and
 ordered. What several rules would compute alike is computed once per run and
 shared through `Context::memo`: the base facts of a symbol that CEL checks read, and
-the versions of a decision that the store records with each finding. Set
+the versions of a rule that the store records with each finding. Set
 `RAYON_NUM_THREADS=1` to run on one worker.
 
 The host keeps what a provider derives, one result per unit of the language (a
@@ -387,7 +387,7 @@ cached, nor is a command, except a bundled one that judges a file by its text
 (local), or that formats files (`{{ request.files }}`, no environment): it reads the project
 and is keyed on all of it, on the programs it runs (their file, their version,
 the files that choose or configure them), and runs once for the files of a run. A key holds the build, plugins and language conventions, the rule
-id, its check revision (a hash of the decision), the resolved params and
+id, its check revision (a hash of the rule), the resolved params and
 applicability, then by reach the file path and its slice digest (local), plus its
 neighbor digest (neighbors), or the digest of the whole merged project (global).
 The digests are computed once per run, in parallel per file, after the merge. A
@@ -395,10 +395,10 @@ hit returns the stored findings and notices; failed or incomplete rule runs are
 never stored. Fingerprints, suppression and reporting run afterwards on the full set,
 so a warm run prints what a cold one does, byte for byte.
 
-What forces a decision to global reach, by the fact its expressions read (a
+What forces a rule to global reach, by the fact its expressions read (a
 command check is global too, and a rule that reports at another symbol):
 
-| Fact | Decisions |
+| Fact | Rules |
 | --- | --- |
 | `unit` | `design/complexity` |
 | `steps_level`, `abstraction_mix` | none yet (they read the call-graph height of the whole project) |
@@ -424,11 +424,11 @@ has one yet.
 
 Memory has two parts with different owners. **Sightings** (what `check` saw, when, with
 which facts) stay on one machine, in `.lighthouse/lighthouse.db` (SQLite, the
-`lighthouse-store` crate). **Decisions** (judgments and suppressions on findings) are shared
-through a committed file, `.lighthouse/decisions.jsonl`, and the database holds a copy of
-them that it rebuilds from the file. See [Shared decisions](#shared-decisions).
+`lighthouse-store` crate). **Rules** (judgments and suppressions on findings) are shared
+through a committed file, `.lighthouse/judgments.jsonl`, and the database holds a copy of
+them that it rebuilds from the file. See [Shared rules](#shared-rules).
 
-`lighthouse init` ignores `.lighthouse/*.db*` and marks the decision log `merge=union`
+`lighthouse init` ignores `.lighthouse/*.db*` and marks the rule log `merge=union`
 in `.gitattributes`. A run is recorded by default whenever the project has a
 `lighthouse.toml`; `--no-store` runs without reading or writing the store and applies no
 judgments. A store that cannot be used never fails a check: the run goes on, says so on
@@ -451,7 +451,7 @@ evidence, facts and params are JSON, so nothing in it is specific to code.
 `findings` has one row per fingerprint: rule, last severity and authored severity, path, locator,
 owner symbol, `first_seen`, `resolved_at`, `inactive_at`, how often it came
 back (`reopened`), and the last sighting: message, evidence, facts, the params the rule
-ran with, the Lighthouse and catalog versions, the meaning version of the decision and a digest of the evidence. The
+ran with, the Lighthouse and catalog versions, the meaning version of the rule and a digest of the evidence. The
 facts are what the analysis knew about the subject: language; for a symbol its kind,
 visibility, owner, callers (split into same-module and other-module), callees, function
 summary and the measures analyzers took (cognitive, cyclomatic, fan-in and fan-out,
@@ -462,7 +462,7 @@ kept per finding so a judgment can snapshot them without re-analyzing.
 tracked files were dirty at that sighting. It is apart from `findings` because a run that
 saw a finding again rewrites only this small row, not the finding with its evidence and
 facts. `meta` keeps the digest of the last recorded run and its time. A run whose digest
-equals it (the same findings, scope, decisions that ran and are enabled, and what it could
+equals it (the same findings, scope, rules that ran and are enabled, and what it could
 not check) reads and writes no finding: it moves the sightings of the findings that run
 saw. A schema change clears both with the rest of the cache.
 
@@ -473,7 +473,7 @@ A run updates `findings` like this:
   marked resolved. `--changed` and `--diff` include deleted files in the scope, so what a
   deleted file had is resolved;
 - nothing is resolved outside the report scope (`check src/a.rs`, `--changed`, `--diff`
-  narrow it), for rules that did not run (`--decision`), or under a directory that holds a
+  narrow it), for rules that did not run (`--rule`), or under a directory that holds a
   file the run could not analyze. A gap that cannot be placed (a language provider that
   failed) stops all resolving. "Not checked" never means "fixed";
 - an open finding of a rule the configuration no longer enables becomes `inactive`: it
@@ -485,7 +485,7 @@ judged; findings with judgments stay, because the judgments are labels.
 
 ### Fingerprints
 
-A fingerprint is the decision's uid (not its name), the owner symbol's path (`module::owner::name#kind`) or the
+A fingerprint is the rule's uid (not its name), the owner symbol's path (`module::owner::name#kind`) or the
 file for file-level rules, and a whitespace-normalized snippet where the finding has
 one. Line numbers are not part of it, so edits above a finding do not change its
 identity. When findings of one rule in one file still share a fingerprint, the engine
@@ -495,32 +495,32 @@ are marked in the facts (`ordinal`), and `review resolve` warns about them: the 
 moves when an identical finding appears before it. A finding that stops colliding goes
 back to its undistinguished fingerprint.
 
-**Seeding by uid.** The decision's uid seeds the hash, so a rename moves no fingerprint
-and no judgment. A rule that has no decision (and so no uid) is seeded by its id.
+**Seeding by uid.** The rule's uid seeds the hash, so a rename moves no fingerprint
+and no judgment. A rule that has no rule (and so no uid) is seeded by its id.
 
 ### Meaning version
 
-`meaningVersion` is the hash of a decision's normalized semantic content (requirement with
+`meaningVersion` is the hash of a rule's normalized semantic content (requirement with
 whitespace squashed, severity, scope, and the option types and defaults including each
 language's values; never the `check`): the envelope, the labels, the file format and the
 prose do not change it. A judgment belongs to the meaning version it was given under and
-stops standing when the decision's moves.
+stops standing when the rule's moves.
 
 ### Judgments
 
 A judgment is a recorded label on one finding (a subject): `pass` (the code conforms: a
-false positive), `fail` (the finding is right) or `notApplicable` (the decision does not
+false positive), `fail` (the finding is right) or `notApplicable` (the rule does not
 apply here, a hint to narrow it). The first two label the check's conformance part, the
 last its applicability part, and they are never mixed in metrics. A record holds the
-finding's fingerprint, the decision's name then (kept to be read) and `decisionUid` (what
+finding's fingerprint, the rule's name then (kept to be read) and `ruleUid` (what
 identifies it), `meaningVersion`, `checkRevision` (a hash of the `check`, recorded for
 evaluation and never compared to expire a judgment), `modelVersion` (the model that decided the
-finding and its program version, recorded the same way), `decisionHash` (the whole decision
+finding and its program version, recorded the same way), `ruleHash` (the whole rule
 definition), `catalogVersion`, the Lighthouse version, the judgment, a free-text `reason`,
 `wasAttributedTo` (`{type: Person | SoftwareAgent, id}`), `generatedAtTime`, language,
 scope, a digest of the evidence, a **snapshot** frozen at judgment time, and the commit.
 The snapshot is one JSON object, versioned (`"v": 2`): message, path, locator, symbol,
-evidence, facts, params, severity, `authored` (the severity the decision authored), when
+evidence, facts, params, severity, `authored` (the severity the rule authored), when
 the finding was seen (`seenAt`), the commit and dirtiness at that sighting and the
 Lighthouse version. The snapshot is the single owner of the frozen evidence.
 
@@ -535,7 +535,7 @@ judgment; a suppression goes with a `fail` only. A directive in the code is the
 | `fail` | none | the finding is right; stays visible, no longer asks for review |
 | `fail` | `external`, accepted | the finding is right and left in place; hidden while valid |
 | `pass` | | a false positive; hidden while valid |
-| `notApplicable` | | the decision does not apply; hidden while valid, flagged to narrow the decision |
+| `notApplicable` | | the rule does not apply; hidden while valid, flagged to narrow the rule |
 
 The reviewer is `--attributed-to person|agent[:<id>]`, else `LIGHTHOUSE_ATTRIBUTED_TO`,
 else a person and the name configured for the repository or `$USER`. `person` and `agent`
@@ -553,42 +553,42 @@ It is matched to the findings of the run by fingerprint, meaning version and evi
 digest, so it holds on a clone with an empty findings table. A hiding judgment (`pass`, `notApplicable`, or `fail`
 with an accepted suppression) hides the finding only while it is valid:
 
-- the finding is not an error: findings of `error` decisions are decided by the rule,
+- the finding is not an error: findings of `error` rules are decided by the rule,
   whatever severity they are configured at, so a judgment on one is recorded but never
   hides it, and `check` says so (`judged <judgment> - errors are definitive ...`);
-- the meaning version of the decision is the one the judgment was given under (otherwise
-  `judgment expired: decision changed`);
+- the meaning version of the rule is the one the judgment was given under (otherwise
+  `judgment expired: rule changed`);
 - the digest of the finding's normalized evidence is the one the judgment was given under
   (otherwise `judgment expired: evidence changed`).
 
 An expired judgment leaves the finding in the report with a note, and asks for review
 again. A `notApplicable` judgment also hides and is flagged as a hint to narrow the
-decision: `review list --status narrowing` lists those. `check` prints how many findings
+rule: `review list --status narrowing` lists those. `check` prints how many findings
 judgments hid.
 
-**Labels** are what a judgment teaches later models about its decision: `fail` is
+**Labels** are what a judgment teaches later models about its rule: `fail` is
 positive; `pass` and `notApplicable` are negative; a `fail` left in place by a suppression
 is a separate target that says nothing about precision. A finding nobody judged has no
 label and is never a negative.
 
-## Shared decisions
+## Shared rules
 
 Three things decide that a finding is not reported, with different lifetimes:
 
 | | Lives in | Shared by | Holds while |
 | --- | --- | --- | --- |
-| Judgment, external suppression | `.lighthouse/decisions.jsonl` (committed) | git | the decision's meaning version and the finding's evidence are unchanged; never for errors |
+| Judgment, external suppression | `.lighthouse/judgments.jsonl` (committed) | git | the rule's meaning version and the finding's evidence are unchanged; never for errors |
 | Source directive (`inSource` suppression) | a comment in the code | git, in the diff | the comment is there; reported when it suppresses nothing |
 | Sighting history | `.lighthouse/lighthouse.db` (ignored) | nobody | it is a local cache |
 
-**The decision log** is the source of truth for judgments. `review resolve` appends one
+**The rule log** is the source of truth for judgments. `review resolve` appends one
 line per record, a `Judgment` record of the resource model (`apiVersion`, `kind`,
 `metadata.name` = the record's id, `spec` with camelCase keys; canonical, compact, keys
 sorted, so diffs are one line) and, with `--suppress`, a `Suppression` record that names
 the judgment's id, each with a single write and `fsync`, then updates the cache. The `id`
 is a hash of the spec. No other kind is read: a line of another kind, an unknown
 `apiVersion`, a line whose id does not match its content or one that is not valid stops
-the store with the file and the line number, so a decision is never skipped silently.
+the store with the file and the line number, so a rule is never skipped silently.
 Opening the store imports the records the cache does not have and ignores the ones it has,
 so the cache can always be deleted and rebuilt, a teammate's judgments apply as soon as
 the log is pulled, and CI hides what developers hid. Two branches that both appended merge
@@ -602,7 +602,7 @@ notice, and the next append cuts it off; a suppression that goes with no judgmen
 finding is ignored with a notice. Records are never edited by Lighthouse; a later or
 stronger judgment replaces the standing of the finding.
 
-**Source directives** put the decision next to the code it is about, where a reviewer
+**Source directives** put the rule next to the code it is about, where a reviewer
 sees it change. They are directives in ESLint's forms, in a comment line that starts with
 the marker (the description follows ESLint's ` -- `):
 
@@ -629,7 +629,7 @@ SARIF lists the suppressed finding with it. The reason is required on every form
 directive without one is ignored and reported by the error rule
 `core/allow-reason`. A directive or range whose rule no longer fires there, or is not
 enabled, an `lighthouse-enable` that closes nothing and a directive that names no id are
-reported by `core/no-unused-allow` so annotations do not rot (when `--decision` leaves the
+reported by `core/no-unused-allow` so annotations do not rot (when `--rule` leaves the
 annotated rule out of the run, nothing is said). A second `lighthouse-disable` of an id
 inside its open range is redundant and reported the same way. Both rules belong to
 the `core` pack, so `core/recommended` enables them; they are `cel` checks that `select: directive` (one subject per rule a directive names, with its `rule`, `reason`, `used`, `settled`, `form`, `marker`, `closes`, and the place and extent of the directive), and the engine runs them after every other rule, because
@@ -640,7 +640,7 @@ of several adjacent line comments may hold several directives, one per line.
 
 ### Agent output
 
-`check --format json` groups findings by decision, then by file: a decision's
+`check --format json` groups findings by rule, then by file: a rule's
 requirement and the expected structure once, then one entry per finding (location,
 message, fingerprint prefix of at least 7 characters), as one JSON document that
 validates against the `CheckReport` schema. See "Compact output" in [agents.md](agents.md).
@@ -662,7 +662,7 @@ design/no-panic  warn  src/lib.rs:2:7
 ```
 
 The requirement and context come from the catalog. The expected structure is a valid
-example of the decision for the file's language, at most 12 lines and 600 characters,
+example of the rule for the file's language, at most 12 lines and 600 characters,
 chosen in this order, and the block says why: the example marked `canonical` (at most
 one per language and kind, enforced by the catalog validation); a valid example whose name
 or whose invalid counterpart's name mentions the kind or visibility of the finding's
@@ -684,12 +684,12 @@ never apply, the orchestrator never judges. `check` stays pure: a fix is compute
 demand, when `check --fix` or the MCP `fix` tool asks.
 
 **One canonical fix per rule.** The catalog is the single source that says how a rule is
-fixed: the optional `fix:` block of its decision (see [Fixer spec](fixer-spec.md)). The
-resolution is deterministic, `finding.decision` to `decision.fix` to the fixer registered
-under the decision's id; there is no list of competing fixers and no fallback chain.
+fixed: the optional `fix:` block of its rule (see [Fixer spec](fixer-spec.md)). The
+resolution is deterministic, `finding.rule` to `rule.fix` to the fixer registered
+under the rule's id; there is no list of competing fixers and no fallback chain.
 `--fixer <id>` is an explicit override that must name a registered fixer; it replaces the
-decision's fixer for the selected findings, whose proposals count as `unsafe`, and it
-is the way to use a fixer for a rule that has no `fix:`. Documentation, `decision show` and the
+rule's fixer for the selected findings, whose proposals count as `unsafe`, and it
+is the way to use a fixer for a rule that has no `fix:`. Documentation, `rule show` and the
 skill show `fixable: safe|unsafe`.
 
 **Edit operations, not a round-trip IR.** Fixers do not rewrite source and there is no
@@ -739,10 +739,10 @@ normalized (no `..`, not absolute), a non-generated file of the analyzed project
 reached through no symlink; anything else is declined before any text is read.
 
 **Safety.** A fix is `safe` or `unsafe`, whatever provider makes it (cel, command, rpc or
-a model), and one function, `DecisionSpec::fix_safety`, says which: `safe` only for a
-deterministic fix of a decision that authors `error`; a model's fix, and any fix of a
-`warn` or `info` decision, is `unsafe`. A fixer may claim less than that, never more. The project
-has the last word per decision: `[rules."<id>"] safety = "safe" | "unsafe"` replaces the result
+a model), and one function, `RuleSpec::fix_safety`, says which: `safe` only for a
+deterministic fix of a rule that authors `error`; a model's fix, and any fix of a
+`warn` or `info` rule, is `unsafe`. A fixer may claim less than that, never more. The project
+has the last word per rule: `[rules."<id>"] safety = "safe" | "unsafe"` replaces the result
 (`unsafe` wins when two layers disagree). One
 permission writes a fix of any provider: a `safe` fix is written; an `unsafe` one is written
 under `[fix] unsafe = true` or `--unsafe-fixes` (MCP `unsafeFixes: true`), and otherwise it is
@@ -755,15 +755,15 @@ that edit, never a fix made again and never a model asked again. A file that is 
 was is a `conflict` and nothing is written; a preview that is not kept (`--no-cache`, or
 never made) is declined as `unanswered`. A check shows the same previews, because it takes
 the same verified path in a dry run. `--no-models` (MCP `noModels`) asks no model.
-Every decision carries one descriptor, built in one place (`lighthouse_session::Fixing`),
+Every rule carries one descriptor, built in one place (`lighthouse_session::Fixing`),
 that says who checks and who fixes, the safety, whether the fix runs and if not why (no agent
 binding, sandbox unavailable, no budget, provider unavailable: one
 `Availability` of the engine decides it, for the descriptor and for the fix run that declines
 what cannot run), whether it is written or previewed, and the command line and tool call of the step that writes a
-`safe` fix and previews an `unsafe` one; `decision list`, `decision show`,
+`safe` fix and previews an `unsafe` one; `rule list`, `rule show`,
 the check groups, `review_show` and the hooks print it. `--fixer <id>`
 (the `fixer` argument of the `fix` tool) names a registered fixer for the selected findings and
-needs `--decision` or fingerprints.
+needs `--rule` or fingerprints.
 
 **The orchestrator** (`lighthouse-engine`, the only component that writes) runs rounds,
 at most five:
@@ -789,13 +789,13 @@ at most five:
    (the formatter's among them, `core/formatted`), in priority order, at most
    two passes, and check again. They become part of the fix, and so of its preview, when the
    fix is the only one that edits the file; in a file that several fixes of the round edit they
-   cannot be told apart, and are reported as applied fixes of their own decision, marked
+   cannot be told apart, and are reported as applied fixes of their own rule, marked
    `follow_up`, so that every change written belongs to one fix reported. The fixes the run
    may not write are verified in rounds in which none shares a file with another, so that a
    preview carries the follow-ups of its own change.
    A changed file is dropped, back to its text
    before the round, when its check got worse: more findings of error or warn severity for
-   some rule in the file (counted per file and decision, as a model fix's verdict is), or a new
+   some rule in the file (counted per file and rule, as a model fix's verdict is), or a new
    gap in the analysis; so is every file of a fix that spans files, and every file whose
    follow-ups answered a dropped one. A finding new in a file the round did not change is
    charged by the reach of its rule: to nobody (`local`), to the changed files that hold the
@@ -817,7 +817,7 @@ nothing counts as applied. A `--dry-run` never writes. A panic or Ctrl-C before 
 leaves the disk as it was: there is no journal to restore. Declined fixes accumulate over
 the rounds without duplicates. A fix is declined, before its fixer is asked, in a file whose
 provider does not declare the `overlays` capability. Language plugins never verify fixes themselves:
-verification is the re-check on the code model (UCM). An applied fix is not recorded: it records what happened to this checkout, not a decision.
+verification is the re-check on the code model (UCM). An applied fix is not recorded: it records what happened to this checkout, not a rule.
 The run that ends the fixing resolves the findings the fixes removed.
 
 Bundled fixes: `design/declaration-groups` (a `move` of a declaration before the first one it
@@ -885,7 +885,7 @@ validation on macOS goes through `trustd`, which fetches revocation data by itse
 
 ## Fixer spec
 
-The `fix:` block of a decision selects one fixer kind that compiles into a provider of the
+The `fix:` block of a rule selects one fixer kind that compiles into a provider of the
 single `Fixer` interface. The kinds, their operations and their testing are in
 [fixer-spec.md](fixer-spec.md).
 
@@ -920,15 +920,15 @@ The core never knows the code model (UCM): the modules of `model` other than `uc
 
 Each flow is the path of one operation, as `crate::symbol`; a hop that only forwards is left out. Every edge points down.
 
-- **check.** `cli::terminal` argv and `cli::surface::check::check` → `session::Session::load` (config, catalog, local decisions) → `session::check` → `Session::engine` (starts the plugin processes through `rpc`) → `engine::Engine::check` (index, analyze, rules, inSource suppression) → `session::findings::remember` (store, external suppression) → `report::report` → the reply. `check --fix` loads the session once and runs the fix before the check.
+- **check.** `cli::terminal` argv and `cli::surface::check::check` → `session::Session::load` (config, catalog, local rules) → `session::check` → `Session::engine` (starts the plugin processes through `rpc`) → `engine::Engine::check` (index, analyze, rules, inSource suppression) → `session::findings::remember` (store, external suppression) → `report::report` → the reply. `check --fix` loads the session once and runs the fix before the check.
 - **fix.** `cli::surface::check::fix` → `session::fix::run` → `Session::engine` → `engine::Engine::fix` (propose, settle, write; every round verifies with `Engine::check` on in-memory overlays, and `Engine::fix` is the only writer) → `session::findings::remember` → the reply.
 - **MCP.** `cli::mcp::server::call_tool` → `cli::surface::tools` (the tool of the name, its serde arguments) → the same `cli::surface` function the command calls. A tool is its command's twin: one function behind two argument parsers, kept equal by tests.
 - **hooks.** `cli::terminal::hook::run` → `answer_event` → `session::check` of the edited file (`PreToolUse` records the baseline, `PostToolUse` diffs against it) and `session::signal` (`capture_prompt`, `capture_findings`, `stop_context`, `digest`) → the reply as agent context.
-- **decision test.** `cli::surface::decision` → `session::decisions::test_decisions` → `Session::in_process_registry` → `engine::RuleTester::check` → `engine::ExampleRun::run_in`, one engine per example, because an engine owns its registry and each example is its own project.
+- **rule test.** `cli::surface::rule` → `session::rules::test_rules` → `Session::in_process_registry` → `engine::RuleTester::check` → `engine::ExampleRun::run_in`, one engine per example, because an engine owns its registry and each example is its own project.
 - **model.** `cli::surface::model` → `session::model::{eval, train, attach, rebuild}` (project, records and the model client from the engine) → `ml::{eval, train, attach, rebuild}` (labels, dataset, grading; no project) → `session` writes the revision to the log through `store`.
 - **signals.** `cli::terminal::hook` → `session::signal::capture_prompt` (strip, classify) → `store::Store::add_signal` → `Store::signals` (`SignalClass::SAID` is the one list of the classes worth surfacing) → `session::signal::{prompt_context, stop_context, digest}`.
 
-Two suppressions, by design. The engine applies the suppressions written in the source (`lighthouse-disable` annotations), which are part of the code being analyzed; the store applies the external ones (judgments in the decision log), which belong to the project's memory. The first needs no store, so a run without one still honors annotations.
+Two suppressions, by design. The engine applies the suppressions written in the source (`lighthouse-disable` annotations), which are part of the code being analyzed; the store applies the external ones (judgments in the rule log), which belong to the project's memory. The first needs no store, so a run without one still honors annotations.
 
 The wire model is not the core model. A plugin's `index` result is converted in `rpc::convert` to the UCM, so a plugin in another language can change its wire types and the core can change the UCM without either breaking the other.
 
@@ -941,10 +941,10 @@ they are the logprobs adapter behind `classification`. Lighthouse generates noth
 model fix is an `agent`'s. The probability of a
 classification comes from the model's own distribution, never from a number the model writes.
 
-A project binds `classification` in layers chosen per decision, where an abstention falls through
+A project binds `classification` in layers chosen per rule, where an abstention falls through
 to the next (the attached Revision, `rules."<id>".classification`, `[models] classification`, then a review
 task); a layer may be a route of equivalent models that fails over on error or rotates. The
-runtime, the wire, `model-http`, labels, datasets, `decision eval` and `model train` are in
+runtime, the wire, `model-http`, labels, datasets, `rule eval` and `model train` are in
 [models.md](models.md).
 
 ## Frontends
@@ -959,21 +959,21 @@ hook is the same record in the same log. Fixing is the same: `check --fix [--dry
 Hooks never fix.
 
 ```text
- lighthouse-cli ── surface: the operations both frontends share (check [--fix], review, decision, ...)
+ lighthouse-cli ── surface: the operations both frontends share (check [--fix], review, rule, ...)
                 ├ cli: the terminal (docs, init --agent, hook claude-code, ...)
                 └ mcp: `lighthouse mcp`, tools and resources over stdio (rmcp)
         └── lighthouse-session ── engine, ml, store, spec, checks, rpc, report
 ```
 
-Rule authoring is gated: `decision_create` and `decision_update` build the candidate
+Rule authoring is gated: `rule_create` and `rule_update` build the candidate
 local layer in memory, compile its rules and run every example through the whole
-engine; the file under `.lighthouse/decisions` is written (through a temporary name)
+engine; the file under `.lighthouse/rules` is written (through a temporary name)
 only when all of that passes, so a rejection leaves the project untouched.
 
 The agent skill is generated from the catalog and the configuration
 (`lighthouse docs generate` writes `skills/lighthouse/SKILL.md`, `docs check`
 covers it; `init --agent claude-code` writes the project's own copy): the loop,
-rules of conduct, how to query rules, and a digest of the active decisions.
+rules of conduct, how to query rules, and a digest of the active rules.
 See [agents.md](agents.md).
 
 ## Dogfooding

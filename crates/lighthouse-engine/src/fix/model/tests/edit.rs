@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use lighthouse_model::{Diagnostic, Fingerprint, Severity};
-use lighthouse_plugin::FixDecision;
+use lighthouse_plugin::FixRule;
 use lighthouse_spec::{Example, ExampleFile, ExampleKind, FixScope};
 
 use super::{FILE, finding, proposal, run};
@@ -20,8 +20,8 @@ use crate::{
     },
 };
 
-fn decision(id: &str) -> FixDecision {
-    FixDecision {
+fn rule(id: &str) -> FixRule {
+    FixRule {
         id: id.to_owned(),
         requirement: format!("{id} requirement"),
         context: String::new(),
@@ -45,13 +45,13 @@ fn example() -> Example {
 
 fn target<'a>(
     finding: &'a Diagnostic,
-    decision: &'a FixDecision,
+    rule: &'a FixRule,
     instruction: Option<&'a str>,
     examples: Vec<Example>,
     scope: FixScope,
 ) -> Target<'a> {
     Target {
-        decision,
+        rule,
         instruction,
         examples,
         scope,
@@ -67,8 +67,8 @@ fn target<'a>(
 }
 
 #[test]
-fn the_brief_lists_the_findings_of_the_file_with_their_decisions_and_asks_for_a_line_each() {
-    let (names, flat) = (decision("design/short-names"), decision("design/flat"));
+fn the_brief_lists_the_findings_of_the_file_with_their_rules_and_asks_for_a_line_each() {
+    let (names, flat) = (rule("design/short-names"), rule("design/flat"));
     let (first, second, third) = (
         finding("design/short-names", 3, Severity::Warn, "a"),
         finding("design/flat", 7, Severity::Warn, "b"),
@@ -98,7 +98,7 @@ fn the_brief_lists_the_findings_of_the_file_with_their_decisions_and_asks_for_a_
 Scope `symbol`: change only the symbol the finding is in (the whole file when it is short and no symbol holds it) and touch no other file. Scope `file`: change only the file of the finding. Scope `references`: change the file of the finding and the files that refer to what you change, such as the callers of a signature you change, and theirs when their own signature changes. Scope `files`: change any file of this directory the fix needs.
 
 Finding 1
-Decision: design/short-names
+Rule: design/short-names
 Requirement: design/short-names requirement
 Instruction: Rename, do not delete.
 Message: the name is too long
@@ -117,7 +117,7 @@ good
 ```
 
 Finding 2
-Decision: design/flat
+Rule: design/flat
 Requirement: design/flat requirement
 Message: the name is too long
 Evidence: {\"words\":6}
@@ -125,7 +125,7 @@ Where: a.go:7:3
 Scope: files
 
 Finding 3
-Decision: design/short-names
+Rule: design/short-names
 Requirement: design/short-names requirement
 Instruction: Rename, do not delete.
 Message: the name is too long

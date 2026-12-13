@@ -1,13 +1,13 @@
 //! Models as the rules see them: a [`ModelClient`] is a plugin's model, and
 //! [`Models`] is what a run offers a rule to put subjects to the models its
-//! decision is bound to. The wire types are the protocol's: a model is trained
+//! rule is bound to. The wire types are the protocol's: a model is trained
 //! on what it is later asked about.
 
 pub use lighthouse_protocol::{
-    Answer, Capabilities, CreateFineTuningJobRequest, DATASETS_DIR, DecisionRef, Example,
-    FineTuneJobError, FineTuneMethod, FineTuneSupervisedHyperparameters, FineTuneSupervisedMethod,
-    FineTuningJob, FineTuningJobStatus, LineKeys, ListModelResponse, MODELS_DIR, Model, Neighbor,
-    Question, State, Subject, Supports, SystemOneRequest, SystemOneResponse, Tool, ToolEvent,
+    Answer, Capabilities, CreateFineTuningJobRequest, DATASETS_DIR, Example, FineTuneJobError,
+    FineTuneMethod, FineTuneSupervisedHyperparameters, FineTuneSupervisedMethod, FineTuningJob,
+    FineTuningJobStatus, LineKeys, ListModelResponse, MODELS_DIR, Model, Neighbor, Question,
+    RuleRef, State, Subject, Supports, SystemOneRequest, SystemOneResponse, Tool, ToolEvent,
     TrainingLine, artifact_path, dataset_path,
 };
 
@@ -73,15 +73,15 @@ pub trait ModelClient: Send + Sync {
     }
 }
 
-/// Subjects of one decision to be judged.
+/// Subjects of one rule to be judged.
 #[derive(Debug, Clone)]
 pub struct Ask {
-    /// The rule of the decision.
-    pub rule: String,
+    /// The id of the rule.
+    pub rule_id: String,
     /// Changes whenever the way the rule judges changes; cached answers of
     /// another revision are not used.
     pub revision: String,
-    pub decision: DecisionRef,
+    pub rule: RuleRef,
 
     pub subjects: Vec<Subject>,
 }
@@ -113,7 +113,7 @@ pub struct Explored {
 pub enum Abstained {
     /// Every model of the route abstained or was unsure.
     Undecided,
-    /// No model is bound to the decision, or models are off.
+    /// No model is bound to the rule, or models are off.
     Unbound,
     /// The run's budget was spent.
     OverBudget,
@@ -155,7 +155,7 @@ pub trait Models: Send + Sync {
     }
 
     /// Whether the run puts the subjects `rule` suspects to models: a model is
-    /// bound to its decision, or the run asks for model work. Otherwise the
+    /// bound to its rule, or the run asks for model work. Otherwise the
     /// rule skips its `abstain` route.
     fn asks(&self, _rule: &str) -> bool {
         false
@@ -165,7 +165,7 @@ pub trait Models: Send + Sync {
     fn observe(&self, _subjects: Vec<Subject>) {}
 
     /// Queues `ask` under `group` (the file a rule is checking): the models are
-    /// asked when the group is flushed, so that every decision that needs a
+    /// asked when the group is flushed, so that every rule that needs a
     /// model on a subject is put in one request. `settle` then turns the
     /// outcome per subject, in order, into the rule's diagnostics. A run that
     /// cannot queue settles at once and hands the diagnostics back.
@@ -191,18 +191,18 @@ pub struct NoModels;
 impl Models for NoModels {}
 
 /// The request that puts a subject, as `state`, to a model: one question per
-/// decision, the one shape every asker of a model builds (a run's batch, a
+/// rule, the one shape every asker of a model builds (a run's batch, a
 /// teacher, the grading of a layer-1 model).
 pub fn request_of<'a>(
     state: State,
-    decisions: impl IntoIterator<Item = &'a DecisionRef>,
+    rules: impl IntoIterator<Item = &'a RuleRef>,
 ) -> SystemOneRequest {
     SystemOneRequest {
         state,
         model: String::new(),
-        questions: decisions
+        questions: rules
             .into_iter()
-            .map(|decision| (decision.id.clone(), Question::new(decision)))
+            .map(|rule| (rule.id.clone(), Question::new(rule)))
             .collect(),
         options: serde_json::Map::new(),
     }

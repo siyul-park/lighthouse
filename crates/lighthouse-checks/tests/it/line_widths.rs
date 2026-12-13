@@ -5,8 +5,8 @@ use lighthouse_engine::RuleTester;
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{Catalog, Files};
 
-const DECISION: &str = r#"apiVersion: lighthouse/v1alpha1
-kind: Decision
+const RULE: &str = r#"apiVersion: lighthouse/v1alpha1
+kind: Rule
 metadata:
   name: demo/wide
 spec:
@@ -50,11 +50,11 @@ spec:
         - line: 1
 "#;
 
-const PACK: &str = "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata:\n  name: demo\nspec:\n  title: Demo\n  intro: x\n  sections:\n    - name: s\n      title: S\n      intro: x\n      decisions: [wide]\n";
+const PACK: &str = "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata:\n  name: demo\nspec:\n  title: Demo\n  intro: x\n  sections:\n    - name: s\n      title: S\n      intro: x\n      rules: [wide]\n";
 
 /// The pack `demo`, as files.
 fn files() -> Files {
-    [("demo/pack.yaml", PACK), ("demo/s/wide.yaml", DECISION)]
+    [("demo/pack.yaml", PACK), ("demo/s/wide.yaml", RULE)]
         .into_iter()
         .map(|(k, v)| (k.to_owned(), v.to_owned()))
         .collect()

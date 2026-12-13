@@ -1,4 +1,4 @@
-//! The fix by a command: the program of a decision's `fix` runs for one
+//! The fix by a command: the program of a rule's `fix` runs for one
 //! finding, through the rewrite path it shares with an agent that edits (see
 //! [`super::rewrite`]). A program that reads the file on stdin and prints its
 //! new text (`output: stdout`) is a filter and needs no copy of the project:

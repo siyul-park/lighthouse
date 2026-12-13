@@ -5,7 +5,7 @@ use lighthouse_plugin::Registry;
 use lighthouse_spec::Catalog;
 use lighthouse_test_support::composition;
 
-const HEAD: &str = "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/probe\nspec:\n  title: T\n  context: C\n  scope: { subject: file }\n  requirement: R MUST hold.\n";
+const HEAD: &str = "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/probe\nspec:\n  title: T\n  context: C\n  scope: { subject: file }\n  requirement: R MUST hold.\n";
 
 const CHECKED: &str = "  severity: warn
   check:
@@ -39,7 +39,7 @@ fn with_local() {
 }
 
 #[test]
-fn with_local_registers_nothing_for_decisions_without_a_check() {
+fn with_local_registers_nothing_for_rules_without_a_check() {
     let mut registry = Registry::default();
 
     plant(&composition(), &mut registry, &local("")).unwrap();

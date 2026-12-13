@@ -30,7 +30,7 @@ use lighthouse_plugin::{
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
     Attribute, Catalog, Config, GlobSet, Held, Models as BoundModels, ProjectFiles, Projects,
-    Routing, RuleConfig, Subject as DecisionSubject,
+    Routing, RuleConfig, Subject as RuleSubject,
 };
 use rayon::prelude::*;
 use serde_json::Value;
@@ -127,7 +127,7 @@ pub struct Run {
     /// shape, function summary, measures), by fingerprint.
     pub facts: BTreeMap<Fingerprint, Value>,
     /// The options the configuration set for each finding's rule, by
-    /// fingerprint; options left to the decision's defaults are absent.
+    /// fingerprint; options left to the rule's defaults are absent.
     pub options: BTreeMap<Fingerprint, Options>,
     /// Every rule the configuration enables for some file, whether or not it
     /// ran: a remembered finding of any other rule is no longer configured.
@@ -322,13 +322,13 @@ pub struct Engine {
     setup: String,
     /// The projects `extends` can name.
     projects: Projects,
-    /// The models the configuration binds to its decisions.
+    /// The models the configuration binds to its rules.
     binding: BoundModels,
-    /// Rules whose decision is not in force (proposed, rejected, deprecated
+    /// Rules whose rule is not in force (proposed, rejected, deprecated
     /// or superseded): they run only when a run selects them by id, such as
-    /// `decision test`; configuration and projects never enable them.
+    /// `rule test`; configuration and projects never enable them.
     unenforced: BTreeSet<String>,
-    /// Rules whose decision is about the project's own documents (the `spec`
+    /// Rules whose rule is about the project's own documents (the `spec`
     /// domain): a run that selects one finds those documents first.
     documented: BTreeSet<String>,
     /// The attributes of the catalog by id, whose params a run resolves for
@@ -359,8 +359,8 @@ pub struct Engine {
     pub(crate) held: std::sync::Mutex<Held>,
     /// What the run may do with models.
     models: ModelOptions,
-    /// What the search for contradictions between decisions needs; without it
-    /// a rule that reads `decision.conflicts` finds none.
+    /// What the search for contradictions between rules needs; without it
+    /// a rule that reads `rule.conflicts` finds none.
     conflicts: Option<Conflicts>,
 }
 
@@ -404,7 +404,7 @@ pub struct ModelOptions {
     pub fingerprints: Option<BTreeSet<String>>,
     /// Keep the questions rules put to models in [`Run::questions`].
     pub collect: bool,
-    /// The model a revision attached to a decision, by decision id. A run
+    /// The model a revision attached to a rule, by rule id. A run
     /// without them is the check without the layer a revision adds, which is
     /// what grading that layer starts from.
     pub attached: BTreeMap<String, String>,
@@ -412,8 +412,8 @@ pub struct ModelOptions {
 
 impl Engine {
     /// `root` is the directory of `lighthouse.toml`; globs match paths relative to it.
-    /// `catalog` supplies the projects `extends` names and which decisions are
-    /// in force; a rule no decision of it describes is in force.
+    /// `catalog` supplies the projects `extends` names and which rules are
+    /// in force; a rule no rule of it describes is in force.
     pub fn new(
         registry: impl Into<Arc<Registry>>,
         config: Config,
@@ -463,13 +463,13 @@ impl Engine {
             projects,
             binding,
             unenforced: catalog
-                .decisions()
+                .rules()
                 .filter(|d| !d.enforced())
                 .map(|d| d.id().to_owned())
                 .collect(),
             documented: catalog
-                .decisions()
-                .filter(|d| d.scope.subject == DecisionSubject::Decision)
+                .rules()
+                .filter(|d| d.scope.subject == RuleSubject::Rule)
                 .map(|d| d.id().to_owned())
                 .collect(),
             attributes: catalog
@@ -514,7 +514,7 @@ impl Engine {
         self
     }
 
-    /// Lets a run search for contradictions between the decisions of the
+    /// Lets a run search for contradictions between the rules of the
     /// project, for the rules that read them (see [`Conflicts`]).
     pub fn with_conflicts(mut self, conflicts: Conflicts) -> Self {
         self.conflicts = Some(conflicts);

@@ -26,12 +26,12 @@ const MEANINGS: [(Judgment, &str); 3] = [
     (Judgment::Pass, "false positive: the code conforms"),
     (
         Judgment::NotApplicable,
-        "the decision does not apply here; a hint to narrow it",
+        "the rule does not apply here; a hint to narrow it",
     ),
 ];
 
-/// Findings grouped by decision, as a program reads them: a group says what
-/// its decision says once, and a finding is one row of `[line:col, message,
+/// Findings grouped by rule, as a program reads them: a group says what
+/// its rule says once, and a finding is one row of `[line:col, message,
 /// fingerprint]` with a last object for what sets it apart.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct Groups {
@@ -62,9 +62,9 @@ pub type Judgments = BTreeMap<&'static str, &'static str>;
 /// diagnostic or a remembered finding.
 #[derive(Debug, Clone)]
 pub struct Entry {
-    pub decision: String,
+    pub rule: String,
     pub severity: Severity,
-    /// The severity the decision authored; shown only when it differs.
+    /// The severity the rule authored; shown only when it differs.
     pub authored: Severity,
     /// Whether the finding asks for review.
     pub review: bool,
@@ -87,18 +87,18 @@ pub struct Entry {
 /// What shapes the groups.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct GroupOptions<'a> {
-    /// The decisions findings cite.
+    /// The rules findings cite.
     pub catalog: Option<&'a Catalog>,
     /// Keep at most this many findings.
     pub limit: Option<usize>,
     /// The groups are data for a program: hints name tool calls, not
     /// command lines.
     pub tool_form: bool,
-    /// How the check and the fix of each decision run, by decision id.
+    /// How the check and the fix of each rule run, by rule id.
     pub descriptors: Option<&'a BTreeMap<String, Descriptor>>,
 }
 
-/// Findings grouped by decision, then by file, as many as fit a limit.
+/// Findings grouped by rule, then by file, as many as fit a limit.
 #[derive(Debug, Clone)]
 pub struct Grouped {
     groups: Vec<Group>,
@@ -106,10 +106,10 @@ pub struct Grouped {
     omitted_findings: usize,
 }
 
-/// The findings of one decision at one severity.
+/// The findings of one rule at one severity.
 #[derive(Debug, Clone)]
 struct Group {
-    decision: String,
+    rule: String,
     severity: Severity,
     authored: Option<Severity>,
     /// Some finding of the group asks for review; when only some do,
@@ -118,7 +118,7 @@ struct Group {
     requirement: Option<String>,
     /// The expected structure by language, once for all findings of it.
     expected: Vec<(Option<String>, String)>,
-    /// How the check and the fix of the decision run, and the fingerprint of
+    /// How the check and the fix of the rule run, and the fingerprint of
     /// its first finding, which the text offers to brief.
     descriptor: Option<(Descriptor, String)>,
     tool_form: bool,
@@ -151,7 +151,7 @@ impl Grouped {
         let mut buckets: BTreeMap<(Severity, &str), Vec<(&Entry, usize)>> = BTreeMap::new();
         for (entry, width) in entries.iter().zip(widths) {
             buckets
-                .entry((entry.severity, entry.decision.as_str()))
+                .entry((entry.severity, entry.rule.as_str()))
                 .or_default()
                 .push((entry, width));
         }
@@ -221,7 +221,7 @@ impl Group {
         let first = rows[0].0;
         let review = rows.iter().any(|(entry, _)| entry.review);
         let mixed = review && rows.iter().any(|(entry, _)| !entry.review);
-        let decision = options.catalog.and_then(|c| c.decision(&first.decision));
+        let rule = options.catalog.and_then(|c| c.rule(&first.rule));
         let attributes: Vec<Map<String, Value>> =
             rows.iter().map(|(entry, _)| attributes(entry)).collect();
         let shared: Map<String, Value> = attributes[0]
@@ -230,14 +230,14 @@ impl Group {
             .map(|(key, value)| (key.clone(), value.clone()))
             .collect();
         let mut expecteds: Vec<(Option<String>, String)> = Vec::new();
-        if let Some(decision) = decision {
+        if let Some(rule) = rule {
             for (entry, _) in &rows {
                 let subject = ExampleKey::new(entry.facts.as_ref());
                 let language = subject.language.map(str::to_owned);
                 if expecteds.iter().any(|(l, _)| *l == language) {
                     continue;
                 }
-                if let Some(found) = expected(decision, &subject, Path::new(&entry.path)) {
+                if let Some(found) = expected(rule, &subject, Path::new(&entry.path)) {
                     expecteds.push((language, found.excerpt));
                 }
             }
@@ -260,15 +260,15 @@ impl Group {
             });
         }
         Self {
-            decision: first.decision.clone(),
+            rule: first.rule.clone(),
             severity: first.severity,
             authored: (first.authored != first.severity).then_some(first.authored),
             review,
-            requirement: decision.map(|d| squash(&d.requirement)),
+            requirement: rule.map(|d| squash(&d.requirement)),
             expected: expecteds,
             descriptor: options
                 .descriptors
-                .and_then(|all| all.get(&first.decision))
+                .and_then(|all| all.get(&first.rule))
                 .map(|descriptor| (descriptor.clone(), first.fingerprint.clone())),
             tool_form: options.tool_form,
             evidence: shared,
@@ -278,7 +278,7 @@ impl Group {
 
     fn to_json(&self) -> Value {
         let mut group = Map::new();
-        group.insert("decision".to_owned(), json!(self.decision));
+        group.insert("rule".to_owned(), json!(self.rule));
         group.insert("severity".to_owned(), json!(self.severity));
         if let Some(authored) = self.authored {
             group.insert("authored".to_owned(), json!(authored));
@@ -329,7 +329,7 @@ impl Group {
     }
 
     fn write_text(&self, out: &mut String) {
-        let _ = write!(out, "{} {}", self.decision, self.severity);
+        let _ = write!(out, "{} {}", self.rule, self.severity);
         if let Some(authored) = self.authored {
             let _ = write!(out, " (authored {authored})");
         }

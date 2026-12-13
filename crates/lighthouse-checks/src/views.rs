@@ -85,17 +85,17 @@ impl<F: Fields> Indexer for View<F> {
 /// The context of a run: what `request` holds.
 pub(crate) struct Request {
     file: OnceLock<Var>,
-    decision: Var,
+    rule: Var,
     language: Var,
     finding: Option<Var>,
 }
 
 impl Request {
-    /// The request of a run of `decision` over `language`.
+    /// The request of a run of `rule` over `language`.
     pub(crate) fn new(id: &str, severity: &str, language: &str) -> Self {
         Self {
             file: OnceLock::new(),
-            decision: cel_fact(&json!({ "id": id, "severity": severity })),
+            rule: cel_fact(&json!({ "id": id, "severity": severity })),
             language: cel_fact(&Value::String(language.to_owned())),
             finding: None,
         }
@@ -141,7 +141,7 @@ impl Val for Request {
     {
         Box::new(Self {
             file: self.file.clone(),
-            decision: self.decision.clone(),
+            rule: self.rule.clone(),
             language: self.language.clone(),
             finding: self.finding.clone(),
         })
@@ -161,7 +161,7 @@ impl Indexer for Request {
         };
         let found = match name.inner() {
             "file" => self.file.get(),
-            "decision" => Some(&self.decision),
+            "rule" => Some(&self.rule),
             "language" => Some(&self.language),
             "finding" => self.finding.as_ref(),
             _ => None,

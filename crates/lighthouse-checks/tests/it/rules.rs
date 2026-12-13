@@ -10,7 +10,7 @@ use lighthouse_plugin::Plugin;
 use lighthouse_spec::Catalog;
 use serde_json::json;
 
-/// A local decision `local/probe` over `scope` with the CEL check `check`: the
+/// A local rule `local/probe` over `scope` with the CEL check `check`: the
 /// lines of its `select`, `where`, `message` and `evidence`.
 pub(crate) fn local(scope: &str, check: &str) -> Result<Checks, String> {
     scoped(&format!("{{ subject: {scope}, tests: include }}"), check)
@@ -20,7 +20,7 @@ pub(crate) fn local(scope: &str, check: &str) -> Result<Checks, String> {
 pub(crate) fn scoped(scope: &str, check: &str) -> Result<Checks, String> {
     let indented: String = check.lines().map(|l| format!("    {l}\n")).collect();
     let text = format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {scope}\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n{indented}  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {scope}\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n{indented}  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
     );
     let layer = Catalog::from_local(
         BTreeMap::from([("probe.yaml".to_owned(), text)]),
@@ -299,7 +299,7 @@ fn local_files_need_the_local_prefix_and_a_cel_check_and_inline_examples() {
     let files = |text: &str| BTreeMap::from([("x.yaml".to_owned(), text.to_owned())]);
     let header = |name: &str| {
         format!(
-            "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: {name}\nspec:\n  title: t\n  context: i\n  scope: {{ subject: symbol }}\n  requirement: A MUST b.\n"
+            "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: {name}\nspec:\n  title: t\n  context: i\n  scope: {{ subject: symbol }}\n  requirement: A MUST b.\n"
         )
     };
     assert!(
@@ -428,25 +428,25 @@ fn a_method_without_an_owner_is_not_hidden_by_it() {
     assert_eq!(w.names(&found(&plugin, &w)), ["orphan", "open"]);
 }
 
-/// The decision `local/probe` of `local`, as the catalog holds it.
-fn probe(scope: &str, check: &str) -> lighthouse_spec::Decision {
+/// The rule `local/probe` of `local`, as the catalog holds it.
+fn probe(scope: &str, check: &str) -> lighthouse_spec::Rule {
     probe_with_fix(scope, check, None)
 }
 
-fn probe_with_fix(scope: &str, check: &str, edits: Option<&str>) -> lighthouse_spec::Decision {
+fn probe_with_fix(scope: &str, check: &str, edits: Option<&str>) -> lighthouse_spec::Rule {
     let indented: String = check.lines().map(|l| format!("    {l}\n")).collect();
     let fix = edits.map_or_else(String::new, |edits| {
         format!("  fix:\n    safety: unsafe\n    type: cel\n    edits: {edits:?}\n")
     });
     let text = format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: {scope}, tests: include }}\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n{indented}{fix}  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: {scope}, tests: include }}\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n{indented}{fix}  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
     );
     let layer = Catalog::from_local(
         BTreeMap::from([("probe.yaml".to_owned(), text)]),
         &lighthouse_test_support::cel(),
     )
     .unwrap();
-    layer.decision("local/probe").unwrap().clone()
+    layer.rule("local/probe").unwrap().clone()
 }
 
 #[test]
@@ -539,7 +539,7 @@ fn the_check_revision_names_the_libraries_its_expressions_call() {
 
 #[test]
 fn the_check_revision_includes_libraries_used_by_fixes_and_cel_bind() {
-    let decision = probe(
+    let rule = probe(
         "symbol",
         "select: symbol\nwhere: \"cel.bind(x, 1, x > 0)\"\nmessage: x",
     )
@@ -555,22 +555,20 @@ fn the_check_revision_includes_libraries_used_by_fixes_and_cel_bind() {
         });
         spec
     });
-    let (used, revision) = lighthouse_checks::probe::revision(
-        &lighthouse_test_support::composition(),
-        &decision,
-        |_| None,
-    )
-    .unwrap();
+    let (used, revision) =
+        lighthouse_checks::probe::revision(&lighthouse_test_support::composition(), &rule, |_| {
+            None
+        })
+        .unwrap();
     assert_eq!(
         used.keys().map(String::as_str).collect::<Vec<_>>(),
         ["lang-cel/bind", "lang-cel/glob"]
     );
-    let (_, changed) = lighthouse_checks::probe::revision(
-        &lighthouse_test_support::composition(),
-        &decision,
-        |id| (id == "lang-cel/glob").then(|| "9.9.9".to_owned()),
-    )
-    .unwrap();
+    let (_, changed) =
+        lighthouse_checks::probe::revision(&lighthouse_test_support::composition(), &rule, |id| {
+            (id == "lang-cel/glob").then(|| "9.9.9".to_owned())
+        })
+        .unwrap();
     assert_ne!(
         revision, changed,
         "a fix's library version is part of checkRevision"
@@ -578,7 +576,7 @@ fn the_check_revision_includes_libraries_used_by_fixes_and_cel_bind() {
 }
 
 #[test]
-fn a_decision_that_calls_no_library_has_a_revision_no_library_changes() {
+fn a_rule_that_calls_no_library_has_a_revision_no_library_changes() {
     let plain = probe(
         "symbol",
         "select: symbol\nwhere: \"object.name.startsWith('a')\"\nmessage: x",
@@ -702,6 +700,6 @@ fn bundled() {
     let first = comp.bundled().unwrap();
     let second = comp.bundled().unwrap();
 
-    assert!(first.decision("core/max-lines").is_some());
+    assert!(first.rule("core/max-lines").is_some());
     assert!(std::ptr::eq(first, second), "validated once");
 }

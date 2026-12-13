@@ -22,7 +22,7 @@ use super::{
 };
 use crate::{Error, Outcome};
 
-/// What became of the findings given to a model by decision, the requests that
+/// What became of the findings given to a model by rule, the requests that
 /// went to it, their cost, and the runs of an agent that edits.
 type ModelCounts = (
     BTreeMap<String, crate::ModelCounts>,
@@ -150,7 +150,7 @@ impl Orchestrator<'_> {
         })
     }
 
-    /// What became of the findings given to a model, by decision, with the
+    /// What became of the findings given to a model, by rule, with the
     /// requests that were made and what they cost, and the runs of an agent
     /// that edits; the fixes in `kept` were written. Empty when no model was
     /// asked.

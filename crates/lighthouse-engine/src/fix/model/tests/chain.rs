@@ -12,9 +12,7 @@ use lighthouse_model::{
         Signature, Symbol, Target, TypeRef,
     },
 };
-use lighthouse_plugin::{
-    Capabilities, EditRequest, Edited, Error, FixDecision, Model, ModelClient,
-};
+use lighthouse_plugin::{Capabilities, EditRequest, Edited, Error, FixRule, Model, ModelClient};
 use lighthouse_protocol::hash;
 use lighthouse_spec::{FixScope, Models};
 
@@ -336,7 +334,7 @@ fn an_answer_kept_over_texts_that_are_not_there_any_more_is_declined_as_a_confli
         context: 4000,
     };
     let finding = finding("r", 1, Severity::Warn, "a");
-    let decision = FixDecision {
+    let rule = FixRule {
         id: "r".to_owned(),
         requirement: String::new(),
         context: String::new(),
@@ -345,7 +343,7 @@ fn an_answer_kept_over_texts_that_are_not_there_any_more_is_declined_as_a_confli
     let batch = fixer.batch(
         &world(),
         std::path::Path::new(FILE),
-        &[(&finding, &decision, None)],
+        &[(&finding, &rule, None)],
         Vec::new(),
     );
 

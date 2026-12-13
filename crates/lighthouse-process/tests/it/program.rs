@@ -131,7 +131,7 @@ fn the_environment_is_the_allowlist_the_declared_variables_and_lighthouses_own()
         "KEPT",
         "HOME",
         "XDG_CONFIG_HOME",
-        "LIGHTHOUSE_DECISION",
+        "LIGHTHOUSE_RULE",
         "LIGHTHOUSE_PARAMS",
         "LIGHTHOUSE_API_VERSION",
     ] {

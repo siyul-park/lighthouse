@@ -1,6 +1,6 @@
 # Rule pipeline
 
-Lighthouse is not a fixed rule pipeline. It is a decision evolution system: a **decision** is
+Lighthouse is not a fixed rule pipeline. It is a rule evolution system: a **rule** is
 the source of truth, and Lighthouse repeats **evidence → check → judgment → revision** on it.
 This page defines that model with as few concepts as possible. The methods behind trained
 classifiers and repository mining are in [learning.md](learning.md). The [roadmap](roadmap.md)
@@ -9,21 +9,21 @@ says what exists today (see [Status](#status)).
 ## Concepts
 
 ```text
- Decision ─┬─ meaning       what it demands             → meaning version
+ Rule ─┬─ meaning       what it demands             → meaning version
            └─ check         how it is evaluated now     → check revision
  Evidence                   what was observed
  Judgment                   pass | fail (conformance) or notApplicable (applicability)
  Suppression                why a fail is not acted on
- Revision                   an approved change to a decision, with its evaluation
+ Revision                   an approved change to a rule, with its evaluation
 ```
 
 | Concept | Is | Absorbs |
 | --- | --- | --- |
-| Decision | what was decided and why, and how it is evaluated (`Decision` resource) | rule, pattern, proposal (a decision with `status: proposed`) |
+| Rule | what was decided and why, and how it is evaluated (`Rule` resource) | rule, pattern, proposal (a rule with `status: proposed`) |
 | Evidence | what was observed, with provenance; carries no result | signal, snapshot, incident, mined edit |
 | Judgment | a recorded result on one subject for one meaning version, drawn from evidence: conformance (`pass`/`fail`) or applicability (`notApplicable`) | label, example (an authored judgment on an example subject), audit and exploration samples |
 | Suppression | a recorded reason not to act on a `fail` (SARIF suppression) | annotation (`inSource`), intentional exception and won't-fix (`external`) |
-| Revision | a change to a decision, with its evaluation and approval | promotion, demotion, narrowing, widening, model attachment |
+| Revision | a change to a rule, with its evaluation and approval | promotion, demotion, narrowing, widening, model attachment |
 
 **Meaning version and check revision are the central axis.**
 
@@ -33,9 +33,9 @@ says what exists today (see [Status](#status)).
   - Older judgments may be reused only as evidence.
   - They become judgments for the new version only after revalidation: by a model, a person or an agent, or in bulk as one explicit, recorded approval that names the actor.
 
-## Decision
+## Rule
 
-A decision is a `Decision` resource committed with the catalog (see
+A rule is a `Rule` resource committed with the catalog (see
 [architecture](architecture.md)). Its fields, and nothing more:
 
 | Group | Fields |
@@ -47,7 +47,7 @@ A decision is a `Decision` resource committed with the catalog (see
 | Provenance | `provenance`: PROV `wasDerivedFrom` (papers, source documents, issues, signals) |
 
 - `status` follows MADR: `proposed`, `accepted`, `rejected`, `deprecated`, `superseded`.
-- `supersedes` is a list: one decision superseding several is a merge; several superseding one is a split.
+- `supersedes` is a list: one rule superseding several is a merge; several superseding one is a split.
 - Grouping (pack, section, preset membership) is `metadata.labels`, not spec fields.
 
 Severity belongs to the meaning. An authored `error` is *definitive*: it needs no judgment,
@@ -55,12 +55,12 @@ and only a suppression waives it.
 
 ## Check
 
-A check answers one question: *how is this decision evaluated on a subject now?* It has two
+A check answers one question: *how is this rule evaluated on a subject now?* It has two
 parts, and each answers a different question:
 
 | Part | Question | Result |
 | --- | --- | --- |
-| selector (`select`, or the provider's own scope) | does the decision apply to this subject? | applicable, or `notApplicable` |
+| selector (`select`, or the provider's own scope) | does the rule apply to this subject? | applicable, or `notApplicable` |
 | evaluator | does the subject conform? | `pass` or `fail` |
 
 A check is one provider, configured like every other provider in Lighthouse (fix,
@@ -69,7 +69,7 @@ verify):
 - **`type`** names where evaluation happens: `cel` (an expression), `command` (a process), `rpc` (a plugin process) or `model` (the bound classification model).
 - **Capabilities** in the manifest say how it behaves: `deterministic`, `abstains`, `cost`.
 
-**Fix.** A decision's `fix` is `cel`, `command`, `rpc` or `model`. A command is a [program](programs.md), the same shape as a command check. A `command` check or fix that differs by language leaves its `command` out and gives one program per language under `languages.<id>.check` and `languages.<id>.fix` (`core/formatted`: goimports and rustfmt); a file of a language with no program is not checked or fixed by it. A model fix is made by an agent that edits a scratch copy of the project (`[models] agent`) for the decisions `[fix] decisions` lists, within the scope `symbol` or `files`; with no agent bound the finding stays a review task carrying the brief. An agent's work is a guess, so it is kept only when the scope holds, the finding is gone, nothing of `warn` or `error` is new in the changed and referencing files and they are fully analyzed; `[fix] verify` programs must also pass over the fixed texts. A kept fix is written when `[fix] unsafe = true` or the run has `--unsafe-fixes`, and otherwise reported as a preview. Details: [models.md](models.md#fixes-by-a-model), [fixer-spec.md](fixer-spec.md).
+**Fix.** A rule's `fix` is `cel`, `command`, `rpc` or `model`. A command is a [program](programs.md), the same shape as a command check. A `command` check or fix that differs by language leaves its `command` out and gives one program per language under `languages.<id>.check` and `languages.<id>.fix` (`core/formatted`: goimports and rustfmt); a file of a language with no program is not checked or fixed by it. A model fix is made by an agent that edits a scratch copy of the project (`[models] agent`) for the rules `[fix] rules` lists, within the scope `symbol` or `files`; with no agent bound the finding stays a review task carrying the brief. An agent's work is a guess, so it is kept only when the scope holds, the finding is gone, nothing of `warn` or `error` is new in the changed and referencing files and they are fully analyzed; `[fix] verify` programs must also pass over the fixed texts. A kept fix is written when `[fix] unsafe = true` or the run has `--unsafe-fixes`, and otherwise reported as a preview. Details: [models.md](models.md#fixes-by-a-model), [fixer-spec.md](fixer-spec.md).
 
 The engine keys every behaviour off capabilities, never off type, op or model names. There
 are no profiles or tiers beyond that.
@@ -90,14 +90,14 @@ check:
   type: model
 ```
 
-That is the whole check for a decision the model should evaluate:
+That is the whole check for a rule the model should evaluate:
 
-- **Question:** the decision's `requirement`. An optional `prompt` replaces it when the requirement reads badly as a question.
-- **Shots:** the decision's examples.
-- **Candidates:** the subjects in the decision's `scope`. An optional `select` (CEL) narrows them. Only subjects of a file (a symbol, function, file, test, comment or event) can be judged: a model needs their source.
-- **Output:** fixed by the task, so there is nothing to configure: the probability that the subject fails (TypeSafe System One's `noul`). The host maps it to `fail` or `review` (the SARIF result kinds) with one band per (model, decision): at or above `upper` it is a `fail`, at or below `lower` a `pass`, otherwise it is left to the next binding. Until `eval` has calibrated a band, `upper` is 0.9 and nothing is cleared. The cache keeps the raw probability, so a new band never invalidates it. There is no reason.
+- **Question:** the rule's `requirement`. An optional `prompt` replaces it when the requirement reads badly as a question.
+- **Shots:** the rule's examples.
+- **Candidates:** the subjects in the rule's `scope`. An optional `select` (CEL) narrows them. Only subjects of a file (a symbol, function, file, test, comment or event) can be judged: a model needs their source.
+- **Output:** fixed by the task, so there is nothing to configure: the probability that the subject fails (TypeSafe System One's `noul`). The host maps it to `fail` or `review` (the SARIF result kinds) with one band per (model, rule): at or above `upper` it is a `fail`, at or below `lower` a `pass`, otherwise it is left to the next binding. Until `eval` has calibrated a band, `upper` is 0.9 and nothing is cleared. The cache keeps the raw probability, so a new band never invalidates it. There is no reason.
 
-`type: model` is the same runtime as a `cel` check whose `where` is `false` and whose `abstain` is the `select`. A `cel` check that can prove part of a decision says so in the same place:
+`type: model` is the same runtime as a `cel` check whose `where` is `false` and whose `abstain` is the `select`. A `cel` check that can prove part of a rule says so in the same place:
 
 ```yaml
 check:
@@ -114,7 +114,7 @@ task has its own call shape and standard body:
 
 | Task | Call | Body | Built |
 | --- | --- | --- | --- |
-| `classification` | subject + decision (requirement or prompt, examples) → P(fail), or abstain | TypeSafe System One | yes |
+| `classification` | subject + rule (requirement or prompt, examples) → P(fail), or abstain | TypeSafe System One | yes |
 | `embedding` | texts → vectors | OpenAI Embeddings | later; bound per project only |
 | `agent` | an agent session in a scratch copy; changed files go through the verifier | Agent Client Protocol, or a headless CLI | with fixes by models |
 
@@ -123,19 +123,19 @@ model's own distribution (a classifier's score, a System One `noul`, the logprob
 model's answer token), so a verbalized number and an agent CLI are never classifiers.
 
 How a model arrives at its distribution is its own business. A chat model with logprobs (read through Chat Completions, never to generate), a
-jev-class System 1 model, or a classifier trained on the decision's judgments all serve
+jev-class System 1 model, or a classifier trained on the rule's judgments all serve
 `classification` the same way.
 
-**A decision never names a model.** Decisions are shared through git and packs, while which
+**A rule never names a model.** Rules are shared through git and packs, while which
 models exist (local or remote, allowed or not, at what cost) depends on the machine and the
-project. A decision says what to ask; bindings say who answers. A **binding layer** is chosen per
-decision, most specific first, and an **abstention falls through** to the next one (layers exist
+project. A rule says what to ask; bindings say who answers. A **binding layer** is chosen per
+rule, most specific first, and an **abstention falls through** to the next one (layers exist
 only for `classification`; the other tasks bind once per project):
 
 | Layer | Where | Set by |
 | --- | --- | --- |
-| 1. Trained for this decision | a `Revision` record in `decisions.jsonl` naming the model id and version; the artifact is local and rebuildable | Lighthouse trains on request (`lighthouse model train <decision>`); a person or agent approves the revision |
-| 2. Project, per decision | `[rules."<id>"] model = "…"` (one model or a route) | the project |
+| 1. Trained for this rule | a `Revision` record in `judgments.jsonl` naming the model id and version; the artifact is local and rebuildable | Lighthouse trains on request (`lighthouse model train <rule>`); a person or agent approves the revision |
+| 2. Project, per rule | `[rules."<id>"] model = "…"` (one model or a route) | the project |
 | 3. Project default | `[models] classification = "…"` (one model or a route), `embedding = "…"` | the project |
 | 4. Agent | a review task | always available |
 
@@ -194,7 +194,7 @@ plugin = "model-local"
 
 [rules."design/no-redundant-qualifier-result"]
 level = "info"
-model = "ollama/qwen3-coder:30b"  # a cheaper model for this decision only
+model = "ollama/qwen3-coder:30b"  # a cheaper model for this rule only
 evaluation = { precision = 0.9 }          # recall = 0.8 optional
 ```
 
@@ -208,39 +208,39 @@ evaluation = { precision = 0.9 }          # recall = 0.8 optional
 - A `url` provider, and a bare `protocol`, is served by the `model-http` plugin, which must be listed in `plugins`; its `timeout` (default 120s) is the limit of one HTTP request, and a `plugin` provider has none. A `command` provider speaks `typesafe`: System One's body on stdin, the response on stdout, picked out of an envelope by `pointer` when it has one. It is a [program](programs.md) (no shell, its own process group, a time limit, a cap on output, the one environment plus the declared `env`). An answer that does not fit the shape is no answer, and the subject stays for review. A `command` without a protocol speaks plain text, which has no probability distribution: stdin is the brief, stdout the agent's notes, and it serves `agent` only, run in a scratch copy of the project; `protocol = "openai"` on a `command` is rejected. Binding a provider to a task it does not serve is a configuration error. Fixes by models are in [models.md](models.md#fixes-by-a-model) and, by the agent that edits, [models.md](models.md#the-agent-that-edits).
 - The engine keys off the capabilities a model declares, never its name: `deterministic`, `abstains` and `cost`. The budget and the report scope (changed files, or everything with `--all-models`) limit only the models with a `cost` above 0; an answer is cached under the model, its version, the check's revision and the subject. A model that fails never makes a run incomplete (exit 3): its subjects stay for review.
 - Subjects nothing decided (an abstention, an unsure answer, no bound model, the budget spent, a failed model, `--no-models`) are reported as SARIF results of kind `review`, in the report scope only, and as review tasks in the agent output, grouped. They never change the exit code.
-- `--record-model-labels` records what models fail as `Judgment`s attributed to the model (`<provider>/<model>@<version>`), so that training can reproduce them from `decisions.jsonl`. A person's judgment still wins.
-- The layer-1 reader is in: a `Revision` record (`{decision, parent, meaningVersion, checkRevision, change, evaluation, approval, model}`, `approval` being PROV `wasAttributedTo`) binds its `model` to the decision before every other layer; one without a `model` unbinds it (a revision is a full snapshot, so a writer copies its parent's model). `lighthouse model attach` and `model detach` write it.
-- `lighthouse decision eval <decision>` measures the check against the labels a person gave or an example shows (weight 1.0; an agent's or a model's label never grades): precision and FPR over conformance judgments, recall and FNR, the selector precision (the share of selected subjects not judged `notApplicable`, kept apart), coverage, the Brier score, the expected calibration error (ECE, 10 equal-width bins) and the AUROC of the probabilities models gave (over the labelled subjects they answered, counted beside them; abstentions are counted, not scored; the AUROC is null when a class is missing), and with `--check <file>` the agreement of a candidate check with the current one; every rate with a Wilson 95% interval. `--audit N` writes unflagged selected subjects to a table for a person to label, to measure recall. It counts the model calls and their cost, and gives a verdict against the policy by the point estimates, the intervals shown beside. The policy it is judged by (`evaluation`: a precision target, default 0.9, and an optional recall target) is project configuration, not a decision option, because options are meaning and a policy change must not move the meaning version.
-- `lighthouse model train <decision>` collects the same labels (only judgments under the current meaning version, one label per subject, the strongest source winning: person and reviewed table 1.0, agent 0.7, model 0.5; never the labels of the model being trained), builds the subjects exactly as `classify` does (an example is not a row: the question shows it), and calls `lighthouse/train` on a model that learns. It writes the dataset to `.lighthouse/datasets/sha256/<hex>.jsonl` (see [models.md](models.md)) and nothing to `decisions.jsonl`.
-- `lighthouse decision eval <decision> --model <ref>` grades a model as layer 1 beside the check: the base run leaves layer 1 out, and the model is asked only about the labelled subjects the check leaves for review, a P(fail) at or above `upper` turning them to `fail`. A model fitted on labels is not graded on them as it is: each label it learned from is graded by a refit on the other folds (the folds the trainer cross-validates by), so the answer is one the model never saw.
-- `lighthouse model attach <decision> --model <ref>` runs that evaluation and appends a `Revision` only when the candidate meets the policy, loses no recall, newly fails none of the decision's valid examples and decides a labelled subject the check leaves for review; otherwise it exits 1 with the reasons and writes nothing, and nothing forces it. The revision records the numbers and the dataset the model learned from; `approval` is `--attributed-to`: the repository's git user or, through MCP, the agent.
-- While a model is attached, `decision eval` grades it as layer 1 and proposes `detach` when it misses the policy. Nothing is written until `lighthouse model detach <decision>` appends a revision without a model; a proposal is never applied by itself.
-- **`local`** is the built-in provider of the `model-local` plugin (cost 0, deterministic, never abstains), which must be listed in `plugins`. Its one model, `learned`, is trained from the labels, never prompted: `lighthouse model train <decision> --model local/learned` embeds the labelled subjects with EmbeddingGemma-300M, fits a rate, nearest neighbours (k = 5) and an L2 logistic regression, judges each by its out-of-fold Brier score (folds by file, so a file is never on both sides), keeps the simplest within one standard error of the best, and calibrates it by Platt scaling. Below 10 labels in a class only the rate is trained. The model is the file `.lighthouse/models/sha256/<hex>.json`, named by the digest of its canonical form (RFC 8785); `train` prints its card (rows, candidates with their scores, the chosen one, Brier, AUROC, the band of probabilities that is surely a fail or a pass) and the reference `local/learned@sha256:<hex>`. Bind that reference like any model (`model = "local/learned@sha256:<hex>"`); a plain `local/learned` is an error telling to train first, and a missing or altered file is an error naming its path and the digest expected. Training the same dataset twice gives the same digest, and the answer cache keys on the digest. The first train downloads the embedder's weights (large, to `FASTEMBED_CACHE_DIR`, else `$XDG_CACHE_HOME/lighthouse/fastembed`, else `~/.cache/lighthouse/fastembed`); it is not done below 10 labels in a class, nor to classify with a rate.
+- `--record-model-labels` records what models fail as `Judgment`s attributed to the model (`<provider>/<model>@<version>`), so that training can reproduce them from `judgments.jsonl`. A person's judgment still wins.
+- The layer-1 reader is in: a `Revision` record (`{rule, parent, meaningVersion, checkRevision, change, evaluation, approval, model}`, `approval` being PROV `wasAttributedTo`) binds its `model` to the rule before every other layer; one without a `model` unbinds it (a revision is a full snapshot, so a writer copies its parent's model). `lighthouse model attach` and `model detach` write it.
+- `lighthouse rule eval <rule>` measures the check against the labels a person gave or an example shows (weight 1.0; an agent's or a model's label never grades): precision and FPR over conformance judgments, recall and FNR, the selector precision (the share of selected subjects not judged `notApplicable`, kept apart), coverage, the Brier score, the expected calibration error (ECE, 10 equal-width bins) and the AUROC of the probabilities models gave (over the labelled subjects they answered, counted beside them; abstentions are counted, not scored; the AUROC is null when a class is missing), and with `--check <file>` the agreement of a candidate check with the current one; every rate with a Wilson 95% interval. `--audit N` writes unflagged selected subjects to a table for a person to label, to measure recall. It counts the model calls and their cost, and gives a verdict against the policy by the point estimates, the intervals shown beside. The policy it is judged by (`evaluation`: a precision target, default 0.9, and an optional recall target) is project configuration, not a rule option, because options are meaning and a policy change must not move the meaning version.
+- `lighthouse model train <rule>` collects the same labels (only judgments under the current meaning version, one label per subject, the strongest source winning: person and reviewed table 1.0, agent 0.7, model 0.5; never the labels of the model being trained), builds the subjects exactly as `classify` does (an example is not a row: the question shows it), and calls `lighthouse/train` on a model that learns. It writes the dataset to `.lighthouse/datasets/sha256/<hex>.jsonl` (see [models.md](models.md)) and nothing to `judgments.jsonl`.
+- `lighthouse rule eval <rule> --model <ref>` grades a model as layer 1 beside the check: the base run leaves layer 1 out, and the model is asked only about the labelled subjects the check leaves for review, a P(fail) at or above `upper` turning them to `fail`. A model fitted on labels is not graded on them as it is: each label it learned from is graded by a refit on the other folds (the folds the trainer cross-validates by), so the answer is one the model never saw.
+- `lighthouse model attach <rule> --model <ref>` runs that evaluation and appends a `Revision` only when the candidate meets the policy, loses no recall, newly fails none of the rule's valid examples and decides a labelled subject the check leaves for review; otherwise it exits 1 with the reasons and writes nothing, and nothing forces it. The revision records the numbers and the dataset the model learned from; `approval` is `--attributed-to`: the repository's git user or, through MCP, the agent.
+- While a model is attached, `rule eval` grades it as layer 1 and proposes `detach` when it misses the policy. Nothing is written until `lighthouse model detach <rule>` appends a revision without a model; a proposal is never applied by itself.
+- **`local`** is the built-in provider of the `model-local` plugin (cost 0, deterministic, never abstains), which must be listed in `plugins`. Its one model, `learned`, is trained from the labels, never prompted: `lighthouse model train <rule> --model local/learned` embeds the labelled subjects with EmbeddingGemma-300M, fits a rate, nearest neighbours (k = 5) and an L2 logistic regression, judges each by its out-of-fold Brier score (folds by file, so a file is never on both sides), keeps the simplest within one standard error of the best, and calibrates it by Platt scaling. Below 10 labels in a class only the rate is trained. The model is the file `.lighthouse/models/sha256/<hex>.json`, named by the digest of its canonical form (RFC 8785); `train` prints its card (rows, candidates with their scores, the chosen one, Brier, AUROC, the band of probabilities that is surely a fail or a pass) and the reference `local/learned@sha256:<hex>`. Bind that reference like any model (`model = "local/learned@sha256:<hex>"`); a plain `local/learned` is an error telling to train first, and a missing or altered file is an error naming its path and the digest expected. Training the same dataset twice gives the same digest, and the answer cache keys on the digest. The first train downloads the embedder's weights (large, to `FASTEMBED_CACHE_DIR`, else `$XDG_CACHE_HOME/lighthouse/fastembed`, else `~/.cache/lighthouse/fastembed`); it is not done below 10 labels in a class, nor to classify with a rate.
 
 - A cheap model that abstains in front of an expensive one is just layer 1 or 2 over layer 3. It is not a separate mechanism.
 - If a layer-1 artifact is missing on a machine (a fresh clone, say), the model is skipped with a notice that names `lighthouse model rebuild`, and the case falls through; `check` never trains.
-- `lighthouse model rebuild [<decision>...]` makes the missing artifacts of attached models again. It trains the model on the dataset its attaching revision names (`evaluation.trainingFile`), or on the dataset today's labels make when that file is gone and the digest is the same; a trainer that is not deterministic or does not learn is `not-rebuildable`, other labels are `labels-changed` and nothing is trained, a file or a training run with another digest is `differs` (nothing is deleted), and a model without a digest is `not-local`. It exits 1 unless every model is `present`, `rebuilt` or `not-local`.
+- `lighthouse model rebuild [<rule>...]` makes the missing artifacts of attached models again. It trains the model on the dataset its attaching revision names (`evaluation.trainingFile`), or on the dataset today's labels make when that file is gone and the digest is the same; a trainer that is not deterministic or does not learn is `not-rebuildable`, other labels are `labels-changed` and nothing is trained, a file or a training run with another digest is `differs` (nothing is deleted), and a model without a digest is `not-local`. It exits 1 unless every model is `present`, `rebuilt` or `not-local`.
 - **Exploring.** A model that is surest of a fail would otherwise never be checked. A share `[models] explore` (default 0.05, a number from 0 to 1; anything else is a configuration error) of the subjects the attached model fails is treated as an abstention, so the layers below judge them and a person or agent can label them. A subject is in the share when the first 8 hex digits of sha256(`rule`, NUL, subject key), as a number out of 2^32, are below `explore`: the same subjects every run. Only the attached model, layer 1, is explored, and nothing changes where none is attached. A subject nothing below decides stays open with the reason `explored: <model> said fail at <confidence>`; one a lower layer fails carries `explored: {confidence}` in its evidence.
 - `embedding` is bound only per project. Classifiers trained on embeddings record the embedding model in their version tuple, and changing the embedding model invalidates them.
 - The order is about **cost and confidence**, not quality. A trained classifier approximates a boundary that has no faithful predicate; it is not a weaker deterministic rule.
 - A deterministic check decides every subject it selects unless it abstains (`abstain`); abstained subjects fall through to the model bindings, like a model's abstention. Providers are never stacked.
-- Deterministic evaluation is the **preferred** endpoint when the boundary can be expressed faithfully. It is not a required one: some decisions stay model-evaluated for good.
+- Deterministic evaluation is the **preferred** endpoint when the boundary can be expressed faithfully. It is not a required one: some rules stay model-evaluated for good.
 
 ## Attributes
 
-An `Attribute` is a value derived from facts (and other attributes) for each node of one subject kind (`file`, `symbol`, `function` or `test`; comments and directives are not yet), which decisions read as a field of that node: `request.file.layout`, `object.conventional_method`. It is the one place a value several decisions need is computed.
+An `Attribute` is a value derived from facts (and other attributes) for each node of one subject kind (`file`, `symbol`, `function` or `test`; comments and directives are not yet), which rules read as a field of that node: `request.file.layout`, `object.conventional_method`. It is the one place a value several rules need is computed.
 
-- **Document.** `subject`, `field` (snake_case; no field of the node or of the kinds it covers, and none of `object syntax id kind type params variables request`), `description`, `params` (as a decision's, without `from`), `value` and `languages.<id>` (`params` values and a `value` that replaces the block for that language, with no merge). A `value` is `{type: cel, variables, expression}`: the expression sees `object` (the node), `request`, `params` and `variables`, like a check, except `request.decision`: an attribute is the same whichever decision reads it, so a block that reads it is refused when it is loaded. An attribute may read other attributes; a cycle is refused and named.
-- **Reading.** A decision names an attribute by reading its field; the catalog finds the reads by the origin of the value, never by a name that happens to be shared: `object.<field>` on a node of a covered kind, `request.file.<field>`, or `<x>.<field>` on an element of a list of the file's nodes, but not what is read of `params`, of `variables` or of what runs over them. A read of an attribute is data: what is read beneath it is no field of the code model, and a name bound to the elements of an attribute's value or of the `params` is data too; a name bound to the elements of a variable is not, for a variable may hold nodes. Every origin is decided by one walk (`lighthouse_spec::Origins`) that both the catalog and the facts a check asks for use.
-- **Evaluation.** An attribute is evaluated once for each file and id, in the incremental graph, whichever decisions read it, and kept like any query: it is valued again only when the revision of its blocks (every language's block, what the attribute means and the CEL libraries they call), the params configured at that file or a fact it read changed; an error makes the readers of the file incomplete and names the attribute and the file, as does an evaluation that outlasts its deadline (10 s by default, set with `LIGHTHOUSE_ATTRIBUTE_DEADLINE`; an evaluation that ran out of time is not kept, so a run with more time values it). `lighthouse check --timings` reports, for each attribute, its evaluations, the nodes valued, the memo hits (values asked that the graph already held) and the time. An attribute with no value for a file's language leaves its readers not applicable there (`decision test` lists those examples, neither failed nor skipped).
-- **Params.** `[attributes."<id>"] params = { ... }` in a project, `[[overrides]] attributes` for the files that match, `attributes: {<id>: {<param>: <value>}}` in an example; unknown ids, keys and wrongly typed values are refused when the configuration is read. The params of the attributes a decision reads, resolved at the file (defaults, the language's values, then the configuration), are part of the findings' variant, so changing one revalidates the findings of its readers, and configuring a param to its default changes nothing.
-- **Versions.** A decision's meaning version adds, for each attribute it reads directly or through another, its id, params schema, defaults and the values each language sets; never the configured values and never how the value is computed. The `checkRevision` of a finding adds, for each attribute the decision reads in the finding's language (directly or through the blocks that compute the others there), the block that computes it in that language: editing the rust block of an attribute leaves the `checkRevision` of a Go finding as it was. A decision that reads none hashes as before.
-- **Absence.** A language with no `value` (neither the language's own nor the attribute's) gives no value; the decisions that read the attribute are not applicable there and run nothing. So is an attribute whose block for the language reads one that has no value there; what its other blocks read does not count. The engine and `decision test` decide it the same way.
+- **Document.** `subject`, `field` (snake_case; no field of the node or of the kinds it covers, and none of `object syntax id kind type params variables request`), `description`, `params` (as a rule's, without `from`), `value` and `languages.<id>` (`params` values and a `value` that replaces the block for that language, with no merge). A `value` is `{type: cel, variables, expression}`: the expression sees `object` (the node), `request`, `params` and `variables`, like a check, except `request.rule`: an attribute is the same whichever rule reads it, so a block that reads it is refused when it is loaded. An attribute may read other attributes; a cycle is refused and named.
+- **Reading.** A rule names an attribute by reading its field; the catalog finds the reads by the origin of the value, never by a name that happens to be shared: `object.<field>` on a node of a covered kind, `request.file.<field>`, or `<x>.<field>` on an element of a list of the file's nodes, but not what is read of `params`, of `variables` or of what runs over them. A read of an attribute is data: what is read beneath it is no field of the code model, and a name bound to the elements of an attribute's value or of the `params` is data too; a name bound to the elements of a variable is not, for a variable may hold nodes. Every origin is decided by one walk (`lighthouse_spec::Origins`) that both the catalog and the facts a check asks for use.
+- **Evaluation.** An attribute is evaluated once for each file and id, in the incremental graph, whichever rules read it, and kept like any query: it is valued again only when the revision of its blocks (every language's block, what the attribute means and the CEL libraries they call), the params configured at that file or a fact it read changed; an error makes the readers of the file incomplete and names the attribute and the file, as does an evaluation that outlasts its deadline (10 s by default, set with `LIGHTHOUSE_ATTRIBUTE_DEADLINE`; an evaluation that ran out of time is not kept, so a run with more time values it). `lighthouse check --timings` reports, for each attribute, its evaluations, the nodes valued, the memo hits (values asked that the graph already held) and the time. An attribute with no value for a file's language leaves its readers not applicable there (`rule test` lists those examples, neither failed nor skipped).
+- **Params.** `[attributes."<id>"] params = { ... }` in a project, `[[overrides]] attributes` for the files that match, `attributes: {<id>: {<param>: <value>}}` in an example; unknown ids, keys and wrongly typed values are refused when the configuration is read. The params of the attributes a rule reads, resolved at the file (defaults, the language's values, then the configuration), are part of the findings' variant, so changing one revalidates the findings of its readers, and configuring a param to its default changes nothing.
+- **Versions.** A rule's meaning version adds, for each attribute it reads directly or through another, its id, params schema, defaults and the values each language sets; never the configured values and never how the value is computed. The `checkRevision` of a finding adds, for each attribute the rule reads in the finding's language (directly or through the blocks that compute the others there), the block that computes it in that language: editing the rust block of an attribute leaves the `checkRevision` of a Go finding as it was. A rule that reads none hashes as before.
+- **Absence.** A language with no `value` (neither the language's own nor the attribute's) gives no value; the rules that read the attribute are not applicable there and run nothing. So is an attribute whose block for the language reads one that has no value there; what its other blocks read does not count. The engine and `rule test` decide it the same way.
 
 ## Evidence
 
 Evidence is what was observed. It carries no result. Every record (evidence, judgment,
-suppression, revision, decision) has the same provenance, in W3C PROV-O terms:
+suppression, revision, rule) has the same provenance, in W3C PROV-O terms:
 
 - `wasAttributedTo`: the person or software agent (an agent, a model, a mining rule, Lighthouse);
 - `wasDerivedFrom`: what it came from;
@@ -252,19 +252,19 @@ There is no separate author, producer or reviewer field. The origins below are e
 | Origin | Examples | Judgments that may be drawn |
 | --- | --- | --- |
 | Intent | a person or agent decides up front | example judgments |
-| Existing artifact | a convention, an ADR, a style guide, an external standard; an agent writes the decision (no importer) | example judgments |
+| Existing artifact | a convention, an ADR, a style guide, an external standard; an agent writes the rule (no importer) | example judgments |
 | Existing tool rule | a golangci-lint, clippy, ruff or semgrep rule, or a script, wrapped by `command`/`rpc` | the tool's `fail` results, then judgments on them |
 | Recorded history | judgments, suppressions, repeated fixes of one shape, review comments, agent-session corrections | judgments with the same polarity |
 | Incident | a bug fix, postmortem, CI break or revert | the incident site `fail`, the fixed code `pass` |
 | Repository mining | change direction in refactor-like commits; prevalence in the tree ([learning.md](learning.md)) | weak `fail` (before, outlier) and `pass` (after, dominant) |
-| Snapshot | current metrics frozen as a budget | the baseline; the decision is a ratchet |
+| Snapshot | current metrics frozen as a budget | the baseline; the rule is a ratchet |
 | Another project | an organisation catalog, a third-party pack | its examples (its other judgments never travel) |
 
-- Lighthouse only *proposes* (`status: proposed`); a decision attributed to Lighthouse becomes `accepted` only by a person or agent.
+- Lighthouse only *proposes* (`status: proposed`); a rule attributed to Lighthouse becomes `accepted` only by a person or agent.
 - **Judgment strength** follows `wasAttributedTo`: person > agent > model > mining rule. A model's own outputs never train that model. A stronger judgment on the same subject and meaning version supersedes a weaker one. A check whose judgments are mostly weak is capped at `warn`/`info`.
 
 Mining, grouping and similarity are evidence sources. The model holds without them:
-intent → decision is a complete loop.
+intent → rule is a complete loop.
 
 ## Judgment and suppression
 
@@ -283,17 +283,17 @@ right but will not be acted on:
 | --- | --- | --- |
 | the finding is right | `fail` | — |
 | false positive | `pass` | — |
-| the decision should not apply here (scope too broad) | `notApplicable` | — |
+| the rule should not apply here (scope too broad) | `notApplicable` | — |
 | the finding is right and stays (an intentional exception, the project allows it, won't fix) | `fail` | `external`, with a justification |
-| `lighthouse-disable-next-line <decision> -- <reason>` (or `-line`, or a `lighthouse-disable` range) in code | — | `inSource`, with the reason |
+| `lighthouse-disable-next-line <rule> -- <reason>` (or `-line`, or a `lighthouse-disable` range) in code | — | `inSource`, with the reason |
 | not sure yet | nothing is recorded (it stays `review`) | — |
 
 A judgment carries `wasAttributedTo` (a `Person` or a `SoftwareAgent`) and `generatedAtTime`
-(W3C PROV), and belongs to the decision's `meaningVersion`: it stops standing when that
+(W3C PROV), and belongs to the rule's `meaningVersion`: it stops standing when that
 moves.
 
 **Which judgment stands.** Several judgments may exist for one subject. Among those given
-under the decision's current `meaningVersion` the stronger attribution stands: a `Person`
+under the rule's current `meaningVersion` the stronger attribution stands: a `Person`
 over a `SoftwareAgent`, and an agent over a model. A weaker judgment is recorded but does
 not replace a stronger one, so an agent cannot undo what a person decided. At equal strength
 the later `generatedAtTime` stands, then the larger record id. `generatedAtTime` is the
@@ -302,8 +302,8 @@ the gap between their judgments can disagree about which is later; the record id
 makes the choice deterministic, it does not make it right. When no judgment was given under
 the current meaning version, the same order picks one and it has expired: the finding is
 reported again with a note. A judgment is matched to the findings a run sees by fingerprint,
-meaning version and evidence digest, from the decision log alone, so a clone that holds only
-the log applies it. The two kinds are the only records of the decision log; they are one line each, a
+meaning version and evidence digest, from the rule log alone, so a clone that holds only
+the log applies it. The two kinds are the only records of the rule log; they are one line each, a
 `Suppression` naming the id of the `Judgment` it goes with.
 
 What a run **reports** uses SARIF results with their standard meaning:
@@ -316,32 +316,32 @@ Judgments also exist where no finding does. **Sampling** re-judges a fixed fract
 subjects a check already decided, unflagged ones and confident ones alike, with a stronger
 attribution. This gives recall and drift, not only precision.
 
-A finding's identity (its fingerprint) is seeded by the decision's uid, so judgments survive
+A finding's identity (its fingerprint) is seeded by the rule's uid, so judgments survive
 a rename; see [architecture](architecture.md#fingerprints).
 
-Judgments and suppressions are appended to `.lighthouse/decisions.jsonl` (shared through git)
+Judgments and suppressions are appended to `.lighthouse/judgments.jsonl` (shared through git)
 and cached in SQLite. `lighthouse log compact` (planned, not built yet) is to fold expired and superseded records; the raw
 history stays in git.
 
 ## Revision
 
-A revision is a change to a decision: `{decision, parent, meaningVersion, checkRevision,
+A revision is a change to a rule: `{rule, parent, meaningVersion, checkRevision,
 change, evaluation, approval}`.
 
 - Authored edits to the YAML are revisions whose history is git.
-- Decision-level model bindings, thresholds and approvals are `Revision` records in `decisions.jsonl`.
+- Rule-level model bindings, thresholds and approvals are `Revision` records in `judgments.jsonl`.
 - Lighthouse proposes revisions; it never applies one without approval.
 
 **`change` is derived, never declared.** The classification is inspired by Semantic
-Versioning but is not SemVer: it says which version of the decision moved.
+Versioning but is not SemVer: it says which version of the rule moved.
 
 | `change` | When | Examples | Evaluation | Judgments |
 | --- | --- | --- | --- | --- |
 | `major` | the meaning version changed | a stricter requirement, a new option default | required | reused only as evidence, revalidated |
-| `minor` | only the check revision changed | replace `type: model` with a `cel` check, bind or retrain a decision-level model, narrow or widen a selector | required, against the current revision | kept |
+| `minor` | only the check revision changed | replace `type: model` with a `cel` check, bind or retrain a rule-level model, narrow or widen a selector | required, against the current revision | kept |
 | `patch` | neither changed | wording, rationale | none | kept |
 
-**Evaluation** replays the candidate against the decision's judgments, examples included:
+**Evaluation** replays the candidate against the rule's judgments, examples included:
 
 | Metric | Measured on |
 | --- | --- |
@@ -351,12 +351,12 @@ Versioning but is not SemVer: it says which version of the decision moved.
 | Coverage | models that abstain; what they do not cover is left for review |
 | Agreement | the current revision, on the same subjects |
 
-Each decision has an evaluation policy: its precision target and, optionally, a recall target.
+Each rule has an evaluation policy: its precision target and, optionally, a recall target.
 
 Beyond change classes:
 
 - **Status** follows the ADR lifecycle: `proposed → accepted | rejected`, `accepted → deprecated | superseded`. Split and merge are supersession, and the old judgments are reused only as evidence.
-- Moving a decision between a project and a pack is packaging, not a change to the decision. Judgments never travel with it, and models are retrained locally.
+- Moving a rule between a project and a pack is packaging, not a change to the rule. Judgments never travel with it, and models are retrained locally.
 - **Promotion** (a prompted model, then a trained one, then a deterministic check) is not a state. It is a sequence of `minor` revisions, each passing evaluation against the current one.
 
 ## Vocabulary
@@ -366,7 +366,7 @@ Names follow an existing standard wherever one fits, with the standard's meaning
 | Concept | Name | Standard |
 | --- | --- | --- |
 | Resource envelope | `apiVersion`, `kind`, `metadata`, `spec` | Kubernetes Resource Model |
-| Decision record and status | `title`, `status` (`proposed`/`accepted`/`rejected`/`deprecated`/`superseded`), `supersedes`, `consequences` | ADR (Nygard), MADR |
+| Rule record and status | `title`, `status` (`proposed`/`accepted`/`rejected`/`deprecated`/`superseded`), `supersedes`, `consequences` | ADR (Nygard), MADR |
 | Requirement wording | MUST, SHOULD, MAY | RFC 2119 |
 | Severity | `error`, `warn`, `info` | ESLint levels; mapped to SARIF `error`/`warning`/`note` and LSP Error/Warning/Information |
 | Results | `pass`, `fail`, `notApplicable`, `review` | SARIF `result.kind` |
@@ -381,24 +381,24 @@ Names follow an existing standard wherever one fits, with the standard's meaning
 | Editor and provider protocol | `initialize`, `textDocument/*`, `window/logMessage`, capabilities in the manifest | Language Server Protocol |
 | Options | JSON Schema 2020-12 | JSON Schema |
 
-Lighthouse-specific terms remain only where no standard fits: decision, check, evidence,
+Lighthouse-specific terms remain only where no standard fits: rule, check, evidence,
 judgment, meaning version and check revision.
 
 ## Open questions
 
 - **Incident linking.** How a bug fix is recognised as design-relevant without an agent: commit message, linked issue, or test added with the fix?
-- **Split detection.** What disagreement between clusters inside one decision justifies a split proposal?
-- **Deprecation.** Is silence evidence that a decision is obsolete, or that it works?
-- **Cross-project judgments.** Should any travel with a published decision? Default: no.
-- **Session domain.** Decisions about agent actions reuse this model, but their subjects are tool calls. Their labels and latency budget are still open.
+- **Split detection.** What disagreement between clusters inside one rule justifies a split proposal?
+- **Deprecation.** Is silence evidence that a rule is obsolete, or that it works?
+- **Cross-project judgments.** Should any travel with a published rule? Default: no.
+- **Session domain.** Rules about agent actions reuse this model, but their subjects are tool calls. Their labels and latency budget are still open.
 
 ## Status
 
 | Part | State |
 | --- | --- |
-| Decisions, packs, judgments, suppressions (reviewer-declared and in the code), `decisions.jsonl`, SQLite memory | done |
+| Rules, packs, judgments, suppressions (reviewer-declared and in the code), `judgments.jsonl`, SQLite memory | done |
 | `check` providers (`cel` with `abstain`, `command`, `model`), meaning version and check revision | done |
-| `classification` with layered bindings (Revision, rule, project, agent), `provider/model` references, `model-http` (`openai` protocol) and `command` providers, answer cache, budget, SARIF `review` results, `decision eval`, the label collector, `model train` plumbing | done |
+| `classification` with layered bindings (Revision, rule, project, agent), `provider/model` references, `model-http` (`openai` protocol) and `command` providers, answer cache, budget, SARIF `review` results, `rule eval`, the label collector, `model train` plumbing | done |
 | Judgments and suppressions replace verdicts; naming alignment (`intent` → `context`, provenance fields) | done |
 | Judgments on subjects, sampling, evaluation, `Revision` records, log compaction, snapshot budgets | Phase 3 |
 | Evidence sources (grouping, mining) and revision proposals | Phase 4 (mining at `init` in Phase 5) |

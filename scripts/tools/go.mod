@@ -1,4 +1,4 @@
-// The Go tools the bundled decisions run (go/compiler-assertions,
+// The Go tools the bundled rules run (go/compiler-assertions,
 // core/formatted), installed into target/tools by `make tools`.
 module github.com/siyul-park/lighthouse/scripts/tools
 

@@ -29,10 +29,10 @@ fn layer(attributes: &[&str], probes: &[(&str, &str)]) -> (Catalog, Checks) {
         .map(|(at, document)| (format!("attribute-{at}.yaml"), (*document).to_owned()))
         .collect();
     for (name, probe) in probes {
-        let decision = format!(
-            "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/{name}\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: symbol, tests: include }}\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n    select: function\n{probe}  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
+        let rule = format!(
+            "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/{name}\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: symbol, tests: include }}\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n    select: function\n{probe}  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
         );
-        files.insert(format!("{name}.yaml"), decision);
+        files.insert(format!("{name}.yaml"), rule);
     }
     let local = Catalog::from_local(files, &lighthouse_test_support::cel()).unwrap();
     let comp = lighthouse_test_support::composition();
@@ -77,7 +77,7 @@ fn an_attribute_is_read_like_a_fact() {
 }
 
 #[test]
-fn two_decisions_reading_an_attribute_evaluate_it_once_per_file() {
+fn two_rules_reading_an_attribute_evaluate_it_once_per_file() {
     let (catalog, checks) = layer(&[&size(VALUE)], &[("probe", READS), ("other", READS)]);
     let subject = Subject {
         plugin: &checks,
@@ -125,7 +125,7 @@ fn an_attribute_reading_a_fact_only_it_needs_is_valued_for_every_reader() {
 }
 
 #[test]
-fn the_value_is_the_same_whichever_decision_reads_it() {
+fn the_value_is_the_same_whichever_rule_reads_it() {
     let narrow = "    where: 'true'\n    message: 'in {{ object.fan_in }} at {{ object.name }}'\n";
     let wide = "    where: 'object.statements >= 0'\n    message: 'in {{ object.fan_in }} at {{ object.name }} of {{ object.callers.size() }}'\n";
     let (narrow_catalog, narrow_checks) = layer(&[FAN_IN], &[("probe", narrow)]);
@@ -149,8 +149,8 @@ fn the_value_is_the_same_whichever_decision_reads_it() {
 }
 
 #[test]
-fn an_attribute_block_that_reads_the_decision_is_refused_when_it_is_loaded() {
-    let attribute = size("  value:\n    type: cel\n    expression: 'size(request.decision.id)'\n");
+fn an_attribute_block_that_reads_the_rule_is_refused_when_it_is_loaded() {
+    let attribute = size("  value:\n    type: cel\n    expression: 'size(request.rule.id)'\n");
     let local = Catalog::from_local(
         BTreeMap::from([("size.yaml".to_owned(), attribute)]),
         &lighthouse_test_support::cel(),
@@ -162,7 +162,7 @@ fn an_attribute_block_that_reads_the_decision_is_refused_when_it_is_loaded() {
     let error = refused.err().expect("refused").to_string();
     assert_eq!(
         error,
-        "local/size: `request.decision` is not part of the request"
+        "local/size: `request.rule` is not part of the request"
     );
 }
 
@@ -170,7 +170,7 @@ fn an_attribute_block_that_reads_the_decision_is_refused_when_it_is_loaded() {
 /// file, over the attribute `local/size` with `extra` after its spec.
 fn fixing(extra: &str) -> (Catalog, Checks) {
     let attribute = size(extra);
-    let probe = "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: { subject: symbol, tests: include }\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n    select: function\n    where: 'true'\n    message: m\n  fix:\n    safety: unsafe\n    type: cel\n    edits: \"[replace(request.finding.span, string(request.file.size))]\"\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n      fixed: [{ path: a.txt, body: '1' }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
+    let probe = "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: { subject: symbol, tests: include }\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n    select: function\n    where: 'true'\n    message: m\n  fix:\n    safety: unsafe\n    type: cel\n    edits: \"[replace(request.finding.span, string(request.file.size))]\"\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n      fixed: [{ path: a.txt, body: '1' }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
     let local = Catalog::from_local(
         BTreeMap::from([
             ("size.yaml".to_owned(), attribute),
@@ -303,11 +303,11 @@ fn an_attribute_that_cannot_be_valued_leaves_the_analysis_incomplete_naming_it()
 #[test]
 fn a_symbol_attribute_is_a_field_of_the_symbol_it_is_read_on() {
     let symbol = "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/shout\nspec:\n  subject: symbol\n  field: shout\n  description: The name in capitals.\n  value:\n    type: cel\n    expression: 'object.name.upperAscii()'\n";
-    let decision = "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: { subject: symbol, tests: include }\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n    select: function\n    where: 'true'\n    message: '{{ object.shout }}'\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
+    let rule = "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: { subject: symbol, tests: include }\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n    select: function\n    where: 'true'\n    message: '{{ object.shout }}'\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
     let local = Catalog::from_local(
         BTreeMap::from([
             ("s.yaml".to_owned(), symbol.to_owned()),
-            ("p.yaml".to_owned(), decision.to_owned()),
+            ("p.yaml".to_owned(), rule.to_owned()),
         ]),
         &lighthouse_test_support::cel(),
     )
@@ -326,13 +326,13 @@ fn the_attributes_of_an_example_reach_the_attribute() {
     let attribute = size(&format!(
         "  value:\n    type: cel\n    expression: '{TENFOLD}'\n"
     ));
-    let decision = format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/long\nspec:\n  title: Long\n  context: A file is long.\n  scope: {{ subject: file }}\n  requirement: A file MUST NOT be long.\n  severity: error\n  check:\n    type: cel\n    select: file\n{reads}  examples:\n    - name: scaled\n      language: text\n      kind: invalid\n      attributes: {{ local/size: {{ scale: 3 }} }}\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}, {{ line: 1 }}]\n    - name: plain\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
+    let rule = format!(
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/long\nspec:\n  title: Long\n  context: A file is long.\n  scope: {{ subject: file }}\n  requirement: A file MUST NOT be long.\n  severity: error\n  check:\n    type: cel\n    select: file\n{reads}  examples:\n    - name: scaled\n      language: text\n      kind: invalid\n      attributes: {{ local/size: {{ scale: 3 }} }}\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}, {{ line: 1 }}]\n    - name: plain\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
     );
     let local = Catalog::from_local(
         BTreeMap::from([
             ("size.yaml".to_owned(), attribute),
-            ("long.yaml".to_owned(), decision),
+            ("long.yaml".to_owned(), rule),
         ]),
         &lighthouse_test_support::cel(),
     )
@@ -347,16 +347,16 @@ fn the_attributes_of_an_example_reach_the_attribute() {
 
     let failures = crate::support::tester(fresh, &catalog)
         .language("text")
-        .tested(catalog.decision("local/long").unwrap())
+        .tested(catalog.rule("local/long").unwrap())
         .failures;
 
     assert!(failures.is_empty(), "{failures:?}");
 }
 
-/// The decision `local/plain`, which reads no attribute, next to `local/long`.
-const PLAIN: &str = "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/plain\nspec:\n  title: Plain\n  context: A file is plain.\n  scope: { subject: file }\n  requirement: A file MUST NOT be plain.\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'request.file.lines > 5'\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: \"1\\n2\\n3\\n4\\n5\\n6\\n\" }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
+/// The rule `local/plain`, which reads no attribute, next to `local/long`.
+const PLAIN: &str = "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/plain\nspec:\n  title: Plain\n  context: A file is plain.\n  scope: { subject: file }\n  requirement: A file MUST NOT be plain.\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'request.file.lines > 5'\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: \"1\\n2\\n3\\n4\\n5\\n6\\n\" }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
 
-/// A project over one text file whose decision `local/long` flags a file
+/// A project over one text file whose rule `local/long` flags a file
 /// when `local/size` (`expression`, 10 times `scale` for the bundled one) is
 /// over 10, next to `local/plain`, which reads no attribute; run against a
 /// cache kept in `cache`, with the project's `attributes` configuration.
@@ -376,11 +376,11 @@ fn kept(
     attributes: &str,
     deadline: Option<std::time::Duration>,
 ) -> Run {
-    let decision = "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/long\nspec:\n  title: Long\n  context: A file is long.\n  scope: { subject: file }\n  requirement: A file MUST NOT be long.\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'request.file.size > 10'\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      attributes: { local/size: { scale: 3 } }\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
+    let rule = "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/long\nspec:\n  title: Long\n  context: A file is long.\n  scope: { subject: file }\n  requirement: A file MUST NOT be long.\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'request.file.size > 10'\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      attributes: { local/size: { scale: 3 } }\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
     let local = Catalog::from_local(
         BTreeMap::from([
             ("size.yaml".to_owned(), attribute.to_owned()),
-            ("long.yaml".to_owned(), decision.to_owned()),
+            ("long.yaml".to_owned(), rule.to_owned()),
             ("plain.yaml".to_owned(), PLAIN.to_owned()),
         ]),
         &lighthouse_test_support::cel(),
@@ -496,10 +496,10 @@ fn a_warm_run_evaluates_the_attribute_again_when_only_how_it_is_computed_changes
 }
 
 #[test]
-fn a_local_decision_reads_the_attributes_of_the_bundled_catalog() {
-    let decision = "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: { subject: symbol, tests: include }\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n    select: function\n    where: 'true'\n    message: 'groups {{ request.file.layout.groups.size() > 0 }}'\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
+fn a_local_rule_reads_the_attributes_of_the_bundled_catalog() {
+    let rule = "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: { subject: symbol, tests: include }\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n    select: function\n    where: 'true'\n    message: 'groups {{ request.file.layout.groups.size() > 0 }}'\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
     let local = Catalog::from_local(
-        BTreeMap::from([("probe.yaml".to_owned(), decision.to_owned())]),
+        BTreeMap::from([("probe.yaml".to_owned(), rule.to_owned())]),
         &lighthouse_test_support::cel(),
     )
     .unwrap();
@@ -516,11 +516,11 @@ fn a_fix_reads_the_attributes_with_the_params_of_its_example() {
     let attribute = size(&format!(
         "  value:\n    type: cel\n    expression: '{TENFOLD}'\n"
     ));
-    let decision = "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/long\nspec:\n  title: Long\n  context: A file is long.\n  scope: { subject: file }\n  requirement: A file MUST NOT be long.\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'request.file.size > 10 && object.lines == 1'\n    message: m\n  fix:\n    safety: unsafe\n    type: cel\n    edits: \"[replace(request.finding.span, request.file.size == 30 ? 'ok\\\\n' : 'wrong\\\\n')]\"\n  examples:\n    - name: scaled\n      language: text\n      kind: invalid\n      attributes: { local/size: { scale: 3 } }\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }, { line: 1 }]\n      fixed: [{ path: a.txt, body: \"ok\\nx\" }]\n    - name: plain\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
+    let rule = "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/long\nspec:\n  title: Long\n  context: A file is long.\n  scope: { subject: file }\n  requirement: A file MUST NOT be long.\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'request.file.size > 10 && object.lines == 1'\n    message: m\n  fix:\n    safety: unsafe\n    type: cel\n    edits: \"[replace(request.finding.span, request.file.size == 30 ? 'ok\\\\n' : 'wrong\\\\n')]\"\n  examples:\n    - name: scaled\n      language: text\n      kind: invalid\n      attributes: { local/size: { scale: 3 } }\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }, { line: 1 }]\n      fixed: [{ path: a.txt, body: \"ok\\nx\" }]\n    - name: plain\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
     let local = Catalog::from_local(
         BTreeMap::from([
             ("size.yaml".to_owned(), attribute),
-            ("long.yaml".to_owned(), decision.to_owned()),
+            ("long.yaml".to_owned(), rule.to_owned()),
         ]),
         &lighthouse_test_support::cel(),
     )
@@ -535,7 +535,7 @@ fn a_fix_reads_the_attributes_with_the_params_of_its_example() {
 
     let failures = crate::support::tester(fresh, &catalog)
         .language("text")
-        .tested(catalog.decision("local/long").unwrap())
+        .tested(catalog.rule("local/long").unwrap())
         .failures;
 
     assert!(failures.is_empty(), "{failures:?}");

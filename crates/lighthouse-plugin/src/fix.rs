@@ -17,8 +17,8 @@ use crate::{Error, Queries, Workspace};
 /// decline before the fixer is asked: a fixer never guesses.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FixerManifest {
-    /// Fully qualified `plugin/name`; the catalog's `fix` of a decision names
-    /// the fixer that serves it, and bundled fixers carry their decision's id.
+    /// Fully qualified `plugin/name`; the catalog's `fix` of a rule names
+    /// the fixer that serves it, and bundled fixers carry their rule's id.
     pub id: String,
     pub requires: Vec<Capability>,
 }
@@ -31,7 +31,7 @@ pub struct FixRequest<'a> {
     pub finding: &'a Diagnostic,
     /// What the analysis knew about the finding's subject.
     pub facts: &'a Value,
-    pub decision: &'a FixDecision,
+    pub rule: &'a FixRule,
     /// The options the finding's rule ran with.
     pub options: &'a Options,
     pub project: &'a dyn Model,
@@ -57,9 +57,9 @@ pub struct ValuesRequest<'a> {
     pub text: &'a str,
 }
 
-/// The decision behind a finding, as far as a fixer may use it.
+/// The rule behind a finding, as far as a fixer may use it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FixDecision {
+pub struct FixRule {
     pub id: String,
     pub requirement: String,
     pub context: String,

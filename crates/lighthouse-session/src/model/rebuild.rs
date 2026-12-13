@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use lighthouse_ml::rebuild::{Learned, Status};
-use lighthouse_spec::Decision;
+use lighthouse_spec::Rule;
 use lighthouse_store::Records;
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -16,16 +16,16 @@ use crate::{Result, Selector, Session};
 
 /// What to rebuild.
 pub struct RebuildRequest {
-    /// Decision ids or globs; every decision with an attached model when empty.
-    pub decisions: Vec<String>,
+    /// Rule ids or globs; every rule with an attached model when empty.
+    pub rules: Vec<String>,
     pub labelling: Labelling,
 }
 
-/// How the model attached to a decision came out: a row of the `ModelRebuild`
+/// How the model attached to a rule came out: a row of the `ModelRebuild`
 /// kind.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct Rebuilt {
-    pub decision: String,
+    pub rule: String,
     pub model: String,
     pub status: Status,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -35,22 +35,18 @@ pub struct Rebuilt {
 /// Makes the missing artifact of every selected attached model again.
 pub fn rebuild(request: &RebuildRequest) -> Result<Vec<Rebuilt>> {
     let session = Session::load(request.labelling.config.as_deref())?;
-    let selector = Selector::new(&request.decisions)?;
+    let selector = Selector::new(&request.rules)?;
     let records = Records::read(&session.root)?;
     let store = request.labelling.sessions()?.remove(0).1.store;
     let session = session.stored_in(&store);
     let mut rows = Vec::new();
     for (id, model) in attached(&session.root, &session.catalog) {
-        let Some(decision) = session
-            .catalog
-            .decision(&id)
-            .filter(|_| selector.matches(&id))
-        else {
+        let Some(rule) = session.catalog.rule(&id).filter(|_| selector.matches(&id)) else {
             continue;
         };
-        let (status, detail) = restore(request, &session, &records, decision, &model)?;
+        let (status, detail) = restore(request, &session, &records, rule, &model)?;
         rows.push(Rebuilt {
-            decision: id,
+            rule: id,
             model,
             status,
             detail,
@@ -63,7 +59,7 @@ fn restore(
     request: &RebuildRequest,
     session: &Session,
     records: &Records,
-    decision: &Decision,
+    rule: &Rule,
     model: &str,
 ) -> Result<(Status, Option<String>)> {
     let Some(learned) = Learned::parse(model) else {
@@ -74,41 +70,31 @@ fn restore(
     if let Some(found) = learned.check(store)? {
         return Ok(found);
     }
-    let Some(attached) = attached_dataset(records, decision, model) else {
+    let Some(attached) = attached_dataset(records, rule, model) else {
         let note = "the revision that attached it names no training file";
         return Ok((Status::NotRebuildable, Some(note.to_owned())));
     };
     let (engine, _) = session.engine()?;
     let trainer = engine.model(learned.trainer)?;
-    learned.rebuild(trainer.as_ref(), store, decision.id(), &attached, || {
-        today(request, decision, &learned, store)
+    learned.rebuild(trainer.as_ref(), store, rule.id(), &attached, || {
+        today(request, rule, &learned, store)
     })
 }
 
 /// The digest of the dataset today's labels make for the model's trainer.
-fn today(
-    request: &RebuildRequest,
-    decision: &Decision,
-    learned: &Learned,
-    store: &Path,
-) -> Result<String> {
-    let labelled = labelled(
-        &request.labelling,
-        decision.id(),
-        Some(learned.trainer),
-        None,
-    )?;
-    labelled.rows.write(store, &labelled.decision)
+fn today(request: &RebuildRequest, rule: &Rule, learned: &Learned, store: &Path) -> Result<String> {
+    let labelled = labelled(&request.labelling, rule.id(), Some(learned.trainer), None)?;
+    labelled.rows.write(store, &labelled.rule)
 }
 
-/// The dataset the revision that attached `model` to `decision` names.
-fn attached_dataset(records: &Records, decision: &Decision, model: &str) -> Option<String> {
-    let key = decision.key();
+/// The dataset the revision that attached `model` to `rule` names.
+fn attached_dataset(records: &Records, rule: &Rule, model: &str) -> Option<String> {
+    let key = rule.key();
     let attaching = records
         .revisions
         .iter()
         .rev()
-        .find(|r| r.spec.decision == key && r.spec.model.as_deref() == Some(model))?;
+        .find(|r| r.spec.rule == key && r.spec.model.as_deref() == Some(model))?;
     let file = attaching.spec.evaluation.get("trainingFile")?;
     file.as_str().map(str::to_owned)
 }

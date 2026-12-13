@@ -1,4 +1,4 @@
-//! Whether the check or the fix of a decision can run here, decided in one
+//! Whether the check or the fix of a rule can run here, decided in one
 //! place for whoever asks: a fix run that declines what cannot run, and the
 //! descriptor that tells a person beforehand. What a project and a machine
 //! allow is the same for a rule, a command, a plugin and a model.
@@ -16,8 +16,8 @@ pub enum Needs {
     Nothing,
     /// A program the project names: a command check or fix.
     Program,
-    /// The models bound to a decision for a task.
-    Model { decision: String, task: Task },
+    /// The models bound to a rule for a task.
+    Model { rule: String, task: Task },
     /// Nothing serves it yet: a fix of kind `rpc`.
     Unserved,
 }
@@ -48,7 +48,7 @@ impl<'a> Availability<'a> {
         match needs {
             Needs::Nothing => Ok(()),
             Needs::Program => self.program(),
-            Needs::Model { decision, task } => self.route(decision, *task),
+            Needs::Model { rule, task } => self.route(rule, *task),
             Needs::Unserved => Err(Unavailable::NoProvider),
         }
     }
@@ -66,12 +66,12 @@ impl<'a> Availability<'a> {
         Ok(())
     }
 
-    fn route(&self, decision: &str, task: Task) -> Result<(), Unavailable> {
+    fn route(&self, rule: &str, task: Task) -> Result<(), Unavailable> {
         let (route, none) = match task {
-            Task::Agent => (self.models.agent_for(decision), Unavailable::NoAgentBinding),
+            Task::Agent => (self.models.agent_for(rule), Unavailable::NoAgentBinding),
             Task::Classification => (
                 self.models
-                    .route(decision)
+                    .route(rule)
                     .unwrap_or(&self.models.classification),
                 Unavailable::NoProvider,
             ),

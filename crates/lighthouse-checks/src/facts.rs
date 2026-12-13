@@ -22,7 +22,7 @@ use serde_json::{Value, json};
 const POS_LINE: u64 = 1 << 20;
 
 /// The fields of a document that no file states and the engine works out, for
-/// a run in which a check reads them: what a decision is proven to
+/// a run in which a check reads them: what a rule is proven to
 /// contradict (`conflicts`) and the conflicts its examples declare
 /// (`candidates`).
 pub(crate) const COMPUTED_DOCUMENT_FACTS: [&str; 2] = ["conflicts", "candidates"];
@@ -185,7 +185,7 @@ pub(crate) fn edge(project: &dyn Model, e: &Edge) -> Value {
     })
 }
 
-/// A document of the project, such as a decision: its name, the pack its name
+/// A document of the project, such as a rule: its name, the pack its name
 /// puts it in, and where it is written, with the fields in `known`, the facts
 /// the engine worked out for it (an object, merged in).
 pub(crate) fn document(d: &Document, known: Option<&Value>) -> Value {

@@ -1,12 +1,12 @@
 //! Shapes of declarations and their arrangements: the small files an oracle
-//! search renders to see whether the order decisions of a configuration can
+//! search renders to see whether the order rules of a configuration can
 //! all hold. A shape is a set of declarations with visibility and the edges
 //! between them; an arrangement is an order of its declarations in the file.
 //! Shapes are enumerated by increasing size and counted once up to renaming.
 
 use std::collections::BTreeSet;
 
-use lighthouse_spec::{AttributeParams, Decision};
+use lighthouse_spec::{AttributeParams, Rule};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -30,7 +30,7 @@ pub use scratch::{Scratch, Unit};
 /// the size, and the oracle's claim is only ever "no witness up to the bound".
 pub const MAX_BOUND: usize = 3;
 
-/// The prefix of the decisions that read test files: the alphabet then holds
+/// The prefix of the rules that read test files: the alphabet then holds
 /// tests that name a declaration.
 const TESTING_PREFIX: &str = "testing/";
 
@@ -126,7 +126,7 @@ pub enum Language {
 /// Which kinds of declaration a search draws on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Alphabet {
-    /// Test functions that name a target, for decisions that read test files.
+    /// Test functions that name a target, for rules that read test files.
     pub tests: bool,
     /// The name a hook of a type carries, when hooks are in the alphabet. One
     /// representative hook per language suffices because the hooks of a type
@@ -135,27 +135,27 @@ pub struct Alphabet {
     pub hook: Option<&'static str>,
 }
 
-/// Why no verdict can be given for a decision in a language: the caller
+/// Why no verdict can be given for a rule in a language: the caller
 /// reports `incomplete` with this reason, never silence.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Incomplete {
     /// No renderer exists for the language.
     NoRenderer(String),
-    /// The decision orders a group of declarations the language's alphabet
+    /// The rule orders a group of declarations the language's alphabet
     /// cannot produce, so no bound over the alphabet is a claim about it.
     Alphabet {
-        decision: String,
+        rule: String,
         language: String,
         group: String,
     },
-    /// The options of the decision do not resolve.
-    Options { decision: String, reason: String },
+    /// The options of the rule do not resolve.
+    Options { rule: String, reason: String },
     /// The bound is above [`MAX_BOUND`].
     Bound(usize),
-    /// The decision (by its key) flags no arrangement differently on any shape
+    /// The rule (by its key) flags no arrangement differently on any shape
     /// of up to `bound` declarations: the alphabet cannot show the order it
     /// asks.
-    Insensitive { decision: String, bound: usize },
+    Insensitive { rule: String, bound: usize },
     /// The minimal sets of what an unsatisfiable shape flags could not be
     /// worked out.
     Hitting { shape: usize, reason: String },
@@ -171,30 +171,27 @@ impl std::fmt::Display for Incomplete {
 }
 
 impl Incomplete {
-    /// The reason in words, with each decision named by `name`: the key the
+    /// The reason in words, with each rule named by `name`: the key the
     /// search holds it by, told as the id its findings show.
     pub fn told(&self, name: &dyn Fn(&str) -> String) -> String {
         match self {
             Self::NoRenderer(language) => format!("no renderer for `{language}`"),
             Self::Alphabet {
-                decision,
+                rule,
                 language,
                 group,
             } => format!(
                 "`{}` orders `{group}`, which the {language} alphabet cannot produce",
-                name(decision)
+                name(rule)
             ),
-            Self::Options { decision, reason } => {
-                format!(
-                    "the options of `{}` do not resolve: {reason}",
-                    name(decision)
-                )
+            Self::Options { rule, reason } => {
+                format!("the options of `{}` do not resolve: {reason}", name(rule))
             }
             Self::Bound(bound) => format!("a bound of {bound} is above {MAX_BOUND}"),
-            Self::Insensitive { decision, bound } => format!(
+            Self::Insensitive { rule, bound } => format!(
                 "`{}` flags no arrangement differently on any shape of up to {bound} \
                  declarations: the alphabet cannot show the order it asks",
-                name(decision)
+                name(rule)
             ),
             Self::Hitting { shape, reason } => format!("shape {shape}: {reason}"),
             Self::Failed(reason) => reason.clone(),
@@ -255,14 +252,14 @@ impl Language {
 }
 
 impl Alphabet {
-    /// The alphabet for the decisions of a cell, each with the options it is
-    /// configured with: tests are in it when a `testing/*` decision is among
-    /// them, and a hook when the effective `hooks` of a decision name one the
-    /// language can render. A decision that orders a group, or a hook, the
+    /// The alphabet for the rules of a cell, each with the options it is
+    /// configured with: tests are in it when a `testing/*` rule is among
+    /// them, and a hook when the effective `hooks` of a rule name one the
+    /// language can render. A rule that orders a group, or a hook, the
     /// alphabet cannot produce makes the whole cell incomplete.
     pub fn of(
         language: Language,
-        cell: &[(&Decision, &Map<String, Value>)],
+        cell: &[(&Rule, &Map<String, Value>)],
         attributes: &AttributeParams,
     ) -> Result<Self, Incomplete> {
         let mut alphabet = Self {
@@ -270,12 +267,12 @@ impl Alphabet {
             // The hook of a Rust type is an impl of a trait, whatever the options say.
             hook: (language == Language::Rust).then_some("Drop"),
         };
-        for (decision, configured) in cell {
-            let id = decision.id();
-            let options = decision
+        for (rule, configured) in cell {
+            let id = rule.id();
+            let options = rule
                 .resolve_options(configured, Some(language.id()))
                 .map_err(|error| Incomplete::Options {
-                    decision: id.to_owned(),
+                    rule: id.to_owned(),
                     reason: error.to_string(),
                 })?;
             alphabet.tests |= id.starts_with(TESTING_PREFIX);
@@ -297,7 +294,7 @@ impl Alphabet {
         options: &Map<String, Value>,
     ) -> Result<(), Incomplete> {
         let missing = |group: &str| Incomplete::Alphabet {
-            decision: id.to_owned(),
+            rule: id.to_owned(),
             language: language.id().to_owned(),
             group: group.to_owned(),
         };

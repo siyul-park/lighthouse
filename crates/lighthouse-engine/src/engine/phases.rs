@@ -500,7 +500,7 @@ impl Engine {
         })
     }
 
-    /// What code a rule may report on at a file: the decision's scope, unless
+    /// What code a rule may report on at a file: the rule's scope, unless
     /// the project says otherwise for this rule (`generated`).
     pub(super) fn applies(&self, declared: &Applicability, rule: &RuleConfig) -> Applicability {
         Applicability {

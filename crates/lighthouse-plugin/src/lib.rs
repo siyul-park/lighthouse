@@ -46,16 +46,16 @@ pub use findings::{
     BATCH, BATCHED, Batched, COMMAND, FINDINGS, Findings, JUDGED, Judged, Judging, Key, PATHS,
     TOOL, judge, queries, run_batches, set_judged,
 };
-pub use fix::{FixDecision, FixRequest, Fixer, FixerManifest, ValuesRequest};
+pub use fix::{FixRequest, FixRule, Fixer, FixerManifest, ValuesRequest};
 pub use lighthouse_protocol::{
     Conventions, EmbeddedRegion, Mapping, TestNaming, TextMapSegment, Units, UnitsBy,
 };
 pub use models::{
     Abstained, Answer, Answered, Ask, Capabilities, CreateFineTuningJobRequest, DATASETS_DIR,
-    Decided, DecisionRef, EditRequest, Edited, Example, Explored, FAIL_AT, FineTuneJobError,
-    FineTuneMethod, FineTuneSupervisedHyperparameters, FineTuneSupervisedMethod, FineTuningJob,
+    Decided, EditRequest, Edited, Example, Explored, FAIL_AT, FineTuneJobError, FineTuneMethod,
+    FineTuneSupervisedHyperparameters, FineTuneSupervisedMethod, FineTuningJob,
     FineTuningJobStatus, LineKeys, ListModelResponse, MODELS_DIR, Model, ModelClient, Models,
-    Neighbor, NoModels, Question, Settle, State, Subject, Supports, SystemOneRequest,
+    Neighbor, NoModels, Question, RuleRef, Settle, State, Subject, Supports, SystemOneRequest,
     SystemOneResponse, Tool, ToolEvent, TrainingLine, artifact_path, dataset_path, fails,
     request_of,
 };
@@ -127,7 +127,7 @@ pub struct Context<'a> {
     /// Where the rule says what it left out or could not read; drained after
     /// each rule into the notices of the run.
     pub notices: &'a Notices,
-    /// What code the rule being run may report on: its decision's scope as
+    /// What code the rule being run may report on: its rule's scope as
     /// the project's configuration left it. The engine drops the files that
     /// are out before the rule runs; a rule drops the symbols that are.
     pub applies: Applicability,
@@ -410,9 +410,9 @@ pub struct AnalyzerManifest {
 pub struct RuleManifest {
     /// Fully qualified `plugin/name`.
     pub id: String,
-    /// The uid of the decision the rule enforces: what its findings'
-    /// fingerprints are seeded with, so that renaming the decision moves none
-    /// of them. `None` for a rule no decision describes.
+    /// The uid of the rule the rule enforces: what its findings'
+    /// fingerprints are seeded with, so that renaming the rule moves none
+    /// of them. `None` for a rule no rule describes.
     pub uid: Option<String>,
     pub severity: Severity,
     pub scope: RunScope,
@@ -420,10 +420,10 @@ pub struct RuleManifest {
     pub docs: String,
     pub analyzers: Vec<String>,
     pub capabilities: Vec<Capability>,
-    /// What code the rule's subjects may be in, from its decision's scope.
+    /// What code the rule's subjects may be in, from its rule's scope.
     pub applicability: Applicability,
     /// Changes whenever the way the rule judges changes (its check, scope,
-    /// severity and option defaults, as the decision wrote them), so that the
+    /// severity and option defaults, as the rule wrote them), so that the
     /// findings of the old way are not used. `None` for a rule whose findings
     /// are no node of the graph and are made again every run, such as one that
     /// reads more than the code model.
@@ -435,7 +435,7 @@ pub struct RuleManifest {
 
 impl RuleManifest {
     /// The fingerprint of a finding of this rule about `symbol_path` with
-    /// `snippet`, seeded by the decision's uid; a rule without a uid is
+    /// `snippet`, seeded by the rule's uid; a rule without a uid is
     /// seeded by its id.
     pub fn fingerprint(&self, symbol_path: &str, snippet: &str) -> Fingerprint {
         Fingerprint::new(
@@ -513,7 +513,7 @@ pub trait Plugin {
     fn rules(&self) -> Vec<Box<dyn Rule>> {
         Vec::new()
     }
-    /// The fixers of the plugin's decisions; see [`Fixer`].
+    /// The fixers of the plugin's rules; see [`Fixer`].
     fn fixers(&self) -> Vec<Box<dyn Fixer>> {
         Vec::new()
     }

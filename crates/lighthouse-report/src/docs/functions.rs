@@ -1,10 +1,10 @@
 //! The reference of the CEL functions the registered libraries provide,
-//! generated from the function catalog: what a decision's expressions may
+//! generated from the function catalog: what a rule's expressions may
 //! call beyond the `cel` crate's standard library and extensions.
 
 use std::{collections::BTreeMap, fmt::Write};
 
-use super::decision::NOTICE;
+use super::rule::NOTICE;
 
 /// One function of the catalog, as the page shows it.
 pub struct FunctionDoc {
@@ -27,9 +27,9 @@ pub fn cel_functions_markdown(functions: &[FunctionDoc]) -> String {
          environment: the standard library of CEL and the extensions of the `cel` crate \
          (strings, lists, math, encoders, optionals) exactly as shipped, the edit \
          constructors of a fix ([fix operations](fix-operations.md)), and the libraries \
-         below, which plugins register. A function a decision calls that none provides, \
-         or calls with arguments no overload takes, is refused when the decision loads. \
-         The step is the rule of preference for a function a decision needs: 1, the \
+         below, which plugins register. A function a rule calls that none provides, \
+         or calls with arguments no overload takes, is refused when the rule loads. \
+         The step is the rule of preference for a function a rule needs: 1, the \
          `cel` crate provides it; 2, a CEL specification or an official extension \
          defines it (implemented as defined, one library each); 3, nothing official, \
          designed after the nearest precedent. A library's id and version are part of \

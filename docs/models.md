@@ -3,7 +3,7 @@
 A model is a plugin kind beside language providers: a process (`rpc`) that answers
 `lighthouse/classify` (and `lighthouse/train` when it learns), or any program (`command`).
 Lighthouse defines no API of its own. The wire types are in `lighthouse-protocol`, with a JSON
-Schema (`protocol/schema/lighthouse-protocol-0.9.json`). Each request is the published API body
+Schema (`protocol/schema/lighthouse-protocol-0.10.json`). Each request is the published API body
 plus provider `options`, omitted when empty. Classification uses TypeSafe System One
 (`SystemOneRequest` `{state, model, questions, options?}` to `SystemOneResponse`
 `{model, answers, usage}`). HTTP providers remove `options` before posting the body. Training and
@@ -18,21 +18,21 @@ network are described there.
 ## Run time
 
 A rule evaluates its `abstain` route only when the run asks its models (`Models::asks`): a model is
-bound to its decision through a Revision, `rules."<id>".classification` or `[models] classification`, or
+bound to its rule through a Revision, `rules."<id>".classification` or `[models] classification`, or
 the run passes `--all-models` or collects subjects. Otherwise the route is skipped, nothing is
 reported for it, and the rule's findings stay cacheable (a rule that asks is never stored). The
 `where` part is unaffected. A rule hands the subjects it suspects (`abstain`) to `Context::models`. The rule only queues the
 questions; the engine flushes them after the rules of a file (`engine/batch.rs`), one request per
-subject with up to 32 questions (one per decision), so that a subject is sent once however many
-decisions ask about it. The engine resolves the decision's bindings (Revision, rule, project
+subject with up to 32 questions (one per rule), so that a subject is sent once however many
+rules ask about it. The engine resolves the rule's bindings (Revision, rule, project
 default), asks each model in turn for the subjects the previous one left open, applies the budget
 and the report scope to models that cost, keeps every answer in the result cache (the raw `noul`)
-under the model's reference and version, and returns for each subject a decision or the reason it
+under the model's reference and version, and returns for each subject a rule or the reason it
 stays open. The host owns the band: `noul` at or above `FAIL_AT` (0.9) fails the subject with
 confidence `max(p, 1 - p)`; anything else is left to review. Open subjects come back as
 diagnostics marked `review`; the engine reports them apart from findings (`Run::reviews`), and
 they never change the exit code. `Run::questions` keeps what was put to the models when a
-command (`decision eval`, `model train`) asks for it.
+command (`rule eval`, `model train`) asks for it.
 
 ## Classification
 
@@ -48,42 +48,42 @@ Lighthouse is the System 1 harness: deterministic checks, classifiers, the verif
 Generating or changing files is System 2, an external agent's work, so there is no chat task and no
 prompt-and-parse fixer. Chat Completions serve classification only (see `model-http` below). A model
 fixes a finding in one way: `[models] agent` binds an agent that changes files in a scratch copy of
-the project, and the project permits it decision by decision. Nothing else enables a model fix;
+the project, and the project permits it rule by rule. Nothing else enables a model fix;
 binding an agent enables nothing by itself.
 
 ```toml
 [models]
 agent = "claude/sonnet"                            # the agent, below
 [fix]
-decisions = ["design/exported-doc", "testing/*"]   # ids or globs; default none
+rules = ["design/exported-doc", "testing/*"]   # ids or globs; default none
 scope = "files"                                    # widest change: symbol | file | references | files; default files
 verify = [["cargo", "test", "-q"]]                 # programs that must pass over the fixes of a run
 context = 4000                                     # tokens of code around the findings in an agent's brief; default 4000
 unsafe = false                                     # default; true writes a verified model fix
 [rules."design/exported-doc"]
-safety = "safe"                                    # let the agent write on this decision: written without --unsafe-fixes
+safety = "safe"                                    # let the agent write on this rule: written without --unsafe-fixes
 ```
 
-- **Who gets a model fix.** A finding does if its decision matches `[fix] decisions`, has a check
+- **Who gets a model fix.** A finding does if its rule matches `[fix] rules`, has a check
   and no fix of its own (`cel`, `command`), and `[models] agent` is bound. An entry is an id or a glob
   (`*` within one segment of an id, matched against the whole id); one that matches no active
-  decision is a warning naming it. A listed decision without a `fix` block has `fix: {type: model}`;
-  a decision may say `fix: {type: model, prompt: "...", scope: symbol | file | references | files}` to add an
+  rule is a warning naming it. A listed rule without a `fix` block has `fix: {type: model}`;
+  a rule may say `fix: {type: model, prompt: "...", scope: symbol | file | references | files}` to add an
   instruction and a scope (see [fixer spec](fixer-spec.md)); it has `references` when it declares none, and is narrowed to `[fix] scope`, never widened by it. The
-  bundled decisions declare one where their fix has a natural reach: `symbol` for `design/exported-doc`,
+  bundled rules declare one where their fix has a natural reach: `symbol` for `design/exported-doc`,
   `design/no-redundant-symbol` and `testing/standard-assertions`, and `references` (the default) for `design/error-identity`, `design/no-panic`, `design/signature-size`,
-  `design/prefer-method` and `design/no-redundant-qualifier`, whose callers change too. Listing them in `[fix] decisions`
+  `design/prefer-method` and `design/no-redundant-qualifier`, whose callers change too. Listing them in `[fix] rules`
   is still what grants a model the fix.
 - **Agent or review, no router.** Where a finding gets a model fix it is made by the `agent`; with none bound
   it stays a review task that carries the brief (MCP `review_show` returns it as `brief`, `review
   show` prints it under `brief:`) for whoever drives the session, and Lighthouse re-checks when they
   are done. There are no retries inside Lighthouse. The brief is attached to the review task of every
-  listed decision.
+  listed rule.
 - **The brief.** One builder writes it, for the `agent` prompt and for the review task: the system part
   (change only what the findings need, within the scope of each: `symbol` is the symbol of the
-  finding, `file` its file, `references` its file and the files that refer to what changes, `files` any file the fix needs), for each finding the decision (requirement, context,
+  finding, `file` its file, `references` its file and the files that refer to what changes, `files` any file the fix needs), for each finding the rule (requirement, context,
   `prompt`), message, evidence, `path:line:col` and scope, up to two before and after examples per
-  decision, how the result is checked, and a closing line asking for `fixed` or `left` per finding.
+  rule, how the result is checked, and a closing line asking for `fixed` or `left` per finding.
   The reply is a note, never a verdict. The prompt of an agent also carries what the code model
   already knows, so that it need not search the directory (Agentless, Xia et al. 2024: localize
   first, hand the repair the code it needs): the code of each finding's extent with line numbers,
@@ -106,18 +106,18 @@ safety = "safe"                                    # let the agent write on this
   rounds of `check --fix`, whatever the run selected) are applied to the files it changed, to a
   fixpoint, so an order or layout rule such as `design/declaration-groups` does not condemn code an
   agent placed well enough. The scope is checked on the agent's own diff, not on these edits, and the
-  brief lists the decisions with a safe fix for the language of the file ("the project's tools fix
+  brief lists the rules with a safe fix for the language of the file ("the project's tools fix
   these after you; follow them when placing code"). The preview and the written text are the result
   after them.
 - **What keeps it.** The orchestrator applies the files in memory, formats, re-checks, and keeps the
-  edit only if at least one targeted finding is gone, no decision has more findings of `warn` or `error` in
-  the changed and reached files than before (counted by decision and file, so a renamed symbol's
-  old findings are not new; "introduced `<decision>` at `<line>`"), and they are fully analyzed.
+  edit only if at least one targeted finding is gone, no rule has more findings of `warn` or `error` in
+  the changed and reached files than before (counted by rule and file, so a renamed symbol's
+  old findings are not new; "introduced `<rule>` at `<line>`"), and they are fully analyzed.
   Targeted findings still there are declined `unresolved`; the rest count as `verified`. Otherwise the
   files are rolled back and the findings declined with the reason.
 - **Runs in sequence.** One run for each file and scope of the findings (every model-fixable finding
   of the file with that scope in the report scope, up to 20, by line), one after another by path,
-  the narrower scope first: a chain. A `symbol` decision and a `files` decision in one file are two
+  the narrower scope first: a chain. A `symbol` rule and a `files` rule in one file are two
   runs. Each run's scratch copy holds the project plus every edit already accepted in the pass, so
   whole-file results never overwrite each other. An edit is accepted only if each file it changed
   still has the digest it found (compare and swap); otherwise it is declined `conflict` and never
@@ -139,9 +139,9 @@ safety = "safe"                                    # let the agent write on this
   as `unanswered`. With
   `unsafe = true` it is written like any applied fix. `--unsafe-fixes` also writes verified model fixes,
   `--no-unsafe-fixes` previews them for one run: the same permission every unsafe fix of every provider
-  has. `--dry-run` writes nothing either way. A decision the project calls `safety = "safe"` is written
+  has. `--dry-run` writes nothing either way. A rule the project calls `safety = "safe"` is written
   without either.
-- **Accounting.** Per decision: `asked`, `answered`, `verified`, `applied`, `previewed` and `declined`
+- **Accounting.** Per rule: `asked`, `answered`, `verified`, `applied`, `previewed` and `declined`
   by class (`no-extent`, `unanswered`, `out-of-scope`, `conflict`, `unchanged`, `unresolved`,
   `introduced`, `incomplete`, `rolled-back`), in `check --fix` and in the `fix` JSON (`models`), with
   `usage` (requests and cost, and `runs` and `seconds`).
@@ -159,7 +159,7 @@ handshake says `agent` for a model (`lighthouse/edit`, see [plugin-protocol.md](
 providers do not, and binding one is a configuration error ("provider `x` does not serve `agent`: only a
 command without a protocol, or a plugin that offers agents, does"); a `command` with `protocol = "openai"`
 is no provider at all ("a `command` speaks `typesafe` (classification) or plain text (agent)"). `[models] agent` is one reference or a
-route list that fails over on error; `rules."<id>".agent` binds another one for that decision, in the
+route list that fails over on error; `rules."<id>".agent` binds another one for that rule, in the
 project file or in a user or local file ([architecture.md](architecture.md#configuration-layers)).
 The findings of a file are fixed by one run for each scope and agent, one run after another, each
 over the texts the runs before it were accepted with. The agent CLIs `claude -p`, `codex exec` and opencode are `agent`
@@ -309,7 +309,7 @@ one into `~/.config/lighthouse/config.toml` or `.lighthouse/local.toml`, or past
 `lighthouse.toml`. They are not Projects to `extends`: an extended Project contributes `rules`, `overrides`,
 `injections` and `plugins` only, and `models` is the environment of the machine, which comes from the project file
 and the user and local layers (see [architecture.md](architecture.md#configuration-layers)). A plugin's
-catalog layer holds decisions, packs and Projects, so it cannot carry providers either. Each recipe
+catalog layer holds rules, packs and Projects, so it cannot carry providers either. Each recipe
 records the sources its flags and event shapes were checked against.
 
 | Recipe | Harness | Stream |
@@ -397,15 +397,15 @@ print(json.dumps({"model": request["model"], "answers": answers}))
 ```
 
 TypeSafe's SDK fits the same way: read the body, call the SDK, print
-`{answers: {<decision id>: {noul}}}`. An answer left out is an abstention.
+`{answers: {<rule id>: {noul}}}`. An answer left out is an abstention.
 
-## Labels, datasets, `decision eval` and `model train`
+## Labels, datasets, `rule eval` and `model train`
 
-Session owns the labels (`labels`), the metrics (`metrics`), `decision eval` and `model train`; the CLI only
-parses and prints. Both `decision eval` and `model train` collect labels the same way: a subject has one
+Session owns the labels (`labels`), the metrics (`metrics`), `rule eval` and `model train`; the CLI only
+parses and prints. Both `rule eval` and `model train` collect labels the same way: a subject has one
 label, the strongest source winning (person, a reviewed table, a coding agent, a model; the latest
 within one source). A judgment's source comes from its PROV attribution: a person, or a software
-agent by the role it had (`hadRole`, agent or model). The decision's examples are subjects too,
+agent by the role it had (`hadRole`, agent or model). The rule's examples are subjects too,
 run through the project's own configuration. `eval` grades only on weight 1.0 labels.
 
 `model train` writes the training lines (OpenAI's chat fine-tuning format, canonical JSON per

@@ -1,4 +1,4 @@
-//! What became of the findings given to a model, per decision.
+//! What became of the findings given to a model, per rule.
 
 use std::{
     collections::BTreeMap,
@@ -63,7 +63,7 @@ pub(in crate::fix) enum Event {
     Declined(Class),
 }
 
-/// What became of the findings of one decision that were given to a model.
+/// What became of the findings of one rule that were given to a model.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct ModelCounts {
     /// Findings the model was asked about.
@@ -82,14 +82,14 @@ pub struct ModelCounts {
     pub declined: BTreeMap<String, usize>,
 }
 
-/// The counts of a run, by decision. Fixers are asked from many threads.
+/// The counts of a run, by rule. Fixers are asked from many threads.
 #[derive(Debug, Default)]
 pub(in crate::fix) struct Account(Mutex<BTreeMap<String, ModelCounts>>);
 
 impl Account {
-    pub(in crate::fix) fn add(&self, decision: &str, event: Event) {
+    pub(in crate::fix) fn add(&self, rule: &str, event: Event) {
         let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let counts = all.entry(decision.to_owned()).or_default();
+        let counts = all.entry(rule.to_owned()).or_default();
         match event {
             Event::Asked => counts.asked += 1,
             Event::Answered => counts.answered += 1,
@@ -102,7 +102,7 @@ impl Account {
         }
     }
 
-    /// The counts, by decision.
+    /// The counts, by rule.
     pub(in crate::fix) fn counts(&self) -> BTreeMap<String, ModelCounts> {
         self.0
             .lock()

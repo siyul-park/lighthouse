@@ -27,10 +27,10 @@ fn model(id: &str) -> Attribution {
 
 fn collect(judgments: Vec<Judged>, table: Option<&Table>, exclude: Option<&str>) -> Vec<Sample> {
     let catalog = lighthouse_test_support::bundled().clone();
-    let decision = catalog.decision(RULE).unwrap().clone();
+    let rule = catalog.rule(RULE).unwrap().clone();
     Labels {
         judgments,
-        decision: &decision,
+        rule: &rule,
         table,
         exclude_model: exclude,
         examples: Vec::new(),
@@ -42,11 +42,11 @@ fn collect(judgments: Vec<Judged>, table: Option<&Table>, exclude: Option<&str>)
 #[test]
 fn labels_weigh_by_who_gave_them_and_skip_other_meanings_and_the_model_itself() {
     let dir = tempfile::tempdir().unwrap();
-    let decision = lighthouse_test_support::bundled()
-        .decision(RULE)
+    let rule = lighthouse_test_support::bundled()
+        .rule(RULE)
         .unwrap()
         .clone();
-    let meaning = decision.meaning_version();
+    let meaning = rule.meaning_version();
     let judge =
         |fingerprint, judgment, by, meaning: &str| judged(fingerprint, judgment, by, meaning);
     let judgments = vec![
@@ -163,7 +163,7 @@ fn name_is_what_a_dataset_line_calls_the_source() {
 }
 
 #[test]
-fn label_example_is_a_subject_of_the_decision_with_the_outcome_the_check_gave() {
+fn label_example_is_a_subject_of_the_rule_with_the_outcome_the_check_gave() {
     let label = Sample::example(
         RULE,
         "example:core/max-lines:fail:1".to_owned(),

@@ -41,7 +41,7 @@ fn examples_for_keeps_the_invalid_examples_that_show_a_fix_and_at_most_the_limit
 }
 
 #[test]
-fn safe_fixes_are_the_decisions_with_a_safe_fix_in_the_language() {
+fn safe_fixes_are_the_rules_with_a_safe_fix_in_the_language() {
     let plan = FixPlan::from_catalog(lighthouse_test_support::bundled());
 
     let rust = safe_fixes(&plan, Some("rust"));

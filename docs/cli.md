@@ -13,9 +13,9 @@ Usage: lighthouse [OPTIONS] <COMMAND>
 
 Commands:
   check        Check the project and print findings
-  decision     Inspect, author, test and evaluate decisions
+  rule         Inspect, author, test and evaluate rules
   review       Review the findings `check` remembers and record judgments on them
-  model        List, train, attach and detach the models that judge decisions
+  model        List, train, attach and detach the models that judge rules
   config       Show the configuration of this machine
   cache        Manage the result cache in `.lighthouse/cache`
   spec         Validate spec documents
@@ -53,7 +53,7 @@ Options:
 ```text
 Check the project and print findings.
 
-PATHS select which findings are reported, not what is analyzed: the whole project is always analyzed, because decisions and language providers need more than the reported files (callers, packages, build context).
+PATHS select which findings are reported, not what is analyzed: the whole project is always analyzed, because rules and language providers need more than the reported files (callers, packages, build context).
 
 Exit codes: 0 clean, 1 an error was found (or warnings fail the run: --strict, --max-warnings; info never does), 2 usage or runtime error, 3 the analysis was incomplete (a file could not be read or loaded, a plugin crashed or timed out). "Not checked" is never "passed"; --allow-incomplete reports it but does not fail on it.
 
@@ -72,17 +72,17 @@ Options:
       --diff <BASE>
           Report only files changed since the merge base of BASE and HEAD, including the working tree and untracked files. A report filter
 
-      --decision <ID>
-          Run only these decisions: ids, comma-separated or repeated, and globs such as `design/*`
+      --rule <ID>
+          Run only these rules: ids, comma-separated or repeated, and globs such as `design/*`
 
       --limit <N>
           Report at most this many findings, errors first, and say how many were left out. Default: 25 with `--format json`, all otherwise
 
       --detail <DETAIL>
-          With `--format json`: compact groups findings by decision and states a decision's text once; full gives one self-contained record per finding
+          With `--format json`: compact groups findings by rule and states a rule's text once; full gives one self-contained record per finding
 
           Possible values:
-          - compact: Grouped by decision, a decision's text said once
+          - compact: Grouped by rule, a rule's text said once
           - full:    One self-contained record per item
           
           [default: compact]
@@ -100,7 +100,7 @@ Options:
           Ask models that cost about the whole project, not only the files the run reports
 
       --record-model-labels
-          Record what models fail as judgments attributed to them, so that training can reproduce them from `decisions.jsonl`
+          Record what models fail as judgments attributed to them, so that training can reproduce them from `judgments.jsonl`
 
       --strict
           Fail on warnings too
@@ -112,11 +112,11 @@ Options:
           Exit by findings even when the analysis was incomplete; the incompleteness is still reported
 
       --format <FORMAT>
-          `text`, `json` (findings grouped by decision) or `sarif`
+          `text`, `json` (findings grouped by rule) or `sarif`
 
           Possible values:
           - text:  `path:line:col: severity id: message`, one finding a line
-          - json:  Findings grouped by decision, as one JSON document on one line
+          - json:  Findings grouped by rule, as one JSON document on one line
           - sarif: SARIF 2.1.0. With `--fix`, the fixes the run left as previews, and in a dry run every fix it would make, are the `fixes` of their findings
           
           [default: text]
@@ -130,7 +130,7 @@ Options:
           [env: LIGHTHOUSE_NO_SERVE=]
 
       --fix
-          Fix what the catalog's fixers can fix, then report what is left. Only safe fixes are written, whatever makes them (a rule, a command, a plugin); unsafe ones, which every fix by a model is, are shown as previews with how to apply them. Each fix is verified (re-checked, with the safe fixes of what it introduced) and a file that gets worse is rolled back. PATHS and --decision select which findings are fixed
+          Fix what the catalog's fixers can fix, then report what is left. Only safe fixes are written, whatever makes them (a rule, a command, a plugin); unsafe ones, which every fix by a model is, are shown as previews with how to apply them. Each fix is verified (re-checked, with the safe fixes of what it introduced) and a file that gets worse is rolled back. PATHS and --rule select which findings are fixed
 
       --fingerprint <FINGERPRINT>
           With --fix: fix only the findings with these fingerprints (repeatable; prefixes of at least 7 characters allowed). With --unsafe-fixes it applies the preview of each as it was shown, kept by the run that made it: a fix is never made again, a preview that is not kept is declined, and a file that changed since gives a conflict
@@ -145,36 +145,36 @@ Options:
           Only preview `unsafe` fixes, whatever `[fix] unsafe` says
 
       --fixer <ID>
-          Use this registered fixer for the selected findings instead of the one their decision names. Its fixes are `unsafe`
+          Use this registered fixer for the selected findings instead of the one their rule names. Its fixes are `unsafe`
 
   -h, --help
           Print help (see a summary with '-h')
 
 Examples:
   lighthouse check
-  lighthouse check src/ --decision 'design/*' --format json --limit 10
+  lighthouse check src/ --rule 'design/*' --format json --limit 10
   lighthouse check --changed --strict
-  lighthouse check --fix --dry-run --decision design/exported-doc
+  lighthouse check --fix --dry-run --rule design/exported-doc
 ```
 
-## `lighthouse decision`
+## `lighthouse rule`
 
 ```text
-Inspect, author, test and evaluate decisions
+Inspect, author, test and evaluate rules
 
-Usage: lighthouse decision <COMMAND>
+Usage: lighthouse rule <COMMAND>
 
 Commands:
-  list     List the decisions that have a rule
-  show     Show a decision or rule: context, requirement, examples and status
-  create   Add a project-local decision from a Decision document
-  update   Replace a project-local decision with a Decision document
+  list     List the rules that have a rule
+  show     Show a rule or rule: context, requirement, examples and status
+  create   Add a project-local rule from a Rule document
+  update   Replace a project-local rule with a Rule document
   signals  List the session signals: what the hooks heard of design decisions
   signal   Settle the session signals
-  check    Check a decision against the decisions in force
-  test     Run the examples of checked decisions through the whole engine
-  eval     Measure a decision's check against its labels
-  ask      Ask what a proposed edit would do: which decisions fire or clear
+  check    Check a rule against the rules in force
+  test     Run the examples of checked rules through the whole engine
+  eval     Measure a rule's check against its labels
+  ask      Ask what a proposed edit would do: which rules fire or clear
   help     Print this message or the help of the given subcommand(s)
 
 Options:
@@ -182,19 +182,19 @@ Options:
           Print help
 ```
 
-## `lighthouse decision list`
+## `lighthouse rule list`
 
 ```text
-List the decisions that have a rule
+List the rules that have a rule
 
-Usage: lighthouse decision list [OPTIONS]
+Usage: lighthouse rule list [OPTIONS]
 
 Options:
       --all
-          Include every catalog decision with its implementation status
+          Include every catalog rule with its implementation status
 
       --limit <N>
-          List at most this many decisions and say how many were left out
+          List at most this many rules and say how many were left out
 
       --format <FORMAT>
           `text` for people, `json` for programs (its schema: `lighthouse schema`)
@@ -209,16 +209,16 @@ Options:
           Print help (see a summary with '-h')
 ```
 
-## `lighthouse decision show`
+## `lighthouse rule show`
 
 ```text
-Show a decision or rule: context, requirement, examples and status
+Show a rule or rule: context, requirement, examples and status
 
-Usage: lighthouse decision show [OPTIONS] <ID>
+Usage: lighthouse rule show [OPTIONS] <ID>
 
 Arguments:
   <ID>
-          A decision or rule id such as `design/exported-doc`
+          A rule or rule id such as `design/exported-doc`
 
 Options:
       --format <FORMAT>
@@ -234,18 +234,18 @@ Options:
           Print help (see a summary with '-h')
 ```
 
-## `lighthouse decision create`
+## `lighthouse rule create`
 
 ```text
-Add a project-local decision from a Decision document.
+Add a project-local rule from a Rule document.
 
-The document is YAML or JSON, from a file or stdin (`-`). Nothing is written unless the candidate validates, compiles, every example passes the whole engine and it makes no order decisions contradict that did not (the formal part of `decision check`, without the run of the project behind `likelyImpliedBy`; a contradiction a decision settles by superseding is not one): exit 1 and the witness, or with `--format json` the `DecisionCheck` in place of `Authored`; the tool answers `isError` with the text. A rejection leaves the project untouched. There is no flag to write it anyway. A document without `spec.status` is written as `proposed`: it produces no findings until a person accepts it. Decisions that may repeat it are named in the reply ("possible duplicate"), and the signals named in `provenance.wasDerivedFrom` as `signal:<id>` become recorded. The decision also needs the `local` plugin in lighthouse.toml to run in `check`.
+The document is YAML or JSON, from a file or stdin (`-`). Nothing is written unless the candidate validates, compiles, every example passes the whole engine and it makes no order rules contradict that did not (the formal part of `rule check`, without the run of the project behind `likelyImpliedBy`; a contradiction a rule settles by superseding is not one): exit 1 and the witness, or with `--format json` the `RuleCheck` in place of `Authored`; the tool answers `isError` with the text. A rejection leaves the project untouched. There is no flag to write it anyway. A document without `spec.status` is written as `proposed`: it produces no findings until a person accepts it. Rules that may repeat it are named in the reply ("possible duplicate"), and the signals named in `provenance.wasDerivedFrom` as `signal:<id>` become recorded. The rule also needs the `local` plugin in lighthouse.toml to run in `check`.
 
-Usage: lighthouse decision create [OPTIONS] <FILE|->
+Usage: lighthouse rule create [OPTIONS] <FILE|->
 
 Arguments:
   <FILE|->
-          A `Decision` document, as YAML or JSON. On the command line this is a file, or `-` for stdin; the tool takes the text or the object. `metadata.name` is the id (`local/<name>`); `spec.examples` needs at least one valid and one invalid example per language the project runs
+          A `Rule` document, as YAML or JSON. On the command line this is a file, or `-` for stdin; the tool takes the text or the object. `metadata.name` is the id (`local/<name>`); `spec.examples` needs at least one valid and one invalid example per language the project runs
 
 Options:
       --format <FORMAT>
@@ -261,18 +261,18 @@ Options:
           Print help (see a summary with '-h')
 ```
 
-## `lighthouse decision update`
+## `lighthouse rule update`
 
 ```text
-Replace a project-local decision with a Decision document.
+Replace a project-local rule with a Rule document.
 
-The same gate as `decision create` applies, and nothing is written when it fails; only a contradiction the old version did not have open refuses an update (exit 1 and the witness, as for `create`). The signals the document names in `provenance.wasDerivedFrom` become linked. A bundled decision is not changed in place: its level and options are the `rules` of lighthouse.toml, and different wording or examples are a local decision.
+The same gate as `rule create` applies, and nothing is written when it fails; only a contradiction the old version did not have open refuses an update (exit 1 and the witness, as for `create`). The signals the document names in `provenance.wasDerivedFrom` become linked. A bundled rule is not changed in place: its level and options are the `rules` of lighthouse.toml, and different wording or examples are a local rule.
 
-Usage: lighthouse decision update [OPTIONS] <FILE|->
+Usage: lighthouse rule update [OPTIONS] <FILE|->
 
 Arguments:
   <FILE|->
-          A `Decision` document, as YAML or JSON. On the command line this is a file, or `-` for stdin; the tool takes the text or the object. `metadata.name` is the id (`local/<name>`); `spec.examples` needs at least one valid and one invalid example per language the project runs
+          A `Rule` document, as YAML or JSON. On the command line this is a file, or `-` for stdin; the tool takes the text or the object. `metadata.name` is the id (`local/<name>`); `spec.examples` needs at least one valid and one invalid example per language the project runs
 
 Options:
       --format <FORMAT>
@@ -288,18 +288,18 @@ Options:
           Print help (see a summary with '-h')
 ```
 
-## `lighthouse decision signals`
+## `lighthouse rule signals`
 
 ```text
 List the session signals: what the hooks heard of design decisions.
 
-The hooks classify each prompt of a person (directive, correction, preference, none, or an abstention when no rule decides) and record the findings an agent's edits introduced or resolved, locally and never in git. By default the open signals that state a decision are listed; --all lists every one. The counts are by class, by rule that fired, by abstention and by status, and the measures of the loop are the share of signals recorded or linked, of proposals named a possible duplicate and of proposals a person accepted, each with a Wilson 95% interval. Retention and whether the agent is told are `[signals]` in lighthouse.toml.
+The hooks classify each prompt of a person (directive, correction, preference, none, or an abstention when no rule decides) and record the findings an agent's edits introduced or resolved, locally and never in git. By default the open signals that state a rule are listed; --all lists every one. The counts are by class, by rule that fired, by abstention and by status, and the measures of the loop are the share of signals recorded or linked, of proposals named a possible duplicate and of proposals a person accepted, each with a Wilson 95% interval. Retention and whether the agent is told are `[signals]` in lighthouse.toml.
 
-Usage: lighthouse decision signals [OPTIONS]
+Usage: lighthouse rule signals [OPTIONS]
 
 Options:
       --all
-          Include every signal: the settled ones, the prompts no rule decided and the findings of edits. By default, the open signals that state a decision
+          Include every signal: the settled ones, the prompts no rule decided and the findings of edits. By default, the open signals that state a rule
 
       --limit <N>
           List at most this many signals and say how many were left out
@@ -317,17 +317,17 @@ Options:
           Print help (see a summary with '-h')
 
 Examples:
-  lighthouse decision signals
-  lighthouse decision signals --all --limit 50 --format json
-  lighthouse decision signal dismiss 3fa9c1e --reason 'a request, not a rule'
+  lighthouse rule signals
+  lighthouse rule signals --all --limit 50 --format json
+  lighthouse rule signal dismiss 3fa9c1e --reason 'a request, not a rule'
 ```
 
-## `lighthouse decision signal`
+## `lighthouse rule signal`
 
 ```text
 Settle the session signals
 
-Usage: lighthouse decision signal <COMMAND>
+Usage: lighthouse rule signal <COMMAND>
 
 Commands:
   dismiss  Dismiss a signal: it is not a design decision
@@ -338,14 +338,14 @@ Options:
           Print help
 ```
 
-## `lighthouse decision signal dismiss`
+## `lighthouse rule signal dismiss`
 
 ```text
 Dismiss a signal: it is not a design decision.
 
-A dismissed signal stays in `decision signals --all` with its reason and who gave it, and is not asked about again. The reason is the label that a later evaluation of the classifier learns from. The signal id is the one `decision signals` shows, or a unique prefix of at least 7 characters.
+A dismissed signal stays in `rule signals --all` with its reason and who gave it, and is not asked about again. The reason is the label that a later evaluation of the classifier learns from. The signal id is the one `rule signals` shows, or a unique prefix of at least 7 characters.
 
-Usage: lighthouse decision signal dismiss [OPTIONS] --reason <TEXT> <ID>
+Usage: lighthouse rule signal dismiss [OPTIONS] --reason <TEXT> <ID>
 
 Arguments:
   <ID>
@@ -353,7 +353,7 @@ Arguments:
 
 Options:
       --reason <TEXT>
-          Why the signal is not a decision. It labels the classifier's answer
+          Why the signal is not a rule. It labels the classifier's answer
 
       --attributed-to <WHO>
           Who this is attributed to: `person` or `agent`, with an id after a colon (`agent:claude`). Default: the person from `git config user.name` on the command line, the client's name through MCP
@@ -373,32 +373,32 @@ Options:
           Print help (see a summary with '-h')
 
 Examples:
-  lighthouse decision signals
-  lighthouse decision signals --all --limit 50 --format json
-  lighthouse decision signal dismiss 3fa9c1e --reason 'a request, not a rule'
+  lighthouse rule signals
+  lighthouse rule signals --all --limit 50 --format json
+  lighthouse rule signal dismiss 3fa9c1e --reason 'a request, not a rule'
 ```
 
-## `lighthouse decision check`
+## `lighthouse rule check`
 
 ```text
-Check a decision against the decisions in force.
+Check a rule against the rules in force.
 
-FILE is a Decision document, `-` for stdin, or the id of a decision of the catalog (a name that is both a file and an id is refused; the tool takes the document only). A document is laid over the project's decisions in memory and never written. Order decisions are held to each other on every shape of up to two declarations: a contradiction is shown with the code that proves it (`contradicts`, basis `proven`); where the search finds none it says what it covered (`bounded`), never that the decisions are consistent. `likelyImpliedBy` lists the decisions that report on at least 90% of the subjects this one reports on, when it has at least 20, over a run of the project with it enabled: empirical, a lead and not a finding. `implied` is always empty: proven implication is not computed yet. The verdict is `contradicts`, `incomplete`, `interferes` or `independent`, with the weakest basis behind it. Exits 0 independent or interferes, 1 a contradiction no decision settles, 2 a usage error, 3 an analysis involving this decision that did not finish.
+FILE is a Rule document, `-` for stdin, or the id of a rule of the catalog (a name that is both a file and an id is refused; the tool takes the document only). A document is laid over the project's rules in memory and never written. Order rules are held to each other on every shape of up to two declarations: a contradiction is shown with the code that proves it (`contradicts`, basis `proven`); where the search finds none it says what it covered (`bounded`), never that the rules are consistent. `likelyImpliedBy` lists the rules that report on at least 90% of the subjects this one reports on, when it has at least 20, over a run of the project with it enabled: empirical, a lead and not a finding. `implied` is always empty: proven implication is not computed yet. The verdict is `contradicts`, `incomplete`, `interferes` or `independent`, with the weakest basis behind it. Exits 0 independent or interferes, 1 a contradiction no rule settles, 2 a usage error, 3 an analysis involving this rule that did not finish.
 
-It costs one check of the whole project (the run behind `likelyImpliedBy`, kept in the cache) and the decision's examples; a run of the project that did not finish is told in `incomplete` and does not change the exit code. The tool takes a document only: for a decision of the catalog, pass its document (`decision_show` has it).
+It costs one check of the whole project (the run behind `likelyImpliedBy`, kept in the cache) and the rule's examples; a run of the project that did not finish is told in `incomplete` and does not change the exit code. The tool takes a document only: for a rule of the catalog, pass its document (`rule_show` has it).
 
-Usage: lighthouse decision check [OPTIONS] <FILE|->
+Usage: lighthouse rule check [OPTIONS] <FILE|->
 
 Arguments:
   <FILE|->
-          A `Decision` document, as YAML or JSON. On the command line this is a file, or `-` for stdin; the tool takes the text or the object. `metadata.name` is the id (`local/<name>`); `spec.examples` needs at least one valid and one invalid example per language the project runs
+          A `Rule` document, as YAML or JSON. On the command line this is a file, or `-` for stdin; the tool takes the text or the object. `metadata.name` is the id (`local/<name>`); `spec.examples` needs at least one valid and one invalid example per language the project runs
 
 Options:
       --detail <DETAIL>
           Full adds the arrangements of an order contradiction's witness: each order of the declarations and who flags it
 
           Possible values:
-          - compact: Grouped by decision, a decision's text said once
+          - compact: Grouped by rule, a rule's text said once
           - full:    One self-contained record per item
           
           [default: compact]
@@ -416,18 +416,18 @@ Options:
           Print help (see a summary with '-h')
 ```
 
-## `lighthouse decision test`
+## `lighthouse rule test`
 
 ```text
-Run the examples of checked decisions through the whole engine.
+Run the examples of checked rules through the whole engine.
 
-The bundled catalog and the project's `.lighthouse/decisions`. Examples run in each language whose plugin the config lists (or only in --language); a decision needs an example for every language run. Each example runs in a project of its own, so it does not depend on the project that runs it, but for the `versionFiles` that exist at the project root, which each example gets so that a version manager's shim finds its toolchain. One that cannot run here (a plugin that is not available, a command that is not installed) is reported as SKIP with the reason and counted in `skipped`; it is not a failure. Exits 1 when any example fails.
+The bundled catalog and the project's `.lighthouse/rules`. Examples run in each language whose plugin the config lists (or only in --language); a rule needs an example for every language run. Each example runs in a project of its own, so it does not depend on the project that runs it, but for the `versionFiles` that exist at the project root, which each example gets so that a version manager's shim finds its toolchain. One that cannot run here (a plugin that is not available, a command that is not installed) is reported as SKIP with the reason and counted in `skipped`; it is not a failure. Exits 1 when any example fails.
 
-Usage: lighthouse decision test [OPTIONS] [IDS]...
+Usage: lighthouse rule test [OPTIONS] [IDS]...
 
 Arguments:
   [IDS]...
-          Decisions to test: ids and globs. Default: every checked decision
+          Rules to test: ids and globs. Default: every checked rule
 
 Options:
       --language <LANGUAGE>
@@ -437,7 +437,7 @@ Options:
           How many examples run at once. Default: as many as the machine runs at once; 1 runs them in turn. What is reported does not depend on it
 
       --timings
-          Print where the time went: starting the plugins, checking, fixing and crossing summed over the examples, and the ten slowest decisions. Text: to stderr; JSON: under `timings`. Results do not change
+          Print where the time went: starting the plugins, checking, fixing and crossing summed over the examples, and the ten slowest rules. Text: to stderr; JSON: under `timings`. Results do not change
 
       --format <FORMAT>
           `text` for people, `json` for programs (its schema: `lighthouse schema`)
@@ -452,31 +452,31 @@ Options:
           Print help (see a summary with '-h')
 ```
 
-## `lighthouse decision eval`
+## `lighthouse rule eval`
 
 ```text
-Measure a decision's check against its labels.
+Measure a rule's check against its labels.
 
-Reports precision, FPR, recall, FNR, selector precision and coverage, each with a Wilson 95% interval; the Brier score, ECE and AUROC of the probabilities models gave, with how many subjects they answered; the model calls and their cost, and a verdict against the decision's evaluation policy (`rules."<id>".evaluation`). With --check, a candidate decision file is measured beside it and their agreement is reported. Labelled positives come mostly from flagged findings, so recall is an upper bound; --audit writes unflagged selected subjects for a person to label.
+Reports precision, FPR, recall, FNR, selector precision and coverage, each with a Wilson 95% interval; the Brier score, ECE and AUROC of the probabilities models gave, with how many subjects they answered; the model calls and their cost, and a verdict against the rule's evaluation policy (`rules."<id>".evaluation`). With --check, a candidate rule file is measured beside it and their agreement is reported. Labelled positives come mostly from flagged findings, so recall is an upper bound; --audit writes unflagged selected subjects for a person to label.
 
-Usage: lighthouse decision eval [OPTIONS] <ID>
+Usage: lighthouse rule eval [OPTIONS] <ID>
 
 Arguments:
   <ID>
-          The decision, such as `design/prefer-method`
+          The rule, such as `design/prefer-method`
 
 Options:
       --labels <FILE>
-          A table of reviewed findings (`fingerprint repo location verdict`). Default: `plugins/<pack>/labels/<name>.tsv` for the decision `<pack>/<name>`, when it exists
+          A table of reviewed findings (`fingerprint repo location verdict`). Default: `plugins/<pack>/labels/<name>.tsv` for the rule `<pack>/<name>`, when it exists
 
       --repo <NAME=DIR>
           A repository the labels are about, `name=dir`, where `name` is the `repo` column of the table. Repeatable; default: this project
 
       --check <FILE>
-          A decision file whose check is evaluated beside the current one
+          A rule file whose check is evaluated beside the current one
 
       --model <REF>
-          A model to grade as the first layer of the decision, beside the current check: `<provider>/<model>@sha256:<hex>`. One fitted on labels is graded on those by refits that leave each fold out
+          A model to grade as the first layer of the rule, beside the current check: `<provider>/<model>@sha256:<hex>`. One fitted on labels is graded on those by refits that leave each fold out
 
       --audit <N>
           Write this many selected subjects the check did not flag to a table for a person to label (`TP` or `FP`), to measure recall
@@ -494,19 +494,19 @@ Options:
           Print help (see a summary with '-h')
 
 Examples:
-  lighthouse decision eval design/prefer-method
-  lighthouse decision eval design/prefer-method --check candidate.yaml --format json
-  lighthouse decision eval design/prefer-method --repo cel=../cel --audit 50
+  lighthouse rule eval design/prefer-method
+  lighthouse rule eval design/prefer-method --check candidate.yaml --format json
+  lighthouse rule eval design/prefer-method --repo cel=../cel --audit 50
 ```
 
-## `lighthouse decision ask`
+## `lighthouse rule ask`
 
 ```text
-Ask what a proposed edit would do: which decisions fire or clear.
+Ask what a proposed edit would do: which rules fire or clear.
 
-The edit is a unified diff (git's format, paths relative to the project root; edits and new files only). The project is checked as it is and as it would be with the edit applied in memory, and the findings are compared by fingerprint: `fired` are the ones the edit adds, `cleared` the ones it removes, in the files it touches and in PATHS. No file is written and nothing is remembered. The verdict is `forbidden` when a decision at `error` or `warn` fires, `permitted` when none does (or only at `info`), and `unknown` when the analysis was incomplete; it is open-world: `permitted` means no enabled decision fires within what ran, and `gaps` lists the enabled decisions a model decides, which this answer cannot cover. Each fired finding carries the fix its decision declares. Exits 0 permitted, 1 forbidden, 3 unknown.
+The edit is a unified diff (git's format, paths relative to the project root; edits and new files only). The project is checked as it is and as it would be with the edit applied in memory, and the findings are compared by fingerprint: `fired` are the ones the edit adds, `cleared` the ones it removes, in the files it touches and in PATHS. No file is written and nothing is remembered. The verdict is `forbidden` when a rule at `error` or `warn` fires, `permitted` when none does (or only at `info`), and `unknown` when the analysis was incomplete; it is open-world: `permitted` means no enabled rule fires within what ran, and `gaps` lists the enabled rules a model decides, which this answer cannot cover. Each fired finding carries the fix its rule declares. Exits 0 permitted, 1 forbidden, 3 unknown.
 
-Usage: lighthouse decision ask [OPTIONS] --edit <FILE|-> [PATHS]...
+Usage: lighthouse rule ask [OPTIONS] --edit <FILE|-> [PATHS]...
 
 Arguments:
   [PATHS]...
@@ -517,10 +517,10 @@ Options:
           The edit to ask about, as a unified diff in git's format with paths relative to the project root (what `git diff` prints and `git apply` takes; new files are allowed). On the command line this is a file, or `-` for stdin; the tool takes the text
 
       --detail <DETAIL>
-          With `--format json`: compact groups the findings by decision; full gives one record per finding with its evidence
+          With `--format json`: compact groups the findings by rule; full gives one record per finding with its evidence
 
           Possible values:
-          - compact: Grouped by decision, a decision's text said once
+          - compact: Grouped by rule, a rule's text said once
           - full:    One self-contained record per item
           
           [default: compact]
@@ -538,9 +538,9 @@ Options:
           Print help (see a summary with '-h')
 
 Examples:
-  git diff | lighthouse decision ask --edit -
-  lighthouse decision ask --edit change.patch src/store --format json
-  lighthouse decision ask --edit change.patch --detail full --format json
+  git diff | lighthouse rule ask --edit -
+  lighthouse rule ask --edit change.patch src/store --format json
+  lighthouse rule ask --edit change.patch --detail full --format json
 ```
 
 ## `lighthouse review`
@@ -570,13 +570,13 @@ Options:
 ```text
 List the findings that ask for review.
 
-By default the open findings of decisions that authored `warn` or `info` and that no judgment stands for. A finding's `last seen` is the `--seen` evidence `review resolve` takes.
+By default the open findings of rules that authored `warn` or `info` and that no judgment stands for. A finding's `last seen` is the `--seen` evidence `review resolve` takes.
 
 Usage: lighthouse review list [OPTIONS]
 
 Options:
-      --decision <ID>
-          Only the findings of these decisions: ids or globs
+      --rule <ID>
+          Only the findings of these rules: ids or globs
 
       --status <STATUS>
           Which findings: `open` is still reported and not suppressed
@@ -584,7 +584,7 @@ Options:
           Possible values:
           - open:       Still reported and not suppressed
           - suppressed: Kept out of reports by a judgment
-          - narrowing:  Judged `notApplicable`, so the decision is too broad
+          - narrowing:  Judged `notApplicable`, so the rule is too broad
           - inactive:   Of a rule the configuration no longer enables
           - resolved:   No longer reported by a complete run
           - all:        Every remembered finding
@@ -598,10 +598,10 @@ Options:
           List at most this many findings, errors first, and say how many were left out. Default: 50 with `--format json`, all otherwise
 
       --detail <DETAIL>
-          With `--format json`: compact groups findings by decision; full gives one record per finding with its full fingerprint and `lastSeen`
+          With `--format json`: compact groups findings by rule; full gives one record per finding with its full fingerprint and `lastSeen`
 
           Possible values:
-          - compact: Grouped by decision, a decision's text said once
+          - compact: Grouped by rule, a rule's text said once
           - full:    One self-contained record per item
           
           [default: compact]
@@ -624,7 +624,7 @@ Options:
 ```text
 Show one finding: where it is, its evidence and its latest review.
 
-With --detail full, also why it is as it is: how its severity was reached layer by layer (the decision's own, the projects it extends, the project's `rules`, the `[[overrides]]` that matched), the judgment that hides it or does not, and the judgments on other findings of its decision. A finding that an in-source directive hides is not remembered and is not shown.
+With --detail full, also why it is as it is: how its severity was reached layer by layer (the rule's own, the projects it extends, the project's `rules`, the `[[overrides]]` that matched), the judgment that hides it or does not, and the judgments on other findings of its rule. A finding that an in-source directive hides is not remembered and is not shown.
 
 Usage: lighthouse review show [OPTIONS] <FP>
 
@@ -634,10 +634,10 @@ Arguments:
 
 Options:
       --detail <DETAIL>
-          Compact is the finding with its fix and brief; full adds `precedence` (how its severity was reached, layer by layer), `suppressions` (the judgment that hides it or does not, and why) and `precedents` (the judgments on other findings of its decision)
+          Compact is the finding with its fix and brief; full adds `precedence` (how its severity was reached, layer by layer), `suppressions` (the judgment that hides it or does not, and why) and `precedents` (the judgments on other findings of its rule)
 
           Possible values:
-          - compact: Grouped by decision, a decision's text said once
+          - compact: Grouped by rule, a rule's text said once
           - full:    One self-contained record per item
           
           [default: compact]
@@ -660,7 +660,7 @@ Options:
 ```text
 Record a judgment on a finding.
 
-`fail` means the finding is right; add --suppress with a justification to leave it in place on purpose (a SARIF `external` suppression). `pass` means the code conforms (a false positive); `notApplicable` means the decision does not apply here, a hint to narrow it. A judgment that is not `fail`, or a `fail` with a suppression, keeps the finding out of later reports while its decision and evidence stay as they are; an error is recorded but never hidden. Judgments are appended to .lighthouse/decisions.jsonl, which is meant to be committed, and never edited: a later one replaces the standing of the finding.
+`fail` means the finding is right; add --suppress with a justification to leave it in place on purpose (a SARIF `external` suppression). `pass` means the code conforms (a false positive); `notApplicable` means the rule does not apply here, a hint to narrow it. A judgment that is not `fail`, or a `fail` with a suppression, keeps the finding out of later reports while its rule and evidence stay as they are; an error is recorded but never hidden. Judgments are appended to .lighthouse/judgments.jsonl, which is meant to be committed, and never edited: a later one replaces the standing of the finding.
 
 --seen is the `last seen` time of the finding as you read it; the judgment is refused if the finding has been seen again since.
 
@@ -672,12 +672,12 @@ Arguments:
 
 Options:
       --judgment <JUDGMENT>
-          `fail`: the finding is right. `pass`: the code conforms. `notApplicable`: the decision does not apply here
+          `fail`: the finding is right. `pass`: the code conforms. `notApplicable`: the rule does not apply here
 
           Possible values:
           - pass:          The code conforms: the finding is a false positive
           - fail:          The finding is right
-          - notApplicable: The decision does not apply here; a hint to narrow it
+          - notApplicable: The rule does not apply here; a hint to narrow it
 
       --suppress <JUSTIFICATION>
           With `fail`: why the finding stays, recorded as an external suppression that keeps it out of later reports
@@ -756,15 +756,15 @@ Options:
 ## `lighthouse model`
 
 ```text
-List, train, attach and detach the models that judge decisions
+List, train, attach and detach the models that judge rules
 
 Usage: lighthouse model <COMMAND>
 
 Commands:
-  list     List the models bound to decisions
-  train    Fit a model on the labels of a decision
-  attach   Make a model the first layer of a decision, by a revision
-  detach   Remove the model a revision attached to a decision
+  list     List the models bound to rules
+  train    Fit a model on the labels of a rule
+  attach   Make a model the first layer of a rule, by a revision
+  detach   Remove the model a revision attached to a rule
   rebuild  Make the missing artifacts of attached models again, from their labels
   help     Print this message or the help of the given subcommand(s)
 
@@ -776,15 +776,15 @@ Options:
 ## `lighthouse model list`
 
 ```text
-List the models bound to decisions.
+List the models bound to rules.
 
-The classification model, the models rules name and the trained models attached to decisions, with whether asking each reaches a service outside the machine.
+The classification model, the models rules name and the trained models attached to rules, with whether asking each reaches a service outside the machine.
 
 Usage: lighthouse model list [OPTIONS]
 
 Options:
-      --decision <ID>
-          Only the models bound to these decisions: ids or globs
+      --rule <ID>
+          Only the models bound to these rules: ids or globs
 
       --limit <N>
           List at most this many models and say how many were left out
@@ -805,25 +805,25 @@ Options:
 ## `lighthouse model train`
 
 ```text
-Fit a model on the labels of a decision.
+Fit a model on the labels of a rule.
 
-The labels are the rows of the labels table, the judgments recorded under its current meaning version, and optionally the answers of another model; the decision's examples ride in the question. Writes the dataset under `.lighthouse/datasets/` and the model under `.lighthouse/models/`, named by its digest; it binds nothing (bind `local/learned@sha256:<hex>`).
+The labels are the rows of the labels table, the judgments recorded under its current meaning version, and optionally the answers of another model; the rule's examples ride in the question. Writes the dataset under `.lighthouse/datasets/` and the model under `.lighthouse/models/`, named by its digest; it binds nothing (bind `local/learned@sha256:<hex>`).
 
 Usage: lighthouse model train [OPTIONS] <ID>
 
 Arguments:
   <ID>
-          The decision whose labels the model learns, such as `design/prefer-method`
+          The rule whose labels the model learns, such as `design/prefer-method`
 
 Options:
       --model <REF>
-          The model to train, `<provider>/<model>`. Default: the one bound to the decision
+          The model to train, `<provider>/<model>`. Default: the one bound to the rule
 
       --from-model <REF>
           Also label the subjects nobody labelled with this model's answers (weight 0.5): a fail where it is sure of one, a pass where it is sure of the other. `<provider>/<model>`
 
       --labels <FILE>
-          A table of reviewed findings (`fingerprint repo location verdict`). Default: `plugins/<pack>/labels/<name>.tsv` for the decision `<pack>/<name>`, when it exists
+          A table of reviewed findings (`fingerprint repo location verdict`). Default: `plugins/<pack>/labels/<name>.tsv` for the rule `<pack>/<name>`, when it exists
 
       --repo <NAME=DIR>
           A repository the labels are about, `name=dir`, where `name` is the `repo` column of the table. Repeatable; default: this project
@@ -849,22 +849,22 @@ Examples:
 ## `lighthouse model attach`
 
 ```text
-Make a model the first layer of a decision, by a revision.
+Make a model the first layer of a rule, by a revision.
 
-Grades the model as `decision eval --model` does and appends a `Revision` to the decision log only when it meets the evaluation policy, loses no recall, newly fails none of the decision's examples that should pass, and decides a labelled subject the check leaves for review. Otherwise it exits 1 with the reasons and writes nothing; there is no way to force it. The next `check` asks the model first.
+Grades the model as `rule eval --model` does and appends a `Revision` to the rule log only when it meets the evaluation policy, loses no recall, newly fails none of the rule's examples that should pass, and decides a labelled subject the check leaves for review. Otherwise it exits 1 with the reasons and writes nothing; there is no way to force it. The next `check` asks the model first.
 
 Usage: lighthouse model attach [OPTIONS] --model <REF> <ID>
 
 Arguments:
   <ID>
-          The decision the model judges, such as `design/prefer-method`
+          The rule the model judges, such as `design/prefer-method`
 
 Options:
       --model <REF>
-          The model to attach, `<provider>/<model>@sha256:<hex>` for a learned one: graded as the first layer of the decision before anything is written
+          The model to attach, `<provider>/<model>@sha256:<hex>` for a learned one: graded as the first layer of the rule before anything is written
 
       --labels <FILE>
-          A table of reviewed findings (`fingerprint repo location verdict`). Default: `plugins/<pack>/labels/<name>.tsv` for the decision `<pack>/<name>`, when it exists
+          A table of reviewed findings (`fingerprint repo location verdict`). Default: `plugins/<pack>/labels/<name>.tsv` for the rule `<pack>/<name>`, when it exists
 
       --repo <NAME=DIR>
           A repository the labels are about, `name=dir`, where `name` is the `repo` column of the table. Repeatable; default: this project
@@ -895,7 +895,7 @@ Examples:
 ## `lighthouse model detach`
 
 ```text
-Remove the model a revision attached to a decision.
+Remove the model a revision attached to a rule.
 
 Appends a `Revision` that binds no model; exits 2 when none is attached. The model and the labels it learned from stay where they are.
 
@@ -903,7 +903,7 @@ Usage: lighthouse model detach [OPTIONS] <ID>
 
 Arguments:
   <ID>
-          The decision whose attached model is detached, such as `design/prefer-method`
+          The rule whose attached model is detached, such as `design/prefer-method`
 
 Options:
       --attributed-to <WHO>
@@ -935,11 +935,11 @@ Usage: lighthouse model rebuild [OPTIONS] [ID]...
 
 Arguments:
   [ID]...
-          Decisions or globs such as `design/*`; default: every decision with an attached model
+          Rules or globs such as `design/*`; default: every rule with an attached model
 
 Options:
       --labels <FILE>
-          A table of reviewed findings (`fingerprint repo location verdict`). Default: `plugins/<pack>/labels/<name>.tsv` for the decision `<pack>/<name>`, when it exists
+          A table of reviewed findings (`fingerprint repo location verdict`). Default: `plugins/<pack>/labels/<name>.tsv` for the rule `<pack>/<name>`, when it exists
 
       --repo <NAME=DIR>
           A repository the labels are about, `name=dir`, where `name` is the `repo` column of the table. Repeatable; default: this project
@@ -1060,7 +1060,7 @@ Options:
 ```text
 Check every spec document under PATHS against its schema and the rest.
 
-Default PATHS: the project's configuration and `.lighthouse/decisions`. Each document is checked against the schema of its kind, and against the others: presets name decisions that exist, `extends` names a decision, CEL compiles, examples are well formed. Exits 1 when anything is wrong.
+Default PATHS: the project's configuration and `.lighthouse/rules`. Each document is checked against the schema of its kind, and against the others: presets name rules that exist, `extends` names a rule, CEL compiles, examples are well formed. Exits 1 when anything is wrong.
 
 Usage: lighthouse spec validate [OPTIONS] [PATHS]...
 
@@ -1070,7 +1070,7 @@ Arguments:
 
 Options:
       --examples
-          Also run the examples of the decisions found, through the whole engine
+          Also run the examples of the rules found, through the whole engine
 
   -h, --help
           Print help (see a summary with '-h')
@@ -1087,7 +1087,7 @@ Usage: lighthouse schema [OPTIONS] [KIND]
 
 Arguments:
   [KIND]
-          A kind such as `Decision` or `CheckReport`, in any letter case
+          A kind such as `Rule` or `CheckReport`, in any letter case
 
 Options:
       --write <DIR>
@@ -1102,12 +1102,12 @@ Options:
 ```text
 Generate or verify the Markdown docs derived from the code.
 
-The decision docs, the command reference (`cli.md`), the tool reference (`mcp.md`) and the agent skill.
+The rule docs, the command reference (`cli.md`), the tool reference (`mcp.md`) and the agent skill.
 
 Usage: lighthouse docs <COMMAND>
 
 Commands:
-  generate  Write the decision docs, the command and tool references, and the skill
+  generate  Write the rule docs, the command and tool references, and the skill
   check     Exit 1 when a generated doc or the agent skill is stale
   help      Print this message or the help of the given subcommand(s)
 
@@ -1119,7 +1119,7 @@ Options:
 ## `lighthouse docs generate`
 
 ```text
-Write the decision docs, the command and tool references, and the skill
+Write the rule docs, the command and tool references, and the skill
 
 Usage: lighthouse docs generate [OPTIONS]
 
@@ -1194,7 +1194,7 @@ Options:
 ```text
 Serve the Model Context Protocol on stdio, for coding agents.
 
-Tools to check, fix, review and author decisions, and resources for the catalog. Judgments recorded through it are attributed to a `SoftwareAgent` (the id is $LIGHTHOUSE_ATTRIBUTED_TO, else the client's name).
+Tools to check, fix, review and author rules, and resources for the catalog. Judgments recorded through it are attributed to a `SoftwareAgent` (the id is $LIGHTHOUSE_ATTRIBUTED_TO, else the client's name).
 
 Usage: lighthouse mcp
 
@@ -1269,8 +1269,8 @@ Arguments:
           - pre-tool-use:       Before Edit, Write or MultiEdit: record the file's findings as the session's baseline, once per file; prints nothing
           - post-tool-use:      After Edit, Write or MultiEdit: report the findings the edit introduced
           - stop:               When the agent wants to stop: report the findings the session introduced
-          - user-prompt-submit: When the person submits a prompt: record what it says about a design decision; tell the agent only when the project surfaces signals
-          - session-start:      When a session starts: with surfacing on, a digest of the decisions of the project and the proposals that wait for a person
+          - user-prompt-submit: When the person submits a prompt: record what it says about a design rule; tell the agent only when the project surfaces signals
+          - session-start:      When a session starts: with surfacing on, a digest of the rules of the project and the proposals that wait for a person
 
 Options:
       --allow-incomplete

@@ -1,7 +1,7 @@
 //! Go: one package of one file, and a test file of owner tests. Names are a
 //! function of the declaration's kind, visibility and index only, so two
 //! arrangements that differ by the renaming of equal declarations differ only
-//! in the digits of their names, and no order decision may read them.
+//! in the digits of their names, and no order rule may read them.
 
 use super::{Arrangement, View};
 use crate::tester::witness::{Kind, Relation, Visibility};

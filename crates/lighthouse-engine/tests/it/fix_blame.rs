@@ -9,7 +9,7 @@ use lighthouse_model::{
     ucm::{EditOp, FixOutcome},
 };
 use lighthouse_plugin::{
-    Context, Error as PluginError, FixDecision, FixRequest, Fixer, FixerManifest, LanguageProvider,
+    Context, Error as PluginError, FixRequest, FixRule, Fixer, FixerManifest, LanguageProvider,
     Plugin, PluginManifest, Registry, Rule, RuleManifest,
 };
 use lighthouse_spec::Config;
@@ -236,7 +236,7 @@ fn haunting(
                 fixer: FixedBy::Fixer("fake/exorcise".to_owned()),
                 cap: Safety::Safe,
                 languages: Vec::new(),
-                decision: FixDecision {
+                rule: FixRule {
                     id: "fake/ghost".to_owned(),
                     requirement: String::new(),
                     context: String::new(),

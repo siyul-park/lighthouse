@@ -23,7 +23,7 @@ use lighthouse_model::{
     Diagnostic, Options, Safety,
     ucm::{Capability, EditOp, FixOutcome, Held, Model, View},
 };
-use lighthouse_plugin::{FixDecision, FixRequest, Runtime, ValuesRequest};
+use lighthouse_plugin::{FixRequest, FixRule, Runtime, ValuesRequest};
 use lighthouse_protocol::hash;
 use lighthouse_spec::{FixScope, Program};
 use serde::{Deserialize, Serialize};
@@ -76,12 +76,12 @@ pub(super) struct Fixing {
     /// asks carry the program of.
     pub(super) fixer: String,
     pub(super) scope: FixScope,
-    /// What a command fix does, in the words of the decision's title.
+    /// What a command fix does, in the words of the rule's title.
     pub(super) description: String,
     pub(super) requirement: String,
     pub(super) context: String,
     /// What the fix depends on besides the code: the plugins, the languages
-    /// as configured and the decision as the catalog has it.
+    /// as configured and the rule as the catalog has it.
     pub(super) revision: String,
 }
 
@@ -220,7 +220,7 @@ fn proposed(
         .fixer(&fixing.fixer)
         .ok_or_else(|| format!("fixer `{}` is not registered", fixing.fixer))?;
     let text = sources.text(&finding.file)?;
-    let decision = FixDecision {
+    let rule = FixRule {
         id: finding.rule_id.clone(),
         requirement: fixing.requirement.clone(),
         context: fixing.context.clone(),
@@ -239,7 +239,7 @@ fn proposed(
     let request = FixRequest {
         finding,
         facts: &ask.facts,
-        decision: &decision,
+        rule: &rule,
         options: &ask.options,
         project: view,
         queries: &queries,

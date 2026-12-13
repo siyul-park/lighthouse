@@ -1,12 +1,12 @@
-//! The local decisions an example writes in its own files, made rules: the
-//! way a decision about decisions is shown on decisions of its own.
+//! The local rules an example writes in its own files, made rules: the
+//! way a rule about rules is shown on rules of its own.
 
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{Catalog, Files};
 
 use crate::{Checks, Composition, graph::Pulls};
 
-/// `catalog` with the local decisions in `files` over it, and their rules
+/// `catalog` with the local rules in `files` over it, and their rules
 /// registered in `registry`. `registry` must hold no plugin `local` yet.
 pub fn planted(
     comp: &Composition,
@@ -20,7 +20,7 @@ pub fn planted(
     Ok((registry, catalog))
 }
 
-/// Registers the rules of the local decisions of `catalog`, the bundled one
+/// Registers the rules of the local rules of `catalog`, the bundled one
 /// with the local layer on it, in `registry` as the plugin `local`, when there
 /// are any: they read the attributes of the whole catalog. `registry` must
 /// hold no plugin `local` yet.

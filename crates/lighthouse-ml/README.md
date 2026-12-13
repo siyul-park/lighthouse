@@ -2,7 +2,7 @@
 
 The mlops host pipeline: labels, dataset, train, grade, attach. Layer L3. Never: project and catalog.
 
-The host side of mlops: the labels of a decision, the dataset they make, the training of a model on it, and the evaluation of a check against the labels.
+The host side of mlops: the labels of a rule, the dataset they make, the training of a model on it, and the evaluation of a check against the labels.
 
 **Depends on:** `lighthouse-engine`, `lighthouse-model`, `lighthouse-plugin`, `lighthouse-protocol`, `lighthouse-spec`.
 
@@ -17,7 +17,7 @@ The host side of mlops: the labels of a decision, the dataset they make, the tra
 ## Invariants
 
 - Session finds the subjects (it runs the checks and holds the registry and store) and hands them over; ml defines its own `Judged` input, so store and ml stay peers.
-- Only judgments under the decision's current meaning version count. A label attributed to the model being trained or evaluated is left out, so a model never learns from itself. The strongest source wins: person, reviewed table, coding agent, model.
+- Only judgments under the rule's current meaning version count. A label attributed to the model being trained or evaluated is left out, so a model never learns from itself. The strongest source wins: person, reviewed table, coding agent, model.
 - Datasets are content-addressed in `.lighthouse/datasets/sha256/<hex>.jsonl` with canonical JSON lines, so the same labels make the same file.
 - Recall is a bound, not a measurement: labels come mostly from flagged findings.
 

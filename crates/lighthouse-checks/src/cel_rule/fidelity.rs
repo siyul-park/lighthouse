@@ -1,4 +1,4 @@
-//! The query a tier-F decision translates to agrees with the CEL it came
+//! The query a tier-F rule translates to agrees with the CEL it came
 //! from: both are run on random fact values generated for the fields the query
 //! reads, and must give the same verdict.
 
@@ -13,7 +13,7 @@ use super::{CelRule, FileScope, Frame, NodeScope};
 use crate::{eval::cel_fact, fact::Subject, manifest::rule_options, views::Request};
 
 const SAMPLES: usize = 300;
-/// The fewest samples of a decision that must run for it to count as compared.
+/// The fewest samples of a rule that must run for it to count as compared.
 const MIN_COMPARED: usize = 30;
 
 /// A small deterministic generator, so a failure is the same on every run.
@@ -281,19 +281,19 @@ fn moved(options: &Map<String, Value>, up: bool) -> Value {
 }
 
 #[test]
-fn the_query_of_every_translated_decision_agrees_with_its_cel() {
+fn the_query_of_every_translated_rule_agrees_with_its_cel() {
     let comp = crate::compose(&lighthouse_test_support::libraries()).unwrap();
     let bundled = comp.bundled().unwrap();
     let (mut translated, mut rejected, mut compared) =
         (Vec::new(), BTreeMap::<String, String>::new(), 0usize);
-    for decision in bundled.decisions() {
-        let Some(CheckKind::Cel(check)) = decision.check.as_ref().map(|c| &c.kind) else {
+    for rule in bundled.rules() {
+        let Some(CheckKind::Cel(check)) = rule.check.as_ref().map(|c| &c.kind) else {
             continue;
         };
-        let Some(select) = check.selects(decision.scope.subject) else {
+        let Some(select) = check.selects(rule.scope.subject) else {
             continue;
         };
-        let id = decision.id().to_owned();
+        let id = rule.id().to_owned();
         let ucq = match lighthouse_logic::translate(comp.cel(), check, select) {
             Ok(ucq) => ucq,
             Err(reject) => {
@@ -301,17 +301,17 @@ fn the_query_of_every_translated_decision_agrees_with_its_cel() {
                 continue;
             }
         };
-        let rule = CelRule::new(&comp, decision, check).unwrap();
-        let languages: Vec<Option<String>> = match decision.languages.keys().next() {
+        let cel = CelRule::new(&comp, rule, check).unwrap();
+        let languages: Vec<Option<String>> = match rule.languages.keys().next() {
             None => vec![None],
-            Some(_) => decision.languages.keys().cloned().map(Some).collect(),
+            Some(_) => rule.languages.keys().cloned().map(Some).collect(),
         };
         let trivial = ucq.cqs.is_empty() || ucq.cqs.iter().any(|cq| *cq == Cq::default());
         let mut witnessed = vec![false; ucq.cqs.len()];
         let mut checked = 0;
         let mut seen = [false, false];
         for language in &languages {
-            let defaults = rule_options(decision, &Options::default(), language.as_deref())
+            let defaults = rule_options(rule, &Options::default(), language.as_deref())
                 .unwrap_or_else(|e| panic!("{id}: {e}"));
             let sets = [
                 Value::Object(defaults.clone()),
@@ -327,7 +327,7 @@ fn the_query_of_every_translated_decision_agrees_with_its_cel() {
                     let lax = at % 5 == 4;
                     let (subject, file) = shapes(&ucq, options, only);
                     let (s, f) = (subject.make(&mut dice, lax), file.make(&mut dice, lax));
-                    let expected = judge(&rule, &id, select == Select::File, &s, &f, options);
+                    let expected = judge(&cel, &id, select == Select::File, &s, &f, options);
                     let Some(expected) = expected else { continue };
                     checked += 1;
                     seen[usize::from(expected)] = true;

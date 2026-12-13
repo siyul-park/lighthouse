@@ -16,9 +16,8 @@ use lighthouse_model::{
     AgentKind, Attribution, Diagnostic, Fingerprint, Judgment, Position, Result, Severity, Span,
 };
 use lighthouse_plugin::{
-    Answer, Capabilities, CreateFineTuningJobRequest, DecisionRef, Error, FineTuningJob,
-    FineTuningJobStatus, Model, ModelClient, State, Subject, Supports, SystemOneRequest,
-    SystemOneResponse,
+    Answer, Capabilities, CreateFineTuningJobRequest, Error, FineTuningJob, FineTuningJobStatus,
+    Model, ModelClient, RuleRef, State, Subject, Supports, SystemOneRequest, SystemOneResponse,
 };
 use lighthouse_protocol::hash::sha256;
 use lighthouse_spec::Evaluation;
@@ -26,8 +25,8 @@ use serde_json::{Value, json};
 
 pub const RULE: &str = "core/max-lines";
 
-pub fn decision() -> DecisionRef {
-    DecisionRef {
+pub fn rule() -> RuleRef {
+    RuleRef {
         id: RULE.to_owned(),
         requirement: "r".to_owned(),
         prompt: "r".to_owned(),
@@ -267,12 +266,12 @@ pub fn report(labels: &[Sample], overlaid: &Overlaid) -> EvalReport {
 pub fn over<'a>(
     model: &'a str,
     root: &'a Path,
-    decision: &'a DecisionRef,
+    rule: &'a RuleRef,
     models: &'a dyn Fn(&str) -> Result<Box<dyn ModelClient + 'a>>,
 ) -> Overlay<'a> {
     Overlay {
         model,
-        decision,
+        rule,
         root,
         models,
     }

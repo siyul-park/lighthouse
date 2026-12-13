@@ -4,7 +4,7 @@
 //! A struct that exists only for one function (nothing else takes it, nothing
 //! else touches it or its fields but that function and the code that calls it)
 //! is a parameter list in disguise. Counting the struct as one parameter would
-//! let a long list pass by being wrapped; a decision counts its fields instead.
+//! let a long list pass by being wrapped; a rule counts its fields instead.
 
 use std::collections::BTreeMap;
 

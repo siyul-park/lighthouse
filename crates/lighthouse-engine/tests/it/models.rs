@@ -3,8 +3,8 @@
 
 use lighthouse_engine::{Engine, ModelOptions};
 use lighthouse_plugin::{
-    Abstained, Answer, Capabilities, CreateFineTuningJobRequest, DecisionRef, Error, Explored,
-    FineTuningJob, Model, ModelClient, Plugin, PluginManifest, Registry, State, SystemOneRequest,
+    Abstained, Answer, Capabilities, CreateFineTuningJobRequest, Error, Explored, FineTuningJob,
+    Model, ModelClient, Plugin, PluginManifest, Registry, RuleRef, State, SystemOneRequest,
     SystemOneResponse,
 };
 use lighthouse_spec::Config;
@@ -80,8 +80,8 @@ fn registry() -> Registry {
     registry
 }
 
-fn decision() -> DecisionRef {
-    DecisionRef {
+fn rule() -> RuleRef {
+    RuleRef {
         id: "d/x".to_owned(),
         requirement: "r".to_owned(),
         prompt: "r".to_owned(),
@@ -125,7 +125,7 @@ fn a_reference_names_a_provider_and_the_model_it_is_asked_for() {
             model: String::new(),
             questions: std::collections::BTreeMap::from([(
                 "d/x".to_owned(),
-                lighthouse_plugin::Question::new(&decision()),
+                lighthouse_plugin::Question::new(&rule()),
             )]),
             options: serde_json::Map::new(),
         })

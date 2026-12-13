@@ -8,9 +8,9 @@ use lighthouse_engine::{
     brief::{self, Target},
 };
 use lighthouse_model::{AgentKind, Attribution, Severity};
-use lighthouse_plugin::FixDecision;
+use lighthouse_plugin::FixRule;
 use lighthouse_report::{Aim, Detail, FixInfo};
-use lighthouse_spec::{Catalog, Decision, FixKind, FixScope};
+use lighthouse_spec::{Catalog, FixKind, FixScope, Rule};
 use lighthouse_store::{Filter, State, Store, Versions};
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -48,7 +48,7 @@ pub struct Recorded {
 
 /// Which remembered findings [`list`] gives.
 pub struct Query {
-    /// Only these decisions: ids or globs over them; empty for all.
+    /// Only these rules: ids or globs over them; empty for all.
     pub rules: Vec<String>,
     pub status: StatusFilter,
     /// Also the findings that are no task: errors, and open ones a judgment
@@ -72,16 +72,16 @@ pub struct Shown {
     #[serde(flatten)]
     pub finding: FindingRecord,
     /// What the fix of this finding is told, written as the prompt of an
-    /// `agent` run is: the decision, the finding, its scope and how the result
-    /// is checked. Present when the descriptor of its decision says `brief`.
+    /// `agent` run is: the rule, the finding, its scope and how the result
+    /// is checked. Present when the descriptor of its rule says `brief`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brief: Option<String>,
-    /// How the fix of the decision runs here, applied to this finding alone;
-    /// absent when the decision has none.
+    /// How the fix of the rule runs here, applied to this finding alone;
+    /// absent when the rule has none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fix: Option<FixInfo>,
     /// How the severity of the finding was reached, layer by layer: the
-    /// decision's own, then what each project layer that set the level of its
+    /// rule's own, then what each project layer that set the level of its
     /// rule here said; the last is the effective one. At full detail.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub precedence: Option<Vec<Step>>,
@@ -90,7 +90,7 @@ pub struct Shown {
     /// full detail.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub suppressions: Option<Vec<Hiding>>,
-    /// The judgments on the other findings of its decision. At full detail.
+    /// The judgments on the other findings of its rule. At full detail.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub precedents: Option<Precedents>,
 }
@@ -140,13 +140,13 @@ pub fn list(root: &Path, query: &Query) -> Result<Option<Listed>> {
     };
     let selector = Selector::new(&query.rules)?;
     let found = store.list(&Filter {
-        decision: None,
+        rule: None,
         status: query.status,
     })?;
     Ok(Some(Listed {
         findings: found
             .into_iter()
-            .filter(|f| selector.matches(&f.decision))
+            .filter(|f| selector.matches(&f.rule))
             .filter(|f| query.all_tiers || waits(f, query.status))
             .collect(),
         notices: store.notices().to_vec(),
@@ -161,7 +161,7 @@ pub fn show(root: &Path, fingerprint: &str) -> Result<FindingRecord> {
 
 /// The finding whose fingerprint starts with `fingerprint`, with how its fix
 /// runs and its brief when `session` (the project, if it can be read) knows
-/// its decision; at [`Detail::Full`], also why it is as it is.
+/// its rule; at [`Detail::Full`], also why it is as it is.
 pub fn show_with_brief(
     root: &Path,
     session: Option<&Session>,
@@ -192,7 +192,7 @@ pub fn prune(root: &Path, older_than: Option<u32>) -> Result<usize> {
 }
 
 /// Records the judgment, stamping it with the versions of the finding's
-/// decision when the catalog can be read; a broken catalog is reported, not
+/// rule when the catalog can be read; a broken catalog is reported, not
 /// fatal.
 pub fn resolve(root: &Path, review: &NewJudgment) -> Result<Recorded> {
     long_enough(&review.fingerprint)?;
@@ -226,8 +226,7 @@ pub fn resolve_all(root: &Path, reviews: &[NewJudgment]) -> Result<Vec<Result<Re
 
 /// `finding` with how its fix runs and its brief.
 fn fixed(session: Option<&Session>, finding: FindingRecord) -> Result<Shown> {
-    let Some((session, decision)) =
-        session.and_then(|s| Some((s, s.catalog.decision(&finding.decision)?)))
+    let Some((session, rule)) = session.and_then(|s| Some((s, s.catalog.rule(&finding.rule)?)))
     else {
         return Ok(Shown {
             finding,
@@ -239,9 +238,9 @@ fn fixed(session: Option<&Session>, finding: FindingRecord) -> Result<Shown> {
         });
     };
     let fingerprints = [finding.fingerprint.as_str()];
-    let described = Fixing::of(session)?.describe(decision, Aim::Findings(&fingerprints));
+    let described = Fixing::of(session)?.describe(rule, Aim::Findings(&fingerprints));
     let brief = match &described {
-        Some(descriptor) if descriptor.brief => Some(brief_of(session, decision, &finding)?),
+        Some(descriptor) if descriptor.brief => Some(brief_of(session, rule, &finding)?),
         _ => None,
     };
     Ok(Shown {
@@ -254,27 +253,27 @@ fn fixed(session: Option<&Session>, finding: FindingRecord) -> Result<Shown> {
     })
 }
 
-/// The brief for fixing `finding` by `decision`.
-fn brief_of(session: &Session, decision: &Decision, finding: &FindingRecord) -> Result<String> {
-    let told = FixDecision {
-        id: decision.id().to_owned(),
-        requirement: decision.requirement.clone(),
-        context: decision.context.clone(),
+/// The brief for fixing `finding` by `rule`.
+fn brief_of(session: &Session, rule: &Rule, finding: &FindingRecord) -> Result<String> {
+    let told = FixRule {
+        id: rule.id().to_owned(),
+        requirement: rule.requirement.clone(),
+        context: rule.context.clone(),
     };
     let target = Target {
-        decision: &told,
-        instruction: match decision.fix.as_ref().map(|fix| &fix.kind) {
+        rule: &told,
+        instruction: match rule.fix.as_ref().map(|fix| &fix.kind) {
             Some(FixKind::Model { prompt, .. }) => prompt.as_deref(),
             _ => None,
         },
-        examples: brief::examples_for(&decision.examples),
-        scope: FixScope::of_fix(decision.fix.as_ref(), session.config.fix().scope),
+        examples: brief::examples_for(&rule.examples),
+        scope: FixScope::of_fix(rule.fix.as_ref(), session.config.fix().scope),
         message: &finding.message,
         evidence: &finding.evidence,
         place: format!("{}:{}:{}", finding.path, finding.line(), finding.col()),
     };
     let plan = FixPlan::from_catalog(&session.catalog);
-    let active = crate::active_decisions(session)?;
+    let active = crate::active_rules(session)?;
     let tools: Vec<&str> = brief::safe_fixes(&plan, None)
         .into_iter()
         .filter(|id| active.contains(*id))
@@ -283,7 +282,7 @@ fn brief_of(session: &Session, decision: &Decision, finding: &FindingRecord) -> 
 }
 
 /// Whether a finding is a task of a listing: among the open ones, those that
-/// ask for review; in any other status, those of decisions that did not
+/// ask for review; in any other status, those of rules that did not
 /// author an error, judged or not.
 fn waits(finding: &FindingRecord, status: StatusFilter) -> bool {
     if status == StatusFilter::Open {
@@ -303,15 +302,15 @@ fn stamp(catalog: Option<&Catalog>, finding: &FindingRecord) -> Versions {
     let Some(catalog) = catalog else {
         return Versions::default();
     };
-    let decision = catalog.decision(&finding.decision);
+    let rule = catalog.rule(&finding.rule);
     let language = finding.facts.get("language").and_then(Value::as_str);
     Versions {
-        decision_uid: decision.and_then(|d| d.uid()).map(str::to_owned),
-        meaning_version: decision.map(|d| d.meaning_version()),
-        check_revision: decision.map(|d| d.check_revision(language)),
-        decision_hash: decision.map(Decision::version),
+        rule_uid: rule.and_then(|d| d.uid()).map(str::to_owned),
+        meaning_version: rule.map(|d| d.meaning_version()),
+        check_revision: rule.map(|d| d.check_revision(language)),
+        rule_hash: rule.map(Rule::version),
         catalog_version: Some(catalog.version().to_owned()),
-        scope: decision.map(|d| d.scope.subject.to_string()),
+        scope: rule.map(|d| d.scope.subject.to_string()),
     }
 }
 

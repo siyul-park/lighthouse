@@ -1,4 +1,4 @@
-//! The fields of a decision document that the engine works out are asked for
+//! The fields of a rule document that the engine works out are asked for
 //! only by the checks that read them.
 
 use lighthouse_test_support::registry;

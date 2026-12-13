@@ -12,13 +12,13 @@
 //!   type of the module the function belongs in.
 //! - `file`: the file of the module the function belongs in whose symbols it
 //!   uses most; never a new file.
-//! - `position` is not decided here: order decisions act after placement
+//! - `position` is not decided here: order rules act after placement
 //!   agrees.
 //!
-//! The coarsest wrong level is the `level` of the fact when a decision on by
-//! default reports it (the owner), so the order decisions have nothing to say
+//! The coarsest wrong level is the `level` of the fact when a rule on by
+//! default reports it (the owner), so the order rules have nothing to say
 //! about the symbol. A wrong module (`move`) and a wrong file (`file`) are
-//! candidates for the decisions a model answers. A move is judged again as if
+//! candidates for the rules a model answers. A move is judged again as if
 //! the function were already at its target; one that would itself be wrong
 //! there is dropped.
 

@@ -466,7 +466,7 @@ fn engine_analyzes_the_build_context_and_notes_excluded_variants() {
 }
 
 #[test]
-fn every_checked_decision_passes_its_catalog_examples() {
+fn every_checked_rule_passes_its_catalog_examples() {
     if go_plugin().is_none() {
         return;
     }

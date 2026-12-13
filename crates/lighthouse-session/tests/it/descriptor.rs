@@ -1,4 +1,4 @@
-//! How the check and the fix of a decision run on this machine, for this
+//! How the check and the fix of a rule run on this machine, for this
 //! project.
 
 use lighthouse_report::{Aim, CheckBy, FixBy};
@@ -11,10 +11,10 @@ fn fixing() {
     let dir = project_with("error", UNSANDBOXED);
     let session = session(dir.path());
     let fixing = Fixing::of(&session).unwrap();
-    // The fix of a command decision runs without any trust step.
-    let decision = session.catalog.decision("local/short").unwrap();
+    // The fix of a command rule runs without any trust step.
+    let rule = session.catalog.rule("local/short").unwrap();
     let fix = fixing
-        .describe(decision, Aim::Decision("local/short"))
+        .describe(rule, Aim::Rule("local/short"))
         .unwrap()
         .fix
         .unwrap();
@@ -30,7 +30,7 @@ fn fixing_all() {
         &session.catalog,
         ["local/short", "core/max-lines", "local/none"],
     );
-    // A decision that is not in the catalog has no descriptor.
+    // A rule that is not in the catalog has no descriptor.
     assert!(all.keys().eq(["core/max-lines", "local/short"]));
     let short = &all["local/short"];
     assert_eq!(short.check.by, CheckBy::Cel);
@@ -42,11 +42,9 @@ fn fixing_describe() {
     let dir = project_with("error", UNSANDBOXED);
     let session = session(dir.path());
     let fixing = Fixing::of(&session).unwrap();
-    let decision = session.catalog.decision("local/short").unwrap();
+    let rule = session.catalog.rule("local/short").unwrap();
 
-    let whole = fixing
-        .describe(decision, Aim::Decision("local/short"))
-        .unwrap();
+    let whole = fixing.describe(rule, Aim::Rule("local/short")).unwrap();
     assert_eq!(whole.check.by, CheckBy::Cel);
     assert!(whole.check.runs);
     let fix = whole.fix.unwrap();
@@ -55,17 +53,17 @@ fn fixing_describe() {
 
     // The application is aimed at what was asked for.
     let one = fixing
-        .describe(decision, Aim::Findings(&["abcdef0123"]))
+        .describe(rule, Aim::Findings(&["abcdef0123"]))
         .unwrap();
     assert_ne!(one.fix.unwrap().apply, fix.apply);
 
     // An `unsafe` fix asks for a brief.
     let warned = crate::fixture::session(project_with("warn", UNSANDBOXED).path());
     let fixing = Fixing::of(&warned).unwrap();
-    let decision = warned.catalog.decision("local/short").unwrap();
+    let rule = warned.catalog.rule("local/short").unwrap();
     assert!(
         fixing
-            .describe(decision, Aim::Decision("local/short"))
+            .describe(rule, Aim::Rule("local/short"))
             .unwrap()
             .brief
     );

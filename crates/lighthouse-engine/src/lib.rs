@@ -30,6 +30,6 @@ pub use tester::{
     Alphabet, Arrangement, Basis, Bounded, Cell, Contradiction, Decl, Edge, ExampleRun, Flagged,
     Forced, Incomplete, Interference, Kind, Language, MAX_BOUND, Oracle, Plant, Planted, Relation,
     RuleTester, Scratch, Searched, Shape, Single, Spent, Tested, Unit, Verdict, Visibility,
-    Witness, enumerate, local_decisions,
+    Witness, enumerate, local_rules,
 };
 pub use timings::{Detect, FixTimings, Timings};

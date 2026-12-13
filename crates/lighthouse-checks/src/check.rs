@@ -1,7 +1,7 @@
-//! The check a decision's `check` block compiles into: a CEL expression over the code
+//! The check a rule's `check` block compiles into: a CEL expression over the code
 //! model, or a program.
-//! The decision supplies id, severity, scope, options and the examples that
-//! `lighthouse decision test` runs.
+//! The rule supplies id, severity, scope, options and the examples that
+//! `lighthouse rule test` runs.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -13,7 +13,7 @@ use lighthouse_model::{Diagnostic, Options, RunScope};
 
 use lighthouse_plugin::{Context, Error as PluginError, Reads, Rule, RuleManifest};
 use lighthouse_protocol::hash;
-use lighthouse_spec::{CheckKind, Decision, Select};
+use lighthouse_spec::{self as spec, CheckKind, Select};
 use serde_json::{Map, Value};
 
 use crate::{
@@ -24,11 +24,11 @@ use crate::{
     manifest::{rule_manifest, rule_options, validate_options},
 };
 
-/// A rule built from a decision and its check.
+/// A rule built from a rule and its check.
 #[derive(Clone)]
 pub(crate) struct Check {
     meta: RuleManifest,
-    decision: Decision,
+    rule: spec::Rule,
     kind: Arc<Kind>,
     libraries: BTreeMap<String, String>,
 }
@@ -39,20 +39,20 @@ enum Kind {
 }
 
 impl Check {
-    /// Compiles the check of `decision`; `None` for a decision whose check no
+    /// Compiles the check of `rule`; `None` for a rule whose check no
     /// program runs here (`judged`, `rpc`) or that has none.
-    pub(crate) fn new(comp: &Composition, decision: &Decision) -> Result<Option<Self>, Error> {
-        let id = decision.id();
-        let Some(check) = &decision.check else {
+    pub(crate) fn new(comp: &Composition, rule: &spec::Rule) -> Result<Option<Self>, Error> {
+        let id = rule.id();
+        let Some(check) = &rule.check else {
             return Ok(None);
         };
         let kind = match &check.kind {
-            CheckKind::Cel(cel) => Kind::Cel(Box::new(CelRule::new(comp, decision, cel)?)),
+            CheckKind::Cel(cel) => Kind::Cel(Box::new(CelRule::new(comp, rule, cel)?)),
             CheckKind::Command(command) => Kind::Command(Box::new(CommandRule::new(
                 command,
-                command.programs(decision),
-                &decision.title,
-                decision.bundled(
+                command.programs(rule),
+                &rule.title,
+                rule.bundled(
                     comp.bundled()
                         .map_err(|e| Error::invalid(id, e.to_string()))?,
                 ),
@@ -60,20 +60,20 @@ impl Check {
             CheckKind::Model(model) => {
                 // A model check only ranges over subjects of a file; the
                 // others stay with agent review.
-                let Some(cel) = model.as_cel(decision.scope.subject) else {
+                let Some(cel) = model.as_cel(rule.scope.subject) else {
                     return Ok(None);
                 };
-                if rule_manifest(decision).is_none() {
+                if rule_manifest(rule).is_none() {
                     return Ok(None);
                 }
-                if cel.selects(decision.scope.subject).map(Select::scope) != Some(RunScope::File) {
+                if cel.selects(rule.scope.subject).map(Select::scope) != Some(RunScope::File) {
                     return Ok(None);
                 }
-                Kind::Cel(Box::new(CelRule::new(comp, decision, &cel)?))
+                Kind::Cel(Box::new(CelRule::new(comp, rule, &cel)?))
             }
         };
-        let mut meta = rule_manifest(decision)
-            .ok_or_else(|| Error::invalid(id, "the decision has no severity or check"))?;
+        let mut meta = rule_manifest(rule)
+            .ok_or_else(|| Error::invalid(id, "the rule has no severity or check"))?;
         if let Kind::Cel(rule) = &kind {
             meta.analyzers = rule.analyzers();
         }
@@ -82,9 +82,9 @@ impl Check {
             Kind::Cel(rule) => rule.libraries().clone(),
             _ => BTreeMap::new(),
         };
-        let check_source = serde_json::to_string(&decision.check).unwrap_or_default();
+        let check_source = serde_json::to_string(&rule.check).unwrap_or_default();
         let mut macro_source = check_source;
-        if let Some(fix) = &decision.fix
+        if let Some(fix) = &rule.fix
             && let lighthouse_spec::FixKind::Cel { edits, .. } = &fix.kind
         {
             macro_source.push_str(edits);
@@ -93,8 +93,8 @@ impl Check {
             }
         }
         library::with_macros(comp, &macro_source, &mut libraries);
-        let revision = revision(decision, &libraries)
-            .map_err(|e| Error::invalid(id, format!("the decision cannot be hashed: {e}")))?;
+        let revision = revision(rule, &libraries)
+            .map_err(|e| Error::invalid(id, format!("the rule cannot be hashed: {e}")))?;
         // The findings of a program that reads the code model are a node of
         // the graph; those of a command, which reads whatever the program
         // reads, and of a rule that reads the directives, which depend on what
@@ -113,7 +113,7 @@ impl Check {
         meta.tools = tools;
         Ok(Some(Self {
             meta,
-            decision: decision.clone(),
+            rule: rule.clone(),
             kind: Arc::new(kind),
             libraries,
         }))
@@ -142,20 +142,20 @@ impl Check {
         }
         let mut found = Vec::new();
         for language in &languages {
-            let options = rule_options(&self.decision, configured, Some(language))?;
+            let options = rule_options(&self.rule, configured, Some(language))?;
             found.extend(rule.check(&self.meta, ctx, &options, Some(language))?);
         }
         Ok(found)
     }
 
-    /// The options of the focused file's language over the decision's defaults.
+    /// The options of the focused file's language over the rule's defaults.
     fn resolved(
         &self,
         configured: &Options,
         ctx: &Context,
     ) -> Result<Map<String, Value>, PluginError> {
         let language = ctx.file.map(|(file, _)| file.analysis_language());
-        rule_options(&self.decision, configured, language)
+        rule_options(&self.rule, configured, language)
     }
 
     /// The languages of the code in the focused file when it is in several, as
@@ -179,7 +179,7 @@ impl Check {
 }
 
 impl Rule for Check {
-    /// The metadata of the decision the rule was built from.
+    /// The metadata of the rule the rule was built from.
     fn manifest(&self) -> &RuleManifest {
         &self.meta
     }
@@ -204,7 +204,7 @@ impl Rule for Check {
     }
 
     fn attributes(&self) -> Vec<String> {
-        self.decision.attribute_use().closure().to_vec()
+        self.rule.attribute_use().closure().to_vec()
     }
 
     fn reads_documents(&self) -> Vec<String> {
@@ -228,13 +228,13 @@ impl Rule for Check {
         }
     }
 
-    /// Accepts the options when they resolve against the decision's declared
+    /// Accepts the options when they resolve against the rule's declared
     /// options: known keys of the declared types.
     fn validate(&self, options: &Options) -> Result<(), PluginError> {
-        validate_options(&self.decision, options)
+        validate_options(&self.rule, options)
     }
 
-    /// Runs once per file or once over the project, following the decision's scope.
+    /// Runs once per file or once over the project, following the rule's scope.
     fn check(&self, ctx: &Context, options: &Options) -> Result<Vec<Diagnostic>, PluginError> {
         match self.kind.as_ref() {
             Kind::Cel(rule) => self.cel(rule, ctx, options),
@@ -243,23 +243,23 @@ impl Rule for Check {
     }
 }
 
-/// What the findings of `decision` depend on besides the code: the way it
+/// What the findings of `rule` depend on besides the code: the way it
 /// judges (check, scope, severity, options, language values) and the ids and
 /// versions of the CEL libraries its expressions call.
 pub(crate) fn revision(
-    decision: &Decision,
+    rule: &spec::Rule,
     libraries: &BTreeMap<String, String>,
 ) -> Result<String, serde_json::Error> {
     let base = (
         libraries,
-        decision.uid(),
-        &decision.check,
-        &decision.scope,
-        decision.severity,
-        &decision.params,
-        &decision.languages,
+        rule.uid(),
+        &rule.check,
+        &rule.scope,
+        rule.severity,
+        &rule.params,
+        &rule.languages,
     );
-    match decision.attribute_use().revision() {
+    match rule.attribute_use().revision() {
         None => serde_json::to_vec(&base),
         Some(attributes) => serde_json::to_vec(&(base, attributes)),
     }

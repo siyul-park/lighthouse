@@ -1,5 +1,5 @@
 //! What the tests of the session share: a text project with one local
-//! decision, a session over it, a git repository around it, and the user-level
+//! rule, a session over it, a git repository around it, and the user-level
 //! directories moved out of the real ones.
 
 use std::{
@@ -19,7 +19,7 @@ static CWD: Mutex<()> = Mutex::new(());
 /// A note must be short: a text file of more than two lines is a finding, and
 /// the fix keeps its first two lines with a command.
 const SHORT: &str = r#"apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: local/short
   uid: 3f2a9c1e-5b7d-4e8f-9a1b-2c3d4e5f6a7b
@@ -61,7 +61,7 @@ spec:
           body: "a\nb\n"
 "#;
 
-/// The text of the file the decision fails.
+/// The text of the file the rule fails.
 pub const LONG: &str = "a\nb\nc\n";
 
 /// Extra spec for a project whose programs run without the sandbox: a test
@@ -106,7 +106,7 @@ pub fn read(dir: &Path, name: &str) -> String {
     fs::read_to_string(dir.join(name)).unwrap()
 }
 
-/// A text project whose local decision `local/short` is authored at
+/// A text project whose local rule `local/short` is authored at
 /// `severity` and fails `a.txt` ([`LONG`]). Nothing else is in it.
 pub fn project(severity: &str) -> TempDir {
     project_with(severity, "")
@@ -125,7 +125,7 @@ pub fn project_with(severity: &str, extra: &str) -> TempDir {
     );
     write(
         dir.path(),
-        ".lighthouse/decisions/short.yaml",
+        ".lighthouse/rules/short.yaml",
         &SHORT.replace("SEVERITY", severity).replace(
             "SAFETY",
             if severity == "error" {

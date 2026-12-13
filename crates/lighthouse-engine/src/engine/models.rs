@@ -1,11 +1,11 @@
-//! The models of a run: which model judges a decision, what asking costs, and
+//! The models of a run: which model judges a rule, what asking costs, and
 //! the answers kept between runs. A rule hands over the subjects it suspects;
-//! this puts them to the layers of the decision's bindings, most specific
+//! this puts them to the layers of the rule's bindings, most specific
 //! first, and an abstention or an unsure answer goes on to the next. A layer
 //! is one model or several: a failure moves a request to the next of them.
 //!
 //! Putting what a file's rules queued to the models in as few requests as
-//! possible: one request per subject and route, holding every decision that
+//! possible: one request per subject and route, holding every rule that
 //! resolves to that route on it, at most [`MAX_QUESTIONS`] questions long
 //! (the overflow goes in the next request). Requests run concurrently. A
 //! request moves to the next model of its route when a model fails.
@@ -43,7 +43,7 @@ const SAMPLE_SPAN: f64 = 4_294_967_296.0;
 pub(super) struct RunModels<'a> {
     clients: Clients<'a>,
     pub(super) binding: &'a BoundModels,
-    /// The model attached to a decision by a revision, by decision id.
+    /// The model attached to a rule by a revision, by rule id.
     attached: &'a BTreeMap<String, String>,
     /// The paths whose findings the run reports; the whole project when it
     /// asks about everything.
@@ -304,7 +304,7 @@ impl<'a> RunModels<'a> {
         notes
     }
 
-    /// The layers that judge the rule's decision, most specific binding first:
+    /// The layers that judge the rule's rule, most specific binding first:
     /// the model a revision attached, the models the rule names, the
     /// project's. A reference that does not resolve, or whose model cannot
     /// classify, is skipped with a notice; a layer left with none abstains.
@@ -463,7 +463,7 @@ impl<'a> RunModels<'a> {
         pending
             .into_iter()
             .zip(judged)
-            .map(|(p, judged)| (p.ask.rule, (p.settle)(judged)))
+            .map(|(p, judged)| (p.ask.rule_id, (p.settle)(judged)))
             .collect()
     }
 
@@ -545,7 +545,7 @@ impl<'a> RunModels<'a> {
     }
 
     /// The request to one model: the state of the subject, one question per
-    /// decision.
+    /// rule.
     fn attempt(
         &self,
         model: &dyn ModelClient,
@@ -561,20 +561,20 @@ impl<'a> RunModels<'a> {
         }
         let params = request_of(
             pending[chunk[0].0].ask.subjects[chunk[0].1].state.clone(),
-            chunk.iter().map(|&(p, _)| &pending[p].ask.decision),
+            chunk.iter().map(|&(p, _)| &pending[p].ask.rule),
         );
         self.count_call(manifest.cost);
         let result = model
             .classify(&params)
             .map_err(|e| Miss::Failed(self.failure(manifest, e.to_string())))?;
         if let Some(reason) = chunk.iter().find_map(|&(p, _)| {
-            let decision = &pending[p].ask.decision.id;
-            match result.answers.get(decision) {
+            let rule = &pending[p].ask.rule.id;
+            match result.answers.get(rule) {
                 Some(answer) if answer.kind != "noul" => {
-                    Some(format!("it gave an unusable answer type for `{decision}`"))
+                    Some(format!("it gave an unusable answer type for `{rule}`"))
                 }
                 Some(answer) if !(0.0..=1.0).contains(&answer.noul) => {
-                    Some(format!("it gave an invalid probability for `{decision}`"))
+                    Some(format!("it gave an invalid probability for `{rule}`"))
                 }
                 _ => None,
             }
@@ -586,10 +586,10 @@ impl<'a> RunModels<'a> {
             .iter()
             .map(|&at| {
                 let item = &pending[at.0];
-                let decision = &item.ask.decision.id;
+                let rule = &item.ask.rule.id;
                 let answer = result
                     .answers
-                    .get(decision)
+                    .get(rule)
                     .map(|answer| (answer.noul, by.clone()))
                     .ok_or(Abstained::Undecided);
                 if let Ok((noul, _)) = answer {
@@ -625,8 +625,8 @@ impl<'a> RunModels<'a> {
             };
         };
         let subject = &item.ask.subjects[i].key;
-        let sample =
-            item.layers[layer].attached && sampled(&item.ask.rule, subject, self.binding.explore);
+        let sample = item.layers[layer].attached
+            && sampled(&item.ask.rule_id, subject, self.binding.explore);
         if sample {
             return Answered::Abstained(Abstained::Explored(Explored { model, confidence }));
         }
@@ -655,7 +655,7 @@ impl Models for RunModels<'_> {
     }
 
     fn queue(&self, group: &str, ask: Ask, settle: Settle) -> Option<Vec<Diagnostic>> {
-        let layers = self.layers(&ask.rule);
+        let layers = self.layers(&ask.rule_id);
         if layers.is_empty() {
             let unbound = vec![Answered::Abstained(Abstained::Unbound); ask.subjects.len()];
             return Some(settle(unbound));
@@ -665,7 +665,7 @@ impl Models for RunModels<'_> {
             .iter()
             .map(|subject| digest_of(&subject.state).unwrap_or_default())
             .collect();
-        let question = digest_of(&Question::new(&ask.decision)).unwrap_or_default();
+        let question = digest_of(&Question::new(&ask.rule)).unwrap_or_default();
         self.queued
             .lock()
             .unwrap_or_else(PoisonError::into_inner)

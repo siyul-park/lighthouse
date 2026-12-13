@@ -8,7 +8,7 @@ use std::{
 
 use lighthouse_engine as engine;
 use lighthouse_model::{Diagnostic, Fingerprint, Incomplete, Suppressed, Suppression, slashed};
-use lighthouse_spec::{Catalog, Decision, authored_severity};
+use lighthouse_spec::{Catalog, Rule, authored_severity};
 use lighthouse_store::{Observed, Ruling, Run, Standing, Store, Subject, Unchecked};
 use serde_json::{Value, json};
 
@@ -43,7 +43,7 @@ impl Remembered {
         let count = |text: &str| self.notes.values().filter(|n| n.contains(text)).count();
         let mut messages = Vec::new();
         for (text, what) in [
-            ("decision changed", "judgment expired: decision changed"),
+            ("rule changed", "judgment expired: rule changed"),
             ("evidence changed", "judgment expired: evidence changed"),
             (
                 "definitive",
@@ -59,7 +59,7 @@ impl Remembered {
     }
 }
 
-/// What identifies a decision's wording and check, hashed once per decision
+/// What identifies a rule's wording and check, hashed once per rule
 /// however many findings it has.
 struct Versions {
     meaning: String,
@@ -71,26 +71,26 @@ struct Versions {
 /// skipped.
 type Rulings = (BTreeMap<String, Ruling>, Vec<String>);
 
-/// The versions of the decisions seen so far in a run, by decision id and
-/// the language of the finding: the attributes a decision reads compute by
+/// The versions of the rules seen so far in a run, by rule id and
+/// the language of the finding: the attributes a rule reads compute by
 /// language, and so does its check.
 #[derive(Default)]
 struct Seen(BTreeMap<(String, Option<String>), Versions>);
 
 impl Seen {
-    fn of(&mut self, decision: &Decision, language: Option<&str>) -> &Versions {
+    fn of(&mut self, rule: &Rule, language: Option<&str>) -> &Versions {
         self.0
-            .entry((decision.id().to_owned(), language.map(str::to_owned)))
+            .entry((rule.id().to_owned(), language.map(str::to_owned)))
             .or_insert_with(|| Versions {
-                meaning: decision.meaning_version(),
-                check: decision.check_revision(language),
-                wording: decision.version(),
+                meaning: rule.meaning_version(),
+                check: rule.check_revision(language),
+                wording: rule.version(),
             })
     }
 }
 
 /// Records the run in the project's store and removes from `run` the
-/// findings that their latest judgment hides. A judgment whose decision or
+/// findings that their latest judgment hides. A judgment whose rule or
 /// evidence changed no longer applies, and an error is never hidden; both stay
 /// in the report with a note. A store that cannot be used never fails the
 /// check: it is reported, and judgments already recorded are still applied
@@ -159,7 +159,7 @@ pub fn remember(
     remembered
 }
 
-/// Removes from `run` the findings that the committed decision log hides,
+/// Removes from `run` the findings that the committed rule log hides,
 /// without recording anything: for runs that do not use the store but still
 /// honor what the team decided. The judgments are matched to the findings of
 /// this run, so a clone that holds only the log applies them too. A log that
@@ -183,7 +183,7 @@ pub fn apply_judgments(
 pub(crate) fn note(ruling: &Ruling) -> Option<String> {
     match ruling.standing {
         Standing::Suppressed | Standing::Judged => None,
-        Standing::RuleChanged => Some("judgment expired: decision changed".to_owned()),
+        Standing::RuleChanged => Some("judgment expired: rule changed".to_owned()),
         Standing::EvidenceChanged => Some("judgment expired: evidence changed".to_owned()),
         Standing::Unsuppressible => Some(format!(
             "judged {} \u{2014} errors are definitive and no judgment hides them; fix the code or suppress it in the code",
@@ -258,34 +258,29 @@ fn run_of(root: &Path, catalog: &Catalog, run: &engine::Run) -> Run {
 
 fn observed(d: &Diagnostic, catalog: &Catalog, run: &engine::Run, seen: &mut Seen) -> Observed {
     let facts = run.facts.get(&d.fingerprint);
-    let decision = catalog.decision(&d.rule_id);
+    let rule = catalog.rule(&d.rule_id);
     let mut record = Observed::from_diagnostic(d, facts.cloned().unwrap_or_else(|| json!({})));
-    record.decision_uid = decision.and_then(|d| d.uid()).map(str::to_owned);
-    record.authored_severity = authored_severity(d.severity, decision);
-    record.params = options(decision, d, facts, run);
+    record.rule_uid = rule.and_then(|d| d.uid()).map(str::to_owned);
+    record.authored_severity = authored_severity(d.severity, rule);
+    record.params = options(rule, d, facts, run);
     let language = facts
         .and_then(|f| f.get("language"))
         .and_then(Value::as_str);
-    let versions = decision.map(|d| seen.of(d, language));
+    let versions = rule.map(|d| seen.of(d, language));
     record.meaning_version = versions.map(|v| v.meaning.clone());
     record.check_revision = versions.map(|v| v.check.clone());
-    record.decision_hash = versions.map(|v| v.wording.clone());
+    record.rule_hash = versions.map(|v| v.wording.clone());
     record
 }
 
-/// The options the rule ran with: the configured ones over the decision's
+/// The options the rule ran with: the configured ones over the rule's
 /// defaults for the file's language.
-fn options(
-    decision: Option<&Decision>,
-    d: &Diagnostic,
-    facts: Option<&Value>,
-    run: &engine::Run,
-) -> Value {
+fn options(rule: Option<&Rule>, d: &Diagnostic, facts: Option<&Value>, run: &engine::Run) -> Value {
     let configured = run.options.get(&d.fingerprint).cloned().unwrap_or_default();
     let language = facts
         .and_then(|f| f.get("language"))
         .and_then(Value::as_str);
-    match decision.map(|d| d.resolve_options(&configured, language)) {
+    match rule.map(|d| d.resolve_options(&configured, language)) {
         Some(Ok(resolved)) => Value::Object(resolved),
         _ => Value::Object(configured),
     }

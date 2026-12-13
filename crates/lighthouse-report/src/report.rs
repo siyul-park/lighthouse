@@ -27,8 +27,8 @@ use crate::{
 /// print.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Briefing<'a> {
-    /// The decisions findings cite. Whether a finding asks for review is
-    /// the authored severity of its decision; without the catalog a finding is
+    /// The rules findings cite. Whether a finding asks for review is
+    /// the authored severity of its rule; without the catalog a finding is
     /// told by its severity alone, so every frontend that counts reviews
     /// passes it.
     pub catalog: Option<&'a Catalog>,
@@ -61,7 +61,7 @@ pub struct Briefing<'a> {
     /// The report is data for a program: hints name tool calls
     /// (`fix {...}`), not command lines.
     pub tool_form: bool,
-    /// How the check and the fix of each decision run, by decision id.
+    /// How the check and the fix of each rule run, by rule id.
     pub descriptors: Option<&'a BTreeMap<String, Descriptor>>,
     /// What the run adds to SARIF's property bag of the run, such as what the
     /// agents of a fix run did.
@@ -71,8 +71,8 @@ pub struct Briefing<'a> {
 /// How much each finding carries.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum Detail {
-    /// Findings grouped by decision, then by file: what is common to a
-    /// decision is said once and a finding is one short line.
+    /// Findings grouped by rule, then by file: what is common to a
+    /// rule is said once and a finding is one short line.
     #[default]
     Compact,
     /// One self-contained record per finding.
@@ -90,26 +90,26 @@ impl Briefing<'_> {
         }
     }
 
-    /// Whether the finding is a review task: its decision authored `warn` or
+    /// Whether the finding is a review task: its rule authored `warn` or
     /// `info`, whatever severity the configuration reports it at, and no
     /// judgment stands for it. An authored `error` is definitive. A rule
-    /// without a decision is told by its severity.
+    /// without a rule is told by its severity.
     pub fn needs_review(&self, diagnostic: &Diagnostic) -> bool {
-        let decision = self
+        let rule = self
             .catalog
-            .and_then(|catalog| catalog.decision(&diagnostic.rule_id));
+            .and_then(|catalog| catalog.rule(&diagnostic.rule_id));
         if diagnostic.review.is_some() {
             return true;
         }
         let judged = self
             .judged
             .is_some_and(|judged| judged.contains(&diagnostic.fingerprint));
-        authored_severity(diagnostic.severity, decision).needs_review(judged)
+        authored_severity(diagnostic.severity, rule).needs_review(judged)
     }
 }
 
 /// The JSON report of a check as typed data, which a frontend prints or
-/// wraps: the findings grouped by decision, or one self-contained record per
+/// wraps: the findings grouped by rule, or one self-contained record per
 /// finding.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(untagged)]
@@ -118,7 +118,7 @@ pub enum Report {
     Full(Full),
 }
 
-/// The report with the findings grouped by decision.
+/// The report with the findings grouped by rule.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct Compact {
     pub status: Status,
@@ -153,7 +153,7 @@ pub struct Counts {
 #[serde(rename_all = "lowercase")]
 pub enum Status {
     Clean,
-    /// Some finding is a decision's verdict.
+    /// Some finding is a rule's verdict.
     Findings,
     /// Every finding is a subject nothing decided, left to review.
     Review,
@@ -197,7 +197,7 @@ impl From<&Incomplete> for Gap {
 struct Finding<'a> {
     #[serde(rename = "type")]
     kind: &'static str,
-    decision: &'a str,
+    rule: &'a str,
     severity: Severity,
     authored: Severity,
     location: Location,
@@ -238,7 +238,7 @@ struct Location {
     end_line: u32,
 }
 
-/// The agent text: grouped by decision unless `briefing.detail` is full.
+/// The agent text: grouped by rule unless `briefing.detail` is full.
 pub(crate) fn text(
     diagnostics: &[Diagnostic],
     incomplete: &[Incomplete],
@@ -287,7 +287,7 @@ pub(crate) fn incomplete_line(item: &Incomplete) -> String {
     }
 }
 
-/// One header per decision with its requirement and expected structure, one
+/// One header per rule with its requirement and expected structure, one
 /// line per finding under it, then the gaps, how to record a judgment and the
 /// judgments it accepts when a shown finding asks for review, and the summary.
 fn compact_text(
@@ -313,11 +313,11 @@ fn entries(diagnostics: &[Diagnostic], briefing: &Briefing<'_>) -> Vec<Entry> {
     diagnostics
         .iter()
         .map(|d| {
-            let decision = briefing.catalog.and_then(|c| c.decision(&d.rule_id));
+            let rule = briefing.catalog.and_then(|c| c.rule(&d.rule_id));
             Entry {
-                decision: d.rule_id.clone(),
+                rule: d.rule_id.clone(),
                 severity: d.severity,
-                authored: authored_severity(d.severity, decision),
+                authored: authored_severity(d.severity, rule),
                 review: briefing.needs_review(d),
                 path: d.file.display().to_string(),
                 line: d.span.start.line,
@@ -445,9 +445,9 @@ fn widths(diagnostics: &[Diagnostic]) -> BTreeMap<&str, usize> {
 }
 
 fn finding<'a>(diagnostic: &'a Diagnostic, briefing: &Briefing, width: usize) -> Finding<'a> {
-    let decision = briefing
+    let rule = briefing
         .catalog
-        .and_then(|catalog| catalog.decision(&diagnostic.rule_id));
+        .and_then(|catalog| catalog.rule(&diagnostic.rule_id));
     let facts = briefing
         .facts
         .and_then(|facts| facts.get(&diagnostic.fingerprint));
@@ -459,9 +459,9 @@ fn finding<'a>(diagnostic: &'a Diagnostic, briefing: &Briefing, width: usize) ->
         } else {
             "finding"
         },
-        decision: &diagnostic.rule_id,
+        rule: &diagnostic.rule_id,
         severity: diagnostic.severity,
-        authored: authored_severity(diagnostic.severity, decision),
+        authored: authored_severity(diagnostic.severity, rule),
         location: Location {
             path: diagnostic.file.display().to_string(),
             line: diagnostic.span.start.line,
@@ -470,11 +470,11 @@ fn finding<'a>(diagnostic: &'a Diagnostic, briefing: &Briefing, width: usize) ->
         },
         symbol: diagnostic.symbol.as_deref(),
         message: &diagnostic.message,
-        requirement: decision.map(|d| squash(&d.requirement)),
-        context: decision.map(|d| squash(&d.context)),
+        requirement: rule.map(|d| squash(&d.requirement)),
+        context: rule.map(|d| squash(&d.context)),
         evidence: evidence(&diagnostic.evidence, diagnostic.symbol.as_deref()),
         model_version: diagnostic.model_version.as_deref(),
-        expected: decision.and_then(|d| expected(d, &key, &diagnostic.file)),
+        expected: rule.and_then(|d| expected(d, &key, &diagnostic.file)),
         note: note_of(diagnostic, briefing),
         fingerprint,
         resolve: briefing.needs_review(diagnostic).then(|| Resolve {
@@ -496,7 +496,7 @@ fn block(finding: &Finding, width: usize) -> String {
     };
     let mut out = format!(
         "{}  {}{authored}  {}:{}:{}\n",
-        finding.decision, finding.severity, location.path, location.line, location.column
+        finding.rule, finding.severity, location.path, location.line, location.column
     );
     for (label, value) in fields(finding, width) {
         let mut lines = value.lines();

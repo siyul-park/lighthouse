@@ -7,7 +7,7 @@ use lighthouse_model::{
     Diagnostic, Incomplete, Position, Preview, PreviewEdit, Severity, Suppressed, Suppression,
     utf16_position,
 };
-use lighthouse_spec::{Catalog, Decision};
+use lighthouse_spec::{Catalog, Rule};
 
 use crate::docs::help_path;
 use serde::Serialize;
@@ -16,7 +16,7 @@ use serde_json::{Map, Value};
 const SCHEMA: &str = "https://json.schemastore.org/sarif-2.1.0.json";
 const FINGERPRINT_KEY: &str = "lighthouse/v1";
 const SRCROOT: &str = "%SRCROOT%";
-/// Where the generated decision pages are served; a rule's `helpUri` is a
+/// Where the generated rule pages are served; a rule's `helpUri` is a
 /// page below it.
 const DOCS_URL_BASE: &str = "https://github.com/siyul-park/lighthouse/blob/main";
 
@@ -78,7 +78,7 @@ struct Driver<'a> {
     rules: Vec<RuleRef<'a>>,
 }
 
-/// A rule of the driver: the decision a finding cites, when the catalog has it.
+/// A rule of the driver: the rule a finding cites, when the catalog has it.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct RuleRef<'a> {
@@ -127,7 +127,7 @@ struct SarifResult<'a> {
 }
 
 /// A SARIF `suppression`: `inSource` for a directive in the code, `external`
-/// for a recorded decision to leave the finding in place.
+/// for a recorded rule to leave the finding in place.
 #[derive(Serialize)]
 struct SarifSuppression<'a> {
     kind: &'static str,
@@ -208,8 +208,8 @@ struct Region {
 /// Renders a SARIF 2.1.0 log with one result per diagnostic, one per
 /// suppressed finding (carrying its `suppressions`), and a tool
 /// notification per incomplete entry; an incomplete analysis marks the
-/// invocation unsuccessful. A finding's rule is the decision it cites: with
-/// the `catalog` the rule carries the decision's title, requirement, default
+/// invocation unsuccessful. A finding's rule is the rule it cites: with
+/// the `catalog` the rule carries the rule's title, requirement, default
 /// level and a `helpUri` to its entry in the generated docs; a result carries
 /// the fingerprint of the finding as a partial fingerprint. A check computes
 /// no fix; the previews of a fix run, by fingerprint in `fixes`, are the SARIF
@@ -252,7 +252,7 @@ pub fn render(
                         version: env!("CARGO_PKG_VERSION"),
                         rules: rules
                             .iter()
-                            .map(|id| rule_ref(id, catalog.and_then(|c| c.decision(id))))
+                            .map(|id| rule_ref(id, catalog.and_then(|c| c.rule(id))))
                             .collect(),
                     },
                 },
@@ -290,8 +290,8 @@ fn notification(item: &Incomplete) -> Notification<'_> {
     }
 }
 
-fn rule_ref<'a>(id: &'a str, decision: Option<&'a Decision>) -> RuleRef<'a> {
-    let Some(decision) = decision else {
+fn rule_ref<'a>(id: &'a str, rule: Option<&'a Rule>) -> RuleRef<'a> {
+    let Some(rule) = rule else {
         return RuleRef {
             id,
             name: None,
@@ -304,18 +304,16 @@ fn rule_ref<'a>(id: &'a str, decision: Option<&'a Decision>) -> RuleRef<'a> {
     };
     RuleRef {
         id,
-        name: Some(decision.short_name()),
-        short_description: Some(Message {
-            text: &decision.title,
-        }),
+        name: Some(rule.short_name()),
+        short_description: Some(Message { text: &rule.title }),
         full_description: Some(Message {
-            text: &decision.requirement,
+            text: &rule.requirement,
         }),
-        help_uri: Some(format!("{DOCS_URL_BASE}/{}", help_path(decision))),
-        default_configuration: decision.severity.map(|s| Configuration { level: level(s) }),
+        help_uri: Some(format!("{DOCS_URL_BASE}/{}", help_path(rule))),
+        default_configuration: rule.severity.map(|s| Configuration { level: level(s) }),
         properties: Some(RuleProperties {
-            status: decision.status.to_string(),
-            tags: vec![decision.pack()],
+            status: rule.status.to_string(),
+            tags: vec![rule.pack()],
         }),
     }
 }

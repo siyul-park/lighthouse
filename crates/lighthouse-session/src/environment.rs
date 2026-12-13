@@ -65,9 +65,9 @@ pub(crate) fn read(root: &Path) -> Result<Vec<Personal>> {
         .collect()
 }
 
-/// Rejects a decision the repository-local file binds that the project does
+/// Rejects a rule the repository-local file binds that the project does
 /// not have: a typo would bind nothing. The user's file holds for every
-/// repository, so a decision this one lacks is not an error there.
+/// repository, so a rule this one lacks is not an error there.
 pub(crate) fn check_local(root: &Path, personal: &[Personal], catalog: &Catalog) -> Result<()> {
     let local = local_file(root).display().to_string();
     let layers = personal.iter().map(|p| &p.layer);
@@ -76,9 +76,9 @@ pub(crate) fn check_local(root: &Path, personal: &[Personal], catalog: &Catalog)
             .spec
             .rules
             .keys()
-            .find(|id| catalog.decisions().all(|d| d.id() != id.as_str()))
+            .find(|id| catalog.rules().all(|d| d.id() != id.as_str()))
         {
-            return Err(format!("{local}: `rules.\"{id}\"` names no decision").into());
+            return Err(format!("{local}: `rules.\"{id}\"` names no rule").into());
         }
     }
     Ok(())

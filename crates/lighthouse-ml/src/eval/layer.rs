@@ -1,6 +1,6 @@
-//! Grading the model a revision attaches as the first layer of a decision.
+//! Grading the model a revision attaches as the first layer of a rule.
 //!
-//! The base run is the decision's check without that layer. What it leaves
+//! The base run is the rule's check without that layer. What it leaves
 //! for review, the model is asked about: a subject it fails (P(fail) in the
 //! band the check itself uses) becomes a `fail`, every other outcome stays.
 //!
@@ -19,8 +19,7 @@ use std::{
 
 use lighthouse_model::{ModelRef, Result};
 use lighthouse_plugin::{
-    DATASETS_DIR, DecisionRef, FineTuningJobStatus, MODELS_DIR, ModelClient, Subject, fails,
-    request_of,
+    DATASETS_DIR, FineTuningJobStatus, MODELS_DIR, ModelClient, RuleRef, Subject, fails, request_of,
 };
 use lighthouse_protocol::{content_dir, stats::assign};
 
@@ -62,9 +61,9 @@ impl<'a> Overlay<'a> {
             let asked = match at {
                 Some(&fold) => {
                     cross_fitted += 1;
-                    ask(refits.model(fold)?, self.decision, subject)
+                    ask(refits.model(fold)?, self.rule, subject)
                 }
-                None => ask(model.as_ref(), self.decision, subject),
+                None => ask(model.as_ref(), self.rule, subject),
             };
             match asked {
                 Ok((noul, by, cost)) => {
@@ -157,7 +156,7 @@ impl<'a, 'l> Refits<'a, 'l> {
             trainer,
             &written,
             overlay.root,
-            &overlay.decision.id,
+            &overlay.rule.id,
         )?;
         let served = match (&done.status, &done.fine_tuned_model) {
             (FineTuningJobStatus::Succeeded, Some(model)) => model.clone(),
@@ -223,7 +222,7 @@ impl<'a> CrossFit<'a> {
 pub struct Overlay<'a> {
     /// The model: `<provider>/<model>@sha256:<hex>` for a learned one.
     pub model: &'a str,
-    pub decision: &'a DecisionRef,
+    pub rule: &'a RuleRef,
     /// The root of the store, where datasets and models are kept.
     pub root: &'a Path,
     /// The classifier of a reference (`<provider>/<model>`).
@@ -261,20 +260,20 @@ impl Drop for Scratch {
 /// what asking cost.
 fn ask(
     model: &dyn ModelClient,
-    decision: &DecisionRef,
+    rule: &RuleRef,
     subject: &Subject,
 ) -> std::result::Result<(f64, String, f64), String> {
     let manifest = model.manifest();
     let answered = model
-        .classify(&request_of(subject.state.clone(), [decision]))
+        .classify(&request_of(subject.state.clone(), [rule]))
         .map_err(|e| e.to_string())?;
-    match answered.answers.get(&decision.id) {
+    match answered.answers.get(&rule.id) {
         Some(answer) if answer.kind == "noul" => Ok((
             answer.noul,
             format!("{}@{}", manifest.id, manifest.version),
             manifest.cost,
         )),
-        _ => Err(format!("it gave no `noul` answer for `{}`", decision.id)),
+        _ => Err(format!("it gave no `noul` answer for `{}`", rule.id)),
     }
 }
 

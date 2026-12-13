@@ -1,7 +1,7 @@
-//! The contradictions among decisions that `decision test` and `spec validate`
+//! The contradictions among rules that `rule test` and `spec validate`
 //! report: the same search a run makes for a rule that reads
-//! `decision.conflicts` ([`lighthouse_engine::Conflicts::search`]), over the
-//! decisions of a catalog under test or over the cells of a project. There is
+//! `rule.conflicts` ([`lighthouse_engine::Conflicts::search`]), over the
+//! rules of a catalog under test or over the cells of a project. There is
 //! no other path to one.
 
 use std::{collections::BTreeSet, sync::Arc};
@@ -9,12 +9,12 @@ use std::{collections::BTreeSet, sync::Arc};
 use lighthouse_engine::{Bounded, Cell, Conflicts, Contradicted, Gaps, Nogood};
 use lighthouse_model::Options;
 use lighthouse_plugin::Registry;
-use lighthouse_spec::{AttributeParams, Catalog, Config, Decision};
+use lighthouse_spec::{AttributeParams, Catalog, Config, Rule};
 
 use crate::Session;
 
-/// What a search found, as lines: a contradiction no decision settles is a
-/// failure; one a decision settles by superseding the other is a note; what
+/// What a search found, as lines: a contradiction no rule settles is a
+/// failure; one a rule settles by superseding the other is a note; what
 /// could not be searched in full is told, never left out.
 #[derive(Debug, Default)]
 pub(crate) struct Searched {
@@ -28,8 +28,8 @@ pub(crate) struct Searched {
 }
 
 impl Searched {
-    /// What a decision test reports of the search: its failures, the
-    /// contradictions a decision settles as conflicts, and what it did not
+    /// What a rule test reports of the search: its failures, the
+    /// contradictions a rule settles as conflicts, and what it did not
     /// search as incomplete.
     pub(crate) fn report(self, found: &mut crate::examples::Found) {
         let told = self
@@ -71,15 +71,15 @@ impl Searched {
     }
 }
 
-/// The contradictions among the order decisions of `catalog`, language by
-/// language, at their default options, that involve a decision of
-/// `under_test`: a catalog is tested as a whole, and a decision of a pack that
+/// The contradictions among the order rules of `catalog`, language by
+/// language, at their default options, that involve a rule of
+/// `under_test`: a catalog is tested as a whole, and a rule of a pack that
 /// ships is held to the others where the pack is authored.
 pub(crate) fn in_catalog(
     session: &Session,
     catalog: &Catalog,
     registry: Registry,
-    (languages, under_test): (&BTreeSet<String>, &[&Decision]),
+    (languages, under_test): (&BTreeSet<String>, &[&Rule]),
 ) -> Searched {
     let mut searched = Searched::default();
     let conflicts = Conflicts::new(Arc::new(catalog.clone()), session.orders());
@@ -90,17 +90,17 @@ pub(crate) fn in_catalog(
             .iter()
             .any(|d| d.applies_to(language) && conflicts.orders(d))
     }) {
-        let decisions: Vec<(&Decision, Options)> = catalog
-            .decisions()
+        let rules: Vec<(&Rule, Options)> = catalog
+            .rules()
             .filter(|d| d.automated() && d.applies_to(language) && conflicts.orders(d))
             .map(|d| (d, Options::new()))
             .collect();
-        if decisions.is_empty() {
+        if rules.is_empty() {
             continue;
         }
         let cell = Cell {
             language,
-            decisions,
+            rules,
             attributes: AttributeParams::new(),
         };
         let found = conflicts.search_once(&registry, &cell);
@@ -124,8 +124,8 @@ pub(crate) fn in_catalog(
 }
 
 /// The contradictions the options and overrides of a project make: among its
-/// cells (the effective decisions for each language of its files), those that
-/// the same decisions at their default options do not make. A contradiction
+/// cells (the effective rules for each language of its files), those that
+/// the same rules at their default options do not make. A contradiction
 /// that holds by default belongs to the packs, and is gated where they are
 /// authored.
 pub(crate) fn in_project(

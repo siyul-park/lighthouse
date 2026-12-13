@@ -1,4 +1,4 @@
-//! The tier of every decision of the catalog: the coverage report of the
+//! The tier of every rule of the catalog: the coverage report of the
 //! formal engines, as a snapshot a change of tier must review.
 
 use std::collections::BTreeMap;
@@ -8,8 +8,8 @@ use lighthouse_logic::{Classified, Tier, tier};
 fn classified() -> BTreeMap<String, Classified> {
     let env = lighthouse_test_support::cel();
     lighthouse_test_support::full()
-        .decisions()
-        .map(|decision| (decision.id().to_owned(), tier(&env, decision)))
+        .rules()
+        .map(|rule| (rule.id().to_owned(), tier(&env, rule)))
         .collect()
 }
 
@@ -26,7 +26,7 @@ fn the_coverage_of_the_catalog_by_tier() {
     let tiers = classified();
     let count = |t| with(&tiers, t).len();
     let mut report = format!(
-        "{} decisions: F {}, O {}, T {}\n\n",
+        "{} rules: F {}, O {}, T {}\n\n",
         tiers.len(),
         count(Tier::F),
         count(Tier::O),
@@ -40,7 +40,7 @@ fn the_coverage_of_the_catalog_by_tier() {
 }
 
 #[test]
-fn the_order_decisions_are_those_whose_fix_moves_declarations() {
+fn the_order_rules_are_those_whose_fix_moves_declarations() {
     let tiers = classified();
 
     assert_eq!(
@@ -55,7 +55,7 @@ fn the_order_decisions_are_those_whose_fix_moves_declarations() {
 }
 
 #[test]
-fn the_owner_file_decisions_name_the_construct_that_leaves_the_fragment() {
+fn the_owner_file_rules_name_the_construct_that_leaves_the_fragment() {
     let tiers = classified();
 
     assert_eq!(
@@ -70,7 +70,7 @@ fn the_owner_file_decisions_name_the_construct_that_leaves_the_fragment() {
 }
 
 #[test]
-fn a_decision_the_translator_reads_is_formal_and_model_decisions_are_text() {
+fn a_rule_the_translator_reads_is_formal_and_model_rules_are_text() {
     let tiers = classified();
 
     assert_eq!(tiers["core/max-lines"].tier, Tier::F);

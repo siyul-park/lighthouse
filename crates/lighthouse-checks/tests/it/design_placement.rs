@@ -1,4 +1,4 @@
-//! The decisions about where functions live: feature envy (a review candidate,
+//! The rules about where functions live: feature envy (a review candidate,
 //! so these tests read the `abstain` of the check) and the placement model of
 //! `design/module-placement`, `design/prefer-method` and
 //! `design/file-placement`, one answer per function.
@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 const RULE: &str = "design/feature-envy";
 
 /// The limits of the kind `kind` (`envy` or `module`) as `overrides` change
-/// them from the defaults of the decision.
+/// them from the defaults of the rule.
 fn limits(kind: &str, overrides: Value) -> Value {
     let mut base = json!({ "minMembers": 3, "minStatements": 3, "includeExported": false });
     let _ = kind;
@@ -32,7 +32,7 @@ fn limits(kind: &str, overrides: Value) -> Value {
 fn candidates(world: &World, kind: &str, overrides: Value) -> Vec<(String, u32)> {
     let mut spec = serde_json::to_value(
         lighthouse_test_support::bundled()
-            .decision(RULE)
+            .rule(RULE)
             .unwrap()
             .spec(),
     )
@@ -48,7 +48,7 @@ fn candidates(world: &World, kind: &str, overrides: Value) -> Vec<(String, u32)>
     ]);
     spec["provenance"] = json!({});
     let text = format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/review\nspec: {spec}\n"
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/review\nspec: {spec}\n"
     );
     let catalog = Catalog::from_local(
         BTreeMap::from([("review.yaml".to_owned(), text)]),
@@ -243,7 +243,7 @@ fn cloner(names: &[&str]) -> (World, Symbol) {
 fn placement_moves_a_function_that_uses_only_one_other_module() {
     let (w, _) = cloner(&["array", "map", "struct"]);
     assert_eq!(moves(&w), ["clone"]);
-    // One finding for the symbol: every finer decision is silent.
+    // One finding for the symbol: every finer rule is silent.
     assert!(misfiled(&w).is_empty());
     assert!(w.check(METHOD, json!({})).is_empty());
     assert!(w.check("design/top-down-order", json!({})).is_empty());

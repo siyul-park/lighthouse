@@ -4,7 +4,7 @@ use lighthouse_engine::Interference;
 
 fn conflict(introduced: bool) -> Interference {
     Interference {
-        decision: "local/a".to_owned(),
+        rule: "local/a".to_owned(),
         example: "ok".to_owned(),
         with: "local/b".to_owned(),
         introduced,
@@ -18,7 +18,7 @@ fn interference() {
     let conflict = conflict(false);
 
     assert_eq!(
-        (conflict.decision.as_str(), conflict.with.as_str()),
+        (conflict.rule.as_str(), conflict.with.as_str()),
         ("local/a", "local/b")
     );
     assert_eq!(conflict.places.len(), 2);

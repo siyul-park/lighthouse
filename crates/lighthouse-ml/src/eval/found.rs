@@ -11,7 +11,7 @@ use crate::{labels::Sample, metrics::Outcome};
 
 /// A candidate check's run beside the current one.
 pub struct Candidate<'a> {
-    /// The id of the candidate decision.
+    /// The id of the candidate rule.
     pub id: String,
     pub found: &'a Found,
     /// The labels as the candidate shows them: an example carries how the

@@ -28,7 +28,7 @@ fn side(pairs: &Pairs) -> Side {
 /// check left for review.
 fn allowed() -> EvalReport {
     EvalReport {
-        decision: "local/rule".to_owned(),
+        rule: "local/rule".to_owned(),
         labelled: 2,
         policy: Evaluation::default(),
         current: side(&[(FAIL, Outcome::Fail), (FAIL, Outcome::Review)]),

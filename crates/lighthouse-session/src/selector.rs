@@ -1,4 +1,4 @@
-//! Naming decisions and findings: `--decision` patterns and fingerprint
+//! Naming rules and findings: `--rule` patterns and fingerprint
 //! prefixes, the same everywhere.
 
 use globset::{GlobBuilder, GlobMatcher};
@@ -6,10 +6,10 @@ use lighthouse_model::Fingerprint;
 
 use crate::Result;
 
-/// Characters that make a decision pattern a glob and not an id.
+/// Characters that make a rule pattern a glob and not an id.
 const GLOB_CHARS: [char; 4] = ['*', '?', '[', '{'];
 
-/// What `--decision` selects: ids, and globs such as `design/*` over them.
+/// What `--rule` selects: ids, and globs such as `design/*` over them.
 pub struct Selector {
     patterns: Vec<Pattern>,
 }
@@ -29,7 +29,7 @@ impl Selector {
                     let glob = GlobBuilder::new(text)
                         .literal_separator(true)
                         .build()
-                        .map_err(|e| format!("decision pattern `{text}`: {e}"))?;
+                        .map_err(|e| format!("rule pattern `{text}`: {e}"))?;
                     Some(glob.compile_matcher())
                 } else {
                     None
@@ -55,7 +55,7 @@ impl Selector {
 
     /// The ids the patterns name: an id as it is, a glob as the `known` ids it
     /// matches. A glob that matches none is an error, because it names a
-    /// decision that does not exist.
+    /// rule that does not exist.
     pub fn expand<'a>(&self, known: impl IntoIterator<Item = &'a str>) -> Result<Vec<String>> {
         let known: Vec<&str> = known.into_iter().collect();
         let mut ids = Vec::new();
@@ -72,7 +72,7 @@ impl Selector {
                     .map(|id| (*id).to_owned()),
             );
             if ids.len() == before {
-                return Err(format!("no decision matches `{}`", pattern.text).into());
+                return Err(format!("no rule matches `{}`", pattern.text).into());
             }
         }
         ids.sort();

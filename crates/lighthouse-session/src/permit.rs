@@ -1,36 +1,33 @@
-//! The permission to fix by a model: the decisions `[fix] decisions` lists
+//! The permission to fix by a model: the rules `[fix] rules` lists
 //! that an agent can be given.
 
 use std::collections::BTreeSet;
 
-use lighthouse_spec::{Catalog, Config, Decision, FixKind};
+use lighthouse_spec::{Catalog, Config, FixKind, Rule};
 
 use crate::{Result, Selector};
 
-/// Which decisions a model may fix.
+/// Which rules a model may fix.
 pub(crate) struct Permitted {
-    /// Decisions with a check and no fix of their own, or a fix by a model,
+    /// Rules with a check and no fix of their own, or a fix by a model,
     /// that the project lists.
     pub(crate) ids: BTreeSet<String>,
     /// What is wrong with the list, one line each.
     pub(crate) warnings: Vec<String>,
 }
 
-/// The decisions of `catalog` that `config` lists for a model fix. A pattern
-/// that matches no decision `active` accepts is a warning naming it.
+/// The rules of `catalog` that `config` lists for a model fix. A pattern
+/// that matches no rule `active` accepts is a warning naming it.
 pub(crate) fn permitted(
     config: &Config,
     catalog: &Catalog,
     active: &dyn Fn(&str) -> bool,
 ) -> Result<Permitted> {
-    let selector = Selector::new(&config.fix().decisions)?;
-    let known = catalog
-        .decisions()
-        .map(Decision::id)
-        .filter(|id| active(id));
+    let selector = Selector::new(&config.fix().rules)?;
+    let known = catalog.rules().map(Rule::id).filter(|id| active(id));
     let (listed, unmatched) = selector.resolve(known);
     let fixable = |id: &String| {
-        catalog.decision(id).is_some_and(|d| {
+        catalog.rule(id).is_some_and(|d| {
             d.check.is_some()
                 && d.fix
                     .as_ref()
@@ -41,9 +38,7 @@ pub(crate) fn permitted(
         ids: listed.into_iter().filter(fixable).collect(),
         warnings: unmatched
             .into_iter()
-            .map(|pattern| {
-                format!("`[fix] decisions` lists `{pattern}`, which matches no active decision")
-            })
+            .map(|pattern| format!("`[fix] rules` lists `{pattern}`, which matches no active rule"))
             .collect(),
     })
 }

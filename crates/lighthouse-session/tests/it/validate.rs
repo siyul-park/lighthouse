@@ -1,4 +1,4 @@
-//! Validating spec documents, and the examples of the decisions among them.
+//! Validating spec documents, and the examples of the rules among them.
 
 use crate::fixture::{UNSANDBOXED, project_with, read, session, write};
 
@@ -6,38 +6,35 @@ use crate::fixture::{UNSANDBOXED, project_with, read, session, write};
 fn validate_paths() {
     let dir = project_with("error", UNSANDBOXED);
     let session = session(dir.path());
-    let decisions = dir.path().join(".lighthouse/decisions");
+    let rules = dir.path().join(".lighthouse/rules");
 
     let valid =
-        lighthouse_session::validate_paths(&session, std::slice::from_ref(&decisions), true)
-            .unwrap();
+        lighthouse_session::validate_paths(&session, std::slice::from_ref(&rules), true).unwrap();
     assert_eq!((valid.files, valid.documents), (1, 1));
     assert!(valid.problems.is_empty(), "{:?}", valid.problems);
 
     // A check that disagrees with its examples is reported with the example.
-    let text = read(dir.path(), ".lighthouse/decisions/short.yaml");
+    let text = read(dir.path(), ".lighthouse/rules/short.yaml");
     write(
         dir.path(),
-        ".lighthouse/decisions/short.yaml",
+        ".lighthouse/rules/short.yaml",
         &text.replace("object.lines > 2", "object.lines > 5"),
     );
     let session = crate::fixture::session(dir.path());
     let by_example =
-        lighthouse_session::validate_paths(&session, std::slice::from_ref(&decisions), true)
-            .unwrap();
+        lighthouse_session::validate_paths(&session, std::slice::from_ref(&rules), true).unwrap();
     assert!(!by_example.problems.is_empty());
     let without =
-        lighthouse_session::validate_paths(&session, std::slice::from_ref(&decisions), false)
-            .unwrap();
+        lighthouse_session::validate_paths(&session, std::slice::from_ref(&rules), false).unwrap();
     assert!(without.problems.is_empty(), "{:?}", without.problems);
 
     // A document that lacks a field, and a path nothing holds.
     write(
         dir.path(),
-        ".lighthouse/decisions/broken.yaml",
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/broken\nspec:\n  title: Broken\n",
+        ".lighthouse/rules/broken.yaml",
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/broken\nspec:\n  title: Broken\n",
     );
-    let broken = lighthouse_session::validate_paths(&session, &[decisions], false).unwrap();
+    let broken = lighthouse_session::validate_paths(&session, &[rules], false).unwrap();
     assert!(
         broken
             .problems

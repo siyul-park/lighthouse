@@ -1,4 +1,4 @@
-//! The plugin of one pack: the checks and fixers its decisions compile into,
+//! The plugin of one pack: the checks and fixers its rules compile into,
 //! and what only code provides for it (the fallback text language of `core`).
 
 use std::sync::Arc;
@@ -15,7 +15,7 @@ use crate::{
     graph::Pulls,
 };
 
-/// A plugin whose rules and fixers are the decisions of one catalog pack.
+/// A plugin whose rules and fixers are the rules of one catalog pack.
 pub struct Checks {
     pulls: Arc<Pulls>,
     manifest: PluginManifest,
@@ -25,7 +25,7 @@ pub struct Checks {
 }
 
 impl Checks {
-    /// Builds the checks and fixers of every decision in pack `id` whose check
+    /// Builds the checks and fixers of every rule in pack `id` whose check
     /// is `cel` (or another program this crate runs) or that has a `fix`.
     pub fn new(comp: &Composition, id: &str, catalog: &Catalog) -> Result<Self, Error> {
         Self::with(comp, id, catalog, Pulls::of(comp, catalog)?)
@@ -57,9 +57,9 @@ impl Checks {
         let prefix = format!("{id}/");
         let mut checks = Vec::new();
         let mut fixers = Vec::new();
-        for decision in catalog.decisions().filter(|d| d.id().starts_with(&prefix)) {
-            checks.extend(Check::new(comp, decision)?);
-            fixers.extend(Fixer::new(comp, decision)?);
+        for rule in catalog.rules().filter(|d| d.id().starts_with(&prefix)) {
+            checks.extend(Check::new(comp, rule)?);
+            fixers.extend(Fixer::new(comp, rule)?);
         }
         let languages: fn() -> _ = if id == CORE {
             core_pack::languages
@@ -118,7 +118,7 @@ impl Plugin for Checks {
             .collect()
     }
 
-    /// One fixer per decision of the pack that has a `fix`.
+    /// One fixer per rule of the pack that has a `fix`.
     fn fixers(&self) -> Vec<Box<dyn lighthouse_plugin::Fixer>> {
         self.fixers
             .iter()

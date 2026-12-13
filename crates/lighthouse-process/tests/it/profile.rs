@@ -205,12 +205,7 @@ fn a_project_secret_is_an_environment_file_at_the_root_or_the_local_settings() {
     for secret in [".env", ".env.local", ".lighthouse/local.toml"] {
         assert!(is_project_secret(&path(secret)), "{secret}");
     }
-    for plain in [
-        ".envrc",
-        "src/.env",
-        ".lighthouse/decisions/a.yaml",
-        "main.rs",
-    ] {
+    for plain in [".envrc", "src/.env", ".lighthouse/rules/a.yaml", "main.rs"] {
         assert!(!is_project_secret(&path(plain)), "{plain}");
     }
 }

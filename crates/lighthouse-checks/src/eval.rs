@@ -143,7 +143,7 @@ pub(crate) fn compile(cel: &Env, rule: &str, what: &str, source: &str) -> Result
 }
 
 /// Like [`compile`], the program shared with whoever compiled the same source:
-/// for the variables of a pack, which many decisions name.
+/// for the variables of a pack, which many rules name.
 pub(crate) fn compile_shared(
     cel: &Env,
     rule: &str,

@@ -1,10 +1,10 @@
 use std::{fs, path::PathBuf};
 
 use lighthouse_report::docs::{
-    Density, FunctionDoc, OPERATIONS, decision_markdown, fix_operations_markdown, help_path, pages,
+    Density, FunctionDoc, OPERATIONS, fix_operations_markdown, help_path, pages, rule_markdown,
 };
 use lighthouse_spec::Catalog;
-use lighthouse_test_support::catalog::{decision, files, pack};
+use lighthouse_test_support::catalog::{files, pack, rule};
 
 const ALPHA: &str = "  title: Alpha holds
   context: Keeps alpha true.
@@ -66,7 +66,7 @@ const MODULE: &str = "  title: Module holds
       files:
         - { path: go.mod, body: 'module example.com/m' }
         - { path: Cargo.toml, body: '[package]' }
-        - { path: decision.yaml, body: 'kind: Decision' }
+        - { path: rule.yaml, body: 'kind: Rule' }
         - { path: a.go, body: 'broken()' }
       expect: [{ line: 1 }]
     - name: fine
@@ -78,21 +78,21 @@ const MODULE: &str = "  title: Module holds
 fn fixture() -> Catalog {
     let mut demo = pack("demo", &[("one", &["alpha", "beta"])]);
     demo = demo
-        .replace("title: DEMO", "title: Demo Decisions")
+        .replace("title: DEMO", "title: Demo Rules")
         .replace(
             "intro: x\n  sections",
             "intro: Intro of the pack.\n  sections",
         )
         .replace("title: ONE", "title: One")
         .replace(
-            "intro: x\n      decisions",
-            "intro: Intro of the section.\n      decisions",
+            "intro: x\n      rules",
+            "intro: Intro of the section.\n      rules",
         );
     Catalog::from_files(
         files(&[
             ("demo/pack.yaml", demo),
-            ("demo/one/alpha.yaml", decision("demo/alpha", ALPHA)),
-            ("demo/one/beta.yaml", decision("demo/beta", BETA)),
+            ("demo/one/alpha.yaml", rule("demo/alpha", ALPHA)),
+            ("demo/one/beta.yaml", rule("demo/beta", BETA)),
         ]),
         &lighthouse_test_support::cel(),
     )
@@ -104,30 +104,30 @@ fn a_file_that_is_not_the_language_of_its_example_is_fenced_as_what_it_is() {
     let catalog = Catalog::from_files(
         files(&[
             ("demo/pack.yaml", pack("demo", &[("one", &["module"])])),
-            ("demo/one/module.yaml", decision("demo/module", MODULE)),
+            ("demo/one/module.yaml", rule("demo/module", MODULE)),
         ]),
         &lighthouse_test_support::cel(),
     )
     .unwrap();
 
-    let text = pages(&catalog, &demo_dir)["decisions/demo.md"].clone();
+    let text = pages(&catalog, &demo_dir)["rules/demo.md"].clone();
 
     assert!(text.contains("```gomod invalid go.mod\n"), "{text}");
     assert!(text.contains("```toml invalid Cargo.toml\n"), "{text}");
-    assert!(text.contains("```yaml invalid decision.yaml\n"), "{text}");
+    assert!(text.contains("```yaml invalid rule.yaml\n"), "{text}");
     assert!(text.contains("```go invalid a.go\n"), "{text}");
 }
 
 #[test]
 fn pack_markdown_is_stable() {
     let docs = pages(&fixture(), &demo_dir);
-    assert_eq!(docs.keys().collect::<Vec<_>>(), ["decisions/demo.md"]);
-    insta::assert_snapshot!(docs["decisions/demo.md"]);
+    assert_eq!(docs.keys().collect::<Vec<_>>(), ["rules/demo.md"]);
+    insta::assert_snapshot!(docs["rules/demo.md"]);
 }
 
 #[test]
 fn docs_never_mention_implementation_details() {
-    let text = pages(&fixture(), &demo_dir)["decisions/demo.md"].clone();
+    let text = pages(&fixture(), &demo_dir)["rules/demo.md"].clone();
     for hidden in [
         "CP999",
         "evidence",
@@ -140,10 +140,10 @@ fn docs_never_mention_implementation_details() {
 }
 
 #[test]
-fn decision_markdown_honours_heading_level() {
+fn rule_markdown_honours_heading_level() {
     let catalog = fixture();
-    let text = decision_markdown(
-        catalog.decision("demo/beta").unwrap(),
+    let text = rule_markdown(
+        catalog.rule("demo/beta").unwrap(),
         Density::Entry {
             level: 1,
             sources: None,
@@ -157,7 +157,7 @@ fn decision_markdown_honours_heading_level() {
 fn committed_docs_match_the_bundled_catalog() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs");
     for (path, text) in pages(lighthouse_test_support::bundled(), &|pack| {
-        format!("plugins/{pack}/decisions")
+        format!("plugins/{pack}/rules")
     }) {
         let committed = fs::read_to_string(root.join(&path)).unwrap_or_default();
         assert!(
@@ -206,7 +206,7 @@ fn fixed_fixture() -> Catalog {
     Catalog::from_files(
         files(&[
             ("demo/pack.yaml", pack("demo", &[("one", &["gamma"])])),
-            ("demo/one/gamma.yaml", decision("demo/gamma", gamma)),
+            ("demo/one/gamma.yaml", rule("demo/gamma", gamma)),
             ("demo/one/testdata/bad.go", "first()\nsecond()\n".to_owned()),
             ("demo/one/testdata/bad.rs", "first();\n".to_owned()),
         ]),
@@ -216,8 +216,8 @@ fn fixed_fixture() -> Catalog {
 }
 
 #[test]
-fn a_fixable_decision_shows_a_diff_and_links_other_languages() {
-    let text = pages(&fixed_fixture(), &demo_dir)["decisions/demo.md"].clone();
+fn a_fixable_rule_shows_a_diff_and_links_other_languages() {
+    let text = pages(&fixed_fixture(), &demo_dir)["rules/demo.md"].clone();
     assert!(
         text.contains("`demo/gamma` · file · error · cel · fix: safe"),
         "{text}"
@@ -226,14 +226,14 @@ fn a_fixable_decision_shows_a_diff_and_links_other_languages() {
     assert!(text.contains("+second()"), "{text}");
     assert!(!text.contains("```go valid"), "{text}");
     assert!(
-        text.contains("Also: rust ([invalid](../../decisions/demo/one/testdata/bad.rs)), python"),
+        text.contains("Also: rust ([invalid](../../rules/demo/one/testdata/bad.rs)), python"),
         "{text}"
     );
 }
 
 #[test]
-fn short_decisions_are_rows_and_entries_are_linked() {
-    let text = pages(&fixture(), &demo_dir)["decisions/demo.md"].clone();
+fn short_rules_are_rows_and_entries_are_linked() {
+    let text = pages(&fixture(), &demo_dir)["rules/demo.md"].clone();
     assert!(
         text.contains("| `demo/beta` | Beta is advice | doc |  | Beta SHOULD be considered. |")
     );
@@ -242,16 +242,16 @@ fn short_decisions_are_rows_and_entries_are_linked() {
 }
 
 #[test]
-fn a_decision_is_found_in_the_docs_by_its_page_and_heading() {
+fn a_rule_is_found_in_the_docs_by_its_page_and_heading() {
     let catalog = fixture();
     assert_eq!(
-        help_path(catalog.decision("demo/alpha").unwrap()),
-        "docs/decisions/demo.md#alpha-holds"
+        help_path(catalog.rule("demo/alpha").unwrap()),
+        "docs/rules/demo.md#alpha-holds"
     );
     assert_eq!(
-        help_path(catalog.decision("demo/beta").unwrap()),
-        "docs/decisions/demo.md",
-        "a decision shown as a row has no entry of its own"
+        help_path(catalog.rule("demo/beta").unwrap()),
+        "docs/rules/demo.md",
+        "a rule shown as a row has no entry of its own"
     );
 }
 
@@ -293,5 +293,5 @@ fn cel_functions_markdown() {
 
 /// Where the catalog of the demo fixtures lies in their repository.
 fn demo_dir(_pack: &str) -> String {
-    "decisions".to_owned()
+    "rules".to_owned()
 }

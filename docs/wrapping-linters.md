@@ -1,9 +1,9 @@
 # Wrapping a linter
 
 A linter that writes SARIF 2.1.0 is wrapped, not rewritten: a `command` check names the program with
-`output: sarif`, and Lighthouse turns each result into a finding. The bundled decisions that wrap a tool (`go/compiler-assertions`,
+`output: sarif`, and Lighthouse turns each result into a finding. The bundled rules that wrap a tool (`go/compiler-assertions`,
 `markdown/links`) do not install it: a missing tool leaves the analysis incomplete. A linter of your own is a
-decision of the project (`.lighthouse/decisions`); its command runs with your privileges, like any program of the project (see [architecture](architecture.md#rules)). The command is a program like
+rule of the project (`.lighthouse/rules`); its command runs with your privileges, like any program of the project (see [architecture](architecture.md#rules)). The command is a program like
 every other ([programs](programs.md)): this page is only what is particular to SARIF.
 
 ```yaml
@@ -47,7 +47,7 @@ spec:
   notice names the first such file.
 - **Message** is `message.text`, else the rule's `messageStrings[message.id]` with its `{n}` arguments filled,
   else the rule id. `ruleIndex` is the position in `tool.driver.rules`; a negative value means none.
-- **Severity** is the decision's; the tool's `level`, `ruleId`, name and `helpUri` are evidence.
+- **Severity** is the rule's; the tool's `level`, `ruleId`, name and `helpUri` are evidence.
 - **Suppressions.** A result with a `suppression` whose `status` is `accepted` (or absent: §3.35.3 gives no
   default) is the tool's own (`//nolint`, an attribute). It is reported as a suppression of its kind (`inSource` or
   `external`) with the tool's justification: hidden like a directive, visible in SARIF output. Tools that leave
