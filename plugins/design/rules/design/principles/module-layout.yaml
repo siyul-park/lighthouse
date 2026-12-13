@@ -44,8 +44,8 @@ spec:
   check:
     type: cel
     select: module
-    where: "object.lang != 'cel' && object.declares > (type(params.limits.directDeclarations) == int ? params.limits.directDeclarations : 3) && object.children.exists(child, child == 'language' || child == 'languages' || child.endsWith('/language') || child.endsWith('/languages'))"
-    abstain: "object.lang != 'cel' && object.declares > 0 && size(object.children) > 0 && !(object.declares > (type(params.limits.directDeclarations) == int ? params.limits.directDeclarations : 3) && object.children.exists(child, child == 'language' || child == 'languages' || child.endsWith('/language') || child.endsWith('/languages')))"
+    where: "object.lang != 'cel' && object.declares > (type(params.limits.directDeclarations) == int ? params.limits.directDeclarations : 3) && object.children.exists(c, c == 'language' || c == 'languages' || c.endsWith('/language') || c.endsWith('/languages'))"
+    abstain: "object.lang != 'cel' && object.declares > 0 && size(object.children) > 0 && !(object.declares > (type(params.limits.directDeclarations) == int ? params.limits.directDeclarations : 3) && object.children.exists(c, c == 'language' || c == 'languages' || c.endsWith('/language') || c.endsWith('/languages')))"
     message: "Review whether {{ object.path }} mixes direct declarations with child modules"
     evidence:
       module: object.path
