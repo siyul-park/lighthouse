@@ -25,31 +25,31 @@ spec:
       hub:
         type: object
         properties:
-          fanIn:
+          fan_in:
             type: integer
-          fanOut:
+          fan_out:
             type: integer
           statements:
             type: integer
-          coordinatorFanOut:
+          coordinator_fan_out:
             type: integer
-          coordinatorMaxFanIn:
+          coordinator_max_fan_in:
             type: integer
-          coordinatorStatements:
+          coordinator_statements:
             type: integer
         default:
-          fanIn: 8
-          fanOut: 6
+          fan_in: 8
+          fan_out: 6
           statements: 20
-          coordinatorFanOut: 12
-          coordinatorMaxFanIn: 1
-          coordinatorStatements: 15
-        description: 'What marks a dependency hub or a high fan-out coordinator. `fanIn`:
-          Callers that, with `fanOut` and `statements`, mark a dependency hub. `fanOut`:
+          coordinator_fan_out: 12
+          coordinator_max_fan_in: 1
+          coordinator_statements: 15
+        description: 'What marks a dependency hub or a high fan-out coordinator. `fan_in`:
+          Callers that, with `fan_out` and `statements`, mark a dependency hub. `fan_out`:
           Callees of a dependency hub. `statements`: Statement count of a dependency
-          hub. `coordinatorFanOut`: Callees that, with the other `coordinator*` options,
-          mark a coordinator. `coordinatorMaxFanIn`: Most callers a coordinator may
-          have. `coordinatorStatements`: Statement count of a coordinator.'
+          hub. `coordinator_fan_out`: Callees that, with the other `coordinator*` options,
+          mark a coordinator. `coordinator_max_fan_in`: Most callers a coordinator may
+          have. `coordinator_statements`: Statement count of a coordinator.'
     additionalProperties: false
   check:
     type: cel
@@ -59,15 +59,15 @@ spec:
       expression: object.metrics
     - name: hub_role
       expression: |-
-        (variables.metrics.fan_in >= params.hub.fanIn && variables.metrics.fan_out >= params.hub.fanOut
+        (variables.metrics.fan_in >= params.hub.fan_in && variables.metrics.fan_out >= params.hub.fan_out
          && variables.metrics.statements >= params.hub.statements)
-        ? 'a dependency hub' : (variables.metrics.fan_out >= params.hub.coordinatorFanOut
-           && variables.metrics.fan_in <= params.hub.coordinatorMaxFanIn
-           && variables.metrics.statements >= params.hub.coordinatorStatements
+        ? 'a dependency hub' : (variables.metrics.fan_out >= params.hub.coordinator_fan_out
+           && variables.metrics.fan_in <= params.hub.coordinator_max_fan_in
+           && variables.metrics.statements >= params.hub.coordinator_statements
            && !variables.metrics.flat_dispatch)
         ? 'a high fan-out coordinator' : ''
     - name: found
-      expression: 'variables.metrics.measured && !variables.metrics.dispatcher && variables.hub_role != '''' ? [{''kind'':''hub'',''what'':variables.hub_role,''own'':variables.metrics.fan_in,''max'':params.hub.fanIn,''hint'':'''',''value'':variables.metrics.fan_in}]
+      expression: 'variables.metrics.measured && !variables.metrics.dispatcher && variables.hub_role != '''' ? [{''kind'':''hub'',''what'':variables.hub_role,''own'':variables.metrics.fan_in,''max'':params.hub.fan_in,''hint'':'''',''value'':variables.metrics.fan_in}]
         : []'
     - name: first
       expression: 'size(variables.found) > 0 ? variables.found[0] : {''kind'':'''',''what'':'''',''own'':0,''max'':0,''hint'':'''',''value'':0}'
@@ -116,12 +116,12 @@ spec:
     kind: invalid
     params:
       hub:
-        fanIn: 2
-        fanOut: 2
+        fan_in: 2
+        fan_out: 2
         statements: 1
-        coordinatorFanOut: 12
-        coordinatorMaxFanIn: 1
-        coordinatorStatements: 15
+        coordinator_fan_out: 12
+        coordinator_max_fan_in: 1
+        coordinator_statements: 15
     files:
     - path: sample.go
       body: "package sample\n\nfunc hub() {\n\tleft()\n\tright()\n}\n\nfunc left()
@@ -133,12 +133,12 @@ spec:
     kind: invalid
     params:
       hub:
-        fanIn: 8
-        fanOut: 6
+        fan_in: 8
+        fan_out: 6
         statements: 20
-        coordinatorFanOut: 3
-        coordinatorMaxFanIn: 0
-        coordinatorStatements: 3
+        coordinator_fan_out: 3
+        coordinator_max_fan_in: 0
+        coordinator_statements: 3
     files:
     - path: sample.go
       body: "package sample\n\nfunc run() {\n\tone()\n\ttwo()\n\tthree()\n}\n\nfunc
@@ -150,12 +150,12 @@ spec:
     kind: invalid
     params:
       hub:
-        fanIn: 8
-        fanOut: 6
+        fan_in: 8
+        fan_out: 6
         statements: 20
-        coordinatorFanOut: 3
-        coordinatorMaxFanIn: 0
-        coordinatorStatements: 3
+        coordinator_fan_out: 3
+        coordinator_max_fan_in: 0
+        coordinator_statements: 3
     files:
     - path: sample.go
       body: "package sample\n\nfunc route(kind int, ready bool) int {\n\tif ready {\n\t\tone()\n\t}\n\tswitch
@@ -168,12 +168,12 @@ spec:
     kind: valid
     params:
       hub:
-        fanIn: 8
-        fanOut: 6
+        fan_in: 8
+        fan_out: 6
         statements: 20
-        coordinatorFanOut: 3
-        coordinatorMaxFanIn: 0
-        coordinatorStatements: 3
+        coordinator_fan_out: 3
+        coordinator_max_fan_in: 0
+        coordinator_statements: 3
     files:
     - path: sample.go
       body: "package sample\n\nfunc route(kind int, ready bool) int {\n\tbase := 1\n\tif !ready
@@ -218,12 +218,12 @@ spec:
     kind: invalid
     params:
       hub:
-        fanIn: 2
-        fanOut: 2
+        fan_in: 2
+        fan_out: 2
         statements: 1
-        coordinatorFanOut: 100
-        coordinatorMaxFanIn: 0
-        coordinatorStatements: 100
+        coordinator_fan_out: 100
+        coordinator_max_fan_in: 0
+        coordinator_statements: 100
     files:
     - path: src/lib.rs
       body: |-
@@ -241,12 +241,12 @@ spec:
     kind: invalid
     params:
       hub:
-        fanIn: 8
-        fanOut: 6
+        fan_in: 8
+        fan_out: 6
         statements: 20
-        coordinatorFanOut: 3
-        coordinatorMaxFanIn: 0
-        coordinatorStatements: 3
+        coordinator_fan_out: 3
+        coordinator_max_fan_in: 0
+        coordinator_statements: 3
     files:
     - path: src/lib.rs
       body: |-
@@ -270,12 +270,12 @@ spec:
     kind: valid
     params:
       hub:
-        fanIn: 8
-        fanOut: 6
+        fan_in: 8
+        fan_out: 6
         statements: 20
-        coordinatorFanOut: 3
-        coordinatorMaxFanIn: 0
-        coordinatorStatements: 3
+        coordinator_fan_out: 3
+        coordinator_max_fan_in: 0
+        coordinator_statements: 3
     files:
     - path: src/lib.rs
       body: |-
@@ -303,12 +303,12 @@ spec:
     kind: invalid
     params:
       hub:
-        fanIn: 2
-        fanOut: 2
+        fan_in: 2
+        fan_out: 2
         statements: 1
-        coordinatorFanOut: 12
-        coordinatorMaxFanIn: 1
-        coordinatorStatements: 15
+        coordinator_fan_out: 12
+        coordinator_max_fan_in: 1
+        coordinator_statements: 15
     files:
     - path: sample.ts
       body: |-
@@ -333,12 +333,12 @@ spec:
     kind: invalid
     params:
       hub:
-        fanIn: 8
-        fanOut: 6
+        fan_in: 8
+        fan_out: 6
         statements: 20
-        coordinatorFanOut: 3
-        coordinatorMaxFanIn: 0
-        coordinatorStatements: 3
+        coordinator_fan_out: 3
+        coordinator_max_fan_in: 0
+        coordinator_statements: 3
     files:
     - path: sample.ts
       body: |-
@@ -380,12 +380,12 @@ spec:
     kind: invalid
     params:
       hub:
-        fanIn: 2
-        fanOut: 2
+        fan_in: 2
+        fan_out: 2
         statements: 1
-        coordinatorFanOut: 12
-        coordinatorMaxFanIn: 1
-        coordinatorStatements: 15
+        coordinator_fan_out: 12
+        coordinator_max_fan_in: 1
+        coordinator_statements: 15
     files:
     - path: hub/hub.py
       body: |-
@@ -415,12 +415,12 @@ spec:
     kind: invalid
     params:
       hub:
-        fanIn: 8
-        fanOut: 6
+        fan_in: 8
+        fan_out: 6
         statements: 20
-        coordinatorFanOut: 3
-        coordinatorMaxFanIn: 0
-        coordinatorStatements: 3
+        coordinator_fan_out: 3
+        coordinator_max_fan_in: 0
+        coordinator_statements: 3
     files:
     - path: hub/run.py
       body: |-

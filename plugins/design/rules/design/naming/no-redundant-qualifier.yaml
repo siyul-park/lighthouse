@@ -56,7 +56,7 @@ spec:
         default: false
         strictDefault: true
         description: Report an owner whose members all share one prefix or suffix word.
-      minMembers:
+      min_members:
         type: integer
         default: 3
         description: Minimum number of members an owner needs before a shared affix
@@ -98,7 +98,7 @@ spec:
         + w))) == size(variables.members))
     - name: affixed
       expression: params.affix && object.kind in ['type', 'interface'] && size(variables.members)
-        >= params.minMembers && (size(variables.prefix) > 0 || size(variables.suffix) > 0)
+        >= params.min_members && (size(variables.prefix) > 0 || size(variables.suffix) > 0)
     - name: matched
       expression: >-
         (object.owner == null

@@ -20,7 +20,7 @@ spec:
         # Python statements: a keyword opens a line of code only with the shape code gives it;
         # prose ending in a colon is not a block opener. Assignments and calls with literals are code;
         # `a == b`, a sentence that ends in a period and a line with several `=` (`a = 1, b = 2`) are prose.
-        codePatterns:
+        code_patterns:
         - '^(def|class|async def)\s+\w+.*:$'
         - '^(if|elif|else|for|while|with|try|except|finally)\b.*:$'
         - '^(import|from)\s+[\w.]+(\s+import\s+\S.*)?$'
@@ -32,7 +32,7 @@ spec:
         # A keyword opens a line of code only in the shape code gives it: prose
         # such as "let the frame paint (once)" or "type names: a = b" is not code, and
         # an assignment is code only when it ends the way a statement does.
-        codePatterns:
+        code_patterns:
         - ";$|^}|[)\\]]\\s*\\{$|=>\\s*\\{$"
         - "^(if|for|while|switch|catch)\\s*\\("
         - "^(const|let|var)\\s+[\\w$]+\\s*[:=]"
@@ -58,11 +58,11 @@ spec:
         - banner
         - commented-code
         description: What to report.
-      minRun:
+      min_run:
         type: integer
         default: 3
         description: Rule characters in a row that make a banner line.
-      ruleChars:
+      rule_chars:
         type: string
         default: "-=*~_+"
         description: Characters a banner rule is drawn with, as the body of a regular-expression
@@ -74,7 +74,7 @@ spec:
         - "#region"
         - "#endregion"
         description: Line prefixes that label a section on their own.
-      codePatterns:
+      code_patterns:
         type: array
         default:
         - "[;{]$|^}"
@@ -82,7 +82,7 @@ spec:
         - "^[A-Za-z_][\\w.]*(\\[[^\\]]*\\])?\\s*(:=|=|\\+=|-=|\\*=)\\s*\\S"
         - ^[A-Za-z_][\w.]*\(.*["'`0-9].*\)[;,]?$
         description: Regular expressions a line of commented-out code matches.
-      historyPatterns:
+      history_patterns:
         type: array
         default:
         - "(?i)^(changed|modified|added|removed|fixed|updated)\\s+(by|on)\\b"
@@ -100,7 +100,7 @@ spec:
           (l.trim().startsWith('///') && !l.trim().startsWith('////'))
           || l.trim().startsWith('//!'))
     - name: rule
-      expression: "'[' + params.ruleChars + ']'"
+      expression: "'[' + params.rule_chars + ']'"
     - name: bodies
       expression: |-
         object.text.split("\n")
@@ -129,13 +129,13 @@ spec:
       expression: |-
         ('banner' in params.kinds && object.standalone && !variables.documentation && size(variables.bodies) > 0
           && variables.bodies.all(b, params.labels.exists(m, b.startsWith(m))
-                           || regex.matches(b, '^' + variables.rule + '{' + string(params.minRun) + ',}'))
+                           || regex.matches(b, '^' + variables.rule + '{' + string(params.min_run) + ',}'))
           ? ['banner'] : [])
         + ('commented-code' in params.kinds && variables.prose && object.standalone && !object.attached && size(variables.bodies) >= 1
-          && variables.bodies.all(b, params.codePatterns.exists(p, regex.matches(b, p)))
+          && variables.bodies.all(b, params.code_patterns.exists(p, regex.matches(b, p)))
           ? ['commented-code'] : [])
         + ('journal' in params.kinds
-          && variables.bodies.exists(b, params.historyPatterns.exists(p, regex.matches(b, p)))
+          && variables.bodies.exists(b, params.history_patterns.exists(p, regex.matches(b, p)))
           ? ['journal'] : [])
         + ('closing' in params.kinds && object.before == '}' && size(variables.bodies) == 1
           && regex.matches(variables.bodies[0], '(?i)^(end\\b|(if|else|for|switch|select|case|func|fn|loop|match|while|impl|mod|struct|try)\\b)')

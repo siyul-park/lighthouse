@@ -55,7 +55,7 @@ spec:
           takes `default`, and -1 is no limit. A project that sets an object replaces
           the whole option. `params`: Most parameters a function may have. `results`:
           Most results a function may have.'
-      allowSuffixes:
+      allow_suffixes:
         type: array
         items:
           type: string
@@ -85,7 +85,7 @@ spec:
     - name: structs
       expression: |-
         object.param_structs.map(h, {'struct': h.struct,
-          'kept': h.fields.filter(o, !(params.allowSuffixes.exists(s, h.struct.endsWith(s)) && o))})
+          'kept': h.fields.filter(o, !(params.allow_suffixes.exists(s, h.struct.endsWith(s)) && o))})
     - name: hidden
       expression: 'variables.structs.map(g, {''struct'': g.struct, ''fields'': size(g.kept)})'
     - name: effective_params

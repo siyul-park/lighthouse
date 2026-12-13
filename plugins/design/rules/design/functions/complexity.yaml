@@ -59,7 +59,7 @@ spec:
           an object with `default` and one entry per role (`function`, `method`, `constructor`,
           `implementation`, `entrypoint`, `test`); a role left out takes `default`,
           and -1 is no limit. A project that sets an object replaces the whole option.'
-      ignoreDispatch:
+      ignore_dispatch:
         type: boolean
         default: true
         description: Leave out a function that is a table in code form or a flat dispatch
@@ -92,10 +92,10 @@ spec:
           'max': variables.role_limits.statements, 'skip': false,
           'hint': 'simplify it, or extract a concept that is reused'},
          {'kind': 'cyclomatic', 'what': 'decision paths', 'own': variables.metrics.cyclomatic, 'all': variables.unit.cyclomatic,
-          'max': variables.role_limits.cyclomatic, 'skip': params.ignoreDispatch && (variables.metrics.dispatcher || variables.metrics.flat_dispatch),
+          'max': variables.role_limits.cyclomatic, 'skip': params.ignore_dispatch && (variables.metrics.dispatcher || variables.metrics.flat_dispatch),
           'hint': 'simplify the decisions'},
          {'kind': 'cognitive', 'what': 'cognitive complexity points', 'own': variables.metrics.cognitive, 'all': variables.unit.cognitive,
-          'max': variables.role_limits.cognitive, 'skip': params.ignoreDispatch && variables.metrics.dispatcher,
+          'max': variables.role_limits.cognitive, 'skip': params.ignore_dispatch && variables.metrics.dispatcher,
           'hint': 'flatten the control flow'}]
     - name: folds
       expression: 'variables.metrics.measured && variables.unit.caller == null && size(variables.unit.helpers) > 0'

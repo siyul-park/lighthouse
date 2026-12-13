@@ -25,10 +25,10 @@ spec:
     rust: {}
     typescript:
       params:
-        docPrefix: "/**"
+        doc_prefix: "/**"
   params:
     properties:
-      docPrefix:
+      doc_prefix:
         type: string
         default: ""
         description: What a comment starts with to document the declaration after it;
@@ -41,7 +41,7 @@ spec:
     type: cel
     select: comment
     where: object.standalone && object.gap > 0 && !object.top && !object.generated
-      && !object.banner && !object.directive && object.text.startsWith(params.docPrefix)
+      && !object.banner && !object.directive && object.text.startsWith(params.doc_prefix)
       && !object.text.startsWith('//!')
       && !object.text.startsWith('/*!')
     message: comment above {{ object.next_name }} is separated from it by {{ string(object.gap)

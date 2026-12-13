@@ -29,12 +29,12 @@ spec:
   severity: warn
   params:
     properties:
-      includeInternal:
+      include_internal:
         type: boolean
         default: false
         description: Also require docs for symbols exported only inside the project,
           such as under an internal path.
-      exemptInterfaceMethods:
+      exempt_interface_methods:
         type: boolean
         default: true
         description: Do not require docs on a method that implements an interface
@@ -65,11 +65,11 @@ spec:
     - name: owner
       expression: object.owner
     - name: visible
-      expression: 'params.includeInternal ? [''public'', ''internal''] : [''public'']'
+      expression: 'params.include_internal ? [''public'', ''internal''] : [''public'']'
     where: |-
       object.lang != 'cel' && params.symbols.exists(k, k == object.kind) && object.visibility in variables.visible && (variables.owner == null || (variables.owner.visibility in variables.visible && variables.owner.kind != 'interface')) && !(object.kind == 'method'
            && (object.conventional_method
-               || (params.exemptInterfaceMethods && object.role == 'implementation')))
+               || (params.exempt_interface_methods && object.role == 'implementation')))
       && !object.documented
     message: exported {{ object.kind }} {{ object.name }} must have a doc comment
     evidence:

@@ -27,7 +27,7 @@ spec:
         default: false
         strictDefault: true
         description: Enable TODO-comment findings in the strict project.
-      todoKeywords:
+      todo_keywords:
         type: array
         default:
         - TODO
@@ -55,10 +55,10 @@ spec:
     - name: prose
       expression: "!variables.documentation && !object.text.contains('```') && !variables.directive"
     - name: matched
-      expression: 'params.enabled && variables.prose && size(variables.bodies) > 0 && params.todoKeywords.exists(k,
+      expression: 'params.enabled && variables.prose && size(variables.bodies) > 0 && params.todo_keywords.exists(k,
         regex.matches(variables.bodies[0], ''^'' + k + ''\\b'')) ? [''todo''] : []'
     where: size(variables.matched) > 0
-    message: "{{ params.todoKeywords.filter(k, regex.matches(variables.bodies[0], '^' + k + '\\\\b'))[0]
+    message: "{{ params.todo_keywords.filter(k, regex.matches(variables.bodies[0], '^' + k + '\\\\b'))[0]
       + ' comment: do it, file it, or delete it' }}"
     evidence:
       kind: "'todo'"
