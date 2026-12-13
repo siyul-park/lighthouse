@@ -92,7 +92,7 @@ spec:
       - name: misplaced_helper
         expression: >-
           object.test_role == 'test-helper' && size(request.file.symbols.filter(u, u.id in object.file_users
-              && u.pos > object.pos && object.load_before.all(x, x.pos > u.pos)).sortBy(u, u.pos)) > 0
+              && u.pos > object.pos && object.load_before.all(x, x.pos > u.pos))) > 0
       - name: owner_tests
         expression: "variables.tests.filter(t, has(t.owned) && t.owned != null && t.owned.file != '')"
       - name: homes
@@ -204,7 +204,7 @@ spec:
       # own place, or, for a helper that moves, one after the place of the use it
       # goes below (a helper used by a helper goes after that one; chains of
       # three are placed in one step, longer ones in the next round).
-      - name: settled
+      - name: final_places
         expression: >-
           cel.bind(sinks, variables.sinks,
           cel.bind(bases, variables.bases,
@@ -223,8 +223,8 @@ spec:
               .map(s, cel.bind(i, variables.symbol_ids.indexOf(s.id),
                 cel.bind(fixture, s.test_role == 'fixture' && size(variables.first) > 0 && variables.first.pos < s.pos,
                   [fixture && s.load_after.all(x, x.pos < variables.first.pos) ? variables.lifts.slice(i, i + 1)[0]
-                   : fixture ? cel.bind(f, variables.places_3.filter(q, q[0] == s.id), size(f) > 0 ? f[0][1] : variables.settled.slice(i, i + 1)[0])
-                   : variables.settled.slice(i, i + 1)[0], s.pos, s.id])))
+                   : fixture ? cel.bind(f, variables.places_3.filter(q, q[0] == s.id), size(f) > 0 ? f[0][1] : variables.final_places.slice(i, i + 1)[0])
+                   : variables.final_places.slice(i, i + 1)[0], s.pos, s.id])))
             + (variables.permuting
                ? lists.range(size(variables.comparable)).map(i, [1000 * variables.slots[i], 0, variables.sorted_tests[i]])
                : variables.comparable.map(t, [1000 * t.pos, 0, t.id])))
