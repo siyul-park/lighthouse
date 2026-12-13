@@ -8,7 +8,7 @@ use std::time::Instant;
 use lighthouse_engine::{Basis, Cell, Oracle};
 use lighthouse_graph::{Graph, Options};
 use lighthouse_logic::Tier;
-use lighthouse_spec::{Config, Decision};
+use lighthouse_spec::{AttributeParams, Config, Decision};
 use lighthouse_test_support::{bundled, lang_go, lang_rust, pooled, registry};
 use serde_json::{Map, Value};
 
@@ -214,4 +214,42 @@ fn the_search_runs_with_the_params_the_project_configures_for_an_attribute() {
             .any(|r| r.to_string().contains("design/layout")),
         "{reasons:?}"
     );
+}
+
+#[test]
+fn a_search_runs_its_members_again_for_other_params_of_an_attribute_and_keeps_them() {
+    let (oracle, _) = oracle();
+    let decision = bundled().decision("design/declaration-groups").unwrap();
+    let cell = |attributes| Cell {
+        language: "rust",
+        decisions: vec![(decision, Map::new())],
+        attributes,
+    };
+    let reversed = || {
+        AttributeParams::from([(
+            "design/layout".to_owned(),
+            serde_json::json!({ "groups": ["private-function", "public-function"] })
+                .as_object()
+                .cloned()
+                .unwrap(),
+        )])
+    };
+    let mut graph = Graph::in_memory(Options::default()).unwrap();
+
+    let default = oracle.search(&mut graph, &cell(AttributeParams::new()), 2);
+    let configured = oracle.search(&mut graph, &cell(reversed()), 2);
+    let again = oracle.search(&mut graph, &cell(reversed()), 2);
+
+    for found in [&default, &configured] {
+        assert!(
+            matches!(found.verdict.basis, Basis::Bounded(_)),
+            "{:?}",
+            found.verdict.basis
+        );
+    }
+    // The params are part of the digest of the member's assumption: other
+    // params run the same decision again, the same ones keep its flags.
+    assert_eq!(default.ran, [decision.uid().unwrap()]);
+    assert_eq!(configured.ran, default.ran);
+    assert_eq!(again.ran, Vec::<String>::new());
 }
