@@ -72,7 +72,7 @@ pub enum Subject {
 
 impl Subject {
     /// Symbol, file and test rules are checked once per file; module,
-    /// project and rule rules once over the merged project.
+    /// project and rule subjects once over the merged project.
     pub fn run_scope(self) -> RunScope {
         match self {
             Self::Symbol | Self::File | Self::Test => RunScope::File,

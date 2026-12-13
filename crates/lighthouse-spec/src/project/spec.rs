@@ -52,7 +52,7 @@ pub struct ProjectSpec {
     /// Values for the params of attributes, by attribute id.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub attributes: BTreeMap<String, AttributeSetting>,
-    /// The models that judge the rules rules cannot prove.
+    /// The models that judge what the checks of rules cannot prove.
     #[serde(default, skip_serializing_if = "ModelsSpec::is_empty")]
     pub models: ModelsSpec,
     /// The sandbox the programs of the project run in.

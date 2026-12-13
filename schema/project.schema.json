@@ -567,7 +567,7 @@
         },
         "models": {
           "$ref": "#/$defs/ModelsSpec",
-          "description": "The models that judge the rules rules cannot prove."
+          "description": "The models that judge what the checks of rules cannot prove."
         },
         "overrides": {
           "description": "Rules that apply to some files or languages only, after `rules`.",

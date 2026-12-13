@@ -83,7 +83,7 @@ fn ids_must_be_unique() {
 }
 
 #[test]
-fn rule_rules_are_enforced() {
+fn rule_subjects_are_enforced() {
     let severity_without_check = format!("{SPEC}{CHECKED_SPEC}");
     rejected(
         with("p/s/a.yaml", &rule("p/a", &severity_without_check)),
