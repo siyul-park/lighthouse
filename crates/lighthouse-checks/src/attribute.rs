@@ -224,15 +224,17 @@ impl Block {
     }
 }
 
-/// The values of an attribute in one file: by node id (the empty id for a
-/// file), or why they could not be found.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-pub struct Evaluated {
-    /// Whether the attribute has a block for the file's language; without one
-    /// the readers are not applicable there.
-    pub applicable: bool,
-    pub values: BTreeMap<String, Fact>,
-    pub error: Option<String>,
+/// The values of an attribute in one file.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum Evaluated {
+    /// The attribute has no block for the file's language: its readers are not
+    /// applicable there.
+    NotApplicable,
+    /// The code of the attribute failed there.
+    Failed(String),
+    /// The value of every node of its subject, by node id (the empty id for a
+    /// file).
+    Valued(BTreeMap<String, Fact>),
 }
 
 /// Why the values of an attribute in a file were not found.
@@ -247,15 +249,17 @@ enum Stop {
     Graph(Error),
 }
 
-impl From<String> for Stop {
-    fn from(message: String) -> Self {
-        Self::Failed(message)
+impl Stop {
+    /// Something the query is run with is missing: not the attribute's fault,
+    /// so no value, and not kept.
+    fn unprovided(what: impl Into<String>) -> Self {
+        Self::Graph(Error::Unprovided(what.into()))
     }
-}
 
-impl From<&str> for Stop {
-    fn from(message: &str) -> Self {
-        Self::Failed(message.to_owned())
+    /// The code or the configuration could not be read now: not kept, for a
+    /// later run may read it.
+    fn incomplete(message: impl Into<String>) -> Self {
+        Self::Graph(Error::Incomplete(message.into()))
     }
 }
 
@@ -304,15 +308,15 @@ pub(crate) fn read(
     let mut found = Vec::new();
     for read in reads {
         let values = pull(queries, &read.id, file)?;
-        if let Some(error) = &values.error {
-            return Err(lighthouse_plugin::Error::Incomplete(format!(
-                "execution error: {error}"
-            )));
+        match values.as_ref() {
+            Evaluated::NotApplicable => return Ok(None),
+            Evaluated::Failed(error) => {
+                return Err(lighthouse_plugin::Error::Incomplete(format!(
+                    "execution error: {error}"
+                )));
+            }
+            Evaluated::Valued(_) => found.push((read.field.clone(), read.subject, values)),
         }
-        if !values.applicable {
-            return Ok(None);
-        }
-        found.push((read.field.clone(), read.subject, values));
     }
     Ok(Some(found))
 }
@@ -353,7 +357,10 @@ pub(crate) fn inject(
             (AttributeSubject::File, Some(_)) | (_, None) => None,
             (_, Some(id)) => Some(id),
         };
-        if let Some(fact) = at.and_then(|at| values.values.get(at)) {
+        let Evaluated::Valued(values) = values.as_ref() else {
+            continue;
+        };
+        if let Some(fact) = at.and_then(|at| values.get(at)) {
             map.insert(field.clone(), fact.json());
         }
     }
@@ -379,11 +386,7 @@ fn evaluate(graph: &Graph, (id, file): &(String, String)) -> Result<Evaluated, E
     let named = |message: String| format!("attribute `{id}` in `{file}`: {message}");
     match found {
         Ok(found) => Ok(found),
-        Err(Stop::Failed(message)) => Ok(Evaluated {
-            applicable: true,
-            error: Some(named(message)),
-            ..Evaluated::default()
-        }),
+        Err(Stop::Failed(message)) => Ok(Evaluated::Failed(named(message))),
         Err(Stop::Late(message)) => Err(Error::Incomplete(named(message))),
         Err(Stop::Graph(error)) => Err(error),
     }
@@ -396,41 +399,43 @@ fn run(
     started: Instant,
     nodes: &mut usize,
 ) -> Result<Evaluated, Stop> {
-    let attribute = attributes_of(graph)?.get(id).ok_or("it is not declared")?;
-    let path = std::path::Path::new(file);
+    // Read before anything can return: whatever is found, it is found under
+    // this revision.
     let revision = graph.input(&ATTRIBUTE_REVISION, &id.to_owned())?;
+    let attribute = attributes_of(graph)?
+        .get(id)
+        .ok_or_else(|| Stop::unprovided(format!("attribute `{id}`")))?;
     if revision.as_deref() != Some(&attribute.revision) {
-        return Err("its revision was not set from the compiled blocks".into());
+        return Err(Stop::unprovided(format!("the revision of `{id}`")));
     }
+    let path = std::path::Path::new(file);
     let configured = graph
         .input(&ATTRIBUTE_PARAMS, &key(id, path))?
-        .ok_or("the project's params for it were not set for the file")?;
+        .ok_or_else(|| Stop::unprovided(format!("the params of `{id}` in `{file}`")))?;
     let ws = workspace(graph)?;
     let held = Held::default();
     let view = View::new(graph, &held)?;
     let language = view
         .file(path)
-        .ok_or("the file is not in the model")?
+        .ok_or_else(|| Stop::unprovided(format!("`{file}` in the model")))?
         .analysis_language()
         .to_owned();
     let Some((_, block)) = attribute.block(&language) else {
-        return Ok(Evaluated::default());
+        return Ok(Evaluated::NotApplicable);
     };
     let params = attribute
         .attribute
         .resolve_params(&configured, Some(&language))
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| Stop::incomplete(format!("its params do not resolve: {e}")))?;
     let mut deps = Vec::new();
     for dep in attribute.attribute.refs() {
         let values = pulled(graph, &dep.id, file)?;
-        if let Some(error) = &values.error {
-            return Err(error.clone().into());
-        }
-        if !values.applicable {
+        match values.as_ref() {
             // What it reads has no value in this language: nor has it.
-            return Ok(Evaluated::default());
+            Evaluated::NotApplicable => return Ok(Evaluated::NotApplicable),
+            Evaluated::Failed(error) => return Err(Stop::Failed(error.clone())),
+            Evaluated::Valued(_) => deps.push((dep.field.clone(), dep.subject, values)),
         }
-        deps.push((dep.field.clone(), dep.subject, values));
     }
     let pull = Pull::new(graph);
     let indexes = Queried::new(&pull);
@@ -463,7 +468,7 @@ fn run(
         if started.elapsed() > limit {
             return Err(late());
         }
-        let result = block.value(&common, node)?;
+        let result = block.value(&common, node).map_err(Stop::Failed)?;
         *nodes += 1;
         values.insert(key, Fact::from(&result));
         if started.elapsed() > limit {
@@ -473,7 +478,9 @@ fn run(
     };
     match attribute.attribute.subject {
         AttributeSubject::File => {
-            let value = request_file.as_ref().ok_or("it has no file")?;
+            let value = request_file
+                .as_ref()
+                .ok_or_else(|| Stop::unprovided(format!("`{file}` as a value")))?;
             judge(value.as_ref(), String::new())?;
         }
         subject => {
@@ -482,9 +489,10 @@ fn run(
                 AttributeSubject::Test => TEST,
                 AttributeSubject::Symbol => SYMBOL,
                 other => {
-                    return Err(
-                        format!("`{}` attributes are not evaluated yet", other.name()).into(),
-                    );
+                    return Err(Stop::unprovided(format!(
+                        "`{}` attributes are not evaluated yet",
+                        other.name()
+                    )));
                 }
             };
             let facts: Arc<Facts> =
@@ -499,18 +507,16 @@ fn run(
                         own = attributed(&fact.json(), &deps, id);
                         own.as_ref()
                     }
-                    Some(_) => built.val().ok_or("a node has no value")?,
+                    Some(_) => built
+                        .val()
+                        .ok_or_else(|| Stop::unprovided(format!("the value of `{id}`")))?,
                     None => continue,
                 };
                 judge(held, id.to_owned())?;
             }
         }
     }
-    Ok(Evaluated {
-        applicable: true,
-        values,
-        error: None,
-    })
+    Ok(Evaluated::Valued(values))
 }
 
 /// The compiled attributes of the registry `graph` runs.
@@ -536,15 +542,19 @@ fn file_value(
     let file: &File = over
         .model
         .file(path)
-        .ok_or("the file is not in the model")?;
-    let text =
-        lighthouse_spec::text(graph, &path.to_string_lossy())?.ok_or("the file has no text")?;
+        .ok_or_else(|| Stop::unprovided(format!("`{}` in the model", path.display())))?;
+    let text = lighthouse_spec::text(graph, &path.to_string_lossy())?
+        .ok_or_else(|| Stop::unprovided(format!("the text of `{}`", path.display())))?;
     let text = Text::lazy(|| Ok(Arc::new(Some(text.clone()))));
     let builder = Builder::over(over, &block.variables.needs, language);
     let mut value = builder.file(file, &text);
+    // What the providers could not say now is no value of the attribute.
     if let Some(error) = builder.failure() {
-        return Err(error.to_string().into());
+        return Err(Stop::incomplete(error.to_string()));
     }
     inject_file(&mut value, deps);
     Ok(cel_fact(&value))
 }
+
+#[cfg(test)]
+mod tests;

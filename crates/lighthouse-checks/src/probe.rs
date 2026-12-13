@@ -1,26 +1,13 @@
 //! Reads one fact the way a check's expression would, for the tests that hold
 //! what the facts depend on. Not part of the API.
 
-use std::{any::Any, sync::Arc};
-
 use lighthouse_model::ucm::{File, Model, Symbol};
 use lighthouse_plugin::{Context, Error, Queries, Text, Workspace};
 use serde_json::Value;
 
 use lighthouse_spec::Env;
 
-use crate::{Composition, attribute, builder::Builder, facts, indexes::Computed, library::Needs};
-
-struct Absent<Q>(Q);
-
-impl<Q: Queries> Queries for Absent<Q> {
-    fn pull(&self, kind: &str, key: &str) -> Result<Arc<dyn Any + Send + Sync>, Error> {
-        if kind == attribute::KIND {
-            return Ok(Arc::new(attribute::Evaluated::default()));
-        }
-        self.0.pull(kind, key)
-    }
-}
+use crate::{Composition, builder::Builder, facts, indexes::Computed, library::Needs};
 
 /// The value of `fact` of `symbol`, as an expression that mentions it sees it.
 pub fn symbol_fact(
@@ -52,15 +39,6 @@ pub fn file_fact(
 /// The indexes of `model` as a fixer pulls them, made from the model alone.
 pub fn queries<'a>(model: &'a (dyn Model + Sync), ws: &'a Workspace) -> impl Queries + 'a {
     Computed::new(model, ws)
-}
-
-/// [`queries`] where every attribute has no value for the file: what a fixer
-/// meets in a language the attributes have no block for.
-pub fn queries_without_attributes<'a>(
-    model: &'a (dyn Model + Sync),
-    ws: &'a Workspace,
-) -> impl Queries + 'a {
-    Absent(Computed::new(model, ws))
 }
 
 /// The fields every node of a list carries about a symbol.

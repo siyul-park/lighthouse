@@ -15,9 +15,7 @@ use lighthouse_model::{
         SymbolKind, Visibility,
     },
 };
-use lighthouse_plugin::{
-    Error, FixDecision, FixRequest, Fixer, Plugin, Queries, ValuesRequest, Workspace,
-};
+use lighthouse_plugin::{Error, FixDecision, FixRequest, Fixer, Plugin, ValuesRequest, Workspace};
 use lighthouse_spec::Catalog;
 use serde_json::{Value, json};
 
@@ -168,17 +166,6 @@ fn run(
     finding: &Diagnostic,
     text: &str,
 ) -> Result<FixOutcome, Error> {
-    run_over(fixer, project, finding, text, false)
-}
-
-/// [`run`], the attributes having a value for the file unless `absent`.
-fn run_over(
-    fixer: &dyn Fixer,
-    project: &Project,
-    finding: &Diagnostic,
-    text: &str,
-    absent: bool,
-) -> Result<FixOutcome, Error> {
     let decision = FixDecision {
         id: "local/probe".to_owned(),
         requirement: String::new(),
@@ -188,18 +175,12 @@ fn run_over(
     let ws = Workspace::new(root.path());
     let options = Options::new();
     let facts = json!({});
-    let queries: Box<dyn Queries> = if absent {
-        Box::new(lighthouse_checks::probe::queries_without_attributes(
-            project, &ws,
-        ))
-    } else {
-        Box::new(lighthouse_checks::probe::queries(project, &ws))
-    };
+    let queries = lighthouse_checks::probe::queries(project, &ws);
     let values = fixer.values(&ValuesRequest {
         file: Path::new(FILE),
         options: &options,
         project,
-        queries: queries.as_ref(),
+        queries: &queries,
         workspace: &ws,
         text,
     })?;
@@ -209,7 +190,7 @@ fn run_over(
         decision: &decision,
         options: &options,
         project,
-        queries: queries.as_ref(),
+        queries: &queries,
         workspace: &ws,
         text,
         values: &Arc::new(values),
@@ -708,35 +689,4 @@ fn a_fix_reading_the_object_of_an_edge_whose_check_sets_an_identity_is_refused()
     let message = refused.err().expect("refused").to_string();
     assert!(message.contains("identity"), "{message}");
     assert!(allowed.is_ok());
-}
-
-#[test]
-fn a_fix_reading_an_attribute_the_language_has_no_value_for_proposes_nothing() {
-    let attribute = "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/size\nspec:\n  subject: file\n  field: size\n  description: d\n  value:\n    type: cel\n    expression: '1'\n";
-    let fix = "safety: unsafe\ntype: cel\nedits: \"[replace(request.finding.span, string(request.file.size))]\"";
-    let text = document("local/probe", fix, CEL);
-    let layer = Catalog::from_local(
-        BTreeMap::from([
-            ("size.yaml".to_owned(), attribute.to_owned()),
-            ("probe.yaml".to_owned(), text),
-        ]),
-        &lighthouse_test_support::cel(),
-    )
-    .unwrap();
-    let plugin = Checks::new(&lighthouse_test_support::composition(), "local", &layer).unwrap();
-    let fixer = plugin.fixers().remove(0);
-
-    let outcome = run_over(
-        fixer.as_ref(),
-        &project(&["a"]),
-        &finding(None, json!({})),
-        "",
-        true,
-    )
-    .unwrap();
-
-    assert!(
-        matches!(outcome, FixOutcome::Declined { .. }),
-        "{outcome:?}"
-    );
 }

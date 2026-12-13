@@ -160,6 +160,50 @@ fn the_value_is_the_same_whichever_decision_reads_it() {
     assert_eq!(valued(&narrow), valued(&wide));
 }
 
+/// A probe `local/probe` that fixes each function by writing the size of its
+/// file, over the attribute `local/size` with `extra` after its spec.
+fn fixing(extra: &str) -> (Catalog, Checks) {
+    let attribute = format!(
+        "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/size\nspec:\n  subject: file\n  field: size\n  description: How many symbols a file has.\n{extra}"
+    );
+    let probe = "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: { subject: symbol, tests: include }\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n    select: function\n    where: 'true'\n    message: m\n  fix:\n    safety: unsafe\n    type: cel\n    edits: \"[replace(request.finding.span, string(request.file.size))]\"\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n      fixed: [{ path: a.txt, body: '1' }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
+    let local = Catalog::from_local(
+        BTreeMap::from([
+            ("size.yaml".to_owned(), attribute),
+            ("probe.yaml".to_owned(), probe.to_owned()),
+        ]),
+        &lighthouse_test_support::cel(),
+    )
+    .unwrap();
+    let checks = Checks::new(&lighthouse_test_support::composition(), "local", &local).unwrap();
+    let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &local).unwrap();
+    (catalog, checks)
+}
+
+#[test]
+fn a_fix_reading_an_attribute_the_language_has_no_value_for_proposes_nothing() {
+    let rust_only =
+        "  languages:\n    rust:\n      value:\n        type: cel\n        expression: '1'\n";
+    let everywhere = "  value:\n    type: cel\n    expression: '1'\n";
+    let fixed = |extra: &str| {
+        let (catalog, checks) = fixing(extra);
+        let subject = Subject {
+            plugin: &checks,
+            id: "local",
+        };
+        world()
+            .try_fix(&catalog, &subject, "local/probe", json!({}))
+            .unwrap()
+    };
+
+    let without = fixed(rust_only);
+    let with = fixed(everywhere);
+
+    assert!(without.finished.diagnostics.is_empty());
+    assert!(without.applied.is_empty() && without.declined.is_empty());
+    assert_eq!(with.declined.len(), 3, "a control: the fix is asked for");
+}
+
 #[test]
 fn a_language_without_a_block_leaves_the_readers_not_applicable() {
     let only_rust =

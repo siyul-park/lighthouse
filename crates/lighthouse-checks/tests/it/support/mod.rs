@@ -524,15 +524,15 @@ impl World {
             .map(|run| run.diagnostics)
     }
 
-    /// Runs the `rules` (each of a `subject`) over the world, with `options`
-    /// for each, and gives the whole run.
-    pub fn try_run(
+    /// The engine over the world written to `dir`, with the `rules` (each of
+    /// a `subject`) at `warn` with `options` each.
+    fn engine(
         &self,
         catalog: &Catalog,
         rules: &[(&Subject, &str)],
         options: Value,
-    ) -> Result<lighthouse_engine::Run, String> {
-        let dir = tempfile::tempdir().unwrap();
+        dir: &tempfile::TempDir,
+    ) -> Engine {
         for (path, fragment) in self.fragments() {
             let target = dir.path().join(path);
             fs::create_dir_all(target.parent().unwrap()).unwrap();
@@ -587,11 +587,21 @@ impl World {
                 registry.register(subject.plugin).unwrap();
             }
         }
+        Engine::new(registry, config, catalog, dir.path()).unwrap()
+    }
+
+    /// Runs the `rules` (each of a `subject`) over the world, with `options`
+    /// for each, and gives the whole run.
+    pub fn try_run(
+        &self,
+        catalog: &Catalog,
+        rules: &[(&Subject, &str)],
+        options: Value,
+    ) -> Result<lighthouse_engine::Run, String> {
+        let dir = tempfile::tempdir().unwrap();
+        let engine = self.engine(catalog, rules, options, &dir);
         let ids: Vec<String> = rules.iter().map(|(_, rule)| (*rule).to_owned()).collect();
-        let outcome = Engine::new(registry, config, catalog, dir.path())
-            .unwrap()
-            .check(&[], &ids)
-            .unwrap();
+        let outcome = engine.check(&[], &ids).unwrap();
         if !outcome.notices.is_empty() {
             return Err(format!("{:?}", outcome.notices));
         }
@@ -602,6 +612,26 @@ impl World {
             ));
         }
         Ok(outcome)
+    }
+
+    /// Fixes the findings of `rule` of `subject` over the world, without
+    /// writing: what the fix run did.
+    pub fn try_fix(
+        &self,
+        catalog: &Catalog,
+        subject: &Subject,
+        rule: &str,
+        options: Value,
+    ) -> Result<lighthouse_engine::FixReport, String> {
+        let dir = tempfile::tempdir().unwrap();
+        let engine = self.engine(catalog, &[(subject, rule)], options, &dir);
+        let run = lighthouse_engine::FixRun {
+            dry_run: true,
+            ..Default::default()
+        };
+        engine
+            .fix(&lighthouse_engine::FixPlan::from_catalog(catalog), &run)
+            .map_err(|e| e.to_string())
     }
 
     pub fn names(&self, found: &[(String, u32)]) -> Vec<String> {
