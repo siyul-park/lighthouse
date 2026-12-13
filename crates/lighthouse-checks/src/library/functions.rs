@@ -5,15 +5,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use cel::{Context, ExecutionError, Program};
-use lighthouse_spec::{Call, Variable};
+use lighthouse_spec::Call;
 
 use crate::{Composition, Error, compose};
 
 /// Refuses a call of `programs` to a function that is neither of the `cel`
-/// crate, nor of a library of the catalog, nor one of `functions` (the
-/// variables of the check that have parameters), and a call of a library
-/// function or of one of `functions` with a number of arguments it has no
-/// overload for. A function of the `cel` crate is found by calling it with no
+/// crate, nor of a library of the catalog, and a call of a library function
+/// with a number of arguments it has no overload for. A function of the `cel` crate is found by calling it with no
 /// arguments: the runtime tells one that does not exist from one that is
 /// given the wrong ones (the crate cannot list its functions, so the
 /// arguments of its own are not counted).
@@ -21,7 +19,6 @@ pub(crate) fn check_calls<'a>(
     comp: &Composition,
     id: &str,
     library: &Context<'static, 'static>,
-    functions: &[&Variable],
     programs: impl IntoIterator<Item = &'a Program>,
 ) -> Result<(), Error> {
     let catalog = comp.functions();
@@ -31,7 +28,7 @@ pub(crate) fn check_calls<'a>(
         .collect();
     let scope = library.new_inner_scope();
     for call in calls {
-        if check_own(id, functions, &call)? || !named(&call) {
+        if !named(&call) {
             continue;
         }
         let full = full_name(&call);
@@ -93,27 +90,6 @@ pub(crate) fn with_macros(
     {
         libraries.insert(entry.library.clone(), entry.version.clone());
     }
-}
-
-fn check_own(id: &str, functions: &[&Variable], call: &Call) -> Result<bool, Error> {
-    let Some(own) = functions
-        .iter()
-        .find(|function| function.name == call.name && !call.member && call.namespace.is_none())
-    else {
-        return Ok(false);
-    };
-    if own.params.len() != call.args {
-        return Err(Error::invalid(
-            id,
-            format!(
-                "`{}` takes {} argument(s), not {}",
-                call.name,
-                own.params.len(),
-                call.args
-            ),
-        ));
-    }
-    Ok(true)
 }
 
 fn named(call: &Call) -> bool {

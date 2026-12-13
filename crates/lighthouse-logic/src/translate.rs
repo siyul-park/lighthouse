@@ -42,7 +42,7 @@ use cel::{
         },
     },
 };
-use lighthouse_spec::{CelCheck, Env, OBJECT, PARAMS, REQUEST, Select, VARIABLES, Variable};
+use lighthouse_spec::{CelCheck, Env, OBJECT, PARAMS, REQUEST, Select, VARIABLES};
 
 use crate::ir::{Cmp, Const, Op, Operand, Path, Root, Ucq};
 use formula::F;
@@ -61,9 +61,6 @@ struct Node<'a> {
 enum Binding<'a> {
     /// An expression, read in the scope it was written in.
     Value(&'a IdedExpr, Scope<'a>, Used),
-    /// A variable with parameters, applied by name; its body starts from the
-    /// roots (the file and the subject) and its parameters.
-    Macro(&'a [String], &'a IdedExpr, Scope<'a>),
     /// What a path starts from: the subject, the file or a child member.
     Root(Root),
 }
@@ -123,7 +120,6 @@ impl<'a> Translator {
                     self.term(x, &inner)
                 }
                 Some(Binding::Root(root)) => Ok(Operand::Path(Path::of(root))),
-                Some(Binding::Macro(..)) => Err(Construct::Bare(name.to_owned()).into()),
                 None if name == PARAMS => Ok(Operand::Option(Vec::new())),
                 None => Err(Construct::Undefined(name.to_owned()).into()),
             },
@@ -218,8 +214,8 @@ impl<'a> Translator {
         }
     }
 
-    /// A call of `cel.bind` or of a variable with parameters: its body, read
-    /// by `read` with the names bound, and checked for values never read.
+    /// A call of `cel.bind`: its body, read by `read` with the name bound, and
+    /// checked for values never read.
     fn inlined<T>(
         &self,
         target: Option<&'a IdedExpr>,
@@ -228,34 +224,8 @@ impl<'a> Translator {
         scope: &Scope<'a>,
         read: impl FnOnce(&'a IdedExpr, &Scope<'a>) -> R<T>,
     ) -> Option<R<T>> {
-        let applied = match Self::bound(target, name, args, scope) {
-            Some(bound) => Ok(bound),
-            None if target.is_none() => self.apply(name, args, scope)?,
-            None => return None,
-        };
-        Some(applied.and_then(|(body, inner, flags)| settled(&flags, read(body, &inner))))
-    }
-
-    /// The body of the variable `name` applied to `args`, with its scope.
-    fn apply(&self, name: &str, args: &'a [IdedExpr], scope: &Scope<'a>) -> Option<R<Applied<'a>>> {
-        let Some(Binding::Macro(params, body, roots)) = lookup(scope, name) else {
-            return None;
-        };
-        if params.len() != args.len() {
-            return Some(Err(Construct::Arity(name.to_owned()).into()));
-        }
-        let mut inner = roots;
-        let mut flags = Vec::new();
-        for (param, arg) in params.iter().zip(args) {
-            let flag = Rc::new(Cell::new(false));
-            flags.push(flag.clone());
-            inner = bind(
-                &inner,
-                param,
-                Binding::Value(arg, scope.clone(), Some(flag)),
-            );
-        }
-        Some(Ok((body, inner, flags)))
+        let (body, inner, flags) = Self::bound(target, name, args, scope)?;
+        Some(settled(&flags, read(body, &inner)))
     }
 
     /// `cel.bind(name, value, body)` written as a call: the body, with the
@@ -583,12 +553,8 @@ pub fn translate(env: &Env, check: &CelCheck, select: Select) -> R<Ucq> {
     let roots = bind(&None, OBJECT, Binding::Root(Root::Subject));
     let mut scope = roots.clone();
     for (variable, program) in check.variables.iter().zip(&programs) {
-        let key = if variable.params.is_empty() {
-            Cow::Owned(variable_key(&variable.name))
-        } else {
-            Cow::Borrowed(variable.name.as_str())
-        };
-        scope = bind(&scope, key, binding(variable, program, &scope, &roots));
+        let value = Binding::Value(program.expression(), scope.clone(), None);
+        scope = bind(&scope, variable_key(&variable.name), value);
     }
     let translator = Translator {
         file: if select == Select::File {
@@ -687,19 +653,6 @@ fn lookup<'a>(scope: &Scope<'a>, name: &str) -> Option<Binding<'a>> {
         at = node.parent.as_ref();
     }
     None
-}
-
-fn binding<'a>(
-    variable: &'a Variable,
-    program: &'a Program,
-    scope: &Scope<'a>,
-    roots: &Scope<'a>,
-) -> Binding<'a> {
-    if variable.params.is_empty() {
-        Binding::Value(program.expression(), scope.clone(), None)
-    } else {
-        Binding::Macro(&variable.params, program.expression(), roots.clone())
-    }
 }
 
 /// The argument of `size(x)` or `x.size()`.

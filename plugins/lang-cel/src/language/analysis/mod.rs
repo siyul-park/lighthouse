@@ -13,7 +13,7 @@ use lighthouse_model::{
 };
 use lighthouse_plugin::CelLibraryManifest;
 
-use super::source::{MappedText, Parameter, VariableDecl};
+use super::source::{MappedText, VariableDecl};
 
 mod metrics;
 mod names;
@@ -52,13 +52,12 @@ pub(super) struct Analysis<'a> {
 }
 
 /// One expression to analyze: its program and text, the symbol that holds it,
-/// the document it belongs to and the parameters it may name.
+/// and the document it belongs to.
 struct Expression<'e> {
     program: &'e cel::Program,
     mapped: &'e MappedText,
     from: &'e SymbolId,
     doc_id: &'e str,
-    params: &'e [Parameter],
 }
 
 /// The symbol a call resolves to.
@@ -89,11 +88,9 @@ impl<'a> Analysis<'a> {
         mapped: &MappedText,
         from: &SymbolId,
         doc_id: &str,
-        params: &[Parameter],
     ) -> (FunctionSummary, Vec<Edge>) {
         let mut summary = Metrics::of(program.expression()).summary(
             from.clone(),
-            params.len() as u32,
             token_count(&mapped.text),
             self.forwards_to(program, from, doc_id),
         );
@@ -103,22 +100,17 @@ impl<'a> Analysis<'a> {
             mapped,
             from,
             doc_id,
-            params,
         };
         let mut edges = Vec::new();
         self.walk(&at, program.expression(), &HashSet::new(), &mut edges);
         (summary, edges)
     }
 
-    /// The variable a variable of no parameters only repeats, if it does.
+    /// The variable a variable only repeats, if it does.
     fn forwards_to(&self, program: &cel::Program, from: &SymbolId, doc_id: &str) -> Option<Target> {
-        let variable = self
-            .variables
+        self.variables
             .iter()
             .find(|variable| variable.id == *from && variable.doc_id == doc_id)?;
-        if !variable.params.is_empty() {
-            return None;
-        }
         let expression = program.expression();
         let name = match &expression.expr {
             Expr::Ident(name) => name.as_str(),
@@ -170,13 +162,7 @@ impl<'a> Analysis<'a> {
         if name.starts_with('@') || bound.contains(name) {
             return;
         }
-        let parameter = at
-            .params
-            .iter()
-            .find(|parameter| parameter.name == name)
-            .map(|parameter| parameter.id.clone());
-        let target = parameter.or_else(|| self.declared(name, at.doc_id));
-        let (id, resolution) = match target {
+        let (id, resolution) = match self.declared(name, at.doc_id) {
             Some(id) => (id, Resolution::Syntactic),
             None if CONTEXT_VARIABLES.contains(&name) => return,
             None => (unresolved(name, SymbolKind::Var), Resolution::Heuristic),
@@ -198,7 +184,7 @@ impl<'a> Analysis<'a> {
         bound: &HashSet<String>,
         edges: &mut Vec<Edge>,
     ) {
-        let resolved = self.resolve_call(at, call);
+        let resolved = self.resolve_call(call);
         let namespaced = resolved.as_ref().is_some_and(|found| found.namespaced);
         if let Some(found) = resolved {
             edges.push(edge(
@@ -219,10 +205,9 @@ impl<'a> Analysis<'a> {
         }
     }
 
-    /// What a call calls: a library function, a function of the document or of
-    /// its pack, a standard function, or, by its name alone, something
-    /// unknown. None for an operator.
-    fn resolve_call(&mut self, at: &Expression, call: &CallExpr) -> Option<Resolved> {
+    /// What a call calls: a library function, a standard function, or, by its
+    /// name alone, something unknown. None for an operator.
+    fn resolve_call(&mut self, call: &CallExpr) -> Option<Resolved> {
         if call.func_name.starts_with('_') {
             return None;
         }
@@ -237,14 +222,6 @@ impl<'a> Analysis<'a> {
             let id = library.symbol.0.id.clone();
             self.external.entry(id.clone()).or_insert(library.symbol);
             return found(id, library.namespaced);
-        }
-        let local = self.variables.iter().find(|variable| {
-            variable.doc_id == at.doc_id
-                && variable.name == call.func_name
-                && !variable.params.is_empty()
-        });
-        if let Some(variable) = local {
-            return found(variable.id.clone(), false);
         }
         if let Some(standard) = standard_target(call) {
             let id = standard.symbol.0.id.clone();

@@ -23,7 +23,6 @@ spec:
         variable:
           value: $.expression
           name: $.name
-          params: $.params[*]
     - id: attribute-variables
       files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
       select: '$.documents[*]?(@.kind == "Attribute").spec.value.variables[*]'
@@ -35,7 +34,6 @@ spec:
         variable:
           value: $.expression
           name: $.name
-          params: $.params[*]
     - id: attribute-language-variables
       files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
       select: '$.documents[*]?(@.kind == "Attribute").spec.languages.*.value.variables[*]'
@@ -47,7 +45,6 @@ spec:
         variable:
           value: $.expression
           name: $.name
-          params: $.params[*]
     - id: attribute-expressions
       files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
       select: '$.documents[*]?(@.kind == "Attribute").spec.value[''expression'']'

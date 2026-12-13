@@ -93,22 +93,6 @@ fn a_ternary_condition_is_the_union_of_its_cases() {
 }
 
 #[test]
-fn a_variable_with_parameters_is_applied_by_name() {
-    let variables = json!([
-        {"name": "big", "params": ["x"], "expression": "x.n > params.max"},
-    ]);
-    let ucq = query("symbol", variables, "object.callers.exists(c, big(c))").unwrap();
-
-    let symbol = json!({"callers": [{"n": 1}, {"n": 12}]});
-    assert!(ucq.holds(&symbol, &json!(null), &json!({"max": 10})));
-    assert!(!ucq.holds(
-        &json!({"callers": [{"n": 1}]}),
-        &json!(null),
-        &json!({"max": 10})
-    ));
-}
-
-#[test]
 fn exists_filter_and_size_read_as_some_member_or_none() {
     let some = query("symbol", json!([]), "object.callers.exists(c, c.test)").unwrap();
     let filtered = query(
@@ -296,15 +280,9 @@ fn a_condition_with_too_many_cases_is_refused() {
 
 #[test]
 fn a_bound_value_that_is_never_read_is_refused() {
-    let variables = json!([{"name": "f", "params": ["x"], "expression": "true"}]);
-
     let unused_bind = rejected("cel.bind(k, object.x.y, true)");
-    let unused_param = query("symbol", variables, "f(object.a)")
-        .unwrap_err()
-        .to_string();
 
     assert!(unused_bind.contains("never read"), "{unused_bind}");
-    assert!(unused_param.contains("never read"), "{unused_param}");
 }
 
 #[test]
@@ -322,17 +300,6 @@ fn what_is_refused_is_named_by_its_construct() {
     assert!(rejected("object.m['k'] == 1").contains("index"));
     assert!(rejected("declaration_group > 1").contains("undefined name `declaration_group`"));
     assert!(rejected("object.k in object.kinds").contains("membership in a field"));
-}
-
-#[test]
-fn the_body_of_a_variable_with_parameters_reads_the_subject() {
-    let variables = json!([
-        {"name": "big", "params": ["x"], "expression": "object.max > x"},
-    ]);
-    let ucq = query("symbol", variables, "big(3)").unwrap();
-
-    assert!(holds(&ucq, json!({"max": 4}), json!({})));
-    assert!(!holds(&ucq, json!({"max": 3}), json!({})));
 }
 
 #[test]
