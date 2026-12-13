@@ -67,28 +67,22 @@ impl Plan {
             .into_iter()
             .chain(profile.reads.iter().map(PathBuf::as_path))
             .chain(home.as_deref());
-        let scripts: Vec<Alias> = argv
+        let agent = env::var_os("SSH_AUTH_SOCK")
+            .map(PathBuf::from)
+            .and_then(|socket| socket.parent().map(Path::to_owned));
+        let deny: Vec<Denied> = profile
+            .deny
             .iter()
-            .filter_map(|arg| {
-                let path = PathBuf::from(arg);
-                script(&path).map(|target| Alias { target, path })
-            })
+            .chain(&agent)
+            .filter_map(|path| hidden(path))
             .collect();
+        let scripts = scripts(argv, &deny);
         let wanted: Vec<PathBuf> = dirs
             .filter_map(|path| path.canonicalize().ok())
             .chain(scripts.iter().map(|script| script.target.clone()))
             .collect();
         let reads = exposed(&wanted, &writes, &mask);
         let aliases = aliased(scripts, &reads, &writes, &mask);
-        let agent = env::var_os("SSH_AUTH_SOCK")
-            .map(PathBuf::from)
-            .and_then(|socket| socket.parent().map(Path::to_owned));
-        let deny = profile
-            .deny
-            .iter()
-            .chain(&agent)
-            .filter_map(|path| hidden(path))
-            .collect();
         let writes = prepared(tmp).into_iter().chain(writes).collect();
         let bridge = if cfg!(target_os = "linux") && port.is_some() {
             let exe = env::current_exe().map_err(|e| format!("no bridge executable: {e}"))?;
@@ -165,6 +159,21 @@ fn aliased(
 fn hidden_by(path: &Path, mask: &[PathBuf], shown: &[PathBuf]) -> bool {
     mask.iter().any(|place| path.starts_with(place))
         && !shown.iter().any(|place| path.starts_with(place))
+}
+
+/// The files `argv` names to run or read, each with the path it is named by,
+/// but for those `deny` hides: a secret is not read through a path of the
+/// command line, as it is not read at its own. (A file bound at its own path
+/// is covered by the denials mounted after it; one bound at another path, an
+/// alias, is not, so this is what keeps it out.)
+fn scripts(argv: &[String], deny: &[Denied]) -> Vec<Alias> {
+    argv.iter()
+        .filter_map(|arg| {
+            let path = PathBuf::from(arg);
+            script(&path).map(|target| Alias { target, path })
+        })
+        .filter(|alias| !deny.iter().any(|d| alias.target.starts_with(&d.path)))
+        .collect()
 }
 
 /// The canonical path of `arg` when it is the absolute path of a regular file:

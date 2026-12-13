@@ -58,3 +58,39 @@ fn a_script_named_through_a_symlink_below_a_mask_is_bound_at_that_path_too() {
 
     assert_eq!(aliases, [alias("/tmp/a/agent.sh", "/tmp/b/link.sh")]);
 }
+
+#[test]
+fn a_file_of_the_command_line_that_a_denial_hides_is_not_read_again() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    fs::create_dir_all(root.join(".ssh")).unwrap();
+    let key = root.join(".ssh/id");
+    fs::write(&key, "secret").unwrap();
+    let env_file = root.join(".env");
+    fs::write(&env_file, "KEY=1").unwrap();
+    let plain = root.join("agent.sh");
+    fs::write(&plain, "true").unwrap();
+    let link = root.join("link");
+    std::os::unix::fs::symlink(&key, &link).unwrap();
+    let deny = [
+        Denied {
+            path: root.join(".ssh"),
+            dir: true,
+        },
+        Denied {
+            path: env_file.clone(),
+            dir: false,
+        },
+    ];
+    let argv = [&link, &key, &env_file, &plain].map(|p| p.display().to_string());
+
+    let found = scripts(&argv, &deny);
+
+    assert_eq!(
+        found,
+        [Alias {
+            target: plain.clone(),
+            path: plain
+        }]
+    );
+}

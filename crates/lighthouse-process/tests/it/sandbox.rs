@@ -166,6 +166,23 @@ fn a_script_the_command_names_through_a_symlink_runs() {
 }
 
 #[test]
+fn a_secret_named_through_a_symlink_on_the_command_line_is_not_read() {
+    let world = World::new();
+    let links = tempfile::tempdir().unwrap();
+    let link = links.path().join("link");
+    std::os::unix::fs::symlink(world.home.path().join(".ssh/id"), &link).unwrap();
+    let argv = ["cat".to_owned(), link.display().to_string()];
+
+    let ran = world.run_argv(world.work.path(), &argv, &world.profile(&[]));
+
+    assert!(
+        !String::from_utf8_lossy(&ran.stdout).contains("fake-secret"),
+        "{ran:?}"
+    );
+    assert_ne!(ran.code, Some(0), "{ran:?}");
+}
+
+#[test]
 fn the_temporary_directory_of_a_run_is_its_own_and_is_gone_afterwards() {
     let world = World::new();
     let profile = world.profile(&[]);
