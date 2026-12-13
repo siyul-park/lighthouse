@@ -68,3 +68,35 @@ pub fn revision(
     let revision = crate::check::revision(rule, &shown).map_err(|e| e.to_string())?;
     Ok((used, revision))
 }
+
+/// What the expressions of the rule or attribute `id` of `catalog` read: the
+/// fields of each block, and the class they make, for the tests that hold
+/// the reads of a rule across a rewrite.
+pub fn needs(
+    comp: &Composition,
+    catalog: &lighthouse_spec::Catalog,
+    id: &str,
+) -> Result<String, String> {
+    use lighthouse_plugin::Rule;
+    if let Some(rule) = catalog.rules().find(|rule| rule.id() == id) {
+        let check = crate::check::Check::new(comp, rule)
+            .map_err(|e| e.to_string())?
+            .ok_or("the rule has no program check")?;
+        return Ok(check.reads().map_or_else(
+            || "no subject".to_owned(),
+            |(sort, reads)| format!("{sort} {} {reads:?}", crate::fact::class_of(&reads)),
+        ));
+    }
+    let attribute = catalog
+        .attributes()
+        .iter()
+        .find(|attribute| attribute.id() == id)
+        .ok_or(format!("no rule or attribute {id}"))?;
+    let compiled = crate::attribute::Compiled::new(comp, attribute).map_err(|e| e.to_string())?;
+    Ok(compiled
+        .reads()
+        .iter()
+        .map(|(language, reads)| format!("[{language}] {} {reads:?}", crate::fact::class_of(reads)))
+        .collect::<Vec<_>>()
+        .join("\n"))
+}
