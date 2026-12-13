@@ -55,30 +55,30 @@ spec:
     type: cel
     select: function
     variables:
-    - name: m
+    - name: metrics
       expression: object.metrics
     - name: hub_role
       expression: |-
-        (variables.m.fan_in >= params.hub.fanIn && variables.m.fan_out >= params.hub.fanOut
-         && variables.m.statements >= params.hub.statements)
-        ? 'a dependency hub' : (variables.m.fan_out >= params.hub.coordinatorFanOut
-           && variables.m.fan_in <= params.hub.coordinatorMaxFanIn
-           && variables.m.statements >= params.hub.coordinatorStatements
-           && !variables.m.flat_dispatch)
+        (variables.metrics.fan_in >= params.hub.fanIn && variables.metrics.fan_out >= params.hub.fanOut
+         && variables.metrics.statements >= params.hub.statements)
+        ? 'a dependency hub' : (variables.metrics.fan_out >= params.hub.coordinatorFanOut
+           && variables.metrics.fan_in <= params.hub.coordinatorMaxFanIn
+           && variables.metrics.statements >= params.hub.coordinatorStatements
+           && !variables.metrics.flat_dispatch)
         ? 'a high fan-out coordinator' : ''
     - name: found
-      expression: 'variables.m.measured && !variables.m.dispatcher && variables.hub_role != '''' ? [{''kind'':''hub'',''what'':variables.hub_role,''own'':variables.m.fan_in,''max'':params.hub.fanIn,''hint'':'''',''value'':variables.m.fan_in}]
+      expression: 'variables.metrics.measured && !variables.metrics.dispatcher && variables.hub_role != '''' ? [{''kind'':''hub'',''what'':variables.hub_role,''own'':variables.metrics.fan_in,''max'':params.hub.fanIn,''hint'':'''',''value'':variables.metrics.fan_in}]
         : []'
     - name: first
       expression: 'size(variables.found) > 0 ? variables.found[0] : {''kind'':'''',''what'':'''',''own'':0,''max'':0,''hint'':'''',''value'':0}'
     where: size(variables.found)>0
-    message: "{{ 'function ' + object.name + ' is ' + variables.first.what + ': fan-in=' + string(variables.m.fan_in)
-      + ' fan-out=' + string(variables.m.fan_out) }}"
+    message: "{{ 'function ' + object.name + ' is ' + variables.first.what + ': fan-in=' + string(variables.metrics.fan_in)
+      + ' fan-out=' + string(variables.metrics.fan_out) }}"
     evidence:
       kind: "'hub'"
-      fan_in: variables.m.fan_in
-      fan_out: variables.m.fan_out
-      statements: variables.m.statements
+      fan_in: variables.metrics.fan_in
+      fan_out: variables.metrics.fan_out
+      statements: variables.metrics.statements
     identity:
       subject: object.id
   provenance:

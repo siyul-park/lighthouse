@@ -165,40 +165,36 @@ spec:
               cel.bind(c, request.file.symbols.filter(d, d.id != s.id && 1000 * d.pos > below
                   && (d.kind == 'test' || d.declaration && (d.kind == 'type' || d.kind == 'interface' ? 0 : d.kind == 'const' ? 1 : d.kind == 'var' ? 2 : 3) > rank)).sortBy(d, d.pos),
                 1000 * (size(c) > 0 ? c[0] : variables.first).pos - 500 + rank)))))
-      - name: step_1
+      - name: independent_fixtures
         expression: >-
           request.file.symbols.filter(d, d.test_role == 'fixture' && size(variables.first) > 0 && variables.first.pos < d.pos
             && d.load_after.all(b, b.pos < variables.first.pos))
-      - name: ids_1
-        expression: "variables.step_1.map(e, e.id)"
-      - name: step_2
+      - name: dependent_fixtures
         expression: >-
           request.file.symbols.filter(d, d.test_role == 'fixture' && size(variables.first) > 0 && variables.first.pos < d.pos
-            && d.load_after.all(c, c.pos < variables.first.pos || c.id in variables.ids_1))
-      - name: ids_2
-        expression: "variables.step_2.map(e, e.id)"
-      - name: step_3
+            && d.load_after.all(c, c.pos < variables.first.pos || c.id in variables.independent_fixtures.map(e, e.id)))
+      - name: chained_fixtures
         expression: >-
           request.file.symbols.filter(d, d.test_role == 'fixture' && size(variables.first) > 0 && variables.first.pos < d.pos
-            && d.load_after.all(c, c.pos < variables.first.pos || c.id in variables.ids_2))
+            && d.load_after.all(c, c.pos < variables.first.pos || c.id in variables.dependent_fixtures.map(e, e.id)))
       # The place of each fixture of a step, as [id, place].
-      - name: places_1
+      - name: independent_places
         expression: >-
-          variables.step_1.map(d, [d.id,
+          variables.independent_fixtures.map(d, [d.id,
             cel.bind(i, variables.symbol_ids.indexOf(d.id), variables.lifts.slice(i, i + 1)[0])])
-      - name: places_2
+      - name: dependent_places
         expression: >-
-          variables.step_2.map(d, [d.id,
+          variables.dependent_fixtures.map(d, [d.id,
             cel.bind(p, [cel.bind(i, variables.symbol_ids.indexOf(d.id), variables.lifts.slice(i, i + 1)[0])]
-              + d.load_after.filter(c, variables.places_1.exists(q, q[0] == c.id))
-                  .map(c, variables.places_1.filter(q, q[0] == c.id)[0][1] + 1),
+              + d.load_after.filter(c, variables.independent_places.exists(q, q[0] == c.id))
+                  .map(c, variables.independent_places.filter(q, q[0] == c.id)[0][1] + 1),
               p.sort()[size(p) - 1])])
-      - name: places_3
+      - name: chained_places
         expression: >-
-          variables.step_3.map(d, [d.id,
+          variables.chained_fixtures.map(d, [d.id,
             cel.bind(p, [cel.bind(i, variables.symbol_ids.indexOf(d.id), variables.lifts.slice(i, i + 1)[0])]
-              + d.load_after.filter(c, variables.places_2.exists(q, q[0] == c.id))
-                  .map(c, variables.places_2.filter(q, q[0] == c.id)[0][1] + 1),
+              + d.load_after.filter(c, variables.dependent_places.exists(q, q[0] == c.id))
+                  .map(c, variables.dependent_places.filter(q, q[0] == c.id)[0][1] + 1),
               p.sort()[size(p) - 1])])
       # Per declaration, where it settles when it is not a fixture that moves: its
       # own place, or, for a helper that moves, one after the place of the use it
@@ -223,7 +219,7 @@ spec:
               .map(s, cel.bind(i, variables.symbol_ids.indexOf(s.id),
                 cel.bind(fixture, s.test_role == 'fixture' && size(variables.first) > 0 && variables.first.pos < s.pos,
                   [fixture && s.load_after.all(x, x.pos < variables.first.pos) ? variables.lifts.slice(i, i + 1)[0]
-                   : fixture ? cel.bind(f, variables.places_3.filter(q, q[0] == s.id), size(f) > 0 ? f[0][1] : variables.final_places.slice(i, i + 1)[0])
+                   : fixture ? cel.bind(f, variables.chained_places.filter(q, q[0] == s.id), size(f) > 0 ? f[0][1] : variables.final_places.slice(i, i + 1)[0])
                    : variables.final_places.slice(i, i + 1)[0], s.pos, s.id])))
             + (variables.permuting
                ? lists.range(size(variables.comparable)).map(i, [1000 * variables.slots[i], 0, variables.sorted_tests[i]])
