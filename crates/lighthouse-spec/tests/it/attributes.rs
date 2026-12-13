@@ -2,7 +2,7 @@
 //! decision reads of it, and what that does to versions and configuration.
 
 use lighthouse_model::API_VERSION;
-use lighthouse_spec::{Catalog, Config, Projects};
+use lighthouse_spec::{AttributeRef, AttributeSubject, Catalog, Config, Projects};
 use lighthouse_test_support::catalog::*;
 
 /// An attribute document: `spec` is indented by two spaces.
@@ -144,7 +144,7 @@ fn a_decision_reading_no_attribute_means_and_is_revised_as_without_attributes() 
 
     assert_eq!(a.meaning_version(), b.meaning_version());
     assert_eq!(a.check_revision(None), b.check_revision(None));
-    assert!(b.attribute_use().direct().is_empty());
+    assert!(b.attribute_use().refs().is_empty());
 }
 
 #[test]
@@ -156,7 +156,14 @@ fn a_decision_depends_on_the_attributes_it_reads_directly_or_through_others() {
     let catalog = catalog(&chain, READS_LAYOUT).unwrap();
     let uses = catalog.decision("p/a").unwrap().attribute_use();
 
-    assert_eq!(uses.direct(), ["p/l"]);
+    assert_eq!(
+        uses.refs(),
+        [AttributeRef {
+            id: "p/l".to_owned(),
+            field: "layout".to_owned(),
+            subject: AttributeSubject::File,
+        }]
+    );
     assert_eq!(uses.closure(), ["p/i", "p/l"]);
     assert!(uses.fields().contains("layout") && !uses.fields().contains("inner"));
 }
@@ -361,7 +368,7 @@ fn an_element_of_params_named_like_an_attribute_field_is_not_a_dependency() {
             .decision("p/a")
             .unwrap()
             .attribute_use()
-            .direct()
+            .refs()
             .is_empty()
     );
 }
@@ -419,7 +426,7 @@ fn a_variable_named_like_an_attribute_field_is_not_a_dependency() {
             .decision("p/a")
             .unwrap()
             .attribute_use()
-            .direct()
+            .refs()
             .is_empty()
     );
 }
@@ -518,7 +525,14 @@ fn a_model_check_reads_the_attributes_its_select_names() {
 
     let uses = catalog.decision("p/a").unwrap().attribute_use();
 
-    assert_eq!(uses.direct(), ["p/l"]);
+    assert_eq!(
+        uses.refs(),
+        [AttributeRef {
+            id: "p/l".to_owned(),
+            field: "layout".to_owned(),
+            subject: AttributeSubject::File,
+        }]
+    );
 }
 
 #[test]

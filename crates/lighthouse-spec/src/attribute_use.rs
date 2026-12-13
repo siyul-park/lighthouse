@@ -45,11 +45,6 @@ impl AttributeUse {
         &self.refs
     }
 
-    /// The attributes read directly, by id.
-    pub fn direct(&self) -> Vec<&str> {
-        self.refs.iter().map(|r| r.id.as_str()).collect()
-    }
-
     /// The attributes read directly or through others, by id.
     pub fn closure(&self) -> &[String] {
         &self.closure
