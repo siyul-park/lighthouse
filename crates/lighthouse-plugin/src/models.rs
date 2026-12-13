@@ -79,8 +79,8 @@ pub struct Ask {
     /// Changes whenever the way the rule judges changes; cached answers of
     /// another revision are not used.
     pub revision: String,
+    /// The rule whose subjects are judged.
     pub rule: RuleRef,
-
     pub subjects: Vec<Subject>,
 }
 
