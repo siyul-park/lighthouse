@@ -1917,7 +1917,6 @@ dependencies = [
  "cel",
  "globset",
  "insta",
- "libc",
  "lighthouse-engine",
  "lighthouse-graph",
  "lighthouse-logic",
