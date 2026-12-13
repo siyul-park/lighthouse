@@ -76,19 +76,20 @@ spec:
     type: cel
     select: edge
     variables:
-    - name: layer
-      params: [m]
-      expression: |-
-        (lists.range(size(params.layers)).filter(i, params.layers[i].exists(g, glob.matches(m, g)))
-          + [-1])[0]
     - name: target
       expression: >-
         object.to.kind == 'module' ? object.to.module
         : object.to.module != '' ? object.to.module : object.to.name
     - name: from
-      expression: "object.kind == 'imports' ? layer(object.from.module) : -1"
+      expression: >-
+        object.kind == 'imports'
+        ? (lists.range(size(params.layers)).filter(i, params.layers[i].exists(g, glob.matches(object.from.module, g))) + [-1])[0]
+        : -1
     - name: to
-      expression: "object.kind == 'imports' ? layer(variables.target) : -1"
+      expression: >-
+        object.kind == 'imports'
+        ? (lists.range(size(params.layers)).filter(i, params.layers[i].exists(g, glob.matches(variables.target, g))) + [-1])[0]
+        : -1
     - name: contract
       expression: |-
         object.kind != 'imports' || variables.target == '' ? ''

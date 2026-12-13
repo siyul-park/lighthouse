@@ -113,7 +113,7 @@ pub(crate) struct Compiled {
 }
 
 impl Compiled {
-    fn new(comp: &Composition, attribute: &Attribute) -> Result<Self, crate::Error> {
+    pub(crate) fn new(comp: &Composition, attribute: &Attribute) -> Result<Self, crate::Error> {
         let id = attribute.id();
         let compile = |language: &str, value: &AttributeValue| {
             let fields = attribute
@@ -157,6 +157,13 @@ impl Compiled {
             Some((own, block)) => Some((own, block)),
             None => self.default.as_ref().map(|block| ("", block)),
         }
+    }
+
+    /// What each block reads, by the language it is declared for.
+    pub(crate) fn reads(&self) -> Vec<(String, Reads)> {
+        self.blocks()
+            .map(|(language, block)| (language.to_owned(), block.reads.clone()))
+            .collect()
     }
 
     fn blocks(&self) -> impl Iterator<Item = (&str, &Block)> {

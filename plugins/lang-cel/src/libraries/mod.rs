@@ -3,6 +3,7 @@
 pub mod glob;
 
 mod bind;
+mod graph;
 mod lists;
 mod order;
 mod regex;
@@ -16,6 +17,7 @@ pub(crate) fn all() -> Vec<Box<dyn CelLibrary>> {
         glob::library(),
         bind::library(),
         order::library(),
+        graph::library(),
     ]
     .into_iter()
     .map(|library| Box::new(library) as Box<dyn CelLibrary>)

@@ -192,6 +192,69 @@ fn template_syntax_rejects_unclosed_or_unmatched_delimiters() {
     assert!(template_parts("{{ }}").is_err());
 }
 
+#[test]
+fn a_value_variable_is_a_variable_symbol_with_a_function_summary() {
+    let host = "name: hasUser\nexpression: 'true'\n";
+    let expression = "true";
+    let start = host.find("'true'").unwrap() + 1;
+    let name_start = host.find("hasUser").unwrap();
+    let file = File {
+        path: PathBuf::from("rules/example.yaml"),
+        lang: "yaml".to_owned(),
+        generated: false,
+        test: false,
+        facts: Default::default(),
+    };
+    let embedded = EmbeddedFile {
+        file,
+        text: host.to_owned(),
+        regions: vec![EmbeddedRegion {
+            id: "rule-variables:rules/example.yaml:0:$.expression".to_owned(),
+            injection_id: "rule-variables".to_owned(),
+            node_pointer: "/expression".to_owned(),
+            source_pointer: "/expression".to_owned(),
+            provider: "cel".to_owned(),
+            syntax: None,
+            context: json!({
+                "identity": {"kind": "Rule", "name": "example/check"},
+                "variable": {
+                    "name": "hasUser",
+                    "nameStart": name_start,
+                    "nameEnd": name_start + "hasUser".len(),
+                },
+            }),
+            text: expression.to_owned(),
+            source_range: [start as u32, (start + expression.len()) as u32],
+            text_map: None,
+        }],
+    };
+    let source = Source {
+        file: &embedded.file,
+        text: &embedded.text,
+        regions: &embedded.regions,
+    };
+
+    let indexed = run(source);
+
+    assert!(indexed.incomplete.is_empty(), "{:?}", indexed.incomplete);
+    let symbols: Vec<_> = indexed
+        .fragments
+        .iter()
+        .flat_map(|fragment| &fragment.symbols)
+        .filter(|symbol| symbol.name == "hasUser")
+        .collect();
+    assert_eq!(symbols.len(), 1, "{symbols:?}");
+    assert_eq!(symbols[0].kind, lighthouse_model::ucm::SymbolKind::Var);
+    let summaries: Vec<_> = indexed
+        .fragments
+        .iter()
+        .flat_map(|fragment| &fragment.functions)
+        .collect();
+    assert_eq!(summaries.len(), 1);
+    assert_eq!(summaries[0].params, 0);
+    assert!(summaries[0].signature.params.is_empty());
+}
+
 /// What the language answered for one source, as one unit.
 struct Answer {
     fragments: Vec<lighthouse_model::ucm::Fragment>,

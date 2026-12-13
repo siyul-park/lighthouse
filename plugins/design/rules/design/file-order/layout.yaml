@@ -147,76 +147,103 @@ spec:
       # by rank first and then by owner (`kind`): the param `blocks`.
       - name: blocks
         expression: params.blocks
-      # The owner block of a declaration: the type of its module that a method,
-      # a constructor or an option builder belongs to (a constructor of a type
-      # declared in another file belongs to it when the file has methods of the
-      # type, as those methods do), else empty. A private free
-      # function never joins an owner block: it stays in `private-function`.
-      - name: owner_of
-        params: [s]
+      # The owner block of each placed declaration: the type of its module that a
+      # method, a constructor or an option builder belongs to (a constructor of a
+      # type declared in another file belongs to it when the file has methods of
+      # the type, as those methods do), else empty. A private free function never
+      # joins an owner block: it stays in `private-function`.
+      - name: block_owners
         expression: >-
-          s.kind == 'method' ? s.owner_key
-            : s.kind == 'type' || s.kind == 'interface' ? s.id
-            : s.kind == 'function' && s.configures != ''
-            ? (variables.owner_types.filter(t, t.name == s.configures && t.module == s.module).map(t, t.id) + [''])[0]
-            : s.kind == 'function' && s.constructor_named
-            ? (variables.owner_types.filter(t, t.name == s.built && t.module == s.module).map(t, t.id)
-               + variables.method_owners.filter(o, o in [s.module + '::' + s.built + '#type', s.module + '::' + s.built])
-               + [''])[0]
-            : ''
-      # The rank of a declaration in the block of its owner.
-      - name: block_rank
-        params: [s]
+          variables.placed.map(s,
+            s.kind == 'method' ? s.owner_key
+              : s.kind == 'type' || s.kind == 'interface' ? s.id
+              : s.kind == 'function' && s.configures != ''
+              ? (variables.owner_types.filter(t, t.name == s.configures && t.module == s.module).map(t, t.id) + [''])[0]
+              : s.kind == 'function' && s.constructor_named
+              ? (variables.owner_types.filter(t, t.name == s.built && t.module == s.module).map(t, t.id)
+                 + variables.method_owners.filter(o, o in [s.module + '::' + s.built + '#type', s.module + '::' + s.built])
+                 + [''])[0]
+              : '')
+      # The rank of each placed declaration in the block of its owner.
+      - name: block_ranks
         expression: >-
-          s.kind == 'function' && s.configures != '' ? 0
-            : s.kind == 'function' && s.constructor_named ? 1
-            : s.visibility != 'private' && s.kind == 'method' && s.name in variables.hooks ? 3
-            : s.visibility != 'private' ? 2 : 4
-      # The groups a declaration may belong to, best first, that the order names.
+          variables.placed.map(s,
+            s.kind == 'function' && s.configures != '' ? 0
+              : s.kind == 'function' && s.constructor_named ? 1
+              : s.visibility != 'private' && s.kind == 'method' && s.name in variables.hooks ? 3
+              : s.visibility != 'private' ? 2 : 4)
+      # The groups each placed declaration may belong to, best first, that the
+      # order names.
       - name: candidate_groups
-        params: [s, owner]
         expression: >-
-          (s.kind == 'type' || s.kind == 'interface'
-            ? [s.visibility != 'private' ? 'public-type' : 'private-type', 'type']
-            : s.kind == 'const'
-            ? (s.owner_key != '' ? ['type']
-               : [s.visibility != 'private' ? 'public-const' : 'private-const', 'const'])
-            : s.kind == 'var' ? ['var']
-            : s.kind == 'function'
-            ? (s.name == 'init' ? ['init'] : [])
-              + (s.constructor_named && s.configures == '' && s.visibility == 'private' ? ['private'] : [])
-              + (owner != '' && (s.configures == '' || owner in variables.method_owners) ? ['method'] : [])
-              + (s.visibility != 'private' ? ['public-function'] : ['private', 'private-function'])
-            : s.kind == 'method'
-            ? ['type'] + (s.visibility == 'private' ? ['private'] : []) + ['method']
-            : []
-          ).filter(c, c in variables.groups)
-      # The declarations of the group `private`, in file order: the private free
-      # functions and the unexported methods, which that group takes out of
-      # their owner blocks. Each follows every one of the declarations of the
-      # group that use it (call or reference it); the ranks are the order that
-      # keeps file order except for that (`list.usersFirst()`). An unexported
-      # constructor is a member too, and it precedes the unexported methods of the
-      # type it constructs, so that the type's block reads constructor first.
-      - name: private_members
+          cel.bind(placed, variables.placed,
+          cel.bind(owners_of, variables.block_owners,
+          lists.range(size(placed)).map(i,
+            cel.bind(s, placed[i],
+            cel.bind(owner, owners_of[i],
+              (s.kind == 'type' || s.kind == 'interface'
+                ? [s.visibility != 'private' ? 'public-type' : 'private-type', 'type']
+                : s.kind == 'const'
+                ? (s.owner_key != '' ? ['type']
+                   : [s.visibility != 'private' ? 'public-const' : 'private-const', 'const'])
+                : s.kind == 'var' ? ['var']
+                : s.kind == 'function'
+                ? (s.name == 'init' ? ['init'] : [])
+                  + (s.constructor_named && s.configures == '' && s.visibility == 'private' ? ['private'] : [])
+                  + (owner != '' && (s.configures == '' || owner in variables.method_owners) ? ['method'] : [])
+                  + (s.visibility != 'private' ? ['public-function'] : ['private', 'private-function'])
+                : s.kind == 'method'
+                ? ['type'] + (s.visibility == 'private' ? ['private'] : []) + ['method']
+                : []
+              ).filter(c, c in variables.groups))))))
+      # The positions, in `placed`, of the declarations of the group `private`:
+      # the private free functions and the unexported methods, which that group
+      # takes out of their owner blocks.
+      - name: private_indexes
         expression: >-
           !('private' in variables.groups) ? []
-          : variables.placed.filter(s, (candidate_groups(s, owner_of(s)) + [''])[0] == 'private')
+          : cel.bind(candidates, variables.candidate_groups,
+              lists.range(size(candidates)).filter(i, (candidates[i] + [''])[0] == 'private'))
+      # The declarations of the group `private`, in file order. Each follows every
+      # one of the declarations of the group that use it (call or reference it);
+      # the ranks are the order that keeps file order except for that
+      # (`list.usersFirst()`). An unexported constructor is a member too, and it
+      # precedes the unexported methods of the type it constructs, so that the
+      # type's block reads constructor first.
+      - name: private_members
+        expression: cel.bind(placed, variables.placed, variables.private_indexes.map(i, placed.slice(i, i + 1)[0]))
       - name: private_ids
         expression: variables.private_members.map(s, s.id)
       - name: private_ranks
         expression: >-
-          variables.private_members.map(s, (s.file_uses.map(u, variables.private_ids.indexOf(u))
-                + (s.kind == 'function' && s.constructor_named && owner_of(s) != ''
-                   ? variables.private_members.filter(m, m.kind == 'method' && m.owner_key == owner_of(s))
+          cel.bind(placed, variables.placed,
+          cel.bind(owners_of, variables.block_owners,
+          variables.private_indexes.map(i,
+            cel.bind(s, placed.slice(i, i + 1)[0],
+            cel.bind(owner, owners_of.slice(i, i + 1)[0],
+              (s.file_uses.map(u, variables.private_ids.indexOf(u))
+                + (s.kind == 'function' && s.constructor_named && owner != ''
+                   ? variables.private_members.filter(m, m.kind == 'method' && m.owner_key == owner)
                        .map(m, variables.private_ids.indexOf(m.id))
-                   : [])).filter(i, i >= 0))
+                   : [])).filter(x, x >= 0))))))
             .usersFirst()
-      # The rank of a declaration of the group `private` among its users.
-      - name: private_rank
-        params: [id]
+      # The blank package variables of the file (`var _ I = T`), each as [line,
+      # the type it declares or asserts, empty when it has none].
+      - name: blank_types
         expression: >-
-          cel.bind(at, variables.private_ids.indexOf(id), variables.private_ranks.slice(at, at + 1)[0])
+          request.file.blocks.map(b, b.specs.filter(s, '_' in s.names)
+            .map(s, [s.line, size(s.keys) == 0 ? ''
+                    : s.keys[0].split('.').slice(size(s.keys[0].split('.')) - 1, size(s.keys[0].split('.')))[0]])).flatten()
+      - name: blank_ids
+        expression: variables.placed.filter(s, s.kind == 'var' && s.name == '_').map(s, s.id)
+      # What messages call each placed declaration: its name, and for a blank
+      # variable what it declares or asserts, `var _ Value`, never a bare `_`.
+      - name: displays
+        expression: >-
+          variables.placed.map(s,
+            s.id in variables.blank_ids
+              ? 'var _' + (variables.blank_types.filter(b, b[0] == s.line).map(b, b[1] == '' ? '' : ' ' + b[1]) + [''])[0]
+              : s.name)
       # The place of each placed declaration in the order of
       # `design/declaration-groups`, a number to compare: the index in `groups`
       # of the first of the declaration's candidate groups that the order names,
@@ -231,42 +258,34 @@ spec:
       # come first, then the other functions.
       # In the group `private` it is the rank among its callers (`private_ranks`).
       # -1 when no group names the declaration.
-      - name: place
-        params: [s]
+      - name: places
         expression: >-
-          cel.bind(owner, owner_of(s),
-          cel.bind(chosen, candidate_groups(s, owner),
-            size(chosen) == 0 ? -1
-            : variables.groups.indexOf(chosen[0]) * 1000000
-              + (chosen[0] == 'method'
-                 ? cel.bind(index, variables.owners.indexOf(owner) < 0 ? 0 : variables.owners.indexOf(owner),
-                     variables.blocks == 'kind' ? block_rank(s) * size(variables.owners) + index
-                     : index * 5 + block_rank(s))
-                 : chosen[0] == 'private' ? private_rank(s.id)
-                 : chosen[0] == 'public-function' && s.kind == 'function' && s.configures == '' ? 1
-                 : 0)))
-      # The blank package variables of the file (`var _ I = T`), each as [line,
-      # the type it declares or asserts, empty when it has none].
-      - name: blank_types
-        expression: >-
-          request.file.blocks.map(b, b.specs.filter(s, '_' in s.names)
-            .map(s, [s.line, size(s.keys) == 0 ? ''
-                    : s.keys[0].split('.').slice(size(s.keys[0].split('.')) - 1, size(s.keys[0].split('.')))[0]])).flatten()
-      - name: blank_ids
-        expression: variables.placed.filter(s, s.kind == 'var' && s.name == '_').map(s, s.id)
-      # What messages call a declaration: its name, and for a blank variable what
-      # it declares or asserts, `var _ Value`, never a bare `_`.
-      - name: display
-        params: [s]
-        expression: >-
-          s.id in variables.blank_ids
-            ? 'var _' + (variables.blank_types.filter(b, b[0] == s.line).map(b, b[1] == '' ? '' : ' ' + b[1]) + [''])[0]
-            : s.name
+          cel.bind(placed, variables.placed,
+          cel.bind(owners_of, variables.block_owners,
+          cel.bind(candidates, variables.candidate_groups,
+          cel.bind(ranks, variables.block_ranks,
+          lists.range(size(placed)).map(i,
+            cel.bind(s, placed[i],
+            cel.bind(owner, owners_of[i],
+            cel.bind(chosen, candidates[i],
+              size(chosen) == 0 ? -1
+              : variables.groups.indexOf(chosen[0]) * 1000000
+                + (chosen[0] == 'method'
+                   ? cel.bind(index, variables.owners.indexOf(owner) < 0 ? 0 : variables.owners.indexOf(owner),
+                       variables.blocks == 'kind' ? ranks[i] * size(variables.owners) + index
+                       : index * 5 + ranks[i])
+                   : chosen[0] == 'private'
+                   ? cel.bind(at, variables.private_ids.indexOf(s.id), variables.private_ranks.slice(at, at + 1)[0])
+                   : chosen[0] == 'public-function' && s.kind == 'function' && s.configures == '' ? 1
+                   : 0)))))))))
       # Per placed declaration, [module, place, id, name, line].
       - name: slots
-        expression: variables.placed.map(s, [s.module, place(s), s.id, display(s), s.line])
-      - name: keys
-        expression: variables.slots.map(r, r[1])
+        expression: >-
+          cel.bind(placed, variables.placed,
+          cel.bind(places, variables.places,
+          cel.bind(displays, variables.displays,
+          lists.range(size(placed)).map(i,
+            cel.bind(s, placed[i], [s.module, places[i], s.id, displays[i], s.line])))))
       - name: placed_ids
         expression: variables.slots.map(r, r[2])
       # What each placed declaration uses within the file, as indexes of
@@ -282,10 +301,10 @@ spec:
                   'constructor_named': s.constructor_named, 'file_uses': s.file_uses}),
        'placed_ids': variables.placed_ids,
        'placed_uses': variables.placed_uses,
-       'owners_of': variables.placed.map(s, owner_of(s)),
-       'block_ranks': variables.placed.map(s, block_rank(s)),
-       'displays': variables.placed.map(s, display(s)),
-       'places': variables.keys,
+       'owners_of': variables.block_owners,
+       'block_ranks': variables.block_ranks,
+       'displays': variables.displays,
+       'places': variables.places,
        'slots': variables.slots,
        'blank_ids': variables.blank_ids,
        'private_members': variables.private_members.map(s, {'id': s.id, 'name': s.name, 'file_uses': s.file_uses}),

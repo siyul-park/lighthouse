@@ -272,11 +272,6 @@ pub struct Variable {
     pub name: String,
     /// CEL.
     pub expression: String,
-    /// With parameters, the variable is a function of them: `name(a, b)` is
-    /// the expression, with its parameters bound to the arguments. It sees the
-    /// `params` and the `request` of the caller, and nothing else.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub params: Vec<String>,
 }
 
 impl Variable {
@@ -290,17 +285,6 @@ impl Variable {
             && !ROOTS.contains(&name);
         if !valid {
             return Some(format!("check variables: `{name}` is not a usable name"));
-        }
-        if let Some(param) = self.params.iter().find(|p| {
-            p.is_empty()
-                || !p
-                    .chars()
-                    .all(|c| c.is_ascii_lowercase() || c == '_' || c.is_ascii_digit())
-                || ROOTS.contains(&p.as_str())
-        }) {
-            return Some(format!(
-                "check variable `{name}`: `{param}` is not a usable parameter"
-            ));
         }
         compile_problem(cel, &format!("check variable `{name}`"), &self.expression)
     }

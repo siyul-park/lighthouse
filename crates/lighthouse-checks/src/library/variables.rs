@@ -1,21 +1,15 @@
-//! The variables of a check that have parameters: functions of CEL written in
-//! the rule or its pack, such as `group(n)`.
+//! The variables of a block of CEL: named values, compiled and checked.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::Arc,
 };
 
-use cel::{Context, ExecutionError, FunctionContext, Program, Value, extractors::Arguments};
-use lighthouse_spec::{Env, OBJECT, PARAMS, REQUEST, VARIABLES, Variable};
+use cel::{Context, Program};
+use lighthouse_spec::{OBJECT, REQUEST, VARIABLES, Variable};
 
 use super::{Needs, check_calls, libraries_called};
 use crate::{Composition, Error, eval::compile_shared};
-
-/// What a function variable reads of its caller's scope: the `params`, the
-/// `request` and, through the `variables` root, the variables that read no
-/// subject.
-const SEEN: [&str; 3] = [PARAMS, REQUEST, VARIABLES];
 
 /// What a block of CEL is: it decides what `request` has for it.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -44,7 +38,7 @@ impl Role {
 /// The variables of a block of CEL, compiled and checked: what the
 /// expressions read, and which variables they reach.
 pub(crate) struct Variables {
-    /// The context with the function variables, which every evaluation extends.
+    /// The base context of the block, which every evaluation extends.
     pub(crate) library: Context<'static, 'static>,
     pub(crate) values: Vec<(String, Arc<Program>)>,
     /// Per value variable, whether it reads nothing of the selected node.
@@ -55,11 +49,10 @@ pub(crate) struct Variables {
     /// Per value variable, whether the expressions reach it: the others are
     /// not evaluated.
     pub(crate) used: Vec<bool>,
-    /// Whether the expressions, the variables they reach or the functions they
-    /// call read the `object`.
+    /// Whether the expressions or the variables they reach read the `object`.
     pub(crate) reads_object: bool,
-    /// What the expressions, the variables they reach and the functions they
-    /// call read of the code model.
+    /// What the expressions and the variables they reach read of the code
+    /// model.
     pub(crate) needs: Needs,
     /// The libraries (id and version) whose functions the programs call.
     pub(crate) libraries: BTreeMap<String, String>,
@@ -80,20 +73,10 @@ impl Variables {
     }
 }
 
-/// What [`declare`] made of the variables of a check.
-struct Declared<'a> {
-    /// The variables that are values.
-    values: Vec<&'a Variable>,
-    /// The variables that are functions, and their compiled bodies.
-    functions: Vec<&'a Variable>,
-    bodies: Vec<Arc<Program>>,
-}
-
-/// Declares, compiles and checks the `declared` variables of the block `id`
-/// whose expressions are `roots`: the functions they call, the roots they read
-/// (as `role` allows), the variables they reach, and what they read of the
-/// code model, with the `attributes` fields they read as part of it. A
-/// function variable that sees what it may not is refused.
+/// Compiles and checks the `declared` variables of the block `id` whose
+/// expressions are `roots`: the functions they call, the roots they read (as
+/// `role` allows), the variables they reach, and what they read of the code
+/// model, with the `attributes` fields they read as part of it.
 pub(crate) fn variables(
     comp: &Composition,
     id: &str,
@@ -103,13 +86,8 @@ pub(crate) fn variables(
     attributes: BTreeSet<String>,
 ) -> Result<Variables, Error> {
     let cel = comp.cel();
-    let mut library = cel.context();
-    let Declared {
-        values,
-        functions,
-        bodies,
-    } = declare(cel, id, &mut library, declared)?;
-    let values: Vec<(String, Arc<Program>)> = values
+    let library = cel.context();
+    let values: Vec<(String, Arc<Program>)> = declared
         .iter()
         .map(|v| {
             Ok((
@@ -122,20 +100,12 @@ pub(crate) fn variables(
         .into_iter()
         .map(|tainted| !tainted)
         .collect();
-    let held = |name: &str| {
-        values
-            .iter()
-            .zip(&level)
-            .any(|((variable, _), level)| *level && variable == name)
-    };
-    check_scope(cel, id, &functions, &bodies, &held)?;
     let read: Vec<&Program> = values
         .iter()
         .map(|(_, program)| program.as_ref())
-        .chain(bodies.iter().map(Arc::as_ref))
         .chain(roots.iter().copied())
         .collect();
-    check_calls(comp, id, &library, &functions, read.iter().copied())?;
+    check_calls(comp, id, &library, read.iter().copied())?;
     let names: Vec<&str> = values.iter().map(|(name, _)| name.as_str()).collect();
     check_roots(id, &names, read.iter().copied(), role)?;
     let shared = tainted(&values, |program| {
@@ -147,8 +117,8 @@ pub(crate) fn variables(
     .into_iter()
     .map(|tainted| !tainted)
     .collect();
-    let (used, called) = reached(&values, &functions, &bodies, roots);
-    let reached = read_by(roots, &values, &used, &bodies, &called);
+    let used = reached(&values, roots);
+    let reached = read_by(roots, &values, &used);
     let object = reached.iter().any(|program| reads_object(program));
     let needs = Needs::reading_attributed(reached, attributes);
     let libraries = libraries_called(comp, read.iter().copied());
@@ -186,75 +156,6 @@ fn tainted(values: &[(String, Arc<Program>)], seed: impl Fn(&Program) -> bool) -
 /// Whether `program` reads the `object`.
 fn reads_object(program: &Program) -> bool {
     lighthouse_spec::program_identifiers(program).contains(OBJECT)
-}
-
-/// Declares the variables that have parameters as functions of `context`, and
-/// gives the others, with the compiled bodies of the functions. A function sees the `params` and the `request` of its
-/// caller, besides its arguments.
-fn declare<'a>(
-    cel: &Env,
-    id: &str,
-    context: &mut Context<'static, 'static>,
-    variables: &'a [Variable],
-) -> Result<Declared<'a>, Error> {
-    let mut values = Vec::new();
-    let mut functions = Vec::new();
-    let mut bodies = Vec::new();
-    for variable in variables {
-        if variable.params.is_empty() {
-            values.push(variable);
-            continue;
-        }
-        let body = compile_shared(
-            cel,
-            id,
-            &format!("variable `{}`", variable.name),
-            &variable.expression,
-        )?;
-        context
-            .add_function(&variable.name, call(variable.params.clone(), body.clone()))
-            .map_err(|e| Error::invalid(id, format!("variable `{}`: {e}", variable.name)))?;
-        functions.push(variable);
-        bodies.push(body);
-    }
-    Ok(Declared {
-        values,
-        functions,
-        bodies,
-    })
-}
-
-/// Refuses a function variable whose body reads anything but its parameters,
-/// `params`, `request`, or a variable of `shared` (the file-level ones): a
-/// function does not see the variable of whoever calls it.
-fn check_scope(
-    cel: &Env,
-    id: &str,
-    functions: &[&Variable],
-    bodies: &[Arc<Program>],
-    shared: &dyn Fn(&str) -> bool,
-) -> Result<(), Error> {
-    for (variable, body) in functions.iter().zip(bodies) {
-        let unseen = lighthouse_spec::free_variables(cel, body)
-            .into_iter()
-            .filter(|name| !variable.params.contains(name) && !SEEN.contains(&name.as_str()))
-            .chain(
-                lighthouse_spec::variable_reads(body)
-                    .into_iter()
-                    .filter(|name| !shared(name)),
-            )
-            .next();
-        if let Some(name) = unseen {
-            return Err(Error::invalid(
-                id,
-                format!(
-                    "variable `{}`: `{name}` is not a parameter, `params`, `request` or a file-level variable; a function sees only those",
-                    variable.name
-                ),
-            ));
-        }
-    }
-    Ok(())
 }
 
 /// Refuses the programs that read `variables` or `request` in a way that has
@@ -301,18 +202,11 @@ fn check_roots<'p>(
     Ok(())
 }
 
-/// Per value variable, whether `roots` read it: by name, through another
-/// variable it is read by, or through a function variable they call; and per
-/// function variable, whether they call it. A variable that nothing reads is
-/// not evaluated, and what only it reads is not asked of the code.
-fn reached(
-    values: &[(String, Arc<Program>)],
-    functions: &[&Variable],
-    bodies: &[Arc<Program>],
-    roots: &[&Program],
-) -> (Vec<bool>, Vec<bool>) {
+/// Per value variable, whether `roots` read it: by name, or through another
+/// variable it is read by. A variable that nothing reads is not evaluated, and
+/// what only it reads is not asked of the code.
+fn reached(values: &[(String, Arc<Program>)], roots: &[&Program]) -> Vec<bool> {
     let mut used = vec![false; values.len()];
-    let mut called = vec![false; functions.len()];
     let mut pending: Vec<&Program> = roots.to_vec();
     while let Some(program) = pending.pop() {
         for name in lighthouse_spec::variable_reads(program) {
@@ -322,25 +216,15 @@ fn reached(
                 pending.push(values[at].1.as_ref());
             }
         }
-        for name in lighthouse_spec::program_identifiers(program) {
-            if let Some(at) = functions.iter().position(|f| f.name == name)
-                && !std::mem::replace(&mut called[at], true)
-            {
-                pending.push(bodies[at].as_ref());
-            }
-        }
     }
-    (used, called)
+    used
 }
 
-/// The programs the code reads: `roots`, the value variables `used` and the
-/// function bodies `called`.
+/// The programs the code reads: `roots` and the value variables `used`.
 fn read_by<'p>(
     roots: &[&'p Program],
     values: &'p [(String, Arc<Program>)],
     used: &[bool],
-    bodies: &'p [Arc<Program>],
-    called: &[bool],
 ) -> Vec<&'p Program> {
     let values = values.iter().map(|(_, program)| program);
     roots
@@ -352,31 +236,5 @@ fn read_by<'p>(
                 .filter(|(_, used)| **used)
                 .map(|(p, _)| p.as_ref()),
         )
-        .chain(
-            bodies
-                .iter()
-                .zip(called)
-                .filter(|(_, called)| **called)
-                .map(|(body, _)| body.as_ref()),
-        )
         .collect()
-}
-
-fn call(
-    params: Vec<String>,
-    body: Arc<Program>,
-) -> impl Fn(&FunctionContext, Arguments) -> Result<Value, ExecutionError> + Send + Sync + 'static {
-    move |ftx: &FunctionContext, Arguments(args): Arguments| {
-        if args.len() != params.len() {
-            return Err(ExecutionError::invalid_argument_count(
-                params.len(),
-                args.len(),
-            ));
-        }
-        let mut scope = ftx.ptx.new_inner_scope();
-        for (param, arg) in params.iter().zip(args.iter()) {
-            scope.add_variable_from_value(param.clone(), arg.clone());
-        }
-        body.execute(&scope)
-    }
 }

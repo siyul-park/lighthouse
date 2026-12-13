@@ -122,9 +122,8 @@ spec:
             select: function
             variables:
             - name: buildUser
-              params: [user]
               expression: 'true'
-            where: buildUser('user')
+            where: variables.buildUser
             message: Example
     expect: [{ line: 14 }]
   - name: cel-query-name
@@ -148,9 +147,8 @@ spec:
             select: function
             variables:
             - name: hasUser
-              params: [user]
               expression: 'true'
-            where: hasUser('user')
+            where: variables.hasUser
             message: Example
   - name: invalid-typescript
     language: typescript

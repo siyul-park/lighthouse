@@ -43,17 +43,6 @@ spec:
     type: cel
     select: symbol
     variables:
-    # The place of the declaration with this id in the layout, -1 when it is not
-    # placed.
-    - name: declaration_group
-      params: [id]
-      expression: >-
-        cel.bind(at, request.file.layout.placed_ids.indexOf(id), at < 0 ? -1 : request.file.layout.places[at])
-    # Whether the declaration with this id is in the group `private`, where the
-    # callers decide the order of the members, not their owners.
-    - name: in_private
-      params: [id]
-      expression: request.file.layout.private_ids.indexOf(id) >= 0
     - name: local
       expression: "object.func != null ? object.local_callers : []"
     # The types of the file that hold this one, but not those in a cycle of
@@ -67,12 +56,25 @@ spec:
     - name: lead
       expression: 'size(variables.users) == 0 ? object : params.sharedAfterLastCaller ? variables.users[size(variables.users)
         - 1] : variables.users[0]'
+    # The place of the declaration and of its lead in the layout, -1 when it is
+    # not placed.
+    - name: place
+      expression: >-
+        cel.bind(at, request.file.layout.placed_ids.indexOf(object.id), at < 0 ? -1 : request.file.layout.places[at])
+    - name: lead_place
+      expression: >-
+        cel.bind(at, request.file.layout.placed_ids.indexOf(variables.lead.id), at < 0 ? -1 : request.file.layout.places[at])
+    # Whether the declaration, and its lead, are in the group `private`, where
+    # the callers decide the order of the members, not their owners.
+    - name: in_private
+      expression: request.file.layout.private_ids.indexOf(object.id) >= 0
+    - name: lead_in_private
+      expression: request.file.layout.private_ids.indexOf(variables.lead.id) >= 0
     - name: used_first
       expression: |-
-        (object.kind == 'function' || object.kind == 'method' || object.kind == 'type') && size(variables.users) > 0 && object.pos <= variables.lead.pos && !cel.bind(own, declaration_group(object.id),
-            cel.bind(later, declaration_group(variables.lead.id),
-              own >= 0 && later >= 0 && own < later))
-        && !(in_private(object.id) && in_private(variables.lead.id))
+        (object.kind == 'function' || object.kind == 'method' || object.kind == 'type') && size(variables.users) > 0 && object.pos <= variables.lead.pos
+        && !(variables.place >= 0 && variables.lead_place >= 0 && variables.place < variables.lead_place)
+        && !(variables.in_private && variables.lead_in_private)
         && !(object.lang == 'rust' && object.kind == 'method' && !object.implementation
              && variables.lead.kind == 'method' && variables.lead.implementation)
     - name: matched

@@ -75,7 +75,6 @@ pub(super) struct VariableDecl {
     pub(super) id: SymbolId,
     pub(super) span: Span,
     pub(super) extent: Span,
-    pub(super) params: Vec<Parameter>,
 }
 
 impl VariableDecl {
@@ -96,40 +95,11 @@ impl VariableDecl {
 }
 
 #[derive(Clone)]
-pub(super) struct Parameter {
-    pub(super) name: String,
-    pub(super) id: SymbolId,
-    pub(super) owner: SymbolId,
-    pub(super) span: Span,
-}
-
-impl Parameter {
-    pub(super) fn symbol(&self, file: &File) -> (Symbol, Place) {
-        let symbol = Symbol {
-            owner: Some(self.owner.clone()),
-            ..Symbol::new(
-                self.id.clone(),
-                SymbolKind::Var,
-                Visibility::Private,
-                file.path.clone(),
-                &self.name,
-            )
-        };
-        let place = Place {
-            extent: Some(self.span),
-            ..Place::new(self.id.clone(), self.span)
-        };
-        (symbol, place)
-    }
-}
-
-#[derive(Clone)]
 pub(super) struct Snippet {
     pub(super) doc_id: String,
     pub(super) id: SymbolId,
     pub(super) source: MappedText,
     pub(super) name: String,
-    pub(super) params: Vec<Parameter>,
     pub(super) declared: bool,
     pub(super) summarized: bool,
 }

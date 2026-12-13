@@ -223,13 +223,6 @@
         "name": {
           "description": "A lower-case identifier that no expression variable already uses.",
           "type": "string"
-        },
-        "params": {
-          "description": "With parameters, the variable is a function of them: `name(a, b)` is\nthe expression, with its parameters bound to the arguments. It sees the\n`params` and the `request` of the caller, and nothing else.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
         }
       },
       "required": [

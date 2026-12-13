@@ -463,13 +463,30 @@ fn variable() {
     for variable in [
         "{ name: Bad, expression: '1' }",
         "{ name: object, expression: '1' }",
-        "{ name: f, params: [params], expression: '1' }",
-        "{ name: f, params: [File], expression: '1' }",
     ] {
         assert!(catalog(&[], &check(variable)).is_err(), "{variable}");
     }
-    let usable = "{ name: f, params: [a, b_2], expression: 'a + b_2' }";
+    let usable = "{ name: f_2, expression: '1' }";
     assert!(catalog(&[], &check(usable)).is_ok());
+}
+
+#[test]
+fn a_variable_has_no_params() {
+    let rule = format!(
+        "  check:\n    type: cel\n    variables:\n      - {{ name: f, params: [a], expression: '1' }}\n    where: 'true'\n    message: m\n{EXAMPLES}"
+    );
+    let error = catalog(&[], &rule).unwrap_err().to_string();
+    assert!(error.contains("unknown field `params`"), "{error}");
+
+    for value in [
+        "  value:\n    type: cel\n    variables:\n      - { name: f, params: [a], expression: '1' }\n    expression: variables.f\n",
+        "  languages:\n    rust:\n      value:\n        type: cel\n        variables:\n          - { name: f, params: [a], expression: '1' }\n        expression: variables.f\n",
+    ] {
+        let spec = format!("  subject: file\n  field: layout\n  description: d\n{value}");
+        let files = [("p/l.yaml".to_owned(), attribute("p/l", &spec))];
+        let error = catalog(&files, "").unwrap_err().to_string();
+        assert!(error.contains("unknown field `params`"), "{error}");
+    }
 }
 
 /// A file attribute `p/l` with no default value, valued only for rust.

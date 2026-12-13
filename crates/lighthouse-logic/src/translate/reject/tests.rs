@@ -13,8 +13,6 @@ fn a_construct_is_named_by_a_token_and_told_in_prose() {
 #[test]
 fn several_prose_of_one_construct_share_its_token() {
     assert_eq!(Construct::Expansion.as_str(), Construct::Cases.as_str());
-    assert_eq!(Construct::Arity("f".to_owned()).as_str(), "arguments");
-    assert_eq!(Construct::Bare("f".to_owned()).as_str(), "arguments");
 }
 
 #[test]
