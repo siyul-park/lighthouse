@@ -499,7 +499,7 @@ fn a_judgment_expires_when_the_evidence_it_judged_changes() {
     fs::write(
         dir.path().join("lighthouse.toml"),
         lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\nextends = [\"design/recommended\", \"design/strict\"]\n[rules]\n\"design/max-name-words\" = {{ level = \"warn\", params = {{ enabled = true, maxWords = 4 }} }}\n",
+            "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\nextends = [\"design/recommended\", \"design/strict\"]\n[rules]\n\"design/max-name-words\" = {{ level = \"warn\", params = {{ enabled = true, max_words = 4 }} }}\n",
             plugin.to_str().unwrap()
         )),
     )

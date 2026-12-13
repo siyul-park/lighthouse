@@ -229,7 +229,7 @@ fn callers_ignore_test_callers_and_can_ask_for_the_last_caller() {
     w.edge(EdgeKind::Calls, &first, &leaf);
     w.edge(EdgeKind::Calls, &second, &leaf);
     assert!(w.check(CALLERS, json!({})).is_empty());
-    let strict = w.check(CALLERS, json!({ "sharedAfterLastCaller": true }));
+    let strict = w.check(CALLERS, json!({ "shared_after_last_caller": true }));
     assert_eq!(w.names(&strict), ["leaf"]);
 }
 
@@ -255,7 +255,7 @@ fn banners_are_tunable_and_skip_generated_files() {
     w.comment("m/a.ucm", 1, "// ---- x");
     w.comment("m/a.ucm", 2, "// -- x");
     w.comment("m/a.ucm", 3, "// REGION x");
-    let options = json!({ "minRun": 2, "labels": ["REGION"] });
+    let options = json!({ "min_run": 2, "labels": ["REGION"] });
     let lines: Vec<u32> = w.check(BANNERS, options).iter().map(|(_, l)| *l).collect();
     assert_eq!(lines, [1, 2, 3]);
     w.files.insert("m/a.ucm".to_owned(), true);

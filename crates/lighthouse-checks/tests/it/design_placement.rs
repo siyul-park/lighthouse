@@ -19,7 +19,7 @@ const RULE: &str = "design/feature-envy";
 /// The limits of the kind `kind` (`envy` or `module`) as `overrides` change
 /// them from the defaults of the rule.
 fn limits(kind: &str, overrides: Value) -> Value {
-    let mut base = json!({ "minMembers": 3, "minStatements": 3, "includeExported": false });
+    let mut base = json!({ "min_members": 3, "min_statements": 3, "include_exported": false });
     let _ = kind;
     for (key, value) in overrides.as_object().unwrap() {
         base[key] = value.clone();
@@ -105,7 +105,7 @@ fn feature_envy_offers_a_private_function_that_uses_members_of_one_type() {
 fn feature_envy_needs_enough_members_and_no_other_type() {
     let (w, _) = envious(&["items"]);
     assert!(envy(&w, json!({})).is_empty(), "one member");
-    assert_eq!(envy(&w, json!({ "minMembers": 1 })).len(), 1);
+    assert_eq!(envy(&w, json!({ "min_members": 1 })).len(), 1);
 
     let (mut w, summary) = envious(&["items", "total", "extra"]);
     let cache = w.symbol("m", "Cache", SymbolKind::Type, "m/a.ucm");
@@ -128,7 +128,7 @@ fn feature_envy_leaves_exported_constructors_and_used_values_alone() {
         .unwrap()
         .visibility = Visibility::Public;
     assert!(envy(&w, json!({})).is_empty(), "exported");
-    assert_eq!(envy(&w, json!({ "includeExported": true })).len(), 1);
+    assert_eq!(envy(&w, json!({ "include_exported": true })).len(), 1);
 
     let (mut w, summary) = envious(&["items", "total", "extra"]);
     w.symbols
@@ -172,7 +172,7 @@ fn feature_envy_skips_short_functions() {
     let (mut w, summary) = envious(&["items", "total", "extra"]);
     w.summarize(&summary, 2, &[]);
     assert!(envy(&w, json!({})).is_empty());
-    assert_eq!(envy(&w, json!({ "minStatements": 2 })).len(), 1);
+    assert_eq!(envy(&w, json!({ "min_statements": 2 })).len(), 1);
 }
 
 #[test]
