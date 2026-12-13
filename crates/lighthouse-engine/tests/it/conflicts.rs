@@ -14,9 +14,9 @@ use lighthouse_engine::{Conflicts, Engine};
 use lighthouse_spec::Config;
 use lighthouse_test_support::{bundled, registry};
 
-const READING: &str = "core/no-contradictory-decisions";
-const NOT_READING: &str = "core/decision-naming";
-const CANDIDATES: &str = "core/no-conflicting-decisions";
+const READING: &str = "core/no-contradictory-rules";
+const NOT_READING: &str = "core/rule-naming";
+const CANDIDATES: &str = "core/no-conflicting-rules";
 
 /// An engine over a project that writes one rule of the bundled catalog,
 /// with both rules on, searching with a test that counts its questions.

@@ -2,7 +2,7 @@
 apiVersion: lighthouse/v1alpha1
 kind: Rule
 metadata:
-  name: core/no-contradictory-decisions
+  name: core/no-contradictory-rules
   uid: cff7abbe-c6e8-472a-90e3-d34c909f112a
 spec:
   title: Rules do not contradict each other

@@ -2,7 +2,7 @@
 apiVersion: lighthouse/v1alpha1
 kind: Rule
 metadata:
-  name: core/no-conflicting-decisions
+  name: core/no-conflicting-rules
   uid: dfbf332b-4e4a-40e1-9530-b044eb22d218
 spec:
   title: Rules do not conflict with each other
@@ -18,7 +18,7 @@ spec:
 
 
     A candidate that the search for contradictions proves (an order that no
-    arrangement of the code satisfies, see `core/no-contradictory-decisions`)
+    arrangement of the code satisfies, see `core/no-contradictory-rules`)
     is reported there, as an error, and no longer here: one rule, one
     severity. A candidate that one of the two rules settles by superseding
     the other is not reported. The bundled catalog declares none.

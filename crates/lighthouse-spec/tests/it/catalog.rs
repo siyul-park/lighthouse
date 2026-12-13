@@ -385,7 +385,7 @@ fn write_local_refuses_names_and_targets_that_leave_the_directory() {
 
 #[test]
 fn rule_language_keys_are_applicability_even_when_they_hold_options() {
-    let all = bundled("core/decision-naming");
+    let all = bundled("core/rule-naming");
     for language in ["go", "rust", "cel", "yaml", "toml"] {
         assert!(all.applies_to(language), "{language}");
     }

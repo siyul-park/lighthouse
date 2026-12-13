@@ -184,7 +184,7 @@ impl CelRule {
         }
         let mut found = found?;
         if let Some(abstain) = self.abstain.as_ref().filter(|_| reviewing) {
-            found.extend(abstain.settle(ctx, meta, run.candidates.take()));
+            found.extend(abstain.settle(ctx, run.candidates.take()));
         }
         Ok(found)
     }

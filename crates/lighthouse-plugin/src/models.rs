@@ -76,8 +76,6 @@ pub trait ModelClient: Send + Sync {
 /// Subjects of one rule to be judged.
 #[derive(Debug, Clone)]
 pub struct Ask {
-    /// The id of the rule.
-    pub rule_id: String,
     /// Changes whenever the way the rule judges changes; cached answers of
     /// another revision are not used.
     pub revision: String,

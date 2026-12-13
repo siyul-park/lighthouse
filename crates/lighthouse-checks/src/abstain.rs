@@ -5,7 +5,7 @@
 
 use cel::Program;
 use lighthouse_model::{Diagnostic, Position, Span, ucm::SymbolId};
-use lighthouse_plugin::{Answered, Ask, Context, Neighbor, RuleManifest, RuleRef, State, Subject};
+use lighthouse_plugin::{Answered, Ask, Context, Neighbor, RuleRef, State, Subject};
 use lighthouse_protocol::hash;
 use lighthouse_spec::{CelCheck, Env, Rule, Select};
 use serde_json::{Value, json};
@@ -92,12 +92,7 @@ impl Abstain {
     /// diagnostic marked `review`, which the engine reports apart. The
     /// findings come back from the engine's flush, not from here, unless no
     /// model could be asked.
-    pub(crate) fn settle(
-        &self,
-        ctx: &Context,
-        rule: &RuleManifest,
-        candidates: Vec<Candidate>,
-    ) -> Vec<Diagnostic> {
+    pub(crate) fn settle(&self, ctx: &Context, candidates: Vec<Candidate>) -> Vec<Diagnostic> {
         let Some((file, text)) = ctx.file else {
             return Vec::new();
         };
@@ -117,7 +112,6 @@ impl Abstain {
             .map(|c| self.subject(ctx, text.get(), c))
             .collect();
         let ask = Ask {
-            rule_id: rule.id.clone(),
             revision: self.revision.clone(),
             rule: self.rule.clone(),
             subjects,

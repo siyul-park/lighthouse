@@ -24,7 +24,7 @@ use serde_json::Value;
 use crate::{Result, Session, contradictions, rules::test_catalog};
 
 /// The rule that asks rules to be named well.
-const RULE_NAMING: &str = "core/decision-naming";
+const RULE_NAMING: &str = "core/rule-naming";
 
 /// What a validation read and found.
 #[derive(Debug, Default)]
@@ -405,7 +405,7 @@ fn problem(path: &str, message: impl ToString) -> Problem {
     }
 }
 
-/// The rules written under `root` are named the way `core/decision-naming`
+/// The rules written under `root` are named the way `core/rule-naming`
 /// asks: the rule runs over them like it does over any project, and each
 /// finding is a problem of the file it is in.
 fn naming(session: &Session, root: &Path, problems: &mut Vec<Problem>) -> Result<()> {

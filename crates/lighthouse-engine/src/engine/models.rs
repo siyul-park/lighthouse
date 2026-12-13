@@ -463,7 +463,7 @@ impl<'a> RunModels<'a> {
         pending
             .into_iter()
             .zip(judged)
-            .map(|(p, judged)| (p.ask.rule_id, (p.settle)(judged)))
+            .map(|(p, judged)| (p.ask.rule.id, (p.settle)(judged)))
             .collect()
     }
 
@@ -626,7 +626,7 @@ impl<'a> RunModels<'a> {
         };
         let subject = &item.ask.subjects[i].key;
         let sample = item.layers[layer].attached
-            && sampled(&item.ask.rule_id, subject, self.binding.explore);
+            && sampled(&item.ask.rule.id, subject, self.binding.explore);
         if sample {
             return Answered::Abstained(Abstained::Explored(Explored { model, confidence }));
         }
@@ -655,7 +655,7 @@ impl Models for RunModels<'_> {
     }
 
     fn queue(&self, group: &str, ask: Ask, settle: Settle) -> Option<Vec<Diagnostic>> {
-        let layers = self.layers(&ask.rule_id);
+        let layers = self.layers(&ask.rule.id);
         if layers.is_empty() {
             let unbound = vec![Answered::Abstained(Abstained::Unbound); ask.subjects.len()];
             return Some(settle(unbound));

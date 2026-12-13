@@ -135,11 +135,11 @@ A name is read in findings, configuration and directives for as long as the rule
 
 | id | title | check | fix | requirement |
 | --- | --- | --- | --- | --- |
-| [`core/decision-naming`](#rule-names-follow-the-eslint-convention) | Rule names follow the ESLint convention | warn · cel |  |  |
+| [`core/rule-naming`](#rule-names-follow-the-eslint-convention) | Rule names follow the ESLint convention | warn · cel |  |  |
 
 ### Rule names follow the ESLint convention
 
-`core/decision-naming` · rule · warn · cel
+`core/rule-naming` · rule · warn · cel
 
 *A rule is named once and read everywhere: in findings, configuration, directives and the log. Its identity is the uid, so a name costs nothing to get right later, and the convention is the one ESLint rules follow. The semantic part, which a reviewer judges, is that the name is a noun phrase naming what the rule requires, and a standard smell or refactoring name where one exists (complexity, feature-envy). The check covers what can be counted. Names are cohesive: one word where it stays unambiguous within its pack.*
 
@@ -167,12 +167,12 @@ Rules that are each reasonable can still be impossible to satisfy together; the 
 
 | id | title | check | fix | requirement |
 | --- | --- | --- | --- | --- |
-| [`core/no-contradictory-decisions`](#rules-do-not-contradict-each-other) | Rules do not contradict each other | error · cel |  |  |
-| [`core/no-conflicting-decisions`](#rules-do-not-conflict-with-each-other) | Rules do not conflict with each other | warn · cel |  |  |
+| [`core/no-contradictory-rules`](#rules-do-not-contradict-each-other) | Rules do not contradict each other | error · cel |  |  |
+| [`core/no-conflicting-rules`](#rules-do-not-conflict-with-each-other) | Rules do not conflict with each other | warn · cel |  |  |
 
 ### Rules do not contradict each other
 
-`core/no-contradictory-decisions` · rule · error · cel · go, rust
+`core/no-contradictory-rules` · rule · error · cel · go, rust
 
 *Two rules about the order of declarations can each be right and still be impossible to satisfy together: one wants types above functions, the other functions above types, so every order of such a file is flagged by one of them. Nobody finds this by reading, and the contradiction costs a fix that undoes the other's. The engine looks for it: it renders every small set of declarations (up to two of them) and every order they can be written in, runs the order rules in force over them, and reports the smallest set of declarations whose every order is flagged, with the rules that, between them, flag it. Removing any one of those rules makes the set satisfiable (de Kleer's minimal inconsistent environments). What is found is proven by that code, and nothing beyond the bound is claimed: the absence of a finding is not a proof that the rules agree. A rule that flags every order of a set of declarations by itself is reported the same way, alone. A contradiction that one of its rules settles by superseding the other is a note, not a finding. The search holds the rules whose fix moves or reorders declarations within a file, in the languages it can render (Go and Rust); the contradictions among the packs that ship are checked where the packs are authored, so a project is told only of those that involve a rule it writes itself. The search is on by default. It starts only when the project writes a rule of that kind, runs once per distinct configuration of a language and is kept in the project's graph (the cache), so a project without such a rule never pays for it. When the search of a language cannot be done in full, the run says so in one notice that names each language and why, and says nothing of what it did not search. A search bounded at n claims only that no contradiction exists among shapes of up to n declarations, never that the rules agree. Only Go and Rust are rendered, so the order rules of other languages are not searched, and the notice says so. `make rules` reruns the search over the bundled catalog at three declarations and fails on a contradiction.*
 
@@ -256,9 +256,9 @@ Also: rust
 
 ### Rules do not conflict with each other
 
-`core/no-conflicting-decisions` · rule · warn · cel
+`core/no-conflicting-rules` · rule · warn · cel
 
-*A rule whose example shows another rule reporting on it, or whose fix introduces a finding of another, is in conflict with that rule: following one breaks the other. The example that shows it declares the conflict (`conflicts`), which keeps it from failing the rule's own test, and what is declared is a candidate: an example showed it, nothing proved it. This rule keeps the candidates in sight in the project that holds them, as a warning, until somebody settles each by superseding one of the two rules or by changing one of them. A candidate that the search for contradictions proves (an order that no arrangement of the code satisfies, see `core/no-contradictory-decisions`) is reported there, as an error, and no longer here: one rule, one severity. A candidate that one of the two rules settles by superseding the other is not reported. The bundled catalog declares none. The rule reads the rules of the project (its own rule documents), so a project that writes no rule never pays for anything here; it is on by default.*
+*A rule whose example shows another rule reporting on it, or whose fix introduces a finding of another, is in conflict with that rule: following one breaks the other. The example that shows it declares the conflict (`conflicts`), which keeps it from failing the rule's own test, and what is declared is a candidate: an example showed it, nothing proved it. This rule keeps the candidates in sight in the project that holds them, as a warning, until somebody settles each by superseding one of the two rules or by changing one of them. A candidate that the search for contradictions proves (an order that no arrangement of the code satisfies, see `core/no-contradictory-rules`) is reported there, as an error, and no longer here: one rule, one severity. A candidate that one of the two rules settles by superseding the other is not reported. The bundled catalog declares none. The rule reads the rules of the project (its own rule documents), so a project that writes no rule never pays for anything here; it is on by default.*
 
 A rule SHOULD NOT be known to conflict with another rule that does not supersede it: a conflict declared by an example is settled by superseding one rule or by changing one of the two.
 

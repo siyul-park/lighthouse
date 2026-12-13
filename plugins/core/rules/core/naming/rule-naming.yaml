@@ -2,7 +2,7 @@
 apiVersion: lighthouse/v1alpha1
 kind: Rule
 metadata:
-  name: core/decision-naming
+  name: core/rule-naming
   uid: 76c3ebca-9320-478b-90ab-31b0c0056b09
 spec:
   title: Rule names follow the ESLint convention
