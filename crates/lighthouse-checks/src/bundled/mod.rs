@@ -41,10 +41,6 @@ pub fn registry_of(
             "the bundled registry needs the composition from `compose()`",
         ));
     }
-    // The bundled catalog is built on rayon: a worker of the `par_iter` below
-    // that built it first would wait for itself when it stole a pack that asks
-    // for it.
-    bundled(comp)?;
     let pulls = Pulls::of(comp, catalog)?;
     let built: Vec<_> = catalog
         .packs()
