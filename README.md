@@ -186,7 +186,7 @@ documents and design files can follow.
 
 | Area | Available now | Next |
 | --- | --- | --- |
-| Rule Memory | committed rule log, expiring judgments with evidence snapshots, source directives, finding history | MCP tools for agents, hooks |
+| Rule Memory | committed judgment log, expiring judgments with evidence snapshots, source directives, finding history | MCP tools for agents, hooks |
 | Rule Catalog | `design` and `testing` packs, generated docs, JSON Schemas, SARIF, shareable projects, CEL checks, `rule test` | more executable examples |
 | Rule Evolution | | rule index and similarity, coverage analysis, rule proposals |
 | Rules | complexity, coupling, docs, wrappers, declaration order and layout, naming, banners, test contracts | dependency direction, cohesion, clones |

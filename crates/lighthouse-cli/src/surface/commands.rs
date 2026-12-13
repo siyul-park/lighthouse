@@ -407,7 +407,7 @@ pub enum ModelCommand {
     /// Make a model the first layer of a rule, by a revision.
     ///
     /// Grades the model as `rule eval --model` does and appends a
-    /// `Revision` to the rule log only when it meets the evaluation
+    /// `Revision` to the judgment log only when it meets the evaluation
     /// policy, loses no recall, newly fails none of the rule's examples
     /// that should pass, and decides a labelled subject the check leaves for
     /// review. Otherwise it exits 1 with the reasons and writes nothing; there

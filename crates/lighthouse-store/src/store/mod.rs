@@ -56,14 +56,14 @@ impl Store {
         root.join(STATE_DIR).join(FILE)
     }
 
-    /// Where a project's rule log lives: `<root>/.lighthouse/judgments.jsonl`.
+    /// Where a project's judgment log lives: `<root>/.lighthouse/judgments.jsonl`.
     pub fn log_path_in(root: &Path) -> PathBuf {
         root.join(STATE_DIR).join(log::FILE)
     }
 
     /// Opens the store of the project at `root`, creating the cache and its
     /// directory, building its schema (a cache of another schema version is
-    /// emptied) and importing the rule log.
+    /// emptied) and importing the judgment log.
     pub fn open(root: &Path) -> Result<Self, Error> {
         let path = Self::path_in(root);
         if let Some(dir) = path.parent() {
@@ -73,7 +73,7 @@ impl Store {
         Self::connect(&path, Some(log))
     }
 
-    /// Opens the store only if the project has a cache or a rule log.
+    /// Opens the store only if the project has a cache or a judgment log.
     pub fn open_existing(root: &Path) -> Result<Option<Self>, Error> {
         let exists = Self::path_in(root).is_file() || Self::log_path_in(root).is_file();
         exists.then(|| Self::open(root)).transpose()
@@ -223,14 +223,14 @@ impl Store {
     }
 
     /// The judgments on a finding, oldest first. The finding need not have
-    /// been seen on this machine: a judgment from the rule log is enough.
+    /// been seen on this machine: a judgment from the judgment log is enough.
     pub fn history(&self, fingerprint: &str) -> Result<Vec<JudgmentEvent>, Error> {
         let full = expand(&self.conn, fingerprint)?;
         judgments_of(&self.conn, Some(&full))
     }
 
     /// Appends a judgment, and the suppression that goes with it, to the
-    /// rule log, then to the cache. The finding is read inside the
+    /// judgment log, then to the cache. The finding is read inside the
     /// transaction that records the judgment, and its evidence and the facts
     /// of its last sighting are frozen as the feature snapshot. `versions`
     /// supplies the versions of the finding's rule. A suppression belongs
@@ -317,7 +317,7 @@ impl Store {
         Ok(deleted)
     }
 
-    /// Makes the cache hold exactly what the rule log holds, the only source
+    /// Makes the cache hold exactly what the judgment log holds, the only source
     /// of truth: records the log has are imported, records it lacks (a branch
     /// switch, a removed line) are dropped from the cache. The log is read after
     /// the write lock is taken, so a record being appended is never half seen.
@@ -377,7 +377,7 @@ impl Store {
 
 /// The quality store of one project. Findings and their sightings live in a
 /// SQLite file that is a local cache; judgments and suppressions live in the
-/// committed rule log, which the cache is synchronized from whenever the
+/// committed judgment log, which the cache is synchronized from whenever the
 /// store is opened, so that anyone with the log reaches the same standings.
 /// Safe to share between processes.
 pub struct Store {

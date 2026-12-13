@@ -168,7 +168,7 @@ spec: { ... }
 | `SourceMap` | which rule covers each normative line of the documents a catalog came from | `plugins/<plugin>/rules/<pack>/sources.yaml` |
 | `Project` | `lighthouse.toml`: `plugins extends injections ignores versionFiles languages rules attributes overrides generated`; also a shareable configuration, which `extends` names like an ESLint shareable config and which brings its `rules`, `attributes`, `overrides`, `injections`, `ignores`, `versionFiles`, `generated` files and `plugins` (the union of the `plugins`, `ignores`, `versionFiles` and `generated` files over the chain; a later `injections` entry of the same `id` replaces the earlier). `<pack>/recommended` and `<pack>/strict` are Projects derived from the rules (`strict` also switches on every kind of a rule whose `kinds` option enables only some by default); a catalog layer may hold more | project root, `.lighthouse/rules/` |
 | `Plugin` | `lighthouse-plugin.toml`: `runtime {command, args}` and `provides` | plugin directory |
-| `Judgment`, `Suppression` | records of the rule log | `.lighthouse/judgments.jsonl` |
+| `Judgment`, `Suppression` | records of the judgment log | `.lighthouse/judgments.jsonl` |
 
 A rule's `metadata.uid` (Kubernetes `metadata.uid`) is its identity; the name is
 only what people call it. It is a random UUID v4, assigned once and never derived from
@@ -428,7 +428,7 @@ which facts) stay on one machine, in `.lighthouse/lighthouse.db` (SQLite, the
 through a committed file, `.lighthouse/judgments.jsonl`, and the database holds a copy of
 them that it rebuilds from the file. See [Shared rules](#shared-rules).
 
-`lighthouse init` ignores `.lighthouse/*.db*` and marks the rule log `merge=union`
+`lighthouse init` ignores `.lighthouse/*.db*` and marks the judgment log `merge=union`
 in `.gitattributes`. A run is recorded by default whenever the project has a
 `lighthouse.toml`; `--no-store` runs without reading or writing the store and applies no
 judgments. A store that cannot be used never fails a check: the run goes on, says so on
@@ -581,7 +581,7 @@ Three things decide that a finding is not reported, with different lifetimes:
 | Source directive (`inSource` suppression) | a comment in the code | git, in the diff | the comment is there; reported when it suppresses nothing |
 | Sighting history | `.lighthouse/lighthouse.db` (ignored) | nobody | it is a local cache |
 
-**The rule log** is the source of truth for judgments. `review resolve` appends one
+**The judgment log** is the source of truth for judgments. `review resolve` appends one
 line per record, a `Judgment` record of the resource model (`apiVersion`, `kind`,
 `metadata.name` = the record's id, `spec` with camelCase keys; canonical, compact, keys
 sorted, so diffs are one line) and, with `--suppress`, a `Suppression` record that names
@@ -928,7 +928,7 @@ Each flow is the path of one operation, as `crate::symbol`; a hop that only forw
 - **model.** `cli::surface::model` → `session::model::{eval, train, attach, rebuild}` (project, records and the model client from the engine) → `ml::{eval, train, attach, rebuild}` (labels, dataset, grading; no project) → `session` writes the revision to the log through `store`.
 - **signals.** `cli::terminal::hook` → `session::signal::capture_prompt` (strip, classify) → `store::Store::add_signal` → `Store::signals` (`SignalClass::SAID` is the one list of the classes worth surfacing) → `session::signal::{prompt_context, stop_context, digest}`.
 
-Two suppressions, by design. The engine applies the suppressions written in the source (`lighthouse-disable` annotations), which are part of the code being analyzed; the store applies the external ones (judgments in the rule log), which belong to the project's memory. The first needs no store, so a run without one still honors annotations.
+Two suppressions, by design. The engine applies the suppressions written in the source (`lighthouse-disable` annotations), which are part of the code being analyzed; the store applies the external ones (judgments in the judgment log), which belong to the project's memory. The first needs no store, so a run without one still honors annotations.
 
 The wire model is not the core model. A plugin's `index` result is converted in `rpc::convert` to the UCM, so a plugin in another language can change its wire types and the core can change the UCM without either breaking the other.
 

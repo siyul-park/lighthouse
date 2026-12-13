@@ -213,7 +213,7 @@ impl Rule {
         self.0.metadata.uid.as_deref()
     }
 
-    /// How the rule log names the rule: its uid, else its id.
+    /// How the judgment log names the rule: its uid, else its id.
     pub fn key(&self) -> &str {
         self.uid().unwrap_or_else(|| self.id())
     }

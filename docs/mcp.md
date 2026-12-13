@@ -334,7 +334,7 @@ Result: [ModelTrain](../schema/model-train.schema.json).
 
 Make a model the first layer of a rule, by a revision.
 
-Grades the model as `rule eval --model` does and appends a `Revision` to the rule log only when it meets the evaluation policy, loses no recall, newly fails none of the rule's examples that should pass, and decides a labelled subject the check leaves for review. Otherwise it exits 1 with the reasons and writes nothing; there is no way to force it. The next `check` asks the model first.
+Grades the model as `rule eval --model` does and appends a `Revision` to the judgment log only when it meets the evaluation policy, loses no recall, newly fails none of the rule's examples that should pass, and decides a labelled subject the check leaves for review. Otherwise it exits 1 with the reasons and writes nothing; there is no way to force it. The next `check` asks the model first.
 
 Examples:
   lighthouse model attach design/prefer-method --model local/learned@sha256:3f2a9c1e

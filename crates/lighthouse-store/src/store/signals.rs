@@ -1,5 +1,5 @@
 //! Session signals and the proposals agents recorded from them: local
-//! Evidence of the cache, never committed and never part of the rule log.
+//! Evidence of the cache, never committed and never part of the judgment log.
 
 use lighthouse_model::{Attribution, Fingerprint, SignalClass, SignalStatus};
 use rusqlite::{OptionalExtension, Row, ToSql, TransactionBehavior, params, params_from_iter};

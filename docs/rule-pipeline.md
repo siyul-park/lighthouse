@@ -302,8 +302,8 @@ the gap between their judgments can disagree about which is later; the record id
 makes the choice deterministic, it does not make it right. When no judgment was given under
 the current meaning version, the same order picks one and it has expired: the finding is
 reported again with a note. A judgment is matched to the findings a run sees by fingerprint,
-meaning version and evidence digest, from the rule log alone, so a clone that holds only
-the log applies it. The two kinds are the only records of the rule log; they are one line each, a
+meaning version and evidence digest, from the judgment log alone, so a clone that holds only
+the log applies it. The two kinds are the only records of the judgment log; they are one line each, a
 `Suppression` naming the id of the `Judgment` it goes with.
 
 What a run **reports** uses SARIF results with their standard meaning:

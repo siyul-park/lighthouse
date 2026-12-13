@@ -1,4 +1,4 @@
-//! The rule log: what is written, what is read back, and what is refused.
+//! The judgment log: what is written, what is read back, and what is refused.
 
 use std::fs;
 
@@ -203,7 +203,7 @@ fn a_line_of_any_other_kind_is_an_error_naming_the_file_and_the_line() {
     let newer = log.replace("v1alpha1", "v9");
 
     for (line, mention) in [
-        (signal, "`Signal` is not a kind of the rule log"),
+        (signal, "`Signal` is not a kind of the judgment log"),
         (flat, "no `kind`"),
         (newer.as_str().trim_end(), "`apiVersion`"),
     ] {

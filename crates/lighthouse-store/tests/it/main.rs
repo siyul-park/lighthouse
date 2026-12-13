@@ -1,4 +1,4 @@
-//! The review store and the rule log, one binary.
+//! The review store and the judgment log, one binary.
 
 mod findings;
 mod judgments;

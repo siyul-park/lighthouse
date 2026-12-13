@@ -159,7 +159,7 @@ pub fn remember(
     remembered
 }
 
-/// Removes from `run` the findings that the committed rule log hides,
+/// Removes from `run` the findings that the committed judgment log hides,
 /// without recording anything: for runs that do not use the store but still
 /// honor what the team decided. The judgments are matched to the findings of
 /// this run, so a clone that holds only the log applies them too. A log that

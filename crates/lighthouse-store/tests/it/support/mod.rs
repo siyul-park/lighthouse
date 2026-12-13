@@ -105,7 +105,7 @@ pub fn standing_for(store: &Store, finding: &Observed) -> Option<Standing> {
         .map(|r| r.standing)
 }
 
-/// The text of the rule log of the project at `dir`; empty if it has none.
+/// The text of the judgment log of the project at `dir`; empty if it has none.
 pub fn log_of(dir: &std::path::Path) -> String {
     std::fs::read_to_string(Store::log_path_in(dir)).unwrap_or_default()
 }

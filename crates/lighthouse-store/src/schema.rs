@@ -3,7 +3,7 @@ use rusqlite::{Connection, TransactionBehavior};
 use crate::Error;
 
 /// The schema version this build writes (`PRAGMA user_version`). The database
-/// is a cache of the rule log and of what runs saw, so it has no migration
+/// is a cache of the judgment log and of what runs saw, so it has no migration
 /// chain: one with another version is dropped and built again, and the
 /// judgments come back from `judgments.jsonl`.
 pub(crate) const VERSION: i64 = 15;
@@ -11,7 +11,7 @@ pub(crate) const VERSION: i64 = 15;
 /// Findings with the judgments and suppressions on them. Locators, evidence and
 /// facts are JSON text, so nothing here assumes the artifact is code.
 ///
-/// `judgments` and `suppressions` are a copy of the rule log, which is the
+/// `judgments` and `suppressions` are a copy of the judgment log, which is the
 /// only source of truth: a record is written to the log first, and opening the
 /// store makes the tables hold exactly the log's records. While the cache is in
 /// use they are append-only, enforced by triggers. What a judgment does to a
@@ -102,7 +102,7 @@ CREATE TABLE suppressions (
 );
 CREATE INDEX suppressions_judgment ON suppressions (judgment_id);
 
--- Local Evidence that is not in the rule log: what a session told
+-- Local Evidence that is not in the judgment log: what a session told
 -- Lighthouse, and the proposals agents made from it. Neither is committed.
 CREATE TABLE signals (
     signal_id    TEXT PRIMARY KEY,

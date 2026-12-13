@@ -1,11 +1,11 @@
-//! Reading the rule log without the cache: the judgments that are labels,
+//! Reading the judgment log without the cache: the judgments that are labels,
 //! and the revisions that bind models to rules.
 
 use std::{collections::BTreeMap, path::Path};
 
 use crate::{Error, JudgmentEvent, RevisionEvent, RevisionSpec, Store, log};
 
-/// What the rule log of a project holds.
+/// What the judgment log of a project holds.
 #[derive(Debug, Default)]
 pub struct Records {
     /// Every judgment, with the suppressions that go with it.

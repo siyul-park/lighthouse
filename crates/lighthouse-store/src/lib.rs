@@ -1,6 +1,6 @@
 //! The quality store: findings with their history in a local SQLite cache,
 //! and the judgments and suppressions on them in a committed, append-only
-//! rule log (`.lighthouse/judgments.jsonl`) that the cache is synchronized
+//! judgment log (`.lighthouse/judgments.jsonl`) that the cache is synchronized
 //! from. The cache has one schema and no migrations: a database of another
 //! version is emptied and filled again from the log.
 //!
@@ -33,7 +33,7 @@ pub use records::{Records, append_revision};
 pub use signal::{NewSignal, Proposal, Signal, SignalFilter};
 pub use store::{Ranked, Store};
 
-/// The JSON Schema of every record kind the rule log holds.
+/// The JSON Schema of every record kind the judgment log holds.
 pub fn descriptors() -> Vec<Schema> {
     vec![
         Schema::new::<JudgmentSpec>(),

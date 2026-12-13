@@ -1,4 +1,4 @@
-//! The rule log: `.lighthouse/judgments.jsonl`, one record per line,
+//! The judgment log: `.lighthouse/judgments.jsonl`, one record per line,
 //! append-only and meant to be committed. Concurrent branches that both
 //! appended merge by concatenation (`merge=union`), and the same record read
 //! twice is one record.
@@ -9,8 +9,8 @@
 //! `Suppression`, a finding that is right and is left in place on purpose (see
 //! [`SuppressionSpec`]), and `Revision`, a change to how a rule is judged
 //! that someone approved (see [`RevisionSpec`]). A line of any other kind, or whose id does not match
-//! its spec, is an error that names the file and the line: a rule that
-//! cannot be read must not be skipped. The one exception is a last line an
+//! its spec, is an error that names the file and the line: a line or
+//! record that cannot be read must not be skipped. The one exception is a last line an
 //! interrupted write cut short.
 //!
 //! The log is the only source of truth. Records are written here first, in one
@@ -114,7 +114,8 @@ pub struct JudgmentSpec {
     pub fingerprint: String,
     /// The name the rule had when the judgment was given, kept to be read;
     /// `ruleUid` is what identifies it.
-    // The key stays `ruleName`: the bytes of a record are what its id hashes.
+    // The key is `ruleName`, not `rule`: the bytes of a record are what its id
+    // hashes, so records written under `ruleName` keep their ids.
     #[serde(rename = "ruleName")]
     pub rule: String,
     /// The uid of the rule: its identity across renames.
@@ -422,7 +423,7 @@ fn decode(value: Value) -> Result<Record, String> {
     ];
     if !kinds.contains(&kind) {
         return Err(format!(
-            "`{kind}` is not a kind of the rule log (expected {})",
+            "`{kind}` is not a kind of the judgment log (expected {})",
             kinds.join(", ")
         ));
     }
