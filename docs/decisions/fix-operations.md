@@ -112,7 +112,7 @@ check:
   variables:
     - name: displaced
       expression: request.file.layout.places.misplaced() ...
-      - name: ordered
+    - name: ordered
       expression: ...
   where: size(variables.displaced) > 0
 fix:

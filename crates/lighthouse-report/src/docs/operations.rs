@@ -150,7 +150,7 @@ const ORDERS: &str = "## Orders\n\n\
      select: symbol\n  \
      variables:\n    \
      - name: displaced\n      \
-       expression: request.file.layout.places.misplaced() ...\n      \
+       expression: request.file.layout.places.misplaced() ...\n    \
      - name: ordered\n      \
        expression: ...\n  \
      where: size(variables.displaced) > 0\n\
