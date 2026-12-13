@@ -234,27 +234,49 @@ fn a_language_without_a_block_leaves_the_readers_not_applicable() {
     );
 }
 
-#[test]
-fn an_attribute_reading_one_that_has_no_value_in_the_language_has_none_either() {
+/// The attributes `local/size`, whose spec ends with `size_value`, and
+/// `local/twice`, which reads `size` unless `twice_extra` says what a language
+/// does; and a probe that reads `twice`.
+fn twice_of_size(size_value: &str, twice_extra: &str) -> (Catalog, Checks) {
     let header = |name: &str, field: &str| {
         format!(
             "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/{name}\nspec:\n  subject: file\n  field: {field}\n  description: d\n"
         )
     };
-    let size = format!(
-        "{}  languages:\n    rust:\n      value:\n        type: cel\n        expression: '1'\n",
-        header("size", "size")
-    );
+    let size = format!("{}{size_value}", header("size", "size"));
     let twice = format!(
-        "{}  value:\n    type: cel\n    expression: 'request.file.size * 2'\n",
+        "{}  value:\n    type: cel\n    expression: 'request.file.size * 2'\n{twice_extra}",
         header("twice", "twice")
     );
     let reads = "    where: 'request.file.twice > 0'\n    message: m\n";
-    let (catalog, checks) = layer_over(&[("size", &size), ("twice", &twice)], &[("probe", reads)]);
+    layer_over(&[("size", &size), ("twice", &twice)], &[("probe", reads)])
+}
+
+const SIZE_EVERYWHERE: &str = "  value:\n    type: cel\n    expression: '1'\n";
+const SIZE_IN_RUST: &str =
+    "  languages:\n    rust:\n      value:\n        type: cel\n        expression: '1'\n";
+
+#[test]
+fn an_attribute_reading_one_that_has_no_value_in_the_language_has_none_either() {
+    let (control, control_checks) = twice_of_size(SIZE_EVERYWHERE, "");
+    let (catalog, checks) = twice_of_size(SIZE_IN_RUST, "");
+
+    let valued = messages(&control, &control_checks, &world());
+    let absent = messages(&catalog, &checks, &world());
+
+    assert_eq!(valued.unwrap().len(), 3, "a control: size has a value");
+    assert_eq!(absent, Ok(Vec::new()));
+}
+
+#[test]
+fn an_attribute_whose_block_for_the_language_reads_no_absent_one_has_a_value() {
+    let go_alone =
+        "  languages:\n    go:\n      value:\n        type: cel\n        expression: '4'\n";
+    let (catalog, checks) = twice_of_size(SIZE_IN_RUST, go_alone);
 
     let found = messages(&catalog, &checks, &world());
 
-    assert_eq!(found, Ok(Vec::new()));
+    assert_eq!(found.unwrap().len(), 3, "twice in go reads nothing absent");
 }
 
 #[test]

@@ -305,10 +305,16 @@ impl Decision {
         hash::short(&self.meaning_content().to_string(), 8)
     }
 
-    /// Identifies how the decision is checked: the hash of its `check`. It is
-    /// recorded with findings for evaluation and never expires a judgment.
-    pub fn check_revision(&self) -> String {
-        match self.1.revision() {
+    /// Identifies how the decision is checked: the hash of its `check` and, of
+    /// the attributes it reads, the blocks that compute them in `language`
+    /// (every block when there is none). It is recorded with findings for
+    /// evaluation and never expires a judgment.
+    pub fn check_revision(&self, language: Option<&str>) -> String {
+        let attributes = match language {
+            Some(language) => self.1.revision_in(language),
+            None => self.1.revision(),
+        };
+        match attributes {
             None => hash::short(&json!(self.check).to_string(), 8),
             Some(attributes) => hash::short(
                 &json!({ "check": self.check, "attributes": attributes }).to_string(),

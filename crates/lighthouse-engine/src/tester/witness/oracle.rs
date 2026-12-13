@@ -96,7 +96,7 @@ impl<'a> Oracle<'a> {
         let defaults = Map::new();
         let read: BTreeSet<&str> = pairs
             .iter()
-            .flat_map(|(decision, _)| decision.attribute_use().closure())
+            .flat_map(|(decision, _)| decision.attribute_use().closure_in(language.id()))
             .map(String::as_str)
             .collect();
         let attributes: Vec<(&Attribute, &Map<String, Value>)> = read
@@ -173,7 +173,7 @@ fn members<'d>(
     for &(decision, options) in pairs {
         let read: BTreeMap<String, Map<String, Value>> = decision
             .attribute_use()
-            .closure()
+            .closure_in(language.id())
             .iter()
             .filter_map(|id| Some((id.clone(), attributes.get(id)?.clone())))
             .collect();

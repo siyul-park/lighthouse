@@ -104,7 +104,7 @@ fn a_field_is_unique_over_the_hierarchy_snake_case_and_not_reserved() {
 fn meaning_and_revision(attribute: (String, String)) -> (String, String) {
     let catalog = catalog(&[attribute], READS_LAYOUT).unwrap();
     let decision = catalog.decision("p/a").unwrap();
-    (decision.meaning_version(), decision.check_revision())
+    (decision.meaning_version(), decision.check_revision(None))
 }
 
 #[test]
@@ -133,7 +133,7 @@ fn a_decision_reading_no_attribute_means_and_is_revised_as_without_attributes() 
     );
 
     assert_eq!(a.meaning_version(), b.meaning_version());
-    assert_eq!(a.check_revision(), b.check_revision());
+    assert_eq!(a.check_revision(None), b.check_revision(None));
     assert!(b.attribute_use().direct().is_empty());
 }
 
@@ -391,7 +391,7 @@ fn attribute_refs() {
 
     let direct = |id: &str| -> Vec<&str> {
         catalog.attribute(id).map_or_else(Vec::new, |a| {
-            a.refs().iter().map(|r| r.id.as_str()).collect()
+            a.refs_in("").iter().map(|r| r.id.as_str()).collect()
         })
     };
     assert_eq!(direct("p/l"), ["p/i"]);
@@ -545,4 +545,87 @@ fn attribute_subject_supported() {
     assert!(AttributeSubject::Test.supported());
     assert!(!AttributeSubject::Comment.supported());
     assert!(!AttributeSubject::Directive.supported());
+}
+
+/// A file attribute `p/l` that reads `p/i` where it has no block of its own:
+/// its rust block reads nothing.
+fn reading_but_in_rust() -> Vec<(String, String)> {
+    let spec = "  subject: file\n  field: layout\n  description: d\n  value:\n    type: cel\n    expression: 'request.file.inner'\n  languages:\n    rust:\n      value:\n        type: cel\n        expression: '1'\n";
+    vec![
+        ("p/l.yaml".to_owned(), attribute("p/l", spec)),
+        file_attribute("i", "inner", "1", ""),
+    ]
+}
+
+#[test]
+fn attribute_refs_in() {
+    let catalog = catalog(&reading_but_in_rust(), "").unwrap();
+    let layout = catalog.attribute("p/l").unwrap();
+
+    assert_eq!(layout.refs_in("go").len(), 1);
+    assert!(layout.refs_in("rust").is_empty());
+}
+
+#[test]
+fn attribute_blocks() {
+    let catalog = catalog(&reading_but_in_rust(), "").unwrap();
+
+    let blocks = catalog.attribute("p/l").unwrap().blocks();
+
+    assert_eq!(blocks.into_iter().collect::<Vec<_>>(), ["", "rust"]);
+}
+
+#[test]
+fn attribute_use_closure_in() {
+    let catalog = catalog(&reading_but_in_rust(), READS_LAYOUT).unwrap();
+    let uses = catalog.decision("p/a").unwrap().attribute_use();
+
+    assert_eq!(uses.closure_in("go"), ["p/i", "p/l"]);
+    assert_eq!(uses.closure_in("rust"), ["p/l"]);
+    assert_eq!(uses.closure(), ["p/i", "p/l"]);
+}
+
+#[test]
+fn attribute_use_revision_in() {
+    let catalog = catalog(&reading_but_in_rust(), READS_LAYOUT).unwrap();
+    let uses = catalog.decision("p/a").unwrap().attribute_use();
+
+    let (go, rust) = (
+        uses.revision_in("go").unwrap(),
+        uses.revision_in("rust").unwrap(),
+    );
+
+    assert!(go.get("p/i").is_some());
+    assert!(
+        rust.get("p/i").is_none(),
+        "the rust block reads nothing else"
+    );
+}
+
+#[test]
+fn the_revision_of_a_decision_in_one_language_ignores_the_blocks_of_others() {
+    let layout = |rust: &str| {
+        let spec = format!(
+            "  subject: file\n  field: layout\n  description: d\n  value:\n    type: cel\n    expression: '1'\n  languages:\n    rust:\n      value:\n        type: cel\n        expression: '{rust}'\n"
+        );
+        [("p/l.yaml".to_owned(), attribute("p/l", &spec))]
+    };
+    let (two, three) = (
+        catalog(&layout("2"), READS_LAYOUT).unwrap(),
+        catalog(&layout("3"), READS_LAYOUT).unwrap(),
+    );
+    let revision = |catalog: &Catalog, language| {
+        catalog
+            .decision("p/a")
+            .unwrap()
+            .check_revision(Some(language))
+    };
+
+    assert_eq!(revision(&two, "go"), revision(&three, "go"));
+    assert_ne!(revision(&two, "rust"), revision(&three, "rust"));
+    assert_ne!(
+        two.decision("p/a").unwrap().check_revision(None),
+        three.decision("p/a").unwrap().check_revision(None),
+        "without a language, every block counts"
+    );
 }

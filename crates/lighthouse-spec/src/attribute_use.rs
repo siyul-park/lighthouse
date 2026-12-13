@@ -1,7 +1,7 @@
 //! What a decision reads of attributes: found from the fields its expressions
 //! read of nodes, once its catalog is sealed.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
@@ -19,10 +19,16 @@ pub struct AttributeUse {
     /// The attributes the expressions read, with what a reader needs to inject
     /// each.
     pub(crate) refs: Vec<AttributeRef>,
-    /// Those and the ones they read in their turn.
+    /// Those and the ones they read in their turn, through any block.
     pub(crate) closure: Vec<String>,
+    /// The same as each language's blocks read them, by language (`""`: the
+    /// attributes' own blocks).
+    pub(crate) closures: BTreeMap<String, Vec<String>>,
     pub(crate) meaning: Option<Value>,
     pub(crate) revision: Option<Value>,
+    /// How the attributes compute in each language: the blocks that compute
+    /// them there, by language (`""`: the attributes' own blocks).
+    pub(crate) revisions: BTreeMap<String, Value>,
 }
 
 /// One attribute a decision reads.
@@ -49,6 +55,15 @@ impl AttributeUse {
         &self.closure
     }
 
+    /// The attributes read directly or through others by the blocks that
+    /// compute them in `language`.
+    pub fn closure_in(&self, language: &str) -> &[String] {
+        self.closures
+            .get(language)
+            .or_else(|| self.closures.get(""))
+            .map_or(&[], Vec::as_slice)
+    }
+
     /// The fields of the attributes read directly: what the expressions of the
     /// decision read that is no field of the model.
     pub fn fields(&self) -> BTreeSet<String> {
@@ -60,8 +75,16 @@ impl AttributeUse {
         self.meaning.as_ref()
     }
 
-    /// How the attributes compute, none when there are none.
+    /// How the attributes compute in every language, none when there are none.
     pub fn revision(&self) -> Option<&Value> {
         self.revision.as_ref()
+    }
+
+    /// How the attributes compute in `language`: only the blocks that compute
+    /// them there; none when there are none.
+    pub fn revision_in(&self, language: &str) -> Option<&Value> {
+        self.revisions
+            .get(language)
+            .or_else(|| self.revisions.get(""))
     }
 }

@@ -239,7 +239,7 @@ impl<'a> RuleTester<'a> {
     fn not_applicable_for(&self, decision: &Decision, example: &Example) -> Option<String> {
         decision
             .attribute_use()
-            .closure()
+            .closure_in(&example.language)
             .iter()
             .filter_map(|id| self.catalog.attribute(id))
             .find(|attribute| attribute.value_in(&example.language).is_none())

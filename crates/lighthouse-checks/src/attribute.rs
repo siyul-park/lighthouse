@@ -114,15 +114,13 @@ pub(crate) struct Compiled {
 impl Compiled {
     fn new(comp: &Composition, attribute: &Attribute) -> Result<Self, crate::Error> {
         let id = attribute.id();
-        let fields: BTreeSet<String> = attribute.refs().iter().map(|r| r.field.clone()).collect();
         let compile = |language: &str, value: &AttributeValue| {
-            Block::compile(
-                comp,
-                id,
-                &attribute.revision_in(language),
-                value,
-                fields.clone(),
-            )
+            let fields = attribute
+                .refs_in(language)
+                .iter()
+                .map(|r| r.field.clone())
+                .collect();
+            Block::compile(comp, id, &attribute.revision_in(language), value, fields)
         };
         let default = attribute
             .value
@@ -476,7 +474,7 @@ fn run(
         .attribute
         .resolve_params(&configured, Some(&language))
         .map_err(|e| Stop::incomplete(format!("its params do not resolve: {e}")))?;
-    let deps = match walk(attribute.attribute.refs(), |dep| {
+    let deps = match walk(attribute.attribute.refs_in(&language), |dep| {
         pulled(graph, &dep.id, file)
     })? {
         Found::Values(deps) => deps,

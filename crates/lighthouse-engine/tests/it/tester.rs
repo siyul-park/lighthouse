@@ -913,3 +913,49 @@ fn examples_in_a_language_an_attribute_has_no_value_for_are_not_applicable() {
         "{not_applicable:?}"
     );
 }
+
+/// The marker decision reading `fake/twice`, which reads `fake/size` (a rust
+/// block only) unless `twice_notes` gives it a block for `notes`.
+fn twice_of_size(twice_notes: &str) -> Catalog {
+    let mut files = marker_files("", HOLDING);
+    let decision = files.get_mut("fake/s/marker.yaml").unwrap();
+    *decision = decision.replace("where: 'true'", "where: 'request.file.twice > 0'");
+    let header = |name: &str, field: &str| {
+        format!(
+            "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: fake/{name}\nspec:\n  subject: file\n  field: {field}\n  description: d\n"
+        )
+    };
+    let size = format!(
+        "{}  languages:\n    rust:\n      value:\n        type: cel\n        expression: '1'\n",
+        header("size", "size")
+    );
+    let twice = format!(
+        "{}  value:\n    type: cel\n    expression: 'request.file.size * 2'\n{twice_notes}",
+        header("twice", "twice")
+    );
+    files.insert("fake/size.yaml".to_owned(), size);
+    files.insert("fake/twice.yaml".to_owned(), twice);
+    Catalog::from_files(files, &lighthouse_test_support::cel()).unwrap()
+}
+
+#[test]
+fn rule_tester_not_applicable_follows_the_block_of_the_example_language() {
+    let notes =
+        "  languages:\n    notes:\n      value:\n        type: cel\n        expression: '4'\n";
+    let (reading, own) = (twice_of_size(""), twice_of_size(notes));
+    let applicable = |catalog: &Catalog| {
+        let tester = RuleTester::new(registry, catalog);
+        let decision = catalog.decision("fake/marker").unwrap();
+        (
+            tester.not_applicable(decision).len(),
+            tester.tested(decision).failures,
+        )
+    };
+
+    let (absent, _) = applicable(&reading);
+    let (none, failures) = applicable(&own);
+
+    assert_eq!(absent, 3, "a control: the default block reads `fake/size`");
+    assert_eq!(none, 0);
+    assert!(failures.is_empty(), "{failures:?}");
+}

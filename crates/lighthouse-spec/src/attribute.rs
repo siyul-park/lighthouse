@@ -1,7 +1,10 @@
 //! The `Attribute` kind: a named value derived from facts (and other
 //! attributes) for each node of one subject kind, read like a fact.
 
-use std::{collections::BTreeMap, ops::Deref};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    ops::Deref,
+};
 
 use lighthouse_model::{Metadata, Resource, Spec};
 use schemars::JsonSchema;
@@ -190,12 +193,14 @@ impl AttributeValue {
 #[serde(transparent)]
 pub struct Attribute {
     resource: Resource<AttributeSpec>,
-    /// The fields the block expressions read of nodes, set when it is loaded.
+    /// The fields the expressions of each block read of nodes, by the language
+    /// the block is for (`""`: the attribute's own), set when it is loaded.
     #[serde(skip)]
-    reads: Vec<FieldRead>,
-    /// The attributes it reads directly, set when its catalog is sealed.
+    reads: BTreeMap<String, Vec<FieldRead>>,
+    /// The attributes each block reads directly, set when its catalog is
+    /// sealed.
     #[serde(skip)]
-    refs: Vec<AttributeRef>,
+    refs: BTreeMap<String, Vec<AttributeRef>>,
 }
 
 impl Attribute {
@@ -203,8 +208,8 @@ impl Attribute {
     pub(crate) fn new(metadata: Metadata, spec: AttributeSpec) -> Self {
         Self {
             resource: Resource::new(metadata, spec),
-            reads: Vec::new(),
-            refs: Vec::new(),
+            reads: BTreeMap::new(),
+            refs: BTreeMap::new(),
         }
     }
 
@@ -218,24 +223,56 @@ impl Attribute {
         self.id().split_once('/').map_or("", |(pack, _)| pack)
     }
 
-    /// The same attribute with what its blocks read of nodes.
-    pub(crate) fn with_reads(mut self, reads: Vec<FieldRead>) -> Self {
+    /// The same attribute with what each of its blocks reads of nodes.
+    pub(crate) fn with_reads(mut self, reads: BTreeMap<String, Vec<FieldRead>>) -> Self {
         self.reads = reads;
         self
     }
 
-    pub(crate) fn read_fields(&self) -> &[FieldRead] {
-        &self.reads
+    /// What each block reads of nodes, by the language it is for.
+    pub(crate) fn read_fields(&self) -> impl Iterator<Item = (&str, &[FieldRead])> {
+        self.reads
+            .iter()
+            .map(|(l, reads)| (l.as_str(), reads.as_slice()))
     }
 
-    /// Records the attributes this one reads directly.
-    pub(crate) fn set_refs(&mut self, refs: Vec<AttributeRef>) {
+    /// Records the attributes each block reads directly.
+    pub(crate) fn set_refs(&mut self, refs: BTreeMap<String, Vec<AttributeRef>>) {
         self.refs = refs;
     }
 
-    /// The attributes this one reads directly, with their fields and subjects.
-    pub fn refs(&self) -> &[AttributeRef] {
-        &self.refs
+    /// The attributes the block that computes the attribute in `language`
+    /// reads directly, with their fields and subjects.
+    pub fn refs_in(&self, language: &str) -> &[AttributeRef] {
+        self.refs
+            .get(self.block_in(language))
+            .map_or(&[], Vec::as_slice)
+    }
+
+    /// The attributes any block reads directly, by id.
+    pub(crate) fn linked(&self) -> BTreeSet<&str> {
+        self.refs
+            .values()
+            .flatten()
+            .map(|r| r.id.as_str())
+            .collect()
+    }
+
+    /// The languages that have a block of their own, and `""` for the
+    /// attribute's.
+    pub fn blocks(&self) -> BTreeSet<&str> {
+        self.values()
+            .map(|(language, _)| language.unwrap_or(""))
+            .collect()
+    }
+
+    /// The language whose block computes the attribute in `language`: its own
+    /// when it has one, else `""`.
+    fn block_in(&self, language: &str) -> &str {
+        match self.languages.get_key_value(language) {
+            Some((own, l)) if l.value.is_some() => own,
+            _ => "",
+        }
     }
 
     /// What the attribute says.
@@ -256,10 +293,10 @@ impl Attribute {
     /// else the default; none where it has no value, and what reads it is not
     /// applicable.
     pub fn value_in(&self, language: &str) -> Option<&AttributeValue> {
-        self.languages
-            .get(language)
-            .and_then(|l| l.value.as_ref())
-            .or(self.value.as_ref())
+        match self.block_in(language) {
+            "" => self.value.as_ref(),
+            own => self.languages[own].value.as_ref(),
+        }
     }
 
     /// Defaults filled in and configured keys checked against the declared

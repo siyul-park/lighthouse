@@ -17,9 +17,15 @@ pub(super) fn reads_of_attribute(
     attribute: &Attribute,
     fields: &BTreeSet<String>,
 ) -> Result<Attribute, Error> {
-    let sources = attribute.values().flat_map(|(_, v)| v.sources());
-    let found = reads(cel, attribute.id(), sources, fields)?;
-    Ok(attribute.clone().with_reads(found.into_iter().collect()))
+    let mut found = BTreeMap::new();
+    for (language, value) in attribute.values() {
+        let block = reads(cel, attribute.id(), value.sources(), fields)?;
+        found.insert(
+            language.unwrap_or("").to_owned(),
+            block.into_iter().collect(),
+        );
+    }
+    Ok(attribute.clone().with_reads(found))
 }
 
 /// `decision` with what its expressions read of nodes, `fields` being those
@@ -84,20 +90,32 @@ pub(super) fn settle(packs: &mut [Pack], attributes: &mut [Attribute]) -> Result
         }
     }
     fields(attributes)?;
-    let own: Vec<Vec<AttributeRef>> = attributes
+    let own: Vec<BTreeMap<String, Vec<AttributeRef>>> = attributes
         .iter()
-        .map(|a| refs(a.read_fields(), Some(a.subject), attributes))
+        .map(|a| {
+            a.read_fields()
+                .map(|(language, reads)| {
+                    (
+                        language.to_owned(),
+                        refs(reads, Some(a.subject), attributes),
+                    )
+                })
+                .collect()
+        })
         .collect();
     for (attribute, refs) in attributes.iter_mut().zip(own) {
         attribute.set_refs(refs);
     }
     let attributes: &[Attribute] = attributes;
-    let graph: BTreeMap<&str, Vec<&str>> = attributes
-        .iter()
-        .map(|a| (a.id(), a.refs().iter().map(|r| r.id.as_str()).collect()))
-        .collect();
-    cycles(&graph)?;
     let by_id: BTreeMap<&str, &Attribute> = attributes.iter().map(|a| (a.id(), a)).collect();
+    let linked: BTreeMap<&str, Vec<&str>> = attributes
+        .iter()
+        .map(|a| (a.id(), a.linked().into_iter().collect()))
+        .collect();
+    cycles(&linked)?;
+    // The blocks of a language, and the attributes' own for the others.
+    let mut languages: BTreeSet<&str> = attributes.iter().flat_map(Attribute::blocks).collect();
+    languages.insert("");
     for decision in packs
         .iter_mut()
         .flat_map(|p| &mut p.sections)
@@ -105,24 +123,38 @@ pub(super) fn settle(packs: &mut [Pack], attributes: &mut [Attribute]) -> Result
     {
         let uses = decision.attribute_use();
         let direct = refs(&uses.reads, uses.select, attributes);
-        let closure = closure(&direct, &graph);
         let mut settled = uses.clone();
-        if closure.is_empty() {
+        settled.closures.clear();
+        settled.revisions.clear();
+        settled.closure = closure(&direct, |id| {
+            by_id[id].linked().into_iter().map(str::to_owned).collect()
+        });
+        if settled.closure.is_empty() {
             settled.meaning = None;
             settled.revision = None;
         } else {
-            let content = |f: fn(&Attribute) -> Value| -> Value {
+            let content = |ids: &[String], f: &dyn Fn(&Attribute) -> Value| -> Value {
                 Value::Object(
-                    closure
-                        .iter()
-                        .map(|id| ((*id).to_owned(), f(by_id[id])))
+                    ids.iter()
+                        .map(|id| (id.clone(), f(by_id[id.as_str()])))
                         .collect::<Map<_, _>>(),
                 )
             };
-            settled.meaning = Some(content(Attribute::meaning_content));
-            settled.revision = Some(content(Attribute::revision_content));
+            settled.meaning = Some(content(&settled.closure, &Attribute::meaning_content));
+            settled.revision = Some(content(&settled.closure, &Attribute::revision_content));
+            for language in &languages {
+                let reached = closure(&direct, |id| {
+                    by_id[id]
+                        .refs_in(language)
+                        .iter()
+                        .map(|r| r.id.clone())
+                        .collect()
+                });
+                let revision = content(&reached, &|a| a.revision_in(language));
+                settled.closures.insert((*language).to_owned(), reached);
+                settled.revisions.insert((*language).to_owned(), revision);
+            }
         }
-        settled.closure = closure.into_iter().map(str::to_owned).collect();
         settled.refs = direct;
         decision.set_attribute_use(settled);
     }
@@ -199,15 +231,14 @@ fn fields(attributes: &[Attribute]) -> Result<(), Error> {
     Ok(())
 }
 
-/// The attributes reached from `start` through `graph`, each once, in id order.
-fn closure<'a>(start: &[AttributeRef], graph: &BTreeMap<&'a str, Vec<&'a str>>) -> Vec<&'a str> {
-    let mut seen: BTreeSet<&str> = BTreeSet::new();
-    let mut stack: Vec<&str> = start.iter().map(|r| r.id.as_str()).collect();
+/// The attributes reached from `start` through `next`, each once, in id order.
+fn closure(start: &[AttributeRef], next: impl Fn(&str) -> Vec<String>) -> Vec<String> {
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    let mut stack: Vec<String> = start.iter().map(|r| r.id.clone()).collect();
     while let Some(id) = stack.pop() {
-        if let Some((&key, next)) = graph.get_key_value(id)
-            && seen.insert(key)
-        {
-            stack.extend(next);
+        if !seen.contains(&id) {
+            stack.extend(next(&id));
+            seen.insert(id);
         }
     }
     seen.into_iter().collect()

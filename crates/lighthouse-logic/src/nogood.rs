@@ -240,7 +240,7 @@ pub fn digest(
 ) -> Result<String, Error> {
     let options = decision.resolve_options(configured, language)?;
     let mut identity = json!({
-        "check": decision.check_revision(),
+        "check": decision.check_revision(language),
         "meaning": decision.meaning_version(),
         "options": options,
     });

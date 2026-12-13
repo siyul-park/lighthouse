@@ -5,7 +5,7 @@ use lighthouse_report::{Detail, Format};
 use lighthouse_session::{CheckReport, CheckRequest, Checked, RunStatus, Session};
 use serde_json::{Value, json};
 
-use crate::fixture::{LONG, git, project, repo, session, write};
+use crate::fixture::{LONG, git, project, project_with, repo, session, write};
 
 /// The run over the whole project, whatever the working directory.
 fn run(session: &Session, mut request: CheckRequest) -> Checked {
@@ -345,4 +345,52 @@ fn unremembered() {
 
     assert_eq!(request.paths, std::slice::from_ref(&session.root));
     assert!(!request.store && request.cache && request.models.off);
+}
+
+/// The attribute `local/size`, `own` in every language but rust, where it is
+/// `rust`; and `local/sized`, which flags `a.txt` when its size is over 0.
+fn sized(dir: &std::path::Path, own: &str, rust: &str) {
+    write(
+        dir,
+        ".lighthouse/decisions/size.yaml",
+        &format!(
+            "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/size\nspec:\n  subject: file\n  field: size\n  description: A size.\n  value:\n    type: cel\n    expression: '{own}'\n  languages:\n    rust:\n      value:\n        type: cel\n        expression: '{rust}'\n"
+        ),
+    );
+    write(
+        dir,
+        ".lighthouse/decisions/sized.yaml",
+        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/sized\nspec:\n  title: Sized\n  context: A file has a size.\n  scope: { subject: file }\n  requirement: A file MUST NOT have a size.\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'request.file.size > 0 && object.path == \"a.txt\"'\n    message: sized\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: b.txt, body: x }]\n",
+    );
+}
+
+#[test]
+fn the_check_revision_of_a_finding_changes_with_the_block_of_its_language_only() {
+    let dir = project_with("error", "\"local/sized\" = \"error\"\n");
+    let revision = |own: &str, rust: &str| {
+        sized(dir.path(), own, rust);
+        run(
+            &session(dir.path()),
+            CheckRequest {
+                store: true,
+                ..CheckRequest::default()
+            },
+        );
+        let query = lighthouse_session::review::Query {
+            rules: vec!["local/sized".to_owned()],
+            status: lighthouse_session::review::StatusFilter::Open,
+            all_tiers: true,
+        };
+        let listed = lighthouse_session::review::list(dir.path(), &query)
+            .unwrap()
+            .unwrap();
+        listed.findings[0].check_revision.clone().unwrap()
+    };
+
+    let first = revision("1", "1");
+    let rust_edited = revision("1", "2");
+    let own_edited = revision("2", "2");
+
+    assert_eq!(first, rust_edited, "a text finding reads no rust block");
+    assert_ne!(rust_edited, own_edited);
 }
