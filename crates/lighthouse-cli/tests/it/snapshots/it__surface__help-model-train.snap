@@ -2,15 +2,15 @@
 source: crates/lighthouse-cli/tests/it/surface.rs
 expression: "printed(dir.path(), &args)"
 ---
-Fit a model on the labels of a decision.
+Fit a model on the labels of a rule.
 
-The labels are the rows of the labels table, the judgments recorded under its current meaning version, and optionally the answers of another model; the decision's examples ride in the question. Writes the dataset under `.lighthouse/datasets/` and the model under `.lighthouse/models/`, named by its digest; it binds nothing (bind `local/learned@sha256:<hex>`).
+The labels are the rows of the labels table, the judgments recorded under its current meaning version, and optionally the answers of another model; the rule's examples ride in the question. Writes the dataset under `.lighthouse/datasets/` and the model under `.lighthouse/models/`, named by its digest; it binds nothing (bind `local/learned@sha256:<hex>`).
 
 Usage: lighthouse model train [OPTIONS] <ID>
 
 Arguments:
   <ID>
-          The decision whose labels the model learns, such as `design/prefer-method`
+          The rule whose labels the model learns, such as `design/prefer-method`
 
 Options:
       --config <FILE>
@@ -19,7 +19,7 @@ Options:
           [env: LIGHTHOUSE_CONFIG=]
 
       --model <REF>
-          The model to train, `<provider>/<model>`. Default: the one bound to the decision
+          The model to train, `<provider>/<model>`. Default: the one bound to the rule
 
       --color <COLOR>
           Color of help and messages. `auto` honours NO_COLOR and CLICOLOR_FORCE
@@ -32,7 +32,7 @@ Options:
           Also label the subjects nobody labelled with this model's answers (weight 0.5): a fail where it is sure of one, a pass where it is sure of the other. `<provider>/<model>`
 
       --labels <FILE>
-          A table of reviewed findings (`fingerprint repo location verdict`). Default: `plugins/<pack>/labels/<name>.tsv` for the decision `<pack>/<name>`, when it exists
+          A table of reviewed findings (`fingerprint repo location verdict`). Default: `plugins/<pack>/labels/<name>.tsv` for the rule `<pack>/<name>`, when it exists
 
       --repo <NAME=DIR>
           A repository the labels are about, `name=dir`, where `name` is the `repo` column of the table. Repeatable; default: this project

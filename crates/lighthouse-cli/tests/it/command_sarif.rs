@@ -8,10 +8,10 @@ use tempfile::TempDir;
 
 use super::checks::{lighthouse, project, write};
 
-/// The decision that wraps the tool, once over the project.
+/// The rule that wraps the tool, once over the project.
 pub(crate) fn wrapping(select: &str) -> String {
     format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: project }}\n  requirement: The tool MUST find nothing.\n  severity: error\n  check:\n    type: command\n    command: [sh, tools/lint.sh]\n    output: sarif\n{select}  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: bad.txt, body: hello }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: good.txt, body: bye }}]\n"
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: project }}\n  requirement: The tool MUST find nothing.\n  severity: error\n  check:\n    type: command\n    command: [sh, tools/lint.sh]\n    output: sarif\n{select}  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: bad.txt, body: hello }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: good.txt, body: bye }}]\n"
     )
 }
 
@@ -102,7 +102,7 @@ pub(crate) fn check(dir: &Path) -> Vec<Value> {
 }
 
 #[test]
-fn a_sarif_log_becomes_findings_with_the_decisions_severity_and_the_tools_evidence() {
+fn a_sarif_log_becomes_findings_with_the_rules_severity_and_the_tools_evidence() {
     let select =
         "    sarif: { rules: [errcheck, \"govet:*\", \"style:*\"], levels: [error, warning] }\n";
     let dir = wrapped(select, &log(2, 3));

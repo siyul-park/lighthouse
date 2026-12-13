@@ -61,9 +61,9 @@ fn check(project: &Project) -> String {
         .current_dir(project.dir.path())
         .envs(home(project.dir.path()))
         .env("PATH", path)
-        .args(["check", "--no-store", "--format", "json", "--decision"])
+        .args(["check", "--no-store", "--format", "json", "--rule"])
         .arg("markdown/gfm")
-        .arg("--decision")
+        .arg("--rule")
         .arg("markdown/links")
         .output()
         .unwrap();

@@ -5,17 +5,17 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
 {
   "annotations": {
     "destructiveHint": false,
-    "idempotentHint": true,
+    "idempotentHint": false,
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Replace a project-local decision with a Decision document.\n\nThe same gate as `decision create` applies, and nothing is written when it fails; only a contradiction the old version did not have open refuses an update (exit 1 and the witness, as for `create`). The signals the document names in `provenance.wasDerivedFrom` become linked. A bundled decision is not changed in place: its level and options are the `rules` of lighthouse.toml, and different wording or examples are a local decision.",
+  "description": "Add a project-local rule from a Rule document.\n\nThe document is YAML or JSON, from a file or stdin (`-`). Nothing is written unless the candidate validates, compiles, every example passes the whole engine and it makes no order rules contradict that did not (the formal part of `rule check`, without the run of the project behind `likelyImpliedBy`; a contradiction a rule settles by superseding is not one): exit 1 and the witness, or with `--format json` the `RuleCheck` in place of `Authored`; the tool answers `isError` with the text. A rejection leaves the project untouched. There is no flag to write it anyway. A document without `spec.status` is written as `proposed`: it produces no findings until a person accepts it. Rules that may repeat it are named in the reply (\"possible duplicate\"), and the signals named in `provenance.wasDerivedFrom` as `signal:<id>` become recorded. The rule also needs the `local` plugin in lighthouse.toml to run in `check`.",
   "inputSchema": {
     "additionalProperties": false,
-    "description": "`decision create` and `decision update`.",
+    "description": "`rule create` and `rule update`.",
     "properties": {
       "document": {
-        "description": "A `Decision` document, as YAML or JSON. On the command line this is a\nfile, or `-` for stdin; the tool takes the text or the object.\n`metadata.name` is the id (`local/<name>`); `spec.examples` needs at\nleast one valid and one invalid example per language the project runs.",
+        "description": "A `Rule` document, as YAML or JSON. On the command line this is a\nfile, or `-` for stdin; the tool takes the text or the object.\n`metadata.name` is the id (`local/<name>`); `spec.examples` needs at\nleast one valid and one invalid example per language the project runs.",
         "type": [
           "string",
           "object"
@@ -27,19 +27,19 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     ],
     "type": "object"
   },
-  "name": "decision_update",
+  "name": "rule_create",
   "outputSchema": {
-    "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/decision-report.schema.json",
+    "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/rule-report.schema.json",
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "description": "A decision change that passed its gate and was written: the\n`DecisionReport` kind.",
+    "description": "A rule change that passed its gate and was written: the\n`RuleReport` kind.",
     "properties": {
       "created": {
         "type": "boolean"
       },
       "duplicates": {
-        "description": "Existing decisions the new one may repeat; the decision is written\nanyway, because a person decides.",
+        "description": "Existing rules the new one may repeat; the rule is written\nanyway, because a person decides.",
         "items": {
-          "description": "An existing decision a new one may repeat.",
+          "description": "An existing rule a new one may repeat.",
           "properties": {
             "id": {
               "type": "string"
@@ -49,7 +49,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "type": "string"
             },
             "similarity": {
-              "description": "BM25 of the decision for the new text, from 0 to 1.",
+              "description": "BM25 of the rule for the new text, from 0 to 1.",
               "format": "double",
               "type": "number"
             },
@@ -85,19 +85,14 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "type": "array"
       },
       "tested": {
-        "description": "What the gate ran before the decision was written.",
+        "description": "What the gate ran before the rule was written.",
         "properties": {
           "conflicts": {
-            "description": "One line per conflict with another decision that an example declares\nand still has: a candidate for a contradiction, not a failure.",
+            "description": "One line per conflict with another rule that an example declares\nand still has: a candidate for a contradiction, not a failure.",
             "items": {
               "type": "string"
             },
             "type": "array"
-          },
-          "decisions": {
-            "format": "uint",
-            "minimum": 0,
-            "type": "integer"
           },
           "failures": {
             "description": "One line per failing example; empty when every example holds.",
@@ -107,7 +102,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
             "type": "array"
           },
           "incomplete": {
-            "description": "One line per search for contradictions among the decisions that could\nnot be done in full, with why; the search found no contradiction there,\nand says nothing of what it did not search. Not a failure.",
+            "description": "One line per search for contradictions among the rules that could\nnot be done in full, with why; the search found no contradiction there,\nand says nothing of what it did not search. Not a failure.",
             "items": {
               "type": "string"
             },
@@ -119,11 +114,16 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
             "type": "integer"
           },
           "not_applicable": {
-            "description": "One line per example that was not run because an attribute the decision\nreads has no value for its language: what reads it is not applicable\nthere. Neither a failure nor a skip.",
+            "description": "One line per example that was not run because an attribute the rule\nreads has no value for its language: what reads it is not applicable\nthere. Neither a failure nor a skip.",
             "items": {
               "type": "string"
             },
             "type": "array"
+          },
+          "rules": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
           },
           "runs": {
             "format": "uint",
@@ -139,7 +139,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           }
         },
         "required": [
-          "decisions",
+          "rules",
           "languages",
           "runs",
           "failures",
@@ -164,8 +164,8 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       "tested",
       "note"
     ],
-    "title": "DecisionReport",
+    "title": "RuleReport",
     "type": "object"
   },
-  "title": "Replace a project-local decision with a Decision document"
+  "title": "Add a project-local rule from a Rule document"
 }

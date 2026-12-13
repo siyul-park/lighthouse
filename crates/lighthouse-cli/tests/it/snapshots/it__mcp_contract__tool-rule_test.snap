@@ -9,19 +9,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "Run the examples of checked decisions through the whole engine.\n\nThe bundled catalog and the project's `.lighthouse/decisions`. Examples run in each language whose plugin the config lists (or only in --language); a decision needs an example for every language run. Each example runs in a project of its own, so it does not depend on the project that runs it, but for the `versionFiles` that exist at the project root, which each example gets so that a version manager's shim finds its toolchain. One that cannot run here (a plugin that is not available, a command that is not installed) is reported as SKIP with the reason and counted in `skipped`; it is not a failure. Exits 1 when any example fails.",
+  "description": "Run the examples of checked rules through the whole engine.\n\nThe bundled catalog and the project's `.lighthouse/rules`. Examples run in each language whose plugin the config lists (or only in --language); a rule needs an example for every language run. Each example runs in a project of its own, so it does not depend on the project that runs it, but for the `versionFiles` that exist at the project root, which each example gets so that a version manager's shim finds its toolchain. One that cannot run here (a plugin that is not available, a command that is not installed) is reported as SKIP with the reason and counted in `skipped`; it is not a failure. Exits 1 when any example fails.",
   "inputSchema": {
     "additionalProperties": false,
-    "description": "`decision test`.",
+    "description": "`rule test`.",
     "properties": {
-      "decision": {
-        "default": [],
-        "description": "Decisions to test: ids and globs. Default: every checked decision.",
-        "items": {
-          "type": "string"
-        },
-        "type": "array"
-      },
       "jobs": {
         "default": null,
         "description": "How many examples run at once. Default: as many as the machine runs at\nonce; 1 runs them in turn. What is reported does not depend on it.",
@@ -39,27 +31,30 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           "string",
           "null"
         ]
-      }
-    },
-    "type": "object"
-  },
-  "name": "decision_test",
-  "outputSchema": {
-    "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/decision-test.schema.json",
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "description": "The `DecisionTest` kind: the examples of the checked decisions, run.",
-    "properties": {
-      "conflicts": {
-        "description": "One line per conflict with another decision that an example declares\nand still has: a candidate for a contradiction, not a failure.",
+      },
+      "rule": {
+        "default": [],
+        "description": "Rules to test: ids and globs. Default: every checked rule.",
         "items": {
           "type": "string"
         },
         "type": "array"
-      },
-      "decisions": {
-        "format": "uint",
-        "minimum": 0,
-        "type": "integer"
+      }
+    },
+    "type": "object"
+  },
+  "name": "rule_test",
+  "outputSchema": {
+    "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/rule-test.schema.json",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "The `RuleTest` kind: the examples of the checked rules, run.",
+    "properties": {
+      "conflicts": {
+        "description": "One line per conflict with another rule that an example declares\nand still has: a candidate for a contradiction, not a failure.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
       },
       "failures": {
         "description": "One line per failing example; empty when every example holds.",
@@ -69,7 +64,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "type": "array"
       },
       "incomplete": {
-        "description": "One line per search for contradictions among the decisions that could\nnot be done in full, with why; the search found no contradiction there,\nand says nothing of what it did not search. Not a failure.",
+        "description": "One line per search for contradictions among the rules that could\nnot be done in full, with why; the search found no contradiction there,\nand says nothing of what it did not search. Not a failure.",
         "items": {
           "type": "string"
         },
@@ -81,7 +76,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "type": "integer"
       },
       "not_applicable": {
-        "description": "One line per example that was not run because an attribute the decision\nreads has no value for its language: what reads it is not applicable\nthere. Neither a failure nor a skip.",
+        "description": "One line per example that was not run because an attribute the rule\nreads has no value for its language: what reads it is not applicable\nthere. Neither a failure nor a skip.",
         "items": {
           "type": "string"
         },
@@ -90,6 +85,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       "ok": {
         "description": "False when any example fails.",
         "type": "boolean"
+      },
+      "rules": {
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
       },
       "runs": {
         "format": "uint",
@@ -112,7 +112,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
             "type": "number"
           },
           "crossing": {
-            "description": "Checking the examples against the other decisions.",
+            "description": "Checking the examples against the other rules.",
             "format": "double",
             "type": "number"
           },
@@ -127,14 +127,14 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
             "type": "number"
           },
           "slowest": {
-            "description": "The decisions that took longest, with the language they ran in.",
+            "description": "The rules that took longest, with the language they ran in.",
             "items": {
-              "description": "A decision and the time its examples took in one language.",
+              "description": "A rule and the time its examples took in one language.",
               "properties": {
-                "decision": {
+                "language": {
                   "type": "string"
                 },
-                "language": {
+                "rule": {
                   "type": "string"
                 },
                 "seconds": {
@@ -143,7 +143,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                 }
               },
               "required": [
-                "decision",
+                "rule",
                 "language",
                 "seconds"
               ],
@@ -167,7 +167,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     },
     "required": [
       "ok",
-      "decisions",
+      "rules",
       "languages",
       "runs",
       "failures",
@@ -175,8 +175,8 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       "conflicts",
       "incomplete"
     ],
-    "title": "DecisionTest",
+    "title": "RuleTest",
     "type": "object"
   },
-  "title": "Run the examples of checked decisions through the whole engine"
+  "title": "Run the examples of checked rules through the whole engine"
 }

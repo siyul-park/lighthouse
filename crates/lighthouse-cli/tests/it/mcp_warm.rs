@@ -63,7 +63,7 @@ fn lines_project(max: usize) -> tempfile::TempDir {
 }
 
 #[test]
-fn an_edit_to_the_config_or_the_decisions_between_calls_is_seen() {
+fn an_edit_to_the_config_or_the_rules_between_calls_is_seen() {
     let dir = lines_project(6);
     let config = dir.path().join("lighthouse.toml");
     let mut client = Client::start(dir.path());
@@ -71,11 +71,11 @@ fn an_edit_to_the_config_or_the_decisions_between_calls_is_seen() {
     let before = client.tool("check", json!({}));
     assert_eq!(before.is_ok(), cli_ok(dir.path()));
 
-    let decisions = dir.path().join(".lighthouse/decisions");
-    fs::create_dir_all(&decisions).unwrap();
+    let rules = dir.path().join(".lighthouse/rules");
+    fs::create_dir_all(&rules).unwrap();
     let mut document = notes("local/short-notes", "a\nb\nc\nd\n");
     document["apiVersion"] = json!("lighthouse/v1alpha1");
-    fs::write(decisions.join("short-notes.json"), document.to_string()).unwrap();
+    fs::write(rules.join("short-notes.json"), document.to_string()).unwrap();
     let created = client.tool("check", json!({})).unwrap();
     assert_eq!(created, cli(dir.path()));
     assert_eq!(created["counts"]["warn"], 1, "{created}");
@@ -138,13 +138,10 @@ fn a_question_to_a_server_changes_nothing_and_the_next_check_is_a_command_line_r
     let edit = diff("src/lib.rs", Some(HELPER), SAFE);
 
     let answer = client
-        .tool("decision_ask", json!({ "edit": edit, "detail": "full" }))
+        .tool("rule_ask", json!({ "edit": edit, "detail": "full" }))
         .unwrap();
     assert_eq!(answer["kind"], "whatIf");
-    assert_eq!(
-        answer["cleared"][0]["decision"], "design/no-panic",
-        "{answer}"
-    );
+    assert_eq!(answer["cleared"][0]["rule"], "design/no-panic", "{answer}");
     assert_eq!(answer["fired"], json!([]));
     assert!(
         !dir.path().join(".lighthouse/lighthouse.db").exists(),
@@ -158,9 +155,7 @@ fn a_question_to_a_server_changes_nothing_and_the_next_check_is_a_command_line_r
     let plain = cli(dir.path());
     for _ in 0..2 {
         assert_eq!(client.tool("check", json!({})).unwrap(), plain);
-        client
-            .tool("decision_ask", json!({ "edit": edit }))
-            .unwrap();
+        client.tool("rule_ask", json!({ "edit": edit })).unwrap();
     }
     assert_eq!(client.tool("check", json!({})).unwrap(), cli(dir.path()));
 }
@@ -171,16 +166,16 @@ fn an_edit_that_does_not_apply_is_a_tool_error_that_names_the_file() {
     let mut client = Client::start(dir.path());
     let stale = diff("src/lib.rs", Some("fn other() {}\n"), "fn another() {}\n");
     let refused = client
-        .tool("decision_ask", json!({ "edit": stale }))
+        .tool("rule_ask", json!({ "edit": stale }))
         .unwrap_err();
     assert!(refused.contains("src/lib.rs"), "{refused}");
     let renamed = client.tool(
-        "decision_ask",
+        "rule_ask",
         json!({ "edit": "diff --git a/x b/y\nrename from x\nrename to y\n" }),
     );
     assert!(renamed.unwrap_err().contains("rename"));
     let outside = client.tool(
-        "decision_ask",
+        "rule_ask",
         json!({ "edit": diff("src/lib.rs", Some(HELPER), SAFE), "paths": ["/etc"] }),
     );
     assert!(outside.is_err());
@@ -202,9 +197,7 @@ fn a_provider_that_was_killed_leaves_the_answer_unknown() {
         Command::new("kill").args(["-9", pid]).status().unwrap();
     }
     let edit = diff("src/lib.rs", Some(HELPER), "pub fn run() {}\n");
-    let gone = client
-        .tool("decision_ask", json!({ "edit": edit }))
-        .unwrap();
+    let gone = client.tool("rule_ask", json!({ "edit": edit })).unwrap();
     assert_eq!(gone["verdict"], "unknown", "{gone}");
     assert!(!gone["incomplete"].as_array().unwrap().is_empty());
 }

@@ -2,7 +2,7 @@
 source: crates/lighthouse-cli/tests/it/surface.rs
 expression: "printed(dir.path(), &args)"
 ---
-Write the decision docs, the command and tool references, and the skill
+Write the rule docs, the command and tool references, and the skill
 
 Usage: lighthouse docs generate [OPTIONS]
 

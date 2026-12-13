@@ -1,5 +1,5 @@
-//! `command` checks and decisions that are not in force, through the binary,
-//! over a text project with project-local decisions.
+//! `command` checks and rules that are not in force, through the binary,
+//! over a text project with project-local rules.
 
 use std::{
     fs,
@@ -49,10 +49,10 @@ pub(crate) fn write(dir: &Path, name: &str, text: &str) {
     fs::write(path, text).unwrap();
 }
 
-/// A local decision `local/probe` with `extra` after its spec lines.
-pub(crate) fn decision(extra: &str) -> String {
+/// A local rule `local/probe` with `extra` after its spec lines.
+pub(crate) fn rule(extra: &str) -> String {
     format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: file }}\n  requirement: A file MUST NOT say hello.\n  severity: error\n{extra}  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: bad.txt, body: hello }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: good.txt, body: bye }}]\n"
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: file }}\n  requirement: A file MUST NOT say hello.\n  severity: error\n{extra}  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: bad.txt, body: hello }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: good.txt, body: bye }}]\n"
     )
 }
 
@@ -63,7 +63,7 @@ pub(crate) fn project(rule: &str) -> TempDir {
         "lighthouse.toml",
         &lighthouse_test_support::project("plugins = []\n[rules]\n\"local/probe\" = \"error\"\n"),
     );
-    write(dir.path(), ".lighthouse/decisions/probe.yaml", rule);
+    write(dir.path(), ".lighthouse/rules/probe.yaml", rule);
     write(dir.path(), "a.txt", "hello\n");
     write(dir.path(), "bad.txt", "hello\n");
     dir
@@ -75,7 +75,7 @@ const BY_SCRIPT: &str =
     "  check:\n    type: command\n    command: [sh, tools/lint.sh, \"{{ request.file.path }}\"]\n";
 
 fn scripted() -> TempDir {
-    let dir = project(&decision(BY_SCRIPT));
+    let dir = project(&rule(BY_SCRIPT));
     write(dir.path(), "tools/lint.sh", LINT);
     // The sandbox is off, so that the command check runs on a machine
     // whose sandbox does not work.
@@ -129,7 +129,7 @@ fn checked(check: &str) -> (i32, String) {
 }
 
 fn checked_at(subject: &str, check: &str) -> (i32, String) {
-    let rule = decision(&format!("  check:\n    type: command\n{check}"));
+    let rule = rule(&format!("  check:\n    type: command\n{check}"));
     let dir = project(&rule.replace("subject: file", &format!("subject: {subject}")));
     let out = lighthouse(dir.path()).arg("check").output().unwrap();
     (
@@ -234,7 +234,7 @@ fn a_line_that_is_only_a_path_places_the_finding_at_line_one_once_however_it_is_
 #[test]
 fn a_program_run_in_the_directory_of_its_file_names_it_and_places_its_findings_from_there() {
     let script = "cat >/dev/null; echo \"$1:1: here\"; echo \"../a.txt:1: up\"; exit 1";
-    let rule = decision(&format!(
+    let rule = rule(&format!(
         "  check:\n    type: command\n    command: [sh, -c, {script:?}, sh, \"{{{{ request.file.path }}}}\"]\n    stdin: file\n    cwd: file\n    files: [\"sub/c.txt\"]\n"
     ));
     let dir = project(&rule);
@@ -259,7 +259,7 @@ fn a_file_scope_check_in_the_directory_of_its_file_keeps_findings_in_the_files_b
     // One run for a module file, with no `{{ request.file.path }}`: the program lints the files
     // beside it and places them from the module's directory.
     let script = "echo 'a.txt:1: beside'; echo '../a.txt:1: above'; exit 1";
-    let rule = decision(&format!(
+    let rule = rule(&format!(
         "  check:\n    type: command\n    command: [sh, -c, {script:?}]\n    cwd: file\n    files: [\"**/m.mod\"]\n"
     ));
     let dir = project(&rule);
@@ -281,7 +281,7 @@ fn a_file_scope_check_in_the_directory_of_its_file_keeps_findings_in_the_files_b
 #[test]
 fn a_program_sees_the_variables_a_plugin_declares_and_its_own_env_overrides_them() {
     let script = "echo \"$1:1: seen=$PLUGIN_SEEN other=$PLUGIN_OTHER\"; exit 1";
-    let rule = decision(&format!(
+    let rule = rule(&format!(
         "  check:\n    type: command\n    command: [sh, -c, {script:?}, sh, \"{{{{ request.file.path }}}}\"]\n    env: {{ PLUGIN_OTHER: own }}\n    files: [\"a.txt\"]\n"
     ));
     let dir = project(&rule);
@@ -308,7 +308,7 @@ fn a_program_sees_the_variables_a_plugin_declares_and_its_own_env_overrides_them
 
 #[test]
 fn a_secret_a_check_prints_never_reaches_a_finding() {
-    let rule = decision(
+    let rule = rule(
         "  check:\n    type: command\n    command: [sh, -c, \"echo \\\"$1:1: key $TOKEN\\\"; exit 1\", sh, \"{{ request.file.path }}\"]\n    env: { TOKEN: \"${LIGHTHOUSE_CHECK_TEST_SECRET}\" }\n",
     );
     let dir = project(&rule);
@@ -329,7 +329,7 @@ fn a_secret_a_check_prints_never_reaches_a_finding() {
 
 #[test]
 fn command_check_gets_the_same_environment_as_a_fix_command() {
-    let dir = project(&decision(
+    let dir = project(&rule(
         "  check:\n    type: command\n    command: [sh, -c, \"test -n \\\"$HOME\\\" && test -n \\\"$LIGHTHOUSE_API_VERSION\\\" && test -z \\\"$LIGHTHOUSE_TEST_SECRET\\\" && echo \\\"$1:1: has the contract\\\"; exit 1\", sh, \"{{ request.file.path }}\"]\n",
     ));
     lighthouse(dir.path())
@@ -342,7 +342,7 @@ fn command_check_gets_the_same_environment_as_a_fix_command() {
 
 #[test]
 fn command_check_output_past_the_cap_is_incomplete_not_clean() {
-    let dir = project(&decision(
+    let dir = project(&rule(
         "  check:\n    type: command\n    command: [sh, -c, \"yes finding | head -c 2000000; exit 1\", sh, \"{{ request.file.path }}\"]\n",
     ));
     lighthouse(dir.path())
@@ -353,22 +353,22 @@ fn command_check_output_past_the_cap_is_incomplete_not_clean() {
 }
 
 #[test]
-fn a_deprecated_decision_is_not_enforced_and_does_not_break_the_run() {
-    let dir = project(&decision(
+fn a_deprecated_rule_is_not_enforced_and_does_not_break_the_run() {
+    let dir = project(&rule(
         "  status: deprecated\n  check:\n    type: cel\n    select: file\n    where: object.lines > 0\n    message: m\n",
     ));
     lighthouse(dir.path()).arg("check").assert().success();
 }
 
 #[test]
-fn a_proposed_decision_is_tested_by_decision_test_but_not_enforced() {
-    let dir = project(&decision(
+fn a_proposed_rule_is_tested_by_rule_test_but_not_enforced() {
+    let dir = project(&rule(
         "  status: proposed\n  check:\n    type: cel\n    select: file\n    where: object.path.startsWith(\"bad\")\n    message: m\n",
     ));
     // Nothing in the project is reported, though bad.txt would break the rule.
     lighthouse(dir.path()).arg("check").assert().success();
     lighthouse(dir.path())
-        .args(["decision", "test", "local/probe"])
+        .args(["rule", "test", "local/probe"])
         .assert()
         .success();
 }
@@ -425,10 +425,10 @@ fn a_program_on_stderr_that_prints_only_chatter_and_succeeds_is_clean() {
     assert_eq!(code, 0, "{report}");
 }
 
-/// A decision whose command prints `a.txt:1: $GOOS` and exits 1, run once for
+/// A rule whose command prints `a.txt:1: $GOOS` and exits 1, run once for
 /// each item of its option `platforms` (`matrix`), with `extra` besides.
 fn matrixed(extra: &str) -> String {
-    let rule = decision(&format!(
+    let rule = rule(&format!(
         "  params:\n    properties:\n      platforms:\n        type: array\n        items: {{ type: object, properties: {{ GOOS: {{ type: string }}, GOARCH: {{ type: string }} }} }}\n        default: []\n        description: The platforms to run for.\n    additionalProperties: false\n  check:\n    type: command\n    command: [sh, -c, 'echo \"a.txt:1: $GOOS\"; exit 1']\n    files: [\"a.txt\"]\n    matrix: platforms\n{extra}"
     ));
     rule.replace(
@@ -490,8 +490,8 @@ fn a_matrix_item_that_sets_a_variable_env_has_is_refused() {
 }
 
 #[test]
-fn a_matrix_naming_a_missing_option_is_refused_when_the_decision_loads() {
-    let rule = decision(
+fn a_matrix_naming_a_missing_option_is_refused_when_the_rule_loads() {
+    let rule = rule(
         "  check:\n    type: command\n    command: [sh, -c, \"exit 0\"]\n    matrix: platforms\n",
     );
     let dir = project(&rule);

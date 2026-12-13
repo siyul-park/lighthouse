@@ -9,14 +9,14 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "List the session signals: what the hooks heard of design decisions.\n\nThe hooks classify each prompt of a person (directive, correction, preference, none, or an abstention when no rule decides) and record the findings an agent's edits introduced or resolved, locally and never in git. By default the open signals that state a decision are listed; --all lists every one. The counts are by class, by rule that fired, by abstention and by status, and the measures of the loop are the share of signals recorded or linked, of proposals named a possible duplicate and of proposals a person accepted, each with a Wilson 95% interval. Retention and whether the agent is told are `[signals]` in lighthouse.toml.\n\nExamples:\n  lighthouse decision signals\n  lighthouse decision signals --all --limit 50 --format json\n  lighthouse decision signal dismiss 3fa9c1e --reason 'a request, not a rule'",
+  "description": "List the session signals: what the hooks heard of design decisions.\n\nThe hooks classify each prompt of a person (directive, correction, preference, none, or an abstention when no rule decides) and record the findings an agent's edits introduced or resolved, locally and never in git. By default the open signals that state a rule are listed; --all lists every one. The counts are by class, by rule that fired, by abstention and by status, and the measures of the loop are the share of signals recorded or linked, of proposals named a possible duplicate and of proposals a person accepted, each with a Wilson 95% interval. Retention and whether the agent is told are `[signals]` in lighthouse.toml.\n\nExamples:\n  lighthouse rule signals\n  lighthouse rule signals --all --limit 50 --format json\n  lighthouse rule signal dismiss 3fa9c1e --reason 'a request, not a rule'",
   "inputSchema": {
     "additionalProperties": false,
-    "description": "`decision signals`.",
+    "description": "`rule signals`.",
     "properties": {
       "all": {
         "default": false,
-        "description": "Include every signal: the settled ones, the prompts no rule decided\nand the findings of edits. By default, the open signals that state a\ndecision.",
+        "description": "Include every signal: the settled ones, the prompts no rule decided\nand the findings of edits. By default, the open signals that state a\nrule.",
         "type": "boolean"
       },
       "limit": {
@@ -32,11 +32,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     },
     "type": "object"
   },
-  "name": "decision_signals",
+  "name": "rule_signals",
   "outputSchema": {
-    "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/decision-signals.schema.json",
+    "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/rule-signals.schema.json",
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "description": "The `DecisionSignals` kind.",
+    "description": "The `RuleSignals` kind.",
     "properties": {
       "counts": {
         "description": "How many signals fall in each bucket.",
@@ -62,7 +62,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "minimum": 0,
               "type": "integer"
             },
-            "description": "By the classifier rule that fired, or the decision of a finding.",
+            "description": "By the classifier rule that fired, or the rule of a finding.",
             "type": "object"
           },
           "byStatus": {
@@ -93,7 +93,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "description": "The measures of the loop, counted from signal statuses and proposals, never\nfrom what the agent says of itself.",
         "properties": {
           "capture": {
-            "description": "The share of signals that state a decision that were recorded or\nlinked.",
+            "description": "The share of signals that state a rule that were recorded or\nlinked.",
             "properties": {
               "high": {
                 "format": "double",
@@ -216,7 +216,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "type": "integer"
       },
       "signals": {
-        "description": "The open signals that state a decision, or every signal with `all`.",
+        "description": "The open signals that state a rule, or every signal with `all`.",
         "items": {
           "description": "A recorded signal.",
           "oneOf": [
@@ -233,9 +233,9 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "type": "object"
             },
             {
-              "description": "A decision was recorded from it: the uid of that decision.",
+              "description": "A rule was recorded from it: the uid of that rule.",
               "properties": {
-                "decision": {
+                "rule": {
                   "type": "string"
                 },
                 "status": {
@@ -245,14 +245,14 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               },
               "required": [
                 "status",
-                "decision"
+                "rule"
               ],
               "type": "object"
             },
             {
-              "description": "An existing decision already says it: its uid.",
+              "description": "An existing rule already says it: its uid.",
               "properties": {
-                "decision": {
+                "rule": {
                   "type": "string"
                 },
                 "status": {
@@ -262,7 +262,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               },
               "required": [
                 "status",
-                "decision"
+                "rule"
               ],
               "type": "object"
             },
@@ -365,7 +365,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                 },
                 {
                   "const": "none",
-                  "description": "A message a rule proved says no decision (an acknowledgement).",
+                  "description": "A message a rule proved says no rule (an acknowledgement).",
                   "type": "string"
                 },
                 {
@@ -390,7 +390,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "type": "string"
             },
             "rule": {
-              "description": "The classifier rule that fired, or the decision of a finding.",
+              "description": "The classifier rule that fired, or the rule of a finding.",
               "type": "string"
             },
             "session": {
@@ -430,7 +430,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       "counts",
       "measures"
     ],
-    "title": "DecisionSignals",
+    "title": "RuleSignals",
     "type": "object"
   },
   "title": "List the session signals: what the hooks heard of design decisions"

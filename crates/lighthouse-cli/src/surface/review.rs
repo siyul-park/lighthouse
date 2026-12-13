@@ -29,7 +29,7 @@ const NOTHING_RECORDED: &str = "no findings recorded yet: run `check` first";
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(untagged)]
 pub(super) enum ReviewList {
-    /// Grouped by decision.
+    /// Grouped by rule.
     Compact {
         #[serde(flatten)]
         groups: Groups,
@@ -62,7 +62,7 @@ pub(super) struct JudgmentHistory {
 pub fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Result<Reply> {
     let root = ctx.root()?;
     let query = Query {
-        rules: args.decision.clone(),
+        rules: args.rule.clone(),
         status: args.status.into(),
         all_tiers: args.all,
     };
@@ -108,7 +108,7 @@ pub fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Result<Repl
                     let descriptors = match ctx.session() {
                         Ok(session) => Some(Fixing::of(&session)?.all(
                             &session.catalog,
-                            tasks.findings.iter().map(|f| f.decision.as_str()),
+                            tasks.findings.iter().map(|f| f.rule.as_str()),
                         )),
                         Err(_) => None,
                     };
@@ -184,7 +184,7 @@ pub fn resolve(ctx: &Context, args: &ReviewResolveArgs, format: Format) -> Resul
     let mut notes = Vec::new();
     if let Some(e) = &recorded.catalog_error {
         notes.push(format!(
-            "the catalog cannot be read ({e}); decision and catalog versions are not recorded"
+            "the catalog cannot be read ({e}); rule and catalog versions are not recorded"
         ));
     }
     notes.extend(recorded.warnings.iter().map(|w| format!("warning: {w}")));
@@ -208,11 +208,11 @@ fn resolved_text(recorded: &Recorded) -> String {
         "recorded {}{suppressed} for {} {}\n",
         event.spec.judgment,
         &event.spec.fingerprint[..Fingerprint::MIN_PREFIX],
-        event.spec.decision
+        event.spec.rule
     );
     match recorded.standing {
         Some(Standing::Suppressed) => out.push_str(
-            "later checks keep this finding out of the report while its decision and evidence stay as they are; `lighthouse review list --status suppressed` lists it\n",
+            "later checks keep this finding out of the report while its rule and evidence stay as they are; `lighthouse review list --status suppressed` lists it\n",
         ),
         Some(Standing::Unsuppressible) => out.push_str(
             "this is an error: the judgment is recorded but the finding stays reported; fix the code or suppress it in the code\n",
@@ -236,7 +236,7 @@ fn entry(f: &FindingRecord) -> Entry {
         attributes.insert("judgment".to_owned(), json!(judgment));
     }
     Entry {
-        decision: f.decision.clone(),
+        rule: f.rule.clone(),
         severity: f.severity,
         authored: f.authored_severity,
         review: f.needs_review(),
@@ -253,13 +253,13 @@ fn entry(f: &FindingRecord) -> Entry {
     }
 }
 
-/// One line per finding: fingerprint, decision, severity, location, state,
+/// One line per finding: fingerprint, rule, severity, location, state,
 /// latest review and message, tab-separated.
 fn row(finding: &FindingRecord, fingerprint: &str) -> String {
     format!(
         "{}\t{}\t{}\t{}:{}\t{}\t{}\t{}",
         fingerprint,
-        finding.decision,
+        finding.rule,
         finding.severity,
         finding.path,
         finding.line(),
@@ -279,10 +279,10 @@ fn review_text(finding: &FindingRecord) -> String {
         None => judgment.to_string(),
     };
     match finding.standing {
-        Some(Standing::RuleChanged) => format!("{base} (expired: decision changed)"),
+        Some(Standing::RuleChanged) => format!("{base} (expired: rule changed)"),
         Some(Standing::EvidenceChanged) => format!("{base} (expired: evidence changed)"),
         Some(Standing::Unsuppressible) => format!("{base} (error: not suppressed)"),
-        _ if finding.narrowing => format!("{base} (narrow the decision)"),
+        _ if finding.narrowing => format!("{base} (narrow the rule)"),
         _ => base,
     }
 }
@@ -296,8 +296,8 @@ fn detail(shown: &Shown) -> String {
     field("fingerprint:", finding.fingerprint.clone());
     let tier = finding.authored_severity;
     field(
-        "decision:",
-        format!("{} ({}, {tier})", finding.decision, finding.severity),
+        "rule:",
+        format!("{} ({}, {tier})", finding.rule, finding.severity),
     );
     field("location:", format!("{}:{}", finding.path, finding.line()));
     if let Some(symbol) = &finding.symbol {
@@ -313,10 +313,7 @@ fn detail(shown: &Shown) -> String {
         );
     }
     if let Some(inactive) = &finding.inactive_at {
-        field(
-            "inactive:",
-            format!("{inactive} (its decision is not enabled)"),
-        );
+        field("inactive:", format!("{inactive} (its rule is not enabled)"));
     }
     field("message:", finding.message.clone());
     if let Some(evidence) = finding.evidence.as_object().filter(|e| !e.is_empty()) {
@@ -362,7 +359,7 @@ fn why_text(shown: &Shown, field: &mut impl FnMut(&str, String)) {
         );
         field(
             "precedents:",
-            format!("{counts} on other findings of {}", shown.finding.decision),
+            format!("{counts} on other findings of {}", shown.finding.rule),
         );
         for r in &p.recent {
             field(

@@ -16,7 +16,7 @@ use crate::{
     models_plugin::{RPC, json, label_table, lighthouse, with_plugin},
 };
 
-const DECISION: &str = "local/naming-ban";
+const RULE: &str = "local/naming-ban";
 
 /// A project that trained `fake/m1` on the labels and attached the result,
 /// and that model's reference.
@@ -30,7 +30,7 @@ fn attached() -> (TempDir, String) {
         &[
             "model",
             "train",
-            DECISION,
+            RULE,
             "--model",
             "fake/m1",
             "--labels",
@@ -49,7 +49,7 @@ fn attached() -> (TempDir, String) {
         &[
             "model",
             "attach",
-            DECISION,
+            RULE,
             "--labels",
             "labels.tsv",
             "--model",
@@ -102,11 +102,11 @@ fn a_model_whose_file_is_here_is_present() {
     assert_eq!(code, Some(0));
     assert_eq!(
         rows,
-        json!([{"decision": DECISION, "model": model, "status": "present"}])
+        json!([{"rule": RULE, "model": model, "status": "present"}])
     );
     let text = lighthouse(dir.path(), &["model", "rebuild"]);
     let shown = String::from_utf8_lossy(&text.stdout);
-    assert_eq!(shown, format!("{DECISION}\t{model}\tpresent\n"));
+    assert_eq!(shown, format!("{RULE}\t{model}\tpresent\n"));
 }
 
 #[test]
@@ -184,7 +184,7 @@ fn a_file_that_is_not_what_its_name_says_differs_and_stays() {
 fn a_model_that_is_a_service_is_not_local() {
     let (dir, _) = attached();
     let spec = RevisionSpec {
-        decision: DECISION.to_owned(),
+        rule: RULE.to_owned(),
         parent: None,
         meaning_version: None,
         check_revision: None,

@@ -30,11 +30,7 @@ fn validate_names_what_is_wrong_across_documents() {
             "plugins = []\nextends = [\"core/nope\"]\n[rules]\n\"core/nonesuch\" = \"warn\"\n",
         ),
     );
-    write(
-        dir.path(),
-        ".lighthouse/decisions/old.yaml",
-        "id: local/old\n",
-    );
+    write(dir.path(), ".lighthouse/rules/old.yaml", "id: local/old\n");
 
     lighthouse(dir.path())
         .args(["spec", "validate"])
@@ -59,8 +55,8 @@ fn validate_finds_a_function_that_does_not_exist_in_a_branch_nothing_takes() {
     );
     write(
         dir.path(),
-        ".lighthouse/decisions/typo.yaml",
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/typo\nspec:\n  title: Typo\n  context: A typo.\n  scope: { subject: file }\n  requirement: A file MUST hold.\n  severity: warn\n  check:\n    type: cel\n    select: file\n    where: \"object.path == 'x' ? false : object.lines.startsWithh('a')\"\n    message: m\n  examples:\n    - { name: bad, language: text, kind: invalid, files: [{ path: a.txt, body: x }], expect: [{ line: 1 }] }\n    - { name: good, language: text, kind: valid, files: [{ path: a.txt, body: y }] }\n",
+        ".lighthouse/rules/typo.yaml",
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/typo\nspec:\n  title: Typo\n  context: A typo.\n  scope: { subject: file }\n  requirement: A file MUST hold.\n  severity: warn\n  check:\n    type: cel\n    select: file\n    where: \"object.path == 'x' ? false : object.lines.startsWithh('a')\"\n    message: m\n  examples:\n    - { name: bad, language: text, kind: invalid, files: [{ path: a.txt, body: x }], expect: [{ line: 1 }] }\n    - { name: good, language: text, kind: valid, files: [{ path: a.txt, body: y }] }\n",
     );
 
     lighthouse(dir.path())
@@ -71,7 +67,7 @@ fn validate_finds_a_function_that_does_not_exist_in_a_branch_nothing_takes() {
 }
 
 #[test]
-fn validate_refuses_a_decision_that_lists_a_language_no_plugin_provides() {
+fn validate_refuses_a_rule_that_lists_a_language_no_plugin_provides() {
     let dir = tempfile::tempdir().unwrap();
     write(
         dir.path(),
@@ -80,8 +76,8 @@ fn validate_refuses_a_decision_that_lists_a_language_no_plugin_provides() {
     );
     write(
         dir.path(),
-        ".lighthouse/decisions/typo.yaml",
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/typo\n  uid: 6f1c2b9e-3d4a-4e5f-8a7b-9c0d1e2f3a4b\nspec:\n  title: Typo\n  context: A typo.\n  scope: { subject: file }\n  languages: { gol: {} }\n  requirement: A file MUST hold.\n  severity: warn\n  check:\n    type: cel\n    select: file\n    where: object.lines > 1\n    message: m\n  examples:\n    - { name: bad, language: text, kind: invalid, files: [{ path: a.txt, body: \"x\\ny\" }], expect: [{ line: 1 }] }\n    - { name: good, language: text, kind: valid, files: [{ path: a.txt, body: y }] }\n",
+        ".lighthouse/rules/typo.yaml",
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/typo\n  uid: 6f1c2b9e-3d4a-4e5f-8a7b-9c0d1e2f3a4b\nspec:\n  title: Typo\n  context: A typo.\n  scope: { subject: file }\n  languages: { gol: {} }\n  requirement: A file MUST hold.\n  severity: warn\n  check:\n    type: cel\n    select: file\n    where: object.lines > 1\n    message: m\n  examples:\n    - { name: bad, language: text, kind: invalid, files: [{ path: a.txt, body: \"x\\ny\" }], expect: [{ line: 1 }] }\n    - { name: good, language: text, kind: valid, files: [{ path: a.txt, body: y }] }\n",
     );
 
     lighthouse(dir.path())
@@ -97,7 +93,7 @@ fn validate_refuses_a_decision_that_lists_a_language_no_plugin_provides() {
 fn schema_prints_a_kind_in_any_case_and_lists_them() {
     let dir = tempfile::tempdir().unwrap();
     let out = lighthouse(dir.path())
-        .args(["schema", "decision"])
+        .args(["schema", "rule"])
         .output()
         .unwrap();
     let schema: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
@@ -105,7 +101,7 @@ fn schema_prints_a_kind_in_any_case_and_lists_them() {
         schema["$schema"],
         "https://json-schema.org/draft/2020-12/schema"
     );
-    assert_eq!(schema["properties"]["kind"]["const"], "Decision");
+    assert_eq!(schema["properties"]["kind"]["const"], "Rule");
 
     lighthouse(dir.path())
         .arg("schema")
@@ -165,7 +161,7 @@ fn checked_in_schemas_match_the_types() {
 /// A fix refuses the fields its `type` does not have, so does the schema.
 #[test]
 fn the_fix_schema_allows_only_the_fields_of_its_type() {
-    let schema = lighthouse_session::schema_of("decision").unwrap().schema;
+    let schema = lighthouse_session::schema_of("rule").unwrap().schema;
     let branches = schema["$defs"]["Fix"]["oneOf"].as_array().unwrap();
     assert_eq!(branches.len(), 4);
     for branch in branches {
@@ -215,7 +211,7 @@ fn max_warnings_fails_a_run_with_more_warnings_than_allowed() {
 }
 
 #[test]
-fn sarif_links_a_rule_to_its_decision_page() {
+fn sarif_links_a_rule_to_its_rule_page() {
     let dir = tempfile::tempdir().unwrap();
     write(
         dir.path(),
@@ -235,7 +231,7 @@ fn sarif_links_a_rule_to_its_decision_page() {
         rule["helpUri"]
             .as_str()
             .unwrap()
-            .ends_with("docs/decisions/core.md#files-stay-small-and-cohesive")
+            .ends_with("docs/rules/core.md#files-stay-small-and-cohesive")
     );
     assert_eq!(sarif["runs"][0]["results"][0]["level"], "warning");
 }

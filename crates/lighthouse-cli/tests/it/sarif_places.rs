@@ -142,7 +142,7 @@ fn a_file_the_reader_cannot_read_starts_its_columns_at_one_and_says_so() {
 }
 
 #[test]
-fn columns_count_in_the_unit_the_decision_the_log_or_the_default_names() {
+fn columns_count_in_the_unit_the_rule_the_log_or_the_default_names() {
     // `é😀x` is 2 + 4 + 1 bytes; `x` is column 7 in bytes, 4 in UTF-16 code
     // units and 3 in code points.
     let cases = [
@@ -156,7 +156,7 @@ fn columns_count_in_the_unit_the_decision_the_log_or_the_default_names() {
         ("the log says UTF-16", Some("utf16CodeUnits"), "", 4),
         ("nothing says: UTF-16", None, "", 4),
         (
-            "the decision wins over the log",
+            "the rule wins over the log",
             Some("utf16CodeUnits"),
             "    sarif: { columns: unicodeCodePoints }\n",
             3,

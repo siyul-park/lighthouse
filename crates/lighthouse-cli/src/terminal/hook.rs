@@ -11,13 +11,13 @@
 //! `source`, and for PreToolUse and PostToolUse `tool_name` and
 //! `tool_input` (`file_path` for Edit, Write and MultiEdit); for Stop
 //! `stop_hook_active` says a stop hook already forced the agent to continue. Exit 0 with a JSON
-//! object on stdout: `decision: "block"` with `reason` feeds the reason back to
+//! object on stdout: `rule: "block"` with `reason` feeds the reason back to
 //! the agent (after PostToolUse the edit already happened; at Stop it keeps the
 //! agent going), `hookSpecificOutput.additionalContext` adds context without
 //! blocking, `systemMessage` shows the user a note. Exit 2 is never used: a
 //! failing hook must not block the agent. Only a payload that is not JSON
 //! exits 1 (non-blocking), and so does a PreToolUse that cannot record its
-//! baseline; for the other events a broken config, broken local decisions or a
+//! baseline; for the other events a broken config, broken local rules or a
 //! plugin that cannot start are told to the agent as "nothing was checked".
 
 use std::{
@@ -59,9 +59,9 @@ pub enum Event {
     /// When the agent wants to stop: report the findings the session introduced.
     Stop,
     /// When the person submits a prompt: record what it says about a design
-    /// decision; tell the agent only when the project surfaces signals.
+    /// rule; tell the agent only when the project surfaces signals.
     UserPromptSubmit,
-    /// When a session starts: with surfacing on, a digest of the decisions of
+    /// When a session starts: with surfacing on, a digest of the rules of
     /// the project and the proposals that wait for a person.
     SessionStart,
 }
@@ -140,7 +140,7 @@ fn reply(
 
 /// The project is the one `cwd` of the payload belongs to; a directory with
 /// no `lighthouse.toml` is not a Lighthouse project and gets silence, but a
-/// config or local decisions that are broken are an error.
+/// config or local rules that are broken are an error.
 fn answer_event(
     event: Event,
     allow_incomplete: bool,
@@ -291,7 +291,7 @@ fn record_findings(
 /// stop this hook already forced.
 ///
 /// The task is guidance, not an error, so it goes where the Claude Code hooks
-/// reference ("Stop decision control") puts it: `hookSpecificOutput.additionalContext`
+/// reference ("Stop rule control") puts it: `hookSpecificOutput.additionalContext`
 /// with `hookEventName: "Stop"`, which keeps the conversation going under the
 /// same loop protections (`stop_hook_active`, the cap on consecutive
 /// continuations). When the stop is already blocked for findings, the task
@@ -348,7 +348,7 @@ fn unchecked(event: Event, stop_hook_active: bool, error: &str) -> Option<Value>
 /// The answer that feeds `reason` back to the agent: after an edit it has
 /// happened, at Stop it keeps the agent going.
 fn block(reason: String) -> Value {
-    json!({ "decision": "block", "reason": reason })
+    json!({ "rule": "block", "reason": reason })
 }
 
 /// The answer that adds `text` to the agent's context without blocking it.
@@ -392,7 +392,7 @@ fn edited_file(payload: &Value, session: &Session) -> Result<Option<PathBuf>> {
 }
 
 /// An edit: error and warn findings go back to the agent as the reason of a
-/// block so that it fixes them (or judges them, when their decision asks for a
+/// block so that it fixes them (or judges them, when their rule asks for a
 /// judgment); the remaining findings that ask for review, and incompleteness,
 /// are context. Clean and complete is silent.
 fn after_edit(checked: &Checked, allow_incomplete: bool, unbaselined: bool) -> Option<Value> {

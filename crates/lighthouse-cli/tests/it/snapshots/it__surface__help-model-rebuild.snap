@@ -10,7 +10,7 @@ Usage: lighthouse model rebuild [OPTIONS] [ID]...
 
 Arguments:
   [ID]...
-          Decisions or globs such as `design/*`; default: every decision with an attached model
+          Rules or globs such as `design/*`; default: every rule with an attached model
 
 Options:
       --config <FILE>
@@ -19,7 +19,7 @@ Options:
           [env: LIGHTHOUSE_CONFIG=]
 
       --labels <FILE>
-          A table of reviewed findings (`fingerprint repo location verdict`). Default: `plugins/<pack>/labels/<name>.tsv` for the decision `<pack>/<name>`, when it exists
+          A table of reviewed findings (`fingerprint repo location verdict`). Default: `plugins/<pack>/labels/<name>.tsv` for the rule `<pack>/<name>`, when it exists
 
       --color <COLOR>
           Color of help and messages. `auto` honours NO_COLOR and CLICOLOR_FORCE

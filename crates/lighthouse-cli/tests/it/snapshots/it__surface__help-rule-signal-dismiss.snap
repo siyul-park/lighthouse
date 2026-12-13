@@ -4,9 +4,9 @@ expression: "printed(dir.path(), &args)"
 ---
 Dismiss a signal: it is not a design decision.
 
-A dismissed signal stays in `decision signals --all` with its reason and who gave it, and is not asked about again. The reason is the label that a later evaluation of the classifier learns from. The signal id is the one `decision signals` shows, or a unique prefix of at least 7 characters.
+A dismissed signal stays in `rule signals --all` with its reason and who gave it, and is not asked about again. The reason is the label that a later evaluation of the classifier learns from. The signal id is the one `rule signals` shows, or a unique prefix of at least 7 characters.
 
-Usage: lighthouse decision signal dismiss [OPTIONS] --reason <TEXT> <ID>
+Usage: lighthouse rule signal dismiss [OPTIONS] --reason <TEXT> <ID>
 
 Arguments:
   <ID>
@@ -19,7 +19,7 @@ Options:
           [env: LIGHTHOUSE_CONFIG=]
 
       --reason <TEXT>
-          Why the signal is not a decision. It labels the classifier's answer
+          Why the signal is not a rule. It labels the classifier's answer
 
       --attributed-to <WHO>
           Who this is attributed to: `person` or `agent`, with an id after a colon (`agent:claude`). Default: the person from `git config user.name` on the command line, the client's name through MCP
@@ -46,6 +46,6 @@ Options:
           Print help (see a summary with '-h')
 
 Examples:
-  lighthouse decision signals
-  lighthouse decision signals --all --limit 50 --format json
-  lighthouse decision signal dismiss 3fa9c1e --reason 'a request, not a rule'
+  lighthouse rule signals
+  lighthouse rule signals --all --limit 50 --format json
+  lighthouse rule signal dismiss 3fa9c1e --reason 'a request, not a rule'

@@ -9,7 +9,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Remove the model a revision attached to a decision.\n\nAppends a `Revision` that binds no model; exits 2 when none is attached. The model and the labels it learned from stay where they are.",
+  "description": "Remove the model a revision attached to a rule.\n\nAppends a `Revision` that binds no model; exits 2 when none is attached. The model and the labels it learned from stay where they are.",
   "inputSchema": {
     "additionalProperties": false,
     "description": "`model detach`.",
@@ -23,7 +23,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         ]
       },
       "id": {
-        "description": "The decision whose attached model is detached, such as\n`design/prefer-method`.",
+        "description": "The rule whose attached model is detached, such as\n`design/prefer-method`.",
         "type": "string"
       }
     },
@@ -38,23 +38,23 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "description": "The revision that detached a model: the `ModelDetach` kind.",
     "properties": {
-      "decision": {
-        "type": "string"
-      },
       "model": {
         "type": "string"
       },
       "revision": {
         "type": "string"
+      },
+      "rule": {
+        "type": "string"
       }
     },
     "required": [
       "revision",
-      "decision",
+      "rule",
       "model"
     ],
     "title": "ModelDetach",
     "type": "object"
   },
-  "title": "Remove the model a revision attached to a decision"
+  "title": "Remove the model a revision attached to a rule"
 }

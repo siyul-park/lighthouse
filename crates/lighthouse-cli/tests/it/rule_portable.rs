@@ -1,4 +1,4 @@
-//! `lighthouse decision test` answers the same in any project: its examples
+//! `lighthouse rule test` answers the same in any project: its examples
 //! run in projects of their own, so the project that runs them and the plugins
 //! it lists decide only what can run, never what fails.
 
@@ -45,9 +45,9 @@ fn stdout(assert: &Assert) -> String {
     String::from_utf8_lossy(&assert.get_output().stdout).into_owned()
 }
 
-fn decision_test(dir: &TempDir, args: &[&str]) -> Assert {
+fn rule_test(dir: &TempDir, args: &[&str]) -> Assert {
     lighthouse(dir.path())
-        .args(["decision", "test"])
+        .args(["rule", "test"])
         .args(args)
         .assert()
 }
@@ -55,7 +55,7 @@ fn decision_test(dir: &TempDir, args: &[&str]) -> Assert {
 #[test]
 fn a_project_with_only_the_go_plugin_has_no_failing_example() {
     let Some(dir) = go_only("") else { return };
-    let ran = decision_test(&dir, &[]);
+    let ran = rule_test(&dir, &[]);
     let out = stdout(&ran);
     assert!(out.contains(" 0 failure(s)"), "{out}");
     ran.success();
@@ -76,7 +76,7 @@ fn a_project_runs_the_examples_of_command_checks_without_any_trust_step() {
     let dir = project(&plugins, &["markdown/recommended"], "");
     let bin = dir.path().join("bin");
     // A stand-in for markdownlint-cli2 that knows MD018 (no space after `#`),
-    // the rule of the decision's examples: it fails such a file and fixes it.
+    // the rule of the rule's examples: it fails such a file and fixes it.
     write(
         &bin,
         "markdownlint-cli2",
@@ -97,7 +97,7 @@ fn a_project_runs_the_examples_of_command_checks_without_any_trust_step() {
     );
     let ran = lighthouse(dir.path())
         .env("PATH", path)
-        .args(["decision", "test", "markdown/*"])
+        .args(["rule", "test", "markdown/*"])
         .assert();
     let out = stdout(&ran);
     assert!(out.contains(" 0 failure(s)"), "{out}");
@@ -105,21 +105,21 @@ fn a_project_runs_the_examples_of_command_checks_without_any_trust_step() {
     ran.success();
 }
 
-/// The line `decision test` ends with, its counts.
+/// The line `rule test` ends with, its counts.
 fn summary(out: &str) -> &str {
     out.lines()
-        .find(|line| line.starts_with("decision test:"))
+        .find(|line| line.starts_with("rule test:"))
         .unwrap_or_default()
 }
 
 #[test]
 fn a_project_with_only_the_go_plugin_says_what_it_skipped_and_why() {
     let Some(dir) = go_only("") else { return };
-    let ran = decision_test(&dir, &[]);
+    let ran = rule_test(&dir, &[]);
     let out = stdout(&ran);
     assert!(
         out.contains("SKIP plugin `lang-yaml` is not available: "),
-        "the CEL of decisions needs the plugins of core/authoring: {out}"
+        "the CEL of rules needs the plugins of core/authoring: {out}"
     );
     assert!(
         out.contains("SKIP plugin `lang-python` is not available: "),
@@ -144,16 +144,16 @@ fn what_a_project_extends_or_sets_does_not_change_what_its_examples_do() {
         "generated = { files = [\"nothing/\"] }\n[rules]\n\"core/max-lines\" = \"off\"\n\"design/complexity\" = \"off\"\n[[overrides]]\nfiles = [\"**/*.yaml\"]\nrules = { \"core/max-len\" = \"off\" }\n",
     );
 
-    let plain = stdout(&decision_test(&bare, &[]));
-    let set = stdout(&decision_test(&busy, &[]));
+    let plain = stdout(&rule_test(&bare, &[]));
+    let set = stdout(&rule_test(&busy, &[]));
 
     assert!(plain.contains(" 0 failure(s)"), "{plain}");
     assert_eq!(summary(&plain), summary(&set), "{set}");
 }
 
-/// A decision of the project's own layer (`.lighthouse/decisions`) with a variable its `where` never reads.
+/// A rule of the project's own layer (`.lighthouse/rules`) with a variable its `where` never reads.
 const UNUSED_VARIABLE: &str = "apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: local/short
 spec:
@@ -193,7 +193,7 @@ spec:
 ";
 
 #[test]
-fn a_project_that_extends_core_authoring_has_the_cel_of_its_decisions_checked() {
+fn a_project_that_extends_core_authoring_has_the_cel_of_its_rules_checked() {
     let (yaml, toml) = (
         lighthouse_test_support::lang_yaml(),
         lighthouse_test_support::lang_toml(),
@@ -203,11 +203,7 @@ fn a_project_that_extends_core_authoring_has_the_cel_of_its_decisions_checked() 
     for dir in [&with, &without] {
         lighthouse_test_support::installed(&dir.path().join(".home"), &yaml);
         lighthouse_test_support::installed(&dir.path().join(".home"), &toml);
-        write(
-            dir.path(),
-            ".lighthouse/decisions/short.yaml",
-            UNUSED_VARIABLE,
-        );
+        write(dir.path(), ".lighthouse/rules/short.yaml", UNUSED_VARIABLE);
     }
 
     let found = lighthouse(with.path()).arg("check").assert();
@@ -239,9 +235,9 @@ fn extending_core_authoring_without_its_plugins_names_the_project_that_needs_the
 }
 
 #[test]
-fn init_makes_a_project_with_decisions_extend_core_authoring() {
+fn init_makes_a_project_with_rules_extend_core_authoring() {
     let dir = tempfile::tempdir().unwrap();
-    fs::create_dir_all(dir.path().join(".lighthouse/decisions")).unwrap();
+    fs::create_dir_all(dir.path().join(".lighthouse/rules")).unwrap();
     let bare = tempfile::tempdir().unwrap();
 
     lighthouse(dir.path()).arg("init").assert().success();

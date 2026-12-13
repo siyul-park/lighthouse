@@ -2,15 +2,15 @@
 source: crates/lighthouse-cli/tests/it/surface.rs
 expression: "printed(dir.path(), &args)"
 ---
-Run the examples of checked decisions through the whole engine.
+Run the examples of checked rules through the whole engine.
 
-The bundled catalog and the project's `.lighthouse/decisions`. Examples run in each language whose plugin the config lists (or only in --language); a decision needs an example for every language run. Each example runs in a project of its own, so it does not depend on the project that runs it, but for the `versionFiles` that exist at the project root, which each example gets so that a version manager's shim finds its toolchain. One that cannot run here (a plugin that is not available, a command that is not installed) is reported as SKIP with the reason and counted in `skipped`; it is not a failure. Exits 1 when any example fails.
+The bundled catalog and the project's `.lighthouse/rules`. Examples run in each language whose plugin the config lists (or only in --language); a rule needs an example for every language run. Each example runs in a project of its own, so it does not depend on the project that runs it, but for the `versionFiles` that exist at the project root, which each example gets so that a version manager's shim finds its toolchain. One that cannot run here (a plugin that is not available, a command that is not installed) is reported as SKIP with the reason and counted in `skipped`; it is not a failure. Exits 1 when any example fails.
 
-Usage: lighthouse decision test [OPTIONS] [IDS]...
+Usage: lighthouse rule test [OPTIONS] [IDS]...
 
 Arguments:
   [IDS]...
-          Decisions to test: ids and globs. Default: every checked decision
+          Rules to test: ids and globs. Default: every checked rule
 
 Options:
       --config <FILE>
@@ -32,7 +32,7 @@ Options:
           How many examples run at once. Default: as many as the machine runs at once; 1 runs them in turn. What is reported does not depend on it
 
       --timings
-          Print where the time went: starting the plugins, checking, fixing and crossing summed over the examples, and the ten slowest decisions. Text: to stderr; JSON: under `timings`. Results do not change
+          Print where the time went: starting the plugins, checking, fixing and crossing summed over the examples, and the ten slowest rules. Text: to stderr; JSON: under `timings`. Results do not change
 
       --format <FORMAT>
           `text` for people, `json` for programs (its schema: `lighthouse schema`)

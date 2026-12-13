@@ -8,9 +8,9 @@ Usage: lighthouse [OPTIONS] <COMMAND>
 
 Commands:
   check        Check the project and print findings
-  decision     Inspect, author, test and evaluate decisions
+  rule         Inspect, author, test and evaluate rules
   review       Review the findings `check` remembers and record judgments on them
-  model        List, train, attach and detach the models that judge decisions
+  model        List, train, attach and detach the models that judge rules
   config       Show the configuration of this machine
   cache        Manage the result cache in `.lighthouse/cache`
   spec         Validate spec documents

@@ -4,7 +4,7 @@ expression: "printed(dir.path(), &args)"
 ---
 Settle the session signals
 
-Usage: lighthouse decision signal [OPTIONS] <COMMAND>
+Usage: lighthouse rule signal [OPTIONS] <COMMAND>
 
 Commands:
   dismiss  Dismiss a signal: it is not a design decision

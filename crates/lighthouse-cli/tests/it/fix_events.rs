@@ -58,7 +58,7 @@ fn what_a_command_agent_did_is_in_the_report_from_the_mapping_its_provider_decla
     let (dir, _agent) = edited(AGENT, "", &format!("{EVENTS}{ALLOWED}"));
 
     let fixed = Client::start(dir.path())
-        .tool("fix", json!({"decision": ["local/naming-ban"]}))
+        .tool("fix", json!({"rule": ["local/naming-ban"]}))
         .unwrap();
 
     assert_eq!(fixed["applied"].as_array().unwrap().len(), 1, "{fixed}");
@@ -99,7 +99,7 @@ fn a_provider_without_a_mapping_reports_no_events() {
     let (dir, _agent) = edited(AGENT, "", ALLOWED);
 
     let fixed = Client::start(dir.path())
-        .tool("fix", json!({"decision": ["local/naming-ban"]}))
+        .tool("fix", json!({"rule": ["local/naming-ban"]}))
         .unwrap();
 
     assert_eq!(fixed["usage"]["agent"]["runs"], 1, "{fixed}");
@@ -111,7 +111,7 @@ fn what_an_rpc_agent_plugin_returns_is_in_the_report() {
     let dir = rpc_agent();
 
     let fixed = Client::start(dir.path())
-        .tool("fix", json!({"decision": ["local/naming-ban"]}))
+        .tool("fix", json!({"rule": ["local/naming-ban"]}))
         .unwrap();
 
     let batch = batch_of(&fixed);

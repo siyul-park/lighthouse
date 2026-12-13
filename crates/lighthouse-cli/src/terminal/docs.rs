@@ -25,7 +25,7 @@ pub fn generate(config: Option<&Path>, out: &Path, skill: &Path) -> Result<u8> {
     Ok(0)
 }
 
-/// The docs `out` holds, by path under it: the decision docs of the catalog,
+/// The docs `out` holds, by path under it: the rule docs of the catalog,
 /// and the references of the commands and of the tools.
 fn generated(config: Option<&Path>) -> Result<BTreeMap<String, String>> {
     let mut docs = pack_docs(&project_root(config)?)?;

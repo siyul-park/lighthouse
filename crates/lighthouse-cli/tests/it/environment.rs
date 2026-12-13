@@ -62,7 +62,7 @@ fn docs_check_covers_the_command_and_tool_references() {
         .assert()
         .success();
     let cli = fs::read_to_string(dir.path().join("docs/cli.md")).unwrap();
-    assert!(cli.contains("lighthouse decision show"), "{cli}");
+    assert!(cli.contains("lighthouse rule show"), "{cli}");
     let mcp = fs::read_to_string(dir.path().join("docs/mcp.md")).unwrap();
     assert!(mcp.contains("review_resolve"), "{mcp}");
 

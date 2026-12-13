@@ -9,10 +9,10 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Dismiss a signal: it is not a design decision.\n\nA dismissed signal stays in `decision signals --all` with its reason and who gave it, and is not asked about again. The reason is the label that a later evaluation of the classifier learns from. The signal id is the one `decision signals` shows, or a unique prefix of at least 7 characters.\n\nExamples:\n  lighthouse decision signals\n  lighthouse decision signals --all --limit 50 --format json\n  lighthouse decision signal dismiss 3fa9c1e --reason 'a request, not a rule'",
+  "description": "Dismiss a signal: it is not a design decision.\n\nA dismissed signal stays in `rule signals --all` with its reason and who gave it, and is not asked about again. The reason is the label that a later evaluation of the classifier learns from. The signal id is the one `rule signals` shows, or a unique prefix of at least 7 characters.\n\nExamples:\n  lighthouse rule signals\n  lighthouse rule signals --all --limit 50 --format json\n  lighthouse rule signal dismiss 3fa9c1e --reason 'a request, not a rule'",
   "inputSchema": {
     "additionalProperties": false,
-    "description": "`decision signal dismiss`.",
+    "description": "`rule signal dismiss`.",
     "properties": {
       "attributedTo": {
         "default": null,
@@ -27,7 +27,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "type": "string"
       },
       "reason": {
-        "description": "Why the signal is not a decision. It labels the classifier's answer.",
+        "description": "Why the signal is not a rule. It labels the classifier's answer.",
         "type": "string"
       }
     },
@@ -37,7 +37,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     ],
     "type": "object"
   },
-  "name": "decision_signal_dismiss",
+  "name": "rule_signal_dismiss",
   "outputSchema": {
     "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/signal-dismiss.schema.json",
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -56,9 +56,9 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "type": "object"
       },
       {
-        "description": "A decision was recorded from it: the uid of that decision.",
+        "description": "A rule was recorded from it: the uid of that rule.",
         "properties": {
-          "decision": {
+          "rule": {
             "type": "string"
           },
           "status": {
@@ -68,14 +68,14 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         },
         "required": [
           "status",
-          "decision"
+          "rule"
         ],
         "type": "object"
       },
       {
-        "description": "An existing decision already says it: its uid.",
+        "description": "An existing rule already says it: its uid.",
         "properties": {
-          "decision": {
+          "rule": {
             "type": "string"
           },
           "status": {
@@ -85,7 +85,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         },
         "required": [
           "status",
-          "decision"
+          "rule"
         ],
         "type": "object"
       },
@@ -188,7 +188,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           },
           {
             "const": "none",
-            "description": "A message a rule proved says no decision (an acknowledgement).",
+            "description": "A message a rule proved says no rule (an acknowledgement).",
             "type": "string"
           },
           {
@@ -213,7 +213,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "type": "string"
       },
       "rule": {
-        "description": "The classifier rule that fired, or the decision of a finding.",
+        "description": "The classifier rule that fired, or the rule of a finding.",
         "type": "string"
       },
       "session": {

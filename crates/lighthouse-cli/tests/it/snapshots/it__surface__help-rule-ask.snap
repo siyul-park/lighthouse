@@ -2,11 +2,11 @@
 source: crates/lighthouse-cli/tests/it/surface.rs
 expression: "printed(dir.path(), &args)"
 ---
-Ask what a proposed edit would do: which decisions fire or clear.
+Ask what a proposed edit would do: which rules fire or clear.
 
-The edit is a unified diff (git's format, paths relative to the project root; edits and new files only). The project is checked as it is and as it would be with the edit applied in memory, and the findings are compared by fingerprint: `fired` are the ones the edit adds, `cleared` the ones it removes, in the files it touches and in PATHS. No file is written and nothing is remembered. The verdict is `forbidden` when a decision at `error` or `warn` fires, `permitted` when none does (or only at `info`), and `unknown` when the analysis was incomplete; it is open-world: `permitted` means no enabled decision fires within what ran, and `gaps` lists the enabled decisions a model decides, which this answer cannot cover. Each fired finding carries the fix its decision declares. Exits 0 permitted, 1 forbidden, 3 unknown.
+The edit is a unified diff (git's format, paths relative to the project root; edits and new files only). The project is checked as it is and as it would be with the edit applied in memory, and the findings are compared by fingerprint: `fired` are the ones the edit adds, `cleared` the ones it removes, in the files it touches and in PATHS. No file is written and nothing is remembered. The verdict is `forbidden` when a rule at `error` or `warn` fires, `permitted` when none does (or only at `info`), and `unknown` when the analysis was incomplete; it is open-world: `permitted` means no enabled rule fires within what ran, and `gaps` lists the enabled rules a model decides, which this answer cannot cover. Each fired finding carries the fix its rule declares. Exits 0 permitted, 1 forbidden, 3 unknown.
 
-Usage: lighthouse decision ask [OPTIONS] --edit <FILE|-> [PATHS]...
+Usage: lighthouse rule ask [OPTIONS] --edit <FILE|-> [PATHS]...
 
 Arguments:
   [PATHS]...
@@ -29,10 +29,10 @@ Options:
           [possible values: auto, always, never]
 
       --detail <DETAIL>
-          With `--format json`: compact groups the findings by decision; full gives one record per finding with its evidence
+          With `--format json`: compact groups the findings by rule; full gives one record per finding with its evidence
 
           Possible values:
-          - compact: Grouped by decision, a decision's text said once
+          - compact: Grouped by rule, a rule's text said once
           - full:    One self-contained record per item
           
           [default: compact]
@@ -50,6 +50,6 @@ Options:
           Print help (see a summary with '-h')
 
 Examples:
-  git diff | lighthouse decision ask --edit -
-  lighthouse decision ask --edit change.patch src/store --format json
-  lighthouse decision ask --edit change.patch --detail full --format json
+  git diff | lighthouse rule ask --edit -
+  lighthouse rule ask --edit change.patch src/store --format json
+  lighthouse rule ask --edit change.patch --detail full --format json

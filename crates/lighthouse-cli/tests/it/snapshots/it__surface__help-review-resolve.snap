@@ -4,7 +4,7 @@ expression: "printed(dir.path(), &args)"
 ---
 Record a judgment on a finding.
 
-`fail` means the finding is right; add --suppress with a justification to leave it in place on purpose (a SARIF `external` suppression). `pass` means the code conforms (a false positive); `notApplicable` means the decision does not apply here, a hint to narrow it. A judgment that is not `fail`, or a `fail` with a suppression, keeps the finding out of later reports while its decision and evidence stay as they are; an error is recorded but never hidden. Judgments are appended to .lighthouse/decisions.jsonl, which is meant to be committed, and never edited: a later one replaces the standing of the finding.
+`fail` means the finding is right; add --suppress with a justification to leave it in place on purpose (a SARIF `external` suppression). `pass` means the code conforms (a false positive); `notApplicable` means the rule does not apply here, a hint to narrow it. A judgment that is not `fail`, or a `fail` with a suppression, keeps the finding out of later reports while its rule and evidence stay as they are; an error is recorded but never hidden. Judgments are appended to .lighthouse/judgments.jsonl, which is meant to be committed, and never edited: a later one replaces the standing of the finding.
 
 --seen is the `last seen` time of the finding as you read it; the judgment is refused if the finding has been seen again since.
 
@@ -21,12 +21,12 @@ Options:
           [env: LIGHTHOUSE_CONFIG=]
 
       --judgment <JUDGMENT>
-          `fail`: the finding is right. `pass`: the code conforms. `notApplicable`: the decision does not apply here
+          `fail`: the finding is right. `pass`: the code conforms. `notApplicable`: the rule does not apply here
 
           Possible values:
           - pass:          The code conforms: the finding is a false positive
           - fail:          The finding is right
-          - notApplicable: The decision does not apply here; a hint to narrow it
+          - notApplicable: The rule does not apply here; a hint to narrow it
 
       --color <COLOR>
           Color of help and messages. `auto` honours NO_COLOR and CLICOLOR_FORCE

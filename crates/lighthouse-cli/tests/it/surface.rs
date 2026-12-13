@@ -82,7 +82,7 @@ fn exit_0_is_a_clean_run() {
 
 #[test]
 fn exit_1_is_a_finding_over_the_threshold() {
-    let dir = project(&crate::checks::decision(
+    let dir = project(&crate::checks::rule(
         "  check:\n    type: cel\n    select: file\n    where: 'object.lines >= 1'\n    message: 'a file'\n",
     ));
     lighthouse(dir.path()).arg("check").assert().code(1);
@@ -105,7 +105,7 @@ fn exit_2_is_a_usage_or_runtime_error() {
         .assert()
         .code(2);
     lighthouse(dir.path())
-        .args(["decision", "show", "nope/nope"])
+        .args(["rule", "show", "nope/nope"])
         .assert()
         .code(2);
 }

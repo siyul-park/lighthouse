@@ -15,10 +15,10 @@ use lighthouse_session::{
 
 use crate::{cache_fixtures::write, checks::user_home, mcp::Client};
 
-/// A decision that flags the lines of `a.txt` that match `pattern`, and whose
+/// A rule that flags the lines of `a.txt` that match `pattern`, and whose
 /// fix is the `sed` script; `invalid` is an example it flags and `fixed` what
 /// its fix makes of it.
-fn decision(
+fn rule(
     name: &str,
     pattern: &str,
     sed: &str,
@@ -27,7 +27,7 @@ fn decision(
 ) -> String {
     format!(
         r#"apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: local/{name}
 spec:
@@ -83,10 +83,10 @@ fn notes(names: &[&str], safety: &str) -> TempDir {
         "lighthouse.toml",
         &lighthouse_test_support::project(&format!("plugins = []\n[rules]\n{rules}")),
     );
-    let decisions = [
+    let rules = [
         (
             "one",
-            decision(
+            rule(
                 "one",
                 "alpha",
                 "s/alpha/ONE /",
@@ -96,20 +96,16 @@ fn notes(names: &[&str], safety: &str) -> TempDir {
         ),
         (
             "two",
-            decision("two", "beta", "s/beta/TWO /", (0, safety), ("beta", "TWO ")),
+            rule("two", "beta", "s/beta/TWO /", (0, safety), ("beta", "TWO ")),
         ),
         (
             "tidy",
-            decision("tidy", " $", "s/ *$//", (-100, "safe"), ("x ", "x")),
+            rule("tidy", " $", "s/ *$//", (-100, "safe"), ("x ", "x")),
         ),
     ];
-    for (name, text) in &decisions {
+    for (name, text) in &rules {
         if names.contains(name) || *name == "tidy" {
-            write(
-                dir.path(),
-                &format!(".lighthouse/decisions/{name}.yaml"),
-                text,
-            );
+            write(dir.path(), &format!(".lighthouse/rules/{name}.yaml"), text);
         }
     }
     write(dir.path(), "a.txt", "alpha\nbeta\n");
@@ -126,7 +122,7 @@ fn note(dir: &TempDir) -> String {
     fs::read_to_string(dir.path().join("a.txt")).unwrap()
 }
 
-/// The decisions of the applied fixes, a follow-up marked.
+/// The rules of the applied fixes, a follow-up marked.
 fn applied(fixed: &Value) -> Vec<String> {
     fixed["applied"]
         .as_array()
@@ -138,7 +134,7 @@ fn applied(fixed: &Value) -> Vec<String> {
             } else {
                 ""
             };
-            format!("{}{follow}", a["decision"].as_str().unwrap())
+            format!("{}{follow}", a["rule"].as_str().unwrap())
         })
         .collect()
 }
@@ -200,11 +196,11 @@ fn a_preview_carries_the_follow_ups_of_its_own_change() {
     assert_eq!(note(&dir), "alpha\nbeta\n", "{fixed}");
     let previews = fixed["previews"].as_array().unwrap();
     assert_eq!(previews.len(), 2, "{fixed}");
-    for (decision, line) in [("local/one", "ONE"), ("local/two", "TWO")] {
+    for (rule, line) in [("local/one", "ONE"), ("local/two", "TWO")] {
         let diff = previews
             .iter()
-            .find(|p| p["decision"] == decision)
-            .unwrap_or_else(|| panic!("{decision} is previewed: {fixed}"))["diff"]
+            .find(|p| p["rule"] == rule)
+            .unwrap_or_else(|| panic!("{rule} is previewed: {fixed}"))["diff"]
             .as_str()
             .unwrap();
         assert!(diff.contains(&format!("+{line}\n")), "{diff}");
@@ -239,8 +235,8 @@ fn a_dry_run_shows_the_follow_up_with_the_preview_of_its_own_change() {
     .unwrap();
 
     assert_eq!(note(&dir), "alpha\nbeta\n", "nothing was written");
-    let shown = |decision: &str| {
-        let fix = fixed.applied.iter().find(|a| a.decision == decision);
+    let shown = |rule: &str| {
+        let fix = fixed.applied.iter().find(|a| a.rule == rule);
         fixed.shown[&fix.unwrap().fingerprint].files[0]
             .hunks
             .clone()

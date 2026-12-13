@@ -125,7 +125,7 @@ fn json_and_sarif_formats() {
         .unwrap();
     let line: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(line["status"], "findings");
-    assert_eq!(line["groups"][0]["decision"], "core/max-lines");
+    assert_eq!(line["groups"][0]["rule"], "core/max-lines");
     assert_eq!(line["groups"][0]["evidence"]["lines"], 8);
 
     let out = lighthouse(dir.path())
@@ -149,28 +149,28 @@ fn gitignored_files_are_skipped_and_rules_filter_applies() {
 
     let dir = project(6);
     lighthouse(dir.path())
-        .args(["check", "--decision", "core/nope"])
+        .args(["check", "--rule", "core/nope"])
         .assert()
         .code(2)
         .stderr("lighthouse: unknown rule `core/nope`\n");
 }
 
 #[test]
-fn decision_takes_globs_over_the_enabled_decisions() {
+fn rule_takes_globs_over_the_enabled_rules() {
     let dir = project(6);
     let expected = "big.txt:7:1: warn core/max-lines: file has 8 lines, limit is 6\nsummary: 0 error, 1 warn, 0 info, 0 incomplete\n";
     for selector in ["core/*", "core/max-lines", "core/max-lines,core/max-*"] {
         lighthouse(dir.path())
-            .args(["check", "--decision", selector])
+            .args(["check", "--rule", selector])
             .assert()
             .success()
             .stdout(expected);
     }
     lighthouse(dir.path())
-        .args(["check", "--decision", "design/*"])
+        .args(["check", "--rule", "design/*"])
         .assert()
         .code(2)
-        .stderr(predicate::str::contains("no decision matches `design/*`"));
+        .stderr(predicate::str::contains("no rule matches `design/*`"));
 }
 
 #[test]
@@ -232,7 +232,7 @@ fn init_keeps_the_store_out_of_version_control() {
     );
 
     let attributes = fs::read_to_string(fresh.path().join(".gitattributes")).unwrap();
-    assert_eq!(attributes, ".lighthouse/decisions.jsonl merge=union\n");
+    assert_eq!(attributes, ".lighthouse/judgments.jsonl merge=union\n");
 
     let ignoring = tempfile::tempdir().unwrap();
     fs::write(ignoring.path().join(".gitignore"), ".lighthouse/*.db*\n").unwrap();
@@ -244,10 +244,10 @@ fn init_keeps_the_store_out_of_version_control() {
 }
 
 #[test]
-fn decision_list_and_explain() {
+fn rule_list_and_explain() {
     let dir = tempfile::tempdir().unwrap();
     let list = lighthouse(dir.path())
-        .args(["decision", "list"])
+        .args(["rule", "list"])
         .output()
         .unwrap();
     let list = String::from_utf8(list.stdout).unwrap();
@@ -267,7 +267,7 @@ fn decision_list_and_explain() {
         );
     }
     let out = lighthouse(dir.path())
-        .args(["decision", "show", "design/complexity"])
+        .args(["rule", "show", "design/complexity"])
         .output()
         .unwrap();
     assert!(
@@ -276,16 +276,16 @@ fn decision_list_and_explain() {
             .contains("Analyzers: metrics/function")
     );
     lighthouse(dir.path())
-        .args(["decision", "show", "core/nope"])
+        .args(["rule", "show", "core/nope"])
         .assert()
         .code(2);
 }
 
 #[test]
-fn decision_list_all_shows_status_of_every_decision() {
+fn rule_list_all_shows_status_of_every_rule() {
     let dir = tempfile::tempdir().unwrap();
     let out = lighthouse(dir.path())
-        .args(["decision", "list", "--all"])
+        .args(["rule", "list", "--all"])
         .output()
         .unwrap();
     let text = String::from_utf8(out.stdout).unwrap();
@@ -304,15 +304,15 @@ fn decision_list_all_shows_status_of_every_decision() {
 }
 
 #[test]
-fn decision_list_json_gives_the_tier_and_its_reason() {
+fn rule_list_json_gives_the_tier_and_its_reason() {
     let dir = tempfile::tempdir().unwrap();
     let out = lighthouse(dir.path())
-        .args(["decision", "list", "--all", "--format", "json"])
+        .args(["rule", "list", "--all", "--format", "json"])
         .output()
         .unwrap();
     let list: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     let item = |id: &str| {
-        list["decisions"]
+        list["rules"]
             .as_array()
             .unwrap()
             .iter()
@@ -331,10 +331,10 @@ fn decision_list_json_gives_the_tier_and_its_reason() {
 }
 
 #[test]
-fn explain_describes_judged_decisions() {
+fn explain_describes_judged_rules() {
     let dir = tempfile::tempdir().unwrap();
     let out = lighthouse(dir.path())
-        .args(["decision", "show", "design/no-duplication"])
+        .args(["rule", "show", "design/no-duplication"])
         .output()
         .unwrap();
     let text = String::from_utf8(out.stdout).unwrap();
@@ -358,7 +358,7 @@ fn docs_check_fails_until_generated_and_after_edits() {
         .assert()
         .success();
 
-    let page = dir.path().join("docs/decisions/design.md");
+    let page = dir.path().join("docs/rules/design.md");
     fs::write(&page, "edited\n").unwrap();
     lighthouse(dir.path())
         .args(["docs", "check"])
@@ -368,7 +368,7 @@ fn docs_check_fails_until_generated_and_after_edits() {
         .args(["docs", "generate", "--out", "other"])
         .assert()
         .success();
-    assert!(dir.path().join("other/decisions/testing.md").exists());
+    assert!(dir.path().join("other/rules/testing.md").exists());
 }
 
 #[test]
@@ -378,7 +378,7 @@ fn docs_generate_removes_orphans_and_check_flags_them() {
         .args(["docs", "generate"])
         .assert()
         .success();
-    let orphan = dir.path().join("docs/decisions/old.md");
+    let orphan = dir.path().join("docs/rules/old.md");
     fs::write(&orphan, "x").unwrap();
     let out = lighthouse(dir.path())
         .args(["docs", "check"])
@@ -404,7 +404,7 @@ fn docs_generate_removes_orphans_and_check_flags_them() {
 #[test]
 fn docs_check_reports_unreadable_output_as_an_error() {
     let dir = tempfile::tempdir().unwrap();
-    fs::create_dir_all(dir.path().join("docs/decisions/design.md")).unwrap();
+    fs::create_dir_all(dir.path().join("docs/rules/design.md")).unwrap();
     lighthouse(dir.path())
         .args(["docs", "check"])
         .assert()
@@ -620,7 +620,7 @@ fn predicates_lacks(text: &'static str) -> impl predicates::Predicate<[u8]> {
 }
 
 const LOCAL_RULE: &str = "apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: local/long-file
 spec:
@@ -657,19 +657,15 @@ fn local_project(rule: &str) -> TempDir {
         ),
     )
     .unwrap();
-    fs::create_dir_all(dir.path().join(".lighthouse/decisions")).unwrap();
-    fs::write(
-        dir.path().join(".lighthouse/decisions/long-file.yaml"),
-        rule,
-    )
-    .unwrap();
+    fs::create_dir_all(dir.path().join(".lighthouse/rules")).unwrap();
+    fs::write(dir.path().join(".lighthouse/rules/long-file.yaml"), rule).unwrap();
     fs::write(dir.path().join("big.txt"), "1\n2\n3\n4\n5\n").unwrap();
     fs::write(dir.path().join("small.txt"), "1\n").unwrap();
     dir
 }
 
 #[test]
-fn local_declarative_rules_run_in_check_and_are_tested_by_decision_test() {
+fn local_declarative_rules_run_in_check_and_are_tested_by_rule_test() {
     let dir = local_project(LOCAL_RULE);
     lighthouse(dir.path())
         .arg("check")
@@ -679,28 +675,28 @@ fn local_declarative_rules_run_in_check_and_are_tested_by_decision_test() {
             "big.txt:1:1: error local/long-file: file big.txt has 5 lines",
         ));
     lighthouse(dir.path())
-        .args(["decision", "test", "local/long-file"])
+        .args(["rule", "test", "local/long-file"])
         .assert()
         .success()
         .stdout(predicates_contains("0 failure(s)"));
 }
 
 #[test]
-fn decision_test_fails_when_an_example_does_not_hold() {
+fn rule_test_fails_when_an_example_does_not_hold() {
     let broken = LOCAL_RULE.replace("where: 'object.lines > 3", "where: 'object.lines > 30");
     let dir = local_project(&broken);
     lighthouse(dir.path())
-        .args(["decision", "test", "local/long-file"])
+        .args(["rule", "test", "local/long-file"])
         .assert()
         .code(1)
         .stdout(predicates_contains("FAIL [cel] local/long-file long"));
 }
 
 #[test]
-fn decision_test_rejects_unknown_ids() {
+fn rule_test_rejects_unknown_ids() {
     let dir = local_project(LOCAL_RULE);
     lighthouse(dir.path())
-        .args(["decision", "test", "local/nope"])
+        .args(["rule", "test", "local/nope"])
         .assert()
         .code(2);
 }

@@ -4,12 +4,12 @@ expression: "printed(dir.path(), &args)"
 ---
 Generate or verify the Markdown docs derived from the code.
 
-The decision docs, the command reference (`cli.md`), the tool reference (`mcp.md`) and the agent skill.
+The rule docs, the command reference (`cli.md`), the tool reference (`mcp.md`) and the agent skill.
 
 Usage: lighthouse docs [OPTIONS] <COMMAND>
 
 Commands:
-  generate  Write the decision docs, the command and tool references, and the skill
+  generate  Write the rule docs, the command and tool references, and the skill
   check     Exit 1 when a generated doc or the agent skill is stale
   help      Print this message or the help of the given subcommand(s)
 

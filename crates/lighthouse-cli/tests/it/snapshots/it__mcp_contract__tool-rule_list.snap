@@ -9,19 +9,19 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "List the decisions that have a rule",
+  "description": "List the rules that have a rule",
   "inputSchema": {
     "additionalProperties": false,
-    "description": "`decision list`.",
+    "description": "`rule list`.",
     "properties": {
       "all": {
         "default": false,
-        "description": "Include every catalog decision with its implementation status.",
+        "description": "Include every catalog rule with its implementation status.",
         "type": "boolean"
       },
       "limit": {
         "default": null,
-        "description": "List at most this many decisions and say how many were left out.",
+        "description": "List at most this many rules and say how many were left out.",
         "format": "uint",
         "minimum": 0,
         "type": [
@@ -32,21 +32,27 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     },
     "type": "object"
   },
-  "name": "decision_list",
+  "name": "rule_list",
   "outputSchema": {
-    "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/decision-list.schema.json",
+    "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/rule-list.schema.json",
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "description": "The `DecisionList` kind: the decisions with a rule, or every one.",
+    "description": "The `RuleList` kind: the rules with a rule, or every one.",
     "properties": {
-      "decisions": {
+      "omitted": {
+        "description": "How many rules `limit` left out.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "rules": {
         "items": {
-          "description": "One decision of a listing.",
+          "description": "One rule of a listing.",
           "properties": {
             "check": {
-              "description": "How its check runs here; absent for a decision without one.",
+              "description": "How its check runs here; absent for a rule without one.",
               "properties": {
                 "by": {
-                  "description": "What decides the findings of a decision.",
+                  "description": "What decides the findings of a rule.",
                   "enum": [
                     "cel",
                     "command",
@@ -73,14 +79,14 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "type": "boolean"
             },
             "fix": {
-              "description": "How its fix runs here; absent for a decision without one.",
+              "description": "How its fix runs here; absent for a rule without one.",
               "properties": {
                 "apply": {
                   "description": "The command line.",
                   "type": "string"
                 },
                 "by": {
-                  "description": "What makes the fix of a decision.",
+                  "description": "What makes the fix of a rule.",
                   "enum": [
                     "cel",
                     "command",
@@ -125,11 +131,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                 "why": {
                   "anyOf": [
                     {
-                      "description": "Why the fix of a decision does not run, whoever would make it: one of a\nclosed set, said the same way for a rule, a command, a plugin and a model.",
+                      "description": "Why the fix of a rule does not run, whoever would make it: one of a\nclosed set, said the same way for a rule, a command, a plugin and a model.",
                       "oneOf": [
                         {
                           "const": "no agent binding",
-                          "description": "A model fix, and no agent that edits is bound to the decision.",
+                          "description": "A model fix, and no agent that edits is bound to the rule.",
                           "type": "string"
                         },
                         {
@@ -149,7 +155,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                         },
                         {
                           "const": "provider unavailable",
-                          "description": "Nothing serves the kind of fix the decision names.",
+                          "description": "Nothing serves the kind of fix the rule names.",
                           "type": "string"
                         }
                       ]
@@ -186,7 +192,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "type": "string"
             },
             "status": {
-              "description": "How far a decision is carried out.",
+              "description": "How far a rule is carried out.",
               "oneOf": [
                 {
                   "const": "not-enforced",
@@ -216,7 +222,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               ]
             },
             "tier": {
-              "description": "How far a decision can be reasoned about without running it.",
+              "description": "How far a rule can be reasoned about without running it.",
               "oneOf": [
                 {
                   "const": "F",
@@ -253,20 +259,14 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           "type": "object"
         },
         "type": "array"
-      },
-      "omitted": {
-        "description": "How many decisions `limit` left out.",
-        "format": "uint",
-        "minimum": 0,
-        "type": "integer"
       }
     },
     "required": [
-      "decisions",
+      "rules",
       "omitted"
     ],
-    "title": "DecisionList",
+    "title": "RuleList",
     "type": "object"
   },
-  "title": "List the decisions that have a rule"
+  "title": "List the rules that have a rule"
 }

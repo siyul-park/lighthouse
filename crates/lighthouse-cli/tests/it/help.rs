@@ -41,7 +41,7 @@ fn the_commands_the_design_names_carry_examples() {
     for path in [
         &["check"][..],
         &["review", "resolve"],
-        &["decision", "eval"],
+        &["rule", "eval"],
         &["model", "train"],
     ] {
         let (_, long) = help(path);

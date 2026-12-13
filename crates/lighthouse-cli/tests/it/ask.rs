@@ -1,4 +1,4 @@
-//! `decision ask`: what an edit would do, through the binary. The answer to a
+//! `rule ask`: what an edit would do, through the binary. The answer to a
 //! what-if is the difference of two checks, so the ground truth is a check of
 //! a copy of the project with the edit applied.
 
@@ -95,7 +95,7 @@ pub(crate) fn diff(path: &str, old: Option<&str>, new: &str) -> String {
 
 fn ask(dir: &Path, patch: &str, extra: &[&str]) -> Output {
     lighthouse(dir)
-        .args(["decision", "ask", "--edit", "-"])
+        .args(["rule", "ask", "--edit", "-"])
         .args(extra)
         .write_stdin(patch.to_owned())
         .output()
@@ -138,10 +138,10 @@ fn an_edit_that_makes_a_file_too_long_is_forbidden() {
     assert_eq!(answer["basis"], "evaluated");
     assert_eq!(answer["fired"].as_array().unwrap().len(), 1);
     assert_eq!(answer["fired"][0]["path"], "small.txt");
-    assert_eq!(answer["fired"][0]["decision"], "core/max-lines");
+    assert_eq!(answer["fired"][0]["rule"], "core/max-lines");
     assert_eq!(answer["fired"][0]["severity"], "error");
     assert_eq!(answer["cleared"], serde_json::json!([]));
-    assert_eq!(answer["premises"][0]["decision"], "core/max-lines");
+    assert_eq!(answer["premises"][0]["rule"], "core/max-lines");
     // `big.txt` fails before and after, but is not what the edit touches.
     assert_eq!(answer["unchanged"], 0);
     // Nothing is written, nothing is remembered.
@@ -197,14 +197,14 @@ fn paths_widen_the_files_the_answer_is_about() {
 }
 
 #[test]
-fn compact_groups_the_findings_by_decision() {
+fn compact_groups_the_findings_by_rule() {
     let dir = project("error");
     let mut patch = diff("small.txt", Some(SMALL), BIG);
     patch += &diff("new.txt", None, BIG);
     let (answer, code) = answered(dir.path(), &patch, &[]);
     assert_eq!(code, 1);
     let group = &answer["fired"][0];
-    assert_eq!(group["decision"], "core/max-lines");
+    assert_eq!(group["rule"], "core/max-lines");
     assert_eq!(group["severity"], "error");
     let rows = group["files"].as_object().unwrap();
     assert_eq!(
@@ -239,19 +239,12 @@ fn the_edit_comes_from_a_file_too() {
     )
     .unwrap();
     let out = lighthouse(dir.path())
-        .args([
-            "decision",
-            "ask",
-            "--edit",
-            "edit.patch",
-            "--format",
-            "json",
-        ])
+        .args(["rule", "ask", "--edit", "edit.patch", "--format", "json"])
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(1));
     let missing = lighthouse(dir.path())
-        .args(["decision", "ask", "--edit", "nope.patch"])
+        .args(["rule", "ask", "--edit", "nope.patch"])
         .output()
         .unwrap();
     assert_eq!(missing.status.code(), Some(2));
@@ -281,8 +274,8 @@ fn an_edit_that_cannot_be_applied_is_a_usage_error_that_names_the_file() {
             "lighthouse.toml",
         ),
         (
-            "--- /dev/null\n+++ b/.lighthouse/decisions/x.yaml\n@@ -0,0 +1 @@\n+x\n",
-            ".lighthouse/decisions/x.yaml",
+            "--- /dev/null\n+++ b/.lighthouse/rules/x.yaml\n@@ -0,0 +1 @@\n+x\n",
+            ".lighthouse/rules/x.yaml",
         ),
         (
             "--- /dev/null\n+++ b/../outside.txt\n@@ -0,0 +1 @@\n+x\n",
@@ -499,7 +492,7 @@ fn a_finding_that_fires_is_forbidden_although_another_file_is_incomplete() {
         (1, Some("forbidden")),
         "{answer}"
     );
-    assert_eq!(answer["fired"][0]["decision"], "design/exported-doc");
+    assert_eq!(answer["fired"][0]["rule"], "design/exported-doc");
     let gaps = answer["incomplete"].as_array().unwrap();
     assert!(
         gaps.iter().any(|gap| gap["path"] == "src/broken.rs"),
@@ -552,7 +545,7 @@ fn a_question_leaves_the_next_check_as_a_plain_check_would_find_it() {
 }
 
 #[test]
-fn gaps_name_the_enabled_decisions_only_a_model_decides() {
+fn gaps_name_the_enabled_rules_only_a_model_decides() {
     let dir = rust_project(&[("src/lib.rs", DOCUMENTED)]);
     let plugin = lighthouse_test_support::lang_rust();
     fs::write(

@@ -41,7 +41,7 @@ pub(crate) fn lighthouse(dir: &Path, args: &[&str]) -> std::process::Output {
         .unwrap()
 }
 
-/// Fingerprints of the subjects of the decision, by function name.
+/// Fingerprints of the subjects of the rule, by function name.
 pub(crate) fn fingerprints(dir: &Path) -> BTreeMap<String, String> {
     let out = lighthouse(
         dir,
@@ -60,7 +60,7 @@ pub(crate) fn fingerprints(dir: &Path) -> BTreeMap<String, String> {
     let mut found = BTreeMap::new();
     let report: Value = serde_json::from_slice(&out.stdout).unwrap();
     for v in report["findings"].as_array().unwrap() {
-        if v["decision"] == "local/naming-ban" {
+        if v["rule"] == "local/naming-ban" {
             let message = v["message"].as_str().unwrap();
             let name = message.split(' ').next().unwrap().to_owned();
             found.insert(name, v["fingerprint"].as_str().unwrap().to_owned());
@@ -109,7 +109,7 @@ fn eval_measures_the_check_with_a_model_plugin_bound() {
     let out = lighthouse(
         dir.path(),
         &[
-            "decision",
+            "rule",
             "eval",
             "local/naming-ban",
             "--labels",
@@ -137,7 +137,7 @@ fn eval_asks_models_only_about_the_labelled_subjects_and_keeps_each_score() {
     let out = lighthouse(
         dir.path(),
         &[
-            "decision",
+            "rule",
             "eval",
             "local/naming-ban",
             "--labels",
@@ -175,7 +175,7 @@ fn eval_says_which_models_failed() {
     let out = lighthouse(
         dir.path(),
         &[
-            "decision",
+            "rule",
             "eval",
             "local/naming-ban",
             "--labels",
@@ -279,7 +279,7 @@ fn eval_grades_a_model_beside_the_check_as_its_first_layer() {
     let out = lighthouse(
         dir.path(),
         &[
-            "decision",
+            "rule",
             "eval",
             "local/naming-ban",
             "--labels",
@@ -307,7 +307,7 @@ fn eval_grades_a_model_beside_the_check_as_its_first_layer() {
     let both = lighthouse(
         dir.path(),
         &[
-            "decision",
+            "rule",
             "eval",
             "local/naming-ban",
             "--model",

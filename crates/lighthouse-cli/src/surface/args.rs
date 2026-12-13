@@ -43,16 +43,16 @@ pub struct CheckArgs {
     /// including the working tree and untracked files. A report filter.
     #[arg(long, value_name = "BASE")]
     pub diff: Option<String>,
-    /// Run only these decisions: ids, comma-separated or repeated, and globs
+    /// Run only these rules: ids, comma-separated or repeated, and globs
     /// such as `design/*`.
     #[arg(long, value_delimiter = ',', value_name = "ID")]
-    pub decision: Vec<String>,
+    pub rule: Vec<String>,
     /// Report at most this many findings, errors first, and say how many were
     /// left out. Default: 25 with `--format json`, all otherwise.
     #[arg(long, value_name = "N")]
     pub limit: Option<usize>,
-    /// With `--format json`: compact groups findings by decision and states a
-    /// decision's text once; full gives one self-contained record per finding.
+    /// With `--format json`: compact groups findings by rule and states a
+    /// rule's text once; full gives one self-contained record per finding.
     #[arg(long, value_enum, default_value_t)]
     pub detail: Detail,
     /// Do not record this run in `.lighthouse/lighthouse.db` and do not apply
@@ -73,7 +73,7 @@ pub struct CheckArgs {
     #[arg(long)]
     pub all_models: bool,
     /// Record what models fail as judgments attributed to them, so that
-    /// training can reproduce them from `decisions.jsonl`.
+    /// training can reproduce them from `judgments.jsonl`.
     #[arg(long)]
     pub record_model_labels: bool,
     /// Fail on warnings too.
@@ -94,7 +94,7 @@ pub struct CheckArgs {
 )]
 #[serde(rename_all = "lowercase")]
 pub enum Detail {
-    /// Grouped by decision, a decision's text said once.
+    /// Grouped by rule, a rule's text said once.
     #[default]
     Compact,
     /// One self-contained record per item.
@@ -111,15 +111,15 @@ impl From<Detail> for lighthouse_report::Detail {
 }
 
 /// `fix`, the tool of `check --fix`: which findings, and how to fix them.
-/// Name at least one of `paths`, `decision` and `fingerprints`: a fix through
+/// Name at least one of `paths`, `rule` and `fingerprints`: a fix through
 /// MCP never defaults to the whole project.
 #[derive(Debug, Default, Clone, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", default)]
 pub struct FixArgs {
     /// Fix findings under these paths.
     pub paths: Vec<PathBuf>,
-    /// Fix the findings of these decisions: ids or globs.
-    pub decision: Vec<String>,
+    /// Fix the findings of these rules: ids or globs.
+    pub rule: Vec<String>,
     /// Fix these findings: fingerprints or unique prefixes of at least 7
     /// characters.
     pub fingerprints: Vec<String>,
@@ -154,7 +154,7 @@ pub struct FixOptions {
     #[serde(skip)]
     pub no_unsafe_fixes: bool,
     /// Use this registered fixer for the selected findings instead of the one
-    /// their decision names. Its fixes are `unsafe`.
+    /// their rule names. Its fixes are `unsafe`.
     #[arg(long, requires = "fix", value_name = "ID")]
     pub fixer: Option<String>,
 }
@@ -173,34 +173,34 @@ impl FixOptions {
     }
 }
 
-/// `decision list`.
+/// `rule list`.
 #[derive(Debug, Default, Clone, Args, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", default)]
-pub struct DecisionListArgs {
-    /// Include every catalog decision with its implementation status.
+pub struct RuleListArgs {
+    /// Include every catalog rule with its implementation status.
     #[arg(long)]
     pub all: bool,
-    /// List at most this many decisions and say how many were left out.
+    /// List at most this many rules and say how many were left out.
     #[arg(long, value_name = "N")]
     pub limit: Option<usize>,
 }
 
-/// `decision show`.
+/// `rule show`.
 #[derive(Debug, Default, Clone, Args, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
-pub struct DecisionShowArgs {
-    /// A decision or rule id such as `design/exported-doc`.
+pub struct RuleShowArgs {
+    /// A rule or rule id such as `design/exported-doc`.
     #[arg(value_name = "ID")]
     pub id: String,
 }
 
-/// `decision signals`.
+/// `rule signals`.
 #[derive(Debug, Default, Clone, Args, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", default)]
-pub struct DecisionSignalsArgs {
+pub struct RuleSignalsArgs {
     /// Include every signal: the settled ones, the prompts no rule decided
     /// and the findings of edits. By default, the open signals that state a
-    /// decision.
+    /// rule.
     #[arg(long)]
     pub all: bool,
     /// List at most this many signals and say how many were left out.
@@ -208,14 +208,14 @@ pub struct DecisionSignalsArgs {
     pub limit: Option<usize>,
 }
 
-/// `decision signal dismiss`.
+/// `rule signal dismiss`.
 #[derive(Debug, Default, Clone, Args, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct SignalDismissArgs {
     /// The signal, by id or by a unique prefix of at least 7 characters.
     #[arg(value_name = "ID")]
     pub id: String,
-    /// Why the signal is not a decision. It labels the classifier's answer.
+    /// Why the signal is not a rule. It labels the classifier's answer.
     #[arg(long, value_name = "TEXT")]
     pub reason: String,
     #[command(flatten)]
@@ -223,12 +223,12 @@ pub struct SignalDismissArgs {
     pub attributed: Attributed,
 }
 
-/// `decision check`.
+/// `rule check`.
 #[derive(Debug, Default, Clone, Args, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
-pub struct DecisionCheckArgs {
-    /// The decision to check. On the command line this is also the id of a
-    /// decision of the catalog; the tool takes a document only.
+pub struct RuleCheckArgs {
+    /// The rule to check. On the command line this is also the id of a
+    /// rule of the catalog; the tool takes a document only.
     #[command(flatten)]
     #[serde(flatten)]
     pub document: DocumentArgs,
@@ -239,11 +239,11 @@ pub struct DecisionCheckArgs {
     pub detail: Detail,
 }
 
-/// `decision create` and `decision update`.
+/// `rule create` and `rule update`.
 #[derive(Debug, Default, Clone, Args, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DocumentArgs {
-    /// A `Decision` document, as YAML or JSON. On the command line this is a
+    /// A `Rule` document, as YAML or JSON. On the command line this is a
     /// file, or `-` for stdin; the tool takes the text or the object.
     /// `metadata.name` is the id (`local/<name>`); `spec.examples` needs at
     /// least one valid and one invalid example per language the project runs.
@@ -253,10 +253,10 @@ pub struct DocumentArgs {
     pub document: String,
 }
 
-/// `decision ask`.
+/// `rule ask`.
 #[derive(Debug, Clone, Args, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
-pub struct DecisionAskArgs {
+pub struct RuleAskArgs {
     /// The edit to ask about, as a unified diff in git's format with paths
     /// relative to the project root (what `git diff` prints and `git apply`
     /// takes; new files are allowed). On the command line this is a file, or
@@ -267,20 +267,20 @@ pub struct DecisionAskArgs {
     /// the edit touches.
     #[serde(default)]
     pub paths: Vec<PathBuf>,
-    /// With `--format json`: compact groups the findings by decision; full
+    /// With `--format json`: compact groups the findings by rule; full
     /// gives one record per finding with its evidence.
     #[arg(long, value_enum, default_value_t)]
     #[serde(default)]
     pub detail: Detail,
 }
 
-/// `decision test`.
+/// `rule test`.
 #[derive(Debug, Default, Clone, Args, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", default)]
-pub struct DecisionTestArgs {
-    /// Decisions to test: ids and globs. Default: every checked decision.
+pub struct RuleTestArgs {
+    /// Rules to test: ids and globs. Default: every checked rule.
     #[arg(value_name = "IDS", value_delimiter = ',')]
-    pub decision: Vec<String>,
+    pub rule: Vec<String>,
     /// Run the examples in this language only.
     #[arg(long)]
     pub language: Option<String>,
@@ -289,7 +289,7 @@ pub struct DecisionTestArgs {
     #[arg(long, short = 'j', value_name = "N")]
     pub jobs: Option<usize>,
     /// Print where the time went: starting the plugins, checking, fixing and
-    /// crossing summed over the examples, and the ten slowest decisions. Text:
+    /// crossing summed over the examples, and the ten slowest rules. Text:
     /// to stderr; JSON: under `timings`. Results do not change.
     #[arg(long)]
     #[serde(skip)]
@@ -307,20 +307,20 @@ pub struct Attributed {
     pub attributed_to: Option<String>,
 }
 
-/// `decision eval`.
+/// `rule eval`.
 #[derive(Debug, Default, Clone, Args, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
-pub struct DecisionEvalArgs {
-    /// The decision, such as `design/prefer-method`.
+pub struct RuleEvalArgs {
+    /// The rule, such as `design/prefer-method`.
     #[arg(value_name = "ID")]
     pub id: String,
     #[command(flatten)]
     #[serde(flatten)]
     pub labels: LabelSource,
-    /// A decision file whose check is evaluated beside the current one.
+    /// A rule file whose check is evaluated beside the current one.
     #[arg(long, value_name = "FILE", conflicts_with = "model")]
     pub check: Option<PathBuf>,
-    /// A model to grade as the first layer of the decision, beside the
+    /// A model to grade as the first layer of the rule, beside the
     /// current check: `<provider>/<model>@sha256:<hex>`. One fitted on labels
     /// is graded on those by refits that leave each fold out.
     #[arg(long, value_name = "REF")]
@@ -331,14 +331,14 @@ pub struct DecisionEvalArgs {
     pub audit: Option<usize>,
 }
 
-/// Where the labels of a decision come from: the table of reviewed findings
+/// Where the labels of a rule come from: the table of reviewed findings
 /// and the repositories it is about. Flags and tool arguments of every command
 /// that learns from labels.
 #[derive(Debug, Default, Clone, Args, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", default)]
 pub struct LabelSource {
     /// A table of reviewed findings (`fingerprint repo location verdict`).
-    /// Default: `plugins/<pack>/labels/<name>.tsv` for the decision `<pack>/<name>`, when it exists.
+    /// Default: `plugins/<pack>/labels/<name>.tsv` for the rule `<pack>/<name>`, when it exists.
     #[arg(long, value_name = "FILE")]
     pub labels: Option<PathBuf>,
     /// A repository the labels are about, `name=dir`, where `name` is the
@@ -348,10 +348,10 @@ pub struct LabelSource {
 }
 
 impl LabelSource {
-    /// What the labels of `decision` are drawn from: the table, else
-    /// `plugins/<pack>/labels/<name>.tsv` when `decision` is one id and the file exists, and
+    /// What the labels of `rule` are drawn from: the table, else
+    /// `plugins/<pack>/labels/<name>.tsv` when `rule` is one id and the file exists, and
     /// the repositories, inside the project when the caller is confined.
-    pub fn resolve(&self, ctx: &Context, decision: Option<&str>) -> Result<Labelling> {
+    pub fn resolve(&self, ctx: &Context, rule: Option<&str>) -> Result<Labelling> {
         let root = ctx.root()?;
         let repos = self
             .repo
@@ -363,7 +363,7 @@ impl LabelSource {
             })
             .collect::<Result<_>>()?;
         let table = self.labels.clone().or_else(|| {
-            let (pack, name) = decision?.split_once('/')?;
+            let (pack, name) = rule?.split_once('/')?;
             let path = Path::new("plugins")
                 .join(pack)
                 .join("labels")
@@ -382,9 +382,9 @@ impl LabelSource {
 #[derive(Debug, Default, Clone, Args, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ReviewListArgs {
-    /// Only the findings of these decisions: ids or globs.
+    /// Only the findings of these rules: ids or globs.
     #[arg(long, value_delimiter = ',', value_name = "ID")]
-    pub decision: Vec<String>,
+    pub rule: Vec<String>,
     /// Which findings: `open` is still reported and not suppressed.
     #[arg(long, value_enum, default_value_t)]
     pub status: StatusFilter,
@@ -396,7 +396,7 @@ pub struct ReviewListArgs {
     /// left out. Default: 50 with `--format json`, all otherwise.
     #[arg(long, value_name = "N")]
     pub limit: Option<usize>,
-    /// With `--format json`: compact groups findings by decision; full gives
+    /// With `--format json`: compact groups findings by rule; full gives
     /// one record per finding with its full fingerprint and `lastSeen`.
     #[arg(long, value_enum, default_value_t)]
     pub detail: Detail,
@@ -413,7 +413,7 @@ pub enum StatusFilter {
     Open,
     /// Kept out of reports by a judgment.
     Suppressed,
-    /// Judged `notApplicable`, so the decision is too broad.
+    /// Judged `notApplicable`, so the rule is too broad.
     Narrowing,
     /// Of a rule the configuration no longer enables.
     Inactive,
@@ -444,7 +444,7 @@ pub struct ReviewResolveArgs {
     #[serde(flatten)]
     pub finding: FingerprintArgs,
     /// `fail`: the finding is right. `pass`: the code conforms. `notApplicable`:
-    /// the decision does not apply here.
+    /// the rule does not apply here.
     #[arg(long, value_enum)]
     pub judgment: JudgmentArg,
     /// With `fail`: why the finding stays, recorded as an external
@@ -500,7 +500,7 @@ pub struct ReviewShowArgs {
     /// Compact is the finding with its fix and brief; full adds `precedence`
     /// (how its severity was reached, layer by layer), `suppressions` (the
     /// judgment that hides it or does not, and why) and `precedents` (the
-    /// judgments on other findings of its decision).
+    /// judgments on other findings of its rule).
     #[arg(long, value_enum, default_value_t)]
     #[serde(default)]
     pub detail: Detail,
@@ -517,7 +517,7 @@ pub enum JudgmentArg {
     #[serde(rename = "fail")]
     #[value(name = "fail")]
     Fail,
-    /// The decision does not apply here; a hint to narrow it.
+    /// The rule does not apply here; a hint to narrow it.
     #[serde(rename = "notApplicable")]
     #[value(name = "notApplicable")]
     NotApplicable,
@@ -527,9 +527,9 @@ pub enum JudgmentArg {
 #[derive(Debug, Default, Clone, Args, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ModelListArgs {
-    /// Only the models bound to these decisions: ids or globs.
+    /// Only the models bound to these rules: ids or globs.
     #[arg(long, value_delimiter = ',', value_name = "ID")]
-    pub decision: Vec<String>,
+    pub rule: Vec<String>,
     /// List at most this many models and say how many were left out.
     #[arg(long, value_name = "N")]
     pub limit: Option<usize>,
@@ -549,12 +549,12 @@ pub struct ConfigShowArgs {
 #[derive(Debug, Default, Clone, Args, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelTrainArgs {
-    /// The decision whose labels the model learns, such as
+    /// The rule whose labels the model learns, such as
     /// `design/prefer-method`.
     #[arg(value_name = "ID")]
     pub id: String,
     /// The model to train, `<provider>/<model>`. Default: the one bound to
-    /// the decision.
+    /// the rule.
     #[arg(long, value_name = "REF")]
     pub model: Option<String>,
     /// Also label the subjects nobody labelled with this model's answers
@@ -571,11 +571,11 @@ pub struct ModelTrainArgs {
 #[derive(Debug, Default, Clone, Args, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelAttachArgs {
-    /// The decision the model judges, such as `design/prefer-method`.
+    /// The rule the model judges, such as `design/prefer-method`.
     #[arg(value_name = "ID")]
     pub id: String,
     /// The model to attach, `<provider>/<model>@sha256:<hex>` for a learned
-    /// one: graded as the first layer of the decision before anything is
+    /// one: graded as the first layer of the rule before anything is
     /// written.
     #[arg(long, value_name = "REF")]
     pub model: String,
@@ -590,10 +590,10 @@ pub struct ModelAttachArgs {
 /// `model rebuild`.
 #[derive(Debug, Default, Clone, Args)]
 pub struct ModelRebuildArgs {
-    /// Decisions or globs such as `design/*`; default: every decision with an
+    /// Rules or globs such as `design/*`; default: every rule with an
     /// attached model.
     #[arg(value_name = "ID")]
-    pub decision: Vec<String>,
+    pub rule: Vec<String>,
     #[command(flatten)]
     pub labels: LabelSource,
 }
@@ -602,7 +602,7 @@ pub struct ModelRebuildArgs {
 #[derive(Debug, Default, Clone, Args, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelDetachArgs {
-    /// The decision whose attached model is detached, such as
+    /// The rule whose attached model is detached, such as
     /// `design/prefer-method`.
     #[arg(value_name = "ID")]
     pub id: String,

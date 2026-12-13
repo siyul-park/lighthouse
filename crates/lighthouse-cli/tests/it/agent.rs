@@ -121,7 +121,7 @@ fn an_edit_with_errors_is_fed_back_as_a_block() {
     let (code, reply) = hook(dir.path(), &["post-tool-use"], &edit(dir.path(), "big.txt"));
     assert_eq!(code, 0);
     let reply = reply.unwrap();
-    assert_eq!(reply["decision"], "block");
+    assert_eq!(reply["rule"], "block");
     let reason = reply["reason"].as_str().unwrap();
     assert!(reason.contains("core/max-lines"), "{reason}");
     assert!(reason.contains("big.txt"), "{reason}");
@@ -183,7 +183,7 @@ fn review_findings_are_context_not_a_block() {
     );
     assert_eq!(code, 0);
     let reply = reply.unwrap();
-    assert!(reply.get("decision").is_none(), "{reply}");
+    assert!(reply.get("rule").is_none(), "{reply}");
     let context = reply["hookSpecificOutput"]["additionalContext"]
         .as_str()
         .unwrap();
@@ -197,7 +197,7 @@ fn incomplete_analysis_is_stated_and_blocks_only_without_allow_incomplete() {
     let dir = rust_project("", "fn (((\n");
     let payload = edit(dir.path(), "src/lib.rs");
     let (_, strict) = hook(dir.path(), &["post-tool-use"], &payload);
-    assert_eq!(strict.unwrap()["decision"], "block");
+    assert_eq!(strict.unwrap()["rule"], "block");
     let (code, lenient) = hook(
         dir.path(),
         &["post-tool-use", "--allow-incomplete"],
@@ -205,7 +205,7 @@ fn incomplete_analysis_is_stated_and_blocks_only_without_allow_incomplete() {
     );
     assert_eq!(code, 0);
     let lenient = lenient.unwrap();
-    assert!(lenient.get("decision").is_none(), "{lenient}");
+    assert!(lenient.get("rule").is_none(), "{lenient}");
     assert!(
         lenient["hookSpecificOutput"]["additionalContext"]
             .as_str()
@@ -223,12 +223,12 @@ fn stop_blocks_on_errors_the_session_introduced_once() {
     let (code, reply) = hook(dir.path(), &["stop"], &stop(dir.path(), false));
     assert_eq!(code, 0);
     let reply = reply.unwrap();
-    assert_eq!(reply["decision"], "block");
+    assert_eq!(reply["rule"], "block");
     assert!(reply["reason"].as_str().unwrap().contains("small.txt"));
 
     let (_, forced) = hook(dir.path(), &["stop"], &stop(dir.path(), true));
     let forced = forced.unwrap();
-    assert!(forced.get("decision").is_none(), "no loop: {forced}");
+    assert!(forced.get("rule").is_none(), "no loop: {forced}");
     assert!(forced["systemMessage"].as_str().unwrap().contains("remain"));
 
     fs::remove_file(dir.path().join("small.txt")).unwrap();
@@ -391,7 +391,7 @@ fn docs_generate_writes_the_skill_and_check_covers_it() {
         .success();
     let skill = dir.path().join("skills/lighthouse/SKILL.md");
     let text = fs::read_to_string(&skill).unwrap();
-    assert!(text.contains("## Active decisions"));
+    assert!(text.contains("## Active rules"));
     lighthouse(dir.path())
         .args(["docs", "check"])
         .assert()
@@ -410,7 +410,7 @@ fn a_broken_config_is_told_to_the_agent_not_swallowed() {
     let (code, reply) = hook(dir.path(), &["post-tool-use"], &edit(dir.path(), "big.txt"));
     assert_eq!(code, 0);
     let reply = reply.unwrap();
-    assert!(reply.get("decision").is_none(), "{reply}");
+    assert!(reply.get("rule").is_none(), "{reply}");
     let context = reply["hookSpecificOutput"]["additionalContext"]
         .as_str()
         .unwrap();
@@ -418,7 +418,7 @@ fn a_broken_config_is_told_to_the_agent_not_swallowed() {
 
     let (_, blocked) = hook(dir.path(), &["stop"], &stop(dir.path(), false));
     let blocked = blocked.unwrap();
-    assert_eq!(blocked["decision"], "block");
+    assert_eq!(blocked["rule"], "block");
     assert!(
         blocked["reason"]
             .as_str()
@@ -426,7 +426,7 @@ fn a_broken_config_is_told_to_the_agent_not_swallowed() {
             .contains("nothing was checked")
     );
     let (_, forced) = hook(dir.path(), &["stop"], &stop(dir.path(), true));
-    assert!(forced.unwrap().get("decision").is_none());
+    assert!(forced.unwrap().get("rule").is_none());
 }
 
 #[test]
@@ -439,7 +439,7 @@ fn stop_tells_the_agent_about_gaps_once_even_with_allow_incomplete() {
         &stop(dir.path(), false),
     );
     let first = first.unwrap();
-    assert_eq!(first["decision"], "block");
+    assert_eq!(first["rule"], "block");
     assert!(first["reason"].as_str().unwrap().contains("INCOMPLETE"));
     let (_, second) = hook(
         dir.path(),
@@ -447,7 +447,7 @@ fn stop_tells_the_agent_about_gaps_once_even_with_allow_incomplete() {
         &stop(dir.path(), true),
     );
     let second = second.unwrap();
-    assert!(second.get("decision").is_none());
+    assert!(second.get("rule").is_none());
     assert!(
         second["systemMessage"]
             .as_str()

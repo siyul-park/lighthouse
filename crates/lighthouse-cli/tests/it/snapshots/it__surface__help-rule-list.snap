@@ -2,19 +2,28 @@
 source: crates/lighthouse-cli/tests/it/surface.rs
 expression: "printed(dir.path(), &args)"
 ---
-Show a decision or rule: context, requirement, examples and status
+List the rules that have a rule
 
-Usage: lighthouse decision show [OPTIONS] <ID>
-
-Arguments:
-  <ID>
-          A decision or rule id such as `design/exported-doc`
+Usage: lighthouse rule list [OPTIONS]
 
 Options:
+      --all
+          Include every catalog rule with its implementation status
+
       --config <FILE>
           The project file; the project root is then the current directory
           
           [env: LIGHTHOUSE_CONFIG=]
+
+      --color <COLOR>
+          Color of help and messages. `auto` honours NO_COLOR and CLICOLOR_FORCE
+          
+          [env: LIGHTHOUSE_COLOR=]
+          [default: auto]
+          [possible values: auto, always, never]
+
+      --limit <N>
+          List at most this many rules and say how many were left out
 
       --format <FORMAT>
           `text` for people, `json` for programs (its schema: `lighthouse schema`)
@@ -24,13 +33,6 @@ Options:
           - json: One JSON document on one line
           
           [default: text]
-
-      --color <COLOR>
-          Color of help and messages. `auto` honours NO_COLOR and CLICOLOR_FORCE
-          
-          [env: LIGHTHOUSE_COLOR=]
-          [default: auto]
-          [possible values: auto, always, never]
 
   -h, --help
           Print help (see a summary with '-h')

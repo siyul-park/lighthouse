@@ -4,7 +4,7 @@ expression: "printed(dir.path(), &args)"
 ---
 List the findings that ask for review.
 
-By default the open findings of decisions that authored `warn` or `info` and that no judgment stands for. A finding's `last seen` is the `--seen` evidence `review resolve` takes.
+By default the open findings of rules that authored `warn` or `info` and that no judgment stands for. A finding's `last seen` is the `--seen` evidence `review resolve` takes.
 
 Usage: lighthouse review list [OPTIONS]
 
@@ -14,8 +14,8 @@ Options:
           
           [env: LIGHTHOUSE_CONFIG=]
 
-      --decision <ID>
-          Only the findings of these decisions: ids or globs
+      --rule <ID>
+          Only the findings of these rules: ids or globs
 
       --color <COLOR>
           Color of help and messages. `auto` honours NO_COLOR and CLICOLOR_FORCE
@@ -30,7 +30,7 @@ Options:
           Possible values:
           - open:       Still reported and not suppressed
           - suppressed: Kept out of reports by a judgment
-          - narrowing:  Judged `notApplicable`, so the decision is too broad
+          - narrowing:  Judged `notApplicable`, so the rule is too broad
           - inactive:   Of a rule the configuration no longer enables
           - resolved:   No longer reported by a complete run
           - all:        Every remembered finding
@@ -44,10 +44,10 @@ Options:
           List at most this many findings, errors first, and say how many were left out. Default: 50 with `--format json`, all otherwise
 
       --detail <DETAIL>
-          With `--format json`: compact groups findings by decision; full gives one record per finding with its full fingerprint and `lastSeen`
+          With `--format json`: compact groups findings by rule; full gives one record per finding with its full fingerprint and `lastSeen`
 
           Possible values:
-          - compact: Grouped by decision, a decision's text said once
+          - compact: Grouped by rule, a rule's text said once
           - full:    One self-contained record per item
           
           [default: compact]

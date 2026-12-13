@@ -82,7 +82,7 @@ fn check_with(project: &Project, args: &[&str]) -> String {
         .current_dir(dir)
         .envs(home(dir))
         .env("PATH", path)
-        .args(["check", "--no-store", "--format", "json", "--decision"])
+        .args(["check", "--no-store", "--format", "json", "--rule"])
         .arg("core/formatted")
         .args(args)
         .output()

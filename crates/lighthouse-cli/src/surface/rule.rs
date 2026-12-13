@@ -1,4 +1,4 @@
-//! `decision list|show|create|update|test|eval`.
+//! `rule list|show|create|update|test|eval`.
 
 use std::{
     env,
@@ -11,15 +11,14 @@ use std::{
 use lighthouse_model::Attribution;
 use lighthouse_report::{Aim, CheckInfo, Descriptor, FixInfo};
 use lighthouse_session::{
-    Authored, CheckRequest, Checked, DecisionRow, DecisionTest, Fixing, Session, TestTimings,
-    active_decisions,
+    Authored, CheckRequest, Checked, Fixing, RuleRow, RuleTest, Session, TestTimings, active_rules,
     ask::{self, Answer, Delta, WhatIf},
-    consistency::{self, DecisionCheck, Refused, Target},
-    create_decision, decision_rows, explain,
+    consistency::{self, Refused, RuleCheck, Target},
+    create_rule, explain,
     model::{self, EvalReport, EvalRequest, Side},
-    replace_decision,
+    replace_rule, rule_rows,
     signal::{self, Support},
-    test_decisions,
+    test_rules,
 };
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -28,79 +27,79 @@ use serde_json::Value;
 use crate::surface::{
     Result,
     args::{
-        DecisionAskArgs, DecisionEvalArgs, DecisionListArgs, DecisionShowArgs, DecisionSignalsArgs,
-        DecisionTestArgs, Detail, SignalDismissArgs,
+        Detail, RuleAskArgs, RuleEvalArgs, RuleListArgs, RuleShowArgs, RuleSignalsArgs,
+        RuleTestArgs, SignalDismissArgs,
     },
     list::{Page, omitted_line, page},
     reply::{Context, FOUND, Format, Reply},
 };
 
-/// The `DecisionList` kind: the decisions with a rule, or every one.
+/// The `RuleList` kind: the rules with a rule, or every one.
 #[derive(Debug, Serialize, JsonSchema)]
-pub(super) struct DecisionList {
-    decisions: Vec<DecisionItem>,
-    /// How many decisions `limit` left out.
+pub(super) struct RuleList {
+    rules: Vec<RuleItem>,
+    /// How many rules `limit` left out.
     omitted: usize,
 }
 
-/// One decision of a listing.
+/// One rule of a listing.
 #[derive(Debug, Serialize, JsonSchema)]
-pub(super) struct DecisionItem {
+pub(super) struct RuleItem {
     #[serde(flatten)]
-    row: DecisionRow,
+    row: RuleRow,
     /// Whether this project's configuration enables it.
     enabled: bool,
-    /// How its check runs here; absent for a decision without one.
+    /// How its check runs here; absent for a rule without one.
     #[serde(skip_serializing_if = "Option::is_none")]
     check: Option<CheckInfo>,
-    /// How its fix runs here; absent for a decision without one.
+    /// How its fix runs here; absent for a rule without one.
     #[serde(skip_serializing_if = "Option::is_none")]
     fix: Option<FixInfo>,
 }
 
-/// The `DecisionShow` kind.
+/// The `RuleShow` kind.
 #[derive(Debug, Serialize, JsonSchema)]
-pub(super) struct DecisionShow {
+pub(super) struct RuleShow {
     id: String,
     /// Context, requirement, examples and status.
     markdown: String,
-    /// How its check and fix run here; absent for a decision without a check.
+    /// How its check and fix run here; absent for a rule without a check.
     #[serde(flatten)]
     descriptor: Option<Descriptor>,
-    /// The signals a proposal derives from; absent for a decision that names
+    /// The signals a proposal derives from; absent for a rule that names
     /// none.
     #[serde(skip_serializing_if = "Option::is_none")]
     support: Option<Support>,
 }
 
-/// The `DecisionTest` kind: the examples of the checked decisions, run.
+/// The `RuleTest` kind: the examples of the checked rules, run.
 #[derive(Debug, Serialize, JsonSchema)]
-pub(super) struct DecisionTested {
+pub(super) struct RuleTested {
     /// False when any example fails.
     ok: bool,
     #[serde(flatten)]
-    ran: DecisionTest,
+    ran: RuleTest,
     /// Where the time went; present only with `timings`.
     #[serde(skip_serializing_if = "Option::is_none")]
     timings: Option<TestTimings>,
 }
 
-/// `decision list`.
-pub fn list(ctx: &Context, args: &DecisionListArgs, format: Format) -> Result<Reply> {
+/// `rule list`.
+pub fn list(ctx: &Context, args: &RuleListArgs, format: Format) -> Result<Reply> {
     let session = ctx.session()?;
     let registry = session.in_process_registry()?;
-    let enabled = active_decisions(&session)?;
+    let enabled = active_rules(&session)?;
     let fixing = Fixing::of(&session)?;
-    let rows = decision_rows(&session, &registry, args.all);
+    let rows = rule_rows(&session, &registry, args.all);
     let Page { items, omitted } = page(rows, args.limit);
-    let decisions: Vec<DecisionItem> = items
+    let rules: Vec<RuleItem> = items
         .into_iter()
         .map(|row| {
             let descriptor = session
                 .catalog
-                .decision(&row.id)
-                .and_then(|decision| fixing.describe(decision, Aim::Decision(&row.id)));
-            DecisionItem {
+                .rule(&row.id)
+                .and_then(|rule| fixing.describe(rule, Aim::Rule(&row.id)));
+            RuleItem {
                 enabled: enabled.contains(&row.id),
                 check: descriptor.as_ref().map(|d| d.check),
                 fix: descriptor.and_then(|d| d.fix),
@@ -108,10 +107,10 @@ pub fn list(ctx: &Context, args: &DecisionListArgs, format: Format) -> Result<Re
             }
         })
         .collect();
-    let list = DecisionList { decisions, omitted };
+    let list = RuleList { rules, omitted };
     Reply::data(format, &list, || {
         let mut out = String::new();
-        for DecisionItem { row, .. } in &list.decisions {
+        for RuleItem { row, .. } in &list.rules {
             let _ = if args.all {
                 writeln!(
                     out,
@@ -128,19 +127,19 @@ pub fn list(ctx: &Context, args: &DecisionListArgs, format: Format) -> Result<Re
         }
         out.push_str(&omitted_line(omitted));
         if args.all {
-            out.push_str(&tier_line(&list.decisions));
+            out.push_str(&tier_line(&list.rules));
         }
         out
     })
 }
 
-/// `decision show`.
-pub fn show(ctx: &Context, args: &DecisionShowArgs, format: Format) -> Result<Reply> {
+/// `rule show`.
+pub fn show(ctx: &Context, args: &RuleShowArgs, format: Format) -> Result<Reply> {
     let session = ctx.session()?;
     let registry = session.in_process_registry()?;
     let mut markdown = explain(&session.catalog, &registry, &args.id)?;
-    let descriptor = match session.catalog.decision(&args.id) {
-        Some(decision) => Fixing::of(&session)?.describe(decision, Aim::Decision(&args.id)),
+    let descriptor = match session.catalog.rule(&args.id) {
+        Some(rule) => Fixing::of(&session)?.describe(rule, Aim::Rule(&args.id)),
         None => None,
     };
     if let Some(descriptor) = &descriptor {
@@ -156,14 +155,14 @@ pub fn show(ctx: &Context, args: &DecisionShowArgs, format: Format) -> Result<Re
             descriptor.line("<fingerprint>", false)
         );
     }
-    let support = match session.catalog.decision(&args.id) {
-        Some(decision) => signal::support(&session, decision)?,
+    let support = match session.catalog.rule(&args.id) {
+        Some(rule) => signal::support(&session, rule)?,
         None => None,
     };
     if let Some(support) = &support {
         let _ = writeln!(markdown, "support: {}", support.line());
     }
-    let shown = DecisionShow {
+    let shown = RuleShow {
         id: args.id.clone(),
         markdown: markdown.clone(),
         descriptor,
@@ -172,9 +171,9 @@ pub fn show(ctx: &Context, args: &DecisionShowArgs, format: Format) -> Result<Re
     Reply::data(format, &shown, || markdown)
 }
 
-/// `decision create`: `document` is YAML or JSON text.
+/// `rule create`: `document` is YAML or JSON text.
 pub fn create(ctx: &Context, document: &str, format: Format) -> Result<Reply> {
-    write(ctx, document, format, create_decision)
+    write(ctx, document, format, create_rule)
 }
 
 /// A document `create` or `update` refused for the contradictions it makes
@@ -186,8 +185,8 @@ pub fn refusal(error: Box<dyn std::error::Error + Send + Sync>, format: Format) 
     Ok(reply.with_code(FOUND))
 }
 
-/// `decision signals`.
-pub fn signals(ctx: &Context, args: &DecisionSignalsArgs, format: Format) -> Result<Reply> {
+/// `rule signals`.
+pub fn signals(ctx: &Context, args: &RuleSignalsArgs, format: Format) -> Result<Reply> {
     let report = signal::report(&ctx.session()?, args.all, args.limit)?;
     Reply::data(format, &report, || {
         let mut out = String::new();
@@ -228,7 +227,7 @@ pub fn signals(ctx: &Context, args: &DecisionSignalsArgs, format: Format) -> Res
     })
 }
 
-/// `decision signal dismiss`.
+/// `rule signal dismiss`.
 pub fn dismiss(ctx: &Context, args: &SignalDismissArgs, format: Format) -> Result<Reply> {
     let by = ctx.attribution(args.attributed.attributed_to.as_deref())?;
     let dismissed = signal::dismiss(&ctx.session()?, &args.id, &args.reason, &by)?;
@@ -237,9 +236,9 @@ pub fn dismiss(ctx: &Context, args: &SignalDismissArgs, format: Format) -> Resul
     })
 }
 
-/// `decision update`: `document` is YAML or JSON text.
+/// `rule update`: `document` is YAML or JSON text.
 pub fn update(ctx: &Context, document: &str, format: Format) -> Result<Reply> {
-    write(ctx, document, format, replace_decision)
+    write(ctx, document, format, replace_rule)
 }
 
 /// The text of the document a command line names: a file, or `-` for stdin.
@@ -252,8 +251,8 @@ pub fn read_document(source: &str) -> Result<String> {
     fs::read_to_string(source).map_err(|e| format!("{source}: {e}").into())
 }
 
-/// `decision ask`: `args.edit` is the text of the diff.
-pub fn ask(ctx: &Context, args: &DecisionAskArgs, format: Format) -> Result<Reply> {
+/// `rule ask`: `args.edit` is the text of the diff.
+pub fn ask(ctx: &Context, args: &RuleAskArgs, format: Format) -> Result<Reply> {
     let session = ctx.session()?;
     let question = WhatIf {
         edit: &args.edit,
@@ -277,23 +276,23 @@ pub fn ask(ctx: &Context, args: &DecisionAskArgs, format: Format) -> Result<Repl
     Ok(Reply::data(format, &answer, || answered(&answer))?.with_code(code))
 }
 
-/// What `decision check` checks: a document from a file or stdin (`-`), or a
-/// decision of the catalog by its id. A name that is both is refused.
+/// What `rule check` checks: a document from a file or stdin (`-`), or a
+/// rule of the catalog by its id. A name that is both is refused.
 pub fn target(ctx: &Context, source: &str) -> Result<Target> {
     if source == "-" {
         return document(&read_document(source)?);
     }
     let file = Path::new(source).is_file();
-    let known = ctx.session()?.catalog.decision(source).is_some();
+    let known = ctx.session()?.catalog.rule(source).is_some();
     match (file, known) {
         (true, true) => Err(format!(
-            "`{source}` is both a file and a decision of the catalog: rename the file, or write `./{source}`"
+            "`{source}` is both a file and a rule of the catalog: rename the file, or write `./{source}`"
         )
         .into()),
         (true, false) => document(&read_document(source)?),
         (false, true) => Ok(Target::Id(source.to_owned())),
         (false, false) => {
-            Err(format!("`{source}` is neither a file nor a decision of the catalog").into())
+            Err(format!("`{source}` is neither a file nor a rule of the catalog").into())
         }
     }
 }
@@ -305,23 +304,18 @@ pub fn document(text: &str) -> Result<Target> {
         .map_err(|e| format!("the document is not valid YAML or JSON: {e}").into())
 }
 
-/// `decision check`.
+/// `rule check`.
 pub fn check(ctx: &Context, target: Target, detail: Detail, format: Format) -> Result<Reply> {
-    let checked = consistency::check_decision(&ctx.session()?, target, detail.into())?;
+    let checked = consistency::check_rule(&ctx.session()?, target, detail.into())?;
     let code = checked.code();
     Ok(Reply::data(format, &checked, || checked_text(&checked))?.with_code(code))
 }
 
-/// `decision test`.
-pub fn test(ctx: &Context, args: &DecisionTestArgs, format: Format) -> Result<Reply> {
+/// `rule test`.
+pub fn test(ctx: &Context, args: &RuleTestArgs, format: Format) -> Result<Reply> {
     let session = ctx.session()?;
-    let ran = test_decisions(
-        &session,
-        &args.decision,
-        args.language.as_deref(),
-        args.jobs,
-    )?;
-    let report = DecisionTested {
+    let ran = test_rules(&session, &args.rule, args.language.as_deref(), args.jobs)?;
+    let report = RuleTested {
         ok: ran.failures.is_empty(),
         timings: args.timings.then(|| ran.timings.clone()),
         ran,
@@ -346,8 +340,8 @@ pub fn test(ctx: &Context, args: &DecisionTestArgs, format: Format) -> Result<Re
         }
         let _ = writeln!(
             out,
-            "decision test: {} decision(s) in {} language(s), {} run(s), {} failure(s), {} skipped, {} not applicable, {} conflict(s)",
-            report.ran.decisions,
+            "rule test: {} rule(s) in {} language(s), {} run(s), {} failure(s), {} skipped, {} not applicable, {} conflict(s)",
+            report.ran.rules,
             report.ran.languages,
             report.ran.runs,
             report.ran.failures.len(),
@@ -364,10 +358,10 @@ pub fn test(ctx: &Context, args: &DecisionTestArgs, format: Format) -> Result<Re
     Ok(reply)
 }
 
-/// `decision eval`.
-pub fn eval(ctx: &Context, args: &DecisionEvalArgs, format: Format) -> Result<Reply> {
+/// `rule eval`.
+pub fn eval(ctx: &Context, args: &RuleEvalArgs, format: Format) -> Result<Reply> {
     let report = model::eval(&EvalRequest {
-        decision: args.id.clone(),
+        rule: args.id.clone(),
         labelling: args.labels.resolve(ctx, Some(&args.id))?,
         candidate: args.check.clone(),
         model: args.model.clone(),
@@ -377,12 +371,12 @@ pub fn eval(ctx: &Context, args: &DecisionEvalArgs, format: Format) -> Result<Re
 }
 
 /// The lines of a check, worst first.
-fn checked_text(checked: &DecisionCheck) -> String {
+fn checked_text(checked: &RuleCheck) -> String {
     let mut out = String::new();
     let _ = writeln!(
         out,
         "{}: {:?} ({:?} basis); tier {} ({})",
-        checked.decision, checked.verdict, checked.basis, checked.tier, checked.tier_reason
+        checked.rule, checked.verdict, checked.basis, checked.tier, checked.tier_reason
     );
     for c in &checked.contradicts {
         let _ = writeln!(out, "{}", c.told());
@@ -435,8 +429,8 @@ fn checked_text(checked: &DecisionCheck) -> String {
     out
 }
 
-/// How many of the listed decisions are in each tier.
-fn tier_line(items: &[DecisionItem]) -> String {
+/// How many of the listed rules are in each tier.
+fn tier_line(items: &[RuleItem]) -> String {
     let count = |wanted: &str| {
         items
             .iter()
@@ -469,7 +463,7 @@ fn answered(answer: &Answer) -> String {
             let _ = writeln!(
                 out,
                 "{label} {}:{}:{}: {} {}: {}{fix}",
-                item.path, item.line, item.col, item.severity, item.decision, item.message
+                item.path, item.line, item.col, item.severity, item.rule, item.message
             );
         }
     }
@@ -477,7 +471,7 @@ fn answered(answer: &Answer) -> String {
     if !answer.gaps.is_empty() {
         let _ = writeln!(
             out,
-            "undecided: {} enabled decision(s) a model decides",
+            "undecided: {} enabled rule(s) a model decides",
             answer.gaps.len()
         );
     }
@@ -502,7 +496,7 @@ fn tally(counts: &std::collections::BTreeMap<String, usize>) -> String {
         .join(", ")
 }
 
-/// Writes a decision with `make` once its document parses.
+/// Writes a rule with `make` once its document parses.
 fn write(
     ctx: &Context,
     text: &str,
@@ -532,7 +526,7 @@ fn eval_text(report: &EvalReport) -> String {
     let _ = writeln!(
         out,
         "{}: {} labelled subject(s); target precision {}{}",
-        report.decision,
+        report.rule,
         report.labelled,
         report.policy.precision,
         report
@@ -562,7 +556,7 @@ fn eval_text(report: &EvalReport) -> String {
         let _ = writeln!(
             out,
             "proposal: detach {}: {}; run lighthouse model detach {}",
-            proposal.model, proposal.reason, report.decision
+            proposal.model, proposal.reason, report.rule
         );
     }
     if let Some(path) = &report.audit {

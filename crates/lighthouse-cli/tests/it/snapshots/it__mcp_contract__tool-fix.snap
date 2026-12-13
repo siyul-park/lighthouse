@@ -9,19 +9,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Fix findings with the fixers the decisions name (`fix` in `decision_list`: who makes it, `safe` or `unsafe`, whether it runs). Select what to fix with `fingerprints` (findings from `check`, prefixes of at least 7 characters allowed), `paths` or `decision`; at least one is required. A fix is proposed, applied, re-checked (the safe fixes of what it introduced follow it) and rolled back for any file that gains an error or stops being analyzed, and repeated until nothing is left, fixes go round in a cycle (at most 50 rounds). Only `safe` fixes are written, whatever makes them; an `unsafe` one is returned as a preview with its diff and the call that applies exactly it (`fingerprints` of every finding of its run, with `unsafeFixes`), unless `unsafeFixes` is true or, when it is not set, the project's `[fix] unsafe` is true; `unsafeFixes: false` only previews. Applying a preview writes exactly the edit that was shown, kept by the run that made it: a file that changed since gives a conflict and writes nothing, and a preview that is not kept is declined. `noModels` asks no model. Use `dryRun` first to see the unified `diff` without changing a file. Returns the `diff`, the `applied` fixes, the `previews` and the `declined` findings with the reason each was left alone; recheck with `check` afterwards. Findings a judgment hides are never fixed.",
+  "description": "Fix findings with the fixers the rules name (`fix` in `rule_list`: who makes it, `safe` or `unsafe`, whether it runs). Select what to fix with `fingerprints` (findings from `check`, prefixes of at least 7 characters allowed), `paths` or `rule`; at least one is required. A fix is proposed, applied, re-checked (the safe fixes of what it introduced follow it) and rolled back for any file that gains an error or stops being analyzed, and repeated until nothing is left, fixes go round in a cycle (at most 50 rounds). Only `safe` fixes are written, whatever makes them; an `unsafe` one is returned as a preview with its diff and the call that applies exactly it (`fingerprints` of every finding of its run, with `unsafeFixes`), unless `unsafeFixes` is true or, when it is not set, the project's `[fix] unsafe` is true; `unsafeFixes: false` only previews. Applying a preview writes exactly the edit that was shown, kept by the run that made it: a file that changed since gives a conflict and writes nothing, and a preview that is not kept is declined. `noModels` asks no model. Use `dryRun` first to see the unified `diff` without changing a file. Returns the `diff`, the `applied` fixes, the `previews` and the `declined` findings with the reason each was left alone; recheck with `check` afterwards. Findings a judgment hides are never fixed.",
   "inputSchema": {
     "additionalProperties": false,
-    "description": "`fix`, the tool of `check --fix`: which findings, and how to fix them.\nName at least one of `paths`, `decision` and `fingerprints`: a fix through\nMCP never defaults to the whole project.",
+    "description": "`fix`, the tool of `check --fix`: which findings, and how to fix them.\nName at least one of `paths`, `rule` and `fingerprints`: a fix through\nMCP never defaults to the whole project.",
     "properties": {
-      "decision": {
-        "default": [],
-        "description": "Fix the findings of these decisions: ids or globs.",
-        "items": {
-          "type": "string"
-        },
-        "type": "array"
-      },
       "dryRun": {
         "default": false,
         "description": "Print the unified diff and leave every file as it was.",
@@ -37,7 +29,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       },
       "fixer": {
         "default": null,
-        "description": "Use this registered fixer for the selected findings instead of the one\ntheir decision names. Its fixes are `unsafe`.",
+        "description": "Use this registered fixer for the selected findings instead of the one\ntheir rule names. Its fixes are `unsafe`.",
         "type": [
           "string",
           "null"
@@ -51,6 +43,14 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       "paths": {
         "default": [],
         "description": "Fix findings under these paths.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "rule": {
+        "default": [],
+        "description": "Fix the findings of these rules: ids or globs.",
         "items": {
           "type": "string"
         },
@@ -77,9 +77,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "items": {
           "description": "A fix that was applied.",
           "properties": {
-            "decision": {
-              "type": "string"
-            },
             "description": {
               "type": "string"
             },
@@ -99,13 +96,16 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "description": "A safe fix of what the change of other fixes introduced, in a file they\nall edited: the part of the change that is not theirs. In a file one fix\nedited it is part of that fix.",
               "type": "boolean"
             },
+            "rule": {
+              "type": "string"
+            },
             "safety": {
               "type": "string"
             }
           },
           "required": [
             "fingerprint",
-            "decision",
+            "rule",
             "fixer",
             "safety",
             "description",
@@ -119,9 +119,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "items": {
           "description": "A finding that was left as it was, and why.",
           "properties": {
-            "decision": {
-              "type": "string"
-            },
             "fingerprint": {
               "type": "string"
             },
@@ -135,11 +132,14 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
             },
             "reason": {
               "type": "string"
+            },
+            "rule": {
+              "type": "string"
             }
           },
           "required": [
             "fingerprint",
-            "decision",
+            "rule",
             "path",
             "line",
             "reason"
@@ -164,7 +164,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       },
       "models": {
         "additionalProperties": {
-          "description": "What became of the findings of one decision that were given to a model.",
+          "description": "What became of the findings of one rule that were given to a model.",
           "properties": {
             "answered": {
               "description": "Of them, those it replied to.",
@@ -216,7 +216,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           ],
           "type": "object"
         },
-        "description": "What became of the findings given to a model, by decision. Absent when\nno model was asked.",
+        "description": "What became of the findings given to a model, by rule. Absent when\nno model was asked.",
         "type": "object"
       },
       "previews": {
@@ -226,9 +226,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           "properties": {
             "apply": {
               "description": "The command line.",
-              "type": "string"
-            },
-            "decision": {
               "type": "string"
             },
             "description": {
@@ -248,6 +245,9 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "type": "string"
             },
             "fixer": {
+              "type": "string"
+            },
+            "rule": {
               "type": "string"
             },
             "safety": {
@@ -270,7 +270,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           },
           "required": [
             "fingerprint",
-            "decision",
+            "rule",
             "fixer",
             "safety",
             "description",
@@ -491,5 +491,5 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "title": "FixReport",
     "type": "object"
   },
-  "title": "Fix findings with the fixers their decisions name."
+  "title": "Fix findings with the fixers their rules name."
 }

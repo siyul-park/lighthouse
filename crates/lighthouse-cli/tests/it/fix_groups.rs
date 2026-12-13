@@ -21,7 +21,7 @@ fn a_const_group_moves_as_one_unit_and_the_file_converges() {
     };
 
     lighthouse(dir.path())
-        .args(["check", "--fix", "--decision", "design/declaration-groups"])
+        .args(["check", "--fix", "--rule", "design/declaration-groups"])
         .assert()
         .success()
         .stderr(predicate::str::contains("rolled back").not())
@@ -31,7 +31,7 @@ fn a_const_group_moves_as_one_unit_and_the_file_converges() {
 
     assert_eq!(read(&dir, "grouped.go"), ISLAND_ORDERED);
     lighthouse(dir.path())
-        .args(["check", "--decision", "design/declaration-groups"])
+        .args(["check", "--rule", "design/declaration-groups"])
         .assert()
         .success()
         .stdout(predicate::str::contains("declaration-groups").not());
@@ -44,7 +44,7 @@ fn a_group_that_mixes_groups_is_declined_with_its_reason_and_other_files_still_a
     };
 
     lighthouse(dir.path())
-        .args(["check", "--fix", "--decision", "design/declaration-groups"])
+        .args(["check", "--fix", "--rule", "design/declaration-groups"])
         .assert()
         .failure()
         .stderr(predicate::str::contains("rolled back").not())
@@ -92,16 +92,16 @@ func (f *Function) Count() int { return len(f.overloads) }
 
 const LAYOUT: &str = "[rules]\n\"design/top-down-order\" = \"warn\"\n";
 
-/// How many findings of `decision` the project has.
-fn findings(dir: &tempfile::TempDir, decision: &str) -> usize {
+/// How many findings of `rule` the project has.
+fn findings(dir: &tempfile::TempDir, rule: &str) -> usize {
     let found = lighthouse(dir.path())
-        .args(["check", "--decision", decision])
+        .args(["check", "--rule", rule])
         .output()
         .unwrap();
     String::from_utf8(found.stdout)
         .unwrap()
         .lines()
-        .filter(|line| line.contains(&format!(" {decision}: ")))
+        .filter(|line| line.contains(&format!(" {rule}: ")))
         .count()
 }
 
@@ -116,9 +116,9 @@ fn the_group_order_and_the_layout_agree_on_a_real_file_and_reach_a_fixpoint() {
         "Size is separated from ID by bound"
     );
 
-    for decision in ["design/declaration-groups", "design/vertical-distance"] {
+    for rule in ["design/declaration-groups", "design/vertical-distance"] {
         lighthouse(dir.path())
-            .args(["check", "--fix", "--decision", decision])
+            .args(["check", "--fix", "--rule", rule])
             .assert()
             .success()
             .stderr(predicate::str::contains("rolled back").not())
@@ -128,9 +128,9 @@ fn the_group_order_and_the_layout_agree_on_a_real_file_and_reach_a_fixpoint() {
     assert_eq!(findings(&dir, "design/declaration-groups"), 0);
     assert_eq!(findings(&dir, "design/vertical-distance"), 0);
 
-    for decision in ["design/vertical-distance", "design/declaration-groups"] {
+    for rule in ["design/vertical-distance", "design/declaration-groups"] {
         lighthouse(dir.path())
-            .args(["check", "--fix", "--decision", decision])
+            .args(["check", "--fix", "--rule", rule])
             .assert()
             .success();
     }
@@ -163,7 +163,7 @@ fn a_rust_file_with_parentheses_is_reordered_as_before() {
     let dir = rust_project(source, "");
 
     lighthouse(dir.path())
-        .args(["check", "--fix", "--decision", "design/declaration-groups"])
+        .args(["check", "--fix", "--rule", "design/declaration-groups"])
         .assert()
         .success()
         .stderr(predicate::str::contains("rolled back").not());
@@ -182,7 +182,7 @@ fn a_rust_reorder_moves_the_plain_comments_with_their_items() {
     let dir = rust_project(COMMENTED, "");
 
     lighthouse(dir.path())
-        .args(["check", "--fix", "--decision", "design/declaration-groups"])
+        .args(["check", "--fix", "--rule", "design/declaration-groups"])
         .assert()
         .success()
         .stderr(predicate::str::contains("rolled back").not());
@@ -194,9 +194,9 @@ fn a_rust_reorder_moves_the_plain_comments_with_their_items() {
 fn the_group_order_and_the_layout_agree_on_a_rust_file_with_comments() {
     let dir = rust_project(COMMENTED, "[rules]\n\"design/top-down-order\" = \"warn\"\n");
 
-    for decision in ["design/declaration-groups", "design/top-down-order"] {
+    for rule in ["design/declaration-groups", "design/top-down-order"] {
         lighthouse(dir.path())
-            .args(["check", "--fix", "--decision", decision])
+            .args(["check", "--fix", "--rule", rule])
             .assert()
             .success();
     }
@@ -247,7 +247,7 @@ fn a_file_of_a_thousand_reversed_declarations_is_ordered_in_bounded_work() {
             "check",
             "--fix",
             "--timings",
-            "--decision",
+            "--rule",
             "design/declaration-groups",
         ])
         .assert()
@@ -304,7 +304,7 @@ fn the_readers_follow_the_group_order_the_project_set_for_the_layout_attribute()
 }
 
 #[test]
-fn an_order_set_for_the_group_decision_is_met_by_both_fixes_and_they_converge() {
+fn an_order_set_for_the_group_rule_is_met_by_both_fixes_and_they_converge() {
     let Some(dir) = go_project(&[("a.go", CALLER_FIRST)], PRIVATE_FIRST) else {
         return;
     };
@@ -315,13 +315,13 @@ fn an_order_set_for_the_group_decision_is_met_by_both_fixes_and_they_converge() 
         "the order wants the helper first"
     );
 
-    for decision in [
+    for rule in [
         "design/declaration-groups",
         "design/top-down-order",
         "design/declaration-groups",
     ] {
         lighthouse(dir.path())
-            .args(["check", "--fix", "--decision", decision])
+            .args(["check", "--fix", "--rule", rule])
             .assert()
             .success()
             .stderr(predicate::str::contains("rolled back").not());
@@ -350,16 +350,16 @@ const OTHER_HELPER_FIRST: &str =
     "package demo\n\nfunc other() int { return 1 }\n\nfunc Other() int { return other() }\n";
 const PRIVATE_FIRST_FOR_B: &str = "[rules]\n\"design/top-down-order\" = \"warn\"\n\"design/declaration-groups\" = \"warn\"\n[[overrides]]\nfiles = [\"b.go\"]\n[overrides.attributes.\"design/layout\"]\nparams = { groups = [\"private-function\", \"public-function\"] }\n";
 
-/// How many findings of `decision` the project has in `file`.
-fn findings_in(dir: &tempfile::TempDir, decision: &str, file: &str) -> usize {
+/// How many findings of `rule` the project has in `file`.
+fn findings_in(dir: &tempfile::TempDir, rule: &str, file: &str) -> usize {
     let found = lighthouse(dir.path())
-        .args(["check", "--decision", decision, file])
+        .args(["check", "--rule", rule, file])
         .output()
         .unwrap();
     String::from_utf8(found.stdout)
         .unwrap()
         .lines()
-        .filter(|line| line.contains(&format!(" {decision}: ")))
+        .filter(|line| line.contains(&format!(" {rule}: ")))
         .count()
 }
 
@@ -384,13 +384,13 @@ fn an_override_of_the_group_order_for_a_file_changes_the_layout_at_that_file_onl
         "the layout judges b.go by the order the override sets for it"
     );
 
-    for decision in [
+    for rule in [
         "design/declaration-groups",
         "design/top-down-order",
         "design/declaration-groups",
     ] {
         lighthouse(dir.path())
-            .args(["check", "--fix", "--decision", decision])
+            .args(["check", "--fix", "--rule", rule])
             .assert()
             .success()
             .stderr(predicate::str::contains("rolled back").not());
@@ -486,7 +486,7 @@ fn declarations(text: &str) -> Vec<String> {
 }
 
 #[test]
-fn proposals_of_two_order_decisions_over_several_impl_blocks_keep_every_declaration() {
+fn proposals_of_two_order_rules_over_several_impl_blocks_keep_every_declaration() {
     let dir = rust_project(IMPLS, "[rules]\n\"design/top-down-order\" = \"warn\"\n");
 
     lighthouse(dir.path())

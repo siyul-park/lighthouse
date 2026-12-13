@@ -9,10 +9,10 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "Measure a decision's check against its labels.\n\nReports precision, FPR, recall, FNR, selector precision and coverage, each with a Wilson 95% interval; the Brier score, ECE and AUROC of the probabilities models gave, with how many subjects they answered; the model calls and their cost, and a verdict against the decision's evaluation policy (`rules.\"<id>\".evaluation`). With --check, a candidate decision file is measured beside it and their agreement is reported. Labelled positives come mostly from flagged findings, so recall is an upper bound; --audit writes unflagged selected subjects for a person to label.\n\nExamples:\n  lighthouse decision eval design/prefer-method\n  lighthouse decision eval design/prefer-method --check candidate.yaml --format json\n  lighthouse decision eval design/prefer-method --repo cel=../cel --audit 50",
+  "description": "Measure a rule's check against its labels.\n\nReports precision, FPR, recall, FNR, selector precision and coverage, each with a Wilson 95% interval; the Brier score, ECE and AUROC of the probabilities models gave, with how many subjects they answered; the model calls and their cost, and a verdict against the rule's evaluation policy (`rules.\"<id>\".evaluation`). With --check, a candidate rule file is measured beside it and their agreement is reported. Labelled positives come mostly from flagged findings, so recall is an upper bound; --audit writes unflagged selected subjects for a person to label.\n\nExamples:\n  lighthouse rule eval design/prefer-method\n  lighthouse rule eval design/prefer-method --check candidate.yaml --format json\n  lighthouse rule eval design/prefer-method --repo cel=../cel --audit 50",
   "inputSchema": {
     "additionalProperties": false,
-    "description": "`decision eval`.",
+    "description": "`rule eval`.",
     "properties": {
       "audit": {
         "description": "Write this many selected subjects the check did not flag to a table\nfor a person to label (`TP` or `FP`), to measure recall.",
@@ -24,26 +24,26 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         ]
       },
       "check": {
-        "description": "A decision file whose check is evaluated beside the current one.",
+        "description": "A rule file whose check is evaluated beside the current one.",
         "type": [
           "string",
           "null"
         ]
       },
       "id": {
-        "description": "The decision, such as `design/prefer-method`.",
+        "description": "The rule, such as `design/prefer-method`.",
         "type": "string"
       },
       "labels": {
         "default": null,
-        "description": "A table of reviewed findings (`fingerprint repo location verdict`).\nDefault: `plugins/<pack>/labels/<name>.tsv` for the decision `<pack>/<name>`, when it exists.",
+        "description": "A table of reviewed findings (`fingerprint repo location verdict`).\nDefault: `plugins/<pack>/labels/<name>.tsv` for the rule `<pack>/<name>`, when it exists.",
         "type": [
           "string",
           "null"
         ]
       },
       "model": {
-        "description": "A model to grade as the first layer of the decision, beside the\ncurrent check: `<provider>/<model>@sha256:<hex>`. One fitted on labels\nis graded on those by refits that leave each fold out.",
+        "description": "A model to grade as the first layer of the rule, beside the\ncurrent check: `<provider>/<model>@sha256:<hex>`. One fitted on labels\nis graded on those by refits that leave each fold out.",
         "type": [
           "string",
           "null"
@@ -63,9 +63,9 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     ],
     "type": "object"
   },
-  "name": "decision_eval",
+  "name": "rule_eval",
   "outputSchema": {
-    "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/decision-eval.schema.json",
+    "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/rule-eval.schema.json",
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "description": "The result of an evaluation.",
     "properties": {
@@ -937,9 +937,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "minimum": 0,
         "type": "integer"
       },
-      "decision": {
-        "type": "string"
-      },
       "labelled": {
         "format": "uint",
         "minimum": 0,
@@ -1001,10 +998,13 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           "type": "string"
         },
         "type": "array"
+      },
+      "rule": {
+        "type": "string"
       }
     },
     "required": [
-      "decision",
+      "rule",
       "labelled",
       "policy",
       "current",
@@ -1015,8 +1015,8 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       "regressions",
       "audit"
     ],
-    "title": "DecisionEval",
+    "title": "RuleEval",
     "type": "object"
   },
-  "title": "Measure a decision's check against its labels"
+  "title": "Measure a rule's check against its labels"
 }

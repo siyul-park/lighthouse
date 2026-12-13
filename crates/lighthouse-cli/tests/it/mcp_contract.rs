@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use lighthouse_store::Records;
 
 use crate::{
-    attach::{DECISION, MODEL, mislabelled},
+    attach::{MODEL, RULE, mislabelled},
     mcp::{Client, rust_project, text_project},
     models::project,
     models_plugin::{declared, label_table},
@@ -105,13 +105,10 @@ fn structured_content_conforms_to_the_output_schema_of_every_reading_tool() {
     let prefix = &fingerprint[..7];
 
     for (name, arguments) in [
-        ("decision_list", json!({})),
-        ("decision_list", json!({ "all": true })),
-        ("decision_show", json!({ "id": "design/exported-doc" })),
-        (
-            "decision_test",
-            json!({ "decision": ["design/no-noise-comment"] }),
-        ),
+        ("rule_list", json!({})),
+        ("rule_list", json!({ "all": true })),
+        ("rule_show", json!({ "id": "design/exported-doc" })),
+        ("rule_test", json!({ "rule": ["design/no-noise-comment"] })),
         ("review_list", json!({})),
         ("review_list", json!({ "detail": "full" })),
         ("review_show", json!({ "fingerprint": prefix })),
@@ -119,7 +116,7 @@ fn structured_content_conforms_to_the_output_schema_of_every_reading_tool() {
         ("model_list", json!({})),
         (
             "fix",
-            json!({ "decision": ["design/no-noise-comment"], "dryRun": true }),
+            json!({ "rule": ["design/no-noise-comment"], "dryRun": true }),
         ),
     ] {
         let result = called(&mut client, name, arguments);
@@ -140,7 +137,7 @@ fn authoring_tools_return_their_report_kind() {
     let mut client = Client::start(dir.path());
     let tools = listed(&mut client);
     let document = json!({
-        "kind": "Decision",
+        "kind": "Rule",
         "metadata": { "name": "local/short-notes" },
         "spec": {
             "title": "Notes stay short",
@@ -160,22 +157,14 @@ fn authoring_tools_return_their_report_kind() {
     });
     let checked = called(
         &mut client,
-        "decision_check",
+        "rule_check",
         json!({ "document": document, "detail": "full" }),
     );
-    conforms(&tools, "decision_check", &checked);
-    let created = called(
-        &mut client,
-        "decision_create",
-        json!({ "document": document }),
-    );
-    conforms(&tools, "decision_create", &created);
-    let updated = called(
-        &mut client,
-        "decision_update",
-        json!({ "document": document }),
-    );
-    conforms(&tools, "decision_update", &updated);
+    conforms(&tools, "rule_check", &checked);
+    let created = called(&mut client, "rule_create", json!({ "document": document }));
+    conforms(&tools, "rule_create", &created);
+    let updated = called(&mut client, "rule_update", json!({ "document": document }));
+    conforms(&tools, "rule_update", &updated);
 }
 
 #[test]
@@ -186,7 +175,7 @@ fn an_unknown_tool_is_a_protocol_error_and_a_failed_one_an_error_result() {
     assert_eq!(unknown["error"]["code"], -32602, "{unknown}");
     assert!(unknown.get("result").is_none());
 
-    let failed = called(&mut client, "decision_show", json!({ "id": "nope/nope" }));
+    let failed = called(&mut client, "rule_show", json!({ "id": "nope/nope" }));
     assert_eq!(failed["isError"], true, "{failed}");
     assert!(
         failed["content"][0]["text"]
@@ -202,7 +191,7 @@ fn a_refused_attach_is_a_result_and_a_detach_is_attributed_to_the_agent() {
     mislabelled(dir.path());
     let mut client = Client::start(dir.path());
     let tools = listed(&mut client);
-    let arguments = json!({ "id": DECISION, "model": MODEL, "labels": "labels.tsv" });
+    let arguments = json!({ "id": RULE, "model": MODEL, "labels": "labels.tsv" });
 
     let refused = called(&mut client, "model_attach", arguments.clone());
     conforms(&tools, "model_attach", &refused);
@@ -216,7 +205,7 @@ fn a_refused_attach_is_a_result_and_a_detach_is_attributed_to_the_agent() {
     conforms(&tools, "model_attach", &attached);
     assert!(attached["structuredContent"]["revision"].is_string());
 
-    let detached = called(&mut client, "model_detach", json!({ "id": DECISION }));
+    let detached = called(&mut client, "model_detach", json!({ "id": RULE }));
     conforms(&tools, "model_detach", &detached);
     let records = Records::read(dir.path()).unwrap();
     assert_eq!(records.revisions.len(), 2);
@@ -225,6 +214,6 @@ fn a_refused_attach_is_a_result_and_a_detach_is_attributed_to_the_agent() {
     }
     assert!(records.attached().is_empty());
 
-    let nothing = called(&mut client, "model_detach", json!({ "id": DECISION }));
+    let nothing = called(&mut client, "model_detach", json!({ "id": RULE }));
     assert_eq!(nothing["isError"], json!(true), "{nothing}");
 }

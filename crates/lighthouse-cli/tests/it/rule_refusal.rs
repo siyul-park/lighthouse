@@ -1,5 +1,5 @@
-//! `decision create` and `decision update` refuse a decision that makes
-//! decisions contradict that did not, and write nothing.
+//! `rule create` and `rule update` refuse a rule that makes
+//! rules contradict that did not, and write nothing.
 
 use std::{fs, path::Path};
 
@@ -12,7 +12,7 @@ use crate::{
     mcp::Client,
 };
 
-/// An order decision in Go: the declarations of `first` come before the
+/// An order rule in Go: the declarations of `first` come before the
 /// others, with examples that pass.
 fn order(name: &str, context: &str, first: &str) -> String {
     let (other, first_body, other_body) = match first {
@@ -35,7 +35,7 @@ fn order(name: &str, context: &str, first: &str) -> String {
     let edits =
         format!("[move(object, after(request.file.symbols.filter(t, t.kind == '{first}')[0]))]");
     format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/{name}\nspec:\n  title: A {first} comes before a {other}\n  context: {context}\n  scope: {{ subject: symbol, examples: exclude }}\n  requirement: A {first} MUST be declared above the {other}s of its file.\n  status: accepted\n  severity: warn\n  languages:\n    go: {{}}\n  check:\n    type: cel\n    select: symbol\n    where: \"{kinds}\"\n    message: declared out of order\n    identity:\n      subject: object.id\n  fix:\n    type: cel\n    safety: unsafe\n    edits: \"{edits}\"\n  examples:\n    - name: bad\n      language: go\n      kind: invalid\n      files: [{{ path: a.go, body: {other_body:?} }}]\n      fixed: [{{ path: a.go, body: {first_body:?} }}]\n      expect: [{{ line: 4 }}]\n    - name: good\n      language: go\n      kind: valid\n      files: [{{ path: a.go, body: {first_body:?} }}]\n"
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/{name}\nspec:\n  title: A {first} comes before a {other}\n  context: {context}\n  scope: {{ subject: symbol, examples: exclude }}\n  requirement: A {first} MUST be declared above the {other}s of its file.\n  status: accepted\n  severity: warn\n  languages:\n    go: {{}}\n  check:\n    type: cel\n    select: symbol\n    where: \"{kinds}\"\n    message: declared out of order\n    identity:\n      subject: object.id\n  fix:\n    type: cel\n    safety: unsafe\n    edits: \"{edits}\"\n  examples:\n    - name: bad\n      language: go\n      kind: invalid\n      files: [{{ path: a.go, body: {other_body:?} }}]\n      fixed: [{{ path: a.go, body: {first_body:?} }}]\n      expect: [{{ line: 4 }}]\n    - name: good\n      language: go\n      kind: valid\n      files: [{{ path: a.go, body: {first_body:?} }}]\n"
     )
 }
 
@@ -66,7 +66,7 @@ fn files_of(dir: &Path) -> Vec<String> {
 /// How many signals the project's store holds.
 fn signals(dir: &Path) -> usize {
     let out = lighthouse(dir)
-        .args(["decision", "signals", "--all", "--format", "json"])
+        .args(["rule", "signals", "--all", "--format", "json"])
         .output()
         .unwrap();
     let told: Value = serde_json::from_slice(&out.stdout).unwrap();
@@ -88,11 +88,11 @@ fn a_contradicting_create_is_refused_and_writes_nothing() {
     let recorded = signals(dir.path());
 
     lighthouse(dir.path())
-        .args(["decision", "create", "functions-first.yaml"])
+        .args(["rule", "create", "functions-first.yaml"])
         .assert()
         .code(1)
         .stdout(predicate::str::contains(
-            "`local/functions-first` was not written, it contradicts the decisions in force:",
+            "`local/functions-first` was not written, it contradicts the rules in force:",
         ))
         .stdout(predicate::str::contains(
             "contradicts [go] with local/types-first: on code shaped like a public type A, a public function B",
@@ -118,14 +118,14 @@ fn a_compatible_create_is_written() {
     );
 
     lighthouse(dir.path())
-        .args(["decision", "create", "types-also.yaml"])
+        .args(["rule", "create", "types-also.yaml"])
         .assert()
         .success()
         .stdout(predicate::str::contains("created local/types-also"));
 
     assert!(
         dir.path()
-            .join(".lighthouse/decisions/types-also.yaml")
+            .join(".lighthouse/rules/types-also.yaml")
             .is_file()
     );
 }
@@ -143,11 +143,11 @@ fn an_update_that_introduces_a_contradiction_is_refused() {
         "reversed.yaml",
         &order("order", "After", "function"),
     );
-    let path = dir.path().join(".lighthouse/decisions/order.yaml");
+    let path = dir.path().join(".lighthouse/rules/order.yaml");
     let before = fs::read_to_string(&path).unwrap();
 
     lighthouse(dir.path())
-        .args(["decision", "update", "reversed.yaml"])
+        .args(["rule", "update", "reversed.yaml"])
         .assert()
         .code(1)
         .stdout(predicate::str::contains(
@@ -172,12 +172,12 @@ fn an_update_that_keeps_a_contradiction_it_had_is_not_refused() {
     );
 
     lighthouse(dir.path())
-        .args(["decision", "update", "reworded.yaml"])
+        .args(["rule", "update", "reworded.yaml"])
         .assert()
         .success()
         .stdout(predicate::str::contains("updated local/order"));
 
-    let written = fs::read_to_string(dir.path().join(".lighthouse/decisions/order.yaml")).unwrap();
+    let written = fs::read_to_string(dir.path().join(".lighthouse/rules/order.yaml")).unwrap();
     assert!(written.contains("Reworded"), "{written}");
 }
 
@@ -197,11 +197,11 @@ fn an_update_that_reopens_a_settled_contradiction_is_refused() {
         "unsettled.yaml",
         &order("order", "Unsettled", "function"),
     );
-    let path = dir.path().join(".lighthouse/decisions/order.yaml");
+    let path = dir.path().join(".lighthouse/rules/order.yaml");
     let before = fs::read_to_string(&path).unwrap();
 
     lighthouse(dir.path())
-        .args(["decision", "update", "unsettled.yaml"])
+        .args(["rule", "update", "unsettled.yaml"])
         .assert()
         .code(1)
         .stdout(predicate::str::contains(
@@ -220,12 +220,12 @@ fn the_tool_refuses_as_the_command_does() {
     write(dir.path(), "functions-first.yaml", &document);
     let before = files_of(dir.path());
     let on_the_command_line = lighthouse(dir.path())
-        .args(["decision", "create", "functions-first.yaml"])
+        .args(["rule", "create", "functions-first.yaml"])
         .output()
         .unwrap();
     let mut client = Client::start(dir.path());
 
-    let refused = client.tool("decision_create", json!({ "document": document }));
+    let refused = client.tool("rule_create", json!({ "document": document }));
 
     let message = refused.unwrap_err();
     assert_eq!(

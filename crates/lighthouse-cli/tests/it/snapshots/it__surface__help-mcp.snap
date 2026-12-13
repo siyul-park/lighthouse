@@ -4,7 +4,7 @@ expression: "printed(dir.path(), &args)"
 ---
 Serve the Model Context Protocol on stdio, for coding agents.
 
-Tools to check, fix, review and author decisions, and resources for the catalog. Judgments recorded through it are attributed to a `SoftwareAgent` (the id is $LIGHTHOUSE_ATTRIBUTED_TO, else the client's name).
+Tools to check, fix, review and author rules, and resources for the catalog. Judgments recorded through it are attributed to a `SoftwareAgent` (the id is $LIGHTHOUSE_ATTRIBUTED_TO, else the client's name).
 
 Usage: lighthouse mcp [OPTIONS]
 

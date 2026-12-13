@@ -14,7 +14,7 @@ use predicates::prelude::*;
 use tempfile::TempDir;
 
 use crate::{
-    checks::{decision, lighthouse, project, write},
+    checks::{lighthouse, project, rule, write},
     fix::{UPPERCASE, text_project},
 };
 
@@ -54,7 +54,7 @@ fn local(dir: &TempDir, text: &str) {
 /// which the project lets the programs reach; and the home they run for.
 fn surveyed(port: u16) -> (TempDir, TempDir) {
     let script = SURVEY.replace("$PORT", &port.to_string());
-    let dir = project(&decision(&format!(
+    let dir = project(&rule(&format!(
         "  check:\n    type: command\n    command: [sh, -c, {script:?}, sh, \"{{{{ request.file.path }}}}\"]\n"
     )));
     write(
@@ -150,7 +150,7 @@ fn without_a_home_a_sandboxed_program_is_not_run_for_the_secrets_cannot_be_locat
 #[test]
 fn a_check_writes_a_place_outside_its_own_only_when_the_project_lists_it() {
     let script = r#"mkdir -p out && touch out/x && echo "$1:1: wr"ote; exit 1"#;
-    let dir = project(&decision(&format!(
+    let dir = project(&rule(&format!(
         "  check:\n    type: command\n    command: [sh, -c, {script:?}, sh, \"{{{{ request.file.path }}}}\"]\n"
     )));
     let ran = |dir: &TempDir| {

@@ -50,7 +50,7 @@ pub enum CheckFormat {
     /// `path:line:col: severity id: message`, one finding a line.
     #[default]
     Text,
-    /// Findings grouped by decision, as one JSON document on one line.
+    /// Findings grouped by rule, as one JSON document on one line.
     Json,
     /// SARIF 2.1.0. With `--fix`, the fixes the run left as previews, and in
     /// a dry run every fix it would make, are the `fixes` of their findings.

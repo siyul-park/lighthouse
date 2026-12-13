@@ -9,13 +9,13 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "Show a decision or rule: context, requirement, examples and status",
+  "description": "Show a rule or rule: context, requirement, examples and status",
   "inputSchema": {
     "additionalProperties": false,
-    "description": "`decision show`.",
+    "description": "`rule show`.",
     "properties": {
       "id": {
-        "description": "A decision or rule id such as `design/exported-doc`.",
+        "description": "A rule or rule id such as `design/exported-doc`.",
         "type": "string"
       }
     },
@@ -24,21 +24,21 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     ],
     "type": "object"
   },
-  "name": "decision_show",
+  "name": "rule_show",
   "outputSchema": {
-    "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/decision-show.schema.json",
+    "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/rule-show.schema.json",
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "description": "The `DecisionShow` kind.",
+    "description": "The `RuleShow` kind.",
     "properties": {
       "brief": {
         "description": "`review_show` gives a brief for a finding whose fix is absent, `unsafe`\nor not running: the way to fix it by hand.",
         "type": "boolean"
       },
       "check": {
-        "description": "How the check of a decision runs here.",
+        "description": "How the check of a rule runs here.",
         "properties": {
           "by": {
-            "description": "What decides the findings of a decision.",
+            "description": "What decides the findings of a rule.",
             "enum": [
               "cel",
               "command",
@@ -58,14 +58,14 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "type": "object"
       },
       "fix": {
-        "description": "Absent when the decision has no fix.",
+        "description": "Absent when the rule has no fix.",
         "properties": {
           "apply": {
             "description": "The command line.",
             "type": "string"
           },
           "by": {
-            "description": "What makes the fix of a decision.",
+            "description": "What makes the fix of a rule.",
             "enum": [
               "cel",
               "command",
@@ -110,11 +110,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           "why": {
             "anyOf": [
               {
-                "description": "Why the fix of a decision does not run, whoever would make it: one of a\nclosed set, said the same way for a rule, a command, a plugin and a model.",
+                "description": "Why the fix of a rule does not run, whoever would make it: one of a\nclosed set, said the same way for a rule, a command, a plugin and a model.",
                 "oneOf": [
                   {
                     "const": "no agent binding",
-                    "description": "A model fix, and no agent that edits is bound to the decision.",
+                    "description": "A model fix, and no agent that edits is bound to the rule.",
                     "type": "string"
                   },
                   {
@@ -134,7 +134,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                   },
                   {
                     "const": "provider unavailable",
-                    "description": "Nothing serves the kind of fix the decision names.",
+                    "description": "Nothing serves the kind of fix the rule names.",
                     "type": "string"
                   }
                 ]
@@ -172,7 +172,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "type": "string"
       },
       "support": {
-        "description": "The signals a proposal derives from; absent for a decision that names\nnone.",
+        "description": "The signals a proposal derives from; absent for a rule that names\nnone.",
         "properties": {
           "byClass": {
             "additionalProperties": {
@@ -212,8 +212,8 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       "id",
       "markdown"
     ],
-    "title": "DecisionShow",
+    "title": "RuleShow",
     "type": "object"
   },
-  "title": "Show a decision or rule: context, requirement, examples and status"
+  "title": "Show a rule or rule: context, requirement, examples and status"
 }

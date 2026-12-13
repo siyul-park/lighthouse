@@ -9,10 +9,10 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "Check a decision against the decisions in force.\n\nFILE is a Decision document, `-` for stdin, or the id of a decision of the catalog (a name that is both a file and an id is refused; the tool takes the document only). A document is laid over the project's decisions in memory and never written. Order decisions are held to each other on every shape of up to two declarations: a contradiction is shown with the code that proves it (`contradicts`, basis `proven`); where the search finds none it says what it covered (`bounded`), never that the decisions are consistent. `likelyImpliedBy` lists the decisions that report on at least 90% of the subjects this one reports on, when it has at least 20, over a run of the project with it enabled: empirical, a lead and not a finding. `implied` is always empty: proven implication is not computed yet. The verdict is `contradicts`, `incomplete`, `interferes` or `independent`, with the weakest basis behind it. Exits 0 independent or interferes, 1 a contradiction no decision settles, 2 a usage error, 3 an analysis involving this decision that did not finish.\n\nIt costs one check of the whole project (the run behind `likelyImpliedBy`, kept in the cache) and the decision's examples; a run of the project that did not finish is told in `incomplete` and does not change the exit code. The tool takes a document only: for a decision of the catalog, pass its document (`decision_show` has it).",
+  "description": "Check a rule against the rules in force.\n\nFILE is a Rule document, `-` for stdin, or the id of a rule of the catalog (a name that is both a file and an id is refused; the tool takes the document only). A document is laid over the project's rules in memory and never written. Order rules are held to each other on every shape of up to two declarations: a contradiction is shown with the code that proves it (`contradicts`, basis `proven`); where the search finds none it says what it covered (`bounded`), never that the rules are consistent. `likelyImpliedBy` lists the rules that report on at least 90% of the subjects this one reports on, when it has at least 20, over a run of the project with it enabled: empirical, a lead and not a finding. `implied` is always empty: proven implication is not computed yet. The verdict is `contradicts`, `incomplete`, `interferes` or `independent`, with the weakest basis behind it. Exits 0 independent or interferes, 1 a contradiction no rule settles, 2 a usage error, 3 an analysis involving this rule that did not finish.\n\nIt costs one check of the whole project (the run behind `likelyImpliedBy`, kept in the cache) and the rule's examples; a run of the project that did not finish is told in `incomplete` and does not change the exit code. The tool takes a document only: for a rule of the catalog, pass its document (`rule_show` has it).",
   "inputSchema": {
     "additionalProperties": false,
-    "description": "`decision check`.",
+    "description": "`rule check`.",
     "properties": {
       "detail": {
         "default": "compact",
@@ -20,7 +20,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "oneOf": [
           {
             "const": "compact",
-            "description": "Grouped by decision, a decision's text said once.",
+            "description": "Grouped by rule, a rule's text said once.",
             "type": "string"
           },
           {
@@ -31,7 +31,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         ]
       },
       "document": {
-        "description": "A `Decision` document, as YAML or JSON. On the command line this is a\nfile, or `-` for stdin; the tool takes the text or the object.\n`metadata.name` is the id (`local/<name>`); `spec.examples` needs at\nleast one valid and one invalid example per language the project runs.",
+        "description": "A `Rule` document, as YAML or JSON. On the command line this is a\nfile, or `-` for stdin; the tool takes the text or the object.\n`metadata.name` is the id (`local/<name>`); `spec.examples` needs at\nleast one valid and one invalid example per language the project runs.",
         "type": [
           "string",
           "object"
@@ -43,11 +43,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     ],
     "type": "object"
   },
-  "name": "decision_check",
+  "name": "rule_check",
   "outputSchema": {
-    "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/decision-check.schema.json",
+    "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/rule-check.schema.json",
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "description": "The `DecisionCheck` kind: what the decisions in force say of one decision.",
+    "description": "The `RuleCheck` kind: what the rules in force say of one rule.",
     "properties": {
       "basis": {
         "description": "The weakest basis among the entries; `incomplete` when an analysis did\nnot finish.",
@@ -92,19 +92,19 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "type": "string"
             },
             "params": {
-              "description": "The decisions with the params and digests the search saw.",
+              "description": "The rules with the params and digests the search saw.",
               "items": {
-                "description": "A decision as a search saw it: what it asks, in a digest.",
+                "description": "A rule as a search saw it: what it asks, in a digest.",
                 "properties": {
-                  "decision": {
+                  "digest": {
                     "type": "string"
                   },
-                  "digest": {
+                  "rule": {
                     "type": "string"
                   }
                 },
                 "required": [
-                  "decision",
+                  "rule",
                   "digest"
                 ],
                 "type": "object"
@@ -127,9 +127,9 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "type": "array"
       },
       "contradicts": {
-        "description": "The sets of decisions that cannot hold together with this one, each\nwith the smallest code that shows it.",
+        "description": "The sets of rules that cannot hold together with this one, each\nwith the smallest code that shows it.",
         "items": {
-          "description": "A set of decisions that cannot hold together.",
+          "description": "A set of rules that cannot hold together.",
           "properties": {
             "basis": {
               "description": "How an entry was reached, strongest first.",
@@ -161,12 +161,12 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "oneOf": [
                 {
                   "const": "order",
-                  "description": "No order of some declarations satisfies the decisions.",
+                  "description": "No order of some declarations satisfies the rules.",
                   "type": "string"
                 },
                 {
                   "const": "covering",
-                  "description": "Together the decisions flag every subject.",
+                  "description": "Together the rules flag every subject.",
                   "type": "string"
                 }
               ]
@@ -176,21 +176,21 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "type": "string"
             },
             "resolvedBy": {
-              "description": "The decision that supersedes another of the set: the order of the\ndecisions settles the contradiction, and it does not fail the check.",
+              "description": "The rule that supersedes another of the set: the order of the\nrules settles the contradiction, and it does not fail the check.",
               "type": [
                 "string",
                 "null"
               ]
             },
             "with": {
-              "description": "The other decisions; this one alone when it flags every order of\nsome declarations.",
+              "description": "The other rules; this one alone when it flags every order of\nsome declarations.",
               "items": {
                 "type": "string"
               },
               "type": "array"
             },
             "witness": {
-              "description": "The shape of code, the order each decision forces and, at `--detail\nfull`, every arrangement and who flags it."
+              "description": "The shape of code, the order each rule forces and, at `--detail\nfull`, every arrangement and who flags it."
             }
           },
           "required": [
@@ -204,20 +204,17 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         },
         "type": "array"
       },
-      "decision": {
-        "type": "string"
-      },
       "gaps": {
-        "description": "The enabled decisions on the same subject and a shared language that\nno formal analysis decides (tier `T`): they may bear on this one.",
+        "description": "The enabled rules on the same subject and a shared language that\nno formal analysis decides (tier `T`): they may bear on this one.",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "implied": {
-        "description": "The decisions that provably imply this one or are equivalent to it.\nAlways empty: proven implication is not computed yet.",
+        "description": "The rules that provably imply this one or are equivalent to it.\nAlways empty: proven implication is not computed yet.",
         "items": {
-          "description": "Decisions that provably cover this one.",
+          "description": "Rules that provably cover this one.",
           "properties": {
             "basis": {
               "description": "How an entry was reached, strongest first.",
@@ -251,7 +248,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "type": "array"
             },
             "equivalence": {
-              "description": "How a set of decisions covers one.",
+              "description": "How a set of rules covers one.",
               "enum": [
                 "equivalent",
                 "implied"
@@ -273,30 +270,30 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "type": "array"
       },
       "incomplete": {
-        "description": "Why an analysis involving this decision could not be done in full.\nA line about the run of the project behind `likelyImpliedBy` is told\nhere too, and does not change the verdict or the exit code.",
+        "description": "Why an analysis involving this rule could not be done in full.\nA line about the run of the project behind `likelyImpliedBy` is told\nhere too, and does not change the verdict or the exit code.",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "independentOf": {
-        "description": "The order decisions it was held to, in each language searched in full,\nthat it does not contradict.",
+        "description": "The order rules it was held to, in each language searched in full,\nthat it does not contradict.",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "interferes": {
-        "description": "The conflicts the examples of the decision declare and still have with\nother decisions.",
+        "description": "The conflicts the examples of the rule declare and still have with\nother rules.",
         "items": {
-          "description": "A conflict with another decision that an example of the decision declares\nand the code still has.",
+          "description": "A conflict with another rule that an example of the rule declares\nand the code still has.",
           "properties": {
             "example": {
               "description": "The example that shows it.",
               "type": "string"
             },
             "introduced": {
-              "description": "Whether the fix of the decision introduces it, rather than the code\nhaving it anyway.",
+              "description": "Whether the fix of the rule introduces it, rather than the code\nhaving it anyway.",
               "type": "boolean"
             },
             "language": {
@@ -304,18 +301,18 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "type": "string"
             },
             "message": {
-              "description": "What the other decision says there.",
+              "description": "What the other rule says there.",
               "type": "string"
             },
             "places": {
-              "description": "Where the other decision reports, as `file:line`.",
+              "description": "Where the other rule reports, as `file:line`.",
               "items": {
                 "type": "string"
               },
               "type": "array"
             },
             "with": {
-              "description": "The other decision.",
+              "description": "The other rule.",
               "type": "string"
             }
           },
@@ -332,9 +329,9 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "type": "array"
       },
       "likelyImpliedBy": {
-        "description": "The decisions that report on most of the subjects this one reports on,\nover the findings of the project's run with this decision enabled. A\nlead for a person, never a finding.",
+        "description": "The rules that report on most of the subjects this one reports on,\nover the findings of the project's run with this rule enabled. A\nlead for a person, never a finding.",
         "items": {
-          "description": "A decision that reports on most of the subjects of this one.",
+          "description": "A rule that reports on most of the subjects of this one.",
           "properties": {
             "basis": {
               "description": "How an entry was reached, strongest first.",
@@ -365,7 +362,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "type": "string"
             },
             "cofire": {
-              "description": "The share of this decision's subjects the other reports on too, in\npercent.",
+              "description": "The share of this rule's subjects the other reports on too, in\npercent.",
               "format": "double",
               "type": "number"
             },
@@ -373,7 +370,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "type": "string"
             },
             "subjects": {
-              "description": "How many subjects this decision reports on in the language.",
+              "description": "How many subjects this rule reports on in the language.",
               "format": "uint",
               "minimum": 0,
               "type": "integer"
@@ -390,8 +387,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         },
         "type": "array"
       },
+      "rule": {
+        "type": "string"
+      },
       "tier": {
-        "description": "How far the decision can be reasoned about without running it: `F`\nformal, `O` ordering, `T` the rest.",
+        "description": "How far the rule can be reasoned about without running it: `F`\nformal, `O` ordering, `T` the rest.",
         "type": "string"
       },
       "tierReason": {
@@ -403,22 +403,22 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "oneOf": [
           {
             "const": "contradicts",
-            "description": "A set of decisions that includes this one cannot hold together.",
+            "description": "A set of rules that includes this one cannot hold together.",
             "type": "string"
           },
           {
             "const": "incomplete",
-            "description": "An analysis involving this decision did not finish.",
+            "description": "An analysis involving this rule did not finish.",
             "type": "string"
           },
           {
             "const": "implied",
-            "description": "Other decisions provably cover it.",
+            "description": "Other rules provably cover it.",
             "type": "string"
           },
           {
             "const": "interferes",
-            "description": "Its examples declare conflicts with other decisions.",
+            "description": "Its examples declare conflicts with other rules.",
             "type": "string"
           },
           {
@@ -430,7 +430,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       }
     },
     "required": [
-      "decision",
+      "rule",
       "verdict",
       "tier",
       "tierReason",
@@ -442,8 +442,8 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       "gaps",
       "basis"
     ],
-    "title": "DecisionCheck",
+    "title": "RuleCheck",
     "type": "object"
   },
-  "title": "Check a decision against the decisions in force"
+  "title": "Check a rule against the rules in force"
 }

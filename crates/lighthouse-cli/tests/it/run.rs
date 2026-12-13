@@ -1,6 +1,6 @@
 //! Running a command and a tool in process, against a project file the
 //! caller names. The project root is the current directory, which holds no
-//! decisions of its own.
+//! rules of its own.
 
 use std::path::PathBuf;
 
@@ -28,12 +28,12 @@ fn run() {
     let (_dir, ctx) = core_project();
     let matches = command()
         .clone()
-        .try_get_matches_from(["decision", "list", "--format", "json"])
+        .try_get_matches_from(["rule", "list", "--format", "json"])
         .unwrap();
     let action = Action::from_arg_matches(&matches).unwrap();
     let reply = lighthouse_cli::surface::run(&ctx, &action).unwrap();
     assert_eq!(reply.code, 0);
-    assert!(matches!(&reply.body, Body::Json(value) if value["decisions"].is_array()));
+    assert!(matches!(&reply.body, Body::Json(value) if value["rules"].is_array()));
 }
 
 #[test]
@@ -64,14 +64,14 @@ fn call() {
         lighthouse_cli::surface::tools::call(&ctx, "nope", json!({})).is_none(),
         "no such tool"
     );
-    let reply = lighthouse_cli::surface::tools::call(&ctx, "decision_list", Value::Null)
+    let reply = lighthouse_cli::surface::tools::call(&ctx, "rule_list", Value::Null)
         .unwrap()
         .unwrap();
     assert!(
         matches!(reply.body, Body::Json(Value::Object(_))),
         "{reply:?}"
     );
-    let error = lighthouse_cli::surface::tools::call(&ctx, "decision_list", json!({"nope": 1}))
+    let error = lighthouse_cli::surface::tools::call(&ctx, "rule_list", json!({"nope": 1}))
         .unwrap()
         .unwrap_err();
     assert!(

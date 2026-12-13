@@ -9,7 +9,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "List the findings that ask for review.\n\nBy default the open findings of decisions that authored `warn` or `info` and that no judgment stands for. A finding's `last seen` is the `--seen` evidence `review resolve` takes.",
+  "description": "List the findings that ask for review.\n\nBy default the open findings of rules that authored `warn` or `info` and that no judgment stands for. A finding's `last seen` is the `--seen` evidence `review resolve` takes.",
   "inputSchema": {
     "additionalProperties": false,
     "description": "`review list`.",
@@ -19,21 +19,13 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "description": "Also list findings that do not ask for review (errors, and judged\nones).",
         "type": "boolean"
       },
-      "decision": {
-        "default": [],
-        "description": "Only the findings of these decisions: ids or globs.",
-        "items": {
-          "type": "string"
-        },
-        "type": "array"
-      },
       "detail": {
         "default": "compact",
-        "description": "With `--format json`: compact groups findings by decision; full gives\none record per finding with its full fingerprint and `lastSeen`.",
+        "description": "With `--format json`: compact groups findings by rule; full gives\none record per finding with its full fingerprint and `lastSeen`.",
         "oneOf": [
           {
             "const": "compact",
-            "description": "Grouped by decision, a decision's text said once.",
+            "description": "Grouped by rule, a rule's text said once.",
             "type": "string"
           },
           {
@@ -53,6 +45,14 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           "null"
         ]
       },
+      "rule": {
+        "default": [],
+        "description": "Only the findings of these rules: ids or globs.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
       "status": {
         "default": "open",
         "description": "Which findings: `open` is still reported and not suppressed.",
@@ -69,7 +69,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           },
           {
             "const": "narrowing",
-            "description": "Judged `notApplicable`, so the decision is too broad.",
+            "description": "Judged `notApplicable`, so the rule is too broad.",
             "type": "string"
           },
           {
@@ -98,7 +98,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "anyOf": [
       {
-        "description": "Grouped by decision.",
+        "description": "Grouped by rule.",
         "properties": {
           "groups": {
             "items": true,
@@ -188,7 +188,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "description": "A finding as stored: its latest sighting, its history and its standing.",
               "properties": {
                 "authoredSeverity": {
-                  "description": "The severity its decision authored: what decides whether a judgment may\nhide the finding. For a rule without a decision, the severity it\nreported.",
+                  "description": "The severity its rule authored: what decides whether a judgment may\nhide the finding. For a rule without a rule, the severity it\nreported.",
                   "oneOf": [
                     {
                       "const": "error",
@@ -220,16 +220,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                     "null"
                   ]
                 },
-                "decision": {
-                  "type": "string"
-                },
-                "decisionUid": {
-                  "description": "The uid of the finding's decision, when the catalog gave it one.",
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
                 "dirty": {
                   "type": [
                     "boolean",
@@ -256,7 +246,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                 "judgment": {
                   "anyOf": [
                     {
-                      "description": "A recorded label on one subject, as SARIF's `result.kind` says it: not\nground truth. `pass` and `fail` label the check's conformance part;\n`notApplicable` labels its applicability part (the decision should not\napply here).",
+                      "description": "A recorded label on one subject, as SARIF's `result.kind` says it: not\nground truth. `pass` and `fail` label the check's conformance part;\n`notApplicable` labels its applicability part (the rule should not\napply here).",
                       "oneOf": [
                         {
                           "const": "pass",
@@ -265,12 +255,12 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                         },
                         {
                           "const": "fail",
-                          "description": "The subject violates the decision: a finding about it is right.",
+                          "description": "The subject violates the rule: a finding about it is right.",
                           "type": "string"
                         },
                         {
                           "const": "notApplicable",
-                          "description": "The decision does not apply to the subject.",
+                          "description": "The rule does not apply to the subject.",
                           "type": "string"
                         }
                       ]
@@ -301,7 +291,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                   "description": "Where in the artifact: `{\"span\": {\"start\": {\"line\", \"col\"}, \"end\": ...}}`\nfor text."
                 },
                 "meaningVersion": {
-                  "description": "Hash of what the rule's decision means; judgments expire when it moves.",
+                  "description": "Hash of what the rule's rule means; judgments expire when it moves.",
                   "type": [
                     "string",
                     "null"
@@ -318,7 +308,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                   ]
                 },
                 "narrowing": {
-                  "description": "The judgment said the decision does not apply here.",
+                  "description": "The judgment said the rule does not apply here.",
                   "type": "boolean"
                 },
                 "params": {
@@ -341,8 +331,18 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                     "null"
                   ]
                 },
+                "rule": {
+                  "type": "string"
+                },
+                "ruleUid": {
+                  "description": "The uid of the finding's rule, when the catalog gave it one.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "severity": {
-                  "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its decision authored.",
+                  "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its rule authored.",
                   "oneOf": [
                     {
                       "const": "error",
@@ -378,7 +378,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                         },
                         {
                           "const": "rule-changed",
-                          "description": "The decision's meaning changed since the judgment: ask again.",
+                          "description": "The rule's meaning changed since the judgment: ask again.",
                           "type": "string"
                         },
                         {
@@ -418,7 +418,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               },
               "required": [
                 "fingerprint",
-                "decision",
+                "rule",
                 "severity",
                 "authoredSeverity",
                 "path",

@@ -39,7 +39,7 @@ fn skill_for_lists_every_rule_the_engines_registry_enables() {
 
     let skill = skill_for(&session).unwrap();
     for id in &enabled {
-        assert!(catalog.decision(id).is_some(), "{id} has no decision");
+        assert!(catalog.rule(id).is_some(), "{id} has no rule");
         assert!(
             skill.contains(&format!("`{id}`")),
             "{id} missing from the skill"

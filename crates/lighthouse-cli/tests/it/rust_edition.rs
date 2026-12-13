@@ -52,7 +52,7 @@ fn flagged(dir: &TempDir) -> Vec<String> {
     let found = Client::start(dir.path())
         .tool(
             "check",
-            json!({"decision": ["core/formatted"], "detail": "full"}),
+            json!({"rule": ["core/formatted"], "detail": "full"}),
         )
         .unwrap();
     let mut files: Vec<String> = found["findings"]
@@ -88,7 +88,7 @@ fn a_file_is_fixed_under_the_edition_of_its_crate() {
     let dir = workspace();
 
     let fixed: Value = Client::start(dir.path())
-        .tool("fix", json!({"decision": ["core/formatted"]}))
+        .tool("fix", json!({"rule": ["core/formatted"]}))
         .unwrap();
 
     assert_eq!(

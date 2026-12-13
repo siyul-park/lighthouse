@@ -27,7 +27,7 @@ pub(super) struct ModelList {
 /// `model list`.
 pub fn list(ctx: &Context, args: &ModelListArgs, format: Format) -> Result<Reply> {
     let session = ctx.session()?;
-    let shown = page(model::bound_models(&session, &args.decision)?, args.limit);
+    let shown = page(model::bound_models(&session, &args.rule)?, args.limit);
     let list = ModelList {
         models: shown.items,
         omitted: shown.omitted,
@@ -38,7 +38,7 @@ pub fn list(ctx: &Context, args: &ModelListArgs, format: Format) -> Result<Reply
             let _ = writeln!(
                 out,
                 "{}\t{}\t{:?}\t{}",
-                m.decision.as_deref().unwrap_or("-"),
+                m.rule.as_deref().unwrap_or("-"),
                 m.model,
                 m.binding,
                 if m.remote { "remote" } else { "local" }
@@ -52,7 +52,7 @@ pub fn list(ctx: &Context, args: &ModelListArgs, format: Format) -> Result<Reply
 /// `model train`: trains and reports what the trainer measured.
 pub fn train(ctx: &Context, args: &ModelTrainArgs, format: Format) -> Result<Reply> {
     let trained = model::train(&TrainRequest {
-        decision: args.id.clone(),
+        rule: args.id.clone(),
         model: args.model.clone(),
         from_model: args.from_model.clone(),
         labelling: args.labels.resolve(ctx, Some(&args.id))?,
@@ -65,7 +65,7 @@ pub fn train(ctx: &Context, args: &ModelTrainArgs, format: Format) -> Result<Rep
 pub fn attach(ctx: &Context, args: &ModelAttachArgs, format: Format) -> Result<Reply> {
     let attachment = model::attach(
         &EvalRequest {
-            decision: args.id.clone(),
+            rule: args.id.clone(),
             labelling: args.labels.resolve(ctx, Some(&args.id))?,
             candidate: None,
             model: Some(args.model.clone()),
@@ -90,12 +90,12 @@ pub fn detach(ctx: &Context, args: &ModelDetachArgs, format: Format) -> Result<R
 
 /// `model rebuild`: exits 1 unless every model is present or made again.
 pub fn rebuild(ctx: &Context, args: &ModelRebuildArgs, format: Format) -> Result<Reply> {
-    let one = match args.decision.as_slice() {
+    let one = match args.rule.as_slice() {
         [one] => Some(one.as_str()),
         _ => None,
     };
     let rows = model::rebuild(&RebuildRequest {
-        decisions: args.decision.clone(),
+        rules: args.rule.clone(),
         labelling: args.labels.resolve(ctx, one)?,
     })?;
     let holds = rows.iter().all(|row| row.status.holds());
@@ -108,7 +108,7 @@ fn train_text(trained: &Trained) -> String {
     let _ = writeln!(
         out,
         "{} subject(s) for {} ({} label(s) found no subject)",
-        trained.subjects, trained.decision, trained.unresolved
+        trained.subjects, trained.rule, trained.unresolved
     );
     for (source, n) in &trained.by_source {
         let _ = writeln!(out, "  {source}: {n}");
@@ -163,14 +163,14 @@ fn attached_text(attachment: &Attachment) -> String {
             let _ = writeln!(
                 out,
                 "attached {} to {} as revision {revision}",
-                attachment.model, attachment.decision
+                attachment.model, attachment.rule
             );
         }
         None => {
             let _ = writeln!(
                 out,
                 "refused: {} is not attached to {}",
-                attachment.model, attachment.decision
+                attachment.model, attachment.rule
             );
             for reason in &attachment.reasons {
                 let _ = writeln!(out, "  - {reason}");
@@ -201,7 +201,7 @@ fn attached_text(attachment: &Attachment) -> String {
 fn detached_text(detached: &Detachment) -> String {
     format!(
         "detached {} from {} as revision {}\n",
-        detached.model, detached.decision, detached.revision
+        detached.model, detached.rule, detached.revision
     )
 }
 
@@ -212,7 +212,7 @@ fn rebuilt_text(rows: &[Rebuilt]) -> String {
             .ok()
             .and_then(|v| v.as_str().map(str::to_owned))
             .unwrap_or_default();
-        let _ = write!(out, "{}\t{}\t{status}", row.decision, row.model);
+        let _ = write!(out, "{}\t{}\t{status}", row.rule, row.model);
         if let Some(detail) = &row.detail {
             let _ = write!(out, "\t{detail}");
         }

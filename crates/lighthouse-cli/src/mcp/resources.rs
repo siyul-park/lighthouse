@@ -1,17 +1,17 @@
-//! Resources: the catalog index, one rendered decision, the effective config.
+//! Resources: the catalog index, one rendered rule, the effective config.
 
-use lighthouse_session::{Session, catalog_index, config_summary, decision_text};
+use lighthouse_session::{Session, catalog_index, config_summary, rule_text};
 use rmcp::model::{Resource, ResourceTemplate};
 
 pub const CATALOG: &str = "lighthouse://catalog";
 pub const CONFIG: &str = "lighthouse://config";
-const DECISIONS: &str = "lighthouse://decisions/";
+const RULES: &str = "lighthouse://rules/";
 const MARKDOWN: &str = "text/markdown";
 
 pub fn list() -> Vec<Resource> {
     vec![
         Resource::new(CATALOG, "catalog")
-            .with_description("Index of the decision catalog: id, authored severity, status (only `accepted` decisions are enforced), title.")
+            .with_description("Index of the rule catalog: id, authored severity, status (only `accepted` rules are enforced), title.")
             .with_mime_type("text/plain"),
         Resource::new(CONFIG, "config")
             .with_description("The effective configuration of this project.")
@@ -21,9 +21,9 @@ pub fn list() -> Vec<Resource> {
 
 pub fn templates() -> Vec<ResourceTemplate> {
     vec![
-        ResourceTemplate::new(format!("{DECISIONS}{{id}}"), "decision")
+        ResourceTemplate::new(format!("{RULES}{{id}}"), "rule")
             .with_description(
-                "One decision rendered as Markdown: intent, requirement, examples, exceptions. The id contains a slash, e.g. lighthouse://decisions/design/exported-doc.",
+                "One rule rendered as Markdown: intent, requirement, examples, exceptions. The id contains a slash, e.g. lighthouse://rules/design/exported-doc.",
             )
             .with_mime_type(MARKDOWN),
     ]
@@ -44,10 +44,10 @@ pub fn read(uri: &str) -> Result<(String, &'static str), String> {
             .map(|text| (text, "application/json"))
             .map_err(|e| e.to_string());
     }
-    let Some(id) = uri.strip_prefix(DECISIONS) else {
+    let Some(id) = uri.strip_prefix(RULES) else {
         return Err(format!("unknown resource `{uri}`"));
     };
-    decision_text(&session, id)
+    rule_text(&session, id)
         .map(|text| (text, MARKDOWN))
         .map_err(|e| e.to_string())
 }

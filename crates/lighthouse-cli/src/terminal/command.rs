@@ -60,7 +60,7 @@ pub enum Command {
     /// Without a kind, lists the kinds: the spec documents and log records, and
     /// what the commands print with `--format json`.
     Schema {
-        /// A kind such as `Decision` or `CheckReport`, in any letter case.
+        /// A kind such as `Rule` or `CheckReport`, in any letter case.
         kind: Option<String>,
         /// Write the schema of every kind into this directory instead.
         #[arg(long, value_name = "DIR", conflicts_with = "kind")]
@@ -68,7 +68,7 @@ pub enum Command {
     },
     /// Generate or verify the Markdown docs derived from the code.
     ///
-    /// The decision docs, the command reference (`cli.md`), the tool reference
+    /// The rule docs, the command reference (`cli.md`), the tool reference
     /// (`mcp.md`) and the agent skill.
     Docs {
         #[command(subcommand)]
@@ -92,7 +92,7 @@ pub enum Command {
     },
     /// Serve the Model Context Protocol on stdio, for coding agents.
     ///
-    /// Tools to check, fix, review and author decisions, and resources for the
+    /// Tools to check, fix, review and author rules, and resources for the
     /// catalog. Judgments recorded through it are attributed to a
     /// `SoftwareAgent` (the id is $LIGHTHOUSE_ATTRIBUTED_TO, else the client's
     /// name).
@@ -200,13 +200,13 @@ pub enum CacheCommand {
 pub enum SpecCommand {
     /// Check every spec document under PATHS against its schema and the rest.
     ///
-    /// Default PATHS: the project's configuration and `.lighthouse/decisions`.
+    /// Default PATHS: the project's configuration and `.lighthouse/rules`.
     /// Each document is checked against the schema of its kind, and against the
-    /// others: presets name decisions that exist, `extends` names a decision,
+    /// others: presets name rules that exist, `extends` names a rule,
     /// CEL compiles, examples are well formed. Exits 1 when anything is wrong.
     Validate {
         paths: Vec<PathBuf>,
-        /// Also run the examples of the decisions found, through the whole
+        /// Also run the examples of the rules found, through the whole
         /// engine.
         #[arg(long)]
         examples: bool,
@@ -215,7 +215,7 @@ pub enum SpecCommand {
 
 #[derive(Debug, Subcommand)]
 pub enum DocsCommand {
-    /// Write the decision docs, the command and tool references, and the skill.
+    /// Write the rule docs, the command and tool references, and the skill.
     Generate {
         #[arg(long, default_value = "docs")]
         out: PathBuf,
