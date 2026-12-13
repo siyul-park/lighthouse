@@ -50,16 +50,16 @@ Also: go, rust, yaml, toml, cel, markdown
 
 *A line that can be wrapped should be wrapped (ESLint `max-len`, Checkstyle `LineLength`). A comment that is one URL, a single string literal and an import line cannot be wrapped and are not counted. Only source files of a language provider are counted; prose (text and Markdown) and data have no syntax to wrap at.*
 
-A line that can be wrapped SHOULD NOT be wider than the configured number of columns (option `maxWidth`).
+A line that can be wrapped SHOULD NOT be wider than the configured number of columns (option `max_width`).
 
 Derived from: Martin, Clean Code (2008), ch. 5 Horizontal size; ESLint max-len: https://eslint.org/docs/latest/rules/max-len; Checkstyle LineLength: https://checkstyle.org/checks/sizes/linelength.html
 
 | option | default | meaning |
 | --- | --- | --- |
 | `enabled` | `false` | Enable line-width findings in the strict project. |
-| `maxWidth` | `120` | Widest a line may be, in characters. |
+| `max_width` | `120` | Widest a line may be, in characters. |
 
-invalid with `enabled: true`, `maxWidth: 20`:
+invalid with `enabled: true`, `max_width: 20`:
 
 ```go invalid
 package sample
@@ -68,7 +68,7 @@ package sample
 var a = 1
 ```
 
-valid with `enabled: true`, `maxWidth: 20`:
+valid with `enabled: true`, `max_width: 20`:
 
 ```go valid
 package sample

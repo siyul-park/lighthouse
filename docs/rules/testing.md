@@ -36,9 +36,9 @@ Derived from: Martin, Clean Code (2008), T1 Insufficient Tests
 
 | option | default | meaning |
 | --- | --- | --- |
-| `exemptMethods` | `["String","Error","Unwrap","GoString"]`; python: `["__init__"]`; rust: `["fmt","source","from","try_from","from_str","default","drop","clone","eq","ne","partial_cmp","cmp","hash","deref","deref_mut","as_ref","as_mut","borrow","next","into_iter","index","index_mut","serialize","deserialize"]`; typescript: `["constructor","toString","toJSON","valueOf"]` | Method names that implement well-known interfaces. |
-| `includeDataTypes` | `false` | Also require owner tests for types that declare no method; such a type is specified by the functions that build and read it. |
-| `includeInternal` | `false`; go: `true`; python: `true`; typescript: `true` | Also judge symbols public only inside the project. |
+| `exempt_methods` | `["String","Error","Unwrap","GoString"]`; python: `["__init__"]`; rust: `["fmt","source","from","try_from","from_str","default","drop","clone","eq","ne","partial_cmp","cmp","hash","deref","deref_mut","as_ref","as_mut","borrow","next","into_iter","index","index_mut","serialize","deserialize"]`; typescript: `["constructor","toString","toJSON","valueOf"]` | Method names that implement well-known interfaces. |
+| `include_data_types` | `false` | Also require owner tests for types that declare no method; such a type is specified by the functions that build and read it. |
+| `include_internal` | `false`; go: `true`; python: `true`; typescript: `true` | Also judge symbols public only inside the project. |
 | `symbols` | `["function","method","type"]` | Kinds of public symbols that need an owner test. Interfaces are tested through their implementations and are left out by default. |
 
 ```gomod invalid go.mod
@@ -92,7 +92,7 @@ Derived from: Martin, Clean Code (2008), T3 Don't Skip Trivial Tests
 
 | option | default | meaning |
 | --- | --- | --- |
-| `includeInternal` | `false`; go: `true`; python: `true`; typescript: `true` | Also judge symbols public only inside the project. |
+| `include_internal` | `false`; go: `true`; python: `true`; typescript: `true` | Also judge symbols public only inside the project. |
 
 ```go invalid store.go
 package store
