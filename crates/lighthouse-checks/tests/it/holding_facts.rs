@@ -108,16 +108,28 @@ fn a_file_of_many_types_is_read_once() {
         }
     }
 
-    let start = std::time::Instant::now();
+    let start = thread_cpu_time();
     let found = types_where(
         &w,
         "size(object.hold_cycle) == 500 && size(object.holders) == 4",
     );
+    let spent = thread_cpu_time() - start;
 
     assert_eq!(found.len(), TYPES);
-    assert!(
-        start.elapsed() < std::time::Duration::from_secs(5),
-        "{:?}",
-        start.elapsed()
-    );
+    assert!(spent < std::time::Duration::from_secs(5), "{spent:?}");
+}
+
+/// The CPU time this thread has spent: what the facts cost, without the time
+/// the tests that run beside it take the CPU away (the wall clock counts it).
+fn thread_cpu_time() -> std::time::Duration {
+    let mut now = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // SAFETY: `now` is a valid timespec for the call to fill.
+    let read = unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &raw mut now) };
+    assert_eq!(read, 0, "clock_gettime(CLOCK_THREAD_CPUTIME_ID)");
+    let secs = u64::try_from(now.tv_sec).expect("a CPU time is not negative");
+    let nanos = u32::try_from(now.tv_nsec).expect("nanoseconds below one second");
+    std::time::Duration::new(secs, nanos)
 }

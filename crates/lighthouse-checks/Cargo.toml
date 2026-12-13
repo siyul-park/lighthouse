@@ -28,6 +28,7 @@ toml.workspace = true
 
 [dev-dependencies]
 insta.workspace = true
+libc.workspace = true
 lighthouse-engine.workspace = true
 lighthouse-logic.workspace = true
 lighthouse-rpc.workspace = true
