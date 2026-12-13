@@ -9,7 +9,7 @@ use lighthouse_model::{
     ucm::{Edge, File, Node, Symbol, SymbolId},
 };
 use lighthouse_plugin::{Context, Error as PluginError, Queries, Reads, RuleManifest};
-use lighthouse_spec::{AttributeRef, CelCheck, Decision, Env, OBJECT, Select};
+use lighthouse_spec::{AttributeRef, CelCheck, Decision, Env, Select};
 use serde_json::{Map, Value};
 
 use crate::{
@@ -21,7 +21,7 @@ use crate::{
     fact::{COMMENT, FACT, FUNCTION, Facts, SYMBOL, Subject, TEST, class_of, fact_key},
     facts,
     indexes::Queried,
-    library::{self, FileScope, NodeScope, Variables},
+    library::{self, FileScope, NodeScope, Role, Variables},
     metrics::MEASURES,
     modules::{self, Declared},
     views::Request,
@@ -48,7 +48,6 @@ impl CelRule {
         let select = check
             .selects(decision.scope.subject)
             .ok_or_else(|| Error::invalid(id, "a project decision needs a `select`"))?;
-        let compiled = library::compile_variables(comp, id, &check.variables)?;
         let condition = compile(cel, id, "where", &check.condition)?;
         let message = Template::compile(cel, id, "message", &check.message)?;
         let evidence = compile_all(cel, id, "evidence", &check.evidence)?;
@@ -78,8 +77,14 @@ impl CelRule {
             )
             .chain(abstain.iter().map(Abstain::program))
             .collect::<Vec<&Program>>();
-        let variables =
-            compiled.reading(comp, id, &roots, false, decision.attribute_use().fields())?;
+        let variables = library::variables(
+            comp,
+            id,
+            &check.variables,
+            &roots,
+            Role::Check,
+            decision.attribute_use().fields(),
+        )?;
         let needs = &variables.needs;
         if needs.reads_file_directives() && select != Select::Directive {
             return Err(Error::invalid(
@@ -281,30 +286,6 @@ impl At {
 mod evaluation;
 #[cfg(test)]
 mod fidelity;
-
-/// Per variable, whether it is file-level: it reads no `object` and no
-/// variable that does.
-pub(crate) fn file_level(variables: &[(String, Arc<Program>)]) -> Vec<bool> {
-    let mut per_subject: Vec<&str> = Vec::new();
-    variables
-        .iter()
-        .map(|(name, program)| {
-            let level = !reads_subject(program, &per_subject);
-            if !level {
-                per_subject.push(name);
-            }
-            level
-        })
-        .collect()
-}
-
-/// Whether `program` reads the `object` or one of the `variables` named.
-pub(crate) fn reads_subject(program: &Program, variables: &[&str]) -> bool {
-    lighthouse_spec::program_identifiers(program).contains(OBJECT)
-        || lighthouse_spec::variable_reads(program)
-            .iter()
-            .any(|name| variables.contains(&name.as_str()))
-}
 
 /// Where the findings about the edge at position `at` are reported, when it
 /// starts at a subject of the decision's scope: at the site of the edge when

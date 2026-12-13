@@ -160,6 +160,24 @@ fn the_value_is_the_same_whichever_decision_reads_it() {
     assert_eq!(valued(&narrow), valued(&wide));
 }
 
+#[test]
+fn an_attribute_block_that_reads_the_decision_is_refused_when_it_is_loaded() {
+    let attribute = "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/size\nspec:\n  subject: file\n  field: size\n  description: d\n  value:\n    type: cel\n    expression: 'size(request.decision.id)'\n";
+    let local = Catalog::from_local(
+        BTreeMap::from([("size.yaml".to_owned(), attribute.to_owned())]),
+        &lighthouse_test_support::cel(),
+    )
+    .unwrap();
+
+    let refused = Checks::new(&lighthouse_test_support::composition(), "local", &local);
+
+    let error = refused.err().expect("refused").to_string();
+    assert_eq!(
+        error,
+        "local/size: `request.decision` is not part of the request"
+    );
+}
+
 /// A probe `local/probe` that fixes each function by writing the size of its
 /// file, over the attribute `local/size` with `extra` after its spec.
 fn fixing(extra: &str) -> (Catalog, Checks) {

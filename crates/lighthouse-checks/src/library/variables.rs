@@ -10,25 +10,38 @@ use cel::{Context, ExecutionError, FunctionContext, Program, Value, extractors::
 use lighthouse_spec::{Env, OBJECT, PARAMS, REQUEST, VARIABLES, Variable};
 
 use super::{Needs, check_calls, libraries_called};
-use crate::{Composition, Error, cel_rule::file_level, eval::compile_shared};
+use crate::{Composition, Error, eval::compile_shared};
 
 /// What a function variable reads of its caller's scope: the `params`, the
 /// `request` and, through the `variables` root, the variables that read no
 /// subject.
 const SEEN: [&str; 3] = [PARAMS, REQUEST, VARIABLES];
 
-/// The variables of a check, a fix or an attribute block, compiled and checked
-/// once for the three: what is common to them is here, and what each reads
-/// besides is its own. See [`Compiled::reading`] for the second step.
-pub(crate) struct Compiled {
-    library: Context<'static, 'static>,
-    values: Vec<(String, Arc<Program>)>,
-    functions: Vec<Variable>,
-    bodies: Vec<Arc<Program>>,
-    level: Vec<bool>,
+/// What a block of CEL is: it decides what `request` has for it.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Role {
+    /// The check of a decision.
+    Check,
+    /// The fix of a decision: `request.finding` exists.
+    Fix,
+    /// An attribute block: the same for every decision that reads it, so
+    /// `request.decision` does not exist.
+    Attribute,
 }
 
-/// The variables of a block of CEL once its expressions are known: what the
+impl Role {
+    /// Whether `request.<field>` exists for the block.
+    fn has(self, field: &str) -> bool {
+        lighthouse_spec::REQUEST_FIELDS.contains(&field)
+            && match field {
+                "finding" => self == Self::Fix,
+                "decision" => self != Self::Attribute,
+                _ => true,
+            }
+    }
+}
+
+/// The variables of a block of CEL, compiled and checked: what the
 /// expressions read, and which variables they reach.
 pub(crate) struct Variables {
     /// The context with the function variables, which every evaluation extends.
@@ -36,6 +49,9 @@ pub(crate) struct Variables {
     pub(crate) values: Vec<(String, Arc<Program>)>,
     /// Per value variable, whether it reads nothing of the selected node.
     pub(crate) level: Vec<bool>,
+    /// Per value variable, whether it reads nothing of the selected node or of
+    /// the finding: it is the same for every finding of one file.
+    pub(crate) shared: Vec<bool>,
     /// Per value variable, whether the expressions reach it: the others are
     /// not evaluated.
     pub(crate) used: Vec<bool>,
@@ -57,57 +73,6 @@ impl Variables {
     }
 }
 
-impl Compiled {
-    /// The value variables and, per one, whether it is file-level.
-    pub(crate) fn values(&self) -> impl Iterator<Item = (&str, &Program, bool)> {
-        self.values
-            .iter()
-            .zip(&self.level)
-            .map(|((name, program), level)| (name.as_str(), program.as_ref(), *level))
-    }
-
-    /// Checks the functions the programs call and the roots they read, and
-    /// finds what the `roots` (the expressions of the block) reach and read:
-    /// `fix` says whether `request.finding` exists, and `attributes` are the
-    /// fields of the attributes the roots read.
-    pub(crate) fn reading(
-        self,
-        comp: &Composition,
-        id: &str,
-        roots: &[&Program],
-        fix: bool,
-        attributes: BTreeSet<String>,
-    ) -> Result<Variables, Error> {
-        let functions: Vec<&Variable> = self.functions.iter().collect();
-        let read: Vec<&Program> = self
-            .values
-            .iter()
-            .map(|(_, program)| program.as_ref())
-            .chain(self.bodies.iter().map(Arc::as_ref))
-            .chain(roots.iter().copied())
-            .collect();
-        check_calls(comp, id, &self.library, &functions, read.iter().copied())?;
-        let names: Vec<&str> = self.values.iter().map(|(name, _)| name.as_str()).collect();
-        check_roots(id, &names, read.iter().copied(), fix)?;
-        let (used, called) = reached(&self.values, &functions, &self.bodies, roots);
-        let reached = read_by(roots, &self.values, &used, &self.bodies, &called);
-        let reads_object = reached
-            .iter()
-            .any(|program| lighthouse_spec::program_identifiers(program).contains(OBJECT));
-        let needs = Needs::reading_attributed(reached, attributes);
-        let libraries = libraries_called(comp, read.iter().copied());
-        Ok(Variables {
-            library: self.library,
-            values: self.values,
-            level: self.level,
-            used,
-            reads_object,
-            needs,
-            libraries,
-        })
-    }
-}
-
 /// What [`declare`] made of the variables of a check.
 struct Declared<'a> {
     /// The variables that are values.
@@ -117,18 +82,27 @@ struct Declared<'a> {
     bodies: Vec<Arc<Program>>,
 }
 
-/// Declares and compiles the `variables` of `id`, and refuses a function that
-/// sees what it may not.
-pub(crate) fn compile(
+/// Declares, compiles and checks the `declared` variables of the block `id`
+/// whose expressions are `roots`: the functions they call, the roots they read
+/// (as `role` allows), the variables they reach, and what they read of the
+/// code model, with the `attributes` fields they read as part of it. A
+/// function variable that sees what it may not is refused.
+pub(crate) fn variables(
     comp: &Composition,
     id: &str,
-    variables: &[Variable],
-) -> Result<Compiled, Error> {
+    declared: &[Variable],
+    roots: &[&Program],
+    role: Role,
+    attributes: BTreeSet<String>,
+) -> Result<Variables, Error> {
     let cel = comp.cel();
     let mut library = cel.context();
-    let declared = declare(cel, id, &mut library, variables)?;
-    let values: Vec<(String, Arc<Program>)> = declared
-        .values
+    let Declared {
+        values,
+        functions,
+        bodies,
+    } = declare(cel, id, &mut library, declared)?;
+    let values: Vec<(String, Arc<Program>)> = values
         .iter()
         .map(|v| {
             Ok((
@@ -137,22 +111,74 @@ pub(crate) fn compile(
             ))
         })
         .collect::<Result<_, Error>>()?;
-    let level = file_level(&values);
-    let shared = |name: &str| {
+    let level: Vec<bool> = tainted(&values, reads_object)
+        .into_iter()
+        .map(|tainted| !tainted)
+        .collect();
+    let held = |name: &str| {
         values
             .iter()
             .zip(&level)
             .any(|((variable, _), level)| *level && variable == name)
     };
-    check_scope(cel, id, &declared.functions, &declared.bodies, &shared)?;
-    let functions = declared.functions.into_iter().cloned().collect();
-    Ok(Compiled {
+    check_scope(cel, id, &functions, &bodies, &held)?;
+    let read: Vec<&Program> = values
+        .iter()
+        .map(|(_, program)| program.as_ref())
+        .chain(bodies.iter().map(Arc::as_ref))
+        .chain(roots.iter().copied())
+        .collect();
+    check_calls(comp, id, &library, &functions, read.iter().copied())?;
+    let names: Vec<&str> = values.iter().map(|(name, _)| name.as_str()).collect();
+    check_roots(id, &names, read.iter().copied(), role)?;
+    let shared = tainted(&values, |program| {
+        reads_object(program)
+            || lighthouse_spec::root_reads(program, REQUEST)
+                .fields
+                .contains("finding")
+    })
+    .into_iter()
+    .map(|tainted| !tainted)
+    .collect();
+    let (used, called) = reached(&values, &functions, &bodies, roots);
+    let reached = read_by(roots, &values, &used, &bodies, &called);
+    let object = reached.iter().any(|program| reads_object(program));
+    let needs = Needs::reading_attributed(reached, attributes);
+    let libraries = libraries_called(comp, read.iter().copied());
+    Ok(Variables {
         library,
         values,
-        functions,
-        bodies: declared.bodies,
         level,
+        shared,
+        used,
+        reads_object: object,
+        needs,
+        libraries,
     })
+}
+
+/// Per variable, whether it reads what `seed` finds in a program: itself, or
+/// through a variable that does.
+fn tainted(values: &[(String, Arc<Program>)], seed: impl Fn(&Program) -> bool) -> Vec<bool> {
+    let mut found: Vec<&str> = Vec::new();
+    values
+        .iter()
+        .map(|(name, program)| {
+            let tainted = seed(program)
+                || lighthouse_spec::variable_reads(program)
+                    .iter()
+                    .any(|read| found.contains(&read.as_str()));
+            if tainted {
+                found.push(name);
+            }
+            tainted
+        })
+        .collect()
+}
+
+/// Whether `program` reads the `object`.
+fn reads_object(program: &Program) -> bool {
+    lighthouse_spec::program_identifiers(program).contains(OBJECT)
 }
 
 /// Declares the variables that have parameters as functions of `context`, and
@@ -231,7 +257,7 @@ fn check_roots<'p>(
     id: &str,
     names: &[&str],
     programs: impl IntoIterator<Item = &'p Program>,
-    fix: bool,
+    role: Role,
 ) -> Result<(), Error> {
     for program in programs {
         let variables = lighthouse_spec::root_reads(program, VARIABLES);
@@ -258,10 +284,7 @@ fn check_roots<'p>(
                 "`request` is read as a whole or by a computed key; read one of its fields",
             ));
         }
-        let known = |field: &str| {
-            lighthouse_spec::REQUEST_FIELDS.contains(&field) && (fix || field != "finding")
-        };
-        if let Some(field) = request.fields.iter().find(|f| !known(f)) {
+        if let Some(field) = request.fields.iter().find(|f| !role.has(f)) {
             return Err(Error::invalid(
                 id,
                 format!("`request.{field}` is not part of the request"),

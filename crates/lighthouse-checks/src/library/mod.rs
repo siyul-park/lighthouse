@@ -11,4 +11,4 @@ mod variables;
 pub(crate) use functions::{check_calls, libraries_called, with_macros};
 pub(crate) use needs::Needs;
 pub(crate) use scope::{FileScope, NodeScope};
-pub(crate) use variables::{Compiled, Variables, compile as compile_variables};
+pub(crate) use variables::{Role, Variables, variables};

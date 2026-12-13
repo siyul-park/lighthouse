@@ -15,7 +15,7 @@ use crate::{
     builder::{Builder, Over, span},
     eval::{Var, cel_fact, compile, to_json},
     indexes::Queried,
-    library::{self, FileScope, NodeScope, Variables},
+    library::{self, FileScope, NodeScope, Role, Variables},
     manifest::rule_options,
     views::Request,
 };
@@ -29,9 +29,6 @@ pub(crate) struct CelFix {
     decision: Decision,
     /// The attributes the expressions read.
     attributes: Vec<AttributeRef>,
-    /// Per variable, whether it reads nothing of the finding: its value is the
-    /// same for every finding of one file.
-    shared: Vec<bool>,
 }
 
 /// The file as a value and the variables that read nothing of the finding.
@@ -52,10 +49,14 @@ impl CelFix {
             )
         });
         let edits = compile(cel, id, "fix edits", edits)?;
-        let compiled = library::compile_variables(comp, id, &variables)?;
-        let shared = shared_by_finding(&compiled);
-        let variables =
-            compiled.reading(comp, id, &[&edits], true, decision.attribute_use().fields())?;
+        let variables = library::variables(
+            comp,
+            id,
+            &variables,
+            &[&edits],
+            Role::Fix,
+            decision.attribute_use().fields(),
+        )?;
         let object = variables
             .reads_object
             .then(|| {
@@ -73,7 +74,6 @@ impl CelFix {
             object,
             decision: decision.clone(),
             attributes: decision.attribute_use().refs().to_vec(),
-            shared,
         })
     }
 
@@ -204,7 +204,7 @@ impl CelFix {
             &self.variables,
             cel_fact(&Value::Object(options)),
             held,
-            self.shared.clone(),
+            self.variables.shared.clone(),
         );
         let mut context = self.variables.library.new_inner_scope();
         context.set_variable_resolver(&scope);
@@ -213,7 +213,7 @@ impl CelFix {
             .variables
             .values
             .iter()
-            .zip(&self.shared)
+            .zip(&self.variables.shared)
             .zip(&self.variables.used)
         {
             if !*shared || !*used {
@@ -229,27 +229,6 @@ impl CelFix {
         }
         Ok(json!({ "file": file, "variables": variables }))
     }
-}
-
-/// Per variable, whether it reads nothing of the finding: it is file-level, does
-/// not read `request.finding` and reads no variable that does.
-fn shared_by_finding(variables: &library::Compiled) -> Vec<bool> {
-    let mut per_finding: Vec<&str> = Vec::new();
-    variables
-        .values()
-        .map(|(name, program, level)| {
-            let reads = lighthouse_spec::root_reads(program, lighthouse_spec::REQUEST);
-            let same = level
-                && !reads.fields.contains("finding")
-                && !lighthouse_spec::variable_reads(program)
-                    .iter()
-                    .any(|n| per_finding.contains(&n.as_str()));
-            if !same {
-                per_finding.push(name);
-            }
-            same
-        })
-        .collect()
 }
 
 /// The values of [`CelFix::values`] as the CEL runtime reads them.

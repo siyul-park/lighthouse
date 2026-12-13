@@ -30,7 +30,7 @@ use crate::{
     glob::slashed,
     graph::{Pull, Pulls, READS, SUBJECT, workspace},
     indexes::Queried,
-    library::{self, FileScope, NodeScope, Variables},
+    library::{self, FileScope, NodeScope, Role, Variables},
     views::Request,
 };
 
@@ -188,9 +188,15 @@ impl Block {
         fields: BTreeSet<String>,
     ) -> Result<Self, crate::Error> {
         let block = value.cel();
-        let compiled = library::compile_variables(comp, id, &block.variables)?;
         let expression = compile(comp.cel(), id, "expression", &block.expression)?;
-        let variables = compiled.reading(comp, id, &[&expression], false, fields)?;
+        let variables = library::variables(
+            comp,
+            id,
+            &block.variables,
+            &[&expression],
+            Role::Attribute,
+            fields,
+        )?;
         let mut libraries = variables.libraries.clone();
         library::with_macros(comp, &block.expression, &mut libraries);
         for variable in &block.variables {
