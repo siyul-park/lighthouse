@@ -1,10 +1,9 @@
 //! The `types` of a module (methods, cohesion groups) and the `implementers`
 //! of an interface, read by checks over real Go and Rust sources.
 
-use lighthouse_checks::Checks;
 use lighthouse_engine::RuleTester;
 use lighthouse_plugin::Registry;
-use lighthouse_spec::{Catalog, Config};
+use lighthouse_spec::{Catalog, Config, Files};
 
 const TYPES: &str = r#"apiVersion: lighthouse/v1alpha1
 kind: Decision
@@ -133,12 +132,16 @@ spec:
 
 const PACK: &str = "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata:\n  name: demo\nspec:\n  title: Demo\n  intro: x\n  sections:\n    - name: s\n      title: S\n      intro: x\n      decisions: [types]\n";
 
-fn catalog() -> Catalog {
-    let files = [("demo/pack.yaml", PACK), ("demo/s/types.yaml", TYPES)]
+/// The pack `demo`, as files.
+fn files() -> Files {
+    [("demo/pack.yaml", PACK), ("demo/s/types.yaml", TYPES)]
         .into_iter()
         .map(|(k, v)| (k.to_owned(), v.to_owned()))
-        .collect();
-    Catalog::from_files(files, &lighthouse_test_support::cel()).unwrap()
+        .collect()
+}
+
+fn catalog() -> Catalog {
+    Catalog::from_files(files(), &lighthouse_test_support::cel()).unwrap()
 }
 
 fn config() -> Config {
@@ -153,13 +156,7 @@ fn config() -> Config {
 }
 
 fn base() -> Registry {
-    let mut registry = lighthouse_test_support::registry();
-    registry
-        .register(
-            &Checks::new(&lighthouse_test_support::composition(), "demo", &catalog()).unwrap(),
-        )
-        .unwrap();
-    registry
+    lighthouse_test_support::with_packs(files())
 }
 
 #[test]

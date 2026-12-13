@@ -3,13 +3,11 @@
 
 pub(crate) mod core_pack;
 
-use std::sync::Arc;
-
 use lighthouse_plugin::{Plugin, Registry};
 use lighthouse_spec::Catalog;
 use rayon::prelude::*;
 
-use crate::{Checks, Composition, Error, attribute::Attributes, metrics::Metrics};
+use crate::{Checks, Composition, Error, graph::Pulls, metrics::Metrics};
 
 /// Pack whose plugin provides the fallback text language and that the
 /// `metrics` plugin is listed after.
@@ -47,11 +45,11 @@ pub fn registry_of(
     // that built it first would wait for itself when it stole a pack that asks
     // for it.
     bundled(comp)?;
-    let attributes = Arc::new(Attributes::new(comp, catalog)?);
+    let pulls = Pulls::of(comp, catalog)?;
     let built: Vec<_> = catalog
         .packs()
         .par_iter()
-        .map(|pack| Checks::with(comp, &pack.id, catalog, attributes.clone()))
+        .map(|pack| Checks::with(comp, &pack.id, catalog, pulls.clone()))
         .collect();
     for (pack, checks) in catalog.packs().iter().zip(built) {
         let checks = checks?;

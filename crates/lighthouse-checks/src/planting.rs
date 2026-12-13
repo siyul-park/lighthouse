@@ -4,7 +4,7 @@
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{Catalog, Files};
 
-use crate::{Checks, Composition};
+use crate::{Checks, Composition, graph::Pulls};
 
 /// `catalog` with the local decisions in `files` over it, and their rules
 /// registered in `registry`. `registry` must hold no plugin `local` yet.
@@ -29,9 +29,12 @@ pub fn with_local(
     registry: &mut Registry,
     catalog: &Catalog,
 ) -> Result<(), String> {
-    let rules = Checks::new(comp, "local", catalog).map_err(|e| e.to_string())?;
+    let pulls = Pulls::of(comp, catalog).map_err(|e| e.to_string())?;
+    let rules = Checks::with(comp, "local", catalog, pulls.clone()).map_err(|e| e.to_string())?;
     if rules.is_empty() {
         return Ok(());
     }
+    // The facts are pulled with the attributes of the whole catalog from here.
+    registry.replace_pulling(pulls);
     registry.register(&rules).map_err(|e| e.to_string())
 }

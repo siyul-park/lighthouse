@@ -4,7 +4,6 @@
 
 use std::{collections::BTreeMap, fs};
 
-use lighthouse_checks::Checks;
 use lighthouse_engine::{Engine, Run};
 use lighthouse_process::{Simulation, simulate_unavailable};
 use lighthouse_spec::{Catalog, Config};
@@ -43,14 +42,18 @@ fn check(dir: &std::path::Path) -> Run {
         &lighthouse_test_support::cel(),
     )
     .unwrap();
-    let plugin = Checks::new(&lighthouse_test_support::composition(), "local", &layer).unwrap();
+    let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &layer).unwrap();
     let mut registry = lighthouse_test_support::registry();
-    registry.register(&plugin).unwrap();
+    lighthouse_checks::with_local(
+        &lighthouse_test_support::composition(),
+        &mut registry,
+        &catalog,
+    )
+    .unwrap();
     let config = Config::parse_inline(
         "plugins = [\"core\", \"local\"]\n[rules]\n\"local/probe\" = \"error\"\n\"core/formatted\" = \"error\"\n",
     )
     .unwrap();
-    let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &layer).unwrap();
     Engine::new(registry, config, &catalog, dir)
         .unwrap()
         .check(&[], &[])

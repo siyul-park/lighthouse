@@ -19,8 +19,8 @@ use lighthouse_model::ucm::{Held, Model, SymbolId, View};
 use lighthouse_plugin::{ANALYSIS, Pulling, Queries, Reads, Rule, TestNaming, Workspace};
 use serde::{Deserialize, Serialize};
 
-use crate::attribute::Attributes;
 use crate::layout::contains;
+use crate::{Composition, attribute::Attributes};
 use crate::{
     builder::{
         Over,
@@ -45,6 +45,7 @@ use crate::{
     metrics::{MEASURES, Measures, propagation},
     naming::{Credited, credited},
 };
+use lighthouse_spec::Catalog;
 
 /// What the rules of a class read of the subjects of a sort, by the class.
 /// `Stable`.
@@ -205,12 +206,16 @@ impl Queries for Pull<'_> {
 
 /// What the engine needs of the facts: their inputs and the queries.
 pub struct Pulls {
-    attributes: Arc<Attributes>,
+    attributes: Attributes,
 }
 
 impl Pulls {
-    pub(crate) fn new(attributes: Arc<Attributes>) -> Self {
-        Self { attributes }
+    /// What the facts of the checks of `catalog` are pulled with: its
+    /// attributes, compiled once.
+    pub(crate) fn of(comp: &Composition, catalog: &Catalog) -> Result<Arc<Self>, crate::Error> {
+        Ok(Arc::new(Self {
+            attributes: Attributes::new(comp, catalog)?,
+        }))
     }
 
     pub(crate) fn attributes(&self) -> &Attributes {
@@ -251,10 +256,6 @@ impl Pulling for Pulls {
 
     fn queries<'g>(&self, graph: &'g Graph) -> Box<dyn Queries + 'g> {
         Box::new(Pull::new(graph))
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
     }
 }
 

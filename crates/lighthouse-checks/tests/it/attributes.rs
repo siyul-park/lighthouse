@@ -357,11 +357,10 @@ fn the_attributes_of_an_example_reach_the_attribute() {
     )
     .unwrap();
     let comp = lighthouse_test_support::composition();
-    let checks = Checks::new(&comp, "local", &local).unwrap();
     let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &local).unwrap();
     let fresh = || {
         let mut registry = lighthouse_test_support::registry();
-        registry.register(&checks).unwrap();
+        lighthouse_checks::with_local(&comp, &mut registry, &catalog).unwrap();
         registry
     };
 
@@ -405,10 +404,14 @@ fn kept(
         &lighthouse_test_support::cel(),
     )
     .unwrap();
-    let checks = Checks::new(&lighthouse_test_support::composition(), "local", &local).unwrap();
     let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &local).unwrap();
     let mut registry = lighthouse_test_support::registry();
-    registry.register(&checks).unwrap();
+    lighthouse_checks::with_local(
+        &lighthouse_test_support::composition(),
+        &mut registry,
+        &catalog,
+    )
+    .unwrap();
     let config = lighthouse_spec::Config::parse_inline(&format!(
         "plugins = [\"core\", \"local\"]\n[rules]\n\"local/long\" = \"error\"\n\"local/plain\" = \"error\"\n{attributes}"
     ))
@@ -528,11 +531,11 @@ fn a_fix_reads_the_attributes_with_the_params_of_its_example() {
         &lighthouse_test_support::cel(),
     )
     .unwrap();
-    let checks = Checks::new(&lighthouse_test_support::composition(), "local", &local).unwrap();
+    let comp = lighthouse_test_support::composition();
     let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &local).unwrap();
     let fresh = || {
         let mut registry = lighthouse_test_support::registry();
-        registry.register(&checks).unwrap();
+        lighthouse_checks::with_local(&comp, &mut registry, &catalog).unwrap();
         registry
     };
 

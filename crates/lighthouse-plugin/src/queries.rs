@@ -16,7 +16,7 @@ pub trait Queries: Sync {
 /// What the facts of rules are made of, supplied by the plugin that owns them:
 /// the inputs they read, and the queries over the graph of the engine that
 /// answer them.
-pub trait Pulling: Send + Sync {
+pub trait Pulling: Any + Send + Sync {
     /// Sets the inputs the facts of `rules` read.
     fn inputs(
         &self,
@@ -37,10 +37,6 @@ pub trait Pulling: Send + Sync {
 
     /// The queries over `graph` a rule may pull from.
     fn queries<'g>(&self, graph: &'g Graph) -> Box<dyn Queries + 'g>;
-
-    /// This value as `Any`, for the queries of the graph that need what the
-    /// plugin holds (the code of its attributes) and cannot take it as input.
-    fn as_any(&self) -> &dyn Any;
 }
 
 /// The queries of a run that has no graph: every pull fails.

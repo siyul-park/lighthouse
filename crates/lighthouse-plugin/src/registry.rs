@@ -57,6 +57,11 @@ impl Registry {
         let ignores = plugin.ignores();
         let generated = plugin.generated();
         let pulling = plugin.pulling();
+        if let (Some(have), Some(new)) = (&self.pulling, &pulling)
+            && !Arc::ptr_eq(have, new)
+        {
+            return Err(Error::Pulling(manifest.id));
+        }
         let id = manifest.id.as_str();
         let own = |model: &str| model == id;
         let qualified = |item: &str| plugin_of(item) == id && item.contains('/');
@@ -129,6 +134,13 @@ impl Registry {
         self.libraries.extend(libraries);
         self.pulling = pulling.or(self.pulling.take());
         Ok(())
+    }
+
+    /// Pulls the facts with `pulling` from now on, in place of what a plugin
+    /// registered: for the plugin that stacks on the others a catalog they
+    /// were not made from. Plugins registered after it bring this one.
+    pub fn replace_pulling(&mut self, pulling: Arc<dyn Pulling>) {
+        self.pulling = Some(pulling);
     }
 
     /// What the facts of the rules are pulled with, when a plugin supplies it.

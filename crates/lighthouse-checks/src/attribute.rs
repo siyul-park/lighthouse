@@ -4,6 +4,7 @@
 //! are made for what its own block reads, whichever decision reads it.
 
 use std::{
+    any::Any,
     collections::{BTreeMap, BTreeSet},
     path::Path,
     sync::Arc,
@@ -557,7 +558,7 @@ fn attributes_of(graph: &Graph) -> Result<&Attributes, Error> {
     Runtime::of(graph)?
         .registry()
         .pulling()
-        .and_then(|pulling| pulling.as_any().downcast_ref::<Pulls>())
+        .and_then(|pulling| (pulling as &dyn Any).downcast_ref::<Pulls>())
         .map(Pulls::attributes)
         .ok_or_else(|| Error::Unprovided("the compiled attributes of the registry".to_owned()))
 }

@@ -129,7 +129,7 @@ impl Runtime {
     pub fn of(graph: &Graph) -> Result<&Self, Error> {
         graph
             .data::<Self>()
-            .ok_or_else(|| Error::Encode("the graph has no registry".to_owned()))
+            .ok_or_else(|| Error::Unprovided("the registry of the graph".to_owned()))
     }
 
     /// The analyzers, rules and fixers the graph runs.

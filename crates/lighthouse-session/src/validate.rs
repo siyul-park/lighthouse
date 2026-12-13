@@ -375,10 +375,13 @@ fn built(
         .iter()
         .filter_map(|id| id.split_once('/').map(|(pack, _)| pack))
         .collect();
-    for pack in packs {
-        if let Err(e) = lighthouse_checks::Checks::new(comp, pack, catalog) {
-            problems.push(problem(place, e));
-        }
+    match lighthouse_checks::Checks::all(comp, packs, catalog) {
+        Ok(made) => problems.extend(
+            made.into_iter()
+                .filter_map(|made| made.err())
+                .map(|e| problem(place, e)),
+        ),
+        Err(e) => problems.push(problem(place, e)),
     }
 }
 
