@@ -47,12 +47,14 @@ endef
 # code signature per file, and new bytes under the old file are killed on launch.
 # `-trimpath -buildvcs=false` makes the binary the same in every checkout and
 # commit of the same sources: trust hashes it, so a worktree of a trusted
-# repository builds the plugin its trust was given for.
+# repository builds the plugin its trust was given for. `go mod tidy -diff`
+# caches lang-go's module graph beyond its build (its dependencies' tests), so
+# the sandboxed go/mod-tidy judges plugins/lang-go/go.mod offline.
 plugins: $(BUILT)
 
 $(BUILT): $(SOURCES) Makefile
 	mkdir -p $(PLUGINS)/lang-go
-	cd plugins/lang-go && go build -trimpath -buildvcs=false -o ../../$(PLUGINS)/lang-go/lang-go.new ./cmd/lang-go
+	cd plugins/lang-go && go build -trimpath -buildvcs=false -o ../../$(PLUGINS)/lang-go/lang-go.new ./cmd/lang-go && go mod tidy -diff
 	mv -f $(PLUGINS)/lang-go/lang-go.new $(PLUGINS)/lang-go/lang-go
 	cp plugins/lang-go/lighthouse-plugin.toml $(PLUGINS)/lang-go/
 	rm -rf $(PLUGINS)/lang-go/rules && cp -R plugins/lang-go/rules $(PLUGINS)/lang-go/
