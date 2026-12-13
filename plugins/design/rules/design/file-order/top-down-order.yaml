@@ -1,0 +1,466 @@
+---
+apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: design/top-down-order
+  uid: 8540cfb5-879d-439f-a09e-6ddaae555f0f
+spec:
+  title: Users precede what they use
+  context: Readers follow a public operation into its private implementation. A callee
+    placed first forces readers to understand a helper before the behavior that uses
+    it. The step-down rule applies to types alike (Martin, Clean Code, ch. 5,
+    vertical ordering, dependent declarations below), so a type that is held
+    as a field, directly or inside a pointer, slice, map or generic type, follows
+    the type that holds it; no tool orders types this way, and the severity is the
+    rule's. A group order of `design/declaration-groups` wins (a public type
+    before the private type that holds it is fine), and types that hold each other,
+    directly or through others, are not ordered, as
+    functions that call each other are not, since step-down orders what depends on
+    what only across a cycle and never inside it. TypeScript and JavaScript are not covered, since ESLint `no-use-before-define`,
+    whose default warns on every reference to a function before
+    its declaration, asks for the opposite order, and neither the Google TypeScript
+    Style Guide nor the TypeScript Handbook orders functions by their callers.
+  scope:
+    subject: symbol
+    examples: exclude
+  languages:
+    go: {}
+    rust: {}
+  requirement: A private function SHOULD be declared after the production callers
+    that explain why it exists, and a type SHOULD be declared after the types of
+    the same file that hold it as a field or embed it; public entry points and
+    wiring remain in their appropriate declaration groups.
+  severity: warn
+  params:
+    properties:
+      sharedAfterLastCaller:
+        type: boolean
+        default: false
+        description: Require a helper used by several functions of its file to follow
+          all of them, not only the first.
+    additionalProperties: false
+  check:
+    type: cel
+    select: symbol
+    variables:
+    # The place of the declaration with this id in the layout, -1 when it is not
+    # placed.
+    - name: declaration_group
+      params: [id]
+      expression: >-
+        cel.bind(at, request.file.layout.placed_ids.indexOf(id), at < 0 ? -1 : request.file.layout.places[at])
+    # Whether the declaration with this id is in the group `private`, where the
+    # callers decide the order of the members, not their owners.
+    - name: in_private
+      params: [id]
+      expression: request.file.layout.private_ids.indexOf(id) >= 0
+    - name: local
+      expression: "object.func != null ? object.local_callers : []"
+    # The types of the file that hold this one, but not those in a cycle of
+    # holding with it: inside a cycle there is no order to keep.
+    - name: held_by
+      expression: "object.kind == 'type' ? object.holders.filter(h, !(h in object.hold_cycle)) : []"
+    - name: holders
+      expression: "size(variables.held_by) == 0 ? [] : request.file.symbols.filter(a, a.kind == 'type' && a.id in variables.held_by)"
+    - name: users
+      expression: "object.func != null ? variables.local : variables.holders.sortBy(a, a.pos)"
+    - name: lead
+      expression: 'size(variables.users) == 0 ? object : params.sharedAfterLastCaller ? variables.users[size(variables.users)
+        - 1] : variables.users[0]'
+    - name: used_first
+      expression: |-
+        (object.kind == 'function' || object.kind == 'method' || object.kind == 'type') && size(variables.users) > 0 && object.pos <= variables.lead.pos && !cel.bind(own, declaration_group(object.id),
+            cel.bind(later, declaration_group(variables.lead.id),
+              own >= 0 && later >= 0 && own < later))
+        && !(in_private(object.id) && in_private(variables.lead.id))
+        && !(object.lang == 'rust' && object.kind == 'method' && !object.implementation
+             && variables.lead.kind == 'method' && variables.lead.implementation)
+    - name: matched
+      expression: 'variables.used_first ? [''callers-first''] : []'
+    # A function that is a method of a type in all but name is reported by
+    # `design/prefer-method`; its order says nothing until its place agrees.
+    where: size(variables.matched)>0 && !(object.func != null && object.func.placement.level == 'owner')
+    message: "{{ object.kind == 'type' ? 'type ' + object.name + ' is declared above ' + variables.lead.name + ' (line ' + string(variables.lead.line) + '), which holds it; holders come first'
+      : 'private ' + object.kind + ' ' + object.name + ' is declared above its ' + (params.sharedAfterLastCaller ? 'last' : 'first') + ' caller ' + variables.lead.name + ' (line ' + string(variables.lead.line) + '); callers come first' }}"
+    evidence:
+      caller: variables.lead.id
+      callee: object.id
+    identity:
+      subject: object.id
+  fix:
+    safety: unsafe
+    type: cel
+    edits: "object.kind != 'type' || object.lang == 'go' ? [move(object, after(variables.lead))] : []"
+  provenance:
+    wasDerivedFrom:
+    - Martin, Clean Code (2008), G10 Vertical Separation
+    - Martin, Clean Code (2008), G11 Inconsistency
+    - Martin, Clean Code (2008), G32 Don't Be Arbitrary
+    - Martin, Clean Code (2008), ch. 5 Vertical distance
+    - Martin, Clean Code (2008), ch. 5 Vertical size and ordering
+    - 'ESLint, no-use-before-define (TypeScript is unlisted, the default asks for callees first): https://eslint.org/docs/latest/rules/no-use-before-define'
+  examples:
+  - name: invalid
+    language: go
+    kind: invalid
+    fixed:
+    - path: example.go
+      body: |-
+        package sample
+
+        // Run is part of the example.
+        func Run() int { return helper() }
+
+        func helper() int { return 1 }
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        func helper() int { return 1 }
+
+        // Run is part of the example.
+        func Run() int { return helper() }
+    expect:
+    - line: 3
+      message: private function helper is declared above its first caller Run (line 6); callers come first
+  - name: valid
+    language: go
+    kind: valid
+    canonical: true
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // Run is part of the example.
+        func Run() int { return helper() }
+
+        func helper() int { return 1 }
+  - name: shared-leaf-between-callers
+    language: go
+    kind: invalid
+    fixed:
+    - path: example.go
+      body: |-
+        package sample
+
+        // First is part of the example.
+        func First() int { return leaf() }
+
+        // Second is part of the example.
+        func Second() int { return leaf() + 1 }
+
+        func leaf() int { return 1 }
+    params:
+      sharedAfterLastCaller: true
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // First is part of the example.
+        func First() int { return leaf() }
+
+        func leaf() int { return 1 }
+
+        // Second is part of the example.
+        func Second() int { return leaf() + 1 }
+    expect:
+    - line: 6
+  - name: used-elsewhere
+    language: go
+    kind: valid
+    files:
+    - path: a.go
+      body: |-
+        package sample
+
+        func helper() int { return 1 }
+
+        // Run is part of the example.
+        func Run() int { return helper() }
+    - path: b.go
+      body: |-
+        package sample
+
+        // Other is part of the example.
+        func Other() int { return helper() }
+    canonical: false
+  - name: mutual-recursion
+    language: go
+    kind: valid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        func even(n int) bool {
+        	if n == 0 {
+        		return true
+        	}
+        	return odd(n - 1)
+        }
+
+        func odd(n int) bool {
+        	if n == 0 {
+        		return false
+        	}
+        	return even(n - 1)
+        }
+
+        // Run is part of the example.
+        func Run(n int) bool { return even(n) }
+    canonical: false
+  - name: type-before-its-holder
+    language: go
+    kind: invalid
+    fixed:
+    - path: example.go
+      body: |-
+        package sample
+
+        // Order is part of the example.
+        type Order struct{ Lines []Line }
+
+        // Line is part of the example.
+        type Line struct{}
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // Line is part of the example.
+        type Line struct{}
+
+        // Order is part of the example.
+        type Order struct{ Lines []Line }
+    expect:
+    - line: 4
+  - name: type-after-its-holder
+    language: go
+    kind: valid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // Order is part of the example.
+        type Order struct{ Lines map[string]*Line }
+
+        // Line is part of the example.
+        type Line struct{}
+  - name: types-that-hold-each-other
+    language: go
+    kind: valid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // Node is part of the example.
+        type Node struct{ Edges []*Edge }
+
+        // Edge is part of the example.
+        type Edge struct{ To *Node }
+  - name: types-that-hold-each-other-in-a-cycle
+    language: go
+    kind: valid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // Account is part of the example.
+        type Account struct{ Owner *Owner }
+
+        // Owner is part of the example.
+        type Owner struct{ Group *Group }
+
+        // Group is part of the example.
+        type Group struct{ Members []*Account }
+  - name: rust-types-that-hold-each-other-in-a-cycle
+    language: rust
+    kind: valid
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// Part of the example.
+        pub struct Account {
+            owner: Option<Box<Owner>>,
+        }
+
+        /// Part of the example.
+        pub struct Owner {
+            group: Option<Box<Group>>,
+        }
+
+        /// Part of the example.
+        pub struct Group {
+            members: Vec<Account>,
+        }
+  - name: a-long-cycle-of-types
+    language: go
+    kind: valid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // N0 is part of the example.
+        type N0 struct{ Next *N1 }
+
+        // N1 is part of the example.
+        type N1 struct{ Next *N2 }
+
+        // N2 is part of the example.
+        type N2 struct{ Next *N3 }
+
+        // N3 is part of the example.
+        type N3 struct{ Next *N4 }
+
+        // N4 is part of the example.
+        type N4 struct{ Next *N5 }
+
+        // N5 is part of the example.
+        type N5 struct{ Next *N6 }
+
+        // N6 is part of the example.
+        type N6 struct{ Next *N7 }
+
+        // N7 is part of the example.
+        type N7 struct{ Next *N8 }
+
+        // N8 is part of the example.
+        type N8 struct{ Next *N9 }
+
+        // N9 is part of the example.
+        type N9 struct{ Next *N0 }
+  - name: rust-a-long-cycle-of-types
+    language: rust
+    kind: valid
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// Part of the example.
+        pub struct N0 {
+            next: Option<Box<N1>>,
+        }
+
+        /// Part of the example.
+        pub struct N1 {
+            next: Option<Box<N2>>,
+        }
+
+        /// Part of the example.
+        pub struct N2 {
+            next: Option<Box<N3>>,
+        }
+
+        /// Part of the example.
+        pub struct N3 {
+            next: Option<Box<N4>>,
+        }
+
+        /// Part of the example.
+        pub struct N4 {
+            next: Option<Box<N5>>,
+        }
+
+        /// Part of the example.
+        pub struct N5 {
+            next: Option<Box<N6>>,
+        }
+
+        /// Part of the example.
+        pub struct N6 {
+            next: Option<Box<N7>>,
+        }
+
+        /// Part of the example.
+        pub struct N7 {
+            next: Option<Box<N8>>,
+        }
+
+        /// Part of the example.
+        pub struct N8 {
+            next: Option<Box<N9>>,
+        }
+
+        /// Part of the example.
+        pub struct N9 {
+            next: Option<Box<N0>>,
+        }
+  - name: public-type-before-the-private-type-that-holds-it
+    language: go
+    kind: valid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // Line is part of the example.
+        type Line struct{}
+
+        type order struct{ lines []Line }
+  - name: rust-type-before-its-holder
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |-
+        pub struct Line;
+
+        impl Line {
+            pub fn new() -> Self {
+                Line
+            }
+        }
+
+        pub struct Order {
+            lines: Vec<Line>,
+        }
+    expect:
+    - line: 1
+  - name: rust-invalid
+    language: rust
+    kind: invalid
+    fixed:
+    - path: src/lib.rs
+      body: |-
+        /// Part of the example.
+        pub fn run() -> u8 {
+            helper()
+        }
+
+        fn helper() -> u8 {
+            1
+        }
+    files:
+    - path: src/lib.rs
+      body: |-
+        fn helper() -> u8 {
+            1
+        }
+
+        /// Part of the example.
+        pub fn run() -> u8 {
+            helper()
+        }
+    expect:
+    - line: 1
+  - name: rust-valid
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// Part of the example.
+        pub fn run() -> u8 {
+            helper()
+        }
+
+        fn helper() -> u8 {
+            1
+        }

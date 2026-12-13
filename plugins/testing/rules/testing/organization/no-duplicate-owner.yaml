@@ -1,0 +1,296 @@
+# yaml-language-server: $schema=../../../schema/rule.schema.json
+apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: testing/no-duplicate-owner
+  uid: f3a388b2-43aa-4079-a172-337a6116737f
+spec:
+  title: A public symbol has at most one owner test
+  context: >-
+    Several semantic owner tests split one public contract across places and
+    let those specifications contradict. Keep one top-level owner test; make
+    the rest cases of it.
+
+    The naming convention is the language's, not a policy: its provider
+    declares it (`conventions.test_naming`) and a project replaces parts of it
+    in `[languages.<id>] testNaming` (`prefix`, `snakeCase`, `variants`,
+    `ancestors`).
+
+    Go: A function or type is owned by `TestName`, a method by
+    `TestType_Method`. `TestGet` and `TestGet_Missing` both own `Get`: with
+    variants enabled, the latter is a second owner and should instead be a
+    case of the first, written with `t.Run`. A name matches the longest symbol
+    it starts with, so `TestStore_Get_Missing` belongs to `Get`, not `Store`.
+
+    Rust: A function or type is owned by the test with its snake-case name
+    (`get`, `store`), a method by `type_method`. Names that merely extend a
+    symbol name are not owners; two tests with exactly the same owner name in
+    different test crates, or inline and in `tests/`, are duplicate owners.
+
+    A test in a file the build context excludes (`foo_arm64_test.go` on
+    amd64) is read from its source alone and is never counted: such files
+    usually exclude one another, so `TestResume` in both is no duplicate.
+  scope:
+    subject: test
+    examples: exclude
+  requirement: >-
+    A public symbol MUST NOT have multiple semantic owner test functions.
+  severity: error
+  params:
+    properties:
+      includeInternal:
+        type: boolean
+        default: false
+        description: Also judge symbols public only inside the project.
+    additionalProperties: false
+  languages:
+    go:
+      params:
+        includeInternal: true
+    python:
+      params:
+        includeInternal: true
+    rust: {}
+    typescript:
+      params:
+        includeInternal: true
+  check:
+    type: cel
+    select: symbol
+    variables:
+      - name: visible_symbols
+        params: [internal]
+        expression: "internal ? ['public', 'internal'] : ['public']"
+      - name: visible
+        expression: visible_symbols(params.includeInternal)
+      - name: owners
+        expression: object.tests.filter(t, !t.syntactic)
+    where: >-
+      object.visibility in variables.visible
+      && (object.kind == 'function' || object.kind == 'method'
+          || object.kind == 'type' || object.kind == 'interface')
+      && size(variables.owners) >= 2
+    message: >-
+      {{ 'public ' + object.kind + ' ' + object.name + ' has ' + string(size(variables.owners))
+         + ' owner tests; keep one top-level test and make the rest cases of it' }}
+    evidence:
+      symbol: object.id
+      owner_tests: variables.owners.map(t, t.id)
+    identity:
+      subject: object.id
+  provenance:
+    wasDerivedFrom:
+    - Martin, Clean Code (2008), T3 Don't Skip Trivial Tests
+  examples:
+  - name: duplicate-invalid
+    language: go
+    kind: invalid
+    files:
+    - path: go.mod
+      body: |-
+        module example.com/store
+
+        go 1.26
+    - path: store.go
+      body: |-
+        package store
+
+        func Get() int { return 1 }
+    - path: store_test.go
+      body: "package store_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/store\"\n)\n\nfunc
+        TestGet(t *testing.T) {\n\tif store.Get() != 1 {\n\t\tt.Fatal(\"get\")\n\t}\n}\n\nfunc
+        TestGet_Missing(t *testing.T) {\n\tif store.Get() != 1 {\n\t\tt.Fatal(\"missing\")\n\t}\n}"
+    expect:
+    - line: 3
+  - name: duplicate-valid
+    language: go
+    kind: valid
+    canonical: true
+    files:
+    - path: go.mod
+      body: |-
+        module example.com/store
+
+        go 1.26
+    - path: store.go
+      body: |-
+        package store
+
+        // Store is part of the example.
+        type Store struct{}
+
+        // Get is part of the example.
+        func (s *Store) Get() int { return 1 }
+    - path: store_test.go
+      body: |-
+        package store_test
+
+        import (
+        	"testing"
+
+        	"example.com/store"
+        )
+
+        func TestStore(t *testing.T) {
+        	s := &store.Store{}
+        	_ = s
+        }
+
+        func TestStore_Get(t *testing.T) {
+        	s := &store.Store{}
+        	if s.Get() != 1 {
+        		t.Fatal("get")
+        	}
+        }
+  - name: duplicate-rust-invalid
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |-
+        pub fn get() -> u8 {
+            1
+        }
+    - path: tests/first.rs
+      body: |-
+        #[test]
+        fn get() {
+            assert_eq!(workspace::get(), 1);
+        }
+    - path: tests/second.rs
+      body: |-
+        #[test]
+        fn get() {
+            assert_eq!(workspace::get(), 1);
+        }
+    expect:
+    - line: 1
+  - name: duplicate-rust-valid
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// Part of the example.
+        pub fn get() -> u8 {
+            1
+        }
+    - path: tests/store.rs
+      body: |-
+        #[test]
+        fn get() {
+            assert_eq!(workspace::get(), 1);
+        }
+
+        #[test]
+        fn get_is_stable() {
+            assert_eq!(workspace::get(), workspace::get());
+        }
+  - name: duplicate-typescript-invalid
+    language: typescript
+    kind: invalid
+    files:
+    - path: store.ts
+      body: |-
+        export function get(): number {
+          return 1;
+        }
+    - path: store.test.ts
+      body: |-
+        import { describe, expect, it } from "vitest";
+        import { get } from "./store";
+
+        describe("get", () => {
+          it("returns one", () => {
+            expect(get()).toBe(1);
+          });
+        });
+    - path: store.spec.ts
+      body: |-
+        import { describe, expect, it } from "vitest";
+        import { get } from "./store";
+
+        describe("get", () => {
+          it("is stable", () => {
+            expect(get()).toBe(1);
+          });
+        });
+    expect:
+    - line: 1
+  - name: duplicate-typescript-valid
+    language: typescript
+    kind: valid
+    files:
+    - path: store.ts
+      body: |-
+        /** Part of the example. */
+        export class Store {
+          /** Part of the example. */
+          get(): number {
+            return 1;
+          }
+        }
+    - path: store.test.ts
+      body: |-
+        import { describe, expect, it } from "vitest";
+        import { Store } from "./store";
+
+        describe("Store", () => {
+          it("is constructed", () => {
+            expect(new Store()).toBeDefined();
+          });
+        });
+
+        describe("Store.get", () => {
+          it("returns one", () => {
+            expect(new Store().get()).toBe(1);
+          });
+        });
+  - name: python-duplicate-owner-invalid
+    language: python
+    kind: invalid
+    files:
+    - path: store.py
+      body: |-
+        def get() -> int:
+            return 1
+    - path: test_store.py
+      body: |-
+        from store import get
+
+
+        def test_get() -> None:
+            assert get() == 1
+    - path: store_test.py
+      body: |-
+        from store import get
+
+
+        def test_get() -> None:
+            assert get() == 1
+    expect:
+    - line: 1
+  - name: python-owner-with-cases-valid
+    language: python
+    kind: valid
+    canonical: true
+    files:
+    - path: store.py
+      body: |-
+        class Store:
+            """Part of the example."""
+            def get(self) -> int:
+                """Part of the example."""
+                return 1
+    - path: test_store.py
+      body: |-
+        from store import Store
+
+
+        class TestStore:
+            def test_is_constructed(self) -> None:
+                assert Store() is not None
+
+            def test_get_returns_one(self) -> None:
+                assert Store().get() == 1

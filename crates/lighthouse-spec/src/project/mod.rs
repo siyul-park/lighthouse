@@ -1,6 +1,6 @@
 //! The project: what `lighthouse.toml` holds, and the shareable projects
 //! `extends` names. A project is a `Project` document; the `recommended` and
-//! `strict` projects of a pack derive from its decisions, and a catalog may
+//! `strict` projects of a pack derive from its rules, and a catalog may
 //! hold more.
 
 mod environment;
@@ -181,7 +181,7 @@ pub struct Config {
     extends: Vec<String>,
     rules: Rules,
     attributes: BTreeMap<String, AttributeSetting>,
-    /// The model bindings of single decisions the personal layers set: they
+    /// The model bindings of single rules the personal layers set: they
     /// win over every rule of the project.
     environment: BTreeMap<String, EnvironmentRule>,
     overrides: Vec<Override>,
@@ -203,7 +203,7 @@ impl Config {
     }
 
     /// Parses a bare spec written in TOML, without the envelope: for
-    /// configurations built in code, such as the one a decision's example
+    /// configurations built in code, such as the one a rule's example
     /// runs under. The project is named `inline`.
     pub fn parse_inline(text: &str) -> Result<Self, Error> {
         let spec: ProjectSpec =
@@ -236,7 +236,7 @@ impl Config {
         for (at, o) in spec.overrides.iter().enumerate() {
             if let Some(key) = environment::binding_in(&o.rules) {
                 return Err(Error::Config(format!(
-                    "`overrides[{at}].rules.{key}` is a model binding: bindings apply to a decision, not to some paths; set it in `rules`"
+                    "`overrides[{at}].rules.{key}` is a model binding: bindings apply to a rule, not to some paths; set it in `rules`"
                 )));
             }
         }
@@ -346,7 +346,7 @@ impl Config {
 
     /// The same configuration with the plugins `ids` enabled besides the
     /// listed ones: the plugins that need no listing (the bundled ones, the
-    /// project's own decisions, the packs of the plugins it lists).
+    /// project's own rules, the packs of the plugins it lists).
     pub fn enabling<'a>(mut self, ids: impl IntoIterator<Item = &'a str>) -> Self {
         for id in ids {
             if !self.lists(id) {
@@ -410,7 +410,7 @@ impl Config {
     }
 
     /// The same configuration with `id` enabled at `level`, and its pack's
-    /// plugin listed: how a candidate decision is run beside the project's.
+    /// plugin listed: how a candidate rule is run beside the project's.
     pub fn with_rule(mut self, id: &str, level: Severity) -> Self {
         let plugin = id.split_once('/').map_or(id, |(plugin, _)| plugin);
         if !self.lists(plugin) {
@@ -422,7 +422,7 @@ impl Config {
         self
     }
 
-    /// The models the project binds to its decisions: its own `models`, and
+    /// The models the project binds to its rules: its own `models`, and
     /// the routes and evaluation policies of the rules of it and of the
     /// projects it extends.
     pub fn models(&self, projects: &Projects) -> Result<Models, Error> {
@@ -446,7 +446,7 @@ impl Config {
     }
 
     /// What the project allows of fixes: whether a verified one that is not
-    /// safe is written, the decisions a model may fix, the widest change, and
+    /// safe is written, the rules a model may fix, the widest change, and
     /// the programs that must pass after them.
     pub fn fix(&self) -> &FixPolicy {
         &self.fix

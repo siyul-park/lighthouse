@@ -15,7 +15,7 @@ The TOML host-file provider: parses TOML files with `toml_edit` and returns each
 
 ## Facts and capabilities
 
-The fragment of a host file is the file alone (so file decisions see it) and its comments where the parser keeps them; the tree is the `Source`.
+The fragment of a host file is the file alone (so file rules see it) and its comments where the parser keeps them; the tree is the `Source`.
 
 | Fact | Source |
 | --- | --- |

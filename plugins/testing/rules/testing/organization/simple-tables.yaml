@@ -1,0 +1,79 @@
+---
+apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: testing/simple-tables
+  uid: 0213d5ae-2c5d-4f5d-a725-c4ced7609f7f
+spec:
+  title: Test tables stay simple
+  context: The table is the test specification. A reader should be able to understand
+    each case without tracing fixture generation.
+  scope:
+    subject: test
+    tests: only
+    examples: exclude
+  languages:
+    go: {}
+    python: {}
+    rust: {}
+    typescript: {}
+  requirement: Test table data SHOULD be literal and easy to inspect; complex generation
+    and builders SHOULD NOT hide the input/output specification.
+  severity: warn
+  check:
+    type: model
+  provenance:
+    wasDerivedFrom:
+    - 'Lighthouse, testing#readability-fa58951a'
+  examples:
+  - name: invalid-contract
+    language: go
+    kind: invalid
+    files:
+    - path: sample_test.go
+      body: |
+        package sample
+        func TestGet(t *testing.T) { cases := buildCasesFromConfig(); for _, tc := range cases { assertGet(t, tc) } }
+  - name: valid-contract
+    language: go
+    kind: valid
+    canonical: true
+    files:
+    - path: sample_test.go
+      body: |
+        package sample
+        func TestGet(t *testing.T) { cases := []struct{ input string; want int }{{"a",1},{"b",2}}; for _, tc := range cases { t.Run(tc.input, func(t *testing.T) { if got := Get(tc.input); got != tc.want { t.Fatal() } }) } }
+  - name: python-rows-generated-from-the-code-under-test
+    language: python
+    kind: invalid
+    files:
+    - path: test_sample.py
+      body: |-
+        import pytest
+
+        from sample import get
+
+        CASES = [(text, len(text)) for text in ["", "a", "ab", "abc"]]
+
+
+        @pytest.mark.parametrize(("text", "want"), CASES)
+        def test_get_counts_characters(text: str, want: int) -> None:
+            assert get(text) == want
+  - name: python-literal-rows
+    language: python
+    kind: valid
+    canonical: true
+    files:
+    - path: test_sample.py
+      body: |-
+        import pytest
+
+        from sample import get
+
+
+        @pytest.mark.parametrize(
+            ("text", "want"),
+            [("", 0), ("a", 1), ("ab", 2), ("abc", 3)],
+        )
+        def test_get_counts_characters(text: str, want: int) -> None:
+            assert get(text) == want

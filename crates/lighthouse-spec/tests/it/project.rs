@@ -259,7 +259,7 @@ fn injections_name_one_fixed_language_or_one_to_read_from_each_region() {
         r#"
 [[injections]]
 id = "condition"
-files = ["decisions/**/*.yaml"]
+files = ["rules/**/*.yaml"]
 language = "cel"
 select = "$.spec.check.where"
 "#,
@@ -272,7 +272,7 @@ select = "$.spec.check.where"
             r#"
 [[injections]]
 id = "condition"
-files = ["decisions/**/*.yaml"]
+files = ["rules/**/*.yaml"]
 host = "yaml"
 language = "cel"
 select = "$.spec.check.where"
@@ -290,7 +290,7 @@ languageFrom = "$.language""#,
         let source = format!(
             r#"[[injections]]
 id = "condition"
-files = ["decisions/**/*.yaml"]
+files = ["rules/**/*.yaml"]
 select = "$.spec.check.where"
 {language}
 "#
@@ -319,8 +319,8 @@ context = { example = true }
         Config::parse_inline(
             r#"[[injections]]
 id = "condition"
-files = ["decisions/**/*.yaml"]
-select = "$?(@.kind = 'Decision').spec.check.where"
+files = ["rules/**/*.yaml"]
+select = "$?(@.kind = 'Rule').spec.check.where"
 language = "cel"
 "#
         )
@@ -338,7 +338,7 @@ language = "cel"
             r#"
 [[injections]]
 id = "condition"
-files = ["decisions/**/*.yaml"]
+files = ["rules/**/*.yaml"]
 select = "$"
 language = "cel"
 context = {context}
@@ -365,15 +365,16 @@ fn a_rule_gives_its_fixes_a_safety_that_the_unsafe_of_a_later_layer_beats() {
             .unwrap();
         rules.get("d/x").and_then(|rule| rule.safety)
     };
-    let rule = |safety: &str| format!("[rules.\"d/x\"]\nlevel = \"warn\"\nsafety = \"{safety}\"\n");
+    let document =
+        |safety: &str| format!("[rules.\"d/x\"]\nlevel = \"warn\"\nsafety = \"{safety}\"\n");
 
-    assert_eq!(safety(&rule("safe")), Some(Safety::Safe));
-    assert_eq!(safety(&rule("unsafe")), Some(Safety::Unsafe));
+    assert_eq!(safety(&document("safe")), Some(Safety::Safe));
+    assert_eq!(safety(&document("unsafe")), Some(Safety::Unsafe));
     assert_eq!(safety("[rules.\"d/x\"]\nlevel = \"warn\"\n"), None);
     let later = |first: &str, second: &str| {
         safety(&format!(
             "{}[[overrides]]\nfiles = [\"**/*.go\"]\n[overrides.rules.\"d/x\"]\nlevel = \"warn\"\nsafety = \"{second}\"\n",
-            rule(first)
+            document(first)
         ))
     };
     assert_eq!(later("unsafe", "safe"), Some(Safety::Unsafe), "unsafe wins");

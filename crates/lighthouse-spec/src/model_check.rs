@@ -1,6 +1,6 @@
-//! The `model` check: a decision only a model can judge. It is the same
+//! The `model` check: a rule only a model can judge. It is the same
 //! runtime as a `cel` check whose `where` is false and whose `abstain` is the
-//! `select`: the subjects `select` picks are put to the models the decision is
+//! `select`: the subjects `select` picks are put to the models the rule is
 //! bound to.
 
 use std::collections::BTreeMap;
@@ -15,11 +15,11 @@ use crate::{
 };
 
 /// A check a model answers. The subjects `select` picks are put to the models
-/// the decision is bound to, with the decision's examples as their few shots.
+/// the rule is bound to, with the rule's examples as their few shots.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct ModelCheck {
-    /// What the check ranges over. Default: what the decision's
+    /// What the check ranges over. Default: what the rule's
     /// `scope.subject` is about. Only subjects of a file can be judged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub over: Option<Select>,
@@ -27,10 +27,10 @@ pub struct ModelCheck {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub variables: Vec<Variable>,
     /// CEL over the ranged value that picks the subjects worth asking about;
-    /// aim for recall. Default: every subject that matches the decision's scope.
+    /// aim for recall. Default: every subject that matches the rule's scope.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub select: Option<String>,
-    /// What the model is told. Default: the decision's requirement.
+    /// What the model is told. Default: the rule's requirement.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt: Option<String>,
     /// What makes a finding the same one from run to run, as for a `cel` check.
@@ -41,7 +41,7 @@ pub struct ModelCheck {
 impl ModelCheck {
     /// The `cel` check this one is: never a finding by itself, every selected
     /// subject goes to the models, and a `fail` is reported with the model's
-    /// reason. `None` for a decision that names nothing to range over.
+    /// reason. `None` for a rule that names nothing to range over.
     pub fn as_cel(&self, subject: Subject) -> Option<CelCheck> {
         let over = self.over.or_else(|| Select::of(subject))?;
         Some(CelCheck {
@@ -57,9 +57,9 @@ impl ModelCheck {
         })
     }
 
-    /// The first problem with the check for a decision about `subject`.
+    /// The first problem with the check for a rule about `subject`.
     pub(crate) fn problem(&self, cel: &Env, subject: Subject) -> Option<String> {
-        // A decision about a project has nothing to range over by default and
+        // A rule about a project has nothing to range over by default and
         // stays with agent review; its `select` must still compile.
         let Some(check) = self.as_cel(subject) else {
             return compile_problem(cel, "check select", self.select.as_deref()?);

@@ -1,0 +1,109 @@
+# yaml-language-server: $schema=../../../../../schema/project.schema.json
+apiVersion: lighthouse/v1alpha1
+kind: Project
+metadata:
+  name: core/authoring
+spec:
+  # The hosts of the files below: a project that extends this one needs both.
+  plugins:
+    - lang-yaml
+    - lang-toml
+  # The CEL written in Lighthouse's own resource files: rules and attributes in
+  # YAML, projects and recipes in TOML. Each entry says which values are CEL
+  # and what the CEL provider is told about them.
+  injections:
+    - id: rule-variables
+      files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Rule" && @.spec.check.type == "cel").spec.check.variables[*]'
+      language: cel
+      context:
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
+        variable:
+          value: $.expression
+          name: $.name
+          params: $.params[*]
+    - id: attribute-variables
+      files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Attribute").spec.value.variables[*]'
+      language: cel
+      context:
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
+        variable:
+          value: $.expression
+          name: $.name
+          params: $.params[*]
+    - id: attribute-language-variables
+      files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Attribute").spec.languages.*.value.variables[*]'
+      language: cel
+      context:
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
+        variable:
+          value: $.expression
+          name: $.name
+          params: $.params[*]
+    - id: attribute-expressions
+      files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Attribute").spec.value[''expression'']'
+      language: cel
+      context:
+        declared: true
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
+    - id: attribute-language-expressions
+      files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Attribute").spec.languages.*.value[''expression'']'
+      language: cel
+      context:
+        declared: true
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
+    - id: rule-expressions
+      files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Rule" && @.spec.check.type == "cel").spec.check[''where'',''abstain'']'
+      language: cel
+      context:
+        declared: true
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
+    - id: rule-keyed
+      files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Rule" && @.spec.check.type == "cel").spec.check[''evidence'',''identity'',''at''].*'
+      language: cel
+      context:
+        declared: true
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
+    - id: rule-message
+      files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Rule" && @.spec.check.type == "cel").spec.check.message'
+      language: cel
+      syntax: template
+      context:
+        declared: true
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
+    - id: rule-fix
+      files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Rule" && @.spec.fix.type == "cel").spec.fix.edits'
+      language: cel
+      context:
+        declared: true
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
+    - id: events
+      files: [lighthouse.toml, 'recipes/**/*.toml', '**/.lighthouse/**/*.toml']
+      select: '$..models.providers.*.events[''select'',''each'',''tool'',''path'',''pattern'',''command'',''said'']'
+      language: cel

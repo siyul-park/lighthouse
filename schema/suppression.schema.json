@@ -103,7 +103,7 @@
         },
         {
           "const": "external",
-          "description": "Outside the code: a recorded decision to leave the finding in place.",
+          "description": "Outside the code: a recorded rule to leave the finding in place.",
           "type": "string"
         }
       ]

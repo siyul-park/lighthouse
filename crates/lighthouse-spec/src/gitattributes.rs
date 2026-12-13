@@ -2,7 +2,7 @@
 //! the `.gitattributes` `linguist-vendored` and `linguist-generated`
 //! attributes, which are two things (the GitHub Linguist standard): vendored
 //! code is not the project's, so the project leaves it out; generated code is
-//! the project's, but decisions skip it. A provider's own marker (Go's `// Code
+//! the project's, but rules skip it. A provider's own marker (Go's `// Code
 //! generated ... DO NOT EDIT.`, `@generated`) arrives with its fragment.
 
 use std::path::{Path, PathBuf};

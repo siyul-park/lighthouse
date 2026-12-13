@@ -1,0 +1,157 @@
+# yaml-language-server: $schema=../../../../../schema/rule.schema.json
+apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: core/no-conflicting-decisions
+  uid: dfbf332b-4e4a-40e1-9530-b044eb22d218
+spec:
+  title: Rules do not conflict with each other
+  context: >-
+    A rule whose example shows another rule reporting on it, or whose
+    fix introduces a finding of another, is in conflict with that rule:
+    following one breaks the other. The example that shows it declares the
+    conflict (`conflicts`), which keeps it from failing the rule's own
+    test, and what is declared is a candidate: an example showed it, nothing
+    proved it. This rule keeps the candidates in sight in the project that
+    holds them, as a warning, until somebody settles each by superseding one
+    of the two rules or by changing one of them.
+
+
+    A candidate that the search for contradictions proves (an order that no
+    arrangement of the code satisfies, see `core/no-contradictory-decisions`)
+    is reported there, as an error, and no longer here: one rule, one
+    severity. A candidate that one of the two rules settles by superseding
+    the other is not reported. The bundled catalog declares none.
+
+
+    The rule reads the rules of the project (its own rule
+    documents), so a project that writes no rule never pays for anything
+    here; it is on by default.
+  scope:
+    subject: rule
+  requirement: >-
+    A rule SHOULD NOT be known to conflict with another rule that does
+    not supersede it: a conflict declared by an example is settled by
+    superseding one rule or by changing one of the two.
+  severity: warn
+  check:
+    type: cel
+    select: rule
+    variables:
+      - name: open
+        expression: "object.candidates.filter(c, !c.resolved)"
+    where: size(variables.open) > 0
+    message: "`{{ object.name }}` is known to conflict with {{ variables.open.map(c, c.with.join(', ')).join(', ') }}, which no search proved"
+    evidence:
+      with: variables.open.map(c, c.with.join(', ')).join(', ')
+      example: variables.open[0].witness.example
+    identity:
+      subject: "object.uid != '' ? object.uid : object.name"
+  provenance:
+    wasDerivedFrom:
+      - Vasconcelos, Kollingbaum and Norman, Normative conflict resolution in multi-agent systems, Autonomous Agents and Multi-Agent Systems 19(2) (2009)
+      - van Lamsweerde, Darimont and Letier, Managing conflicts in goal-driven requirements engineering, IEEE Transactions on Software Engineering 24(11) (1998)
+  examples:
+    - name: declared-conflict
+      language: text
+      kind: invalid
+      files:
+        - path: rules/small-files.yaml
+          body: |-
+            apiVersion: lighthouse/v1alpha1
+            kind: Rule
+            metadata:
+              name: local/small-files
+            spec:
+              title: Files are small
+              context: Readers hold a small file in mind.
+              scope:
+                subject: symbol
+              requirement: A file MUST stay short.
+              severity: warn
+              check:
+                type: cel
+                select: symbol
+                where: "object.kind == 'type' && object.name == 'small-files'"
+                message: "type {{ object.name }} is not allowed"
+                identity:
+                  subject: object.id
+              examples:
+                - name: bad
+                  language: text
+                  kind: invalid
+                  files: [{ path: a.txt, body: x }]
+                  expect: [{ line: 1 }]
+                - name: good
+                  language: text
+                  kind: valid
+                  files: [{ path: a.txt, body: x }]
+                  conflicts: [local/many-types]
+        - path: rules/many-types.yaml
+          body: |-
+            apiVersion: lighthouse/v1alpha1
+            kind: Rule
+            metadata:
+              name: local/many-types
+            spec:
+              title: Types are grouped
+              context: Readers find the types of a file together.
+              scope:
+                subject: symbol
+              requirement: A file MUST hold its types together.
+              severity: warn
+              check:
+                type: cel
+                select: symbol
+                where: "object.kind == 'type' && object.name == 'many-types'"
+                message: "type {{ object.name }} is not allowed"
+                identity:
+                  subject: object.id
+              examples:
+                - name: bad
+                  language: text
+                  kind: invalid
+                  files: [{ path: a.txt, body: x }]
+                  expect: [{ line: 1 }]
+                - name: good
+                  language: text
+                  kind: valid
+                  files: [{ path: a.txt, body: x }]
+      expect:
+        - line: 4
+          message: is known to conflict with local/many-types
+    - name: no-declared-conflict
+      language: text
+      kind: valid
+      canonical: true
+      files:
+        - path: rules/small-files.yaml
+          body: |-
+            apiVersion: lighthouse/v1alpha1
+            kind: Rule
+            metadata:
+              name: local/small-files
+            spec:
+              title: Files are small
+              context: Readers hold a small file in mind.
+              scope:
+                subject: symbol
+              requirement: A file MUST stay short.
+              severity: warn
+              check:
+                type: cel
+                select: symbol
+                where: "object.kind == 'type' && object.name == 'small-files'"
+                message: "type {{ object.name }} is not allowed"
+                identity:
+                  subject: object.id
+              examples:
+                - name: bad
+                  language: text
+                  kind: invalid
+                  files: [{ path: a.txt, body: x }]
+                  expect: [{ line: 1 }]
+                - name: good
+                  language: text
+                  kind: valid
+                  files: [{ path: a.txt, body: x }]

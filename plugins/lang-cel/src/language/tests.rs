@@ -9,10 +9,10 @@ use super::*;
 #[test]
 fn sibling_source_fields_share_their_logical_document_identity() {
     let context = json!({
-        "identity": {"kind": "Decision", "name": "design/no-unused-symbol"}
+        "identity": {"kind": "Rule", "name": "design/no-unused-symbol"}
     });
-    let path = PathBuf::from("decisions/design/no-unused-symbol.yaml");
-    let document = "Decision:design/no-unused-symbol";
+    let path = PathBuf::from("rules/design/no-unused-symbol.yaml");
+    let document = "Rule:design/no-unused-symbol";
     assert_eq!(
         source_document(&context, &path, "/spec/check/where"),
         document
@@ -35,7 +35,7 @@ fn sibling_source_fields_share_their_logical_document_identity() {
     );
     assert_eq!(
         source_document(&json!({}), &path, "/where"),
-        "decisions/design/no-unused-symbol.yaml:/where"
+        "rules/design/no-unused-symbol.yaml:/where"
     );
 }
 
@@ -45,7 +45,7 @@ fn undeclared_source_expressions_keep_edges_without_becoming_functions() {
     let expression = "object.name != \"\"";
     let start = host.find(expression).unwrap();
     let file = File {
-        path: PathBuf::from("decisions/example.yaml"),
+        path: PathBuf::from("rules/example.yaml"),
         lang: "yaml".to_owned(),
         generated: false,
         test: false,
@@ -55,13 +55,13 @@ fn undeclared_source_expressions_keep_edges_without_becoming_functions() {
         file,
         text: host.to_owned(),
         regions: vec![EmbeddedRegion {
-            id: "decision-where:decisions/example.yaml:0:$.where".to_owned(),
-            injection_id: "decision-where".to_owned(),
+            id: "rule-where:rules/example.yaml:0:$.where".to_owned(),
+            injection_id: "rule-where".to_owned(),
             node_pointer: "/where".to_owned(),
             source_pointer: "/where".to_owned(),
             provider: "cel".to_owned(),
             syntax: None,
-            context: json!({"identity":{"kind":"Decision","name":"example/check"}}),
+            context: json!({"identity":{"kind":"Rule","name":"example/check"}}),
             text: expression.to_owned(),
             source_range: [start as u32, (start + expression.len()) as u32],
             text_map: Some(vec![lighthouse_plugin::TextMapSegment {
@@ -97,7 +97,7 @@ fn indexes_embedded_cel_at_original_host_coordinates() {
     let expression = "object.name != \"\"";
     let start = host.find(expression).unwrap();
     let file = File {
-        path: PathBuf::from("decisions/example.yaml"),
+        path: PathBuf::from("rules/example.yaml"),
         lang: "yaml".to_owned(),
         generated: false,
         test: false,
@@ -107,13 +107,13 @@ fn indexes_embedded_cel_at_original_host_coordinates() {
         file,
         text: host.to_owned(),
         regions: vec![EmbeddedRegion {
-            id: "decision-where:decisions/example.yaml:0:$.where".to_owned(),
-            injection_id: "decision-where".to_owned(),
+            id: "rule-where:rules/example.yaml:0:$.where".to_owned(),
+            injection_id: "rule-where".to_owned(),
             node_pointer: "/where".to_owned(),
             source_pointer: "/where".to_owned(),
             provider: "cel".to_owned(),
             syntax: None,
-            context: json!({"identity":{"kind":"Decision","name":"example/check"}, "declared":true}),
+            context: json!({"identity":{"kind":"Rule","name":"example/check"}, "declared":true}),
             text: expression.to_owned(),
             source_range: [start as u32, (start + expression.len()) as u32],
             text_map: Some(

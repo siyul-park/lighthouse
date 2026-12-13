@@ -53,8 +53,8 @@ pub struct EnvironmentSpec {
     /// the project's `models`.
     #[serde(default, skip_serializing_if = "ModelsSpec::is_empty")]
     pub models: ModelsSpec,
-    /// The model bindings of single decisions, by decision id; they override
-    /// the `models` binding of the same task for that decision.
+    /// The model bindings of single rules, by rule id; they override
+    /// the `models` binding of the same task for that rule.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub rules: BTreeMap<String, EnvironmentRule>,
     /// Whether a fix that is not safe is written once verified, without a
@@ -66,16 +66,16 @@ pub struct EnvironmentSpec {
     pub sandbox: SandboxSpec,
 }
 
-/// The bindings one decision has of its own. Its level, options and every
+/// The bindings one rule has of its own. Its level, options and every
 /// other key are the project's.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct EnvironmentRule {
-    /// The model, or the route of several, that judges this decision, before
+    /// The model, or the route of several, that judges this rule, before
     /// `models.classification`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub classification: Option<Names>,
-    /// The agent, or the route of several, that fixes this decision by
+    /// The agent, or the route of several, that fixes this rule by
     /// editing files, before `models.agent`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent: Option<Names>,
@@ -189,8 +189,8 @@ impl EnvironmentSpec {
     }
 }
 
-/// Gives the decisions of `env` their bindings, over whatever the project
-/// said. A decision the project does not enable stays disabled: an entry that
+/// Gives the rules of `env` their bindings, over whatever the project
+/// said. A rule the project does not enable stays disabled: an entry that
 /// binds and has no level enables nothing.
 pub(super) fn bind(into: &mut Rules, env: &BTreeMap<String, EnvironmentRule>) {
     for (id, next) in env {

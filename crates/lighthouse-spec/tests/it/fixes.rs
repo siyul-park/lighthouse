@@ -1,7 +1,7 @@
-//! The `fix:` block of a decision: what a catalog accepts and what it refuses.
+//! The `fix:` block of a rule: what a catalog accepts and what it refuses.
 
 use lighthouse_model::{Safety, Severity, ucm::Capability};
-use lighthouse_spec::{Catalog, CommandSpec, DecisionSpec, Fix, FixKind, FixScope, Point, request};
+use lighthouse_spec::{Catalog, CommandSpec, Fix, FixKind, FixScope, Point, RuleSpec, request};
 use lighthouse_test_support::catalog::*;
 
 fn rejected(files: Files, needle: &str) {
@@ -27,7 +27,7 @@ const EXAMPLES: &str = "  examples:
 ";
 
 fn fixable(fix: &str) -> Files {
-    decision_with(&format!("{CHECKED}{fix}{EXAMPLES}"))
+    rule_with(&format!("{CHECKED}{fix}{EXAMPLES}"))
 }
 
 const MOVE: &str = "  fix:
@@ -38,14 +38,14 @@ const MOVE: &str = "  fix:
       [move(request.finding.evidence.callee, after(request.finding.evidence.caller)),
        reorder(request.file.symbols), remove(request.finding.span),
        rename(request.finding.symbol, object.name + 'Value'),
-       replace(request.finding.span, '// ' + request.decision.id)]
+       replace(request.finding.span, '// ' + request.rule.id)]
 ";
 
 #[test]
 fn a_cel_fix_loads_and_its_requirements_follow_from_its_constructors() {
     let catalog = Catalog::from_files(fixable(MOVE), &lighthouse_test_support::cel()).unwrap();
 
-    let fix: &Fix = catalog.decision("p/a").unwrap().fix.as_ref().unwrap();
+    let fix: &Fix = catalog.rule("p/a").unwrap().fix.as_ref().unwrap();
 
     assert_eq!(fix.safety, Safety::Safe);
     assert_eq!(
@@ -60,7 +60,7 @@ fn a_cel_fix_may_declare_how_far_its_edits_go() {
     let fix = "  fix:\n    safety: unsafe\n    type: cel\n    edits: '[remove(request.finding.span)]'\n    scope: files\n";
     let catalog = Catalog::from_files(fixable(fix), &lighthouse_test_support::cel()).unwrap();
 
-    let fix = catalog.decision("p/a").unwrap().fix.as_ref().unwrap();
+    let fix = catalog.rule("p/a").unwrap().fix.as_ref().unwrap();
 
     assert!(matches!(
         &fix.kind,
@@ -77,7 +77,7 @@ fn a_removal_of_a_span_needs_no_extent() {
         "  fix:\n    safety: unsafe\n    type: cel\n    edits: '[remove(request.finding.span)]'\n";
     let catalog = Catalog::from_files(fixable(fix), &lighthouse_test_support::cel()).unwrap();
 
-    let fix = catalog.decision("p/a").unwrap().fix.as_ref().unwrap();
+    let fix = catalog.rule("p/a").unwrap().fix.as_ref().unwrap();
 
     assert!(fix.needs(&lighthouse_test_support::cel()).is_empty());
 }
@@ -88,7 +88,7 @@ fn removing_or_replacing_a_declaration_needs_its_extent() {
         let fix = format!("  fix:\n    safety: unsafe\n    type: cel\n    edits: \"{edits}\"\n");
         let catalog = Catalog::from_files(fixable(&fix), &lighthouse_test_support::cel()).unwrap();
 
-        let fix = catalog.decision("p/a").unwrap().fix.as_ref().unwrap();
+        let fix = catalog.rule("p/a").unwrap().fix.as_ref().unwrap();
 
         assert_eq!(
             fix.needs(&lighthouse_test_support::cel()),
@@ -118,7 +118,7 @@ fn the_rpc_type_is_kept_without_failing_the_pack() {
 
     let catalog = Catalog::from_files(fixable(rpc), &lighthouse_test_support::cel()).unwrap();
 
-    let fix = catalog.decision("p/a").unwrap().fix.as_ref().unwrap();
+    let fix = catalog.rule("p/a").unwrap().fix.as_ref().unwrap();
     assert!(matches!(fix.kind, FixKind::Rpc { .. }));
 }
 
@@ -129,27 +129,24 @@ fn edits_must_compile() {
 }
 
 #[test]
-fn safe_is_reserved_for_error_decisions() {
+fn safe_is_reserved_for_error_rules() {
     let heuristic = fixable(
         "  fix:\n    safety: safe\n    type: cel\n    edits: '[remove(request.finding.span)]'\n",
     )
     .into_iter()
     .map(|(k, v)| (k, v.replace("severity: error", "severity: warn")))
     .collect();
-    rejected(heuristic, "reserved for decisions that author `error`");
+    rejected(heuristic, "reserved for rules that author `error`");
 }
 
 #[test]
-fn a_fix_belongs_to_a_checked_decision_with_a_fixed_example() {
+fn a_fix_belongs_to_a_checked_rule_with_a_fixed_example() {
     let fix =
         "  fix:\n    safety: safe\n    type: cel\n    edits: '[remove(request.finding.span)]'\n";
-    rejected(
-        decision_with(&format!("{fix}{EXAMPLES}")),
-        "no findings to fix",
-    );
+    rejected(rule_with(&format!("{fix}{EXAMPLES}")), "no findings to fix");
     let unfixed = EXAMPLES.replace("      fixed: [{ path: a.go, body: y }]\n", "");
     rejected(
-        decision_with(&format!("{CHECKED}{fix}{unfixed}")),
+        rule_with(&format!("{CHECKED}{fix}{unfixed}")),
         "needs an invalid example with `fixed`",
     );
 }
@@ -160,7 +157,7 @@ fn fixed_examples_must_name_files_of_an_invalid_example() {
         "  fix:\n    safety: safe\n    type: cel\n    edits: '[remove(request.finding.span)]'\n";
     let elsewhere = EXAMPLES.replace("fixed: [{ path: a.go,", "fixed: [{ path: b.go,");
     rejected(
-        decision_with(&format!("{CHECKED}{fix}{elsewhere}")),
+        rule_with(&format!("{CHECKED}{fix}{elsewhere}")),
         "not a file of the example",
     );
     let valid = EXAMPLES.replace(
@@ -168,11 +165,11 @@ fn fixed_examples_must_name_files_of_an_invalid_example() {
         "      files: [{ path: a.go, body: y }]\n      fixed: [{ path: a.go, body: y }]\n",
     );
     rejected(
-        decision_with(&format!("{CHECKED}{fix}{valid}")),
+        rule_with(&format!("{CHECKED}{fix}{valid}")),
         "only an invalid example has `fixed`",
     );
     rejected(
-        decision_with(&format!("{CHECKED}{EXAMPLES}")),
+        rule_with(&format!("{CHECKED}{EXAMPLES}")),
         "`fixed` needs a `fix`",
     );
 }
@@ -203,7 +200,7 @@ fn a_command_needs_a_program_and_a_usable_timeout() {
         "command: [gofmt, -w, '{{ request.file.path }}']\n    output: files\n    timeout: 2m",
     );
     let catalog = Catalog::from_files(fixable(&ok), &lighthouse_test_support::cel()).unwrap();
-    let fix: &Fix = catalog.decision("p/a").unwrap().fix.as_ref().unwrap();
+    let fix: &Fix = catalog.rule("p/a").unwrap().fix.as_ref().unwrap();
     let FixKind::Command(command) = &fix.kind else {
         panic!("command expected");
     };
@@ -219,12 +216,7 @@ fn a_command_needs_a_program_and_a_usable_timeout() {
 fn a_command_fix_has_the_placeholders_of_a_fix_and_a_scope_of_its_output() {
     let command =
         |fields: &str| format!("  fix:\n    safety: unsafe\n    type: command\n    {fields}\n");
-    for fine in [
-        request::FILE,
-        request::LINE,
-        request::SYMBOL,
-        request::DECISION,
-    ] {
+    for fine in [request::FILE, request::LINE, request::SYMBOL, request::RULE] {
         let fix = command(&format!("command: [fixer, '{fine}']"));
         assert!(
             Catalog::from_files(fixable(&fix), &lighthouse_test_support::cel()).is_ok(),
@@ -249,8 +241,7 @@ fn a_command_fix_has_the_placeholders_of_a_fix_and_a_scope_of_its_output() {
     );
     let scoped = command("command: [fixer]\n    scope: files");
     let catalog = Catalog::from_files(fixable(&scoped), &lighthouse_test_support::cel()).unwrap();
-    let FixKind::Command(spec) = &catalog.decision("p/a").unwrap().fix.as_ref().unwrap().kind
-    else {
+    let FixKind::Command(spec) = &catalog.rule("p/a").unwrap().fix.as_ref().unwrap().kind else {
         panic!("command expected");
     };
     assert_eq!(spec.scope, Some(FixScope::Files));
@@ -259,43 +250,25 @@ fn a_command_fix_has_the_placeholders_of_a_fix_and_a_scope_of_its_output() {
 #[test]
 fn a_fix_has_a_priority_that_defaults_to_zero() {
     let plain = Catalog::from_files(fixable(MOVE), &lighthouse_test_support::cel()).unwrap();
-    assert_eq!(
-        plain
-            .decision("p/a")
-            .unwrap()
-            .fix
-            .as_ref()
-            .unwrap()
-            .priority,
-        0
-    );
+    assert_eq!(plain.rule("p/a").unwrap().fix.as_ref().unwrap().priority, 0);
     let low = MOVE.replace("safety: safe", "safety: safe\n    priority: -100");
     let catalog = Catalog::from_files(fixable(&low), &lighthouse_test_support::cel()).unwrap();
     assert_eq!(
-        catalog
-            .decision("p/a")
-            .unwrap()
-            .fix
-            .as_ref()
-            .unwrap()
-            .priority,
+        catalog.rule("p/a").unwrap().fix.as_ref().unwrap().priority,
         -100
     );
 }
 
 #[test]
-fn a_fix_is_part_of_the_decision_version_but_not_of_what_it_means() {
+fn a_fix_is_part_of_the_rule_version_but_not_of_what_it_means() {
     let unfixed = EXAMPLES.replace("      fixed: [{ path: a.go, body: y }]\n", "");
     let plain = Catalog::from_files(
-        decision_with(&format!("{CHECKED}{unfixed}")),
+        rule_with(&format!("{CHECKED}{unfixed}")),
         &lighthouse_test_support::cel(),
     )
     .unwrap();
     let with_fix = Catalog::from_files(fixable(MOVE), &lighthouse_test_support::cel()).unwrap();
-    let (a, b) = (
-        plain.decision("p/a").unwrap(),
-        with_fix.decision("p/a").unwrap(),
-    );
+    let (a, b) = (plain.rule("p/a").unwrap(), with_fix.rule("p/a").unwrap());
 
     assert_ne!(a.version(), b.version());
     assert_eq!(a.meaning_version(), b.meaning_version());
@@ -307,7 +280,7 @@ fn the_effective_safety_of_a_fix_is_decided_in_one_place() {
     let load = |fix: &str| {
         Catalog::from_files(fixable(fix), &lighthouse_test_support::cel())
             .unwrap()
-            .decision("p/a")
+            .rule("p/a")
             .unwrap()
             .clone()
     };
@@ -315,14 +288,14 @@ fn the_effective_safety_of_a_fix_is_decided_in_one_place() {
     let ops_unsafe = load(&MOVE.replace("safety: safe", "safety: unsafe"));
     let model = load("  fix:\n    safety: unsafe\n    type: model\n");
     let unfixed = Catalog::from_files(
-        decision_with(&format!(
+        rule_with(&format!(
             "{CHECKED}{}",
             EXAMPLES.replace("      fixed: [{ path: a.go, body: y }]\n", "")
         )),
         &lighthouse_test_support::cel(),
     )
     .unwrap()
-    .decision("p/a")
+    .rule("p/a")
     .unwrap()
     .clone();
 
@@ -338,22 +311,22 @@ fn the_effective_safety_of_a_fix_is_decided_in_one_place() {
         Safety::Unsafe,
         "a model would make it"
     );
-    let warned = ops_safe.map_spec(|spec| DecisionSpec {
+    let warned = ops_safe.map_spec(|spec| RuleSpec {
         severity: Some(Severity::Warn),
         ..spec
     });
     assert_eq!(
         warned.fix_safety(None),
         Safety::Unsafe,
-        "a safe fix of a decision that does not author `error` is unsafe"
+        "a safe fix of a rule that does not author `error` is unsafe"
     );
 }
 
 #[test]
 fn the_safety_a_project_gives_a_rule_replaces_every_other_in_the_last_place() {
     let catalog = Catalog::from_files(fixable(MOVE), &lighthouse_test_support::cel()).unwrap();
-    let ops = catalog.decision("p/a").unwrap().clone();
-    let warned = ops.clone().map_spec(|spec| DecisionSpec {
+    let ops = catalog.rule("p/a").unwrap().clone();
+    let warned = ops.clone().map_spec(|spec| RuleSpec {
         severity: Some(Severity::Warn),
         ..spec
     });
@@ -362,7 +335,7 @@ fn the_safety_a_project_gives_a_rule_replaces_every_other_in_the_last_place() {
         &lighthouse_test_support::cel(),
     )
     .unwrap()
-    .decision("p/a")
+    .rule("p/a")
     .unwrap()
     .clone();
 
@@ -372,9 +345,9 @@ fn the_safety_a_project_gives_a_rule_replaces_every_other_in_the_last_place() {
 }
 
 #[test]
-fn the_bundled_decisions_a_model_may_fix_declare_how_far_it_may_go_or_take_references() {
+fn the_bundled_rules_a_model_may_fix_declare_how_far_it_may_go_or_take_references() {
     let bundled = lighthouse_test_support::bundled();
-    let scope_of = |id: &str| match &bundled.decision(id).unwrap().fix.as_ref().unwrap().kind {
+    let scope_of = |id: &str| match &bundled.rule(id).unwrap().fix.as_ref().unwrap().kind {
         FixKind::Model { scope, .. } => *scope,
         other => panic!("{id}: a model fix expected, found {other:?}"),
     };

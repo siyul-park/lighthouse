@@ -85,7 +85,7 @@ fn train_request(root: &Path, hex: &str) -> CreateFineTuningJobRequest {
         seed: 0,
         suffix: None,
         metadata: [
-            ("decision", "d/x".to_owned()),
+            ("rule", "d/x".to_owned()),
             (
                 "datasets",
                 root.join(".lighthouse/datasets").display().to_string(),
@@ -173,7 +173,7 @@ fn the_process_lists_the_models_its_manifest_provides() {
 }
 
 #[test]
-fn a_trained_model_answers_its_decision_by_what_it_learned() {
+fn a_trained_model_answers_its_rule_by_what_it_learned() {
     let root = tempfile::tempdir().unwrap();
     let (mut plugin, hex) = project(root.path(), fake, &dataset(12, 12));
     let model = trained(&mut plugin, root.path(), &hex);
@@ -205,7 +205,7 @@ fn training_twice_gives_the_same_digest_and_the_same_file() {
 }
 
 #[test]
-fn a_model_answers_only_the_decision_it_was_trained_for() {
+fn a_model_answers_only_the_rule_it_was_trained_for() {
     let root = tempfile::tempdir().unwrap();
     let (mut plugin, hex) = project(root.path(), fake, &dataset(12, 12));
     let model = trained(&mut plugin, root.path(), &hex);

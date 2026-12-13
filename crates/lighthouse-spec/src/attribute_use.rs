@@ -1,4 +1,4 @@
-//! What a decision reads of attributes: found from the fields its expressions
+//! What a rule reads of attributes: found from the fields its expressions
 //! read of nodes, once its catalog is sealed.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -7,13 +7,13 @@ use serde_json::Value;
 
 use crate::{AttributeSubject, FieldRead};
 
-/// The attributes one decision reads. Empty for a decision that reads none,
+/// The attributes one rule reads. Empty for a rule that reads none,
 /// which then means and is revised exactly as before attributes existed.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct AttributeUse {
-    /// The fields the decision's expressions read of nodes.
+    /// The fields the rule's expressions read of nodes.
     pub(crate) reads: Vec<FieldRead>,
-    /// The kind of node the decision selects, when it is one an attribute can
+    /// The kind of node the rule selects, when it is one an attribute can
     /// be a field of.
     pub(crate) select: Option<AttributeSubject>,
     /// The attributes the expressions read, with what a reader needs to inject
@@ -31,7 +31,7 @@ pub struct AttributeUse {
     pub(crate) revisions: BTreeMap<String, Value>,
 }
 
-/// One attribute a decision reads.
+/// One attribute a rule reads.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AttributeRef {
     pub id: String,
@@ -60,7 +60,7 @@ impl AttributeUse {
     }
 
     /// The fields of the attributes read directly: what the expressions of the
-    /// decision read that is no field of the model.
+    /// rule read that is no field of the model.
     pub fn fields(&self) -> BTreeSet<String> {
         self.refs.iter().map(|r| r.field.clone()).collect()
     }

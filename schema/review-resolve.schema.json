@@ -31,7 +31,7 @@
             },
             {
               "const": "rule-changed",
-              "description": "The decision's meaning changed since the judgment: ask again.",
+              "description": "The rule's meaning changed since the judgment: ask again.",
               "type": "string"
             },
             {

@@ -1,7 +1,7 @@
 {
   "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/answer.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The `Answer` kind: what the decisions say of an edit.",
+  "description": "The `Answer` kind: what the rules say of an edit.",
   "properties": {
     "basis": {
       "description": "How the answer was reached.",
@@ -16,13 +16,10 @@
     "cleared": {
       "anyOf": [
         {
-          "description": "Grouped by decision, as `check` groups them.",
+          "description": "Grouped by rule, as `check` groups them.",
           "items": {
-            "description": "The findings of one decision at one severity.",
+            "description": "The findings of one rule at one severity.",
             "properties": {
-              "decision": {
-                "type": "string"
-              },
               "files": {
                 "additionalProperties": {
                   "items": {
@@ -54,14 +51,14 @@
                 "type": "object"
               },
               "fix": {
-                "description": "The fix the decision declares, for the findings in it.",
+                "description": "The fix the rule declares, for the findings in it.",
                 "properties": {
                   "apply": {
                     "description": "The command line.",
                     "type": "string"
                   },
                   "by": {
-                    "description": "What makes the fix of a decision.",
+                    "description": "What makes the fix of a rule.",
                     "enum": [
                       "cel",
                       "command",
@@ -106,11 +103,11 @@
                   "why": {
                     "anyOf": [
                       {
-                        "description": "Why the fix of a decision does not run, whoever would make it: one of a\nclosed set, said the same way for a rule, a command, a plugin and a model.",
+                        "description": "Why the fix of a rule does not run, whoever would make it: one of a\nclosed set, said the same way for a rule, a command, a plugin and a model.",
                         "oneOf": [
                           {
                             "const": "no agent binding",
-                            "description": "A model fix, and no agent that edits is bound to the decision.",
+                            "description": "A model fix, and no agent that edits is bound to the rule.",
                             "type": "string"
                           },
                           {
@@ -130,7 +127,7 @@
                           },
                           {
                             "const": "provider unavailable",
-                            "description": "Nothing serves the kind of fix the decision names.",
+                            "description": "Nothing serves the kind of fix the rule names.",
                             "type": "string"
                           }
                         ]
@@ -160,8 +157,11 @@
                   "null"
                 ]
               },
+              "rule": {
+                "type": "string"
+              },
               "severity": {
-                "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its decision authored.",
+                "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its rule authored.",
                 "oneOf": [
                   {
                     "const": "error",
@@ -182,7 +182,7 @@
               }
             },
             "required": [
-              "decision",
+              "rule",
               "severity",
               "files"
             ],
@@ -200,22 +200,19 @@
                 "minimum": 0,
                 "type": "integer"
               },
-              "decision": {
-                "type": "string"
-              },
               "evidence": true,
               "fingerprint": {
                 "type": "string"
               },
               "fix": {
-                "description": "The fix the decision declares.",
+                "description": "The fix the rule declares.",
                 "properties": {
                   "apply": {
                     "description": "The command line.",
                     "type": "string"
                   },
                   "by": {
-                    "description": "What makes the fix of a decision.",
+                    "description": "What makes the fix of a rule.",
                     "enum": [
                       "cel",
                       "command",
@@ -260,11 +257,11 @@
                   "why": {
                     "anyOf": [
                       {
-                        "description": "Why the fix of a decision does not run, whoever would make it: one of a\nclosed set, said the same way for a rule, a command, a plugin and a model.",
+                        "description": "Why the fix of a rule does not run, whoever would make it: one of a\nclosed set, said the same way for a rule, a command, a plugin and a model.",
                         "oneOf": [
                           {
                             "const": "no agent binding",
-                            "description": "A model fix, and no agent that edits is bound to the decision.",
+                            "description": "A model fix, and no agent that edits is bound to the rule.",
                             "type": "string"
                           },
                           {
@@ -284,7 +281,7 @@
                           },
                           {
                             "const": "provider unavailable",
-                            "description": "Nothing serves the kind of fix the decision names.",
+                            "description": "Nothing serves the kind of fix the rule names.",
                             "type": "string"
                           }
                         ]
@@ -325,8 +322,11 @@
               "path": {
                 "type": "string"
               },
+              "rule": {
+                "type": "string"
+              },
               "severity": {
-                "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its decision authored.",
+                "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its rule authored.",
                 "oneOf": [
                   {
                     "const": "error",
@@ -353,7 +353,7 @@
               }
             },
             "required": [
-              "decision",
+              "rule",
               "severity",
               "path",
               "line",
@@ -372,13 +372,10 @@
     "fired": {
       "anyOf": [
         {
-          "description": "Grouped by decision, as `check` groups them.",
+          "description": "Grouped by rule, as `check` groups them.",
           "items": {
-            "description": "The findings of one decision at one severity.",
+            "description": "The findings of one rule at one severity.",
             "properties": {
-              "decision": {
-                "type": "string"
-              },
               "files": {
                 "additionalProperties": {
                   "items": {
@@ -410,14 +407,14 @@
                 "type": "object"
               },
               "fix": {
-                "description": "The fix the decision declares, for the findings in it.",
+                "description": "The fix the rule declares, for the findings in it.",
                 "properties": {
                   "apply": {
                     "description": "The command line.",
                     "type": "string"
                   },
                   "by": {
-                    "description": "What makes the fix of a decision.",
+                    "description": "What makes the fix of a rule.",
                     "enum": [
                       "cel",
                       "command",
@@ -462,11 +459,11 @@
                   "why": {
                     "anyOf": [
                       {
-                        "description": "Why the fix of a decision does not run, whoever would make it: one of a\nclosed set, said the same way for a rule, a command, a plugin and a model.",
+                        "description": "Why the fix of a rule does not run, whoever would make it: one of a\nclosed set, said the same way for a rule, a command, a plugin and a model.",
                         "oneOf": [
                           {
                             "const": "no agent binding",
-                            "description": "A model fix, and no agent that edits is bound to the decision.",
+                            "description": "A model fix, and no agent that edits is bound to the rule.",
                             "type": "string"
                           },
                           {
@@ -486,7 +483,7 @@
                           },
                           {
                             "const": "provider unavailable",
-                            "description": "Nothing serves the kind of fix the decision names.",
+                            "description": "Nothing serves the kind of fix the rule names.",
                             "type": "string"
                           }
                         ]
@@ -516,8 +513,11 @@
                   "null"
                 ]
               },
+              "rule": {
+                "type": "string"
+              },
               "severity": {
-                "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its decision authored.",
+                "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its rule authored.",
                 "oneOf": [
                   {
                     "const": "error",
@@ -538,7 +538,7 @@
               }
             },
             "required": [
-              "decision",
+              "rule",
               "severity",
               "files"
             ],
@@ -556,22 +556,19 @@
                 "minimum": 0,
                 "type": "integer"
               },
-              "decision": {
-                "type": "string"
-              },
               "evidence": true,
               "fingerprint": {
                 "type": "string"
               },
               "fix": {
-                "description": "The fix the decision declares.",
+                "description": "The fix the rule declares.",
                 "properties": {
                   "apply": {
                     "description": "The command line.",
                     "type": "string"
                   },
                   "by": {
-                    "description": "What makes the fix of a decision.",
+                    "description": "What makes the fix of a rule.",
                     "enum": [
                       "cel",
                       "command",
@@ -616,11 +613,11 @@
                   "why": {
                     "anyOf": [
                       {
-                        "description": "Why the fix of a decision does not run, whoever would make it: one of a\nclosed set, said the same way for a rule, a command, a plugin and a model.",
+                        "description": "Why the fix of a rule does not run, whoever would make it: one of a\nclosed set, said the same way for a rule, a command, a plugin and a model.",
                         "oneOf": [
                           {
                             "const": "no agent binding",
-                            "description": "A model fix, and no agent that edits is bound to the decision.",
+                            "description": "A model fix, and no agent that edits is bound to the rule.",
                             "type": "string"
                           },
                           {
@@ -640,7 +637,7 @@
                           },
                           {
                             "const": "provider unavailable",
-                            "description": "Nothing serves the kind of fix the decision names.",
+                            "description": "Nothing serves the kind of fix the rule names.",
                             "type": "string"
                           }
                         ]
@@ -681,8 +678,11 @@
               "path": {
                 "type": "string"
               },
+              "rule": {
+                "type": "string"
+              },
               "severity": {
-                "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its decision authored.",
+                "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its rule authored.",
                 "oneOf": [
                   {
                     "const": "error",
@@ -709,7 +709,7 @@
               }
             },
             "required": [
-              "decision",
+              "rule",
               "severity",
               "path",
               "line",
@@ -726,7 +726,7 @@
       "description": "Findings the edit would add to the files it edits and to `paths`."
     },
     "gaps": {
-      "description": "The enabled decisions that only a model decides: the answer does not\ncover them.",
+      "description": "The enabled rules that only a model decides: the answer does not\ncover them.",
       "items": {
         "type": "string"
       },
@@ -765,20 +765,20 @@
       "oneOf": [
         {
           "const": "whatIf",
-          "description": "What the decisions say of an edit that is proposed.",
+          "description": "What the rules say of an edit that is proposed.",
           "type": "string"
         }
       ]
     },
     "premises": {
       "items": {
-        "description": "A decision that bears on the answer.",
+        "description": "A rule that bears on the answer.",
         "properties": {
-          "decision": {
-            "type": "string"
-          },
           "requirement": {
             "description": "The first line of its requirement.",
+            "type": "string"
+          },
+          "rule": {
             "type": "string"
           },
           "severity": {
@@ -809,7 +809,7 @@
           }
         },
         "required": [
-          "decision",
+          "rule",
           "requirement",
           "severity"
         ],
@@ -824,11 +824,11 @@
       "type": "integer"
     },
     "verdict": {
-      "description": "What the decisions say of the edit. Open-world: `permitted` is that no\nenabled decision fires within what ran.",
+      "description": "What the rules say of the edit. Open-world: `permitted` is that no\nenabled rule fires within what ran.",
       "oneOf": [
         {
           "const": "forbidden",
-          "description": "A decision at `error` or `warn` fires on the edit.",
+          "description": "A rule at `error` or `warn` fires on the edit.",
           "type": "string"
         },
         {

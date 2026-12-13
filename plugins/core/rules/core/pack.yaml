@@ -1,0 +1,41 @@
+---
+apiVersion: lighthouse/v1alpha1
+kind: Pack
+metadata:
+  name: core
+spec:
+  title: Core Rules
+  intro: Language-independent checks that need nothing beyond file contents.
+  sections:
+  - name: limits
+    title: Limits
+    intro: Size limits that keep files reviewable.
+    rules:
+    - max-lines
+    - max-len
+  - name: annotations
+    title: Source annotations
+    intro: A finding that is right to leave in place can be allowed where it happens,
+      in a comment that a reviewer sees in the diff.
+    rules:
+    - allow-reason
+    - no-unused-allow
+  - name: naming
+    title: Naming
+    intro: A name is read in findings, configuration and directives for as long as
+      the rule lives; the first rule over documents rather than code keeps
+      rule names consistent.
+    rules:
+    - decision-naming
+  - name: consistency
+    title: Consistency
+    intro: Rules that are each reasonable can still be impossible to satisfy
+      together; the engine looks for the smallest code that shows it.
+    rules:
+    - no-contradictory-decisions
+    - no-conflicting-decisions
+  - name: format
+    title: Formatting
+    intro: Source formatting is decided by the language standard, not by review.
+    rules:
+    - formatted

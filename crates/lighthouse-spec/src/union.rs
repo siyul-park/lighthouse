@@ -1,4 +1,4 @@
-//! The unions a decision holds, a `check` and a `fix`: one provider selected
+//! The unions a rule holds, a `check` and a `fix`: one provider selected
 //! by `type`, with fields every provider shares. Which other fields a table
 //! may have depends on its `type`, and any other is refused, by the loader
 //! and by the schema alike.

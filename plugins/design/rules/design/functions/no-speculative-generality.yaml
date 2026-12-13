@@ -1,0 +1,84 @@
+---
+apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: design/no-speculative-generality
+  uid: d3ad2bac-ac37-4dbc-8a43-99e1ca9c4f0d
+spec:
+  title: Abstractions are not speculative
+  context: Optional configuration, public extension points, generic wrappers and parallel
+    mechanisms all create contracts that must be maintained. Add them only when a
+    real caller or invariant requires them; a hypothetical future use is not a responsibility.
+  scope:
+    subject: symbol
+  languages:
+    go: {}
+    python: {}
+    rust: {}
+    typescript: {}
+  requirement: A symbol SHOULD NOT expose generic options, extension points, aliases,
+    or parallel mechanisms without a distinct contract and a current use that needs
+    them.
+  severity: warn
+  check:
+    type: model
+  provenance:
+    wasDerivedFrom:
+    - Martin, Clean Code (2008), G12 Clutter
+    - Ousterhout, A Philosophy of Software Design (2018), chapters 4 and 9
+  examples:
+  - name: speculative-invalid
+    language: go
+    kind: invalid
+    files:
+    - path: sample.go
+      body: |
+        package sample
+
+        type Store struct{}
+        type StoreOptions struct { FutureMode bool; RetryPolicy string }
+        type StoreExtension interface { BeforeOpen(); AfterOpen() }
+        type StoreV2 = Store
+  - name: speculative-valid
+    language: go
+    kind: valid
+    canonical: true
+    files:
+    - path: sample.go
+      body: |
+        package sample
+
+        type Store struct{}
+        func (Store) Open() error { return nil }
+  - name: python-unused-hook
+    language: python
+    kind: invalid
+    files:
+    - path: util/format.py
+      body: |-
+        from abc import ABC, abstractmethod
+
+
+        class Formatter(ABC):
+            @abstractmethod
+            def format(self, text: str) -> str: ...
+
+            @abstractmethod
+            def format_all(self, texts: list[str]) -> list[str]: ...
+
+
+        class Upper(Formatter):
+            def format(self, text: str) -> str:
+                return text.upper()
+
+            def format_all(self, texts: list[str]) -> list[str]:
+                return [self.format(t) for t in texts]
+  - name: python-needed-abstraction
+    language: python
+    kind: valid
+    canonical: true
+    files:
+    - path: util/format.py
+      body: |-
+        def upper(text: str) -> str:
+            return text.upper()

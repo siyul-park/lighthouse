@@ -1,12 +1,12 @@
 # lang-markdown
 
-The Markdown host-file provider: parses Markdown files with `comrak` (pinned, GitHub Flavored Markdown: tables, strikethrough, autolinks, task lists, footnotes, and `---` front matter) and returns each document as a JSON tree with the map from every node to its bytes, for the host to select source regions from (the fenced code of a document, for example). It has no code model of its own: a Markdown file is a file for file decisions, and its subjects (sections, links) come with MD2.
+The Markdown host-file provider: parses Markdown files with `comrak` (pinned, GitHub Flavored Markdown: tables, strikethrough, autolinks, task lists, footnotes, and `---` front matter) and returns each document as a JSON tree with the map from every node to its bytes, for the host to select source regions from (the fenced code of a document, for example). It has no code model of its own: a Markdown file is a file for file rules, and its subjects (sections, links) come with MD2.
 
 ## Role
 
 **Layer.** Out-of-process plugin; depends on `lighthouse-protocol` only. It implements `HostParser`, and `HostProvider::new(parser)` is the `Provider` that `language::serve` serves. Built by `make plugins` into `target/plugins/lang-markdown`.
 
-**Pack.** The plugin also provides the decision pack `markdown` (`decisions/markdown/`, named by `spec.catalog` in the manifest). The host reads it without starting the process, so listing `lang-markdown` in `plugins` makes `markdown/recommended` available to `extends`; `make plugins` copies `decisions/` next to the binary.
+**Pack.** The plugin also provides the rule pack `markdown` (`rules/markdown/`, named by `spec.catalog` in the manifest). The host reads it without starting the process, so listing `lang-markdown` in `plugins` makes `markdown/recommended` available to `extends`; `make plugins` copies `rules/` next to the binary.
 
 ## Modules
 
@@ -17,7 +17,7 @@ The Markdown host-file provider: parses Markdown files with `comrak` (pinned, Gi
 
 ## Facts and capabilities
 
-The fragment of a host file is the file alone (so file decisions see it) and its comments where the parser keeps them; the tree is the `Source`.
+The fragment of a host file is the file alone (so file rules see it) and its comments where the parser keeps them; the tree is the `Source`.
 
 | Fact | Source |
 | --- | --- |

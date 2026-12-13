@@ -14,9 +14,6 @@
     "card": {
       "description": "The card of the artifact the job made, when it is in the store."
     },
-    "decision": {
-      "type": "string"
-    },
     "model": {
       "type": "string"
     },
@@ -218,6 +215,9 @@
         "null"
       ]
     },
+    "rule": {
+      "type": "string"
+    },
     "subjects": {
       "description": "Labelled subjects handed over, by source.",
       "format": "uint",
@@ -236,7 +236,7 @@
     }
   },
   "required": [
-    "decision",
+    "rule",
     "model",
     "subjects",
     "bySource",

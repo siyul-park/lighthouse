@@ -14,7 +14,7 @@ fn a_training_file_gives_lines_and_the_examples_of_the_question() {
     ]);
     let dataset = parse(&text).unwrap();
 
-    assert_eq!(dataset.decision, "d/x");
+    assert_eq!(dataset.rule, "d/x");
     assert_eq!(dataset.invalid, ["bad", "worse"]);
     assert_eq!(dataset.valid, ["good"]);
     let labels: Vec<f64> = dataset.lines.iter().map(|l| l.label).collect();

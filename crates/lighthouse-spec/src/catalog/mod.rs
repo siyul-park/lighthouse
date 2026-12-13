@@ -9,7 +9,7 @@ use lighthouse_protocol::hash;
 use rayon::prelude::*;
 
 use crate::{
-    Attribute, Decision, DecisionSpec, Env, Error, Pack, ProjectSpec, Projects, Section, project,
+    Attribute, Env, Error, Pack, ProjectSpec, Projects, Rule, RuleSpec, Section, project,
     sources::{SourceLine, extract},
     validate,
 };
@@ -22,7 +22,7 @@ pub(crate) mod load;
 mod merge;
 
 const SOURCES_FILE: &str = "sources.yaml";
-/// The pack and section the decisions of a project's own layer belong to.
+/// The pack and section the rules of a project's own layer belong to.
 pub const LOCAL_PACK: &str = "local";
 const LOCAL_SECTION: &str = "rules";
 
@@ -33,14 +33,14 @@ pub struct Catalog {
     packs: Vec<Pack>,
     pub(crate) sources: Vec<SourceLine>,
     /// The `Project` documents of the layer; the standard projects of the
-    /// packs derive from the decisions and are not listed here.
+    /// packs derive from the rules and are not listed here.
     projects: Vec<Resource<ProjectSpec>>,
-    /// Where each decision lies, by id: its pack, section and place in it.
+    /// Where each rule lies, by id: its pack, section and place in it.
     index: HashMap<String, [usize; 3]>,
     /// The `Attribute` documents of the layer.
     attributes: Vec<Attribute>,
     attribute_index: HashMap<String, usize>,
-    /// Identifies this set of decisions; see [`Catalog::version`].
+    /// Identifies this set of rules; see [`Catalog::version`].
     version: String,
     /// The projects `extends` can name: the standard ones of every pack, then
     /// the `Project` documents of the layer.
@@ -86,13 +86,13 @@ impl Catalog {
 
     /// Builds a validated layer from files keyed by `/`-separated paths
     /// relative to the catalog root. Every YAML, TOML or JSON file outside a
-    /// `testdata` directory holds documents of the kinds `Pack`, `Decision`,
-    /// `Project` and `SourceMap`; a decision belongs to the pack its id
+    /// `testdata` directory holds documents of the kinds `Pack`, `Rule`,
+    /// `Project` and `SourceMap`; a rule belongs to the pack its id
     /// names, and the pack lists it in a section.
     pub fn from_files(files: Files, cel: &Env) -> Result<Self, Error> {
         let mut catalog = Self::default();
         let mut packs = Vec::new();
-        let mut decisions: Vec<(String, Decision)> = Vec::new();
+        let mut rules: Vec<(String, Rule)> = Vec::new();
         let read: Vec<_> = files
             .par_iter()
             .map(|(path, text)| read_documents(path, text))
@@ -100,18 +100,13 @@ impl Catalog {
         for ((path, _), loaded) in files.iter().zip(read) {
             let loaded = loaded?;
             packs.extend(loaded.packs.into_iter().map(|p| (path.clone(), p)));
-            decisions.extend(
-                loaded
-                    .decisions
-                    .into_iter()
-                    .map(|d| (loaded.dir.clone(), d)),
-            );
+            rules.extend(loaded.rules.into_iter().map(|d| (loaded.dir.clone(), d)));
             catalog.attributes.extend(loaded.attributes);
             catalog.projects.extend(loaded.projects);
             catalog.sources.extend(loaded.sources);
         }
         packs.sort_by(|a, b| a.1.metadata.name.cmp(&b.1.metadata.name));
-        catalog.packs = assemble(&files, packs, decisions)?;
+        catalog.packs = assemble(&files, packs, rules)?;
         for attribute in &catalog.attributes {
             let pack = attribute.pack();
             if !catalog.packs.iter().any(|p| p.id == pack) {
@@ -125,13 +120,13 @@ impl Catalog {
     }
 
     /// Builds the project-local layer from the files of
-    /// `.lighthouse/decisions`, keyed by file name. A `Decision` there has an
+    /// `.lighthouse/rules`, keyed by file name. A `Rule` there has an
     /// id `local/<name>` and a CEL check (or none); the loader lists it in the
     /// `local` pack. A `Project` is a shareable configuration that `extends`
     /// can name. Examples must be inline.
     pub fn from_local(files: Files, cel: &Env) -> Result<Self, Error> {
         let mut catalog = Self::default();
-        let mut decisions = Vec::new();
+        let mut rules = Vec::new();
         for (name, text) in &files {
             let loaded = read_documents(name, text)?;
             if let Some(pack) = loaded.packs.first() {
@@ -145,21 +140,21 @@ impl Catalog {
                 check_local(name, attribute.id())?;
                 catalog.attributes.push(attribute);
             }
-            for decision in loaded.decisions {
-                check_local(name, decision.id())?;
-                decisions.push(decision);
+            for rule in loaded.rules {
+                check_local(name, rule.id())?;
+                rules.push(rule);
             }
         }
-        if !decisions.is_empty() {
+        if !rules.is_empty() {
             catalog.packs.push(Pack {
                 id: LOCAL_PACK.to_owned(),
-                title: "Local decisions".to_owned(),
-                intro: "Decisions of this project, from `.lighthouse/decisions`.".to_owned(),
+                title: "Local rules".to_owned(),
+                intro: "Rules of this project, from `.lighthouse/rules`.".to_owned(),
                 sections: vec![Section {
                     id: LOCAL_SECTION.to_owned(),
-                    title: "Decisions".to_owned(),
-                    intro: "Project-local decisions with CEL checks.".to_owned(),
-                    decisions: decisions
+                    title: "Rules".to_owned(),
+                    intro: "Project-local rules with CEL checks.".to_owned(),
+                    rules: rules
                         .into_iter()
                         .map(|d| resolve_examples(&files, "", d))
                         .collect::<Result<_, _>>()?,
@@ -169,8 +164,8 @@ impl Catalog {
         catalog.sealed(Some(cel), |layer| validate::layer(layer, cel))
     }
 
-    /// `base` with `local` on top. Local packs, sections and decisions are
-    /// added; into an existing pack or section only new sections or decisions
+    /// `base` with `local` on top. Local packs, sections and rules are
+    /// added; into an existing pack or section only new sections or rules
     /// are merged, and the base title and intro win. The projects of both are
     /// kept. Each layer was validated as it was built, so only what crosses
     /// them is: unique ids and uids, supersession, and the projects `extends`
@@ -191,9 +186,9 @@ impl Catalog {
         Ok(merged)
     }
 
-    /// Indexes the decisions, has `validate` judge the layer, reads what the
+    /// Indexes the rules, has `validate` judge the layer, reads what the
     /// expressions of the layer (`read`, when it is a layer of its own) read of
-    /// nodes, and settles what derives from the decisions, once: the attributes
+    /// nodes, and settles what derives from the rules, once: the attributes
     /// each reads, the version and the shareable projects.
     fn sealed(
         mut self,
@@ -210,10 +205,10 @@ impl Catalog {
                     .enumerate()
                     .flat_map(move |(s, section)| {
                         section
-                            .decisions
+                            .rules
                             .iter()
                             .enumerate()
-                            .map(move |(d, decision)| (decision.id().to_owned(), [p, s, d]))
+                            .map(move |(d, rule)| (rule.id().to_owned(), [p, s, d]))
                     })
             })
             .collect();
@@ -229,7 +224,7 @@ impl Catalog {
         }
         attributes::settle(&mut self.packs, &mut self.attributes)?;
         let listing: String = self
-            .decisions()
+            .rules()
             .map(|d| format!("{}:{}\n", d.id(), d.version()))
             .collect();
         self.version = hash::short(&listing, 8);
@@ -260,8 +255,8 @@ impl Catalog {
             *attribute = attributes::reads_of_attribute(cel, attribute, &fields)?;
         }
         for section in self.packs.iter_mut().flat_map(|p| &mut p.sections) {
-            for decision in &mut section.decisions {
-                *decision = attributes::reads_of_decision(cel, decision.clone(), &fields)?;
+            for rule in &mut section.rules {
+                *rule = attributes::reads_of_rule(cel, rule.clone(), &fields)?;
             }
         }
         Ok(())
@@ -278,13 +273,13 @@ impl Catalog {
         &self.shareable
     }
 
-    /// The text of a decision file: a `Decision` document in YAML that starts
+    /// The text of a rule file: a `Rule` document in YAML that starts
     /// with the schema comment editors use.
-    pub fn decision_text(decision: &Decision) -> String {
-        let resource = decision.clone().into_resource();
+    pub fn rule_text(rule: &Rule) -> String {
+        let resource = rule.clone().into_resource();
         format!(
             "{}{}",
-            header(<DecisionSpec as Spec>::KIND, SCHEMA_URL_BASE),
+            header(<RuleSpec as Spec>::KIND, SCHEMA_URL_BASE),
             to_yaml(&resource)
         )
     }
@@ -311,7 +306,7 @@ impl Catalog {
         if !Self::local_name_ok(name) {
             return Err(Error::invalid(
                 name,
-                "a local decision file name is lowercase letters, digits, `.`, `_` and `-`, without `..`",
+                "a local rule file name is lowercase letters, digits, `.`, `_` and `-`, without `..`",
             ));
         }
         fs::create_dir_all(dir).map_err(Error::io(dir))?;
@@ -323,10 +318,7 @@ impl Catalog {
             .map_err(Error::io(dir))?
             == Some(dir.canonicalize().map_err(Error::io(dir))?);
         if !inside {
-            return Err(Error::invalid(
-                name,
-                "resolves outside the decisions directory",
-            ));
+            return Err(Error::invalid(name, "resolves outside the rules directory"));
         }
         Ok(write_atomic(&path, text)?)
     }
@@ -369,21 +361,21 @@ impl Catalog {
         ))
     }
 
-    /// Every decision in pack, section and file order.
-    pub fn decisions(&self) -> impl Iterator<Item = &Decision> {
+    /// Every rule in pack, section and file order.
+    pub fn rules(&self) -> impl Iterator<Item = &Rule> {
         self.packs
             .iter()
             .flat_map(|p| &p.sections)
-            .flat_map(|s| &s.decisions)
+            .flat_map(|s| &s.rules)
     }
 
-    /// The decision with this `<pack>/<name>` id.
-    pub fn decision(&self, id: &str) -> Option<&Decision> {
-        let [pack, section, decision] = *self.index.get(id)?;
-        Some(&self.packs[pack].sections[section].decisions[decision])
+    /// The rule with this `<pack>/<name>` id.
+    pub fn rule(&self, id: &str) -> Option<&Rule> {
+        let [pack, section, rule] = *self.index.get(id)?;
+        Some(&self.packs[pack].sections[section].rules[rule])
     }
 
-    /// Identifies this set of decisions: the hash of every decision's id and
+    /// Identifies this set of rules: the hash of every rule's id and
     /// version, in catalog order.
     pub fn version(&self) -> &str {
         &self.version

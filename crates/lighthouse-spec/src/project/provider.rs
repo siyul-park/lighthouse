@@ -25,7 +25,7 @@ const AUTHORIZATION: &str = "Authorization";
 /// The plugin that speaks the standard protocols over HTTP.
 const HTTP_PLUGIN: &str = "model-http";
 
-/// The plugin that learns from a decision's labels, on this machine.
+/// The plugin that learns from a rule's labels, on this machine.
 const LOCAL_PLUGIN: &str = "model-local";
 
 /// What one answer costs when the provider says nothing else.
@@ -38,7 +38,7 @@ pub const RESERVED_PROVIDERS: [&str; 2] = ["local", "anthropic"];
 /// What a model is asked to do; a binding of `[models]` names one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Task {
-    /// The probability that a subject fails a decision.
+    /// The probability that a subject fails a rule.
     Classification,
     /// Changes to the files of a directory, made by an agent that runs there.
     Agent,

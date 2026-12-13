@@ -39,13 +39,6 @@
       "additionalProperties": false,
       "description": "One normative line of a source document and where it went.",
       "properties": {
-        "decisions": {
-          "description": "Ids of the decisions that cover the line.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
         "note": {
           "type": [
             "string",
@@ -53,7 +46,7 @@
           ]
         },
         "omitted": {
-          "description": "Why no decision covers this line.",
+          "description": "Why no rule covers this line.",
           "type": [
             "string",
             "null"
@@ -62,6 +55,13 @@
         "ref": {
           "description": "`<doc>#<heading-slug>-<content hash>`; moving or reordering a bullet\nkeeps its ref, rewording it changes the ref.",
           "type": "string"
+        },
+        "rules": {
+          "description": "Ids of the rules that cover the line.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "text": {
           "type": "string"
@@ -75,7 +75,7 @@
     },
     "SourceMapSpec": {
       "additionalProperties": false,
-      "description": "The spec of the `SourceMap` kind: the normative lines of the documents a\ncatalog was written from, and which decision covers each.",
+      "description": "The spec of the `SourceMap` kind: the normative lines of the documents a\ncatalog was written from, and which rule covers each.",
       "properties": {
         "sources": {
           "items": {

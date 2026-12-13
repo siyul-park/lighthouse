@@ -4,7 +4,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::{DecisionSpec, Point, Program, Programs, Subject, glob_set};
+use crate::{Point, Program, Programs, RuleSpec, Subject, glob_set};
 
 /// An external program that checks files, by the process contract. Its
 /// `output` says what it prints (`lines`, `sarif` or `status`); with `lines`,
@@ -21,16 +21,16 @@ pub struct CommandCheck {
     #[serde(flatten)]
     pub program: Program,
     /// Globs of project-relative paths the program is run for, such as
-    /// `**/*.go`. Default: every file the decision's scope applies to.
+    /// `**/*.go`. Default: every file the rule's scope applies to.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub files: Vec<String>,
 }
 
 impl CommandCheck {
-    /// The programs of the check: its own and the ones `decision`'s languages
+    /// The programs of the check: its own and the ones `rule`'s languages
     /// give.
-    pub fn programs(&self, decision: &DecisionSpec) -> Programs {
-        let languages = decision
+    pub fn programs(&self, rule: &RuleSpec) -> Programs {
+        let languages = rule
             .languages
             .iter()
             .filter_map(|(id, l)| Some((id.clone(), l.check.clone()?)))
@@ -40,7 +40,7 @@ impl CommandCheck {
 
     /// The first problem with the command, described. A check without a
     /// `command` takes its programs from the languages it covers, which the
-    /// decision's validation looks for.
+    /// rule's validation looks for.
     pub(crate) fn problem(&self, subject: Subject) -> Option<String> {
         self.program
             .problem_in(Point::Check, subject)

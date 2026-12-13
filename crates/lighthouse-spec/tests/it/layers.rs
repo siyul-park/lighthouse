@@ -87,9 +87,9 @@ fn a_meaning_key_in_a_personal_file_is_refused_naming_the_key_and_the_file() {
             "{message}"
         );
     }
-    let message = refused(LOCAL_FILE, "[fix]\ndecisions = [\"design/*\"]\n");
+    let message = refused(LOCAL_FILE, "[fix]\nrules = [\"design/*\"]\n");
     assert!(
-        message.contains("`fix.decisions`") && message.contains(LOCAL_FILE),
+        message.contains("`fix.rules`") && message.contains(LOCAL_FILE),
         "{message}"
     );
 }
@@ -288,7 +288,7 @@ fn a_host_or_a_place_that_cannot_mean_what_it_says_is_refused_naming_the_file_an
 }
 
 #[test]
-fn a_decision_binds_its_own_agent_over_the_projects_and_over_the_models_one() {
+fn a_rule_binds_its_own_agent_over_the_projects_and_over_the_models_one() {
     let bound = models(&[(LOCAL_FILE, LOCAL)]);
 
     assert_eq!(bound.agent_for("design/complexity"), ["local/agent"]);
@@ -307,7 +307,7 @@ fn a_decision_binds_its_own_agent_over_the_projects_and_over_the_models_one() {
 }
 
 #[test]
-fn a_personal_binding_of_a_decision_the_project_does_not_list_enables_nothing() {
+fn a_personal_binding_of_a_rule_the_project_does_not_list_enables_nothing() {
     let local = "[rules.\"design/other\"]\nagent = \"local/agent\"\n";
     let (config, _) = layers(&[(LOCAL_FILE, local)]);
     let projects = Projects::default();
@@ -326,7 +326,7 @@ fn a_personal_binding_of_a_decision_the_project_does_not_list_enables_nothing() 
 }
 
 #[test]
-fn every_agent_a_decision_binds_is_a_binding_to_check() {
+fn every_agent_a_rule_binds_is_a_binding_to_check() {
     let bound = models(&[(LOCAL_FILE, LOCAL)]);
 
     let edits: Vec<_> = bound

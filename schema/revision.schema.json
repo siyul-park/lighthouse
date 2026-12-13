@@ -44,7 +44,7 @@
       "type": "object"
     },
     "Change": {
-      "description": "How far a revision moves a decision. Binding or retraining a model is\n`minor`.",
+      "description": "How far a revision moves a rule. Binding or retraining a model is\n`minor`.",
       "enum": [
         "major",
         "minor",
@@ -88,7 +88,7 @@
       "type": "object"
     },
     "RevisionSpec": {
-      "description": "The spec of the `Revision` record: a change to how a decision is judged,\napproved by whoever it is attributed to. One that carries a `model` binds\nthat model to the decision before every other binding; one that carries\nnone unbinds it.",
+      "description": "The spec of the `Revision` record: a change to how a rule is judged,\napproved by whoever it is attributed to. One that carries a `model` binds\nthat model to the rule before every other binding; one that carries\nnone unbinds it.",
       "properties": {
         "approval": {
           "$ref": "#/$defs/Attribution",
@@ -102,10 +102,6 @@
             "string",
             "null"
           ]
-        },
-        "decision": {
-          "description": "The uid of the decision, else its name.",
-          "type": "string"
         },
         "evaluation": {
           "default": null,
@@ -134,10 +130,14 @@
             "string",
             "null"
           ]
+        },
+        "rule": {
+          "description": "The uid of the rule, else its name.",
+          "type": "string"
         }
       },
       "required": [
-        "decision",
+        "rule",
         "change",
         "approval",
         "generatedAtTime"

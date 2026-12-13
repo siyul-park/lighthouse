@@ -50,6 +50,6 @@ pub enum Surface {
     #[default]
     Shadow,
     /// The hooks tell the agent about design decisions, open signals and the
-    /// decisions of the project.
+    /// rules of the project.
     On,
 }

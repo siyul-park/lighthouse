@@ -1,0 +1,134 @@
+{
+  "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/rule-test.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The `RuleTest` kind: the examples of the checked rules, run.",
+  "properties": {
+    "conflicts": {
+      "description": "One line per conflict with another rule that an example declares\nand still has: a candidate for a contradiction, not a failure.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "failures": {
+      "description": "One line per failing example; empty when every example holds.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "incomplete": {
+      "description": "One line per search for contradictions among the rules that could\nnot be done in full, with why; the search found no contradiction there,\nand says nothing of what it did not search. Not a failure.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "languages": {
+      "format": "uint",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "not_applicable": {
+      "description": "One line per example that was not run because an attribute the rule\nreads has no value for its language: what reads it is not applicable\nthere. Neither a failure nor a skip.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "ok": {
+      "description": "False when any example fails.",
+      "type": "boolean"
+    },
+    "rules": {
+      "format": "uint",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "runs": {
+      "format": "uint",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "skipped": {
+      "description": "One line per example that was not run because the program its command\ncheck names is not installed, and one per plugin that\nexamples need and is not available, with how many examples that keeps\nfrom running; none of them is a failure.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "timings": {
+      "description": "Where the time went; present only with `timings`.",
+      "properties": {
+        "check": {
+          "description": "Building each example's engine and checking it.",
+          "format": "double",
+          "type": "number"
+        },
+        "crossing": {
+          "description": "Checking the examples against the other rules.",
+          "format": "double",
+          "type": "number"
+        },
+        "fix": {
+          "description": "Applying the fixes and judging them.",
+          "format": "double",
+          "type": "number"
+        },
+        "pluginStart": {
+          "description": "Starting the plugins.",
+          "format": "double",
+          "type": "number"
+        },
+        "slowest": {
+          "description": "The rules that took longest, with the language they ran in.",
+          "items": {
+            "description": "A rule and the time its examples took in one language.",
+            "properties": {
+              "language": {
+                "type": "string"
+              },
+              "rule": {
+                "type": "string"
+              },
+              "seconds": {
+                "format": "double",
+                "type": "number"
+              }
+            },
+            "required": [
+              "rule",
+              "language",
+              "seconds"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "pluginStart",
+        "check",
+        "fix",
+        "crossing",
+        "slowest"
+      ],
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "ok",
+    "rules",
+    "languages",
+    "runs",
+    "failures",
+    "skipped",
+    "conflicts",
+    "incomplete"
+  ],
+  "title": "RuleTest",
+  "type": "object"
+}

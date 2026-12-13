@@ -38,12 +38,12 @@ pub struct ProjectSpec {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub languages: BTreeMap<String, ProjectLanguage>,
     /// Regions of host files that are written in another language: a CEL
-    /// expression in a decision, code in a Markdown fence. The host language
+    /// expression in a rule, code in a Markdown fence. The host language
     /// is inferred by normal file routing. Entries merge over `extends`,
     /// extended first; a later entry with the same `id` replaces the earlier.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub injections: Vec<InjectionSpec>,
-    /// Level and options per decision id.
+    /// Level and options per rule id.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub rules: BTreeMap<String, RuleSetting>,
     /// Rules that apply to some files or languages only, after `rules`.
@@ -52,7 +52,7 @@ pub struct ProjectSpec {
     /// Values for the params of attributes, by attribute id.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub attributes: BTreeMap<String, AttributeSetting>,
-    /// The models that judge the decisions rules cannot prove.
+    /// The models that judge the rules rules cannot prove.
     #[serde(default, skip_serializing_if = "ModelsSpec::is_empty")]
     pub models: ModelsSpec,
     /// The sandbox the programs of the project run in.
@@ -75,7 +75,7 @@ pub struct ProjectSpec {
     pub ignores: Vec<String>,
     /// Files, relative to the project root, that a version manager reads to
     /// choose a toolchain (`.go-version`, `.tool-versions`), beyond what the
-    /// listed plugins name. `decision test` copies those that exist into
+    /// listed plugins name. `rule test` copies those that exist into
     /// every example, so that a shim finds the toolchain there as in the
     /// project. Those of the projects `extends` names come first.
     #[serde(
@@ -166,7 +166,7 @@ pub struct PluginRefSpec {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct ProjectLanguage {
     /// The name prefixes that make a function a constructor in this
-    /// language, replacing what its provider declares. Every decision that
+    /// language, replacing what its provider declares. Every rule that
     /// tells a constructor apart shares them.
     #[serde(
         rename = "constructorPrefixes",

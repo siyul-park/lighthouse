@@ -1,5 +1,5 @@
 //! The program: how Lighthouse runs any external tool, whatever it is run
-//! for. One shape is read at every binding point (a decision's `check` and
+//! for. One shape is read at every binding point (a rule's `check` and
 //! `fix` of type `command`, the programs of `[fix] verify`, and the `command`
 //! of a model provider), and what its `output` says it prints decides what
 //! the result is. The contract the program runs under is in
@@ -30,31 +30,31 @@ pub mod request {
     pub const FILES: &str = "{{ request.files }}";
     /// The one file of a run (`request.file.path`).
     pub const FILE: &str = "{{ request.file.path }}";
-    /// The id of the decision the program serves (`request.decision.id`).
-    pub const DECISION: &str = "{{ request.decision.id }}";
+    /// The id of the rule the program serves (`request.rule.id`).
+    pub const RULE: &str = "{{ request.rule.id }}";
     /// The line of the finding a fix is for (`request.finding.line`).
     pub const LINE: &str = "{{ request.finding.line }}";
     /// The symbol of the finding a fix is for (`request.finding.symbol`).
     pub const SYMBOL: &str = "{{ request.finding.symbol }}";
 }
 
-use request::{DECISION, FILE, FILES, LINE, SYMBOL};
+use request::{FILE, FILES, LINE, RULE, SYMBOL};
 /// The model a provider command or an agent runs for; not a request path.
 const MODEL: &str = "{model}";
 /// What opens and closes the fact of a file, `{{ request.file.<fact> }}`.
 const FACT: (&str, &str) = ("{{ request.file.", " }}");
 /// Every placeholder a command line may have at some binding point.
-const PLACEHOLDERS: [&str; 6] = [FILES, FILE, DECISION, LINE, SYMBOL, MODEL];
+const PLACEHOLDERS: [&str; 6] = [FILES, FILE, RULE, LINE, SYMBOL, MODEL];
 /// The one-word placeholders the request paths replaced, with their spellings.
 const RENAMED: [(&str, &str); 5] = [
     ("file", FILE),
     ("files", FILES),
     ("line", LINE),
     ("symbol", SYMBOL),
-    ("decision", DECISION),
+    ("rule", RULE),
 ];
 /// Names that were placeholders once, so that the refusal can say they are gone.
-const RETIRED: [&str; 3] = ["rule", "path", "root"];
+const RETIRED: [&str; 2] = ["path", "root"];
 
 /// The keys a program table may have, for the loaders that read it beside
 /// others.
@@ -79,9 +79,9 @@ pub(crate) const FIELDS: [&str; 14] = [
 /// and the outputs it may have.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Point {
-    /// A decision's `check`: findings, per file, per batch or once.
+    /// A rule's `check`: findings, per file, per batch or once.
     Check,
-    /// A decision's `fix`: changes, per finding.
+    /// A rule's `fix`: changes, per finding.
     Fix,
     /// `[fix] verify`: findings, once per fix run.
     Verify,
@@ -103,7 +103,7 @@ pub enum Batching {
     Once,
 }
 
-/// The programs a decision binds at one point: its own, and the ones of the
+/// The programs a rule binds at one point: its own, and the ones of the
 /// languages that give their own.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Programs {
@@ -120,7 +120,7 @@ impl Programs {
     }
 
     /// The program for the files of `language`: the one the language gives,
-    /// else the decision's own; `None` where neither has a command.
+    /// else the rule's own; `None` where neither has a command.
     pub fn of(&self, language: &str) -> Option<&Program> {
         self.languages
             .get(language)
@@ -132,13 +132,13 @@ impl Programs {
         self.languages.contains_key(language)
     }
 
-    /// The decision's own program, which has no command when every language
+    /// The rule's own program, which has no command when every language
     /// gives its own.
     pub fn own(&self) -> &Program {
         &self.own
     }
 
-    /// Every program, the decision's own first when it has a command.
+    /// Every program, the rule's own first when it has a command.
     pub fn all(&self) -> impl Iterator<Item = &Program> {
         (!self.own.command.is_empty())
             .then_some(&self.own)
@@ -153,9 +153,9 @@ impl Programs {
 #[schemars(rename = "program")]
 pub struct Program {
     /// The program and its arguments, run without a shell. `{{ request.file.path }}`,
-    /// `{{ request.files }}`, `{{ request.finding.line }}`, `{{ request.finding.symbol }}`, `{{ request.decision.id }}` and `{model}` fill whole
+    /// `{{ request.files }}`, `{{ request.finding.line }}`, `{{ request.finding.symbol }}`, `{{ request.rule.id }}` and `{model}` fill whole
     /// arguments where the binding point accepts them; they say how many
-    /// files a run is given. A decision's `check` and `fix` may leave it out
+    /// files a run is given. A rule's `check` and `fix` may leave it out
     /// when each language it covers gives its own program under
     /// `languages.<id>`.
     #[serde(default)]
@@ -176,7 +176,7 @@ pub struct Program {
     /// not set fails the run, naming it.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub env: BTreeMap<String, String>,
-    /// The name of an option of the decision, a list of objects that map
+    /// The name of an option of the rule, a list of objects that map
     /// variable names to strings, as `strategy.matrix.include` of GitHub
     /// Actions does. The program runs once for each item, with the item added
     /// to its `env` (a name `env` has is refused), and each finding's message
@@ -194,7 +194,7 @@ pub struct Program {
     /// Where it runs: the project's root, or the directory of `{{ request.file.path }}`, which
     /// a tool that looks for its configuration from where it runs needs
     /// (`rustfmt` on stdin). `file` needs `stdin: file` or `{{ request.file.path }}` in `command`,
-    /// or a check of a decision whose scope subject is `file`: a run has one
+    /// or a check of a rule whose scope subject is `file`: a run has one
     /// file. `{{ request.file.path }}` is then the file's name from that directory, and a
     /// relative path the program prints is relative to it. A directory not on
     /// disk runs at the root.
@@ -322,13 +322,13 @@ impl Program {
     }
 
     /// The first problem with the program bound at `point`, described, when
-    /// a run has not the file of a decision's scope.
+    /// a run has not the file of a rule's scope.
     pub fn problem(&self, point: Point) -> Option<String> {
         self.problem_for(point, false)
     }
 
     /// The first problem with the program bound at `point`, described, for a
-    /// decision about `subject`: a check of a `file` decision is run for one
+    /// rule about `subject`: a check of a `file` rule is run for one
     /// file, which `cwd: file` needs. A fix has the file of its finding.
     pub fn problem_in(&self, point: Point, subject: Subject) -> Option<String> {
         self.problem_for(point, point == Point::Check && subject == Subject::File)
@@ -356,7 +356,7 @@ impl Program {
 
     /// `batch` is a check's, tells files from `{{ request.files }}`, and goes with a
     /// `command` that reads one file; `cwd: file` too, which a run of one file
-    /// has: `stdin: file`, `{{ request.file.path }}`, or the check of a decision of scope `file`.
+    /// has: `stdin: file`, `{{ request.file.path }}`, or the check of a rule of scope `file`.
     fn batch_problem(&self, point: Point, file_scope: bool) -> Option<String> {
         if !self.batch.is_empty() {
             if point != Point::Check {
@@ -379,7 +379,7 @@ impl Program {
             file_scope || self.stdin == Stdin::File || self.command.iter().any(|arg| arg == FILE);
         (self.cwd == Cwd::File && !one_file).then(|| {
             format!(
-                "`cwd: file` needs `stdin: file`, `{FILE}` or a decision of scope `file`: a run has one file"
+                "`cwd: file` needs `stdin: file`, `{FILE}` or a rule of scope `file`: a run has one file"
             )
         })
     }
@@ -470,7 +470,7 @@ impl Program {
             .then(|| "`matrix` needs `output: lines` or `status`".to_owned())
     }
 
-    /// What is wrong with `matrix` against the options the decision declares:
+    /// What is wrong with `matrix` against the options the rule declares:
     /// it names a list of objects whose values are strings.
     pub fn matrix_option_problem(&self, options: &OptionsSchema) -> Option<String> {
         let name = self.matrix.as_deref()?;
@@ -588,7 +588,7 @@ impl Stream {
 pub enum Output {
     /// One finding per line of stdout; a leading `path:line[:col]: ` places it,
     /// and a line that is only a path of the project places it at line 1 of
-    /// that file, with the decision's title as the message.
+    /// that file, with the rule's title as the message.
     Lines,
     /// A SARIF 2.1.0 log: one finding per result.
     Sarif,
@@ -672,8 +672,8 @@ impl Point {
     /// The placeholders a command line may have here.
     pub fn accepts(self) -> &'static [&'static str] {
         match self {
-            Self::Check => &[FILE, FILES, DECISION],
-            Self::Fix => &[FILE, LINE, SYMBOL, DECISION],
+            Self::Check => &[FILE, FILES, RULE],
+            Self::Fix => &[FILE, LINE, SYMBOL, RULE],
             Self::Verify => &[],
             Self::Provider | Self::Agent => &[MODEL],
         }

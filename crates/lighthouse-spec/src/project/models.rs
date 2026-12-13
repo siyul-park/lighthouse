@@ -1,5 +1,5 @@
-//! What a project says about the models that judge its decisions, and about
-//! how a decision's check is evaluated.
+//! What a project says about the models that judge its rules, and about
+//! how a rule's check is evaluated.
 
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -22,7 +22,7 @@ pub(super) const DEFAULT_EXPLORE: f64 = 0.05;
 #[serde(deny_unknown_fields)]
 pub struct ModelsSpec {
     /// The model (`<provider>/<model>`), or the route of several, that judges
-    /// a decision no rule binds and no trained model is attached to. A request
+    /// a rule no rule binds and no trained model is attached to. A request
     /// moves to the next model of a route when one fails. When the route
     /// abstains, the subject is left to agent review.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -30,7 +30,7 @@ pub struct ModelsSpec {
     /// The model (`<provider>/<model>`), or the route of several, that fixes
     /// by changing files: a headless agent run as a `command` without a
     /// `protocol`, in a scratch copy of the project. It makes the fixes of
-    /// the decisions `[fix] decisions` lists, unless a rule binds its own
+    /// the rules `[fix] rules` lists, unless a rule binds its own
     /// `agent`. A request moves to the next model of a route when one fails.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent: Option<Names>,
@@ -119,7 +119,7 @@ impl Default for Evaluation {
 /// `models` table and the rules it and the projects it extends set.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Models {
-    /// The project's route for decisions no rule binds.
+    /// The project's route for rules no rule binds.
     pub classification: Vec<String>,
     /// The project's route for the agent that fixes by editing files.
     pub agent: Vec<String>,
@@ -132,7 +132,7 @@ pub struct Models {
     pub budget: usize,
     /// The share of an attached model's fails that are sent on.
     pub explore: f64,
-    /// The rules, from which each decision's route and evaluation policy come.
+    /// The rules, from which each rule's route and evaluation policy come.
     rules: Arc<Rules>,
 }
 
@@ -183,7 +183,7 @@ impl Models {
             .or_else(|| ModelProvider::predefined(name))
     }
 
-    /// The route a rule names for its decision.
+    /// The route a rule names for its rule.
     pub fn route(&self, rule: &str) -> Option<&[String]> {
         self.rules.get(rule)?.classification.as_deref()
     }
@@ -202,14 +202,14 @@ impl Models {
         self.bindings().any(|(task, _)| task == Task::Agent)
     }
 
-    /// The routes rules name, by decision id.
+    /// The routes rules name, by rule id.
     pub fn routes(&self) -> impl Iterator<Item = (&str, &[String])> {
         self.rules
             .iter()
             .filter_map(|(id, rule)| Some((id.as_str(), rule.classification.as_deref()?)))
     }
 
-    /// The routes of the agents rules name, by decision id.
+    /// The routes of the agents rules name, by rule id.
     pub fn agent_routes(&self) -> impl Iterator<Item = (&str, &[String])> {
         self.rules
             .iter()

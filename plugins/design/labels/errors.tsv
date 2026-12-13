@@ -56,7 +56,7 @@ d17b914574d5f9d2bbc2f4f713dcfe1f3ae1ee4445dd1c2d2d08bb1151cee3ed	minivm	internal
 af68c1fdc8eeb324e3d1927e73d6c989a2c8eb01db3d3c6366b8bc19b3fa97b9	minivm	internal/codegen/array.go:464	TP	a real panic site in production code (the R3b meaning)
 5ce9f7d9f9fb44d9fa89bf67966cc75021d8ff0d2cfcccef5c96919f4c55f255	minivm	internal/codegen/slot.go:587	TP	a real panic site in production code (the R3b meaning)
 c716725af858fcdd24f9b30ac4555cbf4533d4052c03cd2f3bc53916b86d1520	minivm	interp/decode.go:180	TP	a real panic site in production code (the R3b meaning)
-97116cd1e3c077109a59e3e15172c14844e194330475310e251dfb13b7bd097b	self	crates/lighthouse-spec/src/decision.rs:178	TP	a real panic site in production code (the R3b meaning)
+97116cd1e3c077109a59e3e15172c14844e194330475310e251dfb13b7bd097b	self	crates/lighthouse-spec/src/rule.rs:178	TP	a real panic site in production code (the R3b meaning)
 0aa1ec12167aacfab81781e5500b702335c1476371d3333298c8b05d1636ed78	self	crates/lighthouse-report/src/lib.rs:129	TP	a real panic site in production code (the R3b meaning)
 d6906c72344580bcb9eaa7ebb52546b18f55367e2e83eef4c90cd08ceadfae03	self	crates/lighthouse-protocol/src/serve.rs:111	TP	a real panic site in production code (the R3b meaning)
 df7469a8328ffbf9514e1e0e1ed50ecb82900cf95ef7f2db779a3dabadae94e4	self	crates/lighthouse-protocol/src/lib.rs:45	TP	a real panic site in production code (the R3b meaning)

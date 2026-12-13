@@ -1,4 +1,4 @@
-//! The `check:` block of a decision: how a violation is detected. One
+//! The `check:` block of a rule: how a violation is detected. One
 //! provider kind is selected by `type`; each compiles into the single `Rule`
 //! interface. Further kinds join the same union.
 
@@ -15,7 +15,7 @@ use crate::{
     union::{refuse_strays, stray_field},
 };
 
-/// How a decision is checked, mirroring [`crate::Fix`]: one provider selected by
+/// How a rule is checked, mirroring [`crate::Fix`]: one provider selected by
 /// `type`, with the fields every provider shares. Which other fields a check
 /// may have depends on its `type`; any other is refused.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
@@ -97,7 +97,7 @@ impl CheckKind {
         !matches!(self, Self::Model(_))
     }
 
-    /// The `type` as written in a decision file.
+    /// The `type` as written in a rule file.
     pub fn name(&self) -> &'static str {
         match self {
             Self::Cel(_) => "cel",
@@ -106,16 +106,16 @@ impl CheckKind {
         }
     }
 
-    /// What is wrong with the provider this names, for a decision about `subject`.
+    /// What is wrong with the provider this names, for a rule about `subject`.
     pub(crate) fn problem(&self, cel: &Env, subject: Subject) -> Option<String> {
         match self {
             Self::Cel(check) => check.problem(cel).or_else(|| {
                 let Some(select) = check.selects(subject) else {
-                    return Some(format!("a `{subject}` decision needs a `select`"));
+                    return Some(format!("a `{subject}` rule needs a `select`"));
                 };
                 if select.scope() != subject.run_scope() {
                     return Some(format!(
-                        "selects `{}`, which a `{subject}` decision cannot run over",
+                        "selects `{}`, which a `{subject}` rule cannot run over",
                         select.name()
                     ));
                 }
@@ -152,15 +152,15 @@ pub enum CheckKind {
 
 /// A rule written as data: a `where` expression that is true for a violation
 /// of the selected values, and a message. The expressions see the selected
-/// value as `object`, the decision's resolved `params`, the check's
-/// `variables.<name>`, the `request` (its `file` and `decision`), and the
+/// value as `object`, the rule's resolved `params`, the check's
+/// `variables.<name>`, the `request` (its `file` and `rule`), and the
 /// standard function library over the code model: `metrics(n)`, `callers(n)`,
 /// `owner(n)`, `tests(n)`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct CelCheck {
-    /// What the check looks at. Default: what the decision's `scope.subject`
-    /// is about; a decision about the project says which it looks at.
+    /// What the check looks at. Default: what the rule's `scope.subject`
+    /// is about; a rule about the project says which it looks at.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub select: Option<Select>,
     /// Named intermediate values, evaluated in order before `where`; each
@@ -192,7 +192,7 @@ pub struct CelCheck {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub abstain: Option<String>,
     /// What the model is told about `abstain`'s subjects. Default: the
-    /// decision's requirement.
+    /// rule's requirement.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt: Option<String>,
 }
@@ -218,14 +218,14 @@ pub enum Select {
     /// with `==`, ...): one finding per event, at the event. The event has
     /// its `kind`, `detail`, `line` and the function it is in (`event.func`).
     Event,
-    /// A decision document of the project: its name, pack, labels and kind,
+    /// A rule document of the project: its name, pack, labels and kind,
     /// and where it is written.
-    Decision,
+    Rule,
 }
 
 impl Select {
     /// What a check looks at when it does not say: the subject of the
-    /// decision. A `project` decision has no such default.
+    /// rule. A `project` rule has no such default.
     pub fn of(subject: Subject) -> Option<Self> {
         match subject {
             Subject::Symbol => Some(Self::Symbol),
@@ -233,7 +233,7 @@ impl Select {
             Subject::Module => Some(Self::Module),
             Subject::Edge => Some(Self::Edge),
             Subject::Test => Some(Self::Test),
-            Subject::Decision => Some(Self::Decision),
+            Subject::Rule => Some(Self::Rule),
             Subject::Project => None,
         }
     }
@@ -241,12 +241,12 @@ impl Select {
     /// Edges and modules are judged once over the project; the rest per file.
     pub fn scope(self) -> RunScope {
         match self {
-            Self::Edge | Self::Module | Self::Decision => RunScope::Project,
+            Self::Edge | Self::Module | Self::Rule => RunScope::Project,
             _ => RunScope::File,
         }
     }
 
-    /// The spelling used in decision files and in messages.
+    /// The spelling used in rule files and in messages.
     pub fn name(self) -> &'static str {
         match self {
             Self::Symbol => "symbol",
@@ -258,7 +258,7 @@ impl Select {
             Self::Comment => "comment",
             Self::Directive => "directive",
             Self::Event => "event",
-            Self::Decision => "decision",
+            Self::Rule => "rule",
         }
     }
 }
@@ -321,7 +321,7 @@ pub struct At {
     pub end_line: Option<String>,
 }
 
-/// The identity of a finding: its fingerprint is a hash of the decision, the
+/// The identity of a finding: its fingerprint is a hash of the rule, the
 /// `subject` and the whitespace-normalized `snippet`. Both are CEL expressions
 /// that give text.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -333,8 +333,8 @@ pub struct Identity {
 }
 
 impl CelCheck {
-    /// What the check looks at for a decision about `subject`: its `select`,
-    /// else the subject's own; `None` for a project decision that names none.
+    /// What the check looks at for a rule about `subject`: its `select`,
+    /// else the subject's own; `None` for a project rule that names none.
     pub fn selects(&self, subject: Subject) -> Option<Select> {
         self.select.or_else(|| Select::of(subject))
     }

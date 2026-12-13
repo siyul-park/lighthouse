@@ -25,16 +25,16 @@ pub struct RuleConfig {
     pub level: Option<Severity>,
     pub params: Options,
     /// Whether generated code is checked by this rule; `None` leaves it to
-    /// the project's `generated.check` and the decision's scope.
+    /// the project's `generated.check` and the rule's scope.
     pub generated: Option<bool>,
-    /// The models that judge this decision, before the project's
+    /// The models that judge this rule, before the project's
     /// `models.classification`.
     pub classification: Option<Vec<String>>,
-    /// The agent that fixes this decision by editing files, before the
+    /// The agent that fixes this rule by editing files, before the
     /// project's `models.agent`.
     pub agent: Option<Vec<String>>,
-    /// The safety every fix of this decision has, whoever makes it, whatever
-    /// the decision and the provider claim.
+    /// The safety every fix of this rule has, whoever makes it, whatever
+    /// the rule and the provider claim.
     pub safety: Option<Safety>,
     /// How `lighthouse eval` judges this rule's check.
     pub evaluation: Option<Evaluation>,
@@ -73,7 +73,7 @@ pub struct Step {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum Stage {
-    /// The severity the decision itself authors: the first layer of a
+    /// The severity the rule itself authors: the first layer of a
     /// finding's precedence, before any project says otherwise.
     Authored,
     /// A project the resolved one extends (a pack's `recommended`, a shared
@@ -151,24 +151,24 @@ impl<'de> Deserialize<'de> for RuleSetting {
 pub struct RuleDetail {
     #[serde(deserialize_with = "level_field")]
     pub level: Level,
-    /// The decision's params, as its own schema declares them.
+    /// The rule's params, as its own schema declares them.
     #[serde(default, skip_serializing_if = "Options::is_empty")]
     pub params: Options,
     /// Check generated code with this rule (`true`) or not (`false`),
-    /// whatever the decision's scope and the project's `generated.check` say.
+    /// whatever the rule's scope and the project's `generated.check` say.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub generated: Option<bool>,
-    /// The model, or the route of several, that judges this decision, before
+    /// The model, or the route of several, that judges this rule, before
     /// the project's `models.classification`. When it abstains, the subject is
     /// left to agent review.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub classification: Option<Names>,
-    /// The agent, or the route of several, that fixes this decision by
+    /// The agent, or the route of several, that fixes this rule by
     /// editing files, before the project's `models.agent`. Findings bound to
     /// different agents in one file are fixed by one run each.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent: Option<Names>,
-    /// The safety of every fix of this decision, applied last: `safe` writes
+    /// The safety of every fix of this rule, applied last: `safe` writes
     /// them with `--fix` (the agent writes them here), `unsafe` previews them
     /// until `--unsafe-fixes`. Where layers disagree, `unsafe` wins.
     #[serde(default, skip_serializing_if = "Option::is_none")]

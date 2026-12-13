@@ -1,5 +1,5 @@
 //! The attributes of a catalog: what each reads, the rules the set holds to
-//! (fields, cycles), and which attributes each decision reads.
+//! (fields, cycles), and which attributes each rule reads.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -7,8 +7,8 @@ use lighthouse_model::graph::Graph;
 use serde_json::{Map, Value};
 
 use crate::{
-    Anchor, Attribute, AttributeRef, AttributeSubject, AttributeUse, Decision, Env, Error,
-    FieldRead, FixKind, Pack, Select, TemplatePart, field_reads, parse_template,
+    Anchor, Attribute, AttributeRef, AttributeSubject, AttributeUse, Env, Error, FieldRead,
+    FixKind, Pack, Rule, Select, TemplatePart, field_reads, parse_template,
 };
 
 /// The fields the blocks of `attribute` read, `fields` being those of the
@@ -29,16 +29,16 @@ pub(super) fn reads_of_attribute(
     Ok(attribute.clone().with_reads(found))
 }
 
-/// `decision` with what its expressions read of nodes, `fields` being those
+/// `rule` with what its expressions read of nodes, `fields` being those
 /// of the attributes of the layer.
-pub(super) fn reads_of_decision(
+pub(super) fn reads_of_rule(
     cel: &Env,
-    decision: Decision,
+    rule: Rule,
     fields: &BTreeSet<String>,
-) -> Result<Decision, Error> {
-    let id = decision.id();
+) -> Result<Rule, Error> {
+    let id = rule.id();
     let mut sources: Vec<String> = Vec::new();
-    let check = decision.cel_check();
+    let check = rule.cel_check();
     if let Some(check) = &check {
         sources.extend(check.expressions().map(|(_, source)| source.to_owned()));
         sources.extend(check.variables.iter().map(|v| v.expression.clone()));
@@ -49,13 +49,13 @@ pub(super) fn reads_of_decision(
             TemplatePart::Text(_) => None,
         }));
     }
-    if let Some(FixKind::Cel { edits, .. }) = decision.fix.as_ref().map(|f| &f.kind) {
+    if let Some(FixKind::Cel { edits, .. }) = rule.fix.as_ref().map(|f| &f.kind) {
         sources.push(edits.clone());
     }
     let select = check
         .as_ref()
-        .and_then(|check| check.selects(decision.scope.subject))
-        .or_else(|| Select::of(decision.scope.subject))
+        .and_then(|check| check.selects(rule.scope.subject))
+        .or_else(|| Select::of(rule.scope.subject))
         .and_then(AttributeSubject::of);
     let found = reads(cel, id, sources.iter().map(String::as_str), fields)?;
     let uses = AttributeUse {
@@ -64,11 +64,11 @@ pub(super) fn reads_of_decision(
         ..AttributeUse::default()
     };
     drop(check);
-    Ok(decision.with_attribute_use(uses))
+    Ok(rule.with_attribute_use(uses))
 }
 
 /// The rules the attributes hold to together, each one's direct reads, and for
-/// each decision the attributes it reads.
+/// each rule the attributes it reads.
 pub(super) fn settle(packs: &mut [Pack], attributes: &mut [Attribute]) -> Result<(), Error> {
     let mut ids = BTreeSet::new();
     for attribute in attributes.iter() {
@@ -103,12 +103,12 @@ pub(super) fn settle(packs: &mut [Pack], attributes: &mut [Attribute]) -> Result
     // The blocks of a language, and the attributes' own for the others.
     let mut languages: BTreeSet<&str> = attributes.iter().flat_map(Attribute::blocks).collect();
     languages.insert("");
-    for decision in packs
+    for rule in packs
         .iter_mut()
         .flat_map(|p| &mut p.sections)
-        .flat_map(|s| &mut s.decisions)
+        .flat_map(|s| &mut s.rules)
     {
-        let uses = decision.attribute_use();
+        let uses = rule.attribute_use();
         let direct = refs(&uses.reads, uses.select, attributes);
         let mut settled = uses.clone();
         settled.closures.clear();
@@ -143,7 +143,7 @@ pub(super) fn settle(packs: &mut [Pack], attributes: &mut [Attribute]) -> Result
             }
         }
         settled.refs = direct;
-        decision.set_attribute_use(settled);
+        rule.set_attribute_use(settled);
     }
     Ok(())
 }

@@ -37,7 +37,7 @@
     },
     "PackSpec": {
       "additionalProperties": false,
-      "description": "The spec of the `Pack` kind: an ordered set of sections, each an ordered\nlist of decisions. A decision belongs to the pack its id names (its\n`<pack>/` prefix) and to the section of this list that names it.",
+      "description": "The spec of the `Pack` kind: an ordered set of sections, each an ordered\nlist of rules. A rule belongs to the pack its id names (its\n`<pack>/` prefix) and to the section of this list that names it.",
       "properties": {
         "intro": {
           "type": "string"
@@ -61,21 +61,21 @@
     },
     "SectionSpec": {
       "additionalProperties": false,
-      "description": "A section of a pack, listing its decisions by name inside the pack.",
+      "description": "A section of a pack, listing its rules by name inside the pack.",
       "properties": {
-        "decisions": {
-          "description": "Names of the decisions, without the pack prefix, in reading order.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
         "intro": {
           "type": "string"
         },
         "name": {
           "description": "Kebab-case name of the section inside the pack.",
           "type": "string"
+        },
+        "rules": {
+          "description": "Names of the rules, without the pack prefix, in reading order.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "title": {
           "type": "string"
@@ -85,7 +85,7 @@
         "name",
         "title",
         "intro",
-        "decisions"
+        "rules"
       ],
       "type": "object"
     }

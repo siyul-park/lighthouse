@@ -3,7 +3,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "anyOf": [
     {
-      "description": "Grouped by decision.",
+      "description": "Grouped by rule.",
       "properties": {
         "groups": {
           "items": true,
@@ -93,7 +93,7 @@
             "description": "A finding as stored: its latest sighting, its history and its standing.",
             "properties": {
               "authoredSeverity": {
-                "description": "The severity its decision authored: what decides whether a judgment may\nhide the finding. For a rule without a decision, the severity it\nreported.",
+                "description": "The severity its rule authored: what decides whether a judgment may\nhide the finding. For a rule without a rule, the severity it\nreported.",
                 "oneOf": [
                   {
                     "const": "error",
@@ -125,16 +125,6 @@
                   "null"
                 ]
               },
-              "decision": {
-                "type": "string"
-              },
-              "decisionUid": {
-                "description": "The uid of the finding's decision, when the catalog gave it one.",
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
               "dirty": {
                 "type": [
                   "boolean",
@@ -161,7 +151,7 @@
               "judgment": {
                 "anyOf": [
                   {
-                    "description": "A recorded label on one subject, as SARIF's `result.kind` says it: not\nground truth. `pass` and `fail` label the check's conformance part;\n`notApplicable` labels its applicability part (the decision should not\napply here).",
+                    "description": "A recorded label on one subject, as SARIF's `result.kind` says it: not\nground truth. `pass` and `fail` label the check's conformance part;\n`notApplicable` labels its applicability part (the rule should not\napply here).",
                     "oneOf": [
                       {
                         "const": "pass",
@@ -170,12 +160,12 @@
                       },
                       {
                         "const": "fail",
-                        "description": "The subject violates the decision: a finding about it is right.",
+                        "description": "The subject violates the rule: a finding about it is right.",
                         "type": "string"
                       },
                       {
                         "const": "notApplicable",
-                        "description": "The decision does not apply to the subject.",
+                        "description": "The rule does not apply to the subject.",
                         "type": "string"
                       }
                     ]
@@ -206,7 +196,7 @@
                 "description": "Where in the artifact: `{\"span\": {\"start\": {\"line\", \"col\"}, \"end\": ...}}`\nfor text."
               },
               "meaningVersion": {
-                "description": "Hash of what the rule's decision means; judgments expire when it moves.",
+                "description": "Hash of what the rule's rule means; judgments expire when it moves.",
                 "type": [
                   "string",
                   "null"
@@ -223,7 +213,7 @@
                 ]
               },
               "narrowing": {
-                "description": "The judgment said the decision does not apply here.",
+                "description": "The judgment said the rule does not apply here.",
                 "type": "boolean"
               },
               "params": {
@@ -246,8 +236,18 @@
                   "null"
                 ]
               },
+              "rule": {
+                "type": "string"
+              },
+              "ruleUid": {
+                "description": "The uid of the finding's rule, when the catalog gave it one.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "severity": {
-                "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its decision authored.",
+                "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its rule authored.",
                 "oneOf": [
                   {
                     "const": "error",
@@ -283,7 +283,7 @@
                       },
                       {
                         "const": "rule-changed",
-                        "description": "The decision's meaning changed since the judgment: ask again.",
+                        "description": "The rule's meaning changed since the judgment: ask again.",
                         "type": "string"
                       },
                       {
@@ -323,7 +323,7 @@
             },
             "required": [
               "fingerprint",
-              "decision",
+              "rule",
               "severity",
               "authoredSeverity",
               "path",

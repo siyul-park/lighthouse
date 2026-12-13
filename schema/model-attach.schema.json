@@ -3,9 +3,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "What came of asking to attach a model: the `ModelAttach` kind.",
   "properties": {
-    "decision": {
-      "type": "string"
-    },
     "evaluation": {
       "description": "The numbers the gate looked at, as a revision records them."
     },
@@ -25,10 +22,13 @@
         "string",
         "null"
       ]
+    },
+    "rule": {
+      "type": "string"
     }
   },
   "required": [
-    "decision",
+    "rule",
     "model",
     "evaluation"
   ],

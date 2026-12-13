@@ -34,7 +34,7 @@ pub struct Examples<'a> {
 /// A model read back and verified.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Loaded {
-    pub decision: String,
+    pub rule: String,
     /// `<name>@<dimension>`, as the embedder calls itself.
     pub embedder: String,
     pub model: Model,
@@ -46,7 +46,7 @@ pub struct Loaded {
 pub fn card(dataset: &Dataset, training_file: &str, fitted: &Fitted, trainer: &str) -> Value {
     let positives = dataset.lines.iter().filter(|l| l.label > 0.5).count();
     json!({
-        "decision": dataset.decision,
+        "rule": dataset.rule,
         "trainer": trainer,
         "trainingFile": training_file,
         "rows": dataset.lines.len(),
@@ -151,9 +151,9 @@ fn read(document: &Value) -> Result<Loaded, String> {
         }
     }
     Ok(Loaded {
-        decision: document["card"]["decision"]
+        rule: document["card"]["rule"]
             .as_str()
-            .ok_or("no decision")?
+            .ok_or("no rule")?
             .to_owned(),
         embedder,
         model,

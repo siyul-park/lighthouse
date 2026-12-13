@@ -1,5 +1,5 @@
 //! The `Attribute` kind: its document, the rules the set holds to, what a
-//! decision reads of it, and what that does to versions and configuration.
+//! rule reads of it, and what that does to versions and configuration.
 
 use lighthouse_model::API_VERSION;
 use lighthouse_spec::{AttributeRef, AttributeSubject, Catalog, Config, Projects};
@@ -27,7 +27,7 @@ fn catalog(
     attributes: &[(String, String)],
     check: &str,
 ) -> Result<Catalog, lighthouse_spec::Error> {
-    let mut files = decision_with(check);
+    let mut files = rule_with(check);
     for (path, text) in attributes {
         files.insert(path.clone(), text.clone());
     }
@@ -113,8 +113,8 @@ fn a_field_is_unique_over_the_hierarchy_snake_case_and_not_reserved() {
 
 fn meaning_and_revision(attribute: (String, String)) -> (String, String) {
     let catalog = catalog(&[attribute], READS_LAYOUT).unwrap();
-    let decision = catalog.decision("p/a").unwrap();
-    (decision.meaning_version(), decision.check_revision(None))
+    let rule = catalog.rule("p/a").unwrap();
+    (rule.meaning_version(), rule.check_revision(None))
 }
 
 #[test]
@@ -134,13 +134,10 @@ fn a_param_default_of_a_read_attribute_moves_the_meaning_and_an_expression_only_
 }
 
 #[test]
-fn a_decision_reading_no_attribute_means_and_is_revised_as_without_attributes() {
+fn a_rule_reading_no_attribute_means_and_is_revised_as_without_attributes() {
     let plain = catalog(&[], "").unwrap();
     let with = catalog(&[file_attribute("l", "layout", "{}", "")], "").unwrap();
-    let (a, b) = (
-        plain.decision("p/a").unwrap(),
-        with.decision("p/a").unwrap(),
-    );
+    let (a, b) = (plain.rule("p/a").unwrap(), with.rule("p/a").unwrap());
 
     assert_eq!(a.meaning_version(), b.meaning_version());
     assert_eq!(a.check_revision(None), b.check_revision(None));
@@ -148,13 +145,13 @@ fn a_decision_reading_no_attribute_means_and_is_revised_as_without_attributes() 
 }
 
 #[test]
-fn a_decision_depends_on_the_attributes_it_reads_directly_or_through_others() {
+fn a_rule_depends_on_the_attributes_it_reads_directly_or_through_others() {
     let chain = [
         file_attribute("l", "layout", "object.inner", ""),
         file_attribute("i", "inner", "1", ""),
     ];
     let catalog = catalog(&chain, READS_LAYOUT).unwrap();
-    let uses = catalog.decision("p/a").unwrap().attribute_use();
+    let uses = catalog.rule("p/a").unwrap().attribute_use();
 
     assert_eq!(
         uses.refs(),
@@ -231,7 +228,7 @@ fn an_example_sets_attribute_params_that_the_attribute_declares() {
     };
     let ok = catalog(std::slice::from_ref(&attr), &example("{ p/l: { n: 2 } }")).unwrap();
     assert_eq!(
-        ok.decision("p/a").unwrap().examples[0].attributes["p/l"]["n"],
+        ok.rule("p/a").unwrap().examples[0].attributes["p/l"]["n"],
         2
     );
     assert!(
@@ -293,13 +290,13 @@ fn catalog_attribute() {
 fn attribute_use_meaning() {
     let attr = file_attribute("l", "layout", "{}", "");
     let read = catalog(std::slice::from_ref(&attr), READS_LAYOUT).unwrap();
-    let uses = read.decision("p/a").unwrap().attribute_use();
+    let uses = read.rule("p/a").unwrap().attribute_use();
 
     assert!(uses.meaning().unwrap()["p/l"]["field"] == "layout");
     assert!(
         catalog(&[attr], "")
             .unwrap()
-            .decision("p/a")
+            .rule("p/a")
             .unwrap()
             .attribute_use()
             .meaning()
@@ -314,7 +311,7 @@ fn attribute_use_revision() {
         READS_LAYOUT,
     )
     .unwrap();
-    let uses = read.decision("p/a").unwrap().attribute_use();
+    let uses = read.rule("p/a").unwrap().attribute_use();
 
     assert!(uses.revision().unwrap()["p/l"]["value"]["expression"] == "{\"a\": 1}");
 }
@@ -331,7 +328,7 @@ fn field_reads() {
     use lighthouse_spec::Anchor::{Object, Other, RequestFile};
 
     let found = reads(
-        "object.a == request.file.b && x.c == variables.d.e && params.f == request.decision.g && object['h'] == 1",
+        "object.a == request.file.b && x.c == variables.d.e && params.f == request.rule.g && object['h'] == 1",
     );
 
     assert!(found.contains(&read(Object, "a")) && found.contains(&read(Object, "h")));
@@ -365,7 +362,7 @@ fn an_element_of_params_named_like_an_attribute_field_is_not_a_dependency() {
 
     assert!(
         catalog
-            .decision("p/a")
+            .rule("p/a")
             .unwrap()
             .attribute_use()
             .refs()
@@ -385,7 +382,7 @@ fn attribute_value_cel() {
 #[test]
 fn attribute_use_refs() {
     let catalog = catalog(&[file_attribute("l", "layout", "{}", "")], READS_LAYOUT).unwrap();
-    let uses = catalog.decision("p/a").unwrap().attribute_use();
+    let uses = catalog.rule("p/a").unwrap().attribute_use();
 
     assert_eq!(uses.refs().len(), 1);
     assert_eq!(
@@ -423,7 +420,7 @@ fn a_variable_named_like_an_attribute_field_is_not_a_dependency() {
 
     assert!(
         catalog
-            .decision("p/a")
+            .rule("p/a")
             .unwrap()
             .attribute_use()
             .refs()
@@ -523,7 +520,7 @@ fn a_model_check_reads_the_attributes_its_select_names() {
 ";
     let catalog = catalog(&[file_attribute("l", "layout", "{}", "")], model).unwrap();
 
-    let uses = catalog.decision("p/a").unwrap().attribute_use();
+    let uses = catalog.rule("p/a").unwrap().attribute_use();
 
     assert_eq!(
         uses.refs(),
@@ -613,7 +610,7 @@ fn attribute_blocks() {
 #[test]
 fn attribute_use_closure_in() {
     let catalog = catalog(&reading_but_in_rust(), READS_LAYOUT).unwrap();
-    let uses = catalog.decision("p/a").unwrap().attribute_use();
+    let uses = catalog.rule("p/a").unwrap().attribute_use();
 
     assert_eq!(uses.closure_in("go"), ["p/i", "p/l"]);
     assert_eq!(uses.closure_in("rust"), ["p/l"]);
@@ -623,7 +620,7 @@ fn attribute_use_closure_in() {
 #[test]
 fn attribute_use_revision_in() {
     let catalog = catalog(&reading_but_in_rust(), READS_LAYOUT).unwrap();
-    let uses = catalog.decision("p/a").unwrap().attribute_use();
+    let uses = catalog.rule("p/a").unwrap().attribute_use();
 
     let (go, rust) = (
         uses.revision_in("go").unwrap(),
@@ -638,7 +635,7 @@ fn attribute_use_revision_in() {
 }
 
 #[test]
-fn the_revision_of_a_decision_in_one_language_ignores_the_blocks_of_others() {
+fn the_revision_of_a_rule_in_one_language_ignores_the_blocks_of_others() {
     let layout = |rust: &str| {
         let spec = format!(
             "  subject: file\n  field: layout\n  description: d\n  value:\n    type: cel\n    expression: '1'\n  languages:\n    rust:\n      value:\n        type: cel\n        expression: '{rust}'\n"
@@ -649,18 +646,14 @@ fn the_revision_of_a_decision_in_one_language_ignores_the_blocks_of_others() {
         catalog(&layout("2"), READS_LAYOUT).unwrap(),
         catalog(&layout("3"), READS_LAYOUT).unwrap(),
     );
-    let revision = |catalog: &Catalog, language| {
-        catalog
-            .decision("p/a")
-            .unwrap()
-            .check_revision(Some(language))
-    };
+    let revision =
+        |catalog: &Catalog, language| catalog.rule("p/a").unwrap().check_revision(Some(language));
 
     assert_eq!(revision(&two, "go"), revision(&three, "go"));
     assert_ne!(revision(&two, "rust"), revision(&three, "rust"));
     assert_ne!(
-        two.decision("p/a").unwrap().check_revision(None),
-        three.decision("p/a").unwrap().check_revision(None),
+        two.rule("p/a").unwrap().check_revision(None),
+        three.rule("p/a").unwrap().check_revision(None),
         "without a language, every block counts"
     );
 }

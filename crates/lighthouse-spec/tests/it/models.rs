@@ -374,7 +374,7 @@ fn agent_is_one_binding_of_the_project_and_unsafe_fixes_are_previewed_by_default
     );
     assert!(!config.fix().unsafe_fixes);
     assert!(config.fix().verify.is_empty());
-    assert!(config.fix().decisions.is_empty(), "no decision is listed");
+    assert!(config.fix().rules.is_empty(), "no rule is listed");
     assert_eq!(config.fix().scope, FixScope::Files);
 }
 
@@ -401,13 +401,13 @@ fn chat_is_no_binding_and_a_rule_binds_classification_not_model() {
 }
 
 #[test]
-fn the_decisions_a_model_may_fix_and_the_programs_that_verify_them_are_read_and_checked() {
+fn the_rules_a_model_may_fix_and_the_programs_that_verify_them_are_read_and_checked() {
     let config = Config::parse_inline(
-        "plugins = []\n[fix]\nunsafe = true\ndecisions = [\"design/exported-doc\", \"testing/*\"]\nscope = \"symbol\"\nverify = [[\"cargo\", \"test\", \"-q\"], { command = [\"make\", \"lint\"], timeout = \"3m\", output = \"lines\" }]\n",
+        "plugins = []\n[fix]\nunsafe = true\nrules = [\"design/exported-doc\", \"testing/*\"]\nscope = \"symbol\"\nverify = [[\"cargo\", \"test\", \"-q\"], { command = [\"make\", \"lint\"], timeout = \"3m\", output = \"lines\" }]\n",
     )
     .unwrap();
     assert!(config.fix().unsafe_fixes);
-    assert_eq!(config.fix().decisions, ["design/exported-doc", "testing/*"]);
+    assert_eq!(config.fix().rules, ["design/exported-doc", "testing/*"]);
     assert_eq!(config.fix().scope, FixScope::Symbol);
     let verify = &config.fix().verify;
     assert_eq!(verify[0].command, ["cargo", "test", "-q"]);
@@ -593,7 +593,7 @@ fn a_share_to_explore_outside_zero_and_one_is_a_configuration_error() {
 }
 
 #[test]
-fn fix_scope_of_fix_is_the_projects_cap_unless_the_decision_declares_a_narrower_scope() {
+fn fix_scope_of_fix_is_the_projects_cap_unless_the_rule_declares_a_narrower_scope() {
     let model = |scope| Fix {
         safety: Safety::Unsafe,
         requires: Vec::new(),
@@ -651,7 +651,7 @@ fn fix_policy_is_the_fix_table_with_its_defaults() {
 
     let policy: &FixPolicy = config.fix();
 
-    assert!(policy.decisions.is_empty() && policy.verify.is_empty());
+    assert!(policy.rules.is_empty() && policy.verify.is_empty());
     assert_eq!(policy.scope, FixScope::Files);
     assert!(!policy.unsafe_fixes);
 }

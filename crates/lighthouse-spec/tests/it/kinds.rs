@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use lighthouse_model::RunScope;
 use lighthouse_spec::{
-    At, CelCheck, Check, CheckKind, Decision, Identity, OptionSchema, OptionType, OptionsSchema,
+    At, CelCheck, Check, CheckKind, Identity, OptionSchema, OptionType, OptionsSchema, Rule,
     Select, Subject, descriptors,
 };
 use serde_json::json;
@@ -17,7 +17,7 @@ fn every_kind_of_the_catalog_has_a_schema() {
     assert_eq!(
         kinds,
         [
-            "Decision",
+            "Rule",
             "Attribute",
             "Environment",
             "Pack",
@@ -81,15 +81,15 @@ fn a_cel_check_reads_its_select_where_message_and_evidence() {
 }
 
 #[test]
-fn the_short_name_of_a_decision_is_its_name_inside_the_pack() {
-    let decision = lighthouse_test_support::bundled()
-        .decision("design/no-redundant-qualifier")
+fn the_short_name_of_a_rule_is_its_name_inside_the_pack() {
+    let rule = lighthouse_test_support::bundled()
+        .rule("design/no-redundant-qualifier")
         .unwrap();
 
-    assert_eq!(decision.short_name(), "no-redundant-qualifier");
-    assert_eq!(decision.id(), "design/no-redundant-qualifier");
-    let id: &str = Decision::id(decision);
-    assert!(id.starts_with(decision.pack()));
+    assert_eq!(rule.short_name(), "no-redundant-qualifier");
+    assert_eq!(rule.id(), "design/no-redundant-qualifier");
+    let id: &str = Rule::id(rule);
+    assert!(id.starts_with(rule.pack()));
 }
 
 #[test]

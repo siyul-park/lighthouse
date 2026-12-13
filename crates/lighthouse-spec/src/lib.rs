@@ -1,4 +1,4 @@
-//! The spec kinds (decisions, packs, project configuration), the `Catalog`
+//! The spec kinds (rules, packs, project configuration), the `Catalog`
 //! that merges them, and the CEL environment their expressions run in. It
 //! knows no plugins and no libraries.
 
@@ -7,7 +7,6 @@ mod attribute_use;
 mod catalog;
 mod check;
 mod command;
-mod decision;
 mod edit;
 mod env;
 mod error;
@@ -25,6 +24,7 @@ mod origin;
 mod pack;
 mod program;
 mod project;
+mod rule;
 mod scope;
 mod sources;
 mod union;
@@ -42,8 +42,6 @@ pub use catalog::load::{Files, load_local, local_dir, local_files};
 pub use catalog::{Catalog, LOCAL_PACK};
 pub use check::{At, CelCheck, Check, CheckKind, Identity, Select, Variable};
 pub use command::CommandCheck;
-pub use decision::DecisionStatus;
-pub use decision::{Decision, DecisionSpec, LanguageSpec, Provenance, authored_severity};
 pub use edit::KIND as EDIT_KIND;
 pub use env::{Env, base};
 pub use error::Error;
@@ -78,15 +76,17 @@ pub use project::{
     RESERVED_PROVIDERS, Routing, RuleConfig, RuleSetting, Rules, SandboxSpec, SignalsSpec, Stage,
     Step, Surface, Task, TestNamingSpec, Trace, glob_set,
 };
+pub use rule::RuleStatus;
+pub use rule::{LanguageSpec, Provenance, Rule, RuleSpec, authored_severity};
 pub use scope::{Scope, Subject};
 pub(crate) use sources::SourceMapSpec;
 pub use walk::{Entries, Kind, RACY_NS, Raw, Stat, Walked, read_entries};
 
 /// The JSON Schema of every kind this crate defines.
 pub fn descriptors() -> Vec<Schema> {
-    let mut decision = Schema::new::<DecisionSpec>();
+    let mut rule = Schema::new::<RuleSpec>();
     // The named shape a `$ref` of an option may point to.
-    if let Some(defs) = decision
+    if let Some(defs) = rule
         .schema
         .get_mut("$defs")
         .and_then(serde_json::Value::as_object_mut)
@@ -97,7 +97,7 @@ pub fn descriptors() -> Vec<Schema> {
         );
     }
     vec![
-        decision,
+        rule,
         Schema::new::<AttributeSpec>(),
         Schema::bare::<EnvironmentSpec>(),
         Schema::new::<PackSpec>(),

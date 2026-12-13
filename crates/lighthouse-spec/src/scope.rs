@@ -4,7 +4,7 @@ use lighthouse_model::{ExampleScope, RunScope, TestScope, ucm::Applicability};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-/// Where a decision applies: what it is about, and which code its subjects
+/// Where a rule applies: what it is about, and which code its subjects
 /// may be in. Generated, test and example code are told apart by the host (the
 /// provider's marker, `.gitattributes`, the project's `generated` globs), and
 /// the engine leaves the subjects out that the scope excludes before any
@@ -54,7 +54,7 @@ impl fmt::Display for Scope {
     }
 }
 
-/// What a decision talks about. Mapping to the run scope of a rule is
+/// What a rule talks about. Mapping to the run scope of a rule is
 /// `Subject::run_scope`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
@@ -66,17 +66,17 @@ pub enum Subject {
     Edge,
     Project,
     Test,
-    /// A decision document of the project.
-    Decision,
+    /// A rule document of the project.
+    Rule,
 }
 
 impl Subject {
-    /// Symbol, file and test decisions are checked once per file; module,
-    /// project and decision decisions once over the merged project.
+    /// Symbol, file and test rules are checked once per file; module,
+    /// project and rule rules once over the merged project.
     pub fn run_scope(self) -> RunScope {
         match self {
             Self::Symbol | Self::File | Self::Test => RunScope::File,
-            Self::Module | Self::Edge | Self::Project | Self::Decision => RunScope::Project,
+            Self::Module | Self::Edge | Self::Project | Self::Rule => RunScope::Project,
         }
     }
 }
@@ -90,7 +90,7 @@ impl fmt::Display for Subject {
             Self::Edge => "edge",
             Self::Project => "project",
             Self::Test => "test",
-            Self::Decision => "decision",
+            Self::Rule => "rule",
         })
     }
 }

@@ -1,6 +1,6 @@
 //! A training file for tests, as the host writes it.
 
-use lighthouse_protocol::{DecisionRef, Example, LineKeys, Question, State, TrainingLine};
+use lighthouse_protocol::{Example, LineKeys, Question, RuleRef, State, TrainingLine};
 use serde_json::Value;
 
 /// One labelled subject: its text, whether it fails, its group and PROV
@@ -18,17 +18,17 @@ fn example(code: &str) -> Example {
     }
 }
 
-/// A JSON Lines file of decision `d/x`, whose question shows the examples
+/// A JSON Lines file of rule `d/x`, whose question shows the examples
 /// `bad` and `worse` of a fail and `good` of a pass.
 pub fn file(rows: &[Labelled]) -> String {
-    let decision = DecisionRef {
+    let rule = RuleRef {
         id: "d/x".to_owned(),
         requirement: "r".to_owned(),
         prompt: "r".to_owned(),
         valid: vec![example("good")],
         invalid: vec![example("bad"), example("worse")],
     };
-    let question = Question::new(&decision);
+    let question = Question::new(&rule);
     rows.iter()
         .map(|(text, fail, group, attribution)| {
             let state = State {
@@ -45,7 +45,7 @@ pub fn file(rows: &[Labelled]) -> String {
                 LineKeys {
                     weight: 0.7,
                     group,
-                    decision: "d/x",
+                    rule: "d/x",
                     key: "k",
                     attribution: serde_json::from_str(attribution).unwrap(),
                 },

@@ -44,7 +44,7 @@
       "type": "object"
     },
     "Judgment": {
-      "description": "A recorded label on one subject, as SARIF's `result.kind` says it: not\nground truth. `pass` and `fail` label the check's conformance part;\n`notApplicable` labels its applicability part (the decision should not\napply here).",
+      "description": "A recorded label on one subject, as SARIF's `result.kind` says it: not\nground truth. `pass` and `fail` label the check's conformance part;\n`notApplicable` labels its applicability part (the rule should not\napply here).",
       "oneOf": [
         {
           "const": "pass",
@@ -53,18 +53,18 @@
         },
         {
           "const": "fail",
-          "description": "The subject violates the decision: a finding about it is right.",
+          "description": "The subject violates the rule: a finding about it is right.",
           "type": "string"
         },
         {
           "const": "notApplicable",
-          "description": "The decision does not apply to the subject.",
+          "description": "The rule does not apply to the subject.",
           "type": "string"
         }
       ]
     },
     "JudgmentSpec": {
-      "description": "The spec of the `Judgment` record: a label on one subject (here a finding),\nwith the finding frozen as it was seen. It is a recorded label, not ground\ntruth, and it belongs to the decision's `meaningVersion`: it expires when\nthat moves.",
+      "description": "The spec of the `Judgment` record: a label on one subject (here a finding),\nwith the finding frozen as it was seen. It is a recorded label, not ground\ntruth, and it belongs to the rule's `meaningVersion`: it expires when\nthat moves.",
       "properties": {
         "catalogVersion": {
           "type": [
@@ -79,23 +79,6 @@
           ]
         },
         "commit": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "decisionHash": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "decisionName": {
-          "description": "The name the decision had when the judgment was given, kept to be read;\n`decisionUid` is what identifies it.",
-          "type": "string"
-        },
-        "decisionUid": {
-          "description": "The uid of the decision: its identity across renames.",
           "type": [
             "string",
             "null"
@@ -150,6 +133,23 @@
             "null"
           ]
         },
+        "ruleHash": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ruleName": {
+          "description": "The name the rule had when the judgment was given, kept to be read;\n`ruleUid` is what identifies it.",
+          "type": "string"
+        },
+        "ruleUid": {
+          "description": "The uid of the rule: its identity across renames.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "scope": {
           "type": [
             "string",
@@ -166,7 +166,7 @@
       },
       "required": [
         "fingerprint",
-        "decisionName",
+        "ruleName",
         "judgment",
         "wasAttributedTo",
         "generatedAtTime",

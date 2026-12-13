@@ -1,7 +1,7 @@
 //! The files of a project, decided once: the walk every command shares.
 //!
 //! A file is part of the project unless, in this order, it is in `.git/` or in
-//! the state directory (but for `.lighthouse/decisions/`, the only layout of
+//! the state directory (but for `.lighthouse/rules/`, the only layout of
 //! Lighthouse's own); a `.gitignore` (nested ones, `.git/info/exclude`) keeps
 //! it out; one of the `ignores` patterns (the listed plugins' conventions,
 //! then the extended projects' and the project's own) keeps it out; or
@@ -118,7 +118,7 @@ impl ProjectFiles {
             return false;
         }
         if names.first().is_some_and(|n| *n == STATE_DIR)
-            && names.get(1).is_some_and(|n| *n != "decisions")
+            && names.get(1).is_some_and(|n| *n != "rules")
         {
             return false;
         }

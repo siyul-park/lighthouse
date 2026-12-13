@@ -12,7 +12,7 @@
             "oneOf": [
               {
                 "const": "classification",
-                "description": "`models.classification`: the model for decisions nothing else binds.",
+                "description": "`models.classification`: the model for rules nothing else binds.",
                 "type": "string"
               },
               {
@@ -37,13 +37,6 @@
               }
             ]
           },
-          "decision": {
-            "description": "The decision it judges; none for the classification and agent\nmodels.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "model": {
             "description": "`<provider>/<model>`.",
             "type": "string"
@@ -51,11 +44,18 @@
           "remote": {
             "description": "Whether asking it reaches a service outside the machine.",
             "type": "boolean"
+          },
+          "rule": {
+            "description": "The rule it judges; none for the classification and agent\nmodels.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
           "model",
-          "decision",
+          "rule",
           "binding",
           "remote"
         ],

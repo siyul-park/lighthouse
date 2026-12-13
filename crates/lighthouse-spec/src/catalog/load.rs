@@ -8,15 +8,15 @@ use include_dir::{Dir, DirEntry, include_dir};
 use lighthouse_model::{Format, Resource, STATE_DIR, Spec, documents, kind_of, resource};
 
 use crate::{
-    Attribute, AttributeSpec, Catalog, Decision, DecisionSpec, Env, Error, PackSpec, ProjectSpec,
+    Attribute, AttributeSpec, Catalog, Env, Error, PackSpec, ProjectSpec, Rule, RuleSpec,
     sources::{SourceLine, SourceMapSpec},
 };
 
 /// The catalogs of the bundled plugins, each keyed from its own root.
 static BUNDLED: [Dir; 3] = [
-    include_dir!("$CARGO_MANIFEST_DIR/../../plugins/core/decisions"),
-    include_dir!("$CARGO_MANIFEST_DIR/../../plugins/design/decisions"),
-    include_dir!("$CARGO_MANIFEST_DIR/../../plugins/testing/decisions"),
+    include_dir!("$CARGO_MANIFEST_DIR/../../plugins/core/rules"),
+    include_dir!("$CARGO_MANIFEST_DIR/../../plugins/design/rules"),
+    include_dir!("$CARGO_MANIFEST_DIR/../../plugins/testing/rules"),
 ];
 
 /// Catalog files keyed by `/`-separated path relative to the catalog root.
@@ -26,7 +26,7 @@ pub type Files = BTreeMap<String, String>;
 pub(super) struct Loaded {
     pub(super) dir: String,
     pub(super) packs: Vec<Resource<PackSpec>>,
-    pub(super) decisions: Vec<Decision>,
+    pub(super) rules: Vec<Rule>,
     pub(super) attributes: Vec<Attribute>,
     pub(super) projects: Vec<Resource<ProjectSpec>>,
     pub(super) sources: Vec<SourceLine>,
@@ -46,12 +46,12 @@ pub(super) fn read_dir(root: &Path) -> Result<Files, Error> {
     Ok(files)
 }
 
-/// Where a project keeps its own decisions: `<root>/.lighthouse/decisions`.
+/// Where a project keeps its own rules: `<root>/.lighthouse/rules`.
 pub fn local_dir(root: &Path) -> PathBuf {
-    root.join(STATE_DIR).join("decisions")
+    root.join(STATE_DIR).join("rules")
 }
 
-/// The catalog layer of `<root>/.lighthouse/decisions/*.yaml`; `None` when the
+/// The catalog layer of `<root>/.lighthouse/rules/*.yaml`; `None` when the
 /// directory does not exist.
 pub fn load_local(root: &Path, cel: &Env) -> Result<Option<Catalog>, Error> {
     match local_files(root)? {
@@ -60,7 +60,7 @@ pub fn load_local(root: &Path, cel: &Env) -> Result<Option<Catalog>, Error> {
     }
 }
 
-/// The texts of `<root>/.lighthouse/decisions/*` (YAML, TOML or JSON) by file name; `None` when
+/// The texts of `<root>/.lighthouse/rules/*` (YAML, TOML or JSON) by file name; `None` when
 /// the directory does not exist.
 pub fn local_files(root: &Path) -> Result<Option<BTreeMap<String, String>>, Error> {
     let dir = local_dir(root);
@@ -91,7 +91,7 @@ pub(super) fn read_documents(path: &str, text: &str) -> Result<Loaded, Error> {
     let mut loaded = Loaded {
         dir,
         packs: Vec::new(),
-        decisions: Vec::new(),
+        rules: Vec::new(),
         attributes: Vec::new(),
         projects: Vec::new(),
         sources: Vec::new(),
@@ -105,10 +105,10 @@ pub(super) fn read_documents(path: &str, text: &str) -> Result<Loaded, Error> {
             Some(PackSpec::KIND) => loaded
                 .packs
                 .push(resource::<PackSpec>(path, &doc).map_err(Error::from)?),
-            Some(DecisionSpec::KIND) => {
+            Some(RuleSpec::KIND) => {
                 let Resource { metadata, spec } =
-                    resource::<DecisionSpec>(path, &doc).map_err(Error::from)?;
-                loaded.decisions.push(Decision::new(metadata, spec));
+                    resource::<RuleSpec>(path, &doc).map_err(Error::from)?;
+                loaded.rules.push(Rule::new(metadata, spec));
             }
             Some(AttributeSpec::KIND) => {
                 let Resource { metadata, spec } =
@@ -126,7 +126,7 @@ pub(super) fn read_documents(path: &str, text: &str) -> Result<Loaded, Error> {
             ),
             // A document without `kind` is no resource: `resource` says so.
             None => {
-                resource::<DecisionSpec>(path, &doc).map_err(Error::from)?;
+                resource::<RuleSpec>(path, &doc).map_err(Error::from)?;
             }
             Some(other) => {
                 return Err(Error::layout(path, format!("unsupported kind `{other}`")));

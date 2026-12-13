@@ -1,0 +1,401 @@
+{
+  "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/rule-check.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The `RuleCheck` kind: what the rules in force say of one rule.",
+  "properties": {
+    "basis": {
+      "description": "The weakest basis among the entries; `incomplete` when an analysis did\nnot finish.",
+      "oneOf": [
+        {
+          "const": "proven",
+          "description": "Shown by a witness.",
+          "type": "string"
+        },
+        {
+          "const": "bounded",
+          "description": "No other exists within a stated bound.",
+          "type": "string"
+        },
+        {
+          "const": "empirical",
+          "description": "Seen on the code of the project, not shown.",
+          "type": "string"
+        },
+        {
+          "const": "incomplete",
+          "description": "An analysis did not finish.",
+          "type": "string"
+        }
+      ]
+    },
+    "bounded": {
+      "description": "What the searches done in full covered: no other contradiction exists\nwithin it. Never \"proven consistent\". Told only when none was found.",
+      "items": {
+        "description": "What a search done in full covered, for one language.",
+        "properties": {
+          "alphabet": {
+            "type": "string"
+          },
+          "declarations": {
+            "description": "The most declarations of the shapes searched.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "language": {
+            "type": "string"
+          },
+          "params": {
+            "description": "The rules with the params and digests the search saw.",
+            "items": {
+              "description": "A rule as a search saw it: what it asks, in a digest.",
+              "properties": {
+                "digest": {
+                  "type": "string"
+                },
+                "rule": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "rule",
+                "digest"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "renderer": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "language",
+          "declarations",
+          "alphabet",
+          "renderer",
+          "params"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "contradicts": {
+      "description": "The sets of rules that cannot hold together with this one, each\nwith the smallest code that shows it.",
+      "items": {
+        "description": "A set of rules that cannot hold together.",
+        "properties": {
+          "basis": {
+            "description": "How an entry was reached, strongest first.",
+            "oneOf": [
+              {
+                "const": "proven",
+                "description": "Shown by a witness.",
+                "type": "string"
+              },
+              {
+                "const": "bounded",
+                "description": "No other exists within a stated bound.",
+                "type": "string"
+              },
+              {
+                "const": "empirical",
+                "description": "Seen on the code of the project, not shown.",
+                "type": "string"
+              },
+              {
+                "const": "incomplete",
+                "description": "An analysis did not finish.",
+                "type": "string"
+              }
+            ]
+          },
+          "kind": {
+            "description": "What kind of contradiction it is.",
+            "oneOf": [
+              {
+                "const": "order",
+                "description": "No order of some declarations satisfies the rules.",
+                "type": "string"
+              },
+              {
+                "const": "covering",
+                "description": "Together the rules flag every subject.",
+                "type": "string"
+              }
+            ]
+          },
+          "language": {
+            "description": "The language of the code the contradiction is on.",
+            "type": "string"
+          },
+          "resolvedBy": {
+            "description": "The rule that supersedes another of the set: the order of the\nrules settles the contradiction, and it does not fail the check.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "with": {
+            "description": "The other rules; this one alone when it flags every order of\nsome declarations.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "witness": {
+            "description": "The shape of code, the order each rule forces and, at `--detail\nfull`, every arrangement and who flags it."
+          }
+        },
+        "required": [
+          "language",
+          "with",
+          "kind",
+          "basis",
+          "witness"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "gaps": {
+      "description": "The enabled rules on the same subject and a shared language that\nno formal analysis decides (tier `T`): they may bear on this one.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "implied": {
+      "description": "The rules that provably imply this one or are equivalent to it.\nAlways empty: proven implication is not computed yet.",
+      "items": {
+        "description": "Rules that provably cover this one.",
+        "properties": {
+          "basis": {
+            "description": "How an entry was reached, strongest first.",
+            "oneOf": [
+              {
+                "const": "proven",
+                "description": "Shown by a witness.",
+                "type": "string"
+              },
+              {
+                "const": "bounded",
+                "description": "No other exists within a stated bound.",
+                "type": "string"
+              },
+              {
+                "const": "empirical",
+                "description": "Seen on the code of the project, not shown.",
+                "type": "string"
+              },
+              {
+                "const": "incomplete",
+                "description": "An analysis did not finish.",
+                "type": "string"
+              }
+            ]
+          },
+          "by": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "equivalence": {
+            "description": "How a set of rules covers one.",
+            "enum": [
+              "equivalent",
+              "implied"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "by",
+          "equivalence",
+          "basis",
+          "label"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "incomplete": {
+      "description": "Why an analysis involving this rule could not be done in full.\nA line about the run of the project behind `likelyImpliedBy` is told\nhere too, and does not change the verdict or the exit code.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "independentOf": {
+      "description": "The order rules it was held to, in each language searched in full,\nthat it does not contradict.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "interferes": {
+      "description": "The conflicts the examples of the rule declare and still have with\nother rules.",
+      "items": {
+        "description": "A conflict with another rule that an example of the rule declares\nand the code still has.",
+        "properties": {
+          "example": {
+            "description": "The example that shows it.",
+            "type": "string"
+          },
+          "introduced": {
+            "description": "Whether the fix of the rule introduces it, rather than the code\nhaving it anyway.",
+            "type": "boolean"
+          },
+          "language": {
+            "description": "The language of the example.",
+            "type": "string"
+          },
+          "message": {
+            "description": "What the other rule says there.",
+            "type": "string"
+          },
+          "places": {
+            "description": "Where the other rule reports, as `file:line`.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "with": {
+            "description": "The other rule.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "language",
+          "with",
+          "example",
+          "introduced",
+          "places",
+          "message"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "likelyImpliedBy": {
+      "description": "The rules that report on most of the subjects this one reports on,\nover the findings of the project's run with this rule enabled. A\nlead for a person, never a finding.",
+      "items": {
+        "description": "A rule that reports on most of the subjects of this one.",
+        "properties": {
+          "basis": {
+            "description": "How an entry was reached, strongest first.",
+            "oneOf": [
+              {
+                "const": "proven",
+                "description": "Shown by a witness.",
+                "type": "string"
+              },
+              {
+                "const": "bounded",
+                "description": "No other exists within a stated bound.",
+                "type": "string"
+              },
+              {
+                "const": "empirical",
+                "description": "Seen on the code of the project, not shown.",
+                "type": "string"
+              },
+              {
+                "const": "incomplete",
+                "description": "An analysis did not finish.",
+                "type": "string"
+              }
+            ]
+          },
+          "by": {
+            "type": "string"
+          },
+          "cofire": {
+            "description": "The share of this rule's subjects the other reports on too, in\npercent.",
+            "format": "double",
+            "type": "number"
+          },
+          "language": {
+            "type": "string"
+          },
+          "subjects": {
+            "description": "How many subjects this rule reports on in the language.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "by",
+          "language",
+          "cofire",
+          "subjects",
+          "basis"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "rule": {
+      "type": "string"
+    },
+    "tier": {
+      "description": "How far the rule can be reasoned about without running it: `F`\nformal, `O` ordering, `T` the rest.",
+      "type": "string"
+    },
+    "tierReason": {
+      "description": "Why it is in that tier.",
+      "type": "string"
+    },
+    "verdict": {
+      "description": "The worst of what was found, in this order: `contradicts`,\n`incomplete`, `implied`, `interferes`, `independent`. `implied` is\nnever the verdict yet: proven implication is not computed.",
+      "oneOf": [
+        {
+          "const": "contradicts",
+          "description": "A set of rules that includes this one cannot hold together.",
+          "type": "string"
+        },
+        {
+          "const": "incomplete",
+          "description": "An analysis involving this rule did not finish.",
+          "type": "string"
+        },
+        {
+          "const": "implied",
+          "description": "Other rules provably cover it.",
+          "type": "string"
+        },
+        {
+          "const": "interferes",
+          "description": "Its examples declare conflicts with other rules.",
+          "type": "string"
+        },
+        {
+          "const": "independent",
+          "description": "Nothing was found.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "required": [
+    "rule",
+    "verdict",
+    "tier",
+    "tierReason",
+    "contradicts",
+    "implied",
+    "likelyImpliedBy",
+    "interferes",
+    "independentOf",
+    "gaps",
+    "basis"
+  ],
+  "title": "RuleCheck",
+  "type": "object"
+}
