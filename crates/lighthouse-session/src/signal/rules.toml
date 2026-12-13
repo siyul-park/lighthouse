@@ -1,4 +1,4 @@
-# The rules of the `decision-signal` classifier: patterns are data. A rule
+# The rules of the `rule-signal` classifier: patterns are data. A rule
 # matches one sentence of what the person wrote (code, pasted content and
 # quoted logs are cut first; a question is never matched). The first rule that
 # matches decides, so the order is the priority: corrections, then directives,

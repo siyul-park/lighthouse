@@ -2,15 +2,15 @@
 source: crates/lighthouse-cli/tests/it/surface.rs
 expression: "printed(dir.path(), &args)"
 ---
-Make a model the first layer of a decision, by a revision.
+Make a model the first layer of a rule, by a revision.
 
-Grades the model as `decision eval --model` does and appends a `Revision` to the decision log only when it meets the evaluation policy, loses no recall, newly fails none of the decision's examples that should pass, and decides a labelled subject the check leaves for review. Otherwise it exits 1 with the reasons and writes nothing; there is no way to force it. The next `check` asks the model first.
+Grades the model as `rule eval --model` does and appends a `Revision` to the judgment log only when it meets the evaluation policy, loses no recall, newly fails none of the rule's examples that should pass, and decides a labelled subject the check leaves for review. Otherwise it exits 1 with the reasons and writes nothing; there is no way to force it. The next `check` asks the model first.
 
 Usage: lighthouse model attach [OPTIONS] --model <REF> <ID>
 
 Arguments:
   <ID>
-          The decision the model judges, such as `design/prefer-method`
+          The rule the model judges, such as `design/prefer-method`
 
 Options:
       --config <FILE>
@@ -19,7 +19,7 @@ Options:
           [env: LIGHTHOUSE_CONFIG=]
 
       --model <REF>
-          The model to attach, `<provider>/<model>@sha256:<hex>` for a learned one: graded as the first layer of the decision before anything is written
+          The model to attach, `<provider>/<model>@sha256:<hex>` for a learned one: graded as the first layer of the rule before anything is written
 
       --color <COLOR>
           Color of help and messages. `auto` honours NO_COLOR and CLICOLOR_FORCE
@@ -29,7 +29,7 @@ Options:
           [possible values: auto, always, never]
 
       --labels <FILE>
-          A table of reviewed findings (`fingerprint repo location verdict`). Default: `plugins/<pack>/labels/<name>.tsv` for the decision `<pack>/<name>`, when it exists
+          A table of reviewed findings (`fingerprint repo location verdict`). Default: `plugins/<pack>/labels/<name>.tsv` for the rule `<pack>/<name>`, when it exists
 
       --repo <NAME=DIR>
           A repository the labels are about, `name=dir`, where `name` is the `repo` column of the table. Repeatable; default: this project

@@ -1,0 +1,152 @@
+# yaml-language-server: $schema=../../../schema/rule.schema.json
+apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: core/rule-naming
+  uid: 76c3ebca-9320-478b-90ab-31b0c0056b09
+spec:
+  title: Rule names follow the ESLint convention
+  context: >-
+    A rule is named once and read everywhere: in findings, configuration,
+    directives and the log. Its identity is the uid, so a name costs nothing to
+    get right later, and the convention is the one ESLint rules follow.
+
+
+    The semantic part, which a reviewer judges, is that the name is a noun
+    phrase naming what the rule requires, and a standard smell or
+    refactoring name where one exists (complexity, feature-envy). The check
+    covers what can be counted. Names are cohesive: one word where it stays
+    unambiguous within its pack.
+  scope:
+    subject: rule
+  requirement: >-
+    A rule name SHOULD be kebab-case with at most three words, not counting
+    a `no-`, `max-` or `prefer-` prefix; SHOULD contain none of the words `is`,
+    `are`, `be`, `should`, `must`, `when` or `not`; and SHOULD NOT repeat the
+    name of its pack in a word. `no-<thing>` names a prohibition, `max-<thing>`
+    a limit and `prefer-<thing>` a preference; any other name is a noun phrase
+    naming what is required.
+  severity: warn
+  check:
+    type: cel
+    variables:
+      - name: shape
+        expression: regex.matches(object.name, '^[a-z][a-z0-9]*/[a-z][a-z0-9]*(-[a-z0-9]+)*$')
+      - name: leaf
+        expression: "regex.replace(object.name, '^.*/', '')"
+      - name: parts
+        expression: "regex.extractAll(variables.leaf, '[A-Za-z0-9]+')"
+      - name: counted
+        expression: >-
+          size(variables.parts) - (size(variables.parts) > 0 && variables.parts[0] in ['no', 'max', 'prefer'] ? 1 : 0)
+      - name: banned
+        expression: variables.parts.filter(w, w in ['is', 'are', 'be', 'should', 'must', 'when', 'not'])
+      - name: echoes
+        expression: >-
+          variables.parts.filter(w, regex.replace(w, 's+$', '') == object.pack
+            || (size(regex.replace(w, 's+$', '')) >= 4
+                && object.pack.startsWith(regex.replace(w, 's+$', ''))
+                && !(object.pack == 'testing' && regex.replace(w, 's+$', '') == 'test')))
+      - name: problems
+        expression: >-
+          (variables.shape ? '' : ' is not kebab-case;')
+          + (variables.counted > 3 ? ' has ' + string(variables.counted) + ' words, at most 3;' : '')
+          + (size(variables.banned) > 0 ? ' uses `' + variables.banned[0] + '`;' : '')
+          + (size(variables.echoes) > 0 ? ' repeats its pack in `' + variables.echoes[0] + '`;' : '')
+    where: size(variables.problems) > 0
+    message: "rule name `{{ object.name }}`{{ regex.replace(variables.problems, ';+$', '') }}"
+    evidence:
+      name: object.name
+      words: string(size(variables.parts))
+    identity:
+      subject: "object.uid != '' ? object.uid : object.name"
+  provenance:
+    wasDerivedFrom:
+      - "Martin, Clean Code (2008), N1 Choose Descriptive Names"
+  examples:
+    - name: kebab-prohibition
+      language: text
+      kind: valid
+      canonical: true
+      files:
+        - path: rules/design/prefer-method.yaml
+          body: |-
+            apiVersion: lighthouse/v1alpha1
+            kind: Rule
+            metadata:
+              name: design/prefer-method
+    - name: noun-phrase-and-limit
+      language: text
+      kind: valid
+      files:
+        - path: rules/core/max-lines.yaml
+          body: |-
+            apiVersion: lighthouse/v1alpha1
+            kind: Rule
+            metadata:
+              name: core/max-lines
+        - path: rules/design/top-down-order.yaml
+          body: |-
+            apiVersion: lighthouse/v1alpha1
+            kind: Rule
+            metadata:
+              name: design/top-down-order
+    - name: not-kebab-case
+      language: text
+      kind: invalid
+      files:
+        - path: rules/design/Private_Types.yaml
+          body: |-
+            apiVersion: lighthouse/v1alpha1
+            kind: Rule
+            metadata:
+              name: design/Private_Types
+      expect:
+        - line: 4
+          message: is not kebab-case
+    - name: too-many-words
+      language: text
+      kind: invalid
+      files:
+        - path: rules/design/long.yaml
+          body: |-
+            apiVersion: lighthouse/v1alpha1
+            kind: Rule
+            metadata:
+              name: design/translate-errors-at-the-boundary
+      expect:
+        - line: 4
+          message: has 5 words
+    - name: prefix-is-not-counted
+      language: text
+      kind: valid
+      files:
+        - path: rules/design/prefer.yaml
+          body: |-
+            apiVersion: lighthouse/v1alpha1
+            kind: Rule
+            metadata:
+              name: design/prefer-small-public-api
+    - name: banned-word
+      language: text
+      kind: invalid
+      files:
+        - path: rules/design/sentence.yaml
+          body: |-
+            apiVersion: lighthouse/v1alpha1
+            kind: Rule
+            metadata:
+              name: design/order-is-not-a-reason
+      expect:
+        - line: 4
+          message: uses `is`
+    - name: testing-pack-may-use-test
+      language: text
+      kind: valid
+      files:
+        - path: rules/testing/unique.yaml
+          body: |-
+            apiVersion: lighthouse/v1alpha1
+            kind: Rule
+            metadata:
+              name: testing/unique-owner-test

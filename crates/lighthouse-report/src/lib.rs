@@ -25,7 +25,7 @@ pub use report::{Briefing, Compact, Counts, Detail, Full, Gap, Report, Status, r
 pub enum Format {
     Text,
     Sarif,
-    /// Findings grouped by decision for a coding agent: what a decision says
+    /// Findings grouped by rule for a coding agent: what a rule says
     /// once, a line per finding. One block per finding with
     /// [`Detail::Full`].
     Agent,

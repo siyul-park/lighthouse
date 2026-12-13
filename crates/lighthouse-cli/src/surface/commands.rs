@@ -9,23 +9,22 @@ use clap::{Args, Subcommand};
 use crate::surface::{
     Result,
     args::{
-        CheckArgs, ConfigShowArgs, DecisionAskArgs, DecisionCheckArgs, DecisionEvalArgs,
-        DecisionListArgs, DecisionShowArgs, DecisionSignalsArgs, DecisionTestArgs, DocumentArgs,
-        FingerprintArgs, FixOptions, ModelAttachArgs, ModelDetachArgs, ModelListArgs,
-        ModelRebuildArgs, ModelTrainArgs, ReviewListArgs, ReviewResolveArgs, ReviewShowArgs,
-        SignalDismissArgs,
+        CheckArgs, ConfigShowArgs, DocumentArgs, FingerprintArgs, FixOptions, ModelAttachArgs,
+        ModelDetachArgs, ModelListArgs, ModelRebuildArgs, ModelTrainArgs, ReviewListArgs,
+        ReviewResolveArgs, ReviewShowArgs, RuleAskArgs, RuleCheckArgs, RuleEvalArgs, RuleListArgs,
+        RuleShowArgs, RuleSignalsArgs, RuleTestArgs, SignalDismissArgs,
     },
-    check, config, decision, model,
+    check, config, model,
     reply::{CheckFormat, Context, FormatArg, Reply},
-    review,
+    review, rule,
 };
 
 const CHECK_EXAMPLES: &str = "\
 Examples:
   lighthouse check
-  lighthouse check src/ --decision 'design/*' --format json --limit 10
+  lighthouse check src/ --rule 'design/*' --format json --limit 10
   lighthouse check --changed --strict
-  lighthouse check --fix --dry-run --decision design/exported-doc";
+  lighthouse check --fix --dry-run --rule design/exported-doc";
 
 const RESOLVE_EXAMPLES: &str = "\
 Examples:
@@ -35,15 +34,15 @@ Examples:
 
 const EVAL_EXAMPLES: &str = "\
 Examples:
-  lighthouse decision eval design/prefer-method
-  lighthouse decision eval design/prefer-method --check candidate.yaml --format json
-  lighthouse decision eval design/prefer-method --repo cel=../cel --audit 50";
+  lighthouse rule eval design/prefer-method
+  lighthouse rule eval design/prefer-method --check candidate.yaml --format json
+  lighthouse rule eval design/prefer-method --repo cel=../cel --audit 50";
 
 const ASK_EXAMPLES: &str = "\
 Examples:
-  git diff | lighthouse decision ask --edit -
-  lighthouse decision ask --edit change.patch src/store --format json
-  lighthouse decision ask --edit change.patch --detail full --format json";
+  git diff | lighthouse rule ask --edit -
+  lighthouse rule ask --edit change.patch src/store --format json
+  lighthouse rule ask --edit change.patch --detail full --format json";
 
 const TRAIN_EXAMPLES: &str = "\
 Examples:
@@ -65,9 +64,9 @@ Examples:
 
 const SIGNALS_EXAMPLES: &str = "\
 Examples:
-  lighthouse decision signals
-  lighthouse decision signals --all --limit 50 --format json
-  lighthouse decision signal dismiss 3fa9c1e --reason 'a request, not a rule'";
+  lighthouse rule signals
+  lighthouse rule signals --all --limit 50 --format json
+  lighthouse rule signal dismiss 3fa9c1e --reason 'a request, not a rule'";
 
 const SHOW_EXAMPLES: &str = "\
 Examples:
@@ -80,7 +79,7 @@ Examples:
 pub struct CheckCommand {
     #[command(flatten)]
     pub args: CheckArgs,
-    /// `text`, `json` (findings grouped by decision) or `sarif`.
+    /// `text`, `json` (findings grouped by rule) or `sarif`.
     #[arg(long, value_enum, default_value_t)]
     pub format: CheckFormat,
     #[command(flatten)]
@@ -90,7 +89,7 @@ pub struct CheckCommand {
     /// plugin); unsafe ones, which every fix by a model is, are shown as
     /// previews with how to apply them. Each
     /// fix is verified (re-checked, with the safe fixes of what it introduced)
-    /// and a file that gets worse is rolled back. PATHS and --decision select which findings are fixed.
+    /// and a file that gets worse is rolled back. PATHS and --rule select which findings are fixed.
     #[arg(long)]
     pub fix: bool,
     /// With --fix: fix only the findings with these fingerprints (repeatable;
@@ -126,39 +125,39 @@ pub struct Process {
     pub no_serve: bool,
 }
 
-/// `decision <verb>`.
+/// `rule <verb>`.
 #[derive(Debug, Subcommand)]
-pub enum DecisionCommand {
-    /// List the decisions that have a rule.
+pub enum RuleCommand {
+    /// List the rules that have a rule.
     List {
         #[command(flatten)]
-        args: DecisionListArgs,
+        args: RuleListArgs,
         #[command(flatten)]
         output: FormatArg,
     },
-    /// Show a decision or rule: context, requirement, examples and status.
+    /// Show a rule or rule: context, requirement, examples and status.
     Show {
         #[command(flatten)]
-        args: DecisionShowArgs,
+        args: RuleShowArgs,
         #[command(flatten)]
         output: FormatArg,
     },
-    /// Add a project-local decision from a Decision document.
+    /// Add a project-local rule from a Rule document.
     ///
     /// The document is YAML or JSON, from a file or stdin (`-`). Nothing is
     /// written unless the candidate validates, compiles, every example
-    /// passes the whole engine and it makes no order decisions contradict that
-    /// did not (the formal part of `decision check`, without the run of the
-    /// project behind `likelyImpliedBy`; a contradiction a decision settles by
+    /// passes the whole engine and it makes no order rules contradict that
+    /// did not (the formal part of `rule check`, without the run of the
+    /// project behind `likelyImpliedBy`; a contradiction a rule settles by
     /// superseding is not one): exit 1 and the witness, or with `--format json`
-    /// the `DecisionCheck` in place of `Authored`; the tool answers `isError`
+    /// the `RuleCheck` in place of `Authored`; the tool answers `isError`
     /// with the text. A rejection leaves the project untouched. There is no
     /// flag to write it anyway. A
     /// document without `spec.status` is written as `proposed`: it produces no
-    /// findings until a person accepts it. Decisions that may repeat it are named
+    /// findings until a person accepts it. Rules that may repeat it are named
     /// in the reply ("possible duplicate"), and the signals named in
     /// `provenance.wasDerivedFrom` as `signal:<id>` become recorded. The
-    /// decision also needs the `local` plugin in lighthouse.toml to run in
+    /// rule also needs the `local` plugin in lighthouse.toml to run in
     /// `check`.
     Create {
         #[command(flatten)]
@@ -166,14 +165,14 @@ pub enum DecisionCommand {
         #[command(flatten)]
         output: FormatArg,
     },
-    /// Replace a project-local decision with a Decision document.
+    /// Replace a project-local rule with a Rule document.
     ///
-    /// The same gate as `decision create` applies, and nothing is written when
+    /// The same gate as `rule create` applies, and nothing is written when
     /// it fails; only a contradiction the old version did not have open refuses
     /// an update (exit 1 and the witness, as for `create`). The signals the document names in `provenance.wasDerivedFrom`
-    /// become linked. A bundled decision is not changed in place: its level and
+    /// become linked. A bundled rule is not changed in place: its level and
     /// options are the `rules` of lighthouse.toml, and different wording or
-    /// examples are a local decision.
+    /// examples are a local rule.
     Update {
         #[command(flatten)]
         args: DocumentArgs,
@@ -185,7 +184,7 @@ pub enum DecisionCommand {
     /// The hooks classify each prompt of a person (directive, correction,
     /// preference, none, or an abstention when no rule decides) and record the
     /// findings an agent's edits introduced or resolved, locally and never in
-    /// git. By default the open signals that state a decision are listed; --all
+    /// git. By default the open signals that state a rule are listed; --all
     /// lists every one. The counts are by class, by rule that fired, by
     /// abstention and by status, and the measures of the loop are the share of
     /// signals recorded or linked, of proposals named a possible duplicate and of
@@ -194,7 +193,7 @@ pub enum DecisionCommand {
     #[command(after_long_help = SIGNALS_EXAMPLES)]
     Signals {
         #[command(flatten)]
-        args: DecisionSignalsArgs,
+        args: RuleSignalsArgs,
         #[command(flatten)]
         output: FormatArg,
     },
@@ -203,41 +202,41 @@ pub enum DecisionCommand {
         #[command(subcommand)]
         command: SignalCommand,
     },
-    /// Check a decision against the decisions in force.
+    /// Check a rule against the rules in force.
     ///
-    /// FILE is a Decision document, `-` for stdin, or the id of a decision of
+    /// FILE is a Rule document, `-` for stdin, or the id of a rule of
     /// the catalog (a name that is both a file and an id is refused; the tool
     /// takes the document only). A
-    /// document is laid over the project's decisions in memory and never
-    /// written. Order decisions are held to each other on every shape of up
+    /// document is laid over the project's rules in memory and never
+    /// written. Order rules are held to each other on every shape of up
     /// to two declarations: a contradiction is shown with the code that
     /// proves it (`contradicts`, basis `proven`); where the search finds none
-    /// it says what it covered (`bounded`), never that the decisions are
-    /// consistent. `likelyImpliedBy` lists the decisions that report on at
+    /// it says what it covered (`bounded`), never that the rules are
+    /// consistent. `likelyImpliedBy` lists the rules that report on at
     /// least 90% of the subjects this one reports on, when it has at least 20,
     /// over a run of the project with it enabled: empirical, a lead and not a
     /// finding. `implied` is always empty: proven implication is not computed
     /// yet. The verdict is `contradicts`, `incomplete`, `interferes` or
     /// `independent`, with the weakest basis behind it. Exits 0 independent
-    /// or interferes, 1 a contradiction no decision settles, 2 a usage
-    /// error, 3 an analysis involving this decision that did not finish.
+    /// or interferes, 1 a contradiction no rule settles, 2 a usage
+    /// error, 3 an analysis involving this rule that did not finish.
     ///
     /// It costs one check of the whole project (the run behind
-    /// `likelyImpliedBy`, kept in the cache) and the decision's examples; a
+    /// `likelyImpliedBy`, kept in the cache) and the rule's examples; a
     /// run of the project that did not finish is told in `incomplete` and
     /// does not change the exit code. The tool takes a document only: for a
-    /// decision of the catalog, pass its document (`decision_show` has it).
+    /// rule of the catalog, pass its document (`rule_show` has it).
     Check {
         #[command(flatten)]
-        args: DecisionCheckArgs,
+        args: RuleCheckArgs,
         #[command(flatten)]
         output: FormatArg,
     },
-    /// Run the examples of checked decisions through the whole engine.
+    /// Run the examples of checked rules through the whole engine.
     ///
-    /// The bundled catalog and the project's `.lighthouse/decisions`. Examples
+    /// The bundled catalog and the project's `.lighthouse/rules`. Examples
     /// run in each language whose plugin the config lists (or only in
-    /// --language); a decision needs an example for every language run. Each
+    /// --language); a rule needs an example for every language run. Each
     /// example runs in a project of its own, so it does not depend on the
     /// project that runs it, but for the `versionFiles` that exist at the
     /// project root, which each example gets so that a version manager's shim
@@ -247,28 +246,28 @@ pub enum DecisionCommand {
     /// any example fails.
     Test {
         #[command(flatten)]
-        args: DecisionTestArgs,
+        args: RuleTestArgs,
         #[command(flatten)]
         output: FormatArg,
     },
-    /// Measure a decision's check against its labels.
+    /// Measure a rule's check against its labels.
     ///
     /// Reports precision, FPR, recall, FNR, selector precision and coverage,
     /// each with a Wilson 95% interval; the Brier score, ECE and
     /// AUROC of the probabilities models gave, with how many subjects they answered;
-    /// the model calls and their cost, and a verdict against the decision's evaluation policy
-    /// (`rules."<id>".evaluation`). With --check, a candidate decision file is
+    /// the model calls and their cost, and a verdict against the rule's evaluation policy
+    /// (`rules."<id>".evaluation`). With --check, a candidate rule file is
     /// measured beside it and their agreement is reported. Labelled positives
     /// come mostly from flagged findings, so recall is an upper bound; --audit
     /// writes unflagged selected subjects for a person to label.
     #[command(after_long_help = EVAL_EXAMPLES)]
     Eval {
         #[command(flatten)]
-        args: DecisionEvalArgs,
+        args: RuleEvalArgs,
         #[command(flatten)]
         output: FormatArg,
     },
-    /// Ask what a proposed edit would do: which decisions fire or clear.
+    /// Ask what a proposed edit would do: which rules fire or clear.
     ///
     /// The edit is a unified diff (git's format, paths relative to the
     /// project root; edits and new files only). The project is checked as it
@@ -276,31 +275,31 @@ pub enum DecisionCommand {
     /// findings are compared by fingerprint: `fired` are the ones the edit
     /// adds, `cleared` the ones it removes, in the files it touches and in
     /// PATHS. No file is written and nothing is remembered. The verdict is
-    /// `forbidden` when a decision at `error` or `warn` fires, `permitted`
+    /// `forbidden` when a rule at `error` or `warn` fires, `permitted`
     /// when none does (or only at `info`), and `unknown` when the analysis was
-    /// incomplete; it is open-world: `permitted` means no enabled decision
-    /// fires within what ran, and `gaps` lists the enabled decisions a model
+    /// incomplete; it is open-world: `permitted` means no enabled rule
+    /// fires within what ran, and `gaps` lists the enabled rules a model
     /// decides, which this answer cannot cover. Each fired
-    /// finding carries the fix its decision declares. Exits 0 permitted, 1
+    /// finding carries the fix its rule declares. Exits 0 permitted, 1
     /// forbidden, 3 unknown.
     #[command(after_long_help = ASK_EXAMPLES)]
     Ask {
         #[command(flatten)]
-        args: DecisionAskArgs,
+        args: RuleAskArgs,
         #[command(flatten)]
         output: FormatArg,
     },
 }
 
-/// `decision signal <verb>`.
+/// `rule signal <verb>`.
 #[derive(Debug, Subcommand)]
 pub enum SignalCommand {
     /// Dismiss a signal: it is not a design decision.
     ///
-    /// A dismissed signal stays in `decision signals --all` with its reason
+    /// A dismissed signal stays in `rule signals --all` with its reason
     /// and who gave it, and is not asked about again. The reason is the label
     /// that a later evaluation of the classifier learns from. The signal id is
-    /// the one `decision signals` shows, or a unique prefix of at least 7
+    /// the one `rule signals` shows, or a unique prefix of at least 7
     /// characters.
     #[command(after_long_help = SIGNALS_EXAMPLES)]
     Dismiss {
@@ -316,7 +315,7 @@ pub enum SignalCommand {
 pub enum ReviewCommand {
     /// List the findings that ask for review.
     ///
-    /// By default the open findings of decisions that authored `warn` or
+    /// By default the open findings of rules that authored `warn` or
     /// `info` and that no judgment stands for. A finding's `last seen` is the
     /// `--seen` evidence `review resolve` takes.
     List {
@@ -328,10 +327,10 @@ pub enum ReviewCommand {
     /// Show one finding: where it is, its evidence and its latest review.
     ///
     /// With --detail full, also why it is as it is: how its severity was
-    /// reached layer by layer (the decision's own, the projects it extends,
+    /// reached layer by layer (the rule's own, the projects it extends,
     /// the project's `rules`, the `[[overrides]]` that matched), the judgment
     /// that hides it or does not, and the judgments on other findings of its
-    /// decision. A finding that an in-source directive hides is not remembered
+    /// rule. A finding that an in-source directive hides is not remembered
     /// and is not shown.
     Show {
         #[command(flatten)]
@@ -344,11 +343,11 @@ pub enum ReviewCommand {
     /// `fail` means the finding is right; add --suppress with a justification
     /// to leave it in place on purpose (a SARIF `external` suppression).
     /// `pass` means the code conforms (a false positive); `notApplicable`
-    /// means the decision does not apply here, a hint to narrow it. A
+    /// means the rule does not apply here, a hint to narrow it. A
     /// judgment that is not `fail`, or a `fail` with a suppression, keeps the
-    /// finding out of later reports while its decision and evidence stay as
+    /// finding out of later reports while its rule and evidence stay as
     /// they are; an error is recorded but never hidden. Judgments are appended
-    /// to .lighthouse/decisions.jsonl, which is meant to be committed, and
+    /// to .lighthouse/judgments.jsonl, which is meant to be committed, and
     /// never edited: a later one replaces the standing of the finding.
     ///
     /// --seen is the `last seen` time of the finding as you read it; the
@@ -380,10 +379,10 @@ pub enum ReviewCommand {
 /// `model <verb>`.
 #[derive(Debug, Subcommand)]
 pub enum ModelCommand {
-    /// List the models bound to decisions.
+    /// List the models bound to rules.
     ///
     /// The classification model, the models rules name and the trained models
-    /// attached to decisions, with whether asking each reaches a service
+    /// attached to rules, with whether asking each reaches a service
     /// outside the machine.
     List {
         #[command(flatten)]
@@ -391,11 +390,11 @@ pub enum ModelCommand {
         #[command(flatten)]
         output: FormatArg,
     },
-    /// Fit a model on the labels of a decision.
+    /// Fit a model on the labels of a rule.
     ///
     /// The labels are the rows of the labels table, the judgments recorded
     /// under its current meaning version, and optionally the answers of another model;
-    /// the decision's examples ride in the question. Writes the dataset under
+    /// the rule's examples ride in the question. Writes the dataset under
     /// `.lighthouse/datasets/` and the model under `.lighthouse/models/`, named
     /// by its digest; it binds nothing (bind `local/learned@sha256:<hex>`).
     #[command(after_long_help = TRAIN_EXAMPLES)]
@@ -405,11 +404,11 @@ pub enum ModelCommand {
         #[command(flatten)]
         output: FormatArg,
     },
-    /// Make a model the first layer of a decision, by a revision.
+    /// Make a model the first layer of a rule, by a revision.
     ///
-    /// Grades the model as `decision eval --model` does and appends a
-    /// `Revision` to the decision log only when it meets the evaluation
-    /// policy, loses no recall, newly fails none of the decision's examples
+    /// Grades the model as `rule eval --model` does and appends a
+    /// `Revision` to the judgment log only when it meets the evaluation
+    /// policy, loses no recall, newly fails none of the rule's examples
     /// that should pass, and decides a labelled subject the check leaves for
     /// review. Otherwise it exits 1 with the reasons and writes nothing; there
     /// is no way to force it. The next `check` asks the model first.
@@ -420,7 +419,7 @@ pub enum ModelCommand {
         #[command(flatten)]
         output: FormatArg,
     },
-    /// Remove the model a revision attached to a decision.
+    /// Remove the model a revision attached to a rule.
     ///
     /// Appends a `Revision` that binds no model; exits 2 when none is
     /// attached. The model and the labels it learned from stay where they are.
@@ -485,7 +484,7 @@ pub enum Action {
     /// Check the project and print findings.
     ///
     /// PATHS select which findings are reported, not what is analyzed: the
-    /// whole project is always analyzed, because decisions and language
+    /// whole project is always analyzed, because rules and language
     /// providers need more than the reported files (callers, packages, build
     /// context).
     ///
@@ -502,10 +501,10 @@ pub enum Action {
     /// crashes, times out or answers badly is reported as incomplete (exit 3).
     #[command(after_long_help = CHECK_EXAMPLES)]
     Check(Box<CheckCommand>),
-    /// Inspect, author, test and evaluate decisions.
-    Decision {
+    /// Inspect, author, test and evaluate rules.
+    Rule {
         #[command(subcommand)]
-        command: DecisionCommand,
+        command: RuleCommand,
     },
     /// Review the findings `check` remembers and record judgments on them.
     ///
@@ -516,7 +515,7 @@ pub enum Action {
         #[command(subcommand)]
         command: ReviewCommand,
     },
-    /// List, train, attach and detach the models that judge decisions.
+    /// List, train, attach and detach the models that judge rules.
     Model {
         #[command(subcommand)]
         command: ModelCommand,
@@ -532,41 +531,33 @@ pub enum Action {
 pub fn run(ctx: &Context, action: &Action) -> Result<Reply> {
     match action {
         Action::Check(command) => check::check(ctx, command),
-        Action::Decision { command } => match command {
-            DecisionCommand::List { args, output } => decision::list(ctx, args, output.format),
-            DecisionCommand::Show { args, output } => decision::show(ctx, args, output.format),
-            DecisionCommand::Create { args, output } => decision::create(
+        Action::Rule { command } => match command {
+            RuleCommand::List { args, output } => rule::list(ctx, args, output.format),
+            RuleCommand::Show { args, output } => rule::show(ctx, args, output.format),
+            RuleCommand::Create { args, output } => {
+                rule::create(ctx, &rule::read_document(&args.document)?, output.format)
+                    .or_else(|e| rule::refusal(e, output.format))
+            }
+            RuleCommand::Update { args, output } => {
+                rule::update(ctx, &rule::read_document(&args.document)?, output.format)
+                    .or_else(|e| rule::refusal(e, output.format))
+            }
+            RuleCommand::Check { args, output } => rule::check(
                 ctx,
-                &decision::read_document(&args.document)?,
-                output.format,
-            )
-            .or_else(|e| decision::refusal(e, output.format)),
-            DecisionCommand::Update { args, output } => decision::update(
-                ctx,
-                &decision::read_document(&args.document)?,
-                output.format,
-            )
-            .or_else(|e| decision::refusal(e, output.format)),
-            DecisionCommand::Check { args, output } => decision::check(
-                ctx,
-                decision::target(ctx, &args.document.document)?,
+                rule::target(ctx, &args.document.document)?,
                 args.detail,
                 output.format,
             ),
-            DecisionCommand::Signals { args, output } => {
-                decision::signals(ctx, args, output.format)
-            }
-            DecisionCommand::Signal { command } => match command {
-                SignalCommand::Dismiss { args, output } => {
-                    decision::dismiss(ctx, args, output.format)
-                }
+            RuleCommand::Signals { args, output } => rule::signals(ctx, args, output.format),
+            RuleCommand::Signal { command } => match command {
+                SignalCommand::Dismiss { args, output } => rule::dismiss(ctx, args, output.format),
             },
-            DecisionCommand::Test { args, output } => decision::test(ctx, args, output.format),
-            DecisionCommand::Eval { args, output } => decision::eval(ctx, args, output.format),
-            DecisionCommand::Ask { args, output } => decision::ask(
+            RuleCommand::Test { args, output } => rule::test(ctx, args, output.format),
+            RuleCommand::Eval { args, output } => rule::eval(ctx, args, output.format),
+            RuleCommand::Ask { args, output } => rule::ask(
                 ctx,
-                &DecisionAskArgs {
-                    edit: decision::read_document(&args.edit)?,
+                &RuleAskArgs {
+                    edit: rule::read_document(&args.edit)?,
                     ..args.clone()
                 },
                 output.format,

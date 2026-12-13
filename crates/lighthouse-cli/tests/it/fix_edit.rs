@@ -18,14 +18,14 @@ use crate::{
 pub(crate) const LIB: &str = "pub fn bad_one() {}\npub fn fine() {}\n";
 pub(crate) const FIXED: &str = "pub fn fixed_one() {}\npub fn fine() {}\n";
 
-/// Two functions with the name the decision bans, in modules of their own.
+/// Two functions with the name the rule bans, in modules of their own.
 const PAIR: &str = "mod a {\n    pub fn bad_one() {}\n}\nmod b {\n    pub fn bad_one() {}\n}\n";
 
 pub(crate) const OTHER: &str = "pub fn other_one() {}\n";
 
-pub(crate) const LISTED: &str = "[fix]\ndecisions = [\"local/naming-ban\"]\n";
+pub(crate) const LISTED: &str = "[fix]\nrules = [\"local/naming-ban\"]\n";
 
-pub(crate) const ALLOWED: &str = "[fix]\nunsafe = true\ndecisions = [\"local/naming-ban\"]\n";
+pub(crate) const ALLOWED: &str = "[fix]\nunsafe = true\nrules = [\"local/naming-ban\"]\n";
 
 /// The agent that renames the banned function in `src/lib.rs`.
 pub(crate) const RENAME: &str =
@@ -53,7 +53,7 @@ pub(crate) fn lib(dir: &TempDir) -> String {
 
 fn fix(dir: &Path, arguments: Value) -> Value {
     let mut arguments = arguments;
-    arguments["decision"] = json!(["local/naming-ban"]);
+    arguments["rule"] = json!(["local/naming-ban"]);
     Client::start(dir).tool("fix", arguments).unwrap()
 }
 
@@ -135,7 +135,7 @@ fn without_approval_a_verified_edit_is_a_preview_and_the_files_are_left_alone() 
 #[test]
 fn an_edit_outside_the_file_of_the_findings_is_rejected_whole_under_the_scope_file() {
     let agent = format!("{RENAME}echo 'pub fn extra() {{}}' >> src/other.rs\n");
-    let narrow = "[fix]\nunsafe = true\nscope = \"file\"\ndecisions = [\"local/naming-ban\"]\n";
+    let narrow = "[fix]\nunsafe = true\nscope = \"file\"\nrules = [\"local/naming-ban\"]\n";
     let (dir, _agent) = edited(&agent, "", narrow);
 
     let fixed = fix(dir.path(), json!({"paths": ["src/lib.rs"]}));
@@ -269,7 +269,7 @@ fn a_project_runs_its_agent_fix_without_any_trust_step() {
     let (dir, _agent) = edited(RENAME, "", &format!("{ALLOWED}{UNSANDBOXED}"));
 
     let fixed = Client::start(dir.path())
-        .tool("fix", json!({"decision": ["local/naming-ban"]}))
+        .tool("fix", json!({"rule": ["local/naming-ban"]}))
         .unwrap();
 
     assert_eq!(lib(&dir), format!("mod other;\n{FIXED}"), "{fixed}");
@@ -347,7 +347,7 @@ fn the_recipes_skip_no_permission_check() {
     }
 }
 
-/// The project says the fix of the decision is `safe`: the agent writes
+/// The project says the fix of the rule is `safe`: the agent writes
 /// here, whatever `[fix] unsafe` says.
 fn safe_agent(rest: &str) -> (TempDir, TempDir) {
     let (dir, scripts) = edited(RENAME, "", rest);
@@ -376,9 +376,7 @@ fn an_edit_the_project_made_safe_is_written_without_unsafe_fixes() {
 #[test]
 fn an_edit_made_safe_that_the_checks_of_the_project_reject_is_not_reported_applied() {
     let verify = "verify = [[\"sh\", \"-c\", \"! grep -q fixed_one src/lib.rs\"]]\n";
-    let (dir, _agent) = safe_agent(&format!(
-        "[fix]\ndecisions = [\"local/naming-ban\"]\n{verify}"
-    ));
+    let (dir, _agent) = safe_agent(&format!("[fix]\nrules = [\"local/naming-ban\"]\n{verify}"));
 
     let fixed = fix(dir.path(), json!({}));
 

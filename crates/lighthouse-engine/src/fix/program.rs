@@ -11,7 +11,7 @@ use lighthouse_process::{Environment, Home, Job, Ran, context, expand};
 use lighthouse_protocol::hash;
 use lighthouse_spec::{
     Cwd, Output, Point, Program, Stdin, file_fact,
-    request::{DECISION, FILE, LINE, SYMBOL},
+    request::{FILE, LINE, RULE, SYMBOL},
 };
 use serde_json::json;
 
@@ -117,12 +117,12 @@ pub(super) fn run(
         FILE => Some(vec![finding.file.to_string_lossy().replace('\\', "/")]),
         LINE => Some(vec![finding.span.start.line.to_string()]),
         SYMBOL => Some(vec![finding.symbol.clone().unwrap_or_default()]),
-        DECISION => Some(vec![finding.rule_id.clone()]),
+        RULE => Some(vec![finding.rule_id.clone()]),
         _ => file_fact(arg).and_then(|fact| launch.facts.get(fact).map(|v| vec![v.clone()])),
     })
     .map_err(fail)?;
-    let decision = json!({
-        "decision": finding.rule_id,
+    let rule = json!({
+        "rule": finding.rule_id,
         "message": finding.message,
         "file": finding.file,
         "line": finding.span.start.line,
@@ -134,7 +134,7 @@ pub(super) fn run(
         &workspace.sandbox.plugin_env,
         &program.env,
         context(
-            &decision.to_string(),
+            &rule.to_string(),
             &serde_json::Value::Object(launch.options.clone()).to_string(),
         ),
         Home::User,

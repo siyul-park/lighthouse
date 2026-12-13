@@ -38,7 +38,7 @@ pub(crate) fn replace(dir: &Path, name: &str, from: &str, to: &str) {
     fs::write(path, text.replacen(from, to, 1)).unwrap();
 }
 
-/// The local decision that the edit script changes in the middle: functions
+/// The local rule that the edit script changes in the middle: functions
 /// whose names start with `prefix` are findings.
 pub(crate) fn probe(prefix: &str, language: &str) -> String {
     let (path, bad, good) = match language {
@@ -64,7 +64,7 @@ pub(crate) fn probe(prefix: &str, language: &str) -> String {
         ),
     };
     format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: symbol }}\n  requirement: A function MUST NOT start with a probe letter.\n  severity: warn\n  check:\n    type: cel\n    where: object.name.startsWith(\"{prefix}\") && object.kind == \"function\"\n    message: probe {{{{ object.name }}}}\n  examples:\n    - name: bad\n      language: {language}\n      kind: invalid\n      files: [{{ path: {path}, body: {bad:?} }}]\n      expect: [{{ line: 3 }}]\n    - name: good\n      language: {language}\n      kind: valid\n      files: [{{ path: {path}, body: {good:?} }}]\n"
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: symbol }}\n  requirement: A function MUST NOT start with a probe letter.\n  severity: warn\n  check:\n    type: cel\n    where: object.name.startsWith(\"{prefix}\") && object.kind == \"function\"\n    message: probe {{{{ object.name }}}}\n  examples:\n    - name: bad\n      language: {language}\n      kind: invalid\n      files: [{{ path: {path}, body: {bad:?} }}]\n      expect: [{{ line: 3 }}]\n    - name: good\n      language: {language}\n      kind: valid\n      files: [{{ path: {path}, body: {good:?} }}]\n"
     )
 }
 
@@ -174,8 +174,8 @@ pub(crate) fn rust() -> Fixture {
                 mostly_warm: false,
             },
             Edit {
-                name: "the decision's check edited",
-                apply: |d| write(d, ".lighthouse/decisions/probe.yaml", &probe("d", "rust")),
+                name: "the rule's check edited",
+                apply: |d| write(d, ".lighthouse/rules/probe.yaml", &probe("d", "rust")),
                 mostly_warm: false,
             },
             Edit {
@@ -392,8 +392,8 @@ pub(crate) fn go() -> Option<Fixture> {
                 mostly_warm: false,
             },
             Edit {
-                name: "the decision's check edited",
-                apply: |d| write(d, ".lighthouse/decisions/probe.yaml", &probe("d", "go")),
+                name: "the rule's check edited",
+                apply: |d| write(d, ".lighthouse/rules/probe.yaml", &probe("d", "go")),
                 mostly_warm: false,
             },
             Edit {
@@ -572,7 +572,7 @@ pub(crate) fn project(fixture: &Fixture) -> TempDir {
     }
     write(
         dir.path(),
-        ".lighthouse/decisions/probe.yaml",
+        ".lighthouse/rules/probe.yaml",
         &probe("s", fixture.language),
     );
     dir
@@ -582,16 +582,10 @@ pub(crate) fn project(fixture: &Fixture) -> TempDir {
 /// language.
 fn common(language: &'static str) -> [Edit; 1] {
     [Edit {
-        name: "the decision's check edited",
+        name: "the rule's check edited",
         apply: match language {
-            "typescript" => |d| {
-                write(
-                    d,
-                    ".lighthouse/decisions/probe.yaml",
-                    &probe("d", "typescript"),
-                )
-            },
-            _ => |d| write(d, ".lighthouse/decisions/probe.yaml", &probe("d", "python")),
+            "typescript" => |d| write(d, ".lighthouse/rules/probe.yaml", &probe("d", "typescript")),
+            _ => |d| write(d, ".lighthouse/rules/probe.yaml", &probe("d", "python")),
         },
         mostly_warm: false,
     }]
@@ -599,7 +593,7 @@ fn common(language: &'static str) -> [Edit; 1] {
 
 pub(crate) fn typescript() -> Option<Fixture> {
     let plugin = lighthouse_test_support::lang_typescript()?;
-    let [decision] = common("typescript");
+    let [rule] = common("typescript");
     Some(Fixture {
         name: "typescript",
         language: "typescript",
@@ -679,7 +673,7 @@ pub(crate) fn typescript() -> Option<Fixture> {
                 apply: |d| replace(d, "tsconfig.json", "\"strict\":true", "\"strict\":false"),
                 mostly_warm: false,
             },
-            decision,
+            rule,
             Edit {
                 name: "file deleted",
                 apply: |d| {
@@ -695,7 +689,7 @@ pub(crate) fn typescript() -> Option<Fixture> {
 
 pub(crate) fn python() -> Option<Fixture> {
     let plugin = lighthouse_test_support::lang_python()?;
-    let [decision] = common("python");
+    let [rule] = common("python");
     Some(Fixture {
         name: "python",
         language: "python",
@@ -762,7 +756,7 @@ pub(crate) fn python() -> Option<Fixture> {
                 apply: |d| fs::rename(d.join("pkg/extra.py"), d.join("pkg/more.py")).unwrap(),
                 mostly_warm: false,
             },
-            decision,
+            rule,
             Edit {
                 name: "file deleted",
                 apply: |d| {

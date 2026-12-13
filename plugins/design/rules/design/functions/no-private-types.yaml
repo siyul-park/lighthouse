@@ -1,0 +1,171 @@
+---
+apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: design/no-private-types
+  uid: 1731488e-173c-49e0-be25-67782915782e
+spec:
+  title: Public signatures expose public types
+  context: External callers cannot name a private type even when the function or receiver
+    is exported. Go is checked deterministically; Rust already has a compiler lint
+    for this contract. TypeScript allows it unless the project emits declarations
+    (the `declaration` option, error TS4058 and its siblings), so the check also covers
+    projects that do not.
+  scope:
+    subject: symbol
+  languages:
+    go: {}
+    typescript: {}
+  requirement: An exported function or a method of an exported type SHOULD NOT expose
+    an unexported type in its parameters or results.
+  severity: warn
+  check:
+    type: cel
+    select: function
+    variables:
+    - name: reachable
+      expression: object.lang in ['go', 'typescript'] && object.visibility != 'private' && (object.kind
+        == 'function' || (object.kind == 'method' && (object.owner == null || object.owner.visibility
+        != 'private')))
+    - name: exposed
+      expression: 'variables.reachable ? (object.params + object.results).filter(t, t.symbol !=
+        '''' && !t.exported) : []'
+    where: size(variables.exposed)>0
+    message: "{{ 'exported ' + object.name + ' exposes unexported type ' + variables.exposed[0].text
+      }}"
+    evidence:
+      types: variables.exposed.map(t,t.text)
+    identity:
+      subject: object.id
+  provenance:
+    wasDerivedFrom:
+    - 'Lighthouse, coding-patterns#types-and-apis-aed3aa66'
+  examples:
+  - name: unexported-invalid
+    language: go
+    kind: invalid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        type config struct{}
+
+        func New() config { return config{} }
+    expect:
+    - line: 5
+  - name: unexported-valid
+    language: go
+    kind: valid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // Config is part of the example.
+        type Config struct{}
+
+        // New is part of the example.
+        func New() Config { return Config{} }
+    canonical: true
+  - name: unexported-parameter
+    language: go
+    kind: invalid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        type options struct{ verbose bool }
+
+        func Run(o *options) error { return nil }
+    expect:
+    - line: 5
+  - name: unexported-exported-alias
+    language: go
+    kind: valid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        type option struct{}
+
+        // Option is part of the example.
+        type Option = option
+
+        // New is part of the example.
+        func New() Option { return option{} }
+    canonical: false
+  - name: unexported-private-function
+    language: go
+    kind: valid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        type config struct{}
+
+        func newConfig() config { return config{} }
+    canonical: false
+  - name: unexported-method-of-an-unexported-type
+    language: go
+    kind: valid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        type config struct{}
+
+        type server struct{}
+
+        func (s *server) Config() config { return config{} }
+    canonical: false
+  - name: unexported-exported-method
+    language: go
+    kind: invalid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        type config struct{}
+
+        type Server struct{}
+
+        func (s *Server) Config() config { return config{} }
+    expect:
+    - line: 7
+  - name: unexported-type-invalid
+    language: typescript
+    kind: invalid
+    files:
+    - path: example.ts
+      body: |-
+        interface Config {
+          verbose: boolean;
+        }
+
+        export function load(): Config {
+          return { verbose: true };
+        }
+    expect:
+    - line: 5
+  - name: unexported-type-valid
+    language: typescript
+    kind: valid
+    files:
+    - path: example.ts
+      body: |-
+        /** Part of the example. */
+        export interface Config {
+          verbose: boolean;
+        }
+
+        /** Part of the example. */
+        export function load(): Config {
+          return { verbose: true };
+        }
+    canonical: true

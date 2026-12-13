@@ -1,5 +1,5 @@
 //! The in-process plugins, derived from a catalog: every pack is a
-//! [`Checks`] plugin of its decisions. The `metrics` analyzer rides along.
+//! [`Checks`] plugin of its rules. The `metrics` analyzer rides along.
 
 pub(crate) mod core_pack;
 
@@ -13,7 +13,7 @@ use crate::{Checks, Composition, Error, graph::Pulls, metrics::Metrics};
 /// `metrics` plugin is listed after.
 pub(crate) const CORE: &str = "core";
 
-/// Registry holding `libraries` and every bundled plugin, its decisions
+/// Registry holding `libraries` and every bundled plugin, its rules
 /// compiled in `comp`.
 pub fn registry(comp: &Composition, libraries: Registry) -> Result<Registry, Error> {
     registry_of(comp, bundled(comp)?, libraries)

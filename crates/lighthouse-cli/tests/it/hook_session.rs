@@ -16,7 +16,7 @@ fn post(dir: &Path, file: &str) -> (i32, Option<Value>) {
 
 fn reason(reply: Option<Value>) -> String {
     let reply = reply.expect("a reply");
-    assert_eq!(reply["decision"], "block", "{reply}");
+    assert_eq!(reply["rule"], "block", "{reply}");
     reply["reason"].as_str().unwrap().to_owned()
 }
 

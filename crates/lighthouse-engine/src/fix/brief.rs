@@ -6,14 +6,14 @@
 use std::{collections::BTreeSet, fmt::Write};
 
 use lighthouse_model::Safety;
-use lighthouse_plugin::FixDecision;
+use lighthouse_plugin::FixRule;
 use lighthouse_spec::{Example, ExampleKind, FixScope};
 use serde_json::Value;
 
 use super::{FixPlan, FixedBy};
 use crate::Needs;
 
-/// How many examples of a decision the brief shows at most.
+/// How many examples of a rule the brief shows at most.
 pub const MAX_EXAMPLES: usize = 2;
 
 const SYSTEM: &str = "You are fixing findings of design rules in the files of this directory. \
@@ -39,12 +39,12 @@ Open the specific file or symbol you need, not a listing or search of the whole 
 const CLOSING: &str =
     "When done, reply with one line per finding: its number and `fixed` or `left` with a reason.";
 
-/// A finding to fix, and what its decision tells.
+/// A finding to fix, and what its rule tells.
 pub struct Target<'a> {
-    pub decision: &'a FixDecision,
-    /// What the decision adds for its fix, such as how it is usually done.
+    pub rule: &'a FixRule,
+    /// What the rule adds for its fix, such as how it is usually done.
     pub instruction: Option<&'a str>,
-    /// Examples of the decision that show a fix, as [`examples_for`] chose them.
+    /// Examples of the rule that show a fix, as [`examples_for`] chose them.
     pub examples: Vec<Example>,
     /// How far the change may go.
     pub scope: FixScope,
@@ -90,7 +90,7 @@ pub struct Code {
     pub text: String,
 }
 
-/// The decisions whose safe fixes the project applies to what an agent
+/// The rules whose safe fixes the project applies to what an agent
 /// leaves in files of `language` (of every language when `None`), in the
 /// order of their ids: the tools the agent places code for.
 pub fn safe_fixes<'p>(plan: &'p FixPlan, language: Option<&str>) -> Vec<&'p str> {
@@ -103,16 +103,14 @@ pub fn safe_fixes<'p>(plan: &'p FixPlan, language: Option<&str>) -> Vec<&'p str>
 }
 
 /// The brief for `targets`, the findings of one file in the order of their
-/// lines. The examples of a decision come with its first finding. `tools` are
-/// the decisions whose safe fixes the project applies to the result, which
+/// lines. The examples of a rule come with its first finding. `tools` are
+/// the rules whose safe fixes the project applies to the result, which
 /// the agent places code for. `localized` is the code around them, when the
 /// engine has it.
 pub fn brief(targets: &[Target<'_>], tools: &[&str], localized: Option<&Localized>) -> String {
     let mut text = format!("{SYSTEM}\n");
     for (n, target) in targets.iter().enumerate() {
-        let first = !targets[..n]
-            .iter()
-            .any(|t| t.decision.id == target.decision.id);
+        let first = !targets[..n].iter().any(|t| t.rule.id == target.rule.id);
         let _ = write!(text, "\nFinding {}\n", n + 1);
         finding(&mut text, target);
         if first {
@@ -131,8 +129,8 @@ pub fn brief(targets: &[Target<'_>], tools: &[&str], localized: Option<&Localize
     text
 }
 
-/// The examples of a decision that show a fix, at most [`MAX_EXAMPLES`], in
-/// the order of the decision.
+/// The examples of a rule that show a fix, at most [`MAX_EXAMPLES`], in
+/// the order of the rule.
 pub fn examples_for(examples: &[Example]) -> Vec<Example> {
     examples
         .iter()
@@ -192,11 +190,11 @@ fn numbered(code: &Code) -> String {
 }
 
 fn finding(text: &mut String, target: &Target<'_>) {
-    let decision = target.decision;
-    let _ = writeln!(text, "Decision: {}", decision.id);
-    let _ = writeln!(text, "Requirement: {}", decision.requirement);
-    if !decision.context.is_empty() {
-        let _ = writeln!(text, "Context: {}", decision.context);
+    let rule = target.rule;
+    let _ = writeln!(text, "Rule: {}", rule.id);
+    let _ = writeln!(text, "Requirement: {}", rule.requirement);
+    if !rule.context.is_empty() {
+        let _ = writeln!(text, "Context: {}", rule.context);
     }
     if let Some(instruction) = target.instruction {
         let _ = writeln!(text, "Instruction: {instruction}");

@@ -18,7 +18,7 @@ use crate::{
 /// Two modules with a banned function each, and a shared file.
 fn chain_project(agent: &str, rest: &str) -> (TempDir, TempDir) {
     let (dir, scripts) = with_agent(agent, rest);
-    write(dir.path(), ".lighthouse/decisions/ban.yaml", WIDE);
+    write(dir.path(), ".lighthouse/rules/ban.yaml", WIDE);
     write(dir.path(), "src/lib.rs", "mod a;\nmod b;\nmod shared;\n");
     write(dir.path(), "src/a.rs", "pub fn bad_one() {}\n");
     write(dir.path(), "src/b.rs", "pub fn bad_one() {}\n");
@@ -61,12 +61,12 @@ fn a_failing_verify_rolls_the_newest_run_back_and_keeps_the_ones_before() {
 
 const BAN2: &str = "local/naming-ban2";
 
-/// A file with a banned function of a decision that keeps its agent to the
-/// symbol and one of a decision that lets it go to any file: two runs over
+/// A file with a banned function of a rule that keeps its agent to the
+/// symbol and one of a rule that lets it go to any file: two runs over
 /// one file, the narrower scope first. The agent fixes the function of the
-/// decision it is told about.
+/// rule it is told about.
 fn scoped_project(rest: &str) -> (TempDir, TempDir) {
-    let agent = "prompt=$(cat)\nfile=src/lib.rs\ncase \"$prompt\" in\n  *\"Decision: local/naming-ban2\"*) sed 's/bad_two/fixed_two/' \"$file\" > \"$file.new\" ;;\n  *) sed 's/bad_one/fixed_one/' \"$file\" > \"$file.new\" ;;\nesac\nmv \"$file.new\" \"$file\"\n";
+    let agent = "prompt=$(cat)\nfile=src/lib.rs\ncase \"$prompt\" in\n  *\"Rule: local/naming-ban2\"*) sed 's/bad_two/fixed_two/' \"$file\" > \"$file.new\" ;;\n  *) sed 's/bad_one/fixed_one/' \"$file\" > \"$file.new\" ;;\nesac\nmv \"$file.new\" \"$file\"\n";
     let (dir, scripts) = agent_project(
         &format!("\"{BAN2}\" = \"warn\"\n"),
         agent,
@@ -77,8 +77,8 @@ fn scoped_project(rest: &str) -> (TempDir, TempDir) {
         .replace(BAN, BAN2)
         .replace("bad_one", "bad_two")
         .replace("fixed_one", "fixed_two");
-    write(dir.path(), ".lighthouse/decisions/ban.yaml", &narrow);
-    write(dir.path(), ".lighthouse/decisions/ban2.yaml", &second);
+    write(dir.path(), ".lighthouse/rules/ban.yaml", &narrow);
+    write(dir.path(), ".lighthouse/rules/ban2.yaml", &second);
     write(
         dir.path(),
         "src/lib.rs",
@@ -87,14 +87,14 @@ fn scoped_project(rest: &str) -> (TempDir, TempDir) {
     (dir, scripts)
 }
 
-/// The `[fix]` table that lists both decisions, with `rest` in it.
+/// The `[fix]` table that lists both rules, with `rest` in it.
 fn scoped_models(rest: &str) -> String {
-    format!("[fix]\n{ALLOW}decisions = [\"local/naming-*\"]\n{rest}")
+    format!("[fix]\n{ALLOW}rules = [\"local/naming-*\"]\n{rest}")
 }
 
 fn fix_both(dir: &TempDir) -> Value {
     Client::start(dir.path())
-        .tool("fix", json!({"decision": [BAN, BAN2]}))
+        .tool("fix", json!({"rule": [BAN, BAN2]}))
         .unwrap()
 }
 
@@ -127,15 +127,14 @@ fn two_runs_over_one_file_are_undone_newest_first_and_the_first_stays() {
     );
     let applied = fixed["applied"].as_array().unwrap();
     assert_eq!(applied.len(), 1, "{fixed}");
-    assert_eq!(applied[0]["decision"], BAN);
+    assert_eq!(applied[0]["rule"], BAN);
     assert_eq!(fixed["models"][BAN]["applied"], 1);
     assert_eq!(fixed["models"][BAN2]["declined"], json!({"rolled-back": 1}));
     let declined = fixed["declined"].as_array().unwrap();
     assert!(
         declined
             .iter()
-            .any(|d| d["decision"] == BAN2
-                && d["reason"].as_str().unwrap().starts_with("rolled back")),
+            .any(|d| d["rule"] == BAN2 && d["reason"].as_str().unwrap().starts_with("rolled back")),
         "{fixed}"
     );
 }
@@ -148,7 +147,7 @@ fn a_fix_that_leaves_one_of_its_files_as_it_was_is_still_previewed_under_ask() {
         "{FIX_OWN_FILE}sed 's/other()/other( )/' src/other.rs > src/other.rs.new && mv src/other.rs.new src/other.rs\n"
     );
     let (dir, _agent) = agent_project("\"core/formatted\" = \"error\"\n", &agent, &listed("", ""));
-    write(dir.path(), ".lighthouse/decisions/ban.yaml", WIDE);
+    write(dir.path(), ".lighthouse/rules/ban.yaml", WIDE);
     write(
         dir.path(),
         "src/lib.rs",
@@ -203,7 +202,7 @@ fn reorder_project(approval: &str, rules: &str) -> (TempDir, TempDir, PathBuf) {
         "Cargo.toml",
         "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
     );
-    write(dir.path(), ".lighthouse/decisions/ban.yaml", WIDE);
+    write(dir.path(), ".lighthouse/rules/ban.yaml", WIDE);
     write(dir.path(), "src/lib.rs", "pub fn bad_one() {}\n");
     (dir, scripts, told)
 }

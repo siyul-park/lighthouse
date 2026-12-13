@@ -88,7 +88,7 @@ fn flagged(count: usize) -> Vec<Diagnostic> {
         .collect()
 }
 
-/// Findings of three decisions, `count` in all: a large group of
+/// Findings of three rules, `count` in all: a large group of
 /// undocumented exports, helpers with one caller, and coupling hubs.
 fn mixed(count: usize) -> Vec<Diagnostic> {
     (0..count)
@@ -188,7 +188,7 @@ fn full_agent_json_is_one_object_of_tagged_records() {
     assert!(report["judgments"]["notApplicable"].is_string());
 
     let coupling = &records[0];
-    assert_eq!(coupling["decision"], "design/coupling");
+    assert_eq!(coupling["rule"], "design/coupling");
     assert_eq!(coupling["authored"], "warn");
     assert_eq!(coupling["symbol"], "jit::compile#function");
     assert_eq!(coupling["location"]["line"], 350);
@@ -309,7 +309,7 @@ fn full_limit_keeps_the_most_severe_findings_and_counts_the_rest() {
     assert_eq!(findings.len(), 2);
     assert_eq!(json[0]["omitted"], 1);
     assert_eq!(
-        findings[0]["decision"], "design/coupling",
+        findings[0]["rule"], "design/coupling",
         "original order is kept"
     );
     assert!(json[0]["judgments"].is_object());
@@ -343,7 +343,7 @@ fn limit_counts_findings_and_keeps_errors_then_the_larger_groups() {
         .as_array()
         .unwrap()
         .iter()
-        .map(|g| g["decision"].as_str().unwrap())
+        .map(|g| g["rule"].as_str().unwrap())
         .collect();
     assert_eq!(rules, ["acme/custom", "design/coupling"]);
     assert_eq!(json[0]["omitted"], json!({ "groups": 1, "findings": 1 }));
@@ -376,7 +376,7 @@ fn notes_say_why_a_finding_is_reported() {
     let facts = facts(&findings);
     let notes = BTreeMap::from([(
         findings[0].fingerprint.clone(),
-        "judgment expired: decision changed".to_owned(),
+        "judgment expired: rule changed".to_owned(),
     )]);
     let briefing = briefed(&facts, |b| Briefing {
         notes: Some(&notes),
@@ -384,12 +384,12 @@ fn notes_say_why_a_finding_is_reported() {
     });
     let text = render(Format::Agent, &findings, &[], &briefing);
     assert!(
-        text.contains("(note: judgment expired: decision changed)"),
+        text.contains("(note: judgment expired: rule changed)"),
         "{text}"
     );
     let json = records_of(&crate::agent_json(&findings, &[], &briefing));
     let instance = &json[0]["groups"][0]["files"]["a.txt"][0];
-    assert_eq!(instance[3]["note"], "judgment expired: decision changed");
+    assert_eq!(instance[3]["note"], "judgment expired: rule changed");
 
     let full = Briefing {
         detail: Detail::Full,
@@ -398,7 +398,7 @@ fn notes_say_why_a_finding_is_reported() {
     let json = records_of(&crate::agent_json(&findings, &[], &full));
     assert_eq!(
         json[0]["findings"][0]["note"],
-        "judgment expired: decision changed"
+        "judgment expired: rule changed"
     );
 }
 
@@ -460,18 +460,18 @@ fn fingerprint_prefixes_are_git_short_and_grow_until_the_findings_are_distinct()
     );
 }
 
-fn decision_with(examples: &str) -> Catalog {
+fn rule_with(examples: &str) -> Catalog {
     let indented: String = examples.lines().map(|l| format!("  {l}\n")).collect();
     let empty = if examples.is_empty() { " []" } else { "" };
-    let decision = format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: p/a\nspec:\n  title: A\n  context: i\n  scope: {{ subject: symbol }}\n  requirement: A MUST b.\n  severity: info\n  check:\n    type: model\n  examples:{empty}\n{indented}"
+    let rule = format!(
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: p/a\nspec:\n  title: A\n  context: i\n  scope: {{ subject: symbol }}\n  requirement: A MUST b.\n  severity: info\n  check:\n    type: model\n  examples:{empty}\n{indented}"
     );
     let files = std::collections::BTreeMap::from([
         (
             "p/pack.yaml".to_owned(),
-            "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata:\n  name: p\nspec:\n  title: P\n  intro: x\n  sections:\n    - name: s\n      title: S\n      intro: x\n      decisions: [a]\n".to_owned(),
+            "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata:\n  name: p\nspec:\n  title: P\n  intro: x\n  sections:\n    - name: s\n      title: S\n      intro: x\n      rules: [a]\n".to_owned(),
         ),
-        ("p/s/a.yaml".to_owned(), decision),
+        ("p/s/a.yaml".to_owned(), rule),
     ]);
     Catalog::from_files(files, &lighthouse_test_support::cel()).unwrap()
 }
@@ -511,7 +511,7 @@ fn expected_basis(catalog: &Catalog, kind: &str) -> Option<(String, String)> {
 
 #[test]
 fn expected_structure_prefers_canonical_then_a_match_then_the_shortest() {
-    let canonical = decision_with(&format!(
+    let canonical = rule_with(&format!(
         "{}{}",
         example("short-valid", "valid", false, "x"),
         example("long-valid", "valid", true, "x\n          y\n          z")
@@ -521,7 +521,7 @@ fn expected_structure_prefers_canonical_then_a_match_then_the_shortest() {
         Some(("canonical".to_owned(), "long-valid".to_owned()))
     );
 
-    let matched = decision_with(&format!(
+    let matched = rule_with(&format!(
         "{}{}{}{}",
         example("plain-valid", "valid", false, "x"),
         example("method-valid", "valid", false, "x\n          y"),
@@ -546,7 +546,7 @@ fn expected_structure_prefers_canonical_then_a_match_then_the_shortest() {
         ))
     );
 
-    assert_eq!(expected_basis(&decision_with(""), "function"), None);
+    assert_eq!(expected_basis(&rule_with(""), "function"), None);
 }
 
 #[test]
@@ -607,17 +607,14 @@ fn report_has_the_fields_the_json_prints() {
 }
 
 #[test]
-fn needs_review_follows_the_authored_severity_of_the_decision_and_the_judgments_that_stand() {
+fn needs_review_follows_the_authored_severity_of_the_rule_and_the_judgments_that_stand() {
     let briefing = Briefing {
         catalog: Some(lighthouse_test_support::bundled()),
         ..Briefing::default()
     };
     let mut heuristic = coupling();
     heuristic.severity = Severity::Error;
-    assert!(
-        briefing.needs_review(&heuristic),
-        "a warn decision at error"
-    );
+    assert!(briefing.needs_review(&heuristic), "a warn rule at error");
     let mechanical = Diagnostic::new(
         "core/allow-reason",
         Severity::Warn,
@@ -626,14 +623,11 @@ fn needs_review_follows_the_authored_severity_of_the_decision_and_the_judgments_
         span(1),
         Fingerprint::new("core/allow-reason", "m", ""),
     );
-    assert!(
-        !briefing.needs_review(&mechanical),
-        "an error decision at warn"
-    );
+    assert!(!briefing.needs_review(&mechanical), "an error rule at warn");
 }
 
 #[test]
-fn compact_agent_text_groups_findings_by_decision() {
+fn compact_agent_text_groups_findings_by_rule() {
     let mut findings = vec![coupling(), helper(), unknown_rule()];
     findings.extend([exported(1, "bar/bar.go"), exported(2, "bar/bar.go")]);
     findings[4].evidence = json!({ "symbol": "pkg::Func2#function", "receiver": "T" });
@@ -641,7 +635,7 @@ fn compact_agent_text_groups_findings_by_decision() {
     facts.extend(self::facts(&findings[..3]));
     let notes = BTreeMap::from([(
         findings[4].fingerprint.clone(),
-        "judgment expired: decision changed".to_owned(),
+        "judgment expired: rule changed".to_owned(),
     )]);
     let briefing = Briefing {
         catalog: Some(lighthouse_test_support::bundled()),
@@ -655,7 +649,7 @@ fn compact_agent_text_groups_findings_by_decision() {
 }
 
 #[test]
-fn compact_agent_json_groups_findings_by_decision() {
+fn compact_agent_json_groups_findings_by_rule() {
     let mut findings = vec![coupling(), helper(), unknown_rule()];
     findings.extend([exported(1, "bar/bar.go"), exported(2, "bar/bar.go")]);
     findings[4].evidence = json!({ "symbol": "pkg::Func2#function", "receiver": "T" });
@@ -663,7 +657,7 @@ fn compact_agent_json_groups_findings_by_decision() {
     facts.extend(self::facts(&findings[..3]));
     let notes = BTreeMap::from([(
         findings[4].fingerprint.clone(),
-        "judgment expired: decision changed".to_owned(),
+        "judgment expired: rule changed".to_owned(),
     )]);
     let briefing = Briefing {
         catalog: Some(lighthouse_test_support::bundled()),

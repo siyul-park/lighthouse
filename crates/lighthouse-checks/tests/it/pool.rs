@@ -8,25 +8,25 @@ use lighthouse_engine::RuleTester;
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{Catalog, Config};
 
-/// Every this many of the decisions that apply are run: a plugin started for
-/// each example makes the whole catalog take minutes. `decision test` over
+/// Every this many of the rules that apply are run: a plugin started for
+/// each example makes the whole catalog take minutes. `rule test` over
 /// the whole catalog, whose output equals that of a run with a plugin per
 /// example, is the proof for all of them.
 const STRIDE: usize = 4;
 
-/// What running the examples of `decisions` found: failures, conflicts and
-/// skipped examples, by decision.
-fn found(tester: &RuleTester<'_>, decisions: &[&lighthouse_spec::Decision]) -> Vec<String> {
-    decisions
+/// What running the examples of `rules` found: failures, conflicts and
+/// skipped examples, by rule.
+fn found(tester: &RuleTester<'_>, rules: &[&lighthouse_spec::Rule]) -> Vec<String> {
+    rules
         .iter()
-        .flat_map(|decision| {
-            let tested = tester.tested(decision);
-            let mut lines = vec![format!("== {}", decision.id())];
+        .flat_map(|rule| {
+            let tested = tester.tested(rule);
+            let mut lines = vec![format!("== {}", rule.id())];
             lines.extend(tested.failures.iter().map(|f| format!("failure {f}")));
             lines.extend(tested.conflicts.iter().map(|c| format!("conflict {c}")));
             lines.extend(
                 tester
-                    .skipped(decision)
+                    .skipped(rule)
                     .into_iter()
                     .map(|s| format!("skipped {s}")),
             );
@@ -35,14 +35,14 @@ fn found(tester: &RuleTester<'_>, decisions: &[&lighthouse_spec::Decision]) -> V
         .collect()
 }
 
-/// The decisions with examples that run in `language`, every `stride`th.
+/// The rules with examples that run in `language`, every `stride`th.
 fn applying<'c>(
     catalog: &'c Catalog,
     language: &str,
     stride: usize,
-) -> Vec<&'c lighthouse_spec::Decision> {
+) -> Vec<&'c lighthouse_spec::Rule> {
     catalog
-        .decisions()
+        .rules()
         .filter(|d| d.automated() && d.applies_to(language))
         .step_by(stride)
         .collect()
@@ -58,15 +58,15 @@ fn fresh(config: &Config) -> impl Fn() -> Registry + '_ {
 }
 
 fn same(catalog: &Catalog, config: &Config, language: &str, stride: usize) {
-    let decisions = applying(catalog, language, stride);
-    assert!(!decisions.is_empty(), "no decision applies to {language}");
+    let rules = applying(catalog, language, stride);
+    assert!(!rules.is_empty(), "no rule applies to {language}");
     let per_example = RuleTester::new(fresh(config), catalog).language(language);
     let pool = RuleTester::new(
         lighthouse_test_support::pooled(lighthouse_test_support::registry, config),
         catalog,
     )
     .language(language);
-    assert_eq!(found(&pool, &decisions), found(&per_example, &decisions));
+    assert_eq!(found(&pool, &rules), found(&per_example, &rules));
 }
 
 #[test]

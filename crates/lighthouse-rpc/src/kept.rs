@@ -22,7 +22,7 @@ const KEY_CHARS: usize = 16;
 /// more is not read further, and its plugin is asked every time.
 const MAX_ENTRIES: usize = 20_000;
 /// Directories of a plugin that never change what it answers.
-const SKIPPED: [&str; 4] = ["node_modules", "__pycache__", "decisions", ".git"];
+const SKIPPED: [&str; 4] = ["node_modules", "__pycache__", "rules", ".git"];
 
 /// Where the answer of one build of a plugin is kept.
 pub(crate) struct Kept {

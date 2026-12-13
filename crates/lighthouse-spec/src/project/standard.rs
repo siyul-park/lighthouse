@@ -1,23 +1,23 @@
 //! The projects every pack has: `<pack>/recommended` holds each enforced
-//! decision at its authored severity, and `<pack>/strict` also enables options
+//! rule at its authored severity, and `<pack>/strict` also enables options
 //! marked `strictDefault` and every value of a partially enabled enum option.
-//! `strict` is present only when some decision of the pack has such an option.
-//! They derive from the decisions, so a catalog never lists them.
+//! `strict` is present only when some rule of the pack has such an option.
+//! They derive from the rules, so a catalog never lists them.
 
 use lighthouse_model::Options;
 use serde_json::Value;
 
 use super::{Level, Metadata, ProjectSpec, Resource, RuleSetting, rules::RuleDetail};
-use crate::{Catalog, CheckKind, Decision, OptionType, Pack, options::KINDS};
+use crate::{Catalog, CheckKind, OptionType, Pack, Rule, options::KINDS};
 
 /// The standard projects of every pack of `catalog`, pack by pack.
 pub(crate) fn standard(catalog: &Catalog) -> Vec<Resource<ProjectSpec>> {
     let mut projects = Vec::new();
     for pack in catalog.packs() {
-        let rules: Vec<&Decision> = pack
+        let rules: Vec<&Rule> = pack
             .sections
             .iter()
-            .flat_map(|s| &s.decisions)
+            .flat_map(|s| &s.rules)
             .filter(|d| runs_as_rule(d) && d.enforced())
             .collect();
         projects.push(project(pack, &rules, false));
@@ -28,7 +28,7 @@ pub(crate) fn standard(catalog: &Catalog) -> Vec<Resource<ProjectSpec>> {
     projects
 }
 
-fn project(pack: &Pack, rules: &[&Decision], strict: bool) -> Resource<ProjectSpec> {
+fn project(pack: &Pack, rules: &[&Rule], strict: bool) -> Resource<ProjectSpec> {
     let rules = rules
         .iter()
         .filter_map(|d| {
@@ -60,8 +60,8 @@ fn project(pack: &Pack, rules: &[&Decision], strict: bool) -> Resource<ProjectSp
 }
 
 /// Options that the strict preset enables beyond the recommended defaults.
-fn strict_options(decision: &Decision) -> Option<Options> {
-    let schema = decision.params.as_ref()?;
+fn strict_options(rule: &Rule) -> Option<Options> {
+    let schema = rule.params.as_ref()?;
     let mut values = Vec::new();
     for (name, property) in &schema.properties {
         if property.strict_default {
@@ -93,10 +93,10 @@ fn strict_options(decision: &Decision) -> Option<Options> {
     (!values.is_empty()).then(|| Options::from_iter(values))
 }
 
-/// Whether the engine runs a rule for the decision: its check is a program.
-fn runs_as_rule(decision: &Decision) -> bool {
+/// Whether the engine runs a rule for the rule: its check is a program.
+fn runs_as_rule(rule: &Rule) -> bool {
     matches!(
-        decision.check.as_ref().map(|check| &check.kind),
+        rule.check.as_ref().map(|check| &check.kind),
         Some(CheckKind::Cel(_) | CheckKind::Command(_))
     )
 }

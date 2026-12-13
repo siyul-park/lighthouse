@@ -58,7 +58,7 @@ impl CommandRule {
     }
 
     /// Whether the findings for a file may be stored: no program keeps a
-    /// secret in its environment, and the decision either is bundled or says
+    /// secret in its environment, and the rule either is bundled or says
     /// what its programs read, `independent` (the file alone) or `follows`
     /// (what it names too).
     pub(crate) fn cacheable(&self, scope: RunScope) -> bool {

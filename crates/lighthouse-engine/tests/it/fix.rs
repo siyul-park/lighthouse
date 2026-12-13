@@ -11,7 +11,7 @@ use lighthouse_model::{
     ucm::{EditOp, FixOutcome},
 };
 use lighthouse_plugin::{
-    Error as PluginError, FixDecision, FixRequest, Fixer, FixerManifest, LanguageProvider, Plugin,
+    Error as PluginError, FixRequest, FixRule, Fixer, FixerManifest, LanguageProvider, Plugin,
     PluginManifest, Registry, Rule,
 };
 use lighthouse_spec::Config;
@@ -104,7 +104,7 @@ fn fixed_by_growing(text: &str, replace: fn(&str) -> String) -> lighthouse_engin
             fixer: FixedBy::Fixer("grow/grow".to_owned()),
             cap: Safety::Safe,
             languages: Vec::new(),
-            decision: FixDecision {
+            rule: FixRule {
                 id: "grow/todo".to_owned(),
                 requirement: String::new(),
                 context: String::new(),
@@ -355,10 +355,10 @@ fn a_dry_run_previews_what_it_may_not_write_and_writes_nothing() {
 }
 
 #[test]
-fn the_decision_caps_what_a_fixer_claims() {
+fn the_rule_caps_what_a_fixer_claims() {
     let dir = project("TODO\n");
     let engine = engine(&dir, "");
-    // The fixer claims `safe`; the decision says `unsafe`.
+    // The fixer claims `safe`; the rule says `unsafe`.
     let capped = plan("fake/to-done-claimed-safe", Safety::Unsafe);
 
     let report = engine.fix(&capped, &FixRun::default()).unwrap();
@@ -538,11 +538,11 @@ fn model_fixes_are_given_only_to_the_listed_rules_that_have_a_check_and_no_fix_o
     assert_eq!(
         documented.needs,
         Needs::Model {
-            decision: "design/exported-doc".to_owned(),
+            rule: "design/exported-doc".to_owned(),
             task: Task::Agent
         }
     );
-    assert_eq!(documented.decision.id, "design/exported-doc");
+    assert_eq!(documented.rule.id, "design/exported-doc");
     let groups = plan.get("design/declaration-groups").unwrap();
     assert_eq!(
         groups.fixer,

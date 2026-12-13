@@ -8,7 +8,7 @@ use lighthouse_model::{
     ucm::{EditOp, FixOutcome},
 };
 use lighthouse_plugin::{
-    Error as PluginError, FixDecision, FixRequest, Fixer, FixerManifest, LanguageProvider, Plugin,
+    Error as PluginError, FixRequest, FixRule, Fixer, FixerManifest, LanguageProvider, Plugin,
     PluginManifest, Registry, Rule,
 };
 use lighthouse_spec::Config;
@@ -101,7 +101,7 @@ fn pair(dir: &tempfile::TempDir, extra: &str) -> (Engine, FixPlan) {
             fixer: FixedBy::Fixer("pair/both".to_owned()),
             cap: Safety::Safe,
             languages: Vec::new(),
-            decision: FixDecision {
+            rule: FixRule {
                 id: "pair/todo".to_owned(),
                 requirement: String::new(),
                 context: String::new(),
@@ -255,7 +255,7 @@ fn a_write_that_fails_midway_puts_the_written_files_back() {
             fixer: FixedBy::Fixer("nested/todo".to_owned()),
             cap: Safety::Safe,
             languages: Vec::new(),
-            decision: FixDecision {
+            rule: FixRule {
                 id: "nested/todo".to_owned(),
                 requirement: String::new(),
                 context: String::new(),
@@ -334,7 +334,7 @@ fn a_file_whose_provider_does_not_analyze_overlays_is_not_fixed() {
             fixer: FixedBy::Fixer("plain/todo".to_owned()),
             cap: Safety::Safe,
             languages: Vec::new(),
-            decision: FixDecision {
+            rule: FixRule {
                 id: "plain/todo".to_owned(),
                 requirement: String::new(),
                 context: String::new(),

@@ -15,7 +15,7 @@ fn session_load() {
 
     let found = in_dir(&nested, || Session::load(None)).unwrap();
     assert_eq!(canonical(&found.root), canonical(dir.path()));
-    assert!(found.catalog.decision("local/short").is_some());
+    assert!(found.catalog.rule("local/short").is_some());
 
     let empty = tempfile::tempdir().unwrap();
     let missing = in_dir(empty.path(), || Session::load(None)).err().unwrap();
@@ -38,11 +38,11 @@ fn session_load_or_default() {
     let default = in_dir(empty.path(), || Session::load_or_default(None)).unwrap();
     assert_eq!(canonical(&default.root), canonical(empty.path()));
     assert!(default.config.plugins().is_empty());
-    assert!(default.catalog.decision("local/short").is_none());
+    assert!(default.catalog.rule("local/short").is_none());
 
     let dir = project("error");
     let own = in_dir(dir.path(), || Session::load_or_default(None)).unwrap();
-    assert!(own.catalog.decision("local/short").is_some());
+    assert!(own.catalog.rule("local/short").is_some());
 }
 
 #[test]
@@ -154,13 +154,13 @@ fn config_file() {
 fn catalog_at() {
     let dir = project("error");
     let catalog = lighthouse_session::catalog_at(dir.path()).unwrap();
-    assert!(catalog.decision("local/short").is_some());
-    assert!(catalog.decision("core/max-lines").is_some());
+    assert!(catalog.rule("local/short").is_some());
+    assert!(catalog.rule("core/max-lines").is_some());
 
     write(
         dir.path(),
-        ".lighthouse/decisions/broken.yaml",
-        "kind: Decision\nmetadata: {}\n",
+        ".lighthouse/rules/broken.yaml",
+        "kind: Rule\nmetadata: {}\n",
     );
     assert!(lighthouse_session::catalog_at(dir.path()).is_err());
 }

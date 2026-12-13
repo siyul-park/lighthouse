@@ -1,7 +1,7 @@
 # Baseline
 
 The numbers that search, learned checks and the caches are judged against: what a strict run finds on four
-reference repositories, how long it takes, and how precise each reviewed decision is. They come from the
+reference repositories, how long it takes, and how precise each reviewed rule is. They come from the
 code at R3b (`474266b`) and R3c, on an Apple M4 Pro, 24 GiB. `scripts/baseline.sh` reproduces the first two
 parts; the data lives in `scripts/baseline/`.
 
@@ -23,7 +23,7 @@ All four run with the strict project (`scripts/baseline/strict-root.toml` for th
   findings stand.
 - The working trees of cel, qlbridge and minivm are the author's checkouts, so their numbers move with them;
   each `scripts/baseline/<repo>.json` lists the dirty files and the SHA-256 of `git diff HEAD` that were measured. The
-  strict-root copy is fixed: it is `81b286d`, the Lighthouse tree the R2 gates started from. Findings per decision
+  strict-root copy is fixed: it is `81b286d`, the Lighthouse tree the R2 gates started from. Findings per rule
   are in `scripts/baseline/<repo>.json`.
 
 ## Timings
@@ -46,7 +46,7 @@ What the result cache (host) and the provider unit caches (F2) save. `scripts/fa
 it on a temporary copy of each repository and fails unless every warm run prints the same JSON and exit code
 as a `--no-cache` run of the same tree, after each of seven edits (a body-only edit, a rename of a called
 function, a new caller in another file, a new exported type with a homonym, a rule option, the check of a
-decision, a deleted file). Apple M4 Pro, 24 GiB, release build, Go build cache warm, `--no-store`, median of 3,
+rule, a deleted file). Apple M4 Pro, 24 GiB, release build, Go build cache warm, `--no-store`, median of 3,
 total ms. The `lighthouse` row is this repository at the commit measured (Rust and Go, strict project), not the
 frozen `strict-root` copy.
 
@@ -83,17 +83,17 @@ is at 83–95%. Where the time goes in the edit run (phases, ms; cold `--no-cach
 - **Writing** the cache on a cold run costs +10–20%: the Go provider writes one record per package and the host
   one row per file or project state; a warm run pays none of it.
 
-## Precision per decision
+## Precision per rule
 
-A reviewer read each sampled finding against the decision's requirement and called it true (TP) or false (FP).
+A reviewer read each sampled finding against the rule's requirement and called it true (TP) or false (FP).
 The interval is Wilson 95%. Rows that are not warn or error rules, or that sample little, are indications only.
-Sample files are `plugins/<pack>/labels/<decision>.tsv` (fingerprint, repo, location, verdict, reason).
-Decision ids are those of the review's time. The catalog split of wave 5b renamed them: `design/errors` is now
+Sample files are `plugins/<pack>/labels/<rule>.tsv` (fingerprint, repo, location, verdict, reason).
+Rule ids are those of the review's time. The catalog split of wave 5b renamed them: `design/errors` is now
 `design/error-identity` and `design/no-panic`, `testing/owner` is `testing/no-missing-owner` and
 `testing/no-duplicate-owner`, `design/naming` is `design/no-redundant-qualifier` and its siblings, `design/layout` is
-`design/top-down-order` and `design/vertical-distance` (see [decisions](decisions/design.md)).
+`design/top-down-order` and `design/vertical-distance` (see [rules](rules/design.md)).
 
-| decision | review | TP / sample | precision | Wilson 95% | samples |
+| rule | review | TP / sample | precision | Wilson 95% | samples |
 | --- | --- | ---: | ---: | --- | --- |
 | design/complexity | R3a | 23 / 23 | 100% | 86-100 | retained |
 | design/complexity | R3a | 20 / 20 | 100% | 84-100 | retained |
@@ -113,7 +113,7 @@ Decision ids are those of the review's time. The catalog split of wave 5b rename
 | testing/standard-assertions | R4 | 13 / 13 | 100% | 77-100 | all findings, after the refinements |
 | testing/owner | R4 | 17 / 22 | 77% | 57-90 | 22 of 651 (seed 5); the other 5 are unclear |
 
-Retired in R4 (a deterministic check below 20% is not a signal; the wording lives on in a model decision,
+Retired in R4 (a deterministic check below 20% is not a signal; the wording lives on in a model rule,
 whose `select` is the old condition, widened for recall; the TSVs keep the evidence):
 
 | retired | became | TP / sample | Wilson 95% |
@@ -140,7 +140,7 @@ whose `select` is the old condition, widened for recall; the TSVs keep the evide
   interface of the project and of the import closure).
 - `design/complexity` and `design/signature-size` count one false positive each: a benchmark fixture that emits a
   byte program, and a method that implements an interface outside the project.
-- R2 samples were five per decision and kept by name; where a finding still exists in the R3b run the TSV carries
+- R2 samples were five per rule and kept by name; where a finding still exists in the R3b run the TSV carries
   its fingerprint, else `-`. R3a fingerprints are those of the reviewed run, and R3b's are from the final run.
 
 ## Known limits
@@ -148,7 +148,7 @@ whose `select` is the old condition, widened for recall; the TSVs keep the evide
 - One reviewer judged every sample, an agent reading the finding and its source (R2 judged some from the message
   alone); there is no second opinion or agreement measure.
 - Samples, not exhaustive: random for R3a (seed 7) and the limit rules, complete for the small R3b rules,
-  a handful per decision for R2. The intervals say how little five or twenty findings settle.
+  a handful per rule for R2. The intervals say how little five or twenty findings settle.
 - Precision here is the share of findings that are right, not recall: what a rule misses is not measured.
 - Fingerprints are stable only while the identity of a finding is; R3b changed the identity of event findings, so
   older samples may no longer match a run.

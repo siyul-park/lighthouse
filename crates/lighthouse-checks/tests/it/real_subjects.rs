@@ -1,10 +1,10 @@
-//! The query a decision translates to agrees with the decision on real
+//! The query a rule translates to agrees with the rule on real
 //! subjects: the source files of its own examples, read by the language
-//! plugins the way `decision test` reads them, and this whole repository, under
+//! plugins the way `rule test` reads them, and this whole repository, under
 //! the repository's own configuration and under tightened options. A probe
-//! decision of the same scope reports every subject of the decision's kind
+//! rule of the same scope reports every subject of the rule's kind
 //! with the facts its query reads, and the query must hold of exactly the
-//! subjects the shipped decision reports.
+//! subjects the shipped rule reports.
 
 use std::{
     collections::BTreeMap,
@@ -16,10 +16,10 @@ use lighthouse_engine::{Engine, Run};
 use lighthouse_logic::{Const, Op, Operand, Root, Tier, Ucq};
 use lighthouse_model::Diagnostic;
 use lighthouse_plugin::Registry;
-use lighthouse_spec::{Catalog, CheckKind, Config, Decision, Example};
+use lighthouse_spec::{Catalog, CheckKind, Config, Example, Rule};
 use serde_json::{Map, Value, json};
 
-/// The decisions whose queries real subjects must exercise.
+/// The rules whose queries real subjects must exercise.
 const REQUIRED: [&str; 4] = [
     "core/max-lines",
     "core/max-len",
@@ -151,14 +151,14 @@ fn reads(ucq: &Ucq) -> (Node, Node) {
     (subject, file)
 }
 
-/// A translated decision and the probe that hands out its subjects.
+/// A translated rule and the probe that hands out its subjects.
 struct Probed<'a> {
-    decision: &'a Decision,
+    rule: &'a Rule,
     ucq: Ucq,
     probe: String,
     subject: Node,
     file: Node,
-    /// Whether the decision reports elsewhere than at its subject.
+    /// Whether the rule reports elsewhere than at its subject.
     at: bool,
     /// The options a tightened run sets: those the query compares with a
     /// number, lower, and the flags it reads, set.
@@ -167,7 +167,7 @@ struct Probed<'a> {
     threshold: bool,
 }
 
-/// What was compared of a decision: its subjects and those it reports.
+/// What was compared of a rule: its subjects and those it reports.
 #[derive(Default)]
 struct Tally {
     subjects: usize,
@@ -181,35 +181,33 @@ fn workspace() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// The formal decisions that translate, with the options a tightened run sets
+/// The formal rules that translate, with the options a tightened run sets
 /// for each.
 fn probed(bundled: &Catalog) -> Vec<Probed<'_>> {
     let cel = lighthouse_test_support::cel();
     let mut found = Vec::new();
-    for decision in bundled.decisions() {
-        let Some(CheckKind::Cel(check)) = decision.check.as_ref().map(|c| &c.kind) else {
+    for rule in bundled.rules() {
+        let Some(CheckKind::Cel(check)) = rule.check.as_ref().map(|c| &c.kind) else {
             continue;
         };
-        let Some(select) = check.selects(decision.scope.subject) else {
+        let Some(select) = check.selects(rule.scope.subject) else {
             continue;
         };
-        if lighthouse_logic::tier(&cel, decision).tier != Tier::F {
+        if lighthouse_logic::tier(&cel, rule).tier != Tier::F {
             continue;
         }
         let ucq = lighthouse_logic::translate(&cel, check, select)
-            .unwrap_or_else(|e| panic!("{}: a formal decision translates: {e}", decision.id()));
+            .unwrap_or_else(|e| panic!("{}: a formal rule translates: {e}", rule.id()));
         // A finding reported elsewhere than at its subject is told by file,
         // which identifies the subject only when that is a file.
         assert!(
             check.at.is_none() || select.name() == "file",
             "{}: reports at `at` but selects {}, which needs an identity key",
-            decision.id(),
+            rule.id(),
             select.name()
         );
         let (subject, file) = reads(&ucq);
-        let defaults = decision
-            .resolve_options(&Map::new(), None)
-            .unwrap_or_default();
+        let defaults = rule.resolve_options(&Map::new(), None).unwrap_or_default();
         let mut tight = Map::new();
         let mut threshold = false;
         for cq in &ucq.cqs {
@@ -238,9 +236,9 @@ fn probed(bundled: &Catalog) -> Vec<Probed<'_>> {
             }
         }
         found.push(Probed {
-            decision,
+            rule,
             ucq,
-            probe: format!("local/probe-{}", decision.id().replace('/', "-")),
+            probe: format!("local/probe-{}", rule.id().replace('/', "-")),
             subject,
             file,
             at: check.at.is_some(),
@@ -251,24 +249,24 @@ fn probed(bundled: &Catalog) -> Vec<Probed<'_>> {
     found
 }
 
-/// The decision as a probe: the same scope, options and languages, a check
+/// The rule as a probe: the same scope, options and languages, a check
 /// that selects every subject of its kind and reports the facts its query
 /// reads (and the options) as the message.
 fn probe_text(p: &Probed, name: &str) -> String {
-    let Some(CheckKind::Cel(check)) = p.decision.check.as_ref().map(|c| &c.kind) else {
-        unreachable!("a probed decision has a cel check");
+    let Some(CheckKind::Cel(check)) = p.rule.check.as_ref().map(|c| &c.kind) else {
+        unreachable!("a probed rule has a cel check");
     };
     let select = check
-        .selects(p.decision.scope.subject)
+        .selects(p.rule.scope.subject)
         .expect("a selected subject");
     let mut message = format!("'s': {}", p.subject.render("object", 0));
     if select.scope() == lighthouse_model::RunScope::File {
         message.push_str(&format!(", 'f': {}", p.file.render("request.file", 0)));
     }
-    if p.decision.params.is_some() {
+    if p.rule.params.is_some() {
         message.push_str(", 'o': params");
     }
-    let mut document = serde_json::to_value(p.decision).expect("a decision is JSON");
+    let mut document = serde_json::to_value(p.rule).expect("a rule is JSON");
     document["metadata"] = json!({ "name": format!("local/{name}") });
     let spec = document["spec"].as_object_mut().expect("a spec");
     for key in ["fix", "supersedes", "provenance", "consequences"] {
@@ -313,9 +311,9 @@ fn probe_catalog(probes: &[Probed]) -> Catalog {
         .unwrap_or_else(|e| panic!("the probes: {e}"))
 }
 
-/// Where a finding is, and what it is about: a decision that reports
+/// Where a finding is, and what it is about: a rule that reports
 /// elsewhere than at its subject (`at`) is told by file alone, which the
-/// subject of such a decision (a file) has once.
+/// subject of such a rule (a file) has once.
 fn place(at: bool, d: &Diagnostic) -> Key {
     if at {
         return (d.file.to_string_lossy().into_owned(), 0, None);
@@ -335,10 +333,10 @@ fn count(found: impl IntoIterator<Item = Key>) -> BTreeMap<Key, usize> {
     by_place
 }
 
-/// Holds the query to the decision on one run, where `p` ran together with
+/// Holds the query to the rule on one run, where `p` ran together with
 /// its probe.
 fn compare(p: &Probed, run: &Run, tally: &mut Tally, what: &str) {
-    let id = p.decision.id();
+    let id = p.rule.id();
     let expected = count(
         run.diagnostics
             .iter()
@@ -370,7 +368,7 @@ fn compare(p: &Probed, run: &Run, tally: &mut Tally, what: &str) {
     tally.runs += 1;
     assert_eq!(
         found, expected,
-        "{id}: the query and the decision differ on {what}\n{}",
+        "{id}: the query and the rule differ on {what}\n{}",
         p.ucq
     );
 }
@@ -459,7 +457,7 @@ fn write(dir: &Path, example: &Example) {
 }
 
 fn report(what: &str, tallies: &BTreeMap<String, Tally>, excluded: &[String]) {
-    eprintln!("{what}: decision, runs, subjects compared, subjects violating");
+    eprintln!("{what}: rule, runs, subjects compared, subjects violating");
     for (id, t) in tallies {
         eprintln!(
             "  {id}: {} runs, {} subjects, {} violating",
@@ -469,16 +467,16 @@ fn report(what: &str, tallies: &BTreeMap<String, Tally>, excluded: &[String]) {
     eprintln!("{what}, excluded: {excluded:#?}");
 }
 
-/// What an example that writes decisions of its own is planted into.
+/// What an example that writes rules of its own is planted into.
 struct Planting<'a, F: Fn() -> Registry> {
     bundled: &'a Catalog,
     bare: &'a F,
     comp: &'a lighthouse_checks::Composition,
 }
 
-/// An engine over an example that writes decisions of its own, which the
-/// search for contradictions between decisions reads: the probe of the
-/// decision is planted with them, in a registry that has no probes.
+/// An engine over an example that writes rules of its own, which the
+/// search for contradictions between rules reads: the probe of the
+/// rule is planted with them, in a registry that has no probes.
 fn planted_engine<F: Fn() -> Registry>(
     planting: &Planting<'_, F>,
     p: &Probed,
@@ -486,7 +484,7 @@ fn planted_engine<F: Fn() -> Registry>(
     mut files: lighthouse_spec::Files,
     dir: &Path,
 ) -> Engine {
-    let id = p.decision.id();
+    let id = p.rule.id();
     let name = p.probe.trim_start_matches("local/");
     files.insert(format!("{name}.yaml"), probe_text(p, name));
     let (registry, catalog) =
@@ -494,7 +492,7 @@ fn planted_engine<F: Fn() -> Registry>(
             .unwrap_or_else(|e| panic!("{id} {}: {e}", example.name));
     let none = Map::new();
     let mut ruled: Vec<(String, &Map<String, Value>)> = catalog
-        .decisions()
+        .rules()
         .filter(|d| d.id().starts_with("local/") && d.id() != p.probe)
         .map(|d| (d.id().to_owned(), &none))
         .collect();
@@ -503,7 +501,7 @@ fn planted_engine<F: Fn() -> Registry>(
     let config = rules_toml(listed(&registry), &ruled);
     let cel = planting.comp.cel().clone();
     let orders =
-        std::sync::Arc::new(move |d: &Decision| lighthouse_logic::tier(&cel, d).tier == Tier::O);
+        std::sync::Arc::new(move |d: &Rule| lighthouse_logic::tier(&cel, d).tier == Tier::O);
     let conflicts = lighthouse_engine::Conflicts::new(std::sync::Arc::new(catalog.clone()), orders);
     Engine::new(registry, config, &catalog, dir)
         .unwrap_or_else(|e| panic!("{id} {}: {e}", example.name))
@@ -511,7 +509,7 @@ fn planted_engine<F: Fn() -> Registry>(
 }
 
 #[test]
-fn the_query_holds_of_the_subjects_the_decision_reports_on_the_source_of_its_examples() {
+fn the_query_holds_of_the_subjects_the_rule_reports_on_the_source_of_its_examples() {
     let bundled = lighthouse_test_support::bundled();
     let probes = probed(bundled);
     let catalog = Catalog::overlay(bundled, &probe_catalog(&probes)).unwrap();
@@ -536,8 +534,8 @@ fn the_query_holds_of_the_subjects_the_decision_reports_on_the_source_of_its_exa
     let mut tallies = BTreeMap::<String, Tally>::new();
     let mut skipped = Vec::new();
     for p in &probes {
-        let id = p.decision.id();
-        for example in &p.decision.examples {
+        let id = p.rule.id();
+        for example in &p.rule.examples {
             if example.language != "text" && !known.contains(&example.language) {
                 skipped.push(format!(
                     "{id} {}: no {} plugin",
@@ -547,7 +545,7 @@ fn the_query_holds_of_the_subjects_the_decision_reports_on_the_source_of_its_exa
             }
             let dir = tempfile::tempdir().unwrap();
             write(dir.path(), example);
-            let files = lighthouse_engine::local_decisions(example);
+            let files = lighthouse_engine::local_rules(example);
             let reads = pool()
                 .rule(&p.probe)
                 .is_some_and(|r| !r.reads_documents().is_empty());
@@ -598,12 +596,12 @@ fn the_query_holds_of_the_subjects_the_decision_reports_on_the_source_of_its_exa
     report("examples", &tallies, &skipped);
     for id in REQUIRED {
         assert!(
-            probes.iter().any(|p| p.decision.id() == id),
+            probes.iter().any(|p| p.rule.id() == id),
             "{id} is not formal"
         );
     }
     for p in &probes {
-        let id = p.decision.id();
+        let id = p.rule.id();
         let t = tallies
             .get(id)
             .unwrap_or_else(|| panic!("{id}: no example ran"));
@@ -617,11 +615,11 @@ fn the_query_holds_of_the_subjects_the_decision_reports_on_the_source_of_its_exa
 }
 
 /// The repository's `lighthouse.toml` for a run that holds each probe to its
-/// decision: the probe takes the level, the options and the path overrides the
-/// decision has, so the two are asked the same thing. With `tight`, both are
-/// enabled with the options set lower than the code keeps. The decisions off
+/// rule: the probe takes the level, the options and the path overrides the
+/// rule has, so the two are asked the same thing. With `tight`, both are
+/// enabled with the options set lower than the code keeps. The rules off
 /// for the whole repository are left out, and each path an override turns a
-/// decision off for is listed.
+/// rule off for is listed.
 fn repository_config(
     plugins: &[(&str, PathBuf)],
     in_process: &[String],
@@ -652,7 +650,7 @@ fn repository_config(
         .and_then(|r| r.try_into::<toml::Table>().ok())
         .unwrap_or_default();
     for (at, p) in probes.iter().enumerate() {
-        let id = p.decision.id();
+        let id = p.rule.id();
         let configured = base.get(id);
         let mut options = configured.map(|c| c.params.clone()).unwrap_or_default();
         if tight {
@@ -683,7 +681,7 @@ fn repository_config(
             continue;
         };
         for &at in &run {
-            let id = probes[at].decision.id();
+            let id = probes[at].rule.id();
             let Some(value) = rules.get(id).cloned() else {
                 continue;
             };
@@ -709,7 +707,7 @@ fn set(rules: &mut toml::Table, id: &str, level: &str, options: &Map<String, Val
     rules.insert(id.to_owned(), rule.into());
 }
 
-/// One pass over the whole repository: the decisions and their probes, asked
+/// One pass over the whole repository: the rules and their probes, asked
 /// under one configuration.
 fn pass(
     name: &str,
@@ -738,12 +736,7 @@ fn pass(
     lighthouse_rpc::register(&mut registry, &config, &root, &root, &[]).unwrap();
     let rules: Vec<String> = run
         .iter()
-        .flat_map(|&at| {
-            [
-                probes[at].decision.id().to_owned(),
-                probes[at].probe.clone(),
-            ]
-        })
+        .flat_map(|&at| [probes[at].rule.id().to_owned(), probes[at].probe.clone()])
         .collect();
     let outcome = Engine::new(registry, config, &catalog, &root)
         .unwrap_or_else(|e| panic!("{name}: {e}"))
@@ -759,7 +752,7 @@ fn pass(
         compare(
             p,
             &outcome,
-            tallies.entry(p.decision.id().to_owned()).or_default(),
+            tallies.entry(p.rule.id().to_owned()).or_default(),
             &format!("the subjects of this repository ({name})"),
         );
     }
@@ -769,15 +762,15 @@ fn pass(
 }
 
 #[test]
-#[ignore = "indexes this whole repository twice: `make decisions` runs it in release"]
-fn the_query_holds_of_the_subjects_the_decision_reports_on_this_repository() {
+#[ignore = "indexes this whole repository twice: `make rules` runs it in release"]
+fn the_query_holds_of_the_subjects_the_rule_reports_on_this_repository() {
     let full = lighthouse_test_support::full();
     let probes = probed(full);
     let (mut own, mut tight) = (BTreeMap::new(), BTreeMap::new());
     pass("repository's configuration", false, full, &probes, &mut own);
     pass("tightened options", true, full, &probes, &mut tight);
     for p in &probes {
-        let id = p.decision.id();
+        let id = p.rule.id();
         if p.threshold {
             let t = tight.get(id).unwrap_or_else(|| panic!("{id}: not asked"));
             assert!(

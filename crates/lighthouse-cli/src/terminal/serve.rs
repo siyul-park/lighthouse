@@ -170,9 +170,9 @@ pub fn keep_warm(event: Event, payload: &str) {
 }
 
 /// The commands a server runs: `check`, the hooks, and the reads of reviews
-/// and decisions.
+/// and rules.
 fn runs_here(command: &Command) -> bool {
-    use lighthouse_cli::surface::commands::{DecisionCommand, ReviewCommand};
+    use lighthouse_cli::surface::commands::{ReviewCommand, RuleCommand};
     match command {
         Command::Surface(Action::Check(_)) | Command::Hook { .. } => true,
         Command::Surface(Action::Review { command }) => {
@@ -181,11 +181,8 @@ fn runs_here(command: &Command) -> bool {
                 ReviewCommand::List { .. } | ReviewCommand::Show { .. }
             )
         }
-        Command::Surface(Action::Decision { command }) => {
-            matches!(
-                command,
-                DecisionCommand::List { .. } | DecisionCommand::Show { .. }
-            )
+        Command::Surface(Action::Rule { command }) => {
+            matches!(command, RuleCommand::List { .. } | RuleCommand::Show { .. })
         }
         _ => false,
     }

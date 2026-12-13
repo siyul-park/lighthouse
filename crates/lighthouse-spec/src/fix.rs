@@ -1,4 +1,4 @@
-//! The `fix:` block of a decision: how the finding of its rule is fixed. A
+//! The `fix:` block of a rule: how the finding of its rule is fixed. A
 //! fix is data, never code of the rule: its `type` names how the proposal is
 //! made (generic operations over the code model, an external command, a
 //! model) and every type compiles into a provider of the one `Fixer`
@@ -10,18 +10,18 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::{
-    DecisionSpec, Env, Point, Program, Programs,
+    Env, Point, Program, Programs, RuleSpec,
     expression::compile_problem,
     union::{refuse_strays, stray_field},
 };
 
-/// How a decision's findings are fixed and how far the fix can be relied on.
+/// How a rule's findings are fixed and how far the fix can be relied on.
 /// Which fields a fix may have depends on its `type`; any other is refused.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[schemars(transform = refuse_strays)]
 pub struct Fix {
     /// Caps what the fixer may claim: a `safe` proposal under an `unsafe`
-    /// decision is downgraded. `safe` is reserved for decisions that author `error`.
+    /// rule is downgraded. `safe` is reserved for rules that author `error`.
     pub safety: Safety,
     /// Provider capabilities the fix needs, besides those its edits imply
     /// ([`Fix::needs`]); without them it is declined.
@@ -101,14 +101,14 @@ impl Fix {
         }
     }
 
-    /// What is wrong with the fix of `decision`, for the catalog to refuse.
-    pub(crate) fn problem(&self, cel: &Env, decision: &DecisionSpec) -> Option<String> {
-        if decision.check.is_none() {
-            return Some("a decision without a check has no findings to fix".to_owned());
+    /// What is wrong with the fix of `rule`, for the catalog to refuse.
+    pub(crate) fn problem(&self, cel: &Env, rule: &RuleSpec) -> Option<String> {
+        if rule.check.is_none() {
+            return Some("a rule without a check has no findings to fix".to_owned());
         }
-        if self.safety == Safety::Safe && decision.severity != Some(Severity::Error) {
+        if self.safety == Safety::Safe && rule.severity != Some(Severity::Error) {
             return Some(
-                "`safe` is reserved for decisions that author `error`; use `unsafe`".to_owned(),
+                "`safe` is reserved for rules that author `error`; use `unsafe`".to_owned(),
             );
         }
         match &self.kind {
@@ -149,15 +149,15 @@ pub enum FixKind {
     /// An external program on a scratch copy of the files.
     Command(Box<CommandSpec>),
     /// An agent that edits fixes the finding, and the checks accept the
-    /// result or not. The project lists the decisions this applies to
-    /// (`[fix] decisions`); a listed decision without a fix of its own has
+    /// result or not. The project lists the rules this applies to
+    /// (`[fix] rules`); a listed rule without a fix of its own has
     /// this one with the defaults.
     Model {
-        /// What the agent is told besides the decision's requirement, such
-        /// as how this decision is usually fixed.
+        /// What the agent is told besides the rule's requirement, such
+        /// as how this rule is usually fixed.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         prompt: Option<String>,
-        /// How far the agent's change may go. Undeclared, the decision limits
+        /// How far the agent's change may go. Undeclared, the rule limits
         /// nothing and the project's `[fix] scope` decides; declared, it
         /// narrows that scope and the project never widens it.
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -188,10 +188,10 @@ pub struct CommandSpec {
 }
 
 impl CommandSpec {
-    /// The programs of the fix: its own and the ones `decision`'s languages
+    /// The programs of the fix: its own and the ones `rule`'s languages
     /// give.
-    pub fn programs(&self, decision: &DecisionSpec) -> Programs {
-        let languages = decision
+    pub fn programs(&self, rule: &RuleSpec) -> Programs {
+        let languages = rule
             .languages
             .iter()
             .filter_map(|(id, l)| Some((id.clone(), l.fix.clone()?)))
@@ -240,8 +240,8 @@ pub enum FixScope {
 }
 
 impl FixScope {
-    /// The scope of the fix of a decision whose `fix` is `fix`: the narrower
-    /// of the `cap` of the project and what the decision declares, which for
+    /// The scope of the fix of a rule whose `fix` is `fix`: the narrower
+    /// of the `cap` of the project and what the rule declares, which for
     /// a command is its `scope`, else `file`, and for CEL and a model its
     /// `scope`, else `references`. Nobody widens. The project's cap is for
     /// fixes by a model: callers ask for the others with the widest cap.

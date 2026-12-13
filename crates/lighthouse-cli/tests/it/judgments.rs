@@ -28,7 +28,7 @@ fn reported(dir: &TempDir, extra: &[&str]) -> Vec<String> {
                 "json",
                 "--detail",
                 "full",
-                "--decision",
+                "--rule",
                 "design/exported-doc",
             ])
             .args(extra),
@@ -49,7 +49,7 @@ fn finding_named(dir: &TempDir, name: &str) -> String {
         "json",
         "--detail",
         "full",
-        "--decision",
+        "--rule",
         "design/exported-doc",
         "--no-store",
     ]));
@@ -128,7 +128,7 @@ fn judgments_and_suppressions_hide_and_show_findings_the_same_in_every_run() {
         "check",
         "--format",
         "sarif",
-        "--decision",
+        "--rule",
         "design/exported-doc",
     ])))
     .unwrap();
@@ -163,11 +163,11 @@ fn judgments_and_suppressions_hide_and_show_findings_the_same_in_every_run() {
     );
 
     // A clone with the committed log and no cache reaches the same standings.
-    let log = fs::read_to_string(dir.path().join(".lighthouse/decisions.jsonl")).unwrap();
+    let log = fs::read_to_string(dir.path().join(".lighthouse/judgments.jsonl")).unwrap();
     assert_eq!(log.lines().count(), 5, "four judgments and one suppression");
     let clone = rust_project(&[("src/lib.rs", SEVERAL)]);
     fs::create_dir_all(clone.path().join(".lighthouse")).unwrap();
-    fs::write(clone.path().join(".lighthouse/decisions.jsonl"), &log).unwrap();
+    fs::write(clone.path().join(".lighthouse/judgments.jsonl"), &log).unwrap();
     assert_eq!(reported(&clone, &[]), shown);
     assert_eq!(listing(&clone, "suppressed").len(), 3);
 }
@@ -187,7 +187,7 @@ fn a_suppression_without_a_justification_is_refused_and_records_nothing() {
             .stderr(predicates::str::contains("needs a justification"));
     }
 
-    assert!(!dir.path().join(".lighthouse/decisions.jsonl").exists());
+    assert!(!dir.path().join(".lighthouse/judgments.jsonl").exists());
 }
 
 #[test]
@@ -214,8 +214,7 @@ fn review_show_and_text_listings_describe_a_finding() {
     assert_eq!(stdout(lighthouse(dir.path()).args(["review", "list"])), "");
     lighthouse(dir.path()).arg("check").assert().success();
     let fingerprint = fingerprint_of(&dir, "design/no-panic");
-    let list =
-        stdout(lighthouse(dir.path()).args(["review", "list", "--decision", "design/no-panic"]));
+    let list = stdout(lighthouse(dir.path()).args(["review", "list", "--rule", "design/no-panic"]));
     assert_eq!(list.lines().count(), 1);
     assert!(list.starts_with(&fingerprint[..7]), "{list}");
     assert!(list.contains("\topen\t-\t"), "{list}");

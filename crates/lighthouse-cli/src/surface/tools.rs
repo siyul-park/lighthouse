@@ -10,7 +10,7 @@ use lighthouse_model::{SCHEMA_URL_BASE, schema_file};
 use lighthouse_session::{
     Authored, CheckReport, Session,
     ask::Answer,
-    consistency::DecisionCheck,
+    consistency::RuleCheck,
     fix::Fixed,
     model::{Attachment, Detachment, EvalReport, Rebuilt, Trained, remote_bound},
     review::{Recorded, Shown},
@@ -23,24 +23,24 @@ use serde_json::{Value, json};
 use crate::surface::{
     Result,
     args::{
-        CheckArgs, ConfigShowArgs, DecisionAskArgs, DecisionCheckArgs, DecisionEvalArgs,
-        DecisionListArgs, DecisionShowArgs, DecisionSignalsArgs, DecisionTestArgs, DocumentArgs,
-        FingerprintArgs, FixArgs, ModelAttachArgs, ModelDetachArgs, ModelListArgs, ModelTrainArgs,
-        ReviewListArgs, ReviewResolveArgs, ReviewShowArgs, SignalDismissArgs,
+        CheckArgs, ConfigShowArgs, DocumentArgs, FingerprintArgs, FixArgs, ModelAttachArgs,
+        ModelDetachArgs, ModelListArgs, ModelTrainArgs, ReviewListArgs, ReviewResolveArgs,
+        ReviewShowArgs, RuleAskArgs, RuleCheckArgs, RuleEvalArgs, RuleListArgs, RuleShowArgs,
+        RuleSignalsArgs, RuleTestArgs, SignalDismissArgs,
     },
     check,
     commands::{self, CheckCommand},
     config::{self, ConfigShow},
-    decision::{self, DecisionList, DecisionShow, DecisionTested},
     model::{self, ModelList},
     reply::{CheckFormat, Context, Format, Reply},
     review::{self, JudgmentHistory, ReviewList},
+    rule::{self, RuleList, RuleShow, RuleTested},
 };
 
 /// What the tool `fix` is: the twin of `check --fix`, as its own tool because
 /// it edits files.
-const FIX_TITLE: &str = "Fix findings with the fixers their decisions name.";
-const FIX_DESCRIPTION: &str = "Fix findings with the fixers the decisions name (`fix` in `decision_list`: who makes it, `safe` or `unsafe`, whether it runs). Select what to fix with `fingerprints` (findings from `check`, prefixes of at least 7 characters allowed), `paths` or `decision`; at least one is required. A fix is proposed, applied, re-checked (the safe fixes of what it introduced follow it) and rolled back for any file that gains an error or stops being analyzed, and repeated until nothing is left, fixes go round in a cycle (at most 50 rounds). Only `safe` fixes are written, whatever makes them; an `unsafe` one is returned as a preview with its diff and the call that applies exactly it (`fingerprints` of every finding of its run, with `unsafeFixes`), unless `unsafeFixes` is true or, when it is not set, the project's `[fix] unsafe` is true; `unsafeFixes: false` only previews. Applying a preview writes exactly the edit that was shown, kept by the run that made it: a file that changed since gives a conflict and writes nothing, and a preview that is not kept is declined. `noModels` asks no model. Use `dryRun` first to see the unified `diff` without changing a file. Returns the `diff`, the `applied` fixes, the `previews` and the `declined` findings with the reason each was left alone; recheck with `check` afterwards. Findings a judgment hides are never fixed.";
+const FIX_TITLE: &str = "Fix findings with the fixers their rules name.";
+const FIX_DESCRIPTION: &str = "Fix findings with the fixers the rules name (`fix` in `rule_list`: who makes it, `safe` or `unsafe`, whether it runs). Select what to fix with `fingerprints` (findings from `check`, prefixes of at least 7 characters allowed), `paths` or `rule`; at least one is required. A fix is proposed, applied, re-checked (the safe fixes of what it introduced follow it) and rolled back for any file that gains an error or stops being analyzed, and repeated until nothing is left, fixes go round in a cycle (at most 50 rounds). Only `safe` fixes are written, whatever makes them; an `unsafe` one is returned as a preview with its diff and the call that applies exactly it (`fingerprints` of every finding of its run, with `unsafeFixes`), unless `unsafeFixes` is true or, when it is not set, the project's `[fix] unsafe` is true; `unsafeFixes: false` only previews. Applying a preview writes exactly the edit that was shown, kept by the run that made it: a file that changed since gives a conflict and writes nothing, and a preview that is not kept is declined. `noModels` asks no model. Use `dryRun` first to see the unified `diff` without changing a file. Returns the `diff`, the `applied` fixes, the `previews` and the `declined` findings with the reason each was left alone; recheck with `check` afterwards. Findings a judgment hides are never fixed.";
 
 /// The kind of what `model rebuild` prints, which is no tool.
 const REBUILD_KIND: &str = "ModelRebuild";
@@ -68,79 +68,79 @@ pub const TOOLS: [Tool; 21] = [
         Hints::WRITE.destructive().open(),
         |ctx, args| check::fix(ctx, &parse(args)?, Format::Json),
     ),
-    Tool::new::<DecisionListArgs, DecisionList>(
-        "decision_list",
-        &["decision", "list"],
-        "DecisionList",
+    Tool::new::<RuleListArgs, RuleList>(
+        "rule_list",
+        &["rule", "list"],
+        "RuleList",
         Hints::READ,
-        |ctx, args| decision::list(ctx, &parse(args)?, Format::Json),
+        |ctx, args| rule::list(ctx, &parse(args)?, Format::Json),
     ),
-    Tool::new::<DecisionShowArgs, DecisionShow>(
-        "decision_show",
-        &["decision", "show"],
-        "DecisionShow",
+    Tool::new::<RuleShowArgs, RuleShow>(
+        "rule_show",
+        &["rule", "show"],
+        "RuleShow",
         Hints::READ,
-        |ctx, args| decision::show(ctx, &parse(args)?, Format::Json),
+        |ctx, args| rule::show(ctx, &parse(args)?, Format::Json),
     ),
     Tool::new::<DocumentArgs, Authored>(
-        "decision_create",
-        &["decision", "create"],
-        "DecisionReport",
+        "rule_create",
+        &["rule", "create"],
+        "RuleReport",
         Hints::WRITE.repeatable(),
-        |ctx, args| decision::create(ctx, &parse::<DocumentArgs>(args)?.document, Format::Json),
+        |ctx, args| rule::create(ctx, &parse::<DocumentArgs>(args)?.document, Format::Json),
     ),
     Tool::new::<DocumentArgs, Authored>(
-        "decision_update",
-        &["decision", "update"],
-        "DecisionReport",
+        "rule_update",
+        &["rule", "update"],
+        "RuleReport",
         Hints::WRITE,
-        |ctx, args| decision::update(ctx, &parse::<DocumentArgs>(args)?.document, Format::Json),
+        |ctx, args| rule::update(ctx, &parse::<DocumentArgs>(args)?.document, Format::Json),
     ),
-    Tool::new::<DecisionCheckArgs, DecisionCheck>(
-        "decision_check",
-        &["decision", "check"],
-        "DecisionCheck",
+    Tool::new::<RuleCheckArgs, RuleCheck>(
+        "rule_check",
+        &["rule", "check"],
+        "RuleCheck",
         Hints::READ,
         |ctx, args| {
-            let args: DecisionCheckArgs = parse(args)?;
-            let target = decision::document(&args.document.document)?;
-            decision::check(ctx, target, args.detail, Format::Json)
+            let args: RuleCheckArgs = parse(args)?;
+            let target = rule::document(&args.document.document)?;
+            rule::check(ctx, target, args.detail, Format::Json)
         },
     ),
-    Tool::new::<DecisionSignalsArgs, SignalReport>(
-        "decision_signals",
-        &["decision", "signals"],
-        "DecisionSignals",
+    Tool::new::<RuleSignalsArgs, SignalReport>(
+        "rule_signals",
+        &["rule", "signals"],
+        "RuleSignals",
         Hints::READ,
-        |ctx, args| decision::signals(ctx, &parse(args)?, Format::Json),
+        |ctx, args| rule::signals(ctx, &parse(args)?, Format::Json),
     ),
     Tool::new::<SignalDismissArgs, Signal>(
-        "decision_signal_dismiss",
-        &["decision", "signal", "dismiss"],
+        "rule_signal_dismiss",
+        &["rule", "signal", "dismiss"],
         "SignalDismiss",
         Hints::WRITE,
-        |ctx, args| decision::dismiss(ctx, &parse(args)?, Format::Json),
+        |ctx, args| rule::dismiss(ctx, &parse(args)?, Format::Json),
     ),
-    Tool::new::<DecisionTestArgs, DecisionTested>(
-        "decision_test",
-        &["decision", "test"],
-        "DecisionTest",
+    Tool::new::<RuleTestArgs, RuleTested>(
+        "rule_test",
+        &["rule", "test"],
+        "RuleTest",
         Hints::READ,
-        |ctx, args| decision::test(ctx, &parse(args)?, Format::Json),
+        |ctx, args| rule::test(ctx, &parse(args)?, Format::Json),
     ),
-    Tool::new::<DecisionEvalArgs, EvalReport>(
-        "decision_eval",
-        &["decision", "eval"],
-        "DecisionEval",
+    Tool::new::<RuleEvalArgs, EvalReport>(
+        "rule_eval",
+        &["rule", "eval"],
+        "RuleEval",
         Hints::READ.open(),
-        |ctx, args| decision::eval(ctx, &parse(args)?, Format::Json),
+        |ctx, args| rule::eval(ctx, &parse(args)?, Format::Json),
     ),
-    Tool::new::<DecisionAskArgs, Answer>(
-        "decision_ask",
-        &["decision", "ask"],
+    Tool::new::<RuleAskArgs, Answer>(
+        "rule_ask",
+        &["rule", "ask"],
         "Answer",
         Hints::READ,
-        |ctx, args| decision::ask(ctx, &parse(args)?, Format::Json),
+        |ctx, args| rule::ask(ctx, &parse(args)?, Format::Json),
     ),
     Tool::new::<ReviewListArgs, ReviewList>(
         "review_list",

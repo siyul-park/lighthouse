@@ -14,9 +14,9 @@ use serde_json::{Value, json};
 const EXAMPLES_JSON: &str = r#"[{"name":"bad","language":"text","kind":"invalid","files":[{"path":"a.txt","body":"x"}],"expect":[{"line":1}]},{"name":"good","language":"text","kind":"valid","files":[{"path":"a.txt","body":"x"}]}]"#;
 
 const LOCAL_HEAD: &str =
-    "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/select\nspec: ";
+    "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/select\nspec: ";
 
-/// The decision `spec` whose `where` is the `abstain` route of its cel check:
+/// The rule `spec` whose `where` is the `abstain` route of its cel check:
 /// what the check puts to a model.
 fn reviewed(mut spec: Value) -> String {
     let review = spec["check"]["abstain"].take();
@@ -35,7 +35,7 @@ fn reviewed(mut spec: Value) -> String {
     format!("{}{}", LOCAL_HEAD, serde_json::to_string(&spec).unwrap())
 }
 
-/// The model decision `id` whose `select` is the `where` of a cel check.
+/// The model rule `id` whose `select` is the `where` of a cel check.
 fn selecting(spec: &Value, id: &str, subject: &str) -> String {
     let select = spec["check"]["select"]
         .as_str()
@@ -51,12 +51,12 @@ fn selecting(spec: &Value, id: &str, subject: &str) -> String {
     )
 }
 
-/// What the model decision `id` selects in `world`, sorted: the names of its
-/// subjects (`symbol.name`, or `module.path` for a module decision).
+/// What the model rule `id` selects in `world`, sorted: the names of its
+/// subjects (`symbol.name`, or `module.path` for a module rule).
 pub(crate) fn selected(world: &World, id: &str, subject: &str) -> Vec<String> {
     let bundled = lighthouse_test_support::bundled()
-        .decision(id)
-        .expect("a bundled decision");
+        .rule(id)
+        .expect("a bundled rule");
     let spec: Value = serde_json::to_value(bundled.spec()).unwrap();
     let text = if spec["check"]["type"] == "cel" {
         reviewed(spec)

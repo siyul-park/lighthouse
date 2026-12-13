@@ -150,7 +150,7 @@ fn show() {
 
     let found = review::show(dir.path(), &fingerprint[..12]).unwrap();
     assert_eq!(found.fingerprint, fingerprint);
-    assert_eq!(found.decision, "local/short");
+    assert_eq!(found.rule, "local/short");
 
     let short = review::show(dir.path(), &fingerprint[..3]).err().unwrap();
     assert!(short.to_string().contains("at least"), "{short}");
@@ -220,9 +220,9 @@ fn resolve() {
 
     let recorded = review::resolve(dir.path(), &judgment(&fingerprint, Judgment::Pass)).unwrap();
     assert_eq!(recorded.event.spec.judgment, Judgment::Pass);
-    // The judgment is stamped with the versions of the decision it is about.
+    // The judgment is stamped with the versions of the rule it is about.
     assert_eq!(
-        recorded.event.spec.decision_uid.as_deref(),
+        recorded.event.spec.rule_uid.as_deref(),
         Some("3f2a9c1e-5b7d-4e8f-9a1b-2c3d4e5f6a7b")
     );
     assert!(recorded.standing.is_some_and(|s| s.stands()));
@@ -385,7 +385,7 @@ fn a_resolved_finding_still_tells_its_precedence() {
 }
 
 #[test]
-fn precedents_count_the_judgments_on_other_findings_of_the_decision() {
+fn precedents_count_the_judgments_on_other_findings_of_the_rule() {
     let dir = project("warn");
     write(dir.path(), "b.txt", LONG);
     write(dir.path(), "c.txt", LONG);

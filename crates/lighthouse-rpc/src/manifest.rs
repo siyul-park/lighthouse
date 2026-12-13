@@ -44,7 +44,7 @@ impl Found {
         &self.resource.metadata.name
     }
 
-    /// The directory of the plugin's decision catalog, when it ships one.
+    /// The directory of the plugin's rule catalog, when it ships one.
     pub fn catalog_dir(&self) -> Option<PathBuf> {
         self.resource
             .spec
@@ -109,7 +109,7 @@ pub struct PluginSpec {
     /// compiles in, has none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runtime: Option<Runtime>,
-    /// Directory of the plugin's decision catalog, relative to the manifest
+    /// Directory of the plugin's rule catalog, relative to the manifest
     /// directory: the packs the plugin provides, read without starting the
     /// process.
     #[serde(default, skip_serializing_if = "Option::is_none")]

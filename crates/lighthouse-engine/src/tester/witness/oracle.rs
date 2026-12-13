@@ -1,15 +1,15 @@
 //! The oracle: one engine run over the scratch project of a cell and a
-//! language, the findings read per package as the arrangements each decision
-//! flags, and the verdict composed from them. The flags of a decision are
+//! language, the findings read per package as the arrangements each rule
+//! flags, and the verdict composed from them. The flags of a rule are
 //! kept in the graph under everything they depend on, so an unchanged
-//! decision is never run again.
+//! rule is never run again.
 
 use std::{collections::BTreeSet, sync::Arc};
 
 use lighthouse_graph::{Durability, Graph};
 use lighthouse_logic::Assumption;
 use lighthouse_plugin::Registry;
-use lighthouse_spec::{Attribute, AttributeParams, Catalog, Decision};
+use lighthouse_spec::{Attribute, AttributeParams, Catalog, Rule};
 use serde_json::{Map, Value};
 
 use super::{
@@ -17,23 +17,23 @@ use super::{
     VERDICT, Verdict, enumerate, run,
 };
 
-/// Runs the decisions of a cell over the shapes that can break their order.
+/// Runs the rules of a cell over the shapes that can break their order.
 pub struct Oracle<'a> {
     registry: Box<dyn Fn() -> Arc<Registry> + Send + Sync + 'a>,
     catalog: &'a Catalog,
 }
 
-/// The decisions that are in force together for one language, each with the
+/// The rules that are in force together for one language, each with the
 /// options it is configured with: one effective configuration.
 pub struct Cell<'a> {
     pub language: &'a str,
-    pub decisions: Vec<(&'a Decision, Map<String, Value>)>,
+    pub rules: Vec<(&'a Rule, Map<String, Value>)>,
     /// What the project configures of the params of the attributes the
-    /// decisions read, by attribute id: the same configuration they run with.
+    /// rules read, by attribute id: the same configuration they run with.
     pub attributes: AttributeParams,
 }
 
-/// A verdict, and which decisions had to be run to give it: none when every
+/// A verdict, and which rules had to be run to give it: none when every
 /// flags were kept.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Searched {
@@ -41,10 +41,10 @@ pub struct Searched {
     pub ran: Vec<String>,
 }
 
-/// A decision of the cell as the search keys it.
+/// A rule of the cell as the search keys it.
 struct Member<'d> {
     assumption: Assumption,
-    decision: &'d Decision,
+    rule: &'d Rule,
     options: &'d Map<String, Value>,
 }
 
@@ -86,12 +86,12 @@ impl<'a> Oracle<'a> {
         bound: usize,
     ) -> Result<Searched, Incomplete> {
         let language = Language::of(cell.language)?;
-        let pairs: Vec<(&Decision, &Map<String, Value>)> =
-            cell.decisions.iter().map(|(d, o)| (*d, o)).collect();
+        let pairs: Vec<(&Rule, &Map<String, Value>)> =
+            cell.rules.iter().map(|(d, o)| (*d, o)).collect();
         let defaults = Map::new();
         let read: BTreeSet<&str> = pairs
             .iter()
-            .flat_map(|(decision, _)| decision.attribute_use().closure_in(language.id()))
+            .flat_map(|(rule, _)| rule.attribute_use().closure_in(language.id()))
             .map(String::as_str)
             .collect();
         let attributes: Vec<(&Attribute, &Map<String, Value>)> = read
@@ -119,8 +119,8 @@ impl<'a> Oracle<'a> {
         let missing = missing(graph, &setting, &members).map_err(Incomplete::Failed)?;
         let ran: Vec<String> = missing.iter().map(|m| m.assumption.uid.clone()).collect();
         if !missing.is_empty() {
-            let rules: Vec<(&Decision, &Map<String, Value>)> =
-                missing.iter().map(|m| (m.decision, m.options)).collect();
+            let rules: Vec<(&Rule, &Map<String, Value>)> =
+                missing.iter().map(|m| (m.rule, m.options)).collect();
             let configured: AttributeParams = attributes
                 .iter()
                 .map(|(attribute, params)| (attribute.id().to_owned(), (*params).clone()))
@@ -137,7 +137,7 @@ impl<'a> Oracle<'a> {
             .map_err(Incomplete::Failed)?;
             for member in &missing {
                 let key = key(&setting, member);
-                let found = flags.get(member.decision.id()).cloned().unwrap_or_default();
+                let found = flags.get(member.rule.id()).cloned().unwrap_or_default();
                 graph
                     .set_input(&FLAGS, &key, Flags(found), Durability::Stable)
                     .map_err(failed)?;
@@ -145,7 +145,7 @@ impl<'a> Oracle<'a> {
         }
         let cell = CellKey {
             setting,
-            decisions: members.iter().map(|m| m.assumption.clone()).collect(),
+            rules: members.iter().map(|m| m.assumption.clone()).collect(),
         };
         let verdict = graph.query(&VERDICT, &cell).map_err(failed)?;
         graph.commit().map_err(failed)?;
@@ -164,22 +164,22 @@ fn failed(why: impl std::fmt::Display) -> Incomplete {
 /// The members of the cell, sorted by assumption.
 fn members<'d>(
     language: Language,
-    pairs: &[(&'d Decision, &'d Map<String, Value>)],
+    pairs: &[(&'d Rule, &'d Map<String, Value>)],
     attributes: &AttributeParams,
 ) -> Result<Vec<Member<'d>>, String> {
     let mut members = Vec::new();
-    for &(decision, options) in pairs {
-        let read: AttributeParams = decision
+    for &(rule, options) in pairs {
+        let read: AttributeParams = rule
             .attribute_use()
             .closure_in(language.id())
             .iter()
             .filter_map(|id| Some((id.clone(), attributes.get(id)?.clone())))
             .collect();
-        let assumption = Assumption::of(decision, options, Some(language.id()), &read)
+        let assumption = Assumption::of(rule, options, Some(language.id()), &read)
             .map_err(|why| why.to_string())?;
         members.push(Member {
             assumption,
-            decision,
+            rule,
             options,
         });
     }
@@ -198,7 +198,7 @@ fn resolved(
             let params = attribute
                 .resolve_params(configured, Some(language.id()))
                 .map_err(|error| Incomplete::Options {
-                    decision: attribute.id().to_owned(),
+                    rule: attribute.id().to_owned(),
                     reason: error.to_string(),
                 })?;
             Ok((attribute.id().to_owned(), params))

@@ -14,7 +14,7 @@ use lighthouse_model::{
 /// A module that declares a symbol.
 pub(crate) struct Declared<'p> {
     /// The symbol that sorts first by file and position; the findings of a
-    /// project decision about the module are reported there.
+    /// project rule about the module are reported there.
     pub anchor: &'p Symbol,
     /// Where the anchor is.
     pub anchor_span: Span,

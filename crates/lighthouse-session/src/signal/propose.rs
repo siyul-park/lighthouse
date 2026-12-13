@@ -1,11 +1,11 @@
-//! From signals to proposed decisions: the dedupe check before a decision is
-//! written, the settling of the signals a decision derives from, and the
+//! From signals to proposed rules: the dedupe check before a rule is
+//! written, the settling of the signals a rule derives from, and the
 //! support a proposal has.
 
 use std::collections::BTreeMap;
 
 use lighthouse_model::{Attribution, SignalStatus};
-use lighthouse_spec::{Decision, DecisionStatus};
+use lighthouse_spec::{Rule, RuleStatus};
 use lighthouse_store::Store;
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -14,19 +14,19 @@ use serde_json::Value;
 use super::{read::DERIVED_PREFIX, spelled};
 use crate::{Result, Session};
 
-/// The similarity from which an existing decision is named a possible
+/// The similarity from which an existing rule is named a possible
 /// duplicate of a new one. Set conservatively, before any data was collected:
 /// it is tuned later on the prompts and proposals that shadow mode gathers.
 pub const DUPLICATE_THRESHOLD: f64 = 0.7;
-/// The lowest similarity at which a decision is offered to link to when a
-/// message reads like a decision. Set from the scores of the bundled catalog
-/// under FTS5 BM25: a decision that only shares common words ("library",
+/// The lowest similarity at which a rule is offered to link to when a
+/// message reads like a rule. Set from the scores of the bundled catalog
+/// under FTS5 BM25: a rule that only shares common words ("library",
 /// "code") scores up to about 0.47, one that says the same thing 0.5 and up.
 pub const CANDIDATE_FLOOR: f64 = 0.5;
 /// Most characters of a requirement shown for a candidate.
 const SHOWN: usize = 140;
 
-/// An existing decision a new one may repeat.
+/// An existing rule a new one may repeat.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Duplicate {
@@ -34,7 +34,7 @@ pub struct Duplicate {
     pub status: String,
     /// The first line of its requirement.
     pub requirement: String,
-    /// BM25 of the decision for the new text, from 0 to 1.
+    /// BM25 of the rule for the new text, from 0 to 1.
     pub similarity: f64,
 }
 
@@ -81,9 +81,9 @@ impl Support {
     }
 }
 
-/// The decisions, accepted or proposed, that rank at least `floor` for
+/// The rules, accepted or proposed, that rank at least `floor` for
 /// `query`, best first and at most `limit`; `skip` is left out. The ranking is
-/// BM25 of SQLite FTS5 over the text of the decisions.
+/// BM25 of SQLite FTS5 over the text of the rules.
 pub fn candidates(
     session: &Session,
     query: &str,
@@ -91,15 +91,10 @@ pub fn candidates(
     floor: f64,
     limit: usize,
 ) -> Result<Vec<Duplicate>> {
-    let pool: Vec<&Decision> = session
+    let pool: Vec<&Rule> = session
         .catalog
-        .decisions()
-        .filter(|d| {
-            matches!(
-                d.status,
-                DecisionStatus::Accepted | DecisionStatus::Proposed
-            )
-        })
+        .rules()
+        .filter(|d| matches!(d.status, RuleStatus::Accepted | RuleStatus::Proposed))
         .filter(|d| Some(d.id()) != skip)
         .collect();
     let documents = documents(&pool);
@@ -109,11 +104,11 @@ pub fn candidates(
         .into_iter()
         .filter(|m| m.similarity >= floor)
         .filter_map(|m| {
-            let decision = pool.iter().find(|d| d.id() == m.id)?;
+            let rule = pool.iter().find(|d| d.id() == m.id)?;
             Some(Duplicate {
                 id: m.id,
-                status: decision.status.to_string(),
-                requirement: first_line(&decision.requirement),
+                status: rule.status.to_string(),
+                requirement: first_line(&rule.requirement),
                 similarity: (m.similarity * 100.0).round() / 100.0,
             })
         })
@@ -121,9 +116,9 @@ pub fn candidates(
         .collect())
 }
 
-/// The documents `decisions` are ranked as: `(id, text)`.
-pub(crate) fn documents(decisions: &[&Decision]) -> Vec<(String, String)> {
-    decisions
+/// The documents `rules` are ranked as: `(id, text)`.
+pub(crate) fn documents(rules: &[&Rule]) -> Vec<(String, String)> {
+    rules
         .iter()
         .map(|d| (d.id().to_owned(), text_of(d)))
         .collect()
@@ -140,7 +135,7 @@ pub(crate) fn first_line(text: &str) -> String {
 }
 
 /// Settles the signals `document` derives from: `recorded` when it is a new
-/// decision, `linked` when it changes an existing one.
+/// rule, `linked` when it changes an existing one.
 pub(crate) fn settle_derived(
     session: &Session,
     document: &Value,
@@ -157,11 +152,11 @@ pub(crate) fn settle_derived(
     for id in ids {
         match store.signal(&id) {
             Ok(signal) => {
-                let decision = uid.to_owned();
+                let rule = uid.to_owned();
                 let status = if created {
-                    SignalStatus::Recorded { decision }
+                    SignalStatus::Recorded { rule }
                 } else {
-                    SignalStatus::Linked { decision }
+                    SignalStatus::Linked { rule }
                 };
                 store.settle_signal(&signal.id, &status, &spelled(by))?;
                 settled.signals.push(signal.signal.id);
@@ -184,10 +179,10 @@ pub(crate) fn record_proposal(
     Ok(Store::open(&session.root)?.add_proposal(uid, id, &names)?)
 }
 
-/// The support of `decision`, from the signals its provenance names that the
+/// The support of `rule`, from the signals its provenance names that the
 /// store still holds; `None` when it names none.
-pub fn support(session: &Session, decision: &Decision) -> Result<Option<Support>> {
-    let ids: Vec<String> = decision
+pub fn support(session: &Session, rule: &Rule) -> Result<Option<Support>> {
+    let ids: Vec<String> = rule
         .provenance
         .was_derived_from
         .iter()
@@ -228,10 +223,10 @@ pub fn support(session: &Session, decision: &Decision) -> Result<Option<Support>
     }))
 }
 
-/// What a decision says, for ranking: its name, title, requirement, why,
+/// What a rule says, for ranking: its name, title, requirement, why,
 /// scope and labels.
-fn text_of(decision: &Decision) -> String {
-    let labels: Vec<&str> = decision
+fn text_of(rule: &Rule) -> String {
+    let labels: Vec<&str> = rule
         .metadata()
         .labels
         .values()
@@ -239,16 +234,16 @@ fn text_of(decision: &Decision) -> String {
         .collect();
     format!(
         "{} {} {} {} {} {}",
-        decision.id().replace(['/', '-', '_'], " "),
-        decision.title,
-        decision.requirement,
-        decision.context,
-        decision.scope.subject,
+        rule.id().replace(['/', '-', '_'], " "),
+        rule.title,
+        rule.requirement,
+        rule.context,
+        rule.scope.subject,
         labels.join(" ")
     )
 }
 
-/// The signals a decision document names in `provenance.wasDerivedFrom`.
+/// The signals a rule document names in `provenance.wasDerivedFrom`.
 fn named(document: &Value) -> Vec<String> {
     document
         .pointer("/spec/provenance/wasDerivedFrom")

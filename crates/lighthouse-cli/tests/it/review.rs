@@ -77,14 +77,14 @@ pub(crate) fn shown(dir: &TempDir, fingerprint: &str) -> Value {
 
 pub(crate) fn fingerprint_of(dir: &TempDir, rule: &str) -> String {
     let all = listing(dir, "all");
-    let found = all.iter().find(|f| f["decision"] == rule).unwrap();
+    let found = all.iter().find(|f| f["rule"] == rule).unwrap();
     found["fingerprint"].as_str().unwrap().to_owned()
 }
 
 fn rules(records: &[Value]) -> Vec<&str> {
     let mut rules: Vec<_> = records
         .iter()
-        .map(|f| f["decision"].as_str().unwrap())
+        .map(|f| f["rule"].as_str().unwrap())
         .collect();
     rules.sort_unstable();
     rules
@@ -98,7 +98,7 @@ fn check_remembers_findings_and_marks_fixed_ones_resolved() {
     assert_eq!(rules(&open), ["design/exported-doc", "design/no-panic"]);
     let helper = open
         .iter()
-        .find(|f| f["decision"] == "design/no-panic")
+        .find(|f| f["rule"] == "design/no-panic")
         .unwrap();
     assert_eq!(helper["symbol"], "demo::run#function");
     assert_eq!(helper["locator"]["span"]["start"]["line"], 2);
@@ -302,7 +302,7 @@ fn a_run_resolves_only_findings_inside_its_report_scope() {
     assert_eq!(open[0]["path"], "src/b.rs");
 
     lighthouse(dir.path())
-        .args(["check", "--decision", "design/no-panic", "src/b.rs"])
+        .args(["check", "--rule", "design/no-panic", "src/b.rs"])
         .assert()
         .success();
     assert_eq!(listing(&dir, "open").len(), 1);
@@ -423,7 +423,7 @@ fn an_error_stays_reported_whatever_the_judgment() {
     lighthouse(dir.path()).arg("check").assert().code(1);
     let fingerprint = every(&dir, "all")
         .iter()
-        .find(|f| f["decision"] == "core/allow-reason")
+        .find(|f| f["rule"] == "core/allow-reason")
         .map(|f| f["fingerprint"].as_str().unwrap().to_owned())
         .unwrap();
     let out = lighthouse(dir.path())
@@ -468,7 +468,7 @@ fn an_error_stays_reported_whatever_the_judgment() {
 }
 
 #[test]
-fn a_warn_decision_configured_as_error_is_hidden_by_a_judgment() {
+fn a_warn_rule_configured_as_error_is_hidden_by_a_judgment() {
     let dir = rust_project(&[("src/lib.rs", "pub fn run() {}\n")]);
     error_level(&dir);
     lighthouse(dir.path()).arg("check").assert().code(1);
@@ -577,7 +577,7 @@ fn the_reviewer_comes_from_flags_then_the_environment_then_a_human() {
 }
 
 #[test]
-fn the_decision_log_carries_a_judgment_to_a_clone_without_the_cache() {
+fn the_rule_log_carries_a_judgment_to_a_clone_without_the_cache() {
     let author = rust_project(&[("src/lib.rs", HELPER)]);
     lighthouse(author.path()).arg("check").assert().success();
     let fingerprint = fingerprint_of(&author, "design/no-panic");
@@ -593,12 +593,12 @@ fn the_decision_log_carries_a_judgment_to_a_clone_without_the_cache() {
         ])
         .assert()
         .success();
-    let log = fs::read_to_string(author.path().join(".lighthouse/decisions.jsonl")).unwrap();
+    let log = fs::read_to_string(author.path().join(".lighthouse/judgments.jsonl")).unwrap();
     assert_eq!(log.lines().count(), 2, "a judgment and its suppression");
 
     let clone = rust_project(&[("src/lib.rs", HELPER)]);
     fs::create_dir_all(clone.path().join(".lighthouse")).unwrap();
-    fs::write(clone.path().join(".lighthouse/decisions.jsonl"), &log).unwrap();
+    fs::write(clone.path().join(".lighthouse/judgments.jsonl"), &log).unwrap();
     let out = lighthouse(clone.path()).arg("check").output().unwrap();
     let text = String::from_utf8(out.stdout).unwrap();
     assert!(!text.contains("design/no-panic"), "{text}");
@@ -665,10 +665,10 @@ fn history_says_when_nothing_was_reviewed_and_resolve_survives_a_broken_catalog(
         .stdout("")
         .stderr(predicates::str::contains("no judgments recorded"));
 
-    fs::create_dir_all(dir.path().join(".lighthouse/decisions")).unwrap();
+    fs::create_dir_all(dir.path().join(".lighthouse/rules")).unwrap();
     fs::write(
-        dir.path().join(".lighthouse/decisions/broken.yaml"),
-        "id: [not, a, decision\n",
+        dir.path().join(".lighthouse/rules/broken.yaml"),
+        "id: [not, a, rule\n",
     )
     .unwrap();
     let out = lighthouse(dir.path())
@@ -818,7 +818,7 @@ fn show_in_full_tells_how_the_severity_was_reached_and_compact_does_not() {
 }
 
 #[test]
-fn a_decision_judged_over_the_project_is_resolved_at_no_path() {
+fn a_rule_judged_over_the_project_is_resolved_at_no_path() {
     let dir = rust_project(&[("src/lib.rs", CROWDED)]);
     let plugin = lighthouse_test_support::lang_rust();
     fs::write(

@@ -1,0 +1,217 @@
+---
+apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: design/reserved-verbs
+  uid: 15f5cfe6-e8fb-4ccc-a91a-8b1d247e4647
+spec:
+  title: Action verbs name actions
+  context: The configured verb list follows the project convention. A function that
+    starts with a verb and returns a boolean is a query; one that starts with it and
+    returns something else is for a model to judge, since the rule depends on behavior,
+    not only a name prefix.
+  scope:
+    subject: symbol
+  languages:
+    go: {}
+    python: {}
+    rust: {}
+    cel: {}
+    typescript: {}
+  requirement: Configured action verbs SHOULD name actions or state transitions, not
+    queries that return a boolean or report current state.
+  severity: warn
+  check:
+    type: cel
+    select: function
+    variables:
+    - name: reserved
+      expression: "!object.test && size(object.words) > 0 && object.words[0] in params.verbs"
+    - name: query
+      expression: "size(object.results) == 1 && object.results[0].text in ['bool', 'boolean']"
+    where: variables.reserved && variables.query
+    abstain: variables.reserved && !variables.query && size(object.results) > 0
+    message: "{{ object.name + ' starts with the reserved action verb ' + object.words[0] + ' but answers a question; name it for the question or drop the verb' }}"
+    evidence:
+      name: object.name
+      verb: object.words[0]
+    identity:
+      subject: object.id
+  provenance:
+    wasDerivedFrom:
+    - 'Lighthouse, coding-patterns#naming-f81fdf16'
+  params:
+    properties:
+      verbs:
+        type: array
+        items:
+          type: string
+        default:
+        - build
+        - compile
+        - publish
+        - capture
+        - use
+        description: Action verbs reserved for actions and transitions, as lower-case
+          words of a name.
+    additionalProperties: false
+  examples:
+  - name: invalid-go
+    language: go
+    kind: invalid
+    files:
+    - path: sample.go
+      body: |
+        package sample
+
+        func BuildUser(id string) bool { return id != "" }
+    expect:
+    - line: 3
+  - name: valid-go
+    language: go
+    kind: valid
+    canonical: true
+    files:
+    - path: sample.go
+      body: |
+        package sample
+
+        // User is part of the example.
+        type User struct{ id string }
+
+        // HasUser is part of the example.
+        func HasUser(id string) bool { return id != "" }
+
+        // BuildUser is part of the example.
+        func BuildUser(id string) User { return User{id: id} }
+  - name: invalid-rust
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |
+        pub fn use_cache() -> bool { true }
+    expect:
+    - line: 1
+  - name: valid-rust
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |
+        /// Part of the example.
+        pub fn is_cache_enabled() -> bool { true }
+  - name: cel-action-verb-returns-bool
+    language: cel
+    kind: invalid
+    files:
+    - path: rules/example.yaml
+      body: |-
+        apiVersion: lighthouse/v1alpha1
+        kind: Rule
+        metadata: { name: example/rule }
+        spec:
+          title: Example
+          context: Example
+          scope: { subject: symbol }
+          requirement: Names stay clear.
+          severity: warn
+          check:
+            type: cel
+            select: function
+            variables:
+            - name: buildUser
+              params: [user]
+              expression: 'true'
+            where: buildUser('user')
+            message: Example
+    expect: [{ line: 14 }]
+  - name: cel-query-name
+    language: cel
+    kind: valid
+    canonical: true
+    files:
+    - path: rules/example.yaml
+      body: |-
+        apiVersion: lighthouse/v1alpha1
+        kind: Rule
+        metadata: { name: example/rule }
+        spec:
+          title: Example
+          context: Example
+          scope: { subject: symbol }
+          requirement: Names stay clear.
+          severity: warn
+          check:
+            type: cel
+            select: function
+            variables:
+            - name: hasUser
+              params: [user]
+              expression: 'true'
+            where: hasUser('user')
+            message: Example
+  - name: invalid-typescript
+    language: typescript
+    kind: invalid
+    files:
+    - path: sample.ts
+      body: |-
+        export function buildUser(id: string): boolean {
+          return id !== "";
+        }
+    expect:
+    - line: 1
+  - name: valid-typescript
+    language: typescript
+    kind: valid
+    files:
+    - path: sample.ts
+      body: |-
+        /** Part of the example. */
+        export class User {
+          /** Part of the example. */
+          constructor(readonly id: string) {}
+        }
+
+        /** Part of the example. */
+        export function hasUser(id: string): boolean {
+          return id !== "";
+        }
+
+        /** Part of the example. */
+        export function buildUser(id: string): User {
+          return new User(id);
+        }
+  - name: python-build-returns-bool
+    language: python
+    kind: invalid
+    files:
+    - path: users/users.py
+      body: |-
+        def build_user(user_id: str) -> bool:
+            return user_id != ""
+    expect:
+    - line: 1
+  - name: python-has-returns-bool
+    language: python
+    kind: valid
+    canonical: true
+    files:
+    - path: users/users.py
+      body: |-
+        class User:
+            """Part of the example."""
+            def __init__(self, user_id: str) -> None:
+                self.user_id = user_id
+
+
+        def has_user(user_id: str) -> bool:
+            """Part of the example."""
+            return user_id != ""
+
+
+        def build_user(user_id: str) -> User:
+            """Part of the example."""
+            return User(user_id)

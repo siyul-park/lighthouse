@@ -3,7 +3,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "anyOf": [
     {
-      "description": "The findings grouped by decision.",
+      "description": "The findings grouped by rule.",
       "properties": {
         "counts": {
           "description": "The counts of a compact report: findings by severity (a subject left to\nreview is no finding) and those that ask for review, always; the rest when\nthey are not zero.",
@@ -138,7 +138,7 @@
             },
             {
               "const": "findings",
-              "description": "Some finding is a decision's verdict.",
+              "description": "Some finding is a rule's verdict.",
               "type": "string"
             },
             {
@@ -251,7 +251,7 @@
               "type": "integer"
             },
             "reviews": {
-              "description": "Findings of decisions that authored `warn` or `info` and that no\njudgment stands for: the ones that ask for review.",
+              "description": "Findings of rules that authored `warn` or `info` and that no\njudgment stands for: the ones that ask for review.",
               "format": "uint",
               "minimum": 0,
               "type": "integer"

@@ -4,7 +4,7 @@
   "description": "A finding as `review show` gives it: the record, how its fix runs, and the\nbrief for whoever fixes it by hand or with an agent of their own when its\nfix is absent, `unsafe` or not running (the `Finding` kind).",
   "properties": {
     "authoredSeverity": {
-      "description": "The severity its decision authored: what decides whether a judgment may\nhide the finding. For a rule without a decision, the severity it\nreported.",
+      "description": "The severity its rule authored: what decides whether a judgment may\nhide the finding. For a rule without a rule, the severity it\nreported.",
       "oneOf": [
         {
           "const": "error",
@@ -24,7 +24,7 @@
       ]
     },
     "brief": {
-      "description": "What the fix of this finding is told, written as the prompt of an\n`agent` run is: the decision, the finding, its scope and how the result\nis checked. Present when the descriptor of its decision says `brief`.",
+      "description": "What the fix of this finding is told, written as the prompt of an\n`agent` run is: the rule, the finding, its scope and how the result\nis checked. Present when the descriptor of its rule says `brief`.",
       "type": [
         "string",
         "null"
@@ -38,16 +38,6 @@
     },
     "commit": {
       "description": "Commit and cleanliness of the working tree at the last sighting.",
-      "type": [
-        "string",
-        "null"
-      ]
-    },
-    "decision": {
-      "type": "string"
-    },
-    "decisionUid": {
-      "description": "The uid of the finding's decision, when the catalog gave it one.",
       "type": [
         "string",
         "null"
@@ -70,14 +60,14 @@
       "type": "string"
     },
     "fix": {
-      "description": "How the fix of the decision runs here, applied to this finding alone;\nabsent when the decision has none.",
+      "description": "How the fix of the rule runs here, applied to this finding alone;\nabsent when the rule has none.",
       "properties": {
         "apply": {
           "description": "The command line.",
           "type": "string"
         },
         "by": {
-          "description": "What makes the fix of a decision.",
+          "description": "What makes the fix of a rule.",
           "enum": [
             "cel",
             "command",
@@ -122,11 +112,11 @@
         "why": {
           "anyOf": [
             {
-              "description": "Why the fix of a decision does not run, whoever would make it: one of a\nclosed set, said the same way for a rule, a command, a plugin and a model.",
+              "description": "Why the fix of a rule does not run, whoever would make it: one of a\nclosed set, said the same way for a rule, a command, a plugin and a model.",
               "oneOf": [
                 {
                   "const": "no agent binding",
-                  "description": "A model fix, and no agent that edits is bound to the decision.",
+                  "description": "A model fix, and no agent that edits is bound to the rule.",
                   "type": "string"
                 },
                 {
@@ -146,7 +136,7 @@
                 },
                 {
                   "const": "provider unavailable",
-                  "description": "Nothing serves the kind of fix the decision names.",
+                  "description": "Nothing serves the kind of fix the rule names.",
                   "type": "string"
                 }
               ]
@@ -186,7 +176,7 @@
     "judgment": {
       "anyOf": [
         {
-          "description": "A recorded label on one subject, as SARIF's `result.kind` says it: not\nground truth. `pass` and `fail` label the check's conformance part;\n`notApplicable` labels its applicability part (the decision should not\napply here).",
+          "description": "A recorded label on one subject, as SARIF's `result.kind` says it: not\nground truth. `pass` and `fail` label the check's conformance part;\n`notApplicable` labels its applicability part (the rule should not\napply here).",
           "oneOf": [
             {
               "const": "pass",
@@ -195,12 +185,12 @@
             },
             {
               "const": "fail",
-              "description": "The subject violates the decision: a finding about it is right.",
+              "description": "The subject violates the rule: a finding about it is right.",
               "type": "string"
             },
             {
               "const": "notApplicable",
-              "description": "The decision does not apply to the subject.",
+              "description": "The rule does not apply to the subject.",
               "type": "string"
             }
           ]
@@ -231,7 +221,7 @@
       "description": "Where in the artifact: `{\"span\": {\"start\": {\"line\", \"col\"}, \"end\": ...}}`\nfor text."
     },
     "meaningVersion": {
-      "description": "Hash of what the rule's decision means; judgments expire when it moves.",
+      "description": "Hash of what the rule's rule means; judgments expire when it moves.",
       "type": [
         "string",
         "null"
@@ -248,7 +238,7 @@
       ]
     },
     "narrowing": {
-      "description": "The judgment said the decision does not apply here.",
+      "description": "The judgment said the rule does not apply here.",
       "type": "boolean"
     },
     "params": {
@@ -259,7 +249,7 @@
       "type": "string"
     },
     "precedence": {
-      "description": "How the severity of the finding was reached, layer by layer: the\ndecision's own, then what each project layer that set the level of its\nrule here said; the last is the effective one. At full detail.",
+      "description": "How the severity of the finding was reached, layer by layer: the\nrule's own, then what each project layer that set the level of its\nrule here said; the last is the effective one. At full detail.",
       "items": {
         "description": "One layer that set a rule's level.",
         "properties": {
@@ -289,7 +279,7 @@
             "oneOf": [
               {
                 "const": "authored",
-                "description": "The severity the decision itself authors: the first layer of a\nfinding's precedence, before any project says otherwise.",
+                "description": "The severity the rule itself authors: the first layer of a\nfinding's precedence, before any project says otherwise.",
                 "type": "string"
               },
               {
@@ -323,7 +313,7 @@
       ]
     },
     "precedents": {
-      "description": "The judgments on the other findings of its decision. At full detail.",
+      "description": "The judgments on the other findings of its rule. At full detail.",
       "properties": {
         "fail": {
           "format": "uint",
@@ -343,7 +333,7 @@
         "recent": {
           "description": "The most recent that gave a reason, newest first.",
           "items": {
-            "description": "A judgment on another finding of the decision.",
+            "description": "A judgment on another finding of the rule.",
             "properties": {
               "at": {
                 "type": "string"
@@ -353,7 +343,7 @@
                 "type": "string"
               },
               "judgment": {
-                "description": "A recorded label on one subject, as SARIF's `result.kind` says it: not\nground truth. `pass` and `fail` label the check's conformance part;\n`notApplicable` labels its applicability part (the decision should not\napply here).",
+                "description": "A recorded label on one subject, as SARIF's `result.kind` says it: not\nground truth. `pass` and `fail` label the check's conformance part;\n`notApplicable` labels its applicability part (the rule should not\napply here).",
                 "oneOf": [
                   {
                     "const": "pass",
@@ -362,12 +352,12 @@
                   },
                   {
                     "const": "fail",
-                    "description": "The subject violates the decision: a finding about it is right.",
+                    "description": "The subject violates the rule: a finding about it is right.",
                     "type": "string"
                   },
                   {
                     "const": "notApplicable",
-                    "description": "The decision does not apply to the subject.",
+                    "description": "The rule does not apply to the subject.",
                     "type": "string"
                   }
                 ]
@@ -415,8 +405,18 @@
         "null"
       ]
     },
+    "rule": {
+      "type": "string"
+    },
+    "ruleUid": {
+      "description": "The uid of the finding's rule, when the catalog gave it one.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "severity": {
-      "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its decision authored.",
+      "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its rule authored.",
       "oneOf": [
         {
           "const": "error",
@@ -452,7 +452,7 @@
             },
             {
               "const": "rule-changed",
-              "description": "The decision's meaning changed since the judgment: ask again.",
+              "description": "The rule's meaning changed since the judgment: ask again.",
               "type": "string"
             },
             {
@@ -544,7 +544,7 @@
             "type": "object"
           },
           "judgment": {
-            "description": "A recorded label on one subject, as SARIF's `result.kind` says it: not\nground truth. `pass` and `fail` label the check's conformance part;\n`notApplicable` labels its applicability part (the decision should not\napply here).",
+            "description": "A recorded label on one subject, as SARIF's `result.kind` says it: not\nground truth. `pass` and `fail` label the check's conformance part;\n`notApplicable` labels its applicability part (the rule should not\napply here).",
             "oneOf": [
               {
                 "const": "pass",
@@ -553,12 +553,12 @@
               },
               {
                 "const": "fail",
-                "description": "The subject violates the decision: a finding about it is right.",
+                "description": "The subject violates the rule: a finding about it is right.",
                 "type": "string"
               },
               {
                 "const": "notApplicable",
-                "description": "The decision does not apply to the subject.",
+                "description": "The rule does not apply to the subject.",
                 "type": "string"
               }
             ]
@@ -588,7 +588,7 @@
               },
               {
                 "const": "rule-changed",
-                "description": "The decision's meaning changed since the judgment: ask again.",
+                "description": "The rule's meaning changed since the judgment: ask again.",
                 "type": "string"
               },
               {
@@ -634,7 +634,7 @@
   },
   "required": [
     "fingerprint",
-    "decision",
+    "rule",
     "severity",
     "authoredSeverity",
     "path",

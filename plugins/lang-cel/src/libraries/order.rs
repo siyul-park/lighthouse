@@ -1,5 +1,5 @@
 //! `list.misplaced()`, `list.anchors()` and `list.usersFirst()`, members of a
-//! list, for the decisions that order siblings.
+//! list, for the rules that order siblings.
 //!
 //! Nothing official has them: the nearest precedents are `sort` and `sortBy`
 //! (and the Kubernetes `isSorted()`), which order a list or say whether it is

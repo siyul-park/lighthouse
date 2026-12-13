@@ -1,4 +1,4 @@
-//! The order decisions of the bundled catalog held to each other over the
+//! The order rules of the bundled catalog held to each other over the
 //! shapes of declarations, in Go and Rust: the contradictions and the gaps it
 //! reports, and what each search costs cold and warm. Not a check: run it in
 //! release with `--ignored --nocapture`.
@@ -8,11 +8,11 @@ use std::time::Instant;
 use lighthouse_engine::{Basis, Cell, Oracle};
 use lighthouse_graph::{Graph, Options};
 use lighthouse_logic::Tier;
-use lighthouse_spec::{AttributeParams, Config, Decision};
+use lighthouse_spec::{AttributeParams, Config, Rule};
 use lighthouse_test_support::{bundled, lang_go, lang_rust, pooled, registry};
 use serde_json::{Map, Value};
 
-/// The decisions whose fix is a move: the order decisions.
+/// The rules whose fix is a move: the order rules.
 const ORDER: [&str; 4] = [
     "design/declaration-groups",
     "design/top-down-order",
@@ -22,7 +22,7 @@ const ORDER: [&str; 4] = [
 
 #[test]
 #[ignore = "a measurement: run in release with --nocapture"]
-fn the_order_decisions_of_the_bundled_catalog() {
+fn the_order_rules_of_the_bundled_catalog() {
     let (oracle, go) = oracle();
     let catalog = bundled();
     for language in ["rust", "go"] {
@@ -30,15 +30,15 @@ fn the_order_decisions_of_the_bundled_catalog() {
             continue;
         }
         for bound in [2, 3] {
-            let decisions = ORDER
+            let rules = ORDER
                 .iter()
-                .map(|id| catalog.decision(id).unwrap())
-                .filter(|decision| decision.applies_to(language))
-                .map(|decision| (decision, Map::new()))
+                .map(|id| catalog.rule(id).unwrap())
+                .filter(|rule| rule.applies_to(language))
+                .map(|rule| (rule, Map::new()))
                 .collect();
             let cell = Cell {
                 language,
-                decisions,
+                rules,
                 attributes: Default::default(),
             };
             let dir = tempfile::tempdir().unwrap();
@@ -61,14 +61,14 @@ fn the_order_decisions_of_the_bundled_catalog() {
 }
 
 #[test]
-#[ignore = "slow: run by `make decisions` in release"]
+#[ignore = "slow: run by `make rules` in release"]
 fn types_that_hold_each_other_in_a_cycle_are_not_ordered_by_top_down_order() {
     let (oracle, _) = oracle();
     let catalog = bundled();
-    let decision = catalog.decision("design/top-down-order").unwrap();
+    let rule = catalog.rule("design/top-down-order").unwrap();
     let cell = Cell {
         language: "rust",
-        decisions: vec![(decision, Map::new())],
+        rules: vec![(rule, Map::new())],
         attributes: Default::default(),
     };
     let mut graph = Graph::in_memory(Options::default()).unwrap();
@@ -87,19 +87,19 @@ fn types_that_hold_each_other_in_a_cycle_are_not_ordered_by_top_down_order() {
     );
 }
 
-/// The gate of the catalog: the order decisions of the bundled catalog, at
+/// The gate of the catalog: the order rules of the bundled catalog, at
 /// their default options, hold together over every set of up to three
 /// declarations in Go and Rust, and the languages without a renderer say so.
 /// Run with `--nocapture` for the report.
 #[test]
-#[ignore = "slow: run by `make decisions` in release"]
+#[ignore = "slow: run by `make rules` in release"]
 fn the_bundled_catalog_has_no_contradiction_up_to_three_declarations() {
     let (oracle, go) = oracle();
     let catalog = bundled();
     let cel = lighthouse_test_support::cel();
-    let orders = |language: &str| -> Vec<(&Decision, Map<String, Value>)> {
+    let orders = |language: &str| -> Vec<(&Rule, Map<String, Value>)> {
         catalog
-            .decisions()
+            .rules()
             .filter(|d| d.automated() && d.applies_to(language))
             .filter(|d| lighthouse_logic::tier(&cel, d).tier == Tier::O)
             .map(|d| (d, Map::new()))
@@ -110,8 +110,8 @@ fn the_bundled_catalog_has_no_contradiction_up_to_three_declarations() {
         if language == "go" && !go {
             continue;
         }
-        let decisions = orders(language);
-        let mut names: Vec<&str> = decisions.iter().map(|(d, _)| d.id()).collect();
+        let rules = orders(language);
+        let mut names: Vec<&str> = rules.iter().map(|(d, _)| d.id()).collect();
         names.sort_unstable();
         let expected: &[&str] = if rendered {
             &ORDER
@@ -120,10 +120,10 @@ fn the_bundled_catalog_has_no_contradiction_up_to_three_declarations() {
         };
         let mut expected = expected.to_vec();
         expected.sort_unstable();
-        assert_eq!(names, expected, "{language}: the order decisions in force");
+        assert_eq!(names, expected, "{language}: the order rules in force");
         let cell = Cell {
             language,
-            decisions,
+            rules,
             attributes: Default::default(),
         };
         let mut graph = Graph::in_memory(Options::default()).unwrap();
@@ -131,7 +131,7 @@ fn the_bundled_catalog_has_no_contradiction_up_to_three_declarations() {
         let found = oracle.search(&mut graph, &cell, 3).verdict;
 
         println!(
-            "GATE {language} n=3 decisions={names:?} contradictions={} single={} basis={}",
+            "GATE {language} n=3 rules={names:?} contradictions={} single={} basis={}",
             found.contradictions.len(),
             found.single.len(),
             match &found.basis {
@@ -186,10 +186,10 @@ fn oracle() -> (Oracle<'static>, bool) {
 fn the_search_runs_with_the_params_the_project_configures_for_an_attribute() {
     let (oracle, _) = oracle();
     let catalog = bundled();
-    let decision = catalog.decision("design/declaration-groups").unwrap();
+    let rule = catalog.rule("design/declaration-groups").unwrap();
     let mut cell = Cell {
         language: "rust",
-        decisions: vec![(decision, Map::new())],
+        rules: vec![(rule, Map::new())],
         attributes: Default::default(),
     };
     cell.attributes.insert(
@@ -219,10 +219,10 @@ fn the_search_runs_with_the_params_the_project_configures_for_an_attribute() {
 #[test]
 fn a_search_runs_its_members_again_for_other_params_of_an_attribute_and_keeps_them() {
     let (oracle, _) = oracle();
-    let decision = bundled().decision("design/declaration-groups").unwrap();
+    let rule = bundled().rule("design/declaration-groups").unwrap();
     let cell = |attributes| Cell {
         language: "rust",
-        decisions: vec![(decision, Map::new())],
+        rules: vec![(rule, Map::new())],
         attributes,
     };
     let reversed = || {
@@ -248,8 +248,8 @@ fn a_search_runs_its_members_again_for_other_params_of_an_attribute_and_keeps_th
         );
     }
     // The params are part of the digest of the member's assumption: other
-    // params run the same decision again, the same ones keep its flags.
-    assert_eq!(default.ran, [decision.uid().unwrap()]);
+    // params run the same rule again, the same ones keep its flags.
+    assert_eq!(default.ran, [rule.uid().unwrap()]);
     assert_eq!(configured.ran, default.ran);
     assert_eq!(again.ran, Vec::<String>::new());
 }

@@ -8,9 +8,9 @@ use lighthouse_checks::Checks;
 use lighthouse_spec::Catalog;
 use serde_json::json;
 
-const DECISION: &str = r#"
+const RULE: &str = r#"
 apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: local/name-length
 spec:
@@ -55,7 +55,7 @@ spec:
 
 fn judged(world: &World) -> Vec<String> {
     let catalog = Catalog::from_local(
-        BTreeMap::from([("name-length.yaml".to_owned(), DECISION.to_owned())]),
+        BTreeMap::from([("name-length.yaml".to_owned(), RULE.to_owned())]),
         &lighthouse_test_support::cel(),
     )
     .unwrap();

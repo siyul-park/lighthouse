@@ -15,7 +15,7 @@ use lighthouse_engine::{
 use lighthouse_model::{Fingerprint, Preview, slashed};
 use lighthouse_protocol::ToolEvent;
 use lighthouse_report::{Aim, Apply, FixBy};
-use lighthouse_spec::{Catalog, Decision};
+use lighthouse_spec::{Catalog, Rule};
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -76,7 +76,7 @@ pub struct Fixed {
     /// diff and how to apply it. Absent when there are none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub previews: Vec<Previewed>,
-    /// What became of the findings given to a model, by decision. Absent when
+    /// What became of the findings given to a model, by rule. Absent when
     /// no model was asked.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub models: BTreeMap<String, ModelCounts>,
@@ -101,7 +101,7 @@ pub struct Fixed {
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct Previewed {
     pub fingerprint: String,
-    pub decision: String,
+    pub rule: String,
     pub fixer: String,
     pub safety: String,
     pub description: String,
@@ -178,7 +178,7 @@ impl From<&BatchTrace> for Batch {
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct Applied {
     pub fingerprint: String,
-    pub decision: String,
+    pub rule: String,
     pub fixer: String,
     pub safety: String,
     pub description: String,
@@ -211,7 +211,7 @@ impl Fixed {
             let follow = if fix.follow_up { " (follow-up)" } else { "" };
             lines.push(format!(
                 "{verb} {} [{}] {} ({}): {}{follow}",
-                fix.decision,
+                fix.rule,
                 fix.safety,
                 fix.files.join(", "),
                 fix.fixer,
@@ -221,7 +221,7 @@ impl Fixed {
         for fix in &self.previews {
             lines.push(format!(
                 "preview {} [{}] {}: {}",
-                fix.decision,
+                fix.rule,
                 fix.safety,
                 fix.files.join(", "),
                 fix.description
@@ -241,7 +241,7 @@ impl Fixed {
         lines.extend(
             self.models
                 .iter()
-                .map(|(decision, counts)| model_line(counts, decision)),
+                .map(|(rule, counts)| model_line(counts, rule)),
         );
         if let Some(usage) = &self.usage {
             let runs = usage.agent.as_ref().map_or(String::new(), |agent| {
@@ -319,7 +319,7 @@ impl Previewed {
             .collect();
         Self {
             fingerprint: fingerprint.to_owned(),
-            decision: fix.rule_id.clone(),
+            rule: fix.rule_id.clone(),
             fixer: by(plan, &fix.rule_id, &fix.fixer),
             safety: preview.safety.to_string(),
             description: preview.description.clone(),
@@ -335,7 +335,7 @@ impl Applied {
     fn new(fix: &AppliedFix, plan: &FixPlan) -> Self {
         Self {
             fingerprint: fix.fingerprint.as_str().to_owned(),
-            decision: fix.rule_id.clone(),
+            rule: fix.rule_id.clone(),
             fixer: by(plan, &fix.rule_id, &fix.fixer),
             safety: fix.safety.to_string(),
             description: fix.description.clone(),
@@ -368,12 +368,8 @@ pub fn run(session: &Session, request: &Selection) -> Result<Fixed> {
     let (skip, initial) = suppressed(&engine, root, catalog, request.store)?;
     let run = FixRun {
         paths: request.targets.paths.clone(),
-        rules: Selector::new(&request.targets.rules)?.expand(
-            catalog
-                .decisions()
-                .map(Decision::id)
-                .filter(|id| engine.active(id)),
-        )?,
+        rules: Selector::new(&request.targets.rules)?
+            .expand(catalog.rules().map(Rule::id).filter(|id| engine.active(id)))?,
         fingerprints: request.targets.fingerprints.clone(),
         skip,
         dry_run: request.dry_run,
@@ -431,7 +427,7 @@ pub fn run(session: &Session, request: &Selection) -> Result<Fixed> {
 }
 
 /// Who made a fix, in the words of the descriptor: `model`, else what the
-/// decision's fix is (`cel`, `command`, `rpc`), and `cel` for a fixer the run
+/// rule's fix is (`cel`, `command`, `rpc`), and `cel` for a fixer the run
 /// named itself.
 fn by(plan: &FixPlan, rule: &str, fixer: &FixedBy) -> String {
     let word = match plan.get(rule) {
@@ -492,8 +488,8 @@ fn suppressed(
     Ok((all.difference(&kept).cloned().collect(), checked))
 }
 
-/// A person's line for the counts of `decision`.
-fn model_line(counts: &ModelCounts, decision: &str) -> String {
+/// A person's line for the counts of `rule`.
+fn model_line(counts: &ModelCounts, rule: &str) -> String {
     {
         let declined: Vec<String> = counts
             .declined
@@ -510,7 +506,7 @@ fn model_line(counts: &ModelCounts, decision: &str) -> String {
             )
         };
         format!(
-            "model fixes {decision}: asked {}, answered {}, verified {}, applied {}, previewed {}, declined {declined}",
+            "model fixes {rule}: asked {}, answered {}, verified {}, applied {}, previewed {}, declined {declined}",
             counts.asked, counts.answered, counts.verified, counts.applied, counts.previewed
         )
     }

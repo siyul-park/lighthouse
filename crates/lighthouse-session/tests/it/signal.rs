@@ -1,5 +1,5 @@
 //! What the hooks record of a session, and what comes of it: signals in the
-//! local store, the decisions proposed from them, and what the agent is told.
+//! local store, the rules proposed from them, and what the agent is told.
 
 use std::{thread, time::Duration};
 
@@ -43,10 +43,10 @@ fn findings(session: &Session) -> Vec<lighthouse_model::Diagnostic> {
     .findings()
 }
 
-/// A decision of the project, written as a proposal that derives from `signal`.
+/// A rule of the project, written as a proposal that derives from `signal`.
 fn proposal(name: &str, requirement: &str, signal: &str) -> Value {
     json!({
-        "kind": "Decision",
+        "kind": "Rule",
         "metadata": { "name": format!("local/{name}") },
         "spec": {
             "title": "Library code does not unwrap",
@@ -180,7 +180,7 @@ fn unasked() {
     said(&session, SECOND);
     said(&session, "thanks");
     let open = signal::unasked(&root, "s1").unwrap();
-    assert_eq!(open.len(), 2, "only what states a decision");
+    assert_eq!(open.len(), 2, "only what states a rule");
     assert!(signal::unasked(&root, "other").unwrap().is_empty());
 }
 
@@ -216,7 +216,7 @@ fn report() {
     said(&session, "Add a --verbose flag to the check command.");
 
     let open = signal::report(&session, false, None).unwrap();
-    assert_eq!(open.signals.len(), 2, "open signals that state a decision");
+    assert_eq!(open.signals.len(), 2, "open signals that state a rule");
     assert_eq!(open.counts.total, 4);
     assert_eq!(open.counts.abstained, 1);
     assert_eq!(open.counts.by_class["directive"], 2);
@@ -308,20 +308,20 @@ fn support() {
             json!(format!("signal:{}", agent_said.id)),
             json!("signal:ffffffffffff"),
         ]);
-    let made = lighthouse_session::create_decision(&session(dir.path()), document, &kim()).unwrap();
+    let made = lighthouse_session::create_rule(&session(dir.path()), document, &kim()).unwrap();
     assert_eq!(made.signals.len(), 2);
     assert_eq!(made.unknown_signals, ["ffffffffffff"]);
 
     let session = session(dir.path());
-    let decision = session.catalog.decision("local/no-unwrap").unwrap();
-    let support = signal::support(&session, decision).unwrap().unwrap();
+    let rule = session.catalog.rule("local/no-unwrap").unwrap();
+    let support = signal::support(&session, rule).unwrap().unwrap();
     assert_eq!(support.signals, 2);
     assert_eq!(support.by_class["directive"]["person"], 1);
     assert_eq!(support.by_class["finding"]["agent"], 1);
     assert_eq!(support.person_share, 0.5, "(1 + 1) / (2 + 2)");
 
-    // A decision that names no signal has no support to count.
-    let other = session.catalog.decision("local/short").unwrap();
+    // A rule that names no signal has no support to count.
+    let other = session.catalog.rule("local/short").unwrap();
     assert!(signal::support(&session, other).unwrap().is_none());
 }
 
@@ -329,15 +329,15 @@ fn support() {
 fn support_line() {
     let dir = project("error");
     let first = said(&session(dir.path()), DIRECTIVE);
-    lighthouse_session::create_decision(
+    lighthouse_session::create_rule(
         &session(dir.path()),
         proposal("no-unwrap", "Library code MUST NOT unwrap.", &first.id),
         &kim(),
     )
     .unwrap();
     let session = session(dir.path());
-    let decision = session.catalog.decision("local/no-unwrap").unwrap();
-    let line = signal::support(&session, decision).unwrap().unwrap().line();
+    let rule = session.catalog.rule("local/no-unwrap").unwrap();
+    let line = signal::support(&session, rule).unwrap().unwrap().line();
     assert_eq!(line, "1 signal(s) (directive: person 1), person share 0.67");
 }
 
@@ -361,7 +361,7 @@ fn classify() {
     let hit = signal::classify("Never use unwrap() in library code.").unwrap();
     assert_eq!(hit.class, SignalClass::Directive);
     assert_eq!(hit.sentence, "Never use unwrap() in library code.");
-    // A question is not a decision, and neither is a request with no rule.
+    // A question is not a rule, and neither is a request with no rule.
     assert!(signal::classify("Should we never use unwrap()?").is_none());
     assert!(signal::classify("Add a --verbose flag.").is_none());
     assert_eq!(signal::classify("thanks").unwrap().class, SignalClass::None);
@@ -422,21 +422,21 @@ fn prompt_context() {
         context.contains(&format!("signal {}", directive.id)),
         "{context}"
     );
-    assert!(context.contains("decision_create"), "{context}");
+    assert!(context.contains("rule_create"), "{context}");
     assert!(context.contains(&format!("signal:{}", directive.id)));
     assert!(
         context.contains("local/short"),
-        "the decision that may already say it: {context}"
+        "the rule that may already say it: {context}"
     );
 
-    // Only a message that states a decision is told about.
+    // Only a message that states a rule is told about.
     assert!(signal::prompt_context(&session, &said(&session, "thanks")).is_none());
     let plain = said(&session, "Add a --verbose flag to the check command.");
     assert!(signal::prompt_context(&session, &plain).is_none());
 
     let unrelated = said(&session, "From now on, quantum entanglement is forbidden.");
     let context = signal::prompt_context(&session, &unrelated).unwrap();
-    assert!(!context.contains("Existing decisions"), "{context}");
+    assert!(!context.contains("Existing rules"), "{context}");
 }
 
 #[test]
@@ -455,7 +455,7 @@ fn stop_context() {
         "{text}"
     );
     assert!(text.contains(&second.id));
-    assert!(text.contains("decision_signal_dismiss"));
+    assert!(text.contains("rule_signal_dismiss"));
 }
 
 #[test]
@@ -466,14 +466,14 @@ fn digest() {
 
     let plain = signal::digest(&session).unwrap().unwrap();
     assert!(
-        plain.starts_with("Lighthouse decisions of this project ("),
+        plain.starts_with("Lighthouse rules of this project ("),
         "{plain}"
     );
     assert!(!plain.contains("Proposals that wait"), "{plain}");
     assert!(plain.lines().filter(|l| l.starts_with("- ")).count() <= 6);
 
     // A proposal waits for a person, with the support it has.
-    lighthouse_session::create_decision(
+    lighthouse_session::create_rule(
         &session,
         proposal("no-unwrap", "Library code MUST NOT unwrap.", &first.id),
         &kim(),

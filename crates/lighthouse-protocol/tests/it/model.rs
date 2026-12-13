@@ -1,14 +1,14 @@
 use std::collections::BTreeMap;
 
 use lighthouse_protocol::{
-    Answer, Capabilities, DecisionRef, Example, ListModelResponse, Model, NOUL, Question, State,
+    Answer, Capabilities, Example, ListModelResponse, Model, NOUL, Question, RuleRef, State,
     Subject, SystemOneRequest, artifact_path, content_dir, dataset_path,
     prompt::{self, json_in, noul_of},
 };
 use serde_json::json;
 
-fn decision() -> DecisionRef {
-    DecisionRef {
+fn rule() -> RuleRef {
+    RuleRef {
         id: "design/x".to_owned(),
         requirement: "A function SHOULD be small.".to_owned(),
         prompt: "Is it small?".to_owned(),
@@ -37,7 +37,7 @@ fn state() -> State {
 
 #[test]
 fn a_question_puts_invalid_examples_under_true_and_valid_ones_under_false() {
-    let question = Question::new(&decision());
+    let question = Question::new(&rule());
     let wire = serde_json::to_value(&question).unwrap();
 
     assert_eq!(wire["type"], "noul");
@@ -53,8 +53,8 @@ fn a_question_puts_invalid_examples_under_true_and_valid_ones_under_false() {
 }
 
 #[test]
-fn the_system_text_carries_the_instructions_the_decision_and_its_examples_and_asks_for_a_word() {
-    let text = prompt::system("design/x", &Question::new(&decision()));
+fn the_system_text_carries_the_instructions_the_rule_and_its_examples_and_asks_for_a_word() {
+    let text = prompt::system("design/x", &Question::new(&rule()));
     assert!(text.contains("Is it small?") && text.contains("design/x"));
     assert!(text.contains("Criterion true") && text.contains("func big() {}"));
     assert!(text.contains("Answer with one word"));
@@ -72,7 +72,7 @@ fn system_one_options_are_the_only_optional_top_level_request_key() {
     let mut request = SystemOneRequest {
         state: state(),
         model: "m".to_owned(),
-        questions: BTreeMap::from([("design/x".to_owned(), Question::new(&decision()))]),
+        questions: BTreeMap::from([("design/x".to_owned(), Question::new(&rule()))]),
         options: Default::default(),
     };
     let keys = |value: &serde_json::Value| {
@@ -152,12 +152,12 @@ fn a_training_line_is_openais_supervised_format_with_lighthouses_keys() {
         facts: json!({}),
         neighbors: Vec::new(),
     };
-    let question = Question::new(&decision());
+    let question = Question::new(&rule());
     let line = |fail| {
         let keys = LineKeys {
             weight: 0.5,
             group: "a.go",
-            decision: "design/x",
+            rule: "design/x",
             key: "k",
             attribution: json!({"type": "Person"}),
         };
@@ -182,7 +182,7 @@ fn a_training_line_is_openais_supervised_format_with_lighthouses_keys() {
     assert_eq!(content(&line(false), 2), json!({"type": "noul", "noul": 0}));
     assert_eq!(fail["weight"], 0.5);
     assert_eq!(fail["group"], "a.go");
-    assert_eq!(fail["decision"], "design/x");
+    assert_eq!(fail["rule"], "design/x");
     assert_eq!(fail["key"], "k");
     assert_eq!(fail["attribution"]["type"], "Person");
 }

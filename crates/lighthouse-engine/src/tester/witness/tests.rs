@@ -272,7 +272,7 @@ fn scratch_digest() {
 }
 
 #[test]
-fn a_decision_unsatisfiable_by_itself_hides_every_pair_that_holds_it() {
+fn a_rule_unsatisfiable_by_itself_hides_every_pair_that_holds_it() {
     let (d, e) = (assumption("D"), assumption("E"));
     let setting = Setting {
         language: "rust".to_owned(),
@@ -319,12 +319,12 @@ fn a_decision_unsatisfiable_by_itself_hides_every_pair_that_holds_it() {
         alone
             .single
             .iter()
-            .map(|s| s.decision.as_str())
+            .map(|s| s.rule.as_str())
             .collect::<Vec<_>>(),
         ["D"]
     );
     assert_eq!(both.contradictions.len(), 1);
-    assert_eq!(both.contradictions[0].decisions, ["D", "E"]);
+    assert_eq!(both.contradictions[0].rules, ["D", "E"]);
     assert!(both.single.is_empty());
 }
 
@@ -348,9 +348,9 @@ fn language_groups() {
 }
 
 #[test]
-fn the_alphabet_follows_the_decisions_of_the_cell() {
-    let groups = bundled().decision("design/declaration-groups").unwrap();
-    let layout = bundled().decision("testing/file-layout").unwrap();
+fn the_alphabet_follows_the_rules_of_the_cell() {
+    let groups = bundled().rule("design/declaration-groups").unwrap();
+    let layout = bundled().rule("testing/file-layout").unwrap();
     let attribute = bundled().attribute("design/layout").unwrap();
     let none = Map::new();
     let read = |language: Language| {
@@ -389,11 +389,11 @@ fn the_alphabet_follows_the_decisions_of_the_cell() {
 
 #[test]
 fn a_group_or_hook_the_alphabet_cannot_produce_makes_the_cell_incomplete() {
-    let groups = bundled().decision("design/declaration-groups").unwrap();
+    let groups = bundled().rule("design/declaration-groups").unwrap();
     let attribute = bundled().attribute("design/layout").unwrap();
     let options = |value: serde_json::Value| value.as_object().cloned().unwrap();
     let missing = |group: &str, language: &str| Incomplete::Alphabet {
-        decision: "design/layout".to_owned(),
+        rule: "design/layout".to_owned(),
         language: language.to_owned(),
         group: group.to_owned(),
     };
@@ -402,7 +402,7 @@ fn a_group_or_hook_the_alphabet_cannot_produce_makes_the_cell_incomplete() {
         let params = attribute
             .resolve_params(&options(configured), Some(language.id()))
             .map_err(|error| Incomplete::Options {
-                decision: attribute.id().to_owned(),
+                rule: attribute.id().to_owned(),
                 reason: error.to_string(),
             })?;
         Alphabet::of(
@@ -434,9 +434,9 @@ fn a_group_or_hook_the_alphabet_cannot_produce_makes_the_cell_incomplete() {
 }
 
 #[test]
-fn the_flags_are_found_with_the_params_of_the_attributes_the_decisions_read() {
+fn the_flags_are_found_with_the_params_of_the_attributes_the_rules_read() {
     let catalog = bundled();
-    let groups = catalog.decision("design/declaration-groups").unwrap();
+    let groups = catalog.rule("design/declaration-groups").unwrap();
     let config = lighthouse_spec::Config::parse_inline(&format!(
         "plugins = [{{ id = \"lang-rust\", path = {:?} }}]",
         lighthouse_test_support::lang_rust().display().to_string()
@@ -586,7 +586,7 @@ fn every_rendered_go_package_passes_vet() {
 }
 
 #[test]
-#[ignore = "slow: run by `make decisions` in release"]
+#[ignore = "slow: run by `make rules` in release"]
 fn every_rendered_go_package_of_three_declarations_passes_vet() {
     let Some(root) = go_root() else { return };
     let shapes: Vec<Shape> = enumerate(Language::Go, GO_TESTS, 3)
@@ -613,7 +613,7 @@ fn every_rendered_rust_crate_type_checks_with_the_toolchain_of_cargo() {
 }
 
 #[test]
-#[ignore = "slow: run by `make decisions` in release"]
+#[ignore = "slow: run by `make rules` in release"]
 fn every_rendered_rust_crate_of_three_declarations_type_checks() {
     let shapes = enumerate(Language::Rust, RUST_TESTS, 3).unwrap();
     let scratch = Scratch::render(Language::Rust, RUST_TESTS, &shapes).unwrap();
@@ -680,7 +680,7 @@ fn the_cost_of_the_bound_three() {
     }
 }
 
-/// The assumption of a decision with this uid.
+/// The assumption of a rule with this uid.
 fn assumption(uid: &str) -> lighthouse_logic::Assumption {
     lighthouse_logic::Assumption {
         uid: uid.to_owned(),
@@ -793,7 +793,7 @@ fn run(dir: &Path, program: &Path, args: &[&str]) {
 #[test]
 fn incomplete_told() {
     let reason = Incomplete::Insensitive {
-        decision: "key".to_owned(),
+        rule: "key".to_owned(),
         bound: 2,
     };
 

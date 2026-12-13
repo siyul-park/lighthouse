@@ -182,13 +182,13 @@ fn resolve_freezes_the_finding_as_it_was_last_seen() {
     thread::sleep(std::time::Duration::from_millis(2));
     let event = &resolved.event;
     assert_eq!(event.spec.fingerprint, "f1");
-    assert_eq!(event.spec.decision, "design/a");
+    assert_eq!(event.spec.rule, "design/a");
     assert_eq!(event.spec.judgment, Judgment::Fail);
     assert_eq!(event.spec.reason.as_deref(), Some("hot path"));
     assert_eq!(event.suppressions.len(), 1);
     assert_eq!(event.suppressions[0].spec.justification, "named policy");
     assert_eq!(event.spec.meaning_version.as_deref(), Some("sem1"));
-    assert_eq!(event.spec.decision_hash.as_deref(), Some("full1"));
+    assert_eq!(event.spec.rule_hash.as_deref(), Some("full1"));
     assert_eq!(event.spec.catalog_version.as_deref(), Some("cat1"));
     assert_eq!(event.spec.lighthouse_version.as_deref(), Some("0.1.0"));
     assert_eq!(event.spec.language.as_deref(), Some("go"));
@@ -280,7 +280,7 @@ fn list_filters_by_rule_and_status() {
         ["gone"]
     );
     let rule = Filter {
-        decision: Some("design/b".to_owned()),
+        rule: Some("design/b".to_owned()),
         status: StatusFilter::All,
     };
     assert_eq!(fingerprints(&store, &rule), ["b1", "gone"]);

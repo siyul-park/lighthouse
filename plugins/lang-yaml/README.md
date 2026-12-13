@@ -1,6 +1,6 @@
 # lang-yaml
 
-The YAML host-file provider: parses YAML files with `saphyr` and returns each document as a JSON tree with the map from every value to its bytes, for the host to select source regions from (for example the CEL expressions of a decision). It has no code model of its own.
+The YAML host-file provider: parses YAML files with `saphyr` and returns each document as a JSON tree with the map from every value to its bytes, for the host to select source regions from (for example the CEL expressions of a rule). It has no code model of its own.
 
 ## Role
 
@@ -15,7 +15,7 @@ The YAML host-file provider: parses YAML files with `saphyr` and returns each do
 
 ## Facts and capabilities
 
-The fragment of a host file is the file alone (so file decisions see it) and its comments where the parser keeps them; the tree is the `Source`.
+The fragment of a host file is the file alone (so file rules see it) and its comments where the parser keeps them; the tree is the `Source`.
 
 | Fact | Source |
 | --- | --- |

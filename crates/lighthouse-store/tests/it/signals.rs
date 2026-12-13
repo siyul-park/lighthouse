@@ -38,7 +38,7 @@ fn a_signal_is_recorded_once_and_read_back_with_its_status() {
     assert_eq!(found[0].by.id.as_deref(), Some("ana"));
 
     let status = SignalStatus::Recorded {
-        decision: "uid-1".to_owned(),
+        rule: "uid-1".to_owned(),
     };
     store
         .settle_signal("aaaaaaaaaaaa", &status, "agent:claude")
@@ -73,7 +73,7 @@ fn a_prefix_must_be_long_enough_and_unique() {
 }
 
 #[test]
-fn filters_pick_the_open_unasked_signals_that_state_a_decision() {
+fn filters_pick_the_open_unasked_signals_that_state_a_rule() {
     let mut store = Store::open_in_memory().unwrap();
     store
         .add_signal(&new("000000000001", SignalClass::Directive), WEEK)

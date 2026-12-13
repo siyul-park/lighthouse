@@ -1,5 +1,5 @@
 //! Proposing the fixes of an agent that edits. The findings given to a model
-//! are grouped by file, the scope of their fix and the agent their decisions
+//! are grouped by file, the scope of their fix and the agent their rules
 //! are bound to, and the agent is run once for each group, one run after
 //! another in the order of the paths, the narrower scope first, then of the
 //! agents: they form a chain. Each run starts from the project
@@ -38,7 +38,7 @@ type Asked<'o> = (&'o Diagnostic, FixBinding);
 type Failed<'o> = (Vec<&'o Diagnostic>, String);
 
 /// The run each finding goes to: its file, the scope of its fix and the agent
-/// its decision is bound to.
+/// its rule is bound to.
 type RunKey = (PathBuf, FixScope, Vec<String>);
 
 /// A run of the chain that was accepted: the findings it was for, who made
@@ -133,7 +133,7 @@ impl Proposer<'_> {
             match extent {
                 Ok(span) => {
                     given.push(*finding);
-                    targets.push((*finding, &binding.decision, span));
+                    targets.push((*finding, &binding.rule, span));
                 }
                 Err((class, reason)) => {
                     models.account.add(&finding.rule_id, Event::Declined(class));
@@ -171,7 +171,7 @@ impl Proposer<'_> {
         }))
     }
 
-    /// The decisions whose safe fixes the project applies to what an agent
+    /// The rules whose safe fixes the project applies to what an agent
     /// leaves in `file`, which the agent is told.
     fn tools(&self, world: &World<'_>, file: &Path) -> Vec<String> {
         let language = language_of(world, file);

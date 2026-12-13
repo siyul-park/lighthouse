@@ -28,7 +28,7 @@ fn skill() {
     let active = BTreeSet::from(["local/short".to_owned()]);
 
     let text = lighthouse_session::skill(&session.catalog, &active);
-    assert!(text.contains("## Active decisions (1)"), "{text}");
+    assert!(text.contains("## Active rules (1)"), "{text}");
     assert!(
         text.contains("- `local/short` (warn, fixable: unsafe) Notes are short"),
         "{text}"

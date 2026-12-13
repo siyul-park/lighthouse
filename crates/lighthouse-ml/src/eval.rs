@@ -1,4 +1,4 @@
-//! `lighthouse eval`: how a decision's check does on the labels recorded for
+//! `lighthouse eval`: how a rule's check does on the labels recorded for
 //! it, and how a candidate check does beside it.
 //!
 //! The labelled subjects are found again by running the checks on the
@@ -27,7 +27,7 @@ pub use layer::{Overlaid, Overlay};
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct EvalReport {
-    pub decision: String,
+    pub rule: String,
     pub labelled: usize,
     pub policy: Evaluation,
     pub current: Side,

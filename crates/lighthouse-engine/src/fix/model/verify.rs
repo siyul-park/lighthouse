@@ -174,7 +174,7 @@ fn new_in<'a>(
         .filter(move |d| files.contains(&d.file) && !known.contains(&d.fingerprint))
 }
 
-/// A decision with more findings of error or warn severity in a file of
+/// A rule with more findings of error or warn severity in a file of
 /// `files` after the check `after` than `before` it, or a gap in their
 /// analysis. Findings are counted, not matched by fingerprint: a fingerprint
 /// hashes the symbol path, so renaming a symbol would make all of its old
@@ -202,7 +202,7 @@ fn regression(
         })
 }
 
-/// The finding, of a decision that has more of error or warn severity in a
+/// The finding, of a rule that has more of error or warn severity in a
 /// file of `files` after the check than before it, counted per (file, rule)
 /// like `run::rollback`'s `worse`, that is not one of those of before when one
 /// of them is not; else the first of them.

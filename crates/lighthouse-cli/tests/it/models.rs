@@ -9,8 +9,8 @@ use serde_json::Value;
 
 use crate::{cache_fixtures::write, checks::home};
 
-const DECISION: &str = r#"apiVersion: lighthouse/v1alpha1
-kind: Decision
+const RULE: &str = r#"apiVersion: lighthouse/v1alpha1
+kind: Rule
 metadata:
   name: local/naming-ban
 spec:
@@ -81,7 +81,7 @@ pub(crate) fn project(models: &str) -> tempfile::TempDir {
         "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
     );
     write(dir.path(), "src/lib.rs", LIB);
-    write(dir.path(), ".lighthouse/decisions/ban.yaml", DECISION);
+    write(dir.path(), ".lighthouse/rules/ban.yaml", RULE);
     dir
 }
 
@@ -98,7 +98,7 @@ fn check(dir: &Path, args: &[&str]) -> (i32, Value) {
     (out.status.code().unwrap(), log)
 }
 
-/// Message, kind and level of the results of the decision, sorted.
+/// Message, kind and level of the results of the rule, sorted.
 pub(crate) fn results(log: &Value) -> Vec<(String, String, String)> {
     let mut found: Vec<_> = log["runs"][0]["results"]
         .as_array()
@@ -255,7 +255,7 @@ fn recorded_model_labels_are_judgments_attributed_to_the_model() {
         ])
         .output()
         .unwrap();
-    let log = fs::read_to_string(dir.path().join(".lighthouse/decisions.jsonl")).unwrap();
+    let log = fs::read_to_string(dir.path().join(".lighthouse/judgments.jsonl")).unwrap();
     let judgment: Value = serde_json::from_str(log.lines().next().unwrap()).unwrap();
     assert_eq!(judgment["spec"]["judgment"], "fail");
     assert_eq!(judgment["spec"]["wasAttributedTo"]["type"], "SoftwareAgent");
@@ -388,7 +388,7 @@ fn an_unusable_answer_falls_through_to_the_next_model() {
                 .iter()
                 .filter_map(|f| f["modelVersion"].as_str())
                 .any(|model| model.starts_with("good/m@")),
-            "{mode}: the next model's decision should be used: {report}"
+            "{mode}: the next model's rule should be used: {report}"
         );
     }
 }
@@ -453,10 +453,10 @@ fn round_robin_rotates_each_request_when_a_state_exceeds_the_question_limit() {
     let mut rules = String::new();
     for n in 0..40 {
         let id = format!("local/naming-ban-{n}");
-        let document = DECISION.replace("local/naming-ban", &id);
+        let document = RULE.replace("local/naming-ban", &id);
         write(
             dir.path(),
-            &format!(".lighthouse/decisions/ban-{n}.yaml"),
+            &format!(".lighthouse/rules/ban-{n}.yaml"),
             &document,
         );
         rules.push_str(&format!("{id:?} = \"warn\"\n"));

@@ -51,5 +51,5 @@ acme/custom  error  a.txt:1:1
   fingerprint: c8dfae3
 
 broken.go: incomplete: type error
-judgments: fail=the finding is right; add `suppress` with a justification to leave it in place; pass=false positive: the code conforms; notApplicable=the decision does not apply here; a hint to narrow it
+judgments: fail=the finding is right; add `suppress` with a justification to leave it in place; pass=false positive: the code conforms; notApplicable=the rule does not apply here; a hint to narrow it
 summary: 1 error, 1 warn, 1 info, 2 review, 1 incomplete, 2 suppressed, 1 allowed

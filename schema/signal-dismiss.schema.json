@@ -16,9 +16,9 @@
       "type": "object"
     },
     {
-      "description": "A decision was recorded from it: the uid of that decision.",
+      "description": "A rule was recorded from it: the uid of that rule.",
       "properties": {
-        "decision": {
+        "rule": {
           "type": "string"
         },
         "status": {
@@ -28,14 +28,14 @@
       },
       "required": [
         "status",
-        "decision"
+        "rule"
       ],
       "type": "object"
     },
     {
-      "description": "An existing decision already says it: its uid.",
+      "description": "An existing rule already says it: its uid.",
       "properties": {
-        "decision": {
+        "rule": {
           "type": "string"
         },
         "status": {
@@ -45,7 +45,7 @@
       },
       "required": [
         "status",
-        "decision"
+        "rule"
       ],
       "type": "object"
     },
@@ -148,7 +148,7 @@
         },
         {
           "const": "none",
-          "description": "A message a rule proved says no decision (an acknowledgement).",
+          "description": "A message a rule proved says no rule (an acknowledgement).",
           "type": "string"
         },
         {
@@ -173,7 +173,7 @@
       "type": "string"
     },
     "rule": {
-      "description": "The classifier rule that fired, or the decision of a finding.",
+      "description": "The classifier rule that fired, or the rule of a finding.",
       "type": "string"
     },
     "session": {

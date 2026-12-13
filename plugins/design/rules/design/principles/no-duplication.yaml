@@ -1,0 +1,140 @@
+---
+apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: design/no-duplication
+  uid: 19652758-426a-448b-94f9-1450168c8faa
+spec:
+  title: Behavior has one implementation
+  context: Duplicated behavior diverges as fixes accumulate. Prefer one implementation
+    when meaning and contract are the same; keep distinct behavior separate. Syntax
+    similarity alone is not enough to require abstraction.
+  scope:
+    subject: symbol
+  languages:
+    go: {}
+    python: {}
+    rust: {}
+    cel: {}
+    typescript: {}
+  requirement: Semantically equivalent behavior SHOULD have one implementation and
+    one owner.
+  severity: info
+  check:
+    type: model
+  provenance:
+    wasDerivedFrom:
+    - 'Lighthouse, coding-patterns#structural-rules-598c8922'
+    - 'Lighthouse, coding-patterns#structural-signals-e07fba6b'
+    - 'Martin, Clean Code (2008), G5 Duplication'
+    - Martin, Clean Code (2008), G5 Duplication
+    - Martin, Clean Code (2008), ch. 3 DRY
+    - Martin, Clean Code (2008), ch. 12 Beck's four rules
+  examples:
+  - name: invalid-contract
+    language: go
+    kind: invalid
+    files:
+    - path: sample.go
+      body: "package sample\n\nfunc parseName(s string) string {\n\tif s == \"\" {
+        return \"\" }; return strings.TrimSpace(s)\n}\nfunc parseKey(s string) string
+        {\n\tif s == \"\" { return \"\" }; return strings.TrimSpace(s)\n}\n"
+  - name: valid-contract
+    language: go
+    kind: valid
+    canonical: true
+    files:
+    - path: sample.go
+      body: "package sample\n\nfunc normalizeName(s string) string {\n\tif s == \"\"
+        { return \"\" }\n\treturn strings.TrimSpace(s)\n}\nfunc parseName(s string)
+        string { return normalizeName(s) }\nfunc parseKey(s string) string { return
+        normalizeName(s) }\n"
+
+  - name: cel-repeated-expression
+    language: cel
+    kind: invalid
+    files:
+    - path: rules/example.yaml
+      body: |-
+        apiVersion: lighthouse/v1alpha1
+        kind: Rule
+        metadata: { name: example/rule }
+        spec:
+          title: Example
+          context: Example
+          scope: { subject: symbol }
+          requirement: Reuse repeated expressions.
+          severity: warn
+          check:
+            type: cel
+            select: symbol
+            where: size(object.name) > 0 && size(object.name) > 1
+            message: Example
+  - name: cel-shared-expression
+    language: cel
+    kind: valid
+    canonical: true
+    files:
+    - path: rules/example.yaml
+      body: |-
+        apiVersion: lighthouse/v1alpha1
+        kind: Rule
+        metadata: { name: example/rule }
+        spec:
+          title: Example
+          context: Example
+          scope: { subject: symbol }
+          requirement: Reuse repeated expressions.
+          severity: warn
+          check:
+            type: cel
+            select: symbol
+            variables:
+            - name: name_length
+              expression: size(object.name)
+            where: name_length > 0 && name_length > 1
+            message: Example
+  - name: python-duplicated-validation
+    language: python
+    kind: invalid
+    files:
+    - path: api/users.py
+      body: |-
+        def create_user(name: str) -> None:
+            if not name or len(name) > 64:
+                raise ValueError("bad name")
+            save(name)
+
+
+        def rename_user(name: str) -> None:
+            if not name or len(name) > 64:
+                raise ValueError("bad name")
+            save(name)
+
+
+        def save(name: str) -> None:
+            ...
+  - name: python-shared-validation
+    language: python
+    kind: valid
+    canonical: true
+    files:
+    - path: api/users.py
+      body: |-
+        def check_name(name: str) -> None:
+            if not name or len(name) > 64:
+                raise ValueError("bad name")
+
+
+        def create_user(name: str) -> None:
+            check_name(name)
+            save(name)
+
+
+        def rename_user(name: str) -> None:
+            check_name(name)
+            save(name)
+
+
+        def save(name: str) -> None:
+            ...

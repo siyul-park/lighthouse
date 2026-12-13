@@ -1,11 +1,11 @@
 use lighthouse_model::{RunScope, Severity};
-use lighthouse_spec::{Catalog, Decision, ExampleFile, Subject, authored_severity};
+use lighthouse_spec::{Catalog, ExampleFile, Rule, Subject, authored_severity};
 use lighthouse_test_support::catalog::*;
 use serde_json::{Map, json};
 
-fn bundled(id: &str) -> &'static Decision {
+fn bundled(id: &str) -> &'static Rule {
     lighthouse_test_support::bundled()
-        .decision(id)
+        .rule(id)
         .unwrap_or_else(|| panic!("missing {id}"))
 }
 
@@ -29,7 +29,7 @@ fn bundled_catalog_has_the_packs_of_the_bundled_plugins_and_full_adds_the_langua
 }
 
 #[test]
-fn a_decision_is_keyed_by_its_uid_else_by_its_id() {
+fn a_rule_is_keyed_by_its_uid_else_by_its_id() {
     let named = bundled("core/max-lines");
     let uid = named.uid().unwrap();
 
@@ -38,11 +38,11 @@ fn a_decision_is_keyed_by_its_uid_else_by_its_id() {
     assert!(!named.is_key("core/other"));
     assert_eq!(named.metadata().name, named.id());
     let plain = Catalog::from_files(base(), &lighthouse_test_support::cel()).unwrap();
-    assert_eq!(plain.decision("p/a").unwrap().key(), "p/a");
+    assert_eq!(plain.rule("p/a").unwrap().key(), "p/a");
 }
 
 #[test]
-fn a_finding_asks_for_review_unless_its_decision_authored_an_error_or_a_judgment_stands() {
+fn a_finding_asks_for_review_unless_its_rule_authored_an_error_or_a_judgment_stands() {
     for (authored, asks) in [
         (Severity::Error, false),
         (Severity::Warn, true),
@@ -66,7 +66,7 @@ fn subject_run_scope() {
         (Subject::Module, RunScope::Project),
         (Subject::Edge, RunScope::Project),
         (Subject::Project, RunScope::Project),
-        (Subject::Decision, RunScope::Project),
+        (Subject::Rule, RunScope::Project),
     ];
     for (subject, want) in cases {
         assert_eq!(subject.run_scope(), want, "{subject}");
@@ -74,23 +74,23 @@ fn subject_run_scope() {
 }
 
 #[test]
-fn decision_resolve_options_checks_the_shape_of_lists_and_objects() {
-    let decision = bundled("design/layers");
+fn rule_resolve_options_checks_the_shape_of_lists_and_objects() {
+    let rule = bundled("design/layers");
     let options = |ignore| Map::from_iter([("ignore".to_owned(), ignore)]);
     let ok = json!([{ "from": "a", "to": "b", "reason": "moves down" }]);
-    assert!(decision.resolve_options(&options(ok), None).is_ok());
+    assert!(rule.resolve_options(&options(ok), None).is_ok());
     let missing = json!([{ "from": "a", "to": "b" }]);
-    let problem = decision
+    let problem = rule
         .resolve_options(&options(missing), None)
         .unwrap_err()
         .to_string();
     assert!(problem.contains("needs `reason`"), "{problem}");
     let wrong = json!([{ "from": "a", "to": 1, "reason": "r" }]);
-    assert!(decision.resolve_options(&options(wrong), None).is_err());
+    assert!(rule.resolve_options(&options(wrong), None).is_err());
     let extra = json!([{ "from": "a", "to": "b", "reason": "r", "why": "x" }]);
-    assert!(decision.resolve_options(&options(extra), None).is_err());
+    assert!(rule.resolve_options(&options(extra), None).is_err());
     let layers = Map::from_iter([("layers".to_owned(), json!([["a"], "b"]))]);
-    assert!(decision.resolve_options(&layers, None).is_err());
+    assert!(rule.resolve_options(&layers, None).is_err());
 }
 
 #[test]
@@ -118,28 +118,28 @@ fn example_file_text() {
 }
 
 #[test]
-fn checked_decisions_carry_runnable_examples() {
-    for decision in lighthouse_test_support::bundled()
-        .decisions()
+fn checked_rules_carry_runnable_examples() {
+    for rule in lighthouse_test_support::bundled()
+        .rules()
         .filter(|d| d.automated())
     {
-        let model_route = decision.check.as_ref().is_some_and(|check| {
+        let model_route = rule.check.as_ref().is_some_and(|check| {
             matches!(&check.kind, lighthouse_spec::CheckKind::Cel(cel) if cel.abstain.is_some())
         });
-        let invalid = decision.examples.iter().find(|e| {
+        let invalid = rule.examples.iter().find(|e| {
             e.kind == lighthouse_spec::ExampleKind::Invalid && (!e.expect.is_empty() || model_route)
         });
         assert!(
             invalid.is_some(),
             "{} has no invalid example or model-review candidate",
-            decision.id()
+            rule.id()
         );
     }
 }
 
 #[test]
-fn a_cel_check_lives_in_its_decision() {
-    let rule = decision_with("");
+fn a_cel_check_lives_in_its_rule() {
+    let base = rule_with("");
     let probe = "  title: P
   context: i
   scope: { subject: symbol }
@@ -161,29 +161,29 @@ fn a_cel_check_lives_in_its_decision() {
       kind: valid
       files: [{ path: a.txt, body: x }]
 ";
-    drop(rule);
-    let files = files(&[("probe.yaml", decision("local/probe", probe))]);
+    drop(base);
+    let files = files(&[("probe.yaml", rule("local/probe", probe))]);
     let catalog = Catalog::from_local(files, &lighthouse_test_support::cel()).unwrap();
-    let decision = catalog.decision("local/probe").unwrap();
+    let rule = catalog.rule("local/probe").unwrap();
     assert!(matches!(
-        decision.check,
+        rule.check,
         Some(lighthouse_spec::Check {
             kind: lighthouse_spec::CheckKind::Cel(_),
             ..
         })
     ));
-    assert_eq!(decision.pack(), "local");
+    assert_eq!(rule.pack(), "local");
 }
 
 #[test]
-fn every_bundled_decision_has_its_own_uid() {
+fn every_bundled_rule_has_its_own_uid() {
     let mut seen = std::collections::BTreeSet::new();
-    for decision in lighthouse_test_support::bundled().decisions() {
-        let uid = decision
+    for rule in lighthouse_test_support::bundled().rules() {
+        let uid = rule
             .uid()
-            .unwrap_or_else(|| panic!("{} has no uid", decision.id()));
-        assert!(lighthouse_model::is_uid(uid), "{}: {uid}", decision.id());
-        assert!(seen.insert(uid), "{} repeats a uid", decision.id());
+            .unwrap_or_else(|| panic!("{} has no uid", rule.id()));
+        assert!(lighthouse_model::is_uid(uid), "{}: {uid}", rule.id());
+        assert!(seen.insert(uid), "{} repeats a uid", rule.id());
     }
 }
 
@@ -195,7 +195,7 @@ mod overlay {
     fn base_catalog() -> Catalog {
         let judged = format!("{SPEC}  severity: info\n  check:\n    type: model\n{OPTION}");
         Catalog::from_files(
-            with("p/s/a.yaml", &decision("p/a", &judged)),
+            with("p/s/a.yaml", &rule("p/a", &judged)),
             &lighthouse_test_support::cel(),
         )
         .unwrap()
@@ -206,17 +206,17 @@ mod overlay {
     }
 
     #[test]
-    fn local_layer_adds_packs_sections_and_decisions() {
+    fn local_layer_adds_packs_sections_and_rules() {
         let extra = local(&[
             (
                 "p/pack.yaml",
                 pack("p", &[("s", &["b"]), ("t", &[])]).replace("title: P", "title: Ignored"),
             ),
-            ("p/s/b.yaml", decision("p/b", SPEC)),
+            ("p/s/b.yaml", rule("p/b", SPEC)),
             ("q/pack.yaml", pack("q", &[])),
         ]);
         let merged = Catalog::overlay(&base_catalog(), &extra).unwrap();
-        let ids: Vec<_> = merged.decisions().map(|d| d.id()).collect();
+        let ids: Vec<_> = merged.rules().map(|d| d.id()).collect();
         assert_eq!(ids, ["p/a", "p/b"]);
         assert_eq!(merged.packs()[0].title, "P");
         assert_eq!(merged.packs()[0].sections.len(), 2);
@@ -227,7 +227,7 @@ mod overlay {
     fn colliding_ids_are_rejected() {
         let clash = local(&[
             ("p/pack.yaml", pack("p", &[("s", &["a"])])),
-            ("p/s/a.yaml", decision("p/a", SPEC)),
+            ("p/s/a.yaml", rule("p/a", SPEC)),
         ]);
         let err = Catalog::overlay(&base_catalog(), &clash).unwrap_err();
         assert!(err.to_string().contains("defined twice"));
@@ -287,12 +287,12 @@ mod overlay {
             ("sources.yaml", sources.to_owned()),
         ]);
         let merged = Catalog::overlay(&base_catalog(), &layer).unwrap();
-        assert!(merged.decisions().count() == 1);
+        assert!(merged.rules().count() == 1);
     }
 
     #[test]
-    fn a_local_decision_needs_the_local_prefix_and_a_cel_check() {
-        let probe = decision("p/x", SPEC);
+    fn a_local_rule_needs_the_local_prefix_and_a_cel_check() {
+        let probe = rule("p/x", SPEC);
         let error =
             Catalog::from_local(files(&[("x.yaml", probe)]), &lighthouse_test_support::cel())
                 .unwrap_err();
@@ -301,7 +301,7 @@ mod overlay {
 }
 
 #[test]
-fn the_authored_severity_follows_the_decision_else_what_was_reported() {
+fn the_authored_severity_follows_the_rule_else_what_was_reported() {
     let warn = bundled("design/error-identity");
     assert_eq!(
         authored_severity(Severity::Error, Some(warn)),
@@ -313,40 +313,36 @@ fn the_authored_severity_follows_the_decision_else_what_was_reported() {
 }
 
 #[test]
-fn checked_decisions_mark_one_canonical_example_per_language() {
-    for decision in lighthouse_test_support::bundled().decisions() {
+fn checked_rules_mark_one_canonical_example_per_language() {
+    for rule in lighthouse_test_support::bundled().rules() {
         for language in ["go", "rust"] {
             let valid = |e: &&lighthouse_spec::Example| {
                 e.language == language && e.kind == lighthouse_spec::ExampleKind::Valid
             };
-            if !decision.automated() || !decision.examples.iter().any(|e| valid(&e)) {
+            if !rule.automated() || !rule.examples.iter().any(|e| valid(&e)) {
                 continue;
             }
-            let marked = decision
-                .examples
-                .iter()
-                .filter(valid)
-                .filter(|e| e.canonical);
-            assert_eq!(marked.count(), 1, "{} {language}", decision.id());
+            let marked = rule.examples.iter().filter(valid).filter(|e| e.canonical);
+            assert_eq!(marked.count(), 1, "{} {language}", rule.id());
         }
     }
 }
 
 #[test]
-fn decision_text_and_write_local_round_trip_through_the_local_layer() {
+fn rule_text_and_write_local_round_trip_through_the_local_layer() {
     let spec = "  title: Probe\n  context: A probe.\n  scope: { subject: file }\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'true'\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
     let layer = Catalog::from_local(
-        files(&[("probe.yaml", decision("local/probe", spec))]),
+        files(&[("probe.yaml", rule("local/probe", spec))]),
         &lighthouse_test_support::cel(),
     )
     .unwrap();
-    let probe = layer.decision("local/probe").unwrap();
-    let text = Catalog::decision_text(probe);
-    assert!(text.contains("kind: Decision"), "{text}");
+    let probe = layer.rule("local/probe").unwrap();
+    let text = Catalog::rule_text(probe);
+    assert!(text.contains("kind: Rule"), "{text}");
     assert!(text.contains("type: cel"), "{text}");
 
     let dir = tempfile::tempdir().unwrap();
-    let rules = dir.path().join("nested/decisions");
+    let rules = dir.path().join("nested/rules");
     Catalog::write_local(&rules, "probe", &text).unwrap();
     let written = std::fs::read_to_string(rules.join("probe.yaml")).unwrap();
     assert_eq!(written, text);
@@ -357,7 +353,7 @@ fn decision_text_and_write_local_round_trip_through_the_local_layer() {
         &lighthouse_test_support::cel(),
     )
     .unwrap();
-    assert_eq!(layer.decision("local/probe"), Some(probe));
+    assert_eq!(layer.rule("local/probe"), Some(probe));
     assert!(Catalog::write_local(&rules.join("probe.yaml/x"), "y", "z").is_err());
 }
 
@@ -373,7 +369,7 @@ fn write_local_refuses_names_and_targets_that_leave_the_directory() {
     }
 
     let dir = tempfile::tempdir().unwrap();
-    let rules = dir.path().join("decisions");
+    let rules = dir.path().join("rules");
     for name in ["../evil", "a/b", ""] {
         assert!(Catalog::write_local(&rules, name, "x").is_err(), "{name:?}");
     }
@@ -388,8 +384,8 @@ fn write_local_refuses_names_and_targets_that_leave_the_directory() {
 }
 
 #[test]
-fn decision_language_keys_are_applicability_even_when_they_hold_options() {
-    let all = bundled("core/decision-naming");
+fn rule_language_keys_are_applicability_even_when_they_hold_options() {
+    let all = bundled("core/rule-naming");
     for language in ["go", "rust", "cel", "yaml", "toml"] {
         assert!(all.applies_to(language), "{language}");
     }
@@ -437,18 +433,18 @@ fn a_document_without_an_envelope_is_a_document_error() {
 }
 
 #[test]
-fn with_uid_gives_a_decision_the_identity_it_keeps_across_renames() {
-    let decision = bundled("core/allow-reason").clone();
+fn with_uid_gives_a_rule_the_identity_it_keeps_across_renames() {
+    let rule = bundled("core/allow-reason").clone();
     let uid = "5d6b1c1e-2b0e-4a43-9a3e-0f1b6f5d2a11";
-    assert_eq!(decision.with_uid(uid).uid(), Some(uid));
+    assert_eq!(rule.with_uid(uid).uid(), Some(uid));
 }
 
 #[test]
 fn an_object_limit_merges_over_the_default_and_the_language() {
-    let decision = bundled("design/signature-size");
+    let rule = bundled("design/signature-size");
     let none = Map::new();
     let params = |options: &Map<String, serde_json::Value>, language| {
-        decision.resolve_options(options, language).unwrap()["limits"]["params"].clone()
+        rule.resolve_options(options, language).unwrap()["limits"]["params"].clone()
     };
     let go = params(&none, Some("go"));
     assert_eq!(go["default"], 8);
@@ -473,8 +469,8 @@ fn an_option_schema_refuses_keys_it_does_not_know() {
 }
 
 #[test]
-fn decision_resolve_options() {
-    let decision = bundled("core/max-lines").clone().map_spec(|mut spec| {
+fn rule_resolve_options() {
+    let rule = bundled("core/max-lines").clone().map_spec(|mut spec| {
         spec.languages
             .entry("go".to_owned())
             .or_default()
@@ -483,39 +479,33 @@ fn decision_resolve_options() {
         spec
     });
     let none = Map::new();
-    assert_eq!(decision.resolve_options(&none, None).unwrap()["max"], 1000);
+    assert_eq!(rule.resolve_options(&none, None).unwrap()["max"], 1000);
+    assert_eq!(rule.resolve_options(&none, Some("go")).unwrap()["max"], 500);
     assert_eq!(
-        decision.resolve_options(&none, Some("go")).unwrap()["max"],
-        500
-    );
-    assert_eq!(
-        decision.resolve_options(&none, Some("rust")).unwrap()["max"],
+        rule.resolve_options(&none, Some("rust")).unwrap()["max"],
         1000
     );
 
     let set = |v| Map::from_iter([("max".to_owned(), v)]);
     assert_eq!(
-        decision
-            .resolve_options(&set(json!(7)), Some("go"))
-            .unwrap()["max"],
+        rule.resolve_options(&set(json!(7)), Some("go")).unwrap()["max"],
         7
     );
     let unknown = Map::from_iter([("mx".to_owned(), json!(1))]);
     assert!(
-        decision
-            .resolve_options(&unknown, None)
+        rule.resolve_options(&unknown, None)
             .unwrap_err()
             .to_string()
             .contains("unknown option")
     );
-    assert!(decision.resolve_options(&set(json!("big")), None).is_err());
+    assert!(rule.resolve_options(&set(json!("big")), None).is_err());
 }
 
 #[test]
 fn embedded() {
     let catalog = Catalog::embedded(&lighthouse_test_support::cel()).unwrap();
 
-    assert!(catalog.decision("core/max-lines").is_some());
+    assert!(catalog.rule("core/max-lines").is_some());
 }
 
 #[test]
@@ -536,7 +526,7 @@ fn embedded_with_adds_the_packs_of_a_plugin_to_the_bundled_ones() {
 
     let ids: Vec<_> = catalog.packs().iter().map(|p| &*p.id).collect();
     assert_eq!(ids, ["core", "design", "p", "testing"]);
-    assert!(catalog.decision("p/a").is_some() && catalog.decision("core/max-lines").is_some());
+    assert!(catalog.rule("p/a").is_some() && catalog.rule("core/max-lines").is_some());
 
     let mut clash = Catalog::read_files(dir.path()).unwrap();
     clash.insert("core/pack.yaml".to_owned(), String::new());

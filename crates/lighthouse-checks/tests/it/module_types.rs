@@ -6,7 +6,7 @@ use lighthouse_plugin::Registry;
 use lighthouse_spec::{Catalog, Config, Files};
 
 const TYPES: &str = r#"apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: demo/types
 spec:
@@ -130,7 +130,7 @@ spec:
         - line: 1
 "#;
 
-const PACK: &str = "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata:\n  name: demo\nspec:\n  title: Demo\n  intro: x\n  sections:\n    - name: s\n      title: S\n      intro: x\n      decisions: [types]\n";
+const PACK: &str = "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata:\n  name: demo\nspec:\n  title: Demo\n  intro: x\n  sections:\n    - name: s\n      title: S\n      intro: x\n      rules: [types]\n";
 
 /// The pack `demo`, as files.
 fn files() -> Files {

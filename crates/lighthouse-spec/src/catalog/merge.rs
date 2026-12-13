@@ -2,23 +2,21 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use lighthouse_model::Resource;
 
-use crate::{
-    Decision, Error, Example, ExampleFile, Pack, PackSpec, Section, SectionSpec, validate,
-};
+use crate::{Error, Example, ExampleFile, Pack, PackSpec, Rule, Section, SectionSpec, validate};
 
 use super::{LOCAL_PACK, load::Files};
 
-/// Packs with their decisions, in the order the packs list them. Every
-/// decision is listed once, in the section of the pack its id names.
+/// Packs with their rules, in the order the packs list them. Every
+/// rule is listed once, in the section of the pack its id names.
 pub(super) fn assemble(
     files: &Files,
     packs: Vec<(String, Resource<PackSpec>)>,
-    decisions: Vec<(String, Decision)>,
+    rules: Vec<(String, Rule)>,
 ) -> Result<Vec<Pack>, Error> {
-    let mut waiting: BTreeMap<String, (String, Decision)> = BTreeMap::new();
-    for (dir, decision) in decisions {
-        let id = decision.id().to_owned();
-        if waiting.insert(id.clone(), (dir, decision)).is_some() {
+    let mut waiting: BTreeMap<String, (String, Rule)> = BTreeMap::new();
+    for (dir, rule) in rules {
+        let id = rule.id().to_owned();
+        if waiting.insert(id.clone(), (dir, rule)).is_some() {
             return Err(Error::invalid(&id, "defined twice"));
         }
     }
@@ -38,7 +36,7 @@ pub(super) fn assemble(
             name,
             title,
             intro,
-            decisions: listed,
+            rules: listed,
         } in pack.spec.sections
         {
             if !names.insert(name.clone()) {
@@ -50,19 +48,19 @@ pub(super) fn assemble(
             let mut members = Vec::new();
             for short in &listed {
                 let full = format!("{id}/{short}");
-                let (dir, decision) = waiting.remove(&full).ok_or_else(|| {
+                let (dir, rule) = waiting.remove(&full).ok_or_else(|| {
                     Error::layout(
                         &path,
                         format!("`{short}` is listed in section `{name}` but is not defined, or is listed twice"),
                     )
                 })?;
-                members.push(resolve_examples(files, &dir, decision)?);
+                members.push(resolve_examples(files, &dir, rule)?);
             }
             sections.push(Section {
                 id: name,
                 title,
                 intro,
-                decisions: members,
+                rules: members,
             });
         }
         built.push(Pack {
@@ -72,19 +70,19 @@ pub(super) fn assemble(
             sections,
         });
     }
-    if let Some((id, (dir, decision))) = waiting.into_iter().next() {
+    if let Some((id, (dir, rule))) = waiting.into_iter().next() {
         return Err(Error::layout(
             &dir,
             format!(
                 "`{id}` is not listed in a section of its pack `{}`",
-                decision.pack()
+                rule.pack()
             ),
         ));
     }
     Ok(built)
 }
 
-/// A decision of the local layer is `local/<name>` and names no bundled rule.
+/// A rule of the local layer is `local/<name>` and names no bundled rule.
 pub(super) fn check_local(file: &str, id: &str) -> Result<(), Error> {
     if id
         .split_once('/')
@@ -92,7 +90,7 @@ pub(super) fn check_local(file: &str, id: &str) -> Result<(), Error> {
     {
         return Err(Error::layout(
             file,
-            format!("id is `{id}`, a local decision or attribute is `local/<name>`"),
+            format!("id is `{id}`, a local rule or attribute is `local/<name>`"),
         ));
     }
     Ok(())
@@ -102,26 +100,22 @@ pub(super) fn merge_sections(into: &mut Pack, from: &Pack) {
     for section in &from.sections {
         match into.sections.iter_mut().find(|s| s.id == section.id) {
             None => into.sections.push(section.clone()),
-            Some(existing) => existing.decisions.extend(section.decisions.iter().cloned()),
+            Some(existing) => existing.rules.extend(section.rules.iter().cloned()),
         }
     }
 }
 
-pub(super) fn resolve_examples(
-    files: &Files,
-    dir: &str,
-    decision: Decision,
-) -> Result<Decision, Error> {
-    let id = decision.id().to_owned();
+pub(super) fn resolve_examples(files: &Files, dir: &str, rule: Rule) -> Result<Rule, Error> {
+    let id = rule.id().to_owned();
     let mut resolved = Ok(());
-    let decision = decision.map_spec(|mut spec| {
+    let rule = rule.map_spec(|mut spec| {
         match resolve_all(files, dir, &id, std::mem::take(&mut spec.examples)) {
             Ok(examples) => spec.examples = examples,
             Err(e) => resolved = Err(e),
         }
         spec
     });
-    resolved.map(|()| decision)
+    resolved.map(|()| rule)
 }
 
 fn resolve_all(

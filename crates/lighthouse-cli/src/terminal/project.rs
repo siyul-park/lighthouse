@@ -36,14 +36,14 @@ pub fn init(config: Option<&Path>, agent: Option<Agent>) -> Result<u8> {
     } else {
         fs::write(&path, DEFAULT_CONFIG)?;
         println!("wrote {}", path.display());
-        // The decision log is committed; branches that both appended merge by
+        // The judgment log is committed; branches that both appended merge by
         // keeping the lines of both.
-        let attributes = format!("{STATE_DIR}/decisions.jsonl merge=union");
+        let attributes = format!("{STATE_DIR}/judgments.jsonl merge=union");
         if ensure_line(&path.with_file_name(".gitattributes"), &attributes)? {
-            println!("added the decision log to .gitattributes (merge=union)");
+            println!("added the judgment log to .gitattributes (merge=union)");
         }
     }
-    // A project with decisions of its own extends the project that says where
+    // A project with rules of its own extends the project that says where
     // their CEL is.
     if local_dir(&dir).is_dir() {
         match ensure_extends(&dir, AUTHORING)? {

@@ -6,7 +6,7 @@ use lighthouse_ml::{
     train::Rows,
 };
 use lighthouse_model::{AgentKind, Attribution, Judgment};
-use lighthouse_plugin::{DecisionRef, Subject};
+use lighthouse_plugin::{RuleRef, Subject};
 use lighthouse_protocol::{canonical, hash::sha256};
 use serde_json::json;
 
@@ -14,9 +14,9 @@ use crate::layer_support::{Memorizer, manifest};
 
 const RULE: &str = "core/max-lines";
 
-fn decision() -> DecisionRef {
+fn rule() -> RuleRef {
     lighthouse_test_support::bundled()
-        .decision(RULE)
+        .rule(RULE)
         .unwrap()
         .reference()
 }
@@ -40,8 +40,8 @@ fn dataset(root: &Path, texts: &[&str]) -> String {
             subject: None,
         })
         .collect();
-    let rows = Rows::of(&labels, &observed, None, &decision()).unwrap();
-    rows.write(root, &decision()).unwrap()
+    let rows = Rows::of(&labels, &observed, None, &rule()).unwrap();
+    rows.write(root, &rule()).unwrap()
 }
 
 #[test]

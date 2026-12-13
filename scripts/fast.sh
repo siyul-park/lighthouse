@@ -7,7 +7,7 @@
 #   - fmt; clippy and `cargo test` of the changed crates and their dependents;
 #   - the Go, TypeScript and Python checks only when that plugin changed;
 #   - the dogfood check, and the generated docs;
-#   - `decision test` of the decisions whose files changed, or of all of them
+#   - `rule test` of the rules whose files changed, or of all of them
 #     when the engine, the checks, the spec or a language plugin changed.
 set -efu
 
@@ -24,8 +24,8 @@ step() {
 }
 
 eval "$(python3 scripts/changed.py "${BASE:-main}")"
-printf 'changed: crates=[%s] go=%s typescript=%s python=%s decisions=[%s] all_decisions=%s\n' \
-    "$crates" "$go" "$typescript" "$python" "$decisions" "$all_decisions"
+printf 'changed: crates=[%s] go=%s typescript=%s python=%s rules=[%s] all_rules=%s\n' \
+    "$crates" "$go" "$typescript" "$python" "$rules" "$all_rules"
 
 step cargo fmt --all --check
 if [ -n "$crates" ]; then
@@ -48,11 +48,11 @@ fi
 
 step make -s plugins cli tools
 step "$lighthouse" check . --allow-incomplete
-if [ -n "$all_decisions" ]; then
-    step "$lighthouse" decision test
-elif [ -n "$decisions" ]; then
+if [ -n "$all_rules" ]; then
+    step "$lighthouse" rule test
+elif [ -n "$rules" ]; then
     # shellcheck disable=SC2086
-    step "$lighthouse" decision test $decisions
+    step "$lighthouse" rule test $rules
 fi
 step "$lighthouse" docs check
 echo "fast gate passed"

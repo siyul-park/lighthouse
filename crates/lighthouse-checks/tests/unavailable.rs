@@ -10,7 +10,7 @@ use lighthouse_spec::{Catalog, Config};
 
 /// A command check of every file that marks the project when it runs.
 const PROBE: &str = r#"apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: local/probe
 spec:

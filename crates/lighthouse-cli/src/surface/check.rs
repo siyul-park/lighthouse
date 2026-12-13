@@ -32,7 +32,7 @@ pub fn check(ctx: &Context, command: &CheckCommand) -> Result<Reply> {
     if command.fix {
         let selection = FixArgs {
             paths: args.paths.clone(),
-            decision: args.decision.clone(),
+            rule: args.rule.clone(),
             fingerprints: command.fingerprint.clone(),
             no_models: args.no_models,
             options: command.options.clone(),
@@ -93,7 +93,7 @@ fn analyze(ctx: &Context, args: &CheckArgs) -> Result<Checked> {
             paths: ctx.paths(&session.root, &args.paths)?,
             changed: args.changed,
             diff: args.diff.clone(),
-            rules: args.decision.clone(),
+            rules: args.rule.clone(),
             store: !args.no_store,
             cache: !args.no_cache,
             models: ModelOptions {
@@ -120,10 +120,10 @@ fn apply(ctx: &Context, args: &FixArgs, store: bool, cache: bool) -> Result<Fixe
     if ctx.confined()
         && args.fingerprints.is_empty()
         && args.paths.is_empty()
-        && args.decision.is_empty()
+        && args.rule.is_empty()
     {
         return Err(
-            "name what to fix: `fingerprints` of findings, `paths`, or `decision`; a fix never defaults to the whole project"
+            "name what to fix: `fingerprints` of findings, `paths`, or `rule`; a fix never defaults to the whole project"
                 .into(),
         );
     }
@@ -132,7 +132,7 @@ fn apply(ctx: &Context, args: &FixArgs, store: bool, cache: bool) -> Result<Fixe
         targets: Targets {
             paths: ctx.paths(&session.root, &args.paths)?,
             fingerprints: args.fingerprints.clone(),
-            rules: args.decision.clone(),
+            rules: args.rule.clone(),
         },
         dry_run: args.options.dry_run,
         unsafe_fixes: args.options.unsafe_permission(),

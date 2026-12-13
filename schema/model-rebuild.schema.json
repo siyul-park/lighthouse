@@ -2,11 +2,8 @@
   "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/model-rebuild.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "items": {
-    "description": "How the model attached to a decision came out: a row of the `ModelRebuild`\nkind.",
+    "description": "How the model attached to a rule came out: a row of the `ModelRebuild`\nkind.",
     "properties": {
-      "decision": {
-        "type": "string"
-      },
       "detail": {
         "type": [
           "string",
@@ -14,6 +11,9 @@
         ]
       },
       "model": {
+        "type": "string"
+      },
+      "rule": {
         "type": "string"
       },
       "status": {
@@ -53,7 +53,7 @@
       }
     },
     "required": [
-      "decision",
+      "rule",
       "model",
       "status"
     ],

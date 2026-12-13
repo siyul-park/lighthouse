@@ -14,7 +14,7 @@ use server::Lighthouse;
 
 /// Serves MCP on stdin and stdout until the client disconnects. The project is
 /// the one found upward from the current directory, kept loaded between calls
-/// and loaded again when its config, decisions or plugins change.
+/// and loaded again when its config, rules or plugins change.
 pub fn serve() -> Result<(), Box<dyn Error + Send + Sync>> {
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()

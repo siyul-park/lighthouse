@@ -1,4 +1,4 @@
-//! Where the findings of an `edge` decision go: every source module is
+//! Where the findings of an `edge` rule go: every source module is
 //! judged, and a finding is reported at the site of the edge.
 
 use crate::{

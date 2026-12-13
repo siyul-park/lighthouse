@@ -2,7 +2,7 @@
 source: crates/lighthouse-cli/tests/it/surface.rs
 expression: "printed(dir.path(), &args)"
 ---
-Remove the model a revision attached to a decision.
+Remove the model a revision attached to a rule.
 
 Appends a `Revision` that binds no model; exits 2 when none is attached. The model and the labels it learned from stay where they are.
 
@@ -10,7 +10,7 @@ Usage: lighthouse model detach [OPTIONS] <ID>
 
 Arguments:
   <ID>
-          The decision whose attached model is detached, such as `design/prefer-method`
+          The rule whose attached model is detached, such as `design/prefer-method`
 
 Options:
       --attributed-to <WHO>

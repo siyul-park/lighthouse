@@ -1,5 +1,5 @@
 //! A training file as the learners need it: the text of each labelled
-//! subject with its label, weight and group, and the examples the decision's
+//! subject with its label, weight and group, and the examples the rule's
 //! question shows.
 
 use std::collections::BTreeMap;
@@ -10,7 +10,7 @@ use serde_json::Value;
 /// What a training file holds.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Dataset {
-    pub decision: String,
+    pub rule: String,
     pub lines: Vec<Line>,
     /// The code of the examples of what fails, and of what passes.
     pub invalid: Vec<String>,
@@ -40,7 +40,7 @@ pub struct Line {
 pub fn parse(text: &str) -> Result<Dataset, String> {
     let mut lines = Vec::new();
     let mut question: Option<Question> = None;
-    let mut decision = String::new();
+    let mut rule = String::new();
     for (at, line) in text.lines().enumerate() {
         let read = |e: serde_json::Error| format!("line {}: {e}", at + 1);
         let parsed: TrainingLine = serde_json::from_str(line).map_err(read)?;
@@ -51,7 +51,7 @@ pub fn parse(text: &str) -> Result<Dataset, String> {
         let answer: Value = serde_json::from_str(&answer.content).map_err(read)?;
         if question.is_none() {
             question = Some(serde_json::from_str(&asked.content).map_err(read)?);
-            decision.clone_from(&parsed.decision);
+            rule.clone_from(&parsed.rule);
         }
         lines.push(Line {
             text: state.text,
@@ -67,7 +67,7 @@ pub fn parse(text: &str) -> Result<Dataset, String> {
         examples.iter().map(|e| e.code.clone()).collect()
     };
     Ok(Dataset {
-        decision,
+        rule,
         lines,
         invalid: code(&question.criteria.fail.examples),
         valid: code(&question.criteria.pass.examples),

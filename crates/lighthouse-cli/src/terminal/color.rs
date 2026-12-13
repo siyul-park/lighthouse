@@ -1,6 +1,6 @@
 //! `--color auto|always|never`. The flag is read before the command line is
 //! parsed, because the colour of the help and of usage errors depends on it.
-//! `auto` leaves the decision to clap, which honours `NO_COLOR`
+//! `auto` leaves the rule to clap, which honours `NO_COLOR`
 //! (no-color.org), `CLICOLOR_FORCE` and whether the stream is a terminal.
 
 use std::ffi::OsString;

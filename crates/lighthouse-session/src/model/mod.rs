@@ -1,6 +1,6 @@
-//! The models of a project: the ones its decisions are bound to, and what is
+//! The models of a project: the ones its rules are bound to, and what is
 //! done with them: grading a check against labels, training a model on them,
-//! making a missing model again and attaching one to a decision.
+//! making a missing model again and attaching one to a rule.
 
 mod attach;
 mod bound;

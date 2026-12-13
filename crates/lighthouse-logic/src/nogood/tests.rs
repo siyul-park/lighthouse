@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 
-use lighthouse_spec::{Catalog, Decision, Env as Cel};
+use lighthouse_spec::{AttributeParams, Catalog, Env as Cel, Rule};
 use serde_json::{Map, json};
 
 use super::{
-    Assumption, Env, Label, MAX_DECISIONS, Nogoods, Unsolved, digest, hitting_sets, is_hitting,
+    Assumption, Env, Label, MAX_RULES, Nogoods, Unsolved, digest, hitting_sets, is_hitting,
     is_minimal_hitting, is_resolved,
 };
 
@@ -47,8 +47,8 @@ fn orders<T: Clone>(items: &[T]) -> Vec<Vec<T>> {
         .collect()
 }
 
-fn none() -> std::collections::BTreeMap<String, Map<String, serde_json::Value>> {
-    std::collections::BTreeMap::new()
+fn none() -> AttributeParams {
+    AttributeParams::new()
 }
 
 #[test]
@@ -67,20 +67,20 @@ fn an_environment_is_a_sorted_set_of_assumptions() {
     assert_eq!(e.without(&assumption("a")), env(&["b"]));
 }
 
-/// The decision `local/probe` with this requirement and condition.
-fn decision(requirement: &str, condition: &str) -> Decision {
+/// The rule `local/probe` with this requirement and condition.
+fn rule(requirement: &str, condition: &str) -> Rule {
     let text = format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: symbol }}\n  requirement: {requirement}\n  severity: warn\n  params:\n    properties:\n      max:\n        type: integer\n        default: 3\n        description: A bound.\n  check:\n    type: cel\n    select: symbol\n    where: {condition}\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: symbol }}\n  requirement: {requirement}\n  severity: warn\n  params:\n    properties:\n      max:\n        type: integer\n        default: 3\n        description: A bound.\n  check:\n    type: cel\n    select: symbol\n    where: {condition}\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
     );
     let cel = Cel::standard().unwrap();
     let catalog =
         Catalog::from_local(BTreeMap::from([("probe.yaml".to_owned(), text)]), &cel).unwrap();
-    catalog.decision("local/probe").unwrap().clone()
+    catalog.rule("local/probe").unwrap().clone()
 }
 
 #[test]
 fn what_changes_the_flagging_makes_another_assumption() {
-    let base = decision("A probe MUST hold.", "object.n > 1");
+    let base = rule("A probe MUST hold.", "object.n > 1");
     let same = Assumption::of(&base, &options(4), None, &none()).unwrap();
 
     assert_eq!(
@@ -94,13 +94,13 @@ fn what_changes_the_flagging_makes_another_assumption() {
     );
     let other_options = Assumption::of(&base, &options(5), None, &none()).unwrap();
     assert_ne!(same, other_options, "the options");
-    let other_check = decision("A probe MUST hold.", "object.n > 2");
+    let other_check = rule("A probe MUST hold.", "object.n > 2");
     assert_ne!(
         same,
         Assumption::of(&other_check, &options(4), None, &none()).unwrap(),
         "the check"
     );
-    let other_meaning = decision("A probe MUST NOT hold.", "object.n > 1");
+    let other_meaning = rule("A probe MUST NOT hold.", "object.n > 1");
     assert_ne!(
         same,
         Assumption::of(&other_meaning, &options(4), None, &none()).unwrap(),
@@ -118,7 +118,7 @@ fn what_changes_the_flagging_makes_another_assumption() {
 
 #[test]
 fn a_default_spelled_out_is_the_same_identity_as_one_left_out() {
-    let base = decision("A probe MUST hold.", "object.n > 1");
+    let base = rule("A probe MUST hold.", "object.n > 1");
     let left_out = digest(&base, &Map::new(), None, &none()).unwrap();
 
     assert_eq!(left_out, digest(&base, &options(3), None, &none()).unwrap());
@@ -126,8 +126,8 @@ fn a_default_spelled_out_is_the_same_identity_as_one_left_out() {
 }
 
 #[test]
-fn an_option_the_decision_does_not_declare_is_an_error() {
-    let base = decision("A probe MUST hold.", "object.n > 1");
+fn an_option_the_rule_does_not_declare_is_an_error() {
+    let base = rule("A probe MUST hold.", "object.n > 1");
     let unknown = json!({ "min": 1 }).as_object().cloned().unwrap();
 
     assert!(digest(&base, &unknown, None, &none()).is_err());
@@ -198,7 +198,7 @@ fn the_order_of_insertion_does_not_change_the_label_or_the_nogoods() {
 }
 
 #[test]
-fn a_nogood_of_one_decision_rules_out_every_environment_with_it() {
+fn a_nogood_of_one_rule_rules_out_every_environment_with_it() {
     let mut nogoods = Nogoods::default();
     assert!(nogoods.is_empty());
     nogoods.insert(env(&["a", "b"]));
@@ -251,7 +251,7 @@ fn is_hitting_asks_that_every_arrangement_is_flagged() {
 }
 
 #[test]
-fn is_minimal_hitting_asks_that_no_decision_can_be_removed() {
+fn is_minimal_hitting_asks_that_no_rule_can_be_removed() {
     let flagged = [env(&["x", "y"]), env(&["y", "z"])];
 
     assert!(is_minimal_hitting(&env(&["y"]), &flagged));
@@ -260,7 +260,7 @@ fn is_minimal_hitting_asks_that_no_decision_can_be_removed() {
     assert!(!is_minimal_hitting(&env(&["x"]), &flagged));
 }
 
-/// Every minimal hitting set, from all the subsets of the decisions.
+/// Every minimal hitting set, from all the subsets of the rules.
 fn brute_force(flagged: &[Env], universe: &[&str]) -> Label {
     let mut found = Label::default();
     for mask in 0..1u32 << universe.len() {
@@ -305,7 +305,7 @@ fn hitting_sets_are_the_minimal_hitting_sets_of_brute_force() {
 }
 
 #[test]
-fn hitting_sets_of_a_chain_choose_one_decision_for_each_arrangement() {
+fn hitting_sets_of_a_chain_choose_one_rule_for_each_arrangement() {
     let flagged = [env(&["x", "y"]), env(&["y", "z"])];
 
     assert_eq!(
@@ -325,15 +325,15 @@ fn no_arrangement_is_an_error_and_an_unflagged_one_leaves_no_set() {
 }
 
 #[test]
-fn hitting_sets_refuse_more_decisions_than_the_cap() {
-    let many: Vec<String> = (0..=MAX_DECISIONS).map(|n| format!("d{n:02}")).collect();
+fn hitting_sets_refuse_more_rules_than_the_cap() {
+    let many: Vec<String> = (0..=MAX_RULES).map(|n| format!("d{n:02}")).collect();
     let flagged: Vec<Env> = many.iter().map(|n| env(&[n])).collect();
 
     let refused = hitting_sets(&flagged).unwrap_err();
 
-    assert_eq!(refused, Unsolved::TooMany(MAX_DECISIONS + 1));
-    assert!(refused.to_string().contains("11 decisions"));
-    assert!(hitting_sets(&flagged[..MAX_DECISIONS]).is_ok());
+    assert_eq!(refused, Unsolved::TooMany(MAX_RULES + 1));
+    assert!(refused.to_string().contains("11 rules"));
+    assert!(hitting_sets(&flagged[..MAX_RULES]).is_ok());
 }
 
 #[test]
@@ -353,8 +353,8 @@ fn is_resolved_when_a_member_is_superseded_by_another() {
 }
 
 #[test]
-fn the_params_of_the_attributes_a_decision_reads_make_another_assumption() {
-    let base = decision("A probe MUST hold.", "object.n > 1");
+fn the_params_of_the_attributes_a_rule_reads_make_another_assumption() {
+    let base = rule("A probe MUST hold.", "object.n > 1");
     let params =
         |scale: i64| std::collections::BTreeMap::from([("local/size".to_owned(), options(scale))]);
 

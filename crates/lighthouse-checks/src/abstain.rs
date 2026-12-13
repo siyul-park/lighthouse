@@ -1,15 +1,13 @@
 //! The model half of a `cel` check: the subjects `abstain` suspects, put to the
-//! models the decision is bound to. A `fail` is reported with the check's own
+//! models the rule is bound to. A `fail` is reported with the check's own
 //! message and identity and the model's evidence; a subject no model failed is
 //! left to agent review.
 
 use cel::Program;
 use lighthouse_model::{Diagnostic, Position, Span, ucm::SymbolId};
-use lighthouse_plugin::{
-    Answered, Ask, Context, DecisionRef, Neighbor, RuleManifest, State, Subject,
-};
+use lighthouse_plugin::{Answered, Ask, Context, Neighbor, RuleRef, State, Subject};
 use lighthouse_protocol::hash;
-use lighthouse_spec::{CelCheck, Decision, Env, Select};
+use lighthouse_spec::{CelCheck, Env, Rule, Select};
 use serde_json::{Value, json};
 
 use crate::{
@@ -30,7 +28,7 @@ pub(crate) struct Abstain {
     program: Program,
     fact: Program,
     select: Select,
-    decision: DecisionRef,
+    rule: RuleRef,
     revision: String,
 }
 
@@ -49,17 +47,17 @@ impl Abstain {
     /// Compiles the `abstain` of `check`; `None` for a check without one.
     pub(crate) fn new(
         cel: &Env,
-        decision: &Decision,
+        rule: &Rule,
         check: &CelCheck,
         select: Select,
     ) -> Result<Option<Self>, Error> {
         let Some(source) = &check.abstain else {
             return Ok(None);
         };
-        let id = decision.id();
-        let decision_ref = decision.reference();
-        let base = (decision.uid(), check, &decision_ref);
-        let revision = match decision.attribute_use().revision() {
+        let id = rule.id();
+        let rule_ref = rule.reference();
+        let base = (rule.uid(), check, &rule_ref);
+        let revision = match rule.attribute_use().revision() {
             None => serde_json::to_vec(&base),
             Some(attributes) => serde_json::to_vec(&(base, attributes)),
         }
@@ -69,7 +67,7 @@ impl Abstain {
             program: compile(cel, id, "abstain", source)?,
             fact: compile(cel, id, "abstain", lighthouse_spec::OBJECT)?,
             select,
-            decision: decision_ref,
+            rule: rule_ref,
             revision,
         }))
     }
@@ -88,18 +86,13 @@ impl Abstain {
     }
 
     /// Queues the candidates of the focused file for the models, which are
-    /// asked when the file's rules are done, so that the decisions on one
+    /// asked when the file's rules are done, so that the rules on one
     /// subject share a request. A subject a model fails is a finding; one
     /// nothing decided (undecided, unbound, over budget, a model's error) is a
     /// diagnostic marked `review`, which the engine reports apart. The
     /// findings come back from the engine's flush, not from here, unless no
     /// model could be asked.
-    pub(crate) fn settle(
-        &self,
-        ctx: &Context,
-        rule: &RuleManifest,
-        candidates: Vec<Candidate>,
-    ) -> Vec<Diagnostic> {
+    pub(crate) fn settle(&self, ctx: &Context, candidates: Vec<Candidate>) -> Vec<Diagnostic> {
         let Some((file, text)) = ctx.file else {
             return Vec::new();
         };
@@ -119,17 +112,16 @@ impl Abstain {
             .map(|c| self.subject(ctx, text.get(), c))
             .collect();
         let ask = Ask {
-            rule: rule.id.clone(),
             revision: self.revision.clone(),
-            decision: self.decision.clone(),
+            rule: self.rule.clone(),
             subjects,
         };
-        let decision = self.decision.clone();
+        let rule = self.rule.clone();
         let settle = Box::new(move |answered: Vec<Answered>| {
             answered
                 .into_iter()
                 .zip(candidates)
-                .map(|(answered, candidate)| outcome(answered, candidate, &decision))
+                .map(|(answered, candidate)| outcome(answered, candidate, &rule))
                 .collect()
         });
         let group = file.path.to_string_lossy();
@@ -181,10 +173,10 @@ impl Abstain {
 /// What the models' answer makes of a candidate: the finding it confirms,
 /// with the confidence as the evidence and the model as its version; a review
 /// task for a subject left undecided.
-fn outcome(answered: Answered, candidate: Candidate, decision: &DecisionRef) -> Diagnostic {
+fn outcome(answered: Answered, candidate: Candidate, rule: &RuleRef) -> Diagnostic {
     let mut diagnostic = candidate.diagnostic;
     if diagnostic.message.is_empty() {
-        diagnostic.message.clone_from(&decision.requirement);
+        diagnostic.message.clone_from(&rule.requirement);
     }
     match answered {
         Answered::Decided(decided) => {

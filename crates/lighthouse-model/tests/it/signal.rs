@@ -4,10 +4,10 @@ fn every() -> [SignalStatus; 4] {
     [
         SignalStatus::Open,
         SignalStatus::Recorded {
-            decision: "uid-1".to_owned(),
+            rule: "uid-1".to_owned(),
         },
         SignalStatus::Linked {
-            decision: "uid-2".to_owned(),
+            rule: "uid-2".to_owned(),
         },
         SignalStatus::Dismissed {
             reason: "a request".to_owned(),

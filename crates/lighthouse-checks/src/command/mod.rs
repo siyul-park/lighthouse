@@ -26,7 +26,7 @@ use lighthouse_process::{Environment, Home, Job, Ran, context, copy_project, exp
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
     Batching, Cwd, GlobSet, Output, Point, Program, Programs, Stdin, Stream, file_fact, glob_set,
-    request::{DECISION, FILE, FILES},
+    request::{FILE, FILES, RULE},
 };
 use serde_json::{Map, Value, json};
 use tempfile::TempDir;
@@ -42,7 +42,7 @@ const STATUS_SHOWN: usize = 400;
 pub(crate) struct CommandRule {
     programs: Programs,
     files: Option<GlobSet>,
-    /// What the decision says when a line only names a file.
+    /// What the rule says when a line only names a file.
     title: String,
     /// The program belongs to the bundled catalog, so its findings may be
     /// batched and cached as Lighthouse's own programs are.
@@ -333,7 +333,7 @@ impl Printed {
 
 struct Invocation<'a> {
     program: &'a Program,
-    /// What the decision says when a line only names a file.
+    /// What the rule says when a line only names a file.
     title: &'a str,
     meta: &'a RuleManifest,
     ctx: &'a Context<'a>,
@@ -432,7 +432,7 @@ impl Invocation<'_> {
     }
 
     /// The command line: `{{ request.file.path }}`, `{{ request.files }}`, `{{ request.file.<fact> }}` (the value the
-    /// files of the run share) and `{{ request.decision.id }}` fill whole arguments.
+    /// files of the run share) and `{{ request.rule.id }}` fill whole arguments.
     fn arguments(&self, files: &[PathBuf]) -> Result<Vec<String>, PluginError> {
         self.arguments_of(&self.program.command, files)
     }
@@ -461,7 +461,7 @@ impl Invocation<'_> {
                     .collect(),
             ),
             FILE | FILES => Some(files.iter().map(|f| slashed(f)).collect()),
-            DECISION => Some(vec![self.meta.id.clone()]),
+            RULE => Some(vec![self.meta.id.clone()]),
             _ => file_fact(arg)
                 .and_then(|fact| facts.get(fact))
                 .map(|value| vec![value.clone()]),
@@ -629,7 +629,7 @@ impl Invocation<'_> {
     /// One finding per line: a leading `path:line[:col]: ` of a file of the
     /// project places it; a line that is only the path of a file of the
     /// project places it at line 1 of that file, with the title of the
-    /// decision as its message; any other line attaches to the file the
+    /// rule as its message; any other line attaches to the file the
     /// command was run for, or to the project.
     fn findings(&self, lines: &[String], file: Option<&Path>) -> Vec<Diagnostic> {
         let mut named = BTreeSet::new();

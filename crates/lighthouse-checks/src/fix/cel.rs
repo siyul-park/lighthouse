@@ -3,7 +3,7 @@
 
 use cel::Program;
 use lighthouse_plugin::{Error as PluginError, FixRequest, Text, ValuesRequest};
-use lighthouse_spec::{AttributeRef, Decision, Select};
+use lighthouse_spec::{AttributeRef, Rule, Select};
 use serde_json::{Value, json};
 
 use super::{
@@ -26,7 +26,7 @@ pub(crate) struct CelFix {
     variables: Variables,
     /// The node the edits or a variable read as `object`, when they do.
     object: Option<Object>,
-    decision: Decision,
+    rule: Rule,
     /// The attributes the expressions read.
     attributes: Vec<AttributeRef>,
 }
@@ -38,15 +38,12 @@ struct FileValues {
 }
 
 impl CelFix {
-    pub(crate) fn new(comp: &Composition, decision: &Decision, edits: &str) -> Result<Self, Error> {
+    pub(crate) fn new(comp: &Composition, rule: &Rule, edits: &str) -> Result<Self, Error> {
         let cel = comp.cel();
-        let id = decision.id();
-        let check = decision.cel_check();
+        let id = rule.id();
+        let check = rule.cel_check();
         let (variables, select) = check.as_ref().map_or((Vec::new(), None), |check| {
-            (
-                check.variables.clone(),
-                check.selects(decision.scope.subject),
-            )
+            (check.variables.clone(), check.selects(rule.scope.subject))
         });
         let edits = compile(cel, id, "fix edits", edits)?;
         let variables = library::variables(
@@ -55,25 +52,22 @@ impl CelFix {
             &variables,
             &[&edits],
             Role::Fix,
-            decision.attribute_use().fields(),
+            rule.attribute_use().fields(),
         )?;
         let object = variables
             .reads_object
             .then(|| {
                 let identity = check.as_ref().is_some_and(|check| check.identity.is_some());
-                Object::of(
-                    select.or_else(|| Select::of(decision.scope.subject)),
-                    identity,
-                )
-                .map_err(|why| Error::invalid(id, format!("fix: {why}")))
+                Object::of(select.or_else(|| Select::of(rule.scope.subject)), identity)
+                    .map_err(|why| Error::invalid(id, format!("fix: {why}")))
             })
             .transpose()?;
         Ok(Self {
             edits,
             variables,
             object,
-            decision: decision.clone(),
-            attributes: decision.attribute_use().refs().to_vec(),
+            rule: rule.clone(),
+            attributes: rule.attribute_use().refs().to_vec(),
         })
     }
 
@@ -84,7 +78,7 @@ impl CelFix {
         let finding = request.finding;
         let project = request.project;
         let language = project.file(&finding.file).map(|f| f.lang.as_str());
-        let options = rule_options(&self.decision, request.options, language)?;
+        let options = rule_options(&self.rule, request.options, language)?;
         let indexes = Queried::new(request.queries);
         let over = Over {
             model: project,
@@ -118,8 +112,8 @@ impl CelFix {
             })
             .transpose()?;
         let asked = Request::new(
-            self.decision.id(),
-            self.decision.severity.map_or("", |s| s.as_str()),
+            self.rule.id(),
+            self.rule.severity.map_or("", |s| s.as_str()),
             language.unwrap_or_default(),
         )
         .about(cel_fact(&json!({
@@ -168,7 +162,7 @@ impl CelFix {
             .file(request.file)
             .map(|f| f.lang.as_str())
             .unwrap_or_default();
-        let options = rule_options(&self.decision, request.options, Some(language))?;
+        let options = rule_options(&self.rule, request.options, Some(language))?;
         let indexes = Queried::new(request.queries);
         let over = Over {
             model: request.project,
@@ -194,8 +188,8 @@ impl CelFix {
             None => None,
         };
         let held = Request::new(
-            self.decision.id(),
-            self.decision.severity.map_or("", |s| s.as_str()),
+            self.rule.id(),
+            self.rule.severity.map_or("", |s| s.as_str()),
             language,
         );
         if let Some(file) = &file {

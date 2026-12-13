@@ -16,7 +16,7 @@ FIXED    - name: good
       files: [{ path: a.txt, body: x }]
 ";
 
-/// The tier of a decision whose `check` and `fix` blocks are `check` and `fix`.
+/// The tier of a rule whose `check` and `fix` blocks are `check` and `fix`.
 fn classify(check: &str, fix: &str) -> (Tier, String) {
     classify_in("symbol", check, fix)
 }
@@ -33,14 +33,14 @@ fn classify_in(subject: &str, check: &str, fix: &str) -> (Tier, String) {
         "  severity: warn\n"
     };
     let text = format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: {subject} }}\n  requirement: A probe MUST hold.\n{severity}{check}{fix}{}",
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: {subject} }}\n  requirement: A probe MUST hold.\n{severity}{check}{fix}{}",
         EXAMPLES.replace("FIXED", fixed)
     );
     let env = Env::standard().unwrap();
     let catalog = Catalog::from_local(BTreeMap::from([("probe.yaml".to_owned(), text)]), &env)
         .unwrap_or_else(|e| panic!("{e}"));
-    let decision = catalog.decision("local/probe").unwrap();
-    let found = tier(&env, decision);
+    let rule = catalog.rule("local/probe").unwrap();
+    let found = tier(&env, rule);
     (found.tier, found.tier_reason)
 }
 
@@ -59,7 +59,7 @@ fn fix(edits: &str) -> String {
 }
 
 #[test]
-fn a_decision_without_a_check_or_with_a_model_or_a_command_is_text() {
+fn a_rule_without_a_check_or_with_a_model_or_a_command_is_text() {
     let model = "  check:\n    type: model\n    prompt: p\n";
     let command = "  check:\n    type: command\n    files: [\"**/*.md\"]\n    command: [echo, \"{{ request.file.path }}\"]\n    output: status\n    success: [0]\n";
 
@@ -91,7 +91,7 @@ fn a_check_of_the_fragment_is_formal() {
 }
 
 #[test]
-fn a_fix_that_moves_or_reorders_makes_a_decision_an_order() {
+fn a_fix_that_moves_or_reorders_makes_a_rule_an_order() {
     let moves = fix("[move(symbol, after(symbol))]");
     let reorders = fix("[reorder([symbol])]");
     let removes = fix("[remove(symbol)]");

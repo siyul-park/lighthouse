@@ -1,0 +1,442 @@
+---
+apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: design/vertical-distance
+  uid: 574c530b-8980-4438-b573-9b701f24e8d1
+spec:
+  title: Related declarations stay close
+  context: Vertical distance increases the effort required to compare related behavior.
+    A declaration that interrupts its owner’s method block should move back beside
+    its peers.
+  scope:
+    subject: symbol
+    examples: exclude
+  languages:
+    go: {}
+    rust: {}
+  requirement: Related functions and methods SHOULD be physically close, and direct
+    collaborators and symmetric siblings SHOULD be adjacent when practical.
+  severity: warn
+  check:
+    type: cel
+    select: function
+    variables:
+    # The place of the declaration with this id in the layout, -1 when it is not
+    # placed.
+    - name: declaration_group
+      params: [id]
+      expression: >-
+        cel.bind(at, request.file.layout.placed_ids.indexOf(id), at < 0 ? -1 : request.file.layout.places[at])
+    # Whether the declaration with this id is in the group `private`, where the
+    # callers decide the order of the members, not their owners.
+    - name: in_private
+      params: [id]
+      expression: request.file.layout.private_ids.indexOf(id) >= 0
+    # Whether the declaration `id` lies, in the layout of the `method` group,
+    # between the members `first` and `last` (both of the group, `first` not
+    # after `last`): under `blocks: kind` a type's members are spread over the
+    # rank segments, and what the layout puts between them belongs there.
+    # Under `blocks: type` a type's members are one block: nothing but its own
+    # lies between them.
+    - name: laid_between
+      params: [first, last, id]
+      expression: >-
+        request.file.layout.blocks == 'kind' && request.file.layout.groups.indexOf('method') >= 0
+          ? cel.bind(lo, declaration_group(first),
+            cel.bind(hi, declaration_group(last),
+            cel.bind(at, declaration_group(id),
+              lo >= 0 && at >= lo && at <= hi
+              && lo / 1000000 == request.file.layout.groups.indexOf('method') && hi / 1000000 == lo / 1000000
+              && at / 1000000 == lo / 1000000)))
+          : false
+    # The declarations at the indexes `set` and everything they use, one more
+    # call deep; four of these nested reach a helper of a helper of a helper.
+    - name: one_deeper
+      params: [set]
+      expression: (set + set.map(i, request.file.layout.placed_uses.slice(i, i + 1)[0]).flatten()).distinct()
+    # Whether `to` is `from` or a helper of it: reached from `from` through
+    # calls and references within the file, eight deep.
+    - name: reaches
+      params: [from, to]
+      expression: >-
+        cel.bind(first, request.file.layout.placed_ids.indexOf(from),
+        cel.bind(two, one_deeper(one_deeper([first])),
+        cel.bind(four, one_deeper(one_deeper(two)),
+        request.file.layout.placed_ids.indexOf(to) in one_deeper(one_deeper(one_deeper(one_deeper(four)))))))
+    - name: separators
+      expression: >-
+        object.kind != 'method' || object.gap.previous == null ? []
+        : !in_private(object.id)
+        ? object.gap.between.filter(b, (b.kind != 'method' || b.owner_key != object.owner_key)
+            && !laid_between(object.gap.previous, object.id, b.id))
+        : !in_private(object.gap.previous) ? []
+        : object.gap.between.filter(b, in_private(b.id)
+            && !reaches(object.gap.previous, b.id) && !reaches(b.id, object.id))
+    - name: separated
+      expression: size(variables.separators) > 0
+    where: variables.separated
+    message: "{{ 'method ' + object.name + ' is separated from the other methods of
+      its type by ' + string(size(variables.separators)) + ' other declaration(s) (' + variables.separators[0].name
+      + '); keep an owner’s methods together' + (in_private(object.id) ? ', or move ' + variables.separators[0].name
+      + ' after the code that uses it' : '') }}"
+    evidence:
+      symbols: "[object.gap.previous, variables.separators[0].id, object.id]"
+      distance: size(variables.separators)
+      users: "request.file.layout.placed.filter(s, variables.separators[0].id in s.file_uses).map(s, s.id)"
+    identity:
+      subject: object.id
+  fix:
+    safety: unsafe
+    type: cel
+    edits: "[move(object, after(object.gap.previous))]"
+  provenance:
+    wasDerivedFrom:
+    - Martin, Clean Code (2008), G10 Vertical Separation
+    - Martin, Clean Code (2008), G11 Inconsistency
+    - Martin, Clean Code (2008), G32 Don't Be Arbitrary
+    - Martin, Clean Code (2008), ch. 5 Vertical distance
+    - Martin, Clean Code (2008), ch. 5 Vertical size and ordering
+    - Martin, Clean Code (2008), ch. 5 Vertical openness and density
+  examples:
+  - name: gap-invalid
+    language: go
+    kind: invalid
+    fixed:
+    - path: example.go
+      body: |-
+        package sample
+
+        // A is part of the example.
+        type A struct{}
+
+        // B is part of the example.
+        type B struct{}
+
+        // One is part of the example.
+        func (a A) One() int { return 1 }
+
+        // Two is part of the example.
+        func (a A) Two() int { return 2 }
+
+        // One is part of the example.
+        func (b B) One() int { return 1 }
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // A is part of the example.
+        type A struct{}
+
+        // B is part of the example.
+        type B struct{}
+
+        // One is part of the example.
+        func (a A) One() int { return 1 }
+
+        // One is part of the example.
+        func (b B) One() int { return 1 }
+
+        // Two is part of the example.
+        func (a A) Two() int { return 2 }
+    expect:
+    - line: 16
+  - name: gap-free-function-between
+    language: go
+    kind: invalid
+    fixed:
+    - path: example.go
+      body: |-
+        package sample
+
+        // A is part of the example.
+        type A struct{}
+
+        // One is part of the example.
+        func (a A) One() int { return 1 }
+
+        // Two is part of the example.
+        func (a A) Two() int { return 2 }
+
+        // Other is part of the example.
+        func Other() int { return 0 }
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // A is part of the example.
+        type A struct{}
+
+        // One is part of the example.
+        func (a A) One() int { return 1 }
+
+        // Other is part of the example.
+        func Other() int { return 0 }
+
+        // Two is part of the example.
+        func (a A) Two() int { return 2 }
+    expect:
+    - line: 13
+  - name: gap-valid
+    language: go
+    kind: valid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // A is part of the example.
+        type A struct{}
+
+        // B is part of the example.
+        type B struct{}
+
+        // One is part of the example.
+        func (a A) One() int { return 1 }
+
+        // Two is part of the example.
+        func (a A) Two() int { return 2 }
+
+        func (a A) hidden() int { return 3 }
+
+        // One is part of the example.
+        func (b B) One() int { return 1 }
+    canonical: true
+  - name: gap-kind-valid
+    language: go
+    kind: valid
+    attributes:
+      design/layout:
+        blocks: kind
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // A is part of the example.
+        type A struct{}
+
+        // B is part of the example.
+        type B struct{}
+
+        // NewA is part of the example.
+        func NewA() *A { return &A{} }
+
+        // NewB is part of the example.
+        func NewB() *B { return &B{} }
+
+        // One is part of the example.
+        func (a A) One() int { return 1 }
+
+        // Two is part of the example.
+        func (a A) Two() int { return 2 }
+
+        // One is part of the example.
+        func (b B) One() int { return 1 }
+
+        // String is part of the example.
+        func (a A) String() string { return "A" }
+
+        // String is part of the example.
+        func (b B) String() string { return "B" }
+
+        func (a A) hidden() int { return 3 }
+
+        func (b B) hidden() int { return 4 }
+  - name: gap-kind-free-function-between
+    language: go
+    kind: invalid
+    attributes:
+      design/layout:
+        blocks: kind
+    fixed:
+    - path: example.go
+      body: |-
+        package sample
+
+        // A is part of the example.
+        type A struct{}
+
+        // One is part of the example.
+        func (a A) One() int { return 1 }
+
+        // Two is part of the example.
+        func (a A) Two() int { return 2 }
+
+        // Other is part of the example.
+        func Other() int { return 0 }
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // A is part of the example.
+        type A struct{}
+
+        // One is part of the example.
+        func (a A) One() int { return 1 }
+
+        // Other is part of the example.
+        func Other() int { return 0 }
+
+        // Two is part of the example.
+        func (a A) Two() int { return 2 }
+    expect:
+    - line: 13
+  - name: gap-private-free-function-between
+    language: go
+    kind: invalid
+    attributes:
+      design/layout:
+        groups: [public-type, private-type, public-function, method, private]
+        blocks: kind
+    fixed:
+    - path: example.go
+      body: |-
+        package sample
+
+        // A is part of the example.
+        type A struct{}
+
+        // Run is part of the example.
+        func (a A) Run() int { return load() + a.box() + a.boxI64() }
+
+        func load() int { return 0 }
+
+        func (a A) box() int { return 1 }
+
+        func (a A) boxI64() int { return 3 }
+
+        func clone() int { return 2 }
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // A is part of the example.
+        type A struct{}
+
+        // Run is part of the example.
+        func (a A) Run() int { return load() + a.box() + a.boxI64() }
+
+        func load() int { return 0 }
+
+        func (a A) box() int { return 1 }
+
+        func clone() int { return 2 }
+
+        func (a A) boxI64() int { return 3 }
+    expect:
+    - line: 15
+  - name: gap-private-helper-chain-valid
+    language: go
+    kind: valid
+    attributes:
+      design/layout:
+        groups: [public-type, private-type, public-function, method, private]
+        blocks: kind
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // A is part of the example.
+        type A struct{}
+
+        // Run is part of the example.
+        func (a A) Run() int { return a.box() + a.boxI64() }
+
+        func (a A) box() int { return clone() }
+
+        func clone() int { return cloneMap() }
+
+        func cloneMap() int { return 2 }
+
+        func (a A) boxI64() int { return 3 }
+  - name: gap-private-helper-after-caller-valid
+    language: go
+    kind: valid
+    attributes:
+      design/layout:
+        groups: [public-type, private-type, public-function, method, private]
+        blocks: kind
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // A is part of the example.
+        type A struct{}
+
+        // Run is part of the example.
+        func (a A) Run() int { return a.box() + a.boxI64() }
+
+        func (a A) box() int { return clone() }
+
+        func clone() int { return 2 }
+
+        func (a A) boxI64() int { return 3 }
+  - name: gap-rust-invalid
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |-
+        pub struct A;
+
+        pub struct B;
+
+        impl A {
+            pub fn one(&self) -> u8 {
+                1
+            }
+        }
+
+        impl B {
+            pub fn one(&self) -> u8 {
+                1
+            }
+        }
+
+        impl A {
+            pub fn two(&self) -> u8 {
+                2
+            }
+        }
+    expect:
+    - line: 18
+  - name: gap-rust-valid
+    language: rust
+    kind: valid
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// Part of the example.
+        pub struct A;
+
+        /// Part of the example.
+        pub struct B;
+
+        impl A {
+            /// Part of the example.
+            pub fn one(&self) -> u8 {
+                1
+            }
+        }
+
+        impl A {
+            /// Part of the example.
+            pub fn two(&self) -> u8 {
+                2
+            }
+        }
+
+        impl B {
+            /// Part of the example.
+            pub fn one(&self) -> u8 {
+                1
+            }
+        }
+    canonical: true

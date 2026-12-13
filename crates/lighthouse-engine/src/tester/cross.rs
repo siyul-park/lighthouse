@@ -1,7 +1,7 @@
-//! The cross-check of examples: what an example shows of one decision is held
+//! The cross-check of examples: what an example shows of one rule is held
 //! to the others. A `valid` example, and the `fixed` form of an `invalid` one,
-//! must not break another decision that applies to its language; a fix must not
-//! introduce a finding of another decision on the text it edits. A finding
+//! must not break another rule that applies to its language; a fix must not
+//! introduce a finding of another rule on the text it edits. A finding
 //! that cannot be avoided is declared on the example (`conflicts`), so it
 //! stays tested.
 
@@ -13,14 +13,14 @@ use std::{
 };
 
 use lighthouse_model::ExampleScope;
-use lighthouse_spec::{Decision, Example};
+use lighthouse_spec::{Example, Rule};
 use serde_json::{Map, Value};
 use similar::TextDiff;
 
 use super::{RuleTester, rules_config};
 use crate::{Engine, ModelOptions, Run};
 
-/// A finding of a decision other than the one the example is of.
+/// A finding of a rule other than the one the example is of.
 pub(super) struct Hit {
     rule: String,
     file: PathBuf,
@@ -31,16 +31,16 @@ pub(super) struct Hit {
 }
 
 impl RuleTester<'_> {
-    /// The decisions that also judge the files of `example`: the enforced
-    /// decisions with a program that apply to its language, except `decision`.
-    /// A decision that only asks a model has no findings here, a command
+    /// The rules that also judge the files of `example`: the enforced
+    /// rules with a program that apply to its language, except `rule`.
+    /// A rule that only asks a model has no findings here, a command
     /// whose program is not installed cannot run, and one that leaves out
     /// examples (`scope.examples: exclude`) does not judge code that is shown.
-    pub(super) fn others(&self, decision: &Decision, example: &Example) -> Vec<&Decision> {
+    pub(super) fn others(&self, rule: &Rule, example: &Example) -> Vec<&Rule> {
         self.catalog
-            .decisions()
+            .rules()
             .filter(|d| {
-                d.id() != decision.id()
+                d.id() != rule.id()
                     && d.enforced()
                     && d.automated()
                     && d.severity.is_some()
@@ -55,12 +55,12 @@ impl RuleTester<'_> {
     /// An engine over the files in `dir` that checks `others` and nothing else.
     pub(super) fn crossing(
         &self,
-        others: &[&Decision],
+        others: &[&Rule],
         example: &Example,
         dir: &Path,
     ) -> Result<Engine, String> {
         let registry = (self.registry)();
-        let rules: Vec<(&Decision, Option<&Map<String, Value>>)> =
+        let rules: Vec<(&Rule, Option<&Map<String, Value>>)> =
             others.iter().map(|d| (*d, None)).collect();
         let config = rules_config(
             &registry,
@@ -74,18 +74,18 @@ impl RuleTester<'_> {
     }
 }
 
-/// A conflict with another decision that an example declares and still has.
+/// A conflict with another rule that an example declares and still has.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Interference {
-    /// The decision whose example it is; set by whoever ran the example.
-    pub decision: String,
+    /// The rule whose example it is; set by whoever ran the example.
+    pub rule: String,
     pub example: String,
-    /// The decision it conflicts with.
+    /// The rule it conflicts with.
     pub with: String,
-    /// Whether the decision's fix introduces it, rather than the code
+    /// Whether the rule's fix introduces it, rather than the code
     /// having it anyway.
     pub introduced: bool,
-    /// Where the other decision reports, as `file:line`.
+    /// Where the other rule reports, as `file:line`.
     pub places: Vec<String>,
     pub message: String,
 }
@@ -100,7 +100,7 @@ impl Interference {
         };
         format!(
             "{} {}: {how} {} at {} ({})",
-            self.decision,
+            self.rule,
             self.example,
             self.with,
             self.places.join(", "),
@@ -112,7 +112,7 @@ impl Interference {
 /// The findings of `others` in the files of `example`, as `engine` sees them.
 pub(super) fn cross(
     engine: &Engine,
-    others: &[&Decision],
+    others: &[&Rule],
     example: &Example,
 ) -> Result<Vec<Hit>, String> {
     if others.is_empty() {
@@ -124,7 +124,7 @@ pub(super) fn cross(
 }
 
 /// The findings in the files of `example` among those of `run` whose rule
-/// `wanted` accepts: a run that checked the decision of the example with the
+/// `wanted` accepts: a run that checked the rule of the example with the
 /// others has both, and each is told by its rule.
 pub(super) fn hits_in(run: &Run, example: &Example, wanted: impl Fn(&str) -> bool) -> Vec<Hit> {
     let own: BTreeSet<&Path> = example.files.iter().map(|f| Path::new(&f.path)).collect();
@@ -171,8 +171,8 @@ pub(super) fn introduced(
     after
 }
 
-/// Holds the `hits` to what `example` declares: a finding of a decision it does
-/// not list is a failure, and so is a listed decision that has none. The
+/// Holds the `hits` to what `example` declares: a finding of a rule it does
+/// not list is a failure, and so is a listed rule that has none. The
 /// conflicts that are declared and still found.
 pub(super) fn judge(example: &Example, hits: &[Hit]) -> Result<Vec<Interference>, String> {
     let mut found: BTreeMap<&str, Vec<&Hit>> = BTreeMap::new();
@@ -190,7 +190,7 @@ pub(super) fn judge(example: &Example, hits: &[Hit]) -> Result<Vec<Interference>
             .collect();
         if declared.contains(rule) {
             known.push(Interference {
-                decision: String::new(),
+                rule: String::new(),
                 example: example.name.clone(),
                 with: (*rule).to_owned(),
                 introduced: group.iter().any(|h| h.introduced),
@@ -222,10 +222,10 @@ pub(super) fn judge(example: &Example, hits: &[Hit]) -> Result<Vec<Interference>
     }
 }
 
-/// Whether the decision's check never reports without a model.
-pub(super) fn model_only(decision: &Decision) -> bool {
+/// Whether the rule's check never reports without a model.
+pub(super) fn model_only(rule: &Rule) -> bool {
     use lighthouse_spec::CheckKind;
-    decision.check.as_ref().is_some_and(|check| {
+    rule.check.as_ref().is_some_and(|check| {
         matches!(
             &check.kind,
             CheckKind::Cel(cel) if cel.abstain.is_some() && cel.condition.trim() == "false"

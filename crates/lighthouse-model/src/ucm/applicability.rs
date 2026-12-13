@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use super::{File, Model, Module, Symbol};
 use crate::{ExampleScope, TestScope};
 
-/// What a decision's subjects may be, besides being of its subject kind:
+/// What a rule's subjects may be, besides being of its subject kind:
 /// generated and test code, example code, and the language of the code, are
 /// told apart by the host, once, so no check has to guard against them.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -36,14 +36,14 @@ impl Applicability {
             .is_none_or(|languages| languages.contains(language))
     }
 
-    /// Whether no subject of `file` can be a subject of the decision, the
+    /// Whether no subject of `file` can be a subject of the rule, the
     /// project's symbols considered (`has_test_code` says whether the file
-    /// declares test code, and is asked only when the decision needs it): it is in a language the decision does not
-    /// cover (nor do its regions), it is generated code the decision skips,
-    /// test code it leaves to other decisions, a production file without test
-    /// code in a decision that is only about tests, or without example code in
-    /// a decision that is only about examples. A file the provider read from its
-    /// source alone is no subject of any decision.
+    /// declares test code, and is asked only when the rule needs it): it is in a language the rule does not
+    /// cover (nor do its regions), it is generated code the rule skips,
+    /// test code it leaves to other rules, a production file without test
+    /// code in a rule that is only about tests, or without example code in
+    /// a rule that is only about examples. A file the provider read from its
+    /// source alone is no subject of any rule.
     pub fn excludes_by(&self, file: &File, has_test_code: impl FnOnce() -> bool) -> bool {
         file.is_syntactic()
             || !(self.admits_host(file) || self.admits_regions(file))
@@ -63,7 +63,7 @@ impl Applicability {
         })
     }
 
-    /// Whether a file is a subject of a decision about files.
+    /// Whether a file is a subject of a rule about files.
     pub fn admits_file(&self, file: &File) -> bool {
         if file.is_syntactic() || !self.admits_host(file) || (!self.generated && file.generated) {
             return false;
@@ -123,8 +123,8 @@ impl Applicability {
         }
     }
 
-    /// Whether a symbol is a subject: it is in a language the decision covers
-    /// and not in generated code the decision skips, and it is test code and
+    /// Whether a symbol is a subject: it is in a language the rule covers
+    /// and not in generated code the rule skips, and it is test code and
     /// example code as `tests` and `examples` demand. A symbol is test code
     /// when its file is a test file or its module exists to test another, and
     /// example code when its module is.
@@ -145,8 +145,8 @@ impl Applicability {
         }
     }
 
-    /// Whether the file is in a language the decision covers: the language of
-    /// the file itself, or the one analyzed in it, as a decision file holds CEL.
+    /// Whether the file is in a language the rule covers: the language of
+    /// the file itself, or the one analyzed in it, as a rule file holds CEL.
     fn admits_host(&self, file: &File) -> bool {
         self.admits_language(&file.lang) || self.admits_language(file.analysis_language())
     }

@@ -1,5 +1,5 @@
 //! Who may have a finding fixed by a model, and how far the change may go:
-//! `[fix] decisions`, the scope of the fix and the brief of a review task.
+//! `[fix] rules`, the scope of the fix and the brief of a review task.
 //! The chain of runs of a pass is in `fix_chain`. The agent is a small shell
 //! script that edits the files of its working directory, so no real agent is
 //! run.
@@ -18,10 +18,10 @@ use crate::{
 
 pub(crate) const BAN: &str = "local/naming-ban";
 
-/// The decision of `models.rs` with the fix block of a model that may go to
+/// The rule of `models.rs` with the fix block of a model that may go to
 /// any file.
 pub(crate) const WIDE: &str = r#"apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: local/naming-ban
 spec:
@@ -55,10 +55,10 @@ spec:
 /// The file named by the first `Where:` line of the prompt, fixed.
 pub(crate) const FIX_OWN_FILE: &str = "prompt=$(cat)\nfile=$(printf '%s\\n' \"$prompt\" | sed -n 's/^Where: \\([^:]*\\):.*/\\1/p' | head -1)\nsed 's/bad_one/fixed_one/' \"$file\" > \"$file.new\" && mv \"$file.new\" \"$file\"\n";
 
-/// `models` and `fix` tables of a project that lists the decision, with
+/// `models` and `fix` tables of a project that lists the rule, with
 /// `fix` among the lines of the `[fix]` table.
 pub(crate) fn listed(fix: &str, allow: &str) -> String {
-    format!("[fix]\n{allow}decisions = [\"{BAN}\"]\n{fix}")
+    format!("[fix]\n{allow}rules = [\"{BAN}\"]\n{fix}")
 }
 
 /// A project that binds `edit` to `agent`, with `rest` after the `models`
@@ -81,7 +81,7 @@ pub(crate) fn agent_project(rules: &str, agent: &str, rest: &str) -> (TempDir, T
 
 pub(crate) fn fix(dir: &TempDir, arguments: Value) -> Value {
     let mut arguments = arguments;
-    arguments["decision"] = json!([BAN]);
+    arguments["rule"] = json!([BAN]);
     Client::start(dir.path()).tool("fix", arguments).unwrap()
 }
 
@@ -106,7 +106,7 @@ fn nothing_binds_and_nothing_is_listed_so_a_fix_run_is_what_it_was() {
 }
 
 #[test]
-fn an_agent_is_bound_but_the_decision_is_not_listed_so_no_agent_runs() {
+fn an_agent_is_bound_but_the_rule_is_not_listed_so_no_agent_runs() {
     let marks = tempfile::tempdir().unwrap();
     let calls = marks.path().join("calls");
     let (dir, _agent) = with_agent(
@@ -122,7 +122,7 @@ fn an_agent_is_bound_but_the_decision_is_not_listed_so_no_agent_runs() {
 }
 
 #[test]
-fn a_listed_decision_without_an_agent_is_left_for_review() {
+fn a_listed_rule_without_an_agent_is_left_for_review() {
     let dir = project(&listed("", ""));
 
     let fixed = fix(&dir, json!({}));
@@ -181,7 +181,7 @@ fn a_change_inside_the_symbol_is_kept_under_allow_and_previewed_under_ask() {
 /// renaming the function in `src/lib.rs` and, when it is told to, the call.
 fn caller_project(agent: &str, fix: &str) -> (TempDir, TempDir) {
     let (dir, scripts) = with_agent(agent, &listed(fix, ALLOW));
-    write(dir.path(), ".lighthouse/decisions/ban.yaml", WIDE);
+    write(dir.path(), ".lighthouse/rules/ban.yaml", WIDE);
     write(
         dir.path(),
         "src/lib.rs",
@@ -235,7 +235,7 @@ fn prompt_given(fix: &str) -> String {
     let prompt = log.path().join("prompt");
     let agent = format!("cat > {:?}\n{RENAME_BOTH}", prompt.to_str().unwrap());
     let (dir, scripts) = agent_project("", &agent, &format!("{}{UNSANDBOXED}", listed(fix, ALLOW)));
-    write(dir.path(), ".lighthouse/decisions/ban.yaml", WIDE);
+    write(dir.path(), ".lighthouse/rules/ban.yaml", WIDE);
     write(
         dir.path(),
         "src/lib.rs",
@@ -275,7 +275,7 @@ fn the_brief_of_a_files_finding_carries_its_code_and_the_sites_that_refer_to_it(
 }
 
 const GO_BAN: &str = r#"apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: local/naming-ban
 spec:
@@ -323,7 +323,7 @@ fn the_brief_of_a_go_finding_carries_its_code_its_imports_and_its_callers() {
     );
     let Some(dir) = crate::fix::go_project(
         &[
-            (".lighthouse/decisions/ban.yaml", GO_BAN),
+            (".lighthouse/rules/ban.yaml", GO_BAN),
             (
                 "main.go",
                 "package m\n\nimport \"strings\"\n\nfunc BadOne() string { return strings.ToUpper(\"x\") }\n",
@@ -399,7 +399,7 @@ fn a_caller_that_breaks_rolls_the_whole_change_back() {
 }
 
 #[test]
-fn the_scope_of_the_project_caps_a_decision_that_may_go_to_files() {
+fn the_scope_of_the_project_caps_a_rule_that_may_go_to_files() {
     let (dir, _agent) = caller_project(RENAME_BOTH, "scope = \"symbol\"\n");
 
     let fixed = fix(&dir, json!({}));
@@ -416,8 +416,8 @@ fn the_scope_of_the_project_caps_a_decision_that_may_go_to_files() {
 }
 
 #[test]
-fn a_glob_that_matches_no_decision_is_a_warning_naming_it() {
-    let dir = project("[fix]\ndecisions = [\"nonesuch/*\", \"local/naming-ban\"]\n");
+fn a_glob_that_matches_no_rule_is_a_warning_naming_it() {
+    let dir = project("[fix]\nrules = [\"nonesuch/*\", \"local/naming-ban\"]\n");
     write(dir.path(), "src/lib.rs", "pub fn fine() {}\n");
 
     let fixed = fix(&dir, json!({}));
@@ -467,7 +467,7 @@ fn review_show_carries_the_brief_and_the_fix_of_a_finding_whose_fix_is_not_safe(
     );
 
     for expected in [
-        "Decision: local/naming-ban",
+        "Rule: local/naming-ban",
         "Requirement: A function MUST NOT be named like a ban word.",
         "Message: bad_one is banned",
         "Where: src/lib.rs:1:",
@@ -554,7 +554,7 @@ fn unsafe_fixes_and_a_dry_run_apply_to_fixes_by_a_model_as_to_any_other() {
 }
 
 #[test]
-fn a_decision_without_a_scope_leaves_the_cap_so_a_helper_may_be_added_beside_the_target() {
+fn a_rule_without_a_scope_leaves_the_cap_so_a_helper_may_be_added_beside_the_target() {
     let agent = format!("{FIX_OWN_FILE}printf 'pub fn helper() {{}}\\n' >> src/lib.rs\n");
     let (dir, _agent) = with_agent(&agent, &listed("", ALLOW));
     write(dir.path(), "src/lib.rs", "pub fn bad_one() {}\n");

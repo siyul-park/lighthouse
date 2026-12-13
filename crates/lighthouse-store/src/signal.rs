@@ -44,7 +44,7 @@ pub struct NewSignal {
     pub excerpt: String,
     /// What was measured of it, never the text.
     pub features: Value,
-    /// The classifier rule that fired, or the decision of a finding.
+    /// The classifier rule that fired, or the rule of a finding.
     pub rule: String,
     /// Who it is attributed to: the person for what they said, the agent for
     /// what its edits caused, a model for what one classified.
@@ -59,18 +59,18 @@ pub struct SignalFilter {
     pub status: Option<String>,
     /// Only the signals no stop has asked about.
     pub unasked: bool,
-    /// Only the classes that state a decision, not `none`, `abstain` or
+    /// Only the classes that state a rule, not `none`, `abstain` or
     /// `finding`.
     pub said: bool,
 }
 
-/// A decision created as a proposal, and what the dedupe check found.
+/// A rule created as a proposal, and what the dedupe check found.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Proposal {
-    pub decision_uid: String,
-    pub decision: String,
+    pub rule_uid: String,
+    pub rule: String,
     pub time: String,
-    /// The decisions it was found to possibly duplicate.
+    /// The rules it was found to possibly duplicate.
     pub duplicates: Vec<String>,
 }

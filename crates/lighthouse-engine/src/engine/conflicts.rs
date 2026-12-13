@@ -1,11 +1,11 @@
-//! The contradictions between the decisions of a project, worked out for a run
-//! in which a rule reads `decision.conflicts` or `decision.candidates`: the
-//! oracle searches the order decisions of each cell (an effective
+//! The contradictions between the rules of a project, worked out for a run
+//! in which a rule reads `rule.conflicts` or `rule.candidates`: the
+//! oracle searches the order rules of each cell (an effective
 //! configuration of a language) and the nogoods it finds are handed to the
-//! decision documents that are members of them, as the document's `conflicts`
+//! rule documents that are members of them, as the document's `conflicts`
 //! field. A run in which no rule reads either never starts the search. The
 //! same search, [`Conflicts::search`], answers `spec validate` (the cells of a
-//! project, [`Engine::contradictions`]) and `decision test` (the cells of a
+//! project, [`Engine::contradictions`]) and `rule test` (the cells of a
 //! catalog): there is no other path to a contradiction.
 
 use std::{
@@ -16,7 +16,7 @@ use std::{
 use lighthouse_graph::{Graph, Options as GraphOptions};
 use lighthouse_model::{Document, Options};
 use lighthouse_plugin::{Documents, Registry, Rule};
-use lighthouse_spec::{AttributeParams, Catalog, Decision, Rules};
+use lighthouse_spec::{self as spec, AttributeParams, Catalog, Rules};
 use serde_json::{Map, Value, json};
 
 use super::{Engine, Input};
@@ -30,36 +30,36 @@ const FIELD: &str = "conflicts";
 const CANDIDATES: &str = "candidates";
 
 /// The bound of the search a run makes: shapes of up to this many
-/// declarations. The gate and `make decisions` go further.
+/// declarations. The gate and `make rules` go further.
 const BOUND: usize = 2;
 
 /// What the search for contradictions needs besides the engine's own plugins
 /// and configuration.
 pub struct Conflicts {
     catalog: Arc<Catalog>,
-    /// Whether a decision orders declarations: the ones the search can hold
+    /// Whether a rule orders declarations: the ones the search can hold
     /// to each other.
     orders: Orders,
 }
 
-/// Which decisions order declarations.
-pub type Orders = Arc<dyn Fn(&Decision) -> bool + Send + Sync>;
+/// Which rules order declarations.
+pub type Orders = Arc<dyn Fn(&spec::Rule) -> bool + Send + Sync>;
 
 /// What the search of a cell found, and why it could not be done in full.
 pub struct Found<'a> {
     pub nogoods: Vec<Nogood<'a>>,
-    /// The decisions of nogoods that the catalog does not hold.
+    /// The rules of nogoods that the catalog does not hold.
     pub lost: Vec<String>,
     /// Why the search could not be done in full; empty when it was.
     pub incomplete: Vec<String>,
-    /// What a search done in full covered: the shapes it held the decisions to.
+    /// What a search done in full covered: the shapes it held the rules to.
     pub bounded: Option<Bounded>,
 }
 
-/// A set of decisions that cannot hold together, as one of its members sees
+/// A set of rules that cannot hold together, as one of its members sees
 /// it.
 pub struct Nogood<'a> {
-    pub members: Vec<&'a Decision>,
+    pub members: Vec<&'a spec::Rule>,
     pub kind: NogoodKind,
     pub witness: Value,
 }
@@ -72,24 +72,24 @@ pub struct Contradictions {
     pub notices: BTreeSet<String>,
 }
 
-/// A contradiction found among the decisions in force for a language.
+/// A contradiction found among the rules in force for a language.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Contradicted {
     pub language: String,
-    /// The decisions that cannot hold together, sorted; one for a decision
+    /// The rules that cannot hold together, sorted; one for a rule
     /// that flags every order of some declarations alone.
     pub names: Vec<String>,
     pub kind: NogoodKind,
     pub witness: Value,
     /// The member that supersedes another, when one does: the order of the
-    /// decisions settles the contradiction.
+    /// rules settles the contradiction.
     pub resolved_by: Option<String>,
-    /// Whether the same decisions run with their default options contradict
+    /// Whether the same rules run with their default options contradict
     /// too: then the options and overrides of the project do not make it.
     pub at_defaults: bool,
 }
 
-/// What makes a set of decisions unable to hold together.
+/// What makes a set of rules unable to hold together.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NogoodKind {
     /// No order of some declarations satisfies them.
@@ -109,13 +109,13 @@ impl NogoodKind {
 }
 
 impl Conflicts {
-    /// The search over `catalog`, holding the decisions `orders` accepts.
+    /// The search over `catalog`, holding the rules `orders` accepts.
     pub fn new(catalog: Arc<Catalog>, orders: Orders) -> Self {
         Self { catalog, orders }
     }
 
     /// The distinct effective configurations of the languages of the files:
-    /// the order decisions in force for each, with their options.
+    /// the order rules in force for each, with their options.
     fn cells(
         &self,
         engine: &Engine,
@@ -161,9 +161,10 @@ impl Conflicts {
                 .iter()
                 .filter(|(id, c)| {
                     c.level.is_some()
-                        && self.catalog.decision(id).is_some_and(|decision| {
-                            decision.applies_to(&file.lang) && (self.orders)(decision)
-                        })
+                        && self
+                            .catalog
+                            .rule(id)
+                            .is_some_and(|rule| rule.applies_to(&file.lang) && (self.orders)(rule))
                 })
                 .map(|(id, c)| (id.clone(), c.clone()))
                 .collect();
@@ -174,17 +175,17 @@ impl Conflicts {
         cells
     }
 
-    /// The catalog the decisions are told by.
+    /// The catalog the rules are told by.
     pub fn catalog(&self) -> &Catalog {
         &self.catalog
     }
 
-    /// Whether the search holds `decision` to the others.
-    pub fn orders(&self, decision: &Decision) -> bool {
-        (self.orders)(decision)
+    /// Whether the search holds `rule` to the others.
+    pub fn orders(&self, rule: &spec::Rule) -> bool {
+        (self.orders)(rule)
     }
 
-    /// What the search finds in `cell`, the order decisions of one language
+    /// What the search finds in `cell`, the order rules of one language
     /// with the options they run with, over the rules of `registry` and in
     /// `graph`.
     pub fn search(
@@ -230,26 +231,26 @@ impl Conflicts {
         }
     }
 
-    /// The id of the decision the search holds by `key`, as its findings
-    /// show it; the key itself when the catalog has no such decision.
+    /// The id of the rule the search holds by `key`, as its findings
+    /// show it; the key itself when the catalog has no such rule.
     fn id_of(&self, key: &str) -> String {
         find(&self.catalog, key).map_or_else(|| key.to_owned(), |d| d.id().to_owned())
     }
 
-    /// What the search finds among the decisions of a cell.
+    /// What the search finds among the rules of a cell.
     fn nogoods(
         &self,
         engine: &Engine,
         graph: &mut Graph,
         (language, rules, attributes): &(String, Rules, AttributeParams),
     ) -> Found<'_> {
-        let decisions = rules
+        let rules = rules
             .iter()
-            .filter_map(|(id, c)| Some((self.catalog.decision(id)?, c.params.clone())))
+            .filter_map(|(id, c)| Some((self.catalog.rule(id)?, c.params.clone())))
             .collect();
         let cell = Cell {
             language,
-            decisions,
+            rules,
             attributes: attributes.clone(),
         };
         self.search(&engine.registry, graph, &cell)
@@ -257,12 +258,12 @@ impl Conflicts {
 }
 
 impl Found<'_> {
-    /// What a run says of a search that names decisions the catalog does not
+    /// What a run says of a search that names rules the catalog does not
     /// hold, for the language.
     pub fn lost_notice(&self, language: &str) -> Option<String> {
         (!self.lost.is_empty()).then(|| {
             format!(
-                "a contradiction among {language} decisions names decisions the catalog does not hold, and is not told: {}",
+                "a contradiction among {language} rules names rules the catalog does not hold, and is not told: {}",
                 self.lost.join("; ")
             )
         })
@@ -306,18 +307,18 @@ impl Gaps {
 }
 
 impl Nogood<'_> {
-    /// Whether one of its decisions supersedes another, through any chain: the
-    /// order of the decisions settles it.
+    /// Whether one of its rules supersedes another, through any chain: the
+    /// order of the rules settles it.
     pub fn resolved(&self, catalog: &Catalog) -> bool {
         resolved(catalog, &self.members)
     }
 
-    /// The decision that supersedes another of the nogood, if one does.
+    /// The rule that supersedes another of the nogood, if one does.
     pub fn resolver(&self, catalog: &Catalog) -> Option<String> {
         resolver(catalog, &self.members).map(|d| d.id().to_owned())
     }
 
-    /// The ids of its decisions, sorted.
+    /// The ids of its rules, sorted.
     pub fn names(&self) -> Vec<String> {
         let mut names: Vec<String> = self.members.iter().map(|d| d.id().to_owned()).collect();
         names.sort_unstable();
@@ -325,7 +326,7 @@ impl Nogood<'_> {
     }
 
     /// The entry of the nogood for each member that is a document of the
-    /// project, by the key of its document. A nogood of pack decisions alone
+    /// project, by the key of its document. A nogood of pack rules alone
     /// is gated where the packs are authored, not in a project that uses them.
     fn entries(&self, catalog: &Catalog, own: &BTreeSet<&str>) -> Vec<(String, Value)> {
         let mut uids: Vec<&str> = self.members.iter().map(|d| d.key()).collect();
@@ -357,8 +358,8 @@ impl Nogood<'_> {
 }
 
 impl Engine {
-    /// The facts of the decision documents that the engine works out, by
-    /// document, when a selected rule reads them: every decision document has
+    /// The facts of the rule documents that the engine works out, by
+    /// document, when a selected rule reads them: every rule document has
     /// the fields that are read, empty unless it is a member of a
     /// contradiction (`conflicts`) or an example of it declares a conflict
     /// (`candidates`).
@@ -387,7 +388,7 @@ impl Engine {
             .collect();
         let mut facts: AttributeParams = documents
             .iter()
-            .filter(|d| d.kind == "Decision")
+            .filter(|d| d.kind == "Rule")
             .map(|d| (Documents::key(d).to_owned(), blank.clone()))
             .collect();
         if let Some(conflicts) = &self.conflicts {
@@ -413,7 +414,7 @@ impl Engine {
             .collect()
     }
 
-    /// The contradictions among the order decisions in force for the files of
+    /// The contradictions among the order rules in force for the files of
     /// the project, under its configuration, packs, options and overrides:
     /// the cells of the project, searched as a run reads them.
     pub fn contradictions(&self) -> Result<Contradictions, Error> {
@@ -434,11 +435,11 @@ impl Engine {
             let effective = conflicts.nogoods(self, graph, &cell);
             let defaults = rules
                 .keys()
-                .filter_map(|id| Some((conflicts.catalog.decision(id)?, Options::new())))
+                .filter_map(|id| Some((conflicts.catalog.rule(id)?, Options::new())))
                 .collect();
             let defaults = Cell {
                 language,
-                decisions: defaults,
+                rules: defaults,
                 attributes: AttributeParams::new(),
             };
             let baseline = conflicts.search(&self.registry, graph, &defaults);
@@ -463,52 +464,52 @@ impl Engine {
     }
 }
 
-/// The decision of the catalog the search holds by `key`.
-fn find<'c>(catalog: &'c Catalog, key: &str) -> Option<&'c Decision> {
-    catalog.decisions().find(|d| d.key() == key)
+/// The rule of the catalog the search holds by `key`.
+fn find<'c>(catalog: &'c Catalog, key: &str) -> Option<&'c spec::Rule> {
+    catalog.rules().find(|d| d.key() == key)
 }
 
-/// The nogoods a verdict holds, with the decisions they name.
-/// The keys of decisions the catalog does not hold are told apart: a nogood
+/// The nogoods a verdict holds, with the rules they name.
+/// The keys of rules the catalog does not hold are told apart: a nogood
 /// that names one cannot be told to a document.
 fn nogoods<'c>(catalog: &'c Catalog, verdict: &Verdict) -> (Vec<Nogood<'c>>, Vec<String>) {
     let mut found = Vec::new();
     let mut lost = Vec::new();
     for contradiction in &verdict.contradictions {
-        let members: Vec<&Decision> = contradiction
-            .decisions
+        let members: Vec<&spec::Rule> = contradiction
+            .rules
             .iter()
             .filter_map(|key| find(catalog, key))
             .collect();
-        if members.len() == contradiction.decisions.len() {
+        if members.len() == contradiction.rules.len() {
             found.push(Nogood {
                 members,
                 kind: NogoodKind::Order,
                 witness: witness(catalog, &contradiction.witness),
             });
         } else {
-            lost.push(contradiction.decisions.join(", "));
+            lost.push(contradiction.rules.join(", "));
         }
     }
     for single in &verdict.single {
-        match find(catalog, &single.decision) {
-            Some(decision) => found.push(Nogood {
-                members: vec![decision],
+        match find(catalog, &single.rule) {
+            Some(rule) => found.push(Nogood {
+                members: vec![rule],
                 kind: NogoodKind::Order,
                 witness: json!({ "shape": single.shape.describe(), "arrangements": [], "forced": [] }),
             }),
-            None => lost.push(single.decision.clone()),
+            None => lost.push(single.rule.clone()),
         }
     }
     (found, lost)
 }
 
 /// The witness as a rule reads it: the shape in words, who flags each
-/// arrangement, and the order each decision forces.
+/// arrangement, and the order each rule forces.
 fn witness(catalog: &Catalog, witness: &Witness) -> Value {
     let name = |key: &String| {
         catalog
-            .decisions()
+            .rules()
             .find(|d| d.key() == key)
             .map_or_else(|| key.clone(), |d| d.id().to_owned())
     };
@@ -528,13 +529,13 @@ fn witness(catalog: &Catalog, witness: &Witness) -> Value {
 }
 
 /// Whether a member supersedes another, through any chain.
-fn resolved(catalog: &Catalog, members: &[&Decision]) -> bool {
+fn resolved(catalog: &Catalog, members: &[&spec::Rule]) -> bool {
     resolver(catalog, members).is_some()
 }
 
 /// The member that supersedes another, through any chain: the contradiction
-/// is then settled by the order of the decisions.
-fn resolver<'c>(catalog: &Catalog, members: &[&'c Decision]) -> Option<&'c Decision> {
+/// is then settled by the order of the rules.
+fn resolver<'c>(catalog: &Catalog, members: &[&'c spec::Rule]) -> Option<&'c spec::Rule> {
     members.iter().copied().find(|newer| {
         members
             .iter()
@@ -542,7 +543,7 @@ fn resolver<'c>(catalog: &Catalog, members: &[&'c Decision]) -> Option<&'c Decis
     })
 }
 
-fn supersedes(catalog: &Catalog, newer: &Decision, older: &Decision) -> bool {
+fn supersedes(catalog: &Catalog, newer: &spec::Rule, older: &spec::Rule) -> bool {
     let mut pending: Vec<&str> = newer.supersedes.iter().map(String::as_str).collect();
     let mut seen = BTreeSet::new();
     while let Some(id) = pending.pop() {
@@ -552,7 +553,7 @@ fn supersedes(catalog: &Catalog, newer: &Decision, older: &Decision) -> bool {
         if id == older.id() || Some(id) == older.uid() {
             return true;
         }
-        if let Some(next) = catalog.decision(id) {
+        if let Some(next) = catalog.rule(id) {
             pending.extend(next.supersedes.iter().map(String::as_str));
         }
     }

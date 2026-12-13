@@ -10,7 +10,7 @@ Usage: lighthouse schema [OPTIONS] [KIND]
 
 Arguments:
   [KIND]
-          A kind such as `Decision` or `CheckReport`, in any letter case
+          A kind such as `Rule` or `CheckReport`, in any letter case
 
 Options:
       --config <FILE>

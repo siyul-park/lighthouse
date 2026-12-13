@@ -1,10 +1,10 @@
 //! `lighthouse spec validate`: every spec document under some paths is read
 //! against its kind, and what the documents say about each other is checked:
-//! a decision's check and fix against the rules the bundled
+//! a rule's check and fix against the rules the bundled
 //! plugins register, a project's rules and the projects it extends against the
-//! decisions and projects that exist, a decision's CEL against the CEL
-//! compiler. Examples are checked for shape with the decision; running them
-//! is `decision test` (or `--examples`).
+//! rules and projects that exist, a rule's CEL against the CEL
+//! compiler. Examples are checked for shape with the rule; running them
+//! is `rule test` (or `--examples`).
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -21,10 +21,10 @@ use lighthouse_spec::Catalog;
 use lighthouse_spec::{Config, ProjectSpec};
 use serde_json::Value;
 
-use crate::{Result, Session, contradictions, decisions::test_catalog};
+use crate::{Result, Session, contradictions, rules::test_catalog};
 
-/// The decision that asks decisions to be named well.
-const DECISION_NAMING: &str = "core/decision-naming";
+/// The rule that asks rules to be named well.
+const RULE_NAMING: &str = "core/rule-naming";
 
 /// What a validation read and found.
 #[derive(Debug, Default)]
@@ -50,7 +50,7 @@ type Served = std::result::Result<BTreeSet<String>, String>;
 /// The documents found, by what is done with them.
 #[derive(Default)]
 struct Sets {
-    /// Catalog files (`Pack`, `Decision`, `SourceMap`) by
+    /// Catalog files (`Pack`, `Rule`, `SourceMap`) by
     /// the directory they lie in, with their path and text.
     catalogs: BTreeMap<PathBuf, BTreeMap<String, String>>,
     projects: Vec<(String, Resource<ProjectSpec>)>,
@@ -70,7 +70,7 @@ impl Sets {
                 Ok(r) => self.projects.push((label, r)),
                 Err(e) => problems.push(problem(&label, e)),
             },
-            "Preset" | "DecisionOverride" => {
+            "Preset" | "RuleOverride" => {
                 problems.push(problem(&label, format!("`{kind}` is not a kind")))
             }
             "Plugin" => {
@@ -78,7 +78,7 @@ impl Sets {
                     problems.push(problem(&label, e));
                 }
             }
-            "Pack" | "Decision" | "Attribute" | "SourceMap" => {
+            "Pack" | "Rule" | "Attribute" | "SourceMap" => {
                 let dir = file.parent().unwrap_or(Path::new("")).to_owned();
                 if kind == "Pack" {
                     self.packs.insert(dir.clone());
@@ -143,8 +143,8 @@ impl Sets {
                         naming(session, &at, problems)?;
                     }
                     let own = catalog
-                        .decisions()
-                        .filter(|d| d.automated() && bundled.decision(d.id()).is_none())
+                        .rules()
+                        .filter(|d| d.automated() && bundled.rule(d.id()).is_none())
                         .map(|d| d.id().to_owned())
                         .collect::<Vec<String>>();
                     built(&session.comp, &catalog, &own, &place, problems);
@@ -163,7 +163,7 @@ impl Sets {
     }
 
     /// The contradictions the options and overrides of each project make among
-    /// the decisions in force for the files of the project, found by the
+    /// the rules in force for the files of the project, found by the
     /// search a run makes. A project that does not load is reported already.
     fn contradictions(
         &self,
@@ -299,7 +299,7 @@ impl Sets {
 }
 
 /// Validates the documents under `paths` (files or directories).
-/// `examples` also runs the examples of the decisions found, in the languages
+/// `examples` also runs the examples of the rules found, in the languages
 /// the project's plugins provide.
 pub fn validate_paths(session: &Session, paths: &[PathBuf], examples: bool) -> Result<Validated> {
     let mut found = Validated::default();
@@ -351,7 +351,7 @@ fn provided_by(
     crate::project::shipped(&session.comp, &listed).map_err(|e| e.to_string())
 }
 
-/// The rules that run in this process. A local decision that does not build
+/// The rules that run in this process. A local rule that does not build
 /// is reported with the documents that hold it, not as a failure of
 /// validating them, so it is left out.
 fn registry_of(session: &Session) -> Result<Registry> {
@@ -361,7 +361,7 @@ fn registry_of(session: &Session) -> Result<Registry> {
     })
 }
 
-/// What building the checks and fixes of the decisions `own` says is wrong
+/// What building the checks and fixes of the rules `own` says is wrong
 /// with them: an expression that does not compile, a function that does not
 /// exist, a variable a function cannot see.
 fn built(
@@ -405,16 +405,16 @@ fn problem(path: &str, message: impl ToString) -> Problem {
     }
 }
 
-/// The decisions written under `root` are named the way `core/decision-naming`
+/// The rules written under `root` are named the way `core/rule-naming`
 /// asks: the rule runs over them like it does over any project, and each
 /// finding is a problem of the file it is in.
 fn naming(session: &Session, root: &Path, problems: &mut Vec<Problem>) -> Result<()> {
     let config = Config::parse_inline(&format!(
-        "plugins = [\"core\"]\n[rules]\n\"{DECISION_NAMING}\" = \"warn\"\n"
+        "plugins = [\"core\"]\n[rules]\n\"{RULE_NAMING}\" = \"warn\"\n"
     ))?;
     let engine =
         session.engine_with(registry_of(session)?, config, session.comp.bundled()?, root)?;
-    let outcome = engine.check(&[], &[DECISION_NAMING.to_owned()])?;
+    let outcome = engine.check(&[], &[RULE_NAMING.to_owned()])?;
     problems.extend(outcome.diagnostics.iter().map(|d| {
         let at = root.join(&d.file);
         problem(
@@ -437,7 +437,7 @@ fn known_rules<'a>(
 ) {
     for id in rules {
         let in_process = registry.has_plugin(plugin_of(id));
-        if in_process && registry.rule(id).is_none() && bundled.decision(id).is_none() {
+        if in_process && registry.rule(id).is_none() && bundled.rule(id).is_none() {
             problems.push(problem(
                 path,
                 format!("rule `{id}` is not registered by its plugin"),
@@ -473,8 +473,8 @@ fn served_languages(session: &Session) -> Served {
         .collect())
 }
 
-/// A decision lists only languages a plugin provides, as a rule lists only the
-/// languages its linter supports. The decisions of `shipped` are not asked,
+/// A rule lists only languages a plugin provides, as a rule lists only the
+/// languages its linter supports. The rules of `shipped` are not asked,
 /// since a project need not run every language they cover.
 fn languages(
     catalog: &Catalog,
@@ -483,9 +483,9 @@ fn languages(
     problems: &mut Vec<Problem>,
 ) {
     let listed = catalog
-        .decisions()
+        .rules()
         .filter(|d| !d.languages.is_empty())
-        .filter(|d| shipped.is_none_or(|s| s.decision(d.id()).is_none()))
+        .filter(|d| shipped.is_none_or(|s| s.rule(d.id()).is_none()))
         .collect::<Vec<_>>();
     if listed.is_empty() {
         return;
@@ -500,28 +500,28 @@ fn languages(
             return;
         }
     };
-    for decision in listed {
-        for language in decision.languages.keys().filter(|l| !served.contains(*l)) {
+    for rule in listed {
+        for language in rule.languages.keys().filter(|l| !served.contains(*l)) {
             problems.push(problem(
                 place,
                 format!(
                     "{}: `languages` lists `{language}`, which no plugin of the project provides",
-                    decision.id()
+                    rule.id()
                 ),
             ));
         }
     }
 }
 
-/// Every decision has the `uid` its findings are identified by.
+/// Every rule has the `uid` its findings are identified by.
 fn uids(catalog: &Catalog, path: &str, problems: &mut Vec<Problem>) {
-    for decision in catalog.decisions() {
-        if decision.uid().is_none() {
+    for rule in catalog.rules() {
+        if rule.uid().is_none() {
             problems.push(problem(
                 path,
                 format!(
                     "{}: has no `metadata.uid`; add a UUID v4 under `metadata`",
-                    decision.id()
+                    rule.id()
                 ),
             ));
         }

@@ -1,5 +1,5 @@
 //! The project's own documents, and what the engine knows of each beyond its
-//! identity: facts a rule reads as fields of the document (`decision.conflicts`)
+//! identity: facts a rule reads as fields of the document (`rule.conflicts`)
 //! that no file states and the engine works out only for a run that asks.
 
 use std::collections::BTreeMap;

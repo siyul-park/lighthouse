@@ -1,6 +1,6 @@
-//! The co-firing of two decisions over the findings of a run: of the subjects
-//! one decision reports on, how many the other reports on too. Empirical and
-//! never a finding: `decision check` tells it as `likelyImpliedBy`, a lead for
+//! The co-firing of two rules over the findings of a run: of the subjects
+//! one rule reports on, how many the other reports on too. Empirical and
+//! never a finding: `rule check` tells it as `likelyImpliedBy`, a lead for
 //! a person, not a proof of redundancy.
 
 use std::{
@@ -9,7 +9,7 @@ use std::{
 };
 
 use lighthouse_model::Diagnostic;
-use lighthouse_spec::{Catalog, CheckKind, Decision};
+use lighthouse_spec::{Catalog, CheckKind, Rule};
 use serde::Serialize;
 
 /// The least share of `N`'s subjects that `S` also reports on (percent) for
@@ -24,15 +24,15 @@ pub const MIN_SHARE: usize = 90;
 /// subjects).
 pub const MIN_SUBJECTS: usize = 20;
 
-/// How much of the subjects of a decision another reports on too in one
+/// How much of the subjects of a rule another reports on too in one
 /// language, over one run.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Cofire {
     /// The language of the files the subjects are in.
     pub language: String,
-    /// The decision `N` whose subjects are counted.
-    pub decision: String,
-    /// The decision `S` that reports on some of them.
+    /// The rule `N` whose subjects are counted.
+    pub rule: String,
+    /// The rule `S` that reports on some of them.
     pub by: String,
     /// How many subjects `N` reports on.
     pub subjects: usize,
@@ -56,9 +56,9 @@ impl Cofire {
     }
 }
 
-/// The co-firing of every ordered pair of decisions of the same sort, in each
-/// language both apply to, that both have findings in; sorted by decision,
-/// language, descending share, then the other decision. `language` says
+/// The co-firing of every ordered pair of rules of the same sort, in each
+/// language both apply to, that both have findings in; sorted by rule,
+/// language, descending share, then the other rule. `language` says
 /// which language a file is of.
 pub fn cofiring(
     catalog: &Catalog,
@@ -76,19 +76,19 @@ pub fn cofiring(
     }
     let mut found = Vec::new();
     for ((id, tongue), mine) in &subjects {
-        let Some(decision) = catalog.decision(id) else {
+        let Some(rule) = catalog.rule(id) else {
             continue;
         };
         for ((other, there), theirs) in &subjects {
             let comparable = there == tongue
                 && other != id
                 && catalog
-                    .decision(other)
-                    .is_some_and(|d| comparable(decision, d, tongue));
+                    .rule(other)
+                    .is_some_and(|d| comparable(rule, d, tongue));
             if comparable {
                 found.push(Cofire {
                     language: tongue.clone(),
-                    decision: (*id).to_owned(),
+                    rule: (*id).to_owned(),
                     by: (*other).to_owned(),
                     subjects: mine.len(),
                     shared: mine.intersection(theirs).count(),
@@ -97,8 +97,8 @@ pub fn cofiring(
         }
     }
     found.sort_by(|a, b| {
-        (&a.decision, &a.language, std::cmp::Reverse(a.shared), &a.by).cmp(&(
-            &b.decision,
+        (&a.rule, &a.language, std::cmp::Reverse(a.shared), &a.by).cmp(&(
+            &b.rule,
             &b.language,
             std::cmp::Reverse(b.shared),
             &b.by,
@@ -107,25 +107,25 @@ pub fn cofiring(
     found
 }
 
-/// The decisions that likely imply `decision` over `findings`, each in a
+/// The rules that likely imply `rule` over `findings`, each in a
 /// language: those that report on at least [`MIN_SHARE`] percent of its
 /// subjects there, when it has at least [`MIN_SUBJECTS`] there. What
-/// `decision check` tells as `likelyImpliedBy`.
+/// `rule check` tells as `likelyImpliedBy`.
 pub fn likely_implied_by(
     catalog: &Catalog,
     findings: &[Diagnostic],
     language: &dyn Fn(&Path) -> Option<String>,
-    decision: &str,
+    rule: &str,
 ) -> Vec<Cofire> {
     cofiring(catalog, findings, language)
         .into_iter()
-        .filter(|c| c.decision == decision && c.likely())
+        .filter(|c| c.rule == rule && c.likely())
         .collect()
 }
 
-/// Whether two decisions both apply to `language`, or with none given, to a
+/// Whether two rules both apply to `language`, or with none given, to a
 /// language in common.
-pub(crate) fn overlap(a: &Decision, b: &Decision, language: Option<&str>) -> bool {
+pub(crate) fn overlap(a: &Rule, b: &Rule, language: Option<&str>) -> bool {
     match language {
         Some(language) => a.applies_to(language) && b.applies_to(language),
         None => {
@@ -136,14 +136,13 @@ pub(crate) fn overlap(a: &Decision, b: &Decision, language: Option<&str>) -> boo
     }
 }
 
-/// What a decision selects: its check's `select`, else its scope's subject.
-pub(crate) fn sort(decision: &Decision) -> String {
-    match decision.check.as_ref().map(|c| &c.kind) {
-        Some(CheckKind::Cel(check)) => check.selects(decision.scope.subject).map_or_else(
-            || decision.scope.subject.to_string(),
-            |s| s.name().to_owned(),
-        ),
-        _ => decision.scope.subject.to_string(),
+/// What a rule selects: its check's `select`, else its scope's subject.
+pub(crate) fn sort(rule: &Rule) -> String {
+    match rule.check.as_ref().map(|c| &c.kind) {
+        Some(CheckKind::Cel(check)) => check
+            .selects(rule.scope.subject)
+            .map_or_else(|| rule.scope.subject.to_string(), |s| s.name().to_owned()),
+        _ => rule.scope.subject.to_string(),
     }
 }
 
@@ -159,8 +158,8 @@ fn subject(finding: &Diagnostic) -> String {
     })
 }
 
-/// Whether two decisions are about the same sort of subject and both apply to
+/// Whether two rules are about the same sort of subject and both apply to
 /// `language`.
-fn comparable(a: &Decision, b: &Decision, language: &str) -> bool {
+fn comparable(a: &Rule, b: &Rule, language: &str) -> bool {
     sort(a) == sort(b) && overlap(a, b, Some(language))
 }

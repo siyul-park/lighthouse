@@ -1,4 +1,4 @@
-//! The `kinds` option of a decision that reports several kinds: the shape
+//! The `kinds` option of a rule that reports several kinds: the shape
 //! `spec validate` holds it to, and the `strict` project derived from it.
 
 use std::{path::Path, sync::Arc};
@@ -24,7 +24,7 @@ const CHECK: &str = "  check:
       files: [{ path: a.go, body: y }]
 ";
 
-/// A decision with a `kinds` option written as `kinds` says; `extra` follows
+/// A rule with a `kinds` option written as `kinds` says; `extra` follows
 /// its `check`.
 fn with_kinds(kinds: &str) -> String {
     format!(
@@ -37,7 +37,7 @@ const NARROW: &str =
 
 fn rejected(kinds: &str, needle: &str) {
     let err = Catalog::from_files(
-        decision_with(&with_kinds(kinds)),
+        rule_with(&with_kinds(kinds)),
         &lighthouse_test_support::cel(),
     )
     .unwrap_err();
@@ -50,16 +50,12 @@ fn rejected(kinds: &str, needle: &str) {
 #[test]
 fn a_kinds_option_lists_unique_strings_and_defaults_to_some_of_them() {
     Catalog::from_files(
-        decision_with(&with_kinds(NARROW)),
+        rule_with(&with_kinds(NARROW)),
         &lighthouse_test_support::cel(),
     )
     .unwrap();
     let all = "        type: array\n        items: { enum: [a, b] }\n        default: [a, b]\n";
-    Catalog::from_files(
-        decision_with(&with_kinds(all)),
-        &lighthouse_test_support::cel(),
-    )
-    .unwrap();
+    Catalog::from_files(rule_with(&with_kinds(all)), &lighthouse_test_support::cel()).unwrap();
 }
 
 #[test]
@@ -101,30 +97,29 @@ fn the_default_of_a_kinds_option_is_a_subset_of_its_items() {
 #[test]
 fn a_value_of_a_kinds_option_is_one_of_the_declared_kinds() {
     let catalog = Catalog::from_files(
-        decision_with(&with_kinds(NARROW)),
+        rule_with(&with_kinds(NARROW)),
         &lighthouse_test_support::cel(),
     )
     .unwrap();
-    let decision = catalog.decision("p/a").unwrap();
+    let rule = catalog.rule("p/a").unwrap();
     let kinds = |value| lighthouse_model::Options::from_iter([("kinds".to_owned(), value)]);
     assert!(
-        decision
-            .resolve_options(&kinds(json!(["a", "c"])), None)
+        rule.resolve_options(&kinds(json!(["a", "c"])), None)
             .is_ok()
     );
-    let problem = decision
+    let problem = rule
         .resolve_options(&kinds(json!(["a", "z"])), None)
         .unwrap_err()
         .to_string();
     assert!(problem.contains("must be one of"), "{problem}");
 }
 
-/// Decisions `p/<name>` with the options each is given.
-fn catalog(decisions: &[(&str, &str)]) -> Catalog {
-    let names: Vec<&str> = decisions.iter().map(|(name, _)| *name).collect();
+/// Rules `p/<name>` with the options each is given.
+fn catalog(rules: &[(&str, &str)]) -> Catalog {
+    let names: Vec<&str> = rules.iter().map(|(name, _)| *name).collect();
     let mut all = files(&[("p/pack.yaml", pack("p", &[("s", &names)]))]);
-    for (name, options) in decisions {
-        let text = decision(
+    for (name, options) in rules {
+        let text = rule(
             &format!("p/{name}"),
             &format!("{SPEC}  severity: warn\n{options}"),
         );
@@ -145,7 +140,7 @@ fn plain() -> String {
 }
 
 #[test]
-fn strict_enables_every_kind_of_a_decision_that_enables_some_by_default() {
+fn strict_enables_every_kind_of_a_rule_that_enables_some_by_default() {
     let narrow = with_kinds(NARROW);
     let catalog = catalog(&[("a", &narrow), ("b", &plain())]);
 
@@ -169,7 +164,7 @@ fn an_empty_default_leaves_kinds_off_until_the_strict_project() {
 }
 
 #[test]
-fn a_decision_that_enables_all_its_kinds_by_default_is_left_alone() {
+fn a_rule_that_enables_all_its_kinds_by_default_is_left_alone() {
     let all = with_kinds(
         "        type: array\n        items: { enum: [a, b] }\n        default: [a, b]\n",
     );

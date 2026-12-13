@@ -40,7 +40,7 @@ fn what_if() {
         panic!("a full answer lists the findings");
     };
     assert_eq!(fired.len(), 1);
-    assert_eq!(fired[0].decision, "local/short");
+    assert_eq!(fired[0].rule, "local/short");
     assert_eq!(answer.unchanged, 0);
 }
 
@@ -72,6 +72,6 @@ fn premise() {
     let answer = asked("error", LENGTHEN);
 
     assert_eq!(answer.premises.len(), 1);
-    assert_eq!(answer.premises[0].decision, "local/short");
+    assert_eq!(answer.premises[0].rule, "local/short");
     assert_eq!(answer.premises[0].severity.to_string(), "error");
 }

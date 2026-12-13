@@ -54,7 +54,7 @@ fn flagged(dir: &TempDir) -> Vec<String> {
     let found = Client::start(dir.path())
         .tool(
             "check",
-            json!({"decision": ["core/formatted"], "detail": "full"}),
+            json!({"rule": ["core/formatted"], "detail": "full"}),
         )
         .unwrap();
     let mut files: Vec<String> = found["findings"]
@@ -101,7 +101,7 @@ fn a_rustfmt_toml_below_the_root_decides_for_the_files_under_it_cold_and_warm() 
     assert_eq!(flagged(&dir), cold);
 
     let fixed = Client::start(dir.path())
-        .tool("fix", json!({"decision": ["core/formatted"]}))
+        .tool("fix", json!({"rule": ["core/formatted"]}))
         .unwrap();
     assert!(flagged(&dir).is_empty(), "{fixed}");
 }

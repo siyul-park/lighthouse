@@ -1,4 +1,4 @@
-//! The layers decision over synthetic projects.
+//! The layers rule over synthetic projects.
 
 use crate::support::World;
 use lighthouse_model::ucm::SymbolKind;
@@ -21,7 +21,7 @@ fn modules(paths: &[&str], imports: &[(&str, &str)]) -> World {
     w
 }
 
-/// The importers the layers decision reports, by the name of their module: an
+/// The importers the layers rule reports, by the name of their module: an
 /// import has no site here, so it is reported at the top of the file the
 /// module is declared in.
 fn importers(paths: &[&str], imports: &[(&str, &str)], options: Value) -> Vec<String> {

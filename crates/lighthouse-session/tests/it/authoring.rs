@@ -1,4 +1,4 @@
-//! Adding and replacing the decisions of a project, behind the gate: the
+//! Adding and replacing the rules of a project, behind the gate: the
 //! candidate loads, compiles and passes its own examples.
 
 use lighthouse_session::{AgentKind, Attribution, Extended, Session, ensure_extends};
@@ -10,11 +10,11 @@ fn kim() -> Attribution {
     Attribution::new(AgentKind::Person, Some("kim".to_owned()))
 }
 
-/// A decision that fails files with a `.log` name; `suffix` is what its
+/// A rule that fails files with a `.log` name; `suffix` is what its
 /// invalid example is called, which is what the tests change.
 fn document(name: &str, requirement: &str) -> Value {
     json!({
-        "kind": "Decision",
+        "kind": "Rule",
         "metadata": { "name": format!("local/{name}") },
         "spec": {
             "title": "Logs are not committed",
@@ -43,10 +43,10 @@ fn opened(dir: &std::path::Path) -> Session {
 }
 
 #[test]
-fn create_decision() {
+fn create_rule() {
     let dir = project("error");
     let session = opened(dir.path());
-    let made = lighthouse_session::create_decision(
+    let made = lighthouse_session::create_rule(
         &session,
         document("no-logs", "A log MUST NOT be committed."),
         &kim(),
@@ -54,21 +54,16 @@ fn create_decision() {
     .unwrap();
     assert_eq!(made.id, "local/no-logs");
     assert!(made.created);
-    assert_eq!((made.test.decisions, made.test.runs), (1, 1));
+    assert_eq!((made.test.rules, made.test.runs), (1, 1));
     assert!(made.test.failures.is_empty(), "{:?}", made.test.failures);
 
     // It is a proposal with a uid, and a person accepts it.
-    let written = read(dir.path(), ".lighthouse/decisions/no-logs.yaml");
+    let written = read(dir.path(), ".lighthouse/rules/no-logs.yaml");
     assert!(written.contains("status: proposed"), "{written}");
     assert!(written.contains("uid:"), "{written}");
-    assert!(
-        opened(dir.path())
-            .catalog
-            .decision("local/no-logs")
-            .is_some()
-    );
+    assert!(opened(dir.path()).catalog.rule("local/no-logs").is_some());
 
-    let again = lighthouse_session::create_decision(
+    let again = lighthouse_session::create_rule(
         &opened(dir.path()),
         document("no-logs", "A log MUST NOT be committed."),
         &kim(),
@@ -77,7 +72,7 @@ fn create_decision() {
 
     // The same wording under another name is reported as a possible repeat,
     // and written all the same: a person decides.
-    let repeat = lighthouse_session::create_decision(
+    let repeat = lighthouse_session::create_rule(
         &opened(dir.path()),
         document("no-log-files", "A log MUST NOT be committed."),
         &kim(),
@@ -88,58 +83,54 @@ fn create_decision() {
     assert_eq!(repeat.duplicates[0].id, "local/no-logs");
 
     for refused in [
-        json!({ "kind": "Decision", "metadata": { "name": "core/other" }, "spec": {} }),
-        json!({ "kind": "Decision", "metadata": { "name": "local/../x" }, "spec": {} }),
+        json!({ "kind": "Rule", "metadata": { "name": "core/other" }, "spec": {} }),
+        json!({ "kind": "Rule", "metadata": { "name": "local/../x" }, "spec": {} }),
         json!({ "kind": "Project", "metadata": { "name": "local/x" } }),
     ] {
-        assert!(lighthouse_session::create_decision(&opened(dir.path()), refused, &kim()).is_err());
+        assert!(lighthouse_session::create_rule(&opened(dir.path()), refused, &kim()).is_err());
     }
 }
 
 #[test]
-fn a_decision_whose_examples_fail_is_not_written() {
+fn a_rule_whose_examples_fail_is_not_written() {
     let dir = project("error");
     let mut bad = document("no-logs", "A log MUST NOT be committed.");
     bad["spec"]["examples"][1]["files"][0]["path"] = json!("x.log");
-    let refused = lighthouse_session::create_decision(&opened(dir.path()), bad, &kim());
+    let refused = lighthouse_session::create_rule(&opened(dir.path()), bad, &kim());
     assert!(refused.is_err());
-    assert!(
-        !dir.path()
-            .join(".lighthouse/decisions/no-logs.yaml")
-            .exists()
-    );
+    assert!(!dir.path().join(".lighthouse/rules/no-logs.yaml").exists());
 }
 
 #[test]
-fn replace_decision() {
+fn replace_rule() {
     let dir = project("error");
-    lighthouse_session::create_decision(
+    lighthouse_session::create_rule(
         &opened(dir.path()),
         document("no-logs", "A log MUST NOT be committed."),
         &kim(),
     )
     .unwrap();
-    let uid = read(dir.path(), ".lighthouse/decisions/no-logs.yaml")
+    let uid = read(dir.path(), ".lighthouse/rules/no-logs.yaml")
         .lines()
         .find(|l| l.trim_start().starts_with("uid:"))
         .unwrap()
         .to_owned();
 
-    let replaced = lighthouse_session::replace_decision(
+    let replaced = lighthouse_session::replace_rule(
         &opened(dir.path()),
         document("no-logs", "A log MUST NOT enter the repository."),
         &kim(),
     )
     .unwrap();
     assert!(!replaced.created);
-    let written = read(dir.path(), ".lighthouse/decisions/no-logs.yaml");
+    let written = read(dir.path(), ".lighthouse/rules/no-logs.yaml");
     assert!(
         written.contains("MUST NOT enter the repository"),
         "{written}"
     );
     assert!(written.contains(&uid), "the uid is kept: {written}");
 
-    let missing = lighthouse_session::replace_decision(
+    let missing = lighthouse_session::replace_rule(
         &opened(dir.path()),
         document("no-such", "A log MUST NOT be committed."),
         &kim(),
@@ -149,11 +140,11 @@ fn replace_decision() {
             .err()
             .unwrap()
             .to_string()
-            .contains("not a local decision")
+            .contains("not a local rule")
     );
-    let bundled = lighthouse_session::replace_decision(
+    let bundled = lighthouse_session::replace_rule(
         &opened(dir.path()),
-        json!({ "kind": "Decision", "metadata": { "name": "core/max-lines" }, "spec": {} }),
+        json!({ "kind": "Rule", "metadata": { "name": "core/max-lines" }, "spec": {} }),
         &kim(),
     );
     assert!(
@@ -161,14 +152,14 @@ fn replace_decision() {
             .err()
             .unwrap()
             .to_string()
-            .contains("not a local decision")
+            .contains("not a local rule")
     );
 }
 
 #[test]
-fn create_decision_has_the_project_extend_core_authoring_once() {
+fn create_rule_has_the_project_extend_core_authoring_once() {
     let dir = project("error");
-    let made = lighthouse_session::create_decision(
+    let made = lighthouse_session::create_rule(
         &opened(dir.path()),
         document("no-logs", "A log MUST NOT be committed."),
         &kim(),
@@ -183,7 +174,7 @@ fn create_decision_has_the_project_extend_core_authoring_once() {
     let config = read(dir.path(), "lighthouse.toml");
     assert_eq!(config.matches("core/authoring").count(), 1, "{config}");
 
-    let second = lighthouse_session::create_decision(
+    let second = lighthouse_session::create_rule(
         &opened(dir.path()),
         document("no-tmp", "A temporary file MUST NOT be committed."),
         &kim(),

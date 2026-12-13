@@ -27,9 +27,9 @@ use std::{
 };
 
 use lighthouse_model::{Fingerprint, Preview, Safety, ucm::Capability};
-use lighthouse_plugin::FixDecision;
+use lighthouse_plugin::FixRule;
 use lighthouse_protocol::hash;
-use lighthouse_spec::{Catalog, Decision, FixKind, FixScope, Programs, Task};
+use lighthouse_spec::{Catalog, FixKind, FixScope, Programs, Rule, Task};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -48,7 +48,7 @@ use crate::{FixTimings, Needs, Outcome};
 pub const MAX_ROUNDS: usize = 50;
 
 /// The fixer of each rule, by rule id. Built from the catalog by the caller:
-/// the engine knows no decisions.
+/// the engine knows no rules.
 #[derive(Debug, Clone, Default)]
 pub struct FixPlan {
     bindings: BTreeMap<String, FixBinding>,
@@ -64,56 +64,56 @@ pub struct FixPlan {
     priorities: BTreeMap<String, i32>,
     /// The safety the project gives the fixes of a rule, whoever makes them.
     configured: BTreeMap<String, Safety>,
-    /// What the fix of each rule is made of, hashed: the decision as the
+    /// What the fix of each rule is made of, hashed: the rule as the
     /// catalog has it. The fix of a finding is run again when it moves.
     revisions: BTreeMap<String, String>,
 }
 
 impl FixPlan {
-    /// The fixer of every rule whose decision has a `fix` that is not by a
-    /// model: the decision's id, under which its fixer is registered (a
+    /// The fixer of every rule whose rule has a `fix` that is not by a
+    /// model: the rule's id, under which its fixer is registered (a
     /// command is run by the fix run itself), with the cap its `safety` puts
     /// on what the fixer may claim.
     pub fn from_catalog(catalog: &Catalog) -> Self {
         let mut plan = Self::default();
-        for decision in catalog.decisions() {
-            let Some(fix) = &decision.fix else { continue };
+        for rule in catalog.rules() {
+            let Some(fix) = &rule.fix else { continue };
             if matches!(fix.kind, FixKind::Model { .. }) {
                 continue;
             }
             plan.insert(
-                decision.id(),
+                rule.id(),
                 FixBinding {
-                    fixer: FixedBy::Fixer(decision.id().to_owned()),
-                    cap: decision.fix_safety(None),
-                    languages: languages_of(decision),
+                    fixer: FixedBy::Fixer(rule.id().to_owned()),
+                    cap: rule.fix_safety(None),
+                    languages: languages_of(rule),
                     needs: match fix.kind {
                         FixKind::Command(_) => Needs::Program,
                         FixKind::Rpc { .. } => Needs::Unserved,
                         _ => Needs::Nothing,
                     },
-                    decision: decision_of(decision),
+                    rule: rule_of(rule),
                 },
             );
-            plan.prioritize(decision.id(), fix.priority);
+            plan.prioritize(rule.id(), fix.priority);
             plan.revisions.insert(
-                decision.id().to_owned(),
-                hash::sha256(serde_json::to_string(decision).unwrap_or_default()),
+                rule.id().to_owned(),
+                hash::sha256(serde_json::to_string(rule).unwrap_or_default()),
             );
             if matches!(fix.kind, FixKind::Cel { .. }) {
                 plan.scopes.insert(
-                    decision.id().to_owned(),
-                    FixScope::of_fix(decision.fix.as_ref(), FixScope::Files),
+                    rule.id().to_owned(),
+                    FixScope::of_fix(rule.fix.as_ref(), FixScope::Files),
                 );
             }
             if let FixKind::Command(command) = &fix.kind {
                 plan.commands.insert(
-                    decision.id().to_owned(),
+                    rule.id().to_owned(),
                     CommandFix {
-                        programs: command.programs(decision),
-                        scope: FixScope::of_fix(decision.fix.as_ref(), FixScope::Files),
+                        programs: command.programs(rule),
+                        scope: FixScope::of_fix(rule.fix.as_ref(), FixScope::Files),
                         requires: fix.requires.clone(),
-                        description: decision.title.clone(),
+                        description: rule.title.clone(),
                     },
                 );
             }
@@ -121,7 +121,7 @@ impl FixPlan {
         plan
     }
 
-    /// Also gives the rules of `permitted` (the decisions the project lets a
+    /// Also gives the rules of `permitted` (the rules the project lets a
     /// model fix) the fix by a model, when they have a check and no fix of
     /// their own, or a fix of type `model`. `cap` is the widest scope the
     /// project allows any of them.
@@ -132,35 +132,32 @@ impl FixPlan {
         permitted: &BTreeSet<String>,
         cap: FixScope,
     ) -> Self {
-        for decision in catalog.decisions() {
-            let by_model = decision
+        for rule in catalog.rules() {
+            let by_model = rule
                 .fix
                 .as_ref()
                 .is_none_or(|fix| matches!(fix.kind, FixKind::Model { .. }));
-            if decision.check.is_none() || !by_model || !permitted.contains(decision.id()) {
+            if rule.check.is_none() || !by_model || !permitted.contains(rule.id()) {
                 continue;
             }
             self.insert(
-                decision.id(),
+                rule.id(),
                 FixBinding {
                     fixer: FixedBy::Model,
-                    cap: decision.fix_safety(None),
+                    cap: rule.fix_safety(None),
                     languages: Vec::new(),
                     needs: Needs::Model {
-                        decision: decision.id().to_owned(),
+                        rule: rule.id().to_owned(),
                         task: Task::Agent,
                     },
-                    decision: decision_of(decision),
+                    rule: rule_of(rule),
                 },
             );
             self.models.insert(
-                decision.id().to_owned(),
-                ModelFix::of(decision.fix.as_ref(), &decision.examples, cap),
+                rule.id().to_owned(),
+                ModelFix::of(rule.fix.as_ref(), &rule.examples, cap),
             );
-            self.prioritize(
-                decision.id(),
-                decision.fix.as_ref().map_or(0, |f| f.priority),
-            );
+            self.prioritize(rule.id(), rule.fix.as_ref().map_or(0, |f| f.priority));
         }
         self
     }
@@ -173,7 +170,7 @@ impl FixPlan {
     }
 
     /// Gives the fixes of the rules of `safety` the safety the project says,
-    /// whoever makes them and whatever the decision and the provider claim:
+    /// whoever makes them and whatever the rule and the provider claim:
     /// the last word of the effective safety of a fix.
     #[must_use]
     pub fn with_safety(mut self, safety: impl IntoIterator<Item = (String, Safety)>) -> Self {
@@ -198,7 +195,7 @@ impl FixPlan {
     }
 
     /// The safety of a fix of `rule` that its fixer says is `claimed`, under
-    /// the `cap` of its decision: the project's word if it gave one, else the
+    /// the `cap` of its rule: the project's word if it gave one, else the
     /// less safe of the two.
     pub(super) fn safety(&self, rule: &str, claimed: Safety, cap: Safety) -> Safety {
         self.configured
@@ -248,7 +245,7 @@ pub(super) struct CommandFix {
     scope: FixScope,
     /// What the language of the file must provide for the fix to be made.
     requires: Vec<Capability>,
-    /// What the fix does, in the words of the decision's title.
+    /// What the fix does, in the words of the rule's title.
     description: String,
 }
 
@@ -257,17 +254,17 @@ pub(super) struct CommandFix {
 pub struct FixBinding {
     /// What serves the rule.
     pub fixer: FixedBy,
-    /// The effective safety of the fix at best, [`DecisionSpec::fix_safety`]: what
+    /// The effective safety of the fix at best, [`RuleSpec::fix_safety`]: what
     /// the fixer claims can only be as safe as this, unless the project gives
     /// the rule a safety of its own (see [`FixPlan::with_safety`]).
     pub cap: Safety,
-    /// The languages of the examples of the decision: where its fix is known
+    /// The languages of the examples of the rule: where its fix is known
     /// to apply.
     pub languages: Vec<String>,
     /// What the fix needs to run: when [`Availability`] says it cannot, the
     /// rule's findings are declined with the reason.
     pub needs: Needs,
-    pub decision: FixDecision,
+    pub rule: FixRule,
 }
 
 /// What makes a fix: a registered fixer, derived from the rule, or the
@@ -324,7 +321,7 @@ pub struct FixReport {
     /// or a failing `[fix] verify` program, withheld them. With `dry_run` they
     /// are the same.
     pub previews: Vec<PreviewedFix>,
-    /// What became of the findings given to a model, by decision; empty when
+    /// What became of the findings given to a model, by rule; empty when
     /// no model was asked.
     pub models: BTreeMap<String, ModelCounts>,
     /// Requests that went to a model this run (kept answers are not counted),
@@ -379,7 +376,7 @@ pub struct FileChange {
 pub struct DeclinedFix {
     #[schemars(with = "String")]
     pub fingerprint: Fingerprint,
-    #[serde(rename = "decision")]
+    #[serde(rename = "rule")]
     pub rule_id: String,
     #[serde(rename = "path", serialize_with = "slashed_path")]
     #[schemars(with = "String")]
@@ -408,22 +405,18 @@ pub struct AppliedFix {
     pub follow_up: bool,
 }
 
-/// The languages of the examples of `decision`, sorted.
-fn languages_of(decision: &Decision) -> Vec<String> {
-    let languages: BTreeSet<&str> = decision
-        .examples
-        .iter()
-        .map(|e| e.language.as_str())
-        .collect();
+/// The languages of the examples of `rule`, sorted.
+fn languages_of(rule: &Rule) -> Vec<String> {
+    let languages: BTreeSet<&str> = rule.examples.iter().map(|e| e.language.as_str()).collect();
     languages.into_iter().map(str::to_owned).collect()
 }
 
-/// The decision as a fixer is told about it.
-fn decision_of(decision: &Decision) -> FixDecision {
-    FixDecision {
-        id: decision.id().to_owned(),
-        requirement: decision.requirement.clone(),
-        context: decision.context.clone(),
+/// The rule as a fixer is told about it.
+fn rule_of(rule: &Rule) -> FixRule {
+    FixRule {
+        id: rule.id().to_owned(),
+        requirement: rule.requirement.clone(),
+        context: rule.context.clone(),
     }
 }
 

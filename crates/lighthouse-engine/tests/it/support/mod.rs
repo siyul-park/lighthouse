@@ -14,9 +14,9 @@ use lighthouse_model::{
 };
 use lighthouse_model::{RunScope, ucm::Applicability};
 use lighthouse_plugin::{
-    Context, Error as PluginError, FixDecision, FixRequest, Fixer, FixerManifest, Fragments,
-    Indexed, LanguageManifest, LanguageProvider, Plugin, PluginManifest, Registry, Rule,
-    RuleManifest, Unit, Workspace,
+    Context, Error as PluginError, FixRequest, FixRule, Fixer, FixerManifest, Fragments, Indexed,
+    LanguageManifest, LanguageProvider, Plugin, PluginManifest, Registry, Rule, RuleManifest, Unit,
+    Workspace,
 };
 use lighthouse_spec::Config;
 use tempfile::TempDir;
@@ -445,7 +445,7 @@ pub fn plan(fixer: &str, cap: Safety) -> FixPlan {
             fixer: FixedBy::Fixer(fixer.to_owned()),
             cap,
             languages: Vec::new(),
-            decision: FixDecision {
+            rule: FixRule {
                 id: "fake/todo".to_owned(),
                 requirement: String::new(),
                 context: String::new(),

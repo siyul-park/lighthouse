@@ -1,17 +1,17 @@
-//! What the search finds among the order decisions in force for the files of a
-//! project, told to the project's own decisions that are members of a
+//! What the search finds among the order rules in force for the files of a
+//! project, told to the project's own rules that are members of a
 //! contradiction.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use lighthouse_model::Document;
-use lighthouse_spec::Decision;
+use lighthouse_spec::Rule;
 use serde_json::{Value, json};
 
 use super::{Conflicts, Engine, Gaps, Input};
 
-/// What the search finds among the order decisions in force, told to the
-/// project's own decisions that are members of it, by document.
+/// What the search finds among the order rules in force, told to the
+/// project's own rules that are members of it, by document.
 pub(super) fn of(
     engine: &Engine,
     conflicts: &Conflicts,
@@ -19,7 +19,7 @@ pub(super) fn of(
     notices: &mut BTreeSet<String>,
 ) -> BTreeMap<String, Vec<Value>> {
     let mut entries: BTreeMap<String, Vec<Value>> = BTreeMap::new();
-    let own = own_decisions(conflicts, documents);
+    let own = own_rules(conflicts, documents);
     if own.is_empty() {
         return entries;
     }
@@ -43,11 +43,7 @@ pub(super) fn of(
         notices.extend(found.lost_notice(&cell.0));
         gaps.add(&cell.0, &found);
         if !found.incomplete.is_empty() {
-            let members: Vec<&Decision> = cell
-                .1
-                .keys()
-                .filter_map(|id| catalog.decision(id))
-                .collect();
+            let members: Vec<&Rule> = cell.1.keys().filter_map(|id| catalog.rule(id)).collect();
             for (key, value) in incomplete_entries(&members, &own, &found.incomplete) {
                 tell(key, value);
             }
@@ -57,10 +53,10 @@ pub(super) fn of(
     entries
 }
 
-/// The entry of a cell whose search is incomplete, for each decision of the
+/// The entry of a cell whose search is incomplete, for each rule of the
 /// project in it: nothing is claimed, and the reasons are told.
 pub(super) fn incomplete_entries(
-    members: &[&Decision],
+    members: &[&Rule],
     own: &BTreeSet<&str>,
     reasons: &[String],
 ) -> Vec<(String, Value)> {
@@ -81,13 +77,13 @@ pub(super) fn incomplete_entries(
         .collect()
 }
 
-/// The decisions of the catalog that the project's own documents are.
-fn own_decisions<'c>(conflicts: &'c Conflicts, documents: &[Document]) -> BTreeSet<&'c str> {
+/// The rules of the catalog that the project's own documents are.
+fn own_rules<'c>(conflicts: &'c Conflicts, documents: &[Document]) -> BTreeSet<&'c str> {
     documents
         .iter()
-        .filter(|d| d.kind == "Decision")
-        .filter_map(|d| conflicts.catalog.decision(&d.name))
-        .filter(|decision| (conflicts.orders)(decision))
-        .map(Decision::key)
+        .filter(|d| d.kind == "Rule")
+        .filter_map(|d| conflicts.catalog.rule(&d.name))
+        .filter(|rule| (conflicts.orders)(rule))
+        .map(Rule::key)
         .collect()
 }

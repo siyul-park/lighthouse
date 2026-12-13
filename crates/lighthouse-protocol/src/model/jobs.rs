@@ -22,7 +22,7 @@ pub struct TrainingLine {
     /// The cross-validation group: subjects of one group are never split
     /// between a training and a validation fold.
     pub group: String,
-    pub decision: String,
+    pub rule: String,
     /// The subject's key.
     pub key: String,
     /// Who gave the label, as a PROV `wasAttributedTo` object.
@@ -55,7 +55,7 @@ impl TrainingLine {
             ],
             weight: keys.weight,
             group: keys.group.to_owned(),
-            decision: keys.decision.to_owned(),
+            rule: keys.rule.to_owned(),
             key: keys.key.to_owned(),
             attribution: keys.attribution,
         }
@@ -74,7 +74,7 @@ pub struct ChatMessage {
 pub struct LineKeys<'a> {
     pub weight: f64,
     pub group: &'a str,
-    pub decision: &'a str,
+    pub rule: &'a str,
     pub key: &'a str,
     pub attribution: Value,
 }
@@ -82,7 +82,7 @@ pub struct LineKeys<'a> {
 /// The body of OpenAI's fine-tuning job creation (`POST /v1/fine_tuning/jobs`),
 /// which `lighthouse/train` takes verbatim. `training_file` is the digest
 /// (`sha256:<hex>`) of a JSON Lines file of [`TrainingLine`]s in the host's
-/// dataset store; `metadata` names the `decision`, the `datasets` directory
+/// dataset store; `metadata` names the `rule`, the `datasets` directory
 /// the file is in (`<hex>.jsonl` under `sha256/`) and the `dir` the artifact
 /// goes to.
 // lighthouse-disable-next-line design/max-name-words -- Matches OpenAI request type.

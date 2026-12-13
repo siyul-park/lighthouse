@@ -2,7 +2,7 @@
   "$defs": {
     "GeneratedSpec": {
       "additionalProperties": false,
-      "description": "How generated code is told apart: the same shape in a project, in a\nplugin manifest and in anything `extends` brings; both lists merge as the\nunion. Whether generated code is a subject is not said here: a decision's\n`scope.generated` and a rule's `generated` say that.",
+      "description": "How generated code is told apart: the same shape in a project, in a\nplugin manifest and in anything `extends` brings; both lists merge as the\nunion. Whether generated code is a subject is not said here: a rule's\n`scope.generated` and a rule's `generated` say that.",
       "properties": {
         "files": {
           "description": "Patterns of project-relative paths that are generated code: the syntax\nand the matcher of `ignores`.",
@@ -61,7 +61,7 @@
       "description": "The spec of the `Plugin` kind: how to start a plugin process, and what the\nplugin provides.",
       "properties": {
         "catalog": {
-          "description": "Directory of the plugin's decision catalog, relative to the manifest\ndirectory: the packs the plugin provides, read without starting the\nprocess.",
+          "description": "Directory of the plugin's rule catalog, relative to the manifest\ndirectory: the packs the plugin provides, read without starting the\nprocess.",
           "type": [
             "string",
             "null"

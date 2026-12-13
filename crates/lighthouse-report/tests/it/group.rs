@@ -37,7 +37,7 @@ fn unknown_rule() -> Diagnostic {
 
 fn entry(rule: &str, severity: Severity, path: &str, line: u32, fingerprint: &str) -> Entry {
     Entry {
-        decision: rule.to_owned(),
+        rule: rule.to_owned(),
         severity,
         authored: severity,
         review: severity != Severity::Error,
@@ -75,7 +75,7 @@ fn grouped_of_orders_errors_first_and_cuts_at_the_limit() {
         .as_array()
         .unwrap()
         .iter()
-        .map(|g| g["decision"].as_str().unwrap().to_owned())
+        .map(|g| g["rule"].as_str().unwrap().to_owned())
         .collect();
     assert_eq!(rules, ["acme/b", "acme/a"]);
 
@@ -284,7 +284,7 @@ fn fix_of(by: FixBy, safety: Safety, why: Option<Unavailable>, written: Option<b
         runs: why.is_none(),
         why,
         written,
-        apply: Apply::of(Aim::Decision("acme/a"), false),
+        apply: Apply::of(Aim::Rule("acme/a"), false),
     }
 }
 
@@ -318,12 +318,12 @@ fn a_group_says_in_one_line_how_its_fix_is_made_and_applied() {
     let safe = descriptor(Some(fix_of(FixBy::Cel, Safety::Safe, None, None)), false);
     let text = described(safe.clone(), false);
     assert!(
-        text.contains("  fix: safe (cel) \u{2014} lighthouse check --fix --decision acme/a\n"),
+        text.contains("  fix: safe (cel) \u{2014} lighthouse check --fix --rule acme/a\n"),
         "{text}"
     );
     let text = described(safe, true);
     assert!(
-        text.contains("  fix: safe (cel) \u{2014} fix {\"decision\":[\"acme/a\"]}\n"),
+        text.contains("  fix: safe (cel) \u{2014} fix {\"rule\":[\"acme/a\"]}\n"),
         "{text}"
     );
 
@@ -331,7 +331,7 @@ fn a_group_says_in_one_line_how_its_fix_is_made_and_applied() {
     let text = described(descriptor(Some(asked), true), false);
     assert!(
         text.contains(
-            "  fix: unsafe (model, previewed; apply each preview by its fingerprint) \u{2014} lighthouse check --fix --decision acme/a\n"
+            "  fix: unsafe (model, previewed; apply each preview by its fingerprint) \u{2014} lighthouse check --fix --rule acme/a\n"
         ),
         "{text}"
     );
@@ -404,8 +404,8 @@ fn a_group_in_json_carries_the_descriptor_once() {
             "safety": "safe",
             "runs": false,
             "why": "sandbox unavailable",
-            "apply": "lighthouse check --fix --decision acme/a",
-            "tool": {"name": "fix", "arguments": {"decision": ["acme/a"]}}
+            "apply": "lighthouse check --fix --rule acme/a",
+            "tool": {"name": "fix", "arguments": {"rule": ["acme/a"]}}
         })
     );
     assert_eq!(group["brief"], true);
@@ -422,7 +422,7 @@ fn a_tool_call_is_a_line_of_its_name_and_arguments() {
 }
 
 #[test]
-fn a_descriptor_line_for_a_decision_without_a_fix_names_the_brief_of_the_finding() {
+fn a_descriptor_line_for_a_rule_without_a_fix_names_the_brief_of_the_finding() {
     let none = descriptor(None, true);
 
     assert_eq!(

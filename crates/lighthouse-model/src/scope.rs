@@ -1,7 +1,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-/// What a rule or an analyzer looks at in one run; a decision's subject maps
+/// What a rule or an analyzer looks at in one run; a rule's subject maps
 /// onto it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum RunScope {
@@ -11,7 +11,7 @@ pub enum RunScope {
     Project,
 }
 
-/// Which test code a decision applies to.
+/// Which test code a rule applies to.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum TestScope {
@@ -31,7 +31,7 @@ impl TestScope {
     }
 }
 
-/// Which example code a decision applies to: the code that documentation
+/// Which example code a rule applies to: the code that documentation
 /// shows, which is analyzed like any other and is not part of the project.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]

@@ -1,39 +1,38 @@
 use lighthouse_model::Severity;
 use lighthouse_spec::{
-    Catalog, Check, CheckKind, Decision, DecisionStatus, ExampleFile, ModelCheck, Provenance,
-    Subject,
+    Catalog, Check, CheckKind, ExampleFile, ModelCheck, Provenance, Rule, RuleStatus, Subject,
 };
 use lighthouse_test_support::catalog::*;
 use serde_json::{Map, json};
 
-fn bundled(id: &str) -> &'static Decision {
+fn bundled(id: &str) -> &'static Rule {
     lighthouse_test_support::bundled()
-        .decision(id)
+        .rule(id)
         .unwrap_or_else(|| panic!("missing {id}"))
 }
 
 mod write {
     use lighthouse_model::Metadata;
     use lighthouse_spec::{
-        DecisionSpec, Example, ExampleKind, Expect, LanguageSpec, OptionSchema, OptionType,
-        OptionsSchema, Scope,
+        Example, ExampleKind, Expect, LanguageSpec, OptionSchema, OptionType, OptionsSchema,
+        RuleSpec, Scope,
     };
 
     use super::*;
 
-    fn rich() -> Decision {
+    fn rich() -> Rule {
         let metadata = Metadata {
             name: "p/rich".to_owned(),
             uid: None,
             labels: Default::default(),
             annotations: Default::default(),
         };
-        let spec = DecisionSpec {
+        let spec = RuleSpec {
             title: "Rich".into(),
             context: "To be written.".into(),
             scope: Scope::new(Subject::File),
-            requirement: "A rich decision MUST round-trip.".into(),
-            status: DecisionStatus::Accepted,
+            requirement: "A rich rule MUST round-trip.".into(),
+            status: RuleStatus::Accepted,
             supersedes: Vec::new(),
             consequences: Some("More tests.".into()),
             severity: Some(Severity::Warn),
@@ -92,7 +91,7 @@ mod write {
                 },
             ],
         };
-        Decision::new(metadata, spec)
+        Rule::new(metadata, spec)
     }
 
     #[test]
@@ -106,52 +105,49 @@ mod write {
 
         let catalog = Catalog::load(dir.path(), &lighthouse_test_support::cel()).unwrap();
 
-        assert_eq!(catalog.decisions().count(), 1);
+        assert_eq!(catalog.rules().count(), 1);
     }
 
     #[test]
-    fn a_decision_text_loads_back_unchanged_and_joins_the_section_order() {
-        let decision = rich();
+    fn a_rule_text_loads_back_unchanged_and_joins_the_section_order() {
+        let rule = rich();
         let mut files = base();
         files.insert(
             "p/pack.yaml".to_owned(),
             pack("p", &[("s", &["a", "rich"])]),
         );
-        files.insert(
-            "p/s/rich.yaml".to_owned(),
-            Catalog::decision_text(&decision),
-        );
+        files.insert("p/s/rich.yaml".to_owned(), Catalog::rule_text(&rule));
 
         let catalog = Catalog::from_files(files, &lighthouse_test_support::cel()).unwrap();
-        assert_eq!(catalog.decision("p/rich"), Some(&decision));
-        let ids: Vec<_> = catalog.decisions().map(|d| d.id()).collect();
+        assert_eq!(catalog.rule("p/rich"), Some(&rule));
+        let ids: Vec<_> = catalog.rules().map(|d| d.id()).collect();
         assert_eq!(ids, ["p/a", "p/rich"]);
-        let text = Catalog::decision_text(&decision);
+        let text = Catalog::rule_text(&rule);
         assert!(
             text.starts_with("# yaml-language-server: $schema="),
             "{text}"
         );
         assert!(
-            text.contains("apiVersion: lighthouse/v1alpha1\nkind: Decision\n"),
+            text.contains("apiVersion: lighthouse/v1alpha1\nkind: Rule\n"),
             "{text}"
         );
     }
 }
 
 #[test]
-fn decision_version_changes_with_its_definition() {
-    let decision = bundled("core/max-lines");
-    assert_eq!(decision.version().len(), 16);
-    assert_eq!(decision.version(), decision.clone().version());
-    let edited = decision.clone().map_spec(|mut spec| {
+fn rule_version_changes_with_its_definition() {
+    let rule = bundled("core/max-lines");
+    assert_eq!(rule.version().len(), 16);
+    assert_eq!(rule.version(), rule.clone().version());
+    let edited = rule.clone().map_spec(|mut spec| {
         spec.requirement.push('!');
         spec
     });
-    assert_ne!(edited.version(), decision.version());
+    assert_ne!(edited.version(), rule.version());
 }
 
 #[test]
-fn catalog_version_changes_with_any_decision() {
+fn catalog_version_changes_with_any_rule() {
     let catalog = lighthouse_test_support::bundled();
     assert_eq!(
         catalog.version(),
@@ -162,8 +158,8 @@ fn catalog_version_changes_with_any_decision() {
 
 #[test]
 fn meaning_version_ignores_wording_examples_option_descriptions_and_adr_prose() {
-    let decision = bundled("design/complexity");
-    let reworded = decision.clone().map_spec(|mut spec| {
+    let rule = bundled("design/complexity");
+    let reworded = rule.clone().map_spec(|mut spec| {
         spec.context.push_str(" More prose.");
         spec.examples.clear();
         for property in spec.params.as_mut().unwrap().properties.values_mut() {
@@ -173,23 +169,22 @@ fn meaning_version_ignores_wording_examples_option_descriptions_and_adr_prose() 
         spec.consequences = Some("Then.".into());
         spec
     });
-    assert_eq!(reworded.meaning_version(), decision.meaning_version());
-    assert_ne!(reworded.version(), decision.version());
+    assert_eq!(reworded.meaning_version(), rule.meaning_version());
+    assert_ne!(reworded.version(), rule.version());
 }
 
 #[test]
-fn meaning_version_follows_what_the_decision_demands() {
-    let decision = bundled("design/complexity");
-    let changed = |change: fn(&mut lighthouse_spec::DecisionSpec)| {
-        decision
-            .clone()
+fn meaning_version_follows_what_the_rule_demands() {
+    let rule = bundled("design/complexity");
+    let changed = |change: fn(&mut lighthouse_spec::RuleSpec)| {
+        rule.clone()
             .map_spec(|mut spec| {
                 change(&mut spec);
                 spec
             })
             .meaning_version()
     };
-    let base = decision.meaning_version();
+    let base = rule.meaning_version();
     assert_ne!(changed(|s| s.requirement.push_str(" Always.")), base);
     assert_ne!(changed(|s| s.severity = Some(Severity::Error)), base);
     assert_ne!(changed(|s| s.scope.subject = Subject::Module), base);
@@ -220,22 +215,19 @@ fn meaning_version_follows_what_the_decision_demands() {
 }
 
 #[test]
-fn how_a_decision_is_checked_changes_its_check_revision_and_never_its_meaning() {
-    let decision = bundled("design/complexity");
-    let unchecked = decision.clone().map_spec(|mut spec| {
+fn how_a_rule_is_checked_changes_its_check_revision_and_never_its_meaning() {
+    let rule = bundled("design/complexity");
+    let unchecked = rule.clone().map_spec(|mut spec| {
         spec.check = None;
         spec
     });
-    let judged = decision.clone().map_spec(|mut spec| {
+    let judged = rule.clone().map_spec(|mut spec| {
         spec.check = Some(Check::new(CheckKind::Model(ModelCheck::default())));
         spec
     });
-    assert_eq!(unchecked.meaning_version(), decision.meaning_version());
-    assert_eq!(judged.meaning_version(), decision.meaning_version());
-    assert_ne!(
-        unchecked.check_revision(None),
-        decision.check_revision(None)
-    );
+    assert_eq!(unchecked.meaning_version(), rule.meaning_version());
+    assert_eq!(judged.meaning_version(), rule.meaning_version());
+    assert_ne!(unchecked.check_revision(None), rule.check_revision(None));
     assert_ne!(judged.check_revision(None), unchecked.check_revision(None));
-    assert_ne!(judged.version(), decision.version());
+    assert_ne!(judged.version(), rule.version());
 }

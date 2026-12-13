@@ -30,7 +30,7 @@ fn previewed() {
     assert!(done.applied.is_empty());
     assert_eq!(done.previews.len(), 1, "{:?}", done.lines());
     let preview = &done.previews[0];
-    assert_eq!(preview.decision, "local/long-note");
+    assert_eq!(preview.rule, "local/long-note");
     assert_eq!(preview.safety, "unsafe");
     assert_eq!(preview.files, ["a.txt"]);
     assert!(preview.diff.contains("-c"), "{}", preview.diff);
@@ -60,9 +60,9 @@ fn batch() {
     assert!(batch.note.is_none());
 }
 
-/// A decision whose fix is made by a model: the note is cut to two lines.
+/// A rule whose fix is made by a model: the note is cut to two lines.
 const LONG_NOTE: &str = r#"apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: local/long-note
   uid: 5b8e0c2d-4f6a-4b1c-8d3e-7a9f0b1c2d3e
@@ -121,22 +121,18 @@ fn agent_project(script: &str, allow_unsafe: bool) -> (tempfile::TempDir, tempfi
     let scripts = tempfile::tempdir().unwrap();
     write(scripts.path(), "agent.sh", script);
     let dir = project("warn");
-    write(
-        dir.path(),
-        ".lighthouse/decisions/long-note.yaml",
-        LONG_NOTE,
-    );
+    write(dir.path(), ".lighthouse/rules/long-note.yaml", LONG_NOTE);
     write(dir.path(), "other.txt", "x\n");
     write(
         dir.path(),
         "lighthouse.toml",
         &lighthouse_test_support::project(&format!(
-            "[rules]\n\"local/long-note\" = \"warn\"\n[fix]\nunsafe = {allow_unsafe}\ndecisions = [\"local/long-note\"]\n[models]\nagent = \"agent/m\"\n[models.providers.agent]\ncommand = [\"sh\", {:?}]\n{EVENTS}[sandbox]\nenabled = false\n",
+            "[rules]\n\"local/long-note\" = \"warn\"\n[fix]\nunsafe = {allow_unsafe}\nrules = [\"local/long-note\"]\n[models]\nagent = \"agent/m\"\n[models.providers.agent]\ncommand = [\"sh\", {:?}]\n{EVENTS}[sandbox]\nenabled = false\n",
             scripts.path().join("agent.sh").to_str().unwrap()
         )),
     );
     // The short note is `local/short`'s, not the model's.
-    std::fs::remove_file(dir.path().join(".lighthouse/decisions/short.yaml")).unwrap();
+    std::fs::remove_file(dir.path().join(".lighthouse/rules/short.yaml")).unwrap();
     (dir, scripts)
 }
 
@@ -152,7 +148,7 @@ fn applied() {
     let (dir, _scripts, done) = agent_run(CUT, true);
     assert_eq!(done.applied.len(), 1, "{:?}", done.lines());
     let fix = &done.applied[0];
-    assert_eq!(fix.decision, "local/long-note");
+    assert_eq!(fix.rule, "local/long-note");
     assert_eq!(fix.files, ["a.txt"]);
     assert_eq!(fix.safety, "unsafe");
     assert!(!fix.follow_up);

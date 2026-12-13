@@ -215,7 +215,7 @@ fn held<'a>(session: &Session, limit: u64, slot: &'a mut Option<Held>) -> Result
 }
 
 /// A digest of what loading the project of `dir` reads, the way it finds it:
-/// the configuration, the personal files, the project's own decisions, and the
+/// the configuration, the personal files, the project's own rules, and the
 /// manifests, programs and catalogs of the plugins in the places plugins are
 /// looked for. A file that cannot be read is part of it by the reason.
 fn watch(dir: &Path, config: Option<&Path>) -> String {
@@ -246,12 +246,12 @@ fn watch(dir: &Path, config: Option<&Path>) -> String {
     match local_files(root) {
         Ok(Some(files)) => {
             for (name, text) in files {
-                field("decision", name.as_bytes());
+                field("rule", name.as_bytes());
                 field("text", text.as_bytes());
             }
         }
-        Ok(None) => field("decisions", b"none"),
-        Err(e) => field("decisions", e.to_string().as_bytes()),
+        Ok(None) => field("rules", b"none"),
+        Err(e) => field("rules", e.to_string().as_bytes()),
     }
     match discover(&search_dirs(root)) {
         Ok(found) => {

@@ -1,7 +1,7 @@
 //! Where the value an expression reads a field of comes from: the one walk
 //! that tells a read of a node of the model from a read of data (the params,
 //! the variables, the context of the run, the value of an attribute). Checks
-//! build facts from it, and the catalog finds the attributes a decision reads
+//! build facts from it, and the catalog finds the attributes a rule reads
 //! from it, so the two never disagree.
 
 use std::collections::BTreeSet;

@@ -19,7 +19,7 @@ pub(crate) struct Documents {
 }
 
 impl Documents {
-    /// The Lighthouse documents of the project (decisions, packs, projects, ...)
+    /// The Lighthouse documents of the project (rules, packs, projects, ...)
     /// found in those of its `files` that are YAML, TOML or JSON, with the line
     /// each name is written on; a file that mentions Lighthouse but cannot be
     /// read or parsed is reported, not skipped silently. `overlays` stand in

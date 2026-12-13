@@ -161,7 +161,7 @@ fn a_message_no_rule_decides_abstains() {
 }
 
 #[test]
-fn a_question_is_never_a_decision() {
+fn a_question_is_never_a_rule() {
     for prompt in [
         "Should we always run clippy in CI?",
         "Why did you never use the helper?",
@@ -173,7 +173,7 @@ fn a_question_is_never_a_decision() {
 }
 
 #[test]
-fn words_of_a_feature_or_a_path_are_not_a_decision() {
+fn words_of_a_feature_or_a_path_are_not_a_rule() {
     for prompt in [
         "Add an always-on-top option to the window settings.",
         "절대경로로 바꿔줘.",
@@ -189,7 +189,7 @@ fn words_of_a_feature_or_a_path_are_not_a_decision() {
 }
 
 #[test]
-fn a_decision_inside_quoted_or_logged_text_is_not_the_persons() {
+fn a_rule_inside_quoted_or_logged_text_is_not_the_persons() {
     let quoted = "What does this mean?\n> You should always use tabs.\n> Never use spaces.";
     let fenced = "Fix the build:\n```\n// never use unsafe here\nlet x = 1;\n```";
     let log = "It fails:\n2026-10-29 10:00:00 ERROR you must not call this twice";

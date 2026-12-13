@@ -13,6 +13,7 @@ use lighthouse_model::{
 };
 
 use crate::{
+    fact::subject_key,
     layout::{is_declaration, owner_key},
     modules::Declared,
     text,
@@ -22,7 +23,7 @@ use serde_json::{Value, json};
 const POS_LINE: u64 = 1 << 20;
 
 /// The fields of a document that no file states and the engine works out, for
-/// a run in which a check reads them: what a decision is proven to
+/// a run in which a check reads them: what a rule is proven to
 /// contradict (`conflicts`) and the conflicts its examples declare
 /// (`candidates`).
 pub(crate) const COMPUTED_DOCUMENT_FACTS: [&str; 2] = ["conflicts", "candidates"];
@@ -169,7 +170,7 @@ pub(crate) fn test(project: &dyn Model, s: &Symbol, case: &TestCase) -> Value {
 /// The key of `edge` among the edges of a project: where it starts and what
 /// it reaches.
 pub(crate) fn edge_key(edge: &Edge) -> String {
-    format!("{:?}->{:?}", edge.from, edge.to)
+    subject_key(&node_id(&edge.from), &target_id(&edge.to))
 }
 
 pub(crate) fn edge(project: &dyn Model, e: &Edge) -> Value {
@@ -185,7 +186,7 @@ pub(crate) fn edge(project: &dyn Model, e: &Edge) -> Value {
     })
 }
 
-/// A document of the project, such as a decision: its name, the pack its name
+/// A document of the project, such as a rule: its name, the pack its name
 /// puts it in, and where it is written, with the fields in `known`, the facts
 /// the engine worked out for it (an object, merged in).
 pub(crate) fn document(d: &Document, known: Option<&Value>) -> Value {
@@ -277,6 +278,20 @@ fn shaped(project: &dyn Model, s: &Symbol, placed: bool) -> Value {
         );
     }
     value
+}
+
+fn node_id(node: &Node) -> String {
+    match node {
+        Node::Module(module) => module.clone(),
+        Node::Symbol(id) => id.as_str().to_owned(),
+    }
+}
+
+fn target_id(target: &Target) -> String {
+    match target {
+        Target::Resolved(node) => node_id(node),
+        Target::Path(path) => path.clone(),
+    }
 }
 
 /// `value` with the fields of the object `extra` added.

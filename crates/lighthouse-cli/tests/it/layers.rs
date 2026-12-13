@@ -1,6 +1,6 @@
 //! The layers of the configuration through the binary: the user's file and the
 //! repository-local file over the project's, `config show`, and the agent each
-//! decision binds for its own fixes. Every test points the user's directory at
+//! rule binds for its own fixes. Every test points the user's directory at
 //! the temporary project, never at the real home.
 
 use std::fs;
@@ -75,7 +75,7 @@ fn a_meaning_key_in_the_user_file_is_a_load_error_in_every_repository() {
 }
 
 #[test]
-fn a_decision_the_local_file_binds_must_exist() {
+fn a_rule_the_local_file_binds_must_exist() {
     let (dir, _agent) = agent_dir();
     local(&dir, "[rules.\"local/typo\"]\nagent = \"agent/m\"\n");
 
@@ -84,7 +84,7 @@ fn a_decision_the_local_file_binds_must_exist() {
         .assert()
         .code(2)
         .stderr(predicate::str::contains(
-            "`rules.\"local/typo\"` names no decision",
+            "`rules.\"local/typo\"` names no rule",
         ));
 }
 
@@ -206,20 +206,20 @@ fn a_personal_file_does_not_stop_a_fix() {
     dry_run();
 }
 
-/// Two decisions in one file, bound to different agents: the project's agent
+/// Two rules in one file, bound to different agents: the project's agent
 /// fixes the first and the one the local file names for the second records
 /// what it was given. The project fixes the way it was before.
 fn two_agents() -> (TempDir, TempDir) {
     let agent =
         "sed 's/bad_one/fixed_one/' src/lib.rs > src/lib.rs.new && mv src/lib.rs.new src/lib.rs\n";
-    let rest = format!("[fix]\n{ALLOW}decisions = [\"local/naming-*\"]\n");
+    let rest = format!("[fix]\n{ALLOW}rules = [\"local/naming-*\"]\n");
     let (dir, scripts) = agent_project(&format!("\"{BAN2}\" = \"warn\"\n"), agent, &rest);
     let second = WIDE
         .replace(BAN, BAN2)
         .replace("bad_one", "bad_two")
         .replace("fixed_one", "fixed_two");
-    write(dir.path(), ".lighthouse/decisions/ban.yaml", WIDE);
-    write(dir.path(), ".lighthouse/decisions/ban2.yaml", &second);
+    write(dir.path(), ".lighthouse/rules/ban.yaml", WIDE);
+    write(dir.path(), ".lighthouse/rules/ban2.yaml", &second);
     write(
         scripts.path(),
         "second.sh",
@@ -242,11 +242,11 @@ fn two_agents() -> (TempDir, TempDir) {
 }
 
 #[test]
-fn a_decision_bound_to_another_agent_is_fixed_by_a_run_of_its_own_over_what_the_first_left() {
+fn a_rule_bound_to_another_agent_is_fixed_by_a_run_of_its_own_over_what_the_first_left() {
     let (dir, _scripts) = two_agents();
 
     let fixed = Client::start(dir.path())
-        .tool("fix", json!({"decision": [BAN, BAN2]}))
+        .tool("fix", json!({"rule": [BAN, BAN2]}))
         .unwrap();
 
     assert_eq!(
@@ -261,12 +261,12 @@ fn a_decision_bound_to_another_agent_is_fixed_by_a_run_of_its_own_over_what_the_
 }
 
 #[test]
-fn a_decision_is_fixed_by_the_project_agent_without_a_binding_of_its_own() {
+fn a_rule_is_fixed_by_the_project_agent_without_a_binding_of_its_own() {
     let (dir, _scripts) = two_agents();
     fs::remove_file(dir.path().join(LOCAL_FILE)).unwrap();
 
     let fixed = Client::start(dir.path())
-        .tool("fix", json!({"decision": [BAN, BAN2]}))
+        .tool("fix", json!({"rule": [BAN, BAN2]}))
         .unwrap();
 
     assert_eq!(fixed["usage"]["agent"]["runs"], 1, "{fixed}");
@@ -395,7 +395,7 @@ fn a_file_beside_the_project_directory_is_not_taken_for_a_file_inside_it() {
     assert!(text.lines().any(|line| line == wanted), "{text}");
 }
 
-/// A project that lists the banned-function decision and binds nothing, and
+/// A project that lists the banned-function rule and binds nothing, and
 /// the script of an agent that leaves a mark when it runs.
 fn unbound() -> (TempDir, TempDir) {
     let scripts = tempfile::tempdir().unwrap();
@@ -405,7 +405,7 @@ fn unbound() -> (TempDir, TempDir) {
         "sed 's/bad_one/fixed_one/' src/lib.rs > src/lib.rs.new && mv src/lib.rs.new src/lib.rs\n",
     );
     let dir = project(&format!("{}{UNSANDBOXED}", listed("", ALLOW)));
-    write(dir.path(), ".lighthouse/decisions/ban.yaml", WIDE);
+    write(dir.path(), ".lighthouse/rules/ban.yaml", WIDE);
     local(
         &dir,
         &format!(
@@ -421,7 +421,7 @@ fn a_command_provider_declared_only_in_a_personal_file_runs_without_any_trust_st
     let (dir, _scripts) = unbound();
 
     let fixed = Client::start(dir.path())
-        .tool("fix", json!({"decision": [BAN]}))
+        .tool("fix", json!({"rule": [BAN]}))
         .unwrap();
 
     assert!(

@@ -9,19 +9,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "List the models bound to decisions.\n\nThe classification model, the models rules name and the trained models attached to decisions, with whether asking each reaches a service outside the machine.",
+  "description": "List the models bound to rules.\n\nThe classification model, the models rules name and the trained models attached to rules, with whether asking each reaches a service outside the machine.",
   "inputSchema": {
     "additionalProperties": false,
     "description": "`model list`.",
     "properties": {
-      "decision": {
-        "default": [],
-        "description": "Only the models bound to these decisions: ids or globs.",
-        "items": {
-          "type": "string"
-        },
-        "type": "array"
-      },
       "limit": {
         "default": null,
         "description": "List at most this many models and say how many were left out.",
@@ -31,6 +23,14 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           "integer",
           "null"
         ]
+      },
+      "rule": {
+        "default": [],
+        "description": "Only the models bound to these rules: ids or globs.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
       }
     },
     "type": "object"
@@ -50,7 +50,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               "oneOf": [
                 {
                   "const": "classification",
-                  "description": "`models.classification`: the model for decisions nothing else binds.",
+                  "description": "`models.classification`: the model for rules nothing else binds.",
                   "type": "string"
                 },
                 {
@@ -75,13 +75,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                 }
               ]
             },
-            "decision": {
-              "description": "The decision it judges; none for the classification and agent\nmodels.",
-              "type": [
-                "string",
-                "null"
-              ]
-            },
             "model": {
               "description": "`<provider>/<model>`.",
               "type": "string"
@@ -89,11 +82,18 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
             "remote": {
               "description": "Whether asking it reaches a service outside the machine.",
               "type": "boolean"
+            },
+            "rule": {
+              "description": "The rule it judges; none for the classification and agent\nmodels.",
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "required": [
             "model",
-            "decision",
+            "rule",
             "binding",
             "remote"
           ],
@@ -115,5 +115,5 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "title": "ModelList",
     "type": "object"
   },
-  "title": "List the models bound to decisions"
+  "title": "List the models bound to rules"
 }

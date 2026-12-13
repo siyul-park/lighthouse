@@ -1,4 +1,4 @@
-//! The decision log: `.lighthouse/decisions.jsonl`, one record per line,
+//! The judgment log: `.lighthouse/judgments.jsonl`, one record per line,
 //! append-only and meant to be committed. Concurrent branches that both
 //! appended merge by concatenation (`merge=union`), and the same record read
 //! twice is one record.
@@ -7,10 +7,10 @@
 //! the record, the hash of its spec) around a `spec`. The log holds three
 //! kinds: `Judgment`, a label on a subject (see [`JudgmentSpec`]),
 //! `Suppression`, a finding that is right and is left in place on purpose (see
-//! [`SuppressionSpec`]), and `Revision`, a change to how a decision is judged
+//! [`SuppressionSpec`]), and `Revision`, a change to how a rule is judged
 //! that someone approved (see [`RevisionSpec`]). A line of any other kind, or whose id does not match
-//! its spec, is an error that names the file and the line: a decision that
-//! cannot be read must not be skipped. The one exception is a last line an
+//! its spec, is an error that names the file and the line: a line or
+//! record that cannot be read must not be skipped. The one exception is a last line an
 //! interrupted write cut short.
 //!
 //! The log is the only source of truth. Records are written here first, in one
@@ -38,7 +38,7 @@ use serde_json::{Value, json};
 use crate::{Error, Records};
 
 /// File name of the log inside the store directory.
-pub(crate) const FILE: &str = "decisions.jsonl";
+pub(crate) const FILE: &str = "judgments.jsonl";
 /// Length of a record id: the hash of its spec.
 const ID_BYTES: usize = 16;
 
@@ -49,15 +49,15 @@ pub struct RevisionEvent {
     pub spec: RevisionSpec,
 }
 
-/// The spec of the `Revision` record: a change to how a decision is judged,
+/// The spec of the `Revision` record: a change to how a rule is judged,
 /// approved by whoever it is attributed to. One that carries a `model` binds
-/// that model to the decision before every other binding; one that carries
+/// that model to the rule before every other binding; one that carries
 /// none unbinds it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RevisionSpec {
-    /// The uid of the decision, else its name.
-    pub decision: String,
+    /// The uid of the rule, else its name.
+    pub rule: String,
     /// The id of the revision this one follows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parent: Option<String>,
@@ -85,7 +85,7 @@ impl Spec for RevisionSpec {
     const KIND: &'static str = "Revision";
 }
 
-/// How far a revision moves a decision. Binding or retraining a model is
+/// How far a revision moves a rule. Binding or retraining a model is
 /// `minor`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
@@ -105,21 +105,22 @@ pub struct JudgmentEvent {
 
 /// The spec of the `Judgment` record: a label on one subject (here a finding),
 /// with the finding frozen as it was seen. It is a recorded label, not ground
-/// truth, and it belongs to the decision's `meaningVersion`: it expires when
+/// truth, and it belongs to the rule's `meaningVersion`: it expires when
 /// that moves.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct JudgmentSpec {
     /// The finding the judgment is about.
     pub fingerprint: String,
-    /// The name the decision had when the judgment was given, kept to be read;
-    /// `decisionUid` is what identifies it.
-    // The key stays `decisionName`: the bytes of a record are what its id hashes.
-    #[serde(rename = "decisionName")]
-    pub decision: String,
-    /// The uid of the decision: its identity across renames.
+    /// The name the rule had when the judgment was given, kept to be read;
+    /// `ruleUid` is what identifies it.
+    // The key is `ruleName`, not `rule`: the bytes of a record are what its id
+    // hashes, so records written under `ruleName` keep their ids.
+    #[serde(rename = "ruleName")]
+    pub rule: String,
+    /// The uid of the rule: its identity across renames.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub decision_uid: Option<String>,
+    pub rule_uid: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub meaning_version: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -129,7 +130,7 @@ pub struct JudgmentSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model_version: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub decision_hash: Option<String>,
+    pub rule_hash: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub catalog_version: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -198,7 +199,7 @@ impl JudgmentEvent {
         })
     }
 
-    /// What the judgment teaches a model about its decision.
+    /// What the judgment teaches a model about its rule.
     pub fn label(&self) -> Label {
         Label::new(
             self.spec.judgment,
@@ -422,7 +423,7 @@ fn decode(value: Value) -> Result<Record, String> {
     ];
     if !kinds.contains(&kind) {
         return Err(format!(
-            "`{kind}` is not a kind of the decision log (expected {})",
+            "`{kind}` is not a kind of the judgment log (expected {})",
             kinds.join(", ")
         ));
     }

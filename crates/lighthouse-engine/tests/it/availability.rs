@@ -19,9 +19,9 @@ fn models(extra: &str) -> Models {
         .unwrap()
 }
 
-fn edit(decision: &str) -> Needs {
+fn edit(rule: &str) -> Needs {
     Needs::Model {
-        decision: decision.to_owned(),
+        rule: rule.to_owned(),
         task: Task::Agent,
     }
 }
@@ -64,7 +64,7 @@ fn an_agent_that_edits_is_a_program_and_needs_a_binding() {
 fn a_model_that_is_no_program_runs() {
     let models = models("");
     let classify = Needs::Model {
-        decision: "a/b".to_owned(),
+        rule: "a/b".to_owned(),
         task: Task::Classification,
     };
 
@@ -76,7 +76,7 @@ fn a_budget_of_none_stops_the_models_that_cost() {
     let free = models("");
     let none = models("budget = 0\n");
     let classify = Needs::Model {
-        decision: "a/b".to_owned(),
+        rule: "a/b".to_owned(),
         task: Task::Classification,
     };
 

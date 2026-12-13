@@ -1,25 +1,25 @@
-//! The labels of a decision: what is known about subjects, from the sources
-//! evaluation and training share. Only judgments under the decision's current
+//! The labels of a rule: what is known about subjects, from the sources
+//! evaluation and training share. Only judgments under the rule's current
 //! meaning version count; a label attributed to the model being trained or
 //! evaluated is left out, so that a model never learns from itself.
 //!
 //! A subject has one label: the strongest source wins (a person, then a
 //! reviewed table, then a coding agent, then a model), the latest among labels
-//! of one source. The examples of the decision are subjects of their own.
+//! of one source. The examples of the rule are subjects of their own.
 
 use std::{collections::BTreeMap, fs, path::Path};
 
 use lighthouse_model::{AgentKind, Attribution, Judged, Judgment, Result, Role};
 use lighthouse_plugin::Subject;
-use lighthouse_spec::Decision;
+use lighthouse_spec::Rule;
 
 use crate::metrics::Outcome;
 
 /// What to collect the labels of.
 pub struct Labels<'a> {
-    /// The judgments given on the decision's subjects.
+    /// The judgments given on the rule's subjects.
     pub judgments: Vec<Judged>,
-    pub decision: &'a Decision,
+    pub rule: &'a Rule,
     pub table: Option<&'a Table<'a>>,
     /// `<provider>/<model>`, any version: its own labels are left out.
     pub exclude_model: Option<&'a str>,
@@ -29,7 +29,7 @@ pub struct Labels<'a> {
 }
 
 impl Labels<'_> {
-    /// The labels of the decision: its judgments under the current meaning
+    /// The labels of the rule: its judgments under the current meaning
     /// version, the rows of the table, and its examples.
     pub fn collect(self) -> Result<Vec<Sample>> {
         let mut best: BTreeMap<String, Sample> = BTreeMap::new();
@@ -48,7 +48,7 @@ impl Labels<'_> {
     }
 
     fn judged(&self) -> Result<Vec<Sample>> {
-        let meaning = self.decision.meaning_version();
+        let meaning = self.rule.meaning_version();
         let mut labels = Vec::new();
         for event in &self.judgments {
             if event.meaning_version.as_deref() != Some(meaning.as_str()) {
@@ -136,13 +136,13 @@ pub struct Sample {
 }
 
 impl Sample {
-    /// A subject an example of `decision` shows: its key is
-    /// `example:<decision>:<example>:<line>` for a `fail` and
-    /// `example:<decision>:<example>:<fingerprint>` for a `pass`. `outcome` is
+    /// A subject an example of `rule` shows: its key is
+    /// `example:<rule>:<example>:<line>` for a `fail` and
+    /// `example:<rule>:<example>:<fingerprint>` for a `pass`. `outcome` is
     /// how the check came out on it and `subject` what a model is asked, when
     /// a rule put it to one.
     pub fn example(
-        decision: &str,
+        rule: &str,
         key: String,
         judgment: Judgment,
         outcome: Outcome,
@@ -152,7 +152,7 @@ impl Sample {
             key,
             judgment,
             source: Source::Example,
-            attribution: Attribution::new(AgentKind::Person, Some(format!("example:{decision}"))),
+            attribution: Attribution::new(AgentKind::Person, Some(format!("example:{rule}"))),
             observed: Some(outcome),
             subject,
         }
@@ -170,7 +170,7 @@ pub enum Source {
     Agent,
     /// A model, by a judgment.
     Model,
-    /// An example the decision carries.
+    /// An example the rule carries.
     Example,
 }
 

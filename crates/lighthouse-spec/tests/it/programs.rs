@@ -1,32 +1,32 @@
-//! The programs a decision binds per language: `core/format/formatted` gives
+//! The programs a rule binds per language: `core/format/formatted` gives
 //! one check and one fix for Go and another for Rust.
 
 use lighthouse_spec::{
-    CheckKind, CommandCheck, CommandSpec, Decision, FixKind, Point, Program, Programs, Stream,
+    CheckKind, CommandCheck, CommandSpec, FixKind, Point, Program, Programs, Rule, Stream,
 };
 
-fn formatted() -> &'static Decision {
+fn formatted() -> &'static Rule {
     lighthouse_test_support::bundled()
-        .decision("core/formatted")
+        .rule("core/formatted")
         .unwrap()
 }
 
 fn check_programs() -> Programs {
-    let decision = formatted();
-    let CheckKind::Command(check) = &decision.check.as_ref().unwrap().kind else {
+    let rule = formatted();
+    let CheckKind::Command(check) = &rule.check.as_ref().unwrap().kind else {
         panic!("a command check is expected");
     };
     let check: &CommandCheck = check;
-    check.programs(decision.spec())
+    check.programs(rule.spec())
 }
 
 fn fix_programs() -> Programs {
-    let decision = formatted();
-    let FixKind::Command(fix) = &decision.fix.as_ref().unwrap().kind else {
+    let rule = formatted();
+    let FixKind::Command(fix) = &rule.fix.as_ref().unwrap().kind else {
         panic!("a command fix is expected");
     };
     let fix: &CommandSpec = fix;
-    fix.programs(decision.spec())
+    fix.programs(rule.spec())
 }
 
 #[test]
@@ -44,7 +44,7 @@ fn a_fix_takes_the_program_of_the_language() {
 }
 
 #[test]
-fn a_language_without_a_program_has_none_when_the_decision_has_no_command() {
+fn a_language_without_a_program_has_none_when_the_rule_has_no_command() {
     let programs = check_programs();
     assert!(programs.of("yaml").is_none());
     assert!(programs.is_language("go"));
@@ -52,7 +52,7 @@ fn a_language_without_a_program_has_none_when_the_decision_has_no_command() {
 }
 
 #[test]
-fn the_own_program_of_a_decision_with_languages_has_no_command() {
+fn the_own_program_of_a_rule_with_languages_has_no_command() {
     assert!(check_programs().own().command.is_empty());
 }
 

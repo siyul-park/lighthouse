@@ -34,17 +34,17 @@ fn rows_of_labels_with_a_subject_count_and_the_rest_are_unresolved() {
         label("gone", Judgment::Pass, Source::Tsv),
         label("na", Judgment::NotApplicable, Source::Person),
     ];
-    let decision = lighthouse_test_support::bundled()
-        .decision(RULE)
+    let rule = lighthouse_test_support::bundled()
+        .rule(RULE)
         .unwrap()
         .reference();
-    let rows = Rows::of(&labels, &observed, None, &decision).unwrap();
+    let rows = Rows::of(&labels, &observed, None, &rule).unwrap();
 
     let dir = tempfile::tempdir().unwrap();
     let fit = Fit {
         root: dir.path(),
         reference: None,
-        decision: &decision,
+        rule: &rule,
         model: None,
     };
     let trained = train(rows, &fit).unwrap();
@@ -61,17 +61,17 @@ fn examples_are_not_rows_because_the_question_already_shows_them() {
         label("seen", Judgment::Fail, Source::Person),
         label("ex", Judgment::Pass, Source::Example),
     ];
-    let decision = lighthouse_test_support::bundled()
-        .decision(RULE)
+    let rule = lighthouse_test_support::bundled()
+        .rule(RULE)
         .unwrap()
         .reference();
-    let rows = Rows::of(&labels, &observed, None, &decision).unwrap();
+    let rows = Rows::of(&labels, &observed, None, &rule).unwrap();
 
     let dir = tempfile::tempdir().unwrap();
     let fit = Fit {
         root: dir.path(),
         reference: None,
-        decision: &decision,
+        rule: &rule,
         model: None,
     };
     let trained = train(rows, &fit).unwrap();
@@ -82,8 +82,8 @@ fn examples_are_not_rows_because_the_question_already_shows_them() {
 
 #[test]
 fn train_writes_the_same_dataset_for_the_same_labels_and_no_job_without_a_model() {
-    let decision = lighthouse_test_support::bundled()
-        .decision(RULE)
+    let rule = lighthouse_test_support::bundled()
+        .rule(RULE)
         .unwrap()
         .reference();
     let dir = tempfile::tempdir().unwrap();
@@ -93,13 +93,13 @@ fn train_writes_the_same_dataset_for_the_same_labels_and_no_job_without_a_model(
             &[label("seen", Judgment::Fail, Source::Person)],
             &observed,
             None,
-            &decision,
+            &rule,
         )
         .unwrap();
         let fit = Fit {
             root: dir.path(),
             reference: Some("local/m"),
-            decision: &decision,
+            rule: &rule,
             model: None,
         };
         train(rows, &fit).unwrap()
@@ -115,8 +115,8 @@ fn train_writes_the_same_dataset_for_the_same_labels_and_no_job_without_a_model(
 
 #[test]
 fn rows_extend_adds_what_another_repository_gave() {
-    let decision = lighthouse_test_support::bundled()
-        .decision(RULE)
+    let rule = lighthouse_test_support::bundled()
+        .rule(RULE)
         .unwrap()
         .reference();
     let observed = BTreeMap::from([("seen".to_owned(), subject())]);
@@ -124,14 +124,14 @@ fn rows_extend_adds_what_another_repository_gave() {
         &[label("seen", Judgment::Fail, Source::Person)],
         &observed,
         None,
-        &decision,
+        &rule,
     )
     .unwrap();
     let more = Rows::of(
         &[label("gone", Judgment::Pass, Source::Person)],
         &observed,
         None,
-        &decision,
+        &rule,
     )
     .unwrap();
     rows.extend(more);
@@ -140,7 +140,7 @@ fn rows_extend_adds_what_another_repository_gave() {
     let fit = Fit {
         root: dir.path(),
         reference: None,
-        decision: &decision,
+        rule: &rule,
         model: None,
     };
     let trained = train(rows, &fit).unwrap();

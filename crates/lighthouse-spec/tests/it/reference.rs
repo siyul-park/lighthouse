@@ -1,12 +1,12 @@
 #[test]
-fn a_decision_reference_carries_its_requirement_and_examples() {
-    let decision = lighthouse_test_support::bundled()
-        .decision("design/prefer-method")
+fn a_rule_reference_carries_its_requirement_and_examples() {
+    let rule = lighthouse_test_support::bundled()
+        .rule("design/prefer-method")
         .unwrap();
-    let told = decision.reference();
+    let told = rule.reference();
 
     assert_eq!(told.id, "design/prefer-method");
-    assert_eq!(told.prompt, decision.requirement);
+    assert_eq!(told.prompt, rule.requirement);
     assert!(!told.invalid.is_empty());
     assert!(!told.valid.is_empty());
     assert!(

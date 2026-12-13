@@ -6,7 +6,7 @@ The Go language provider: loads packages with `go/packages`, type-checks with `g
 
 **Layer.** Out-of-process plugin (a Go module, outside the cargo workspace); imports no host crate. It implements `sdk.Provider` and is served by `sdk.Serve`. Built by `make plugins` into `target/plugins/lang-go`.
 
-**Pack.** The plugin also provides the decision pack `go` (`decisions/go/`, named by `spec.catalog` in the manifest). The host reads it without starting the process, so listing `lang-go` in `plugins` makes `go/recommended` available to `extends`; `make plugins` copies `decisions/` next to the binary.
+**Pack.** The plugin also provides the rule pack `go` (`rules/go/`, named by `spec.catalog` in the manifest). The host reads it without starting the process, so listing `lang-go` in `plugins` makes `go/recommended` available to `extends`; `make plugins` copies `rules/` next to the binary.
 
 ## Modules
 

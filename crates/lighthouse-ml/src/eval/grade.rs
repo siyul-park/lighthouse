@@ -39,11 +39,11 @@ struct SideInput {
 }
 
 /// What a repository gave: the labels graded by the outcome of the current
-/// check of `decision` and, when there is one, of the candidate beside it.
+/// check of `rule` and, when there is one, of the candidate beside it.
 /// `audit` asks for that many rows of selected subjects the check did not
 /// flag.
 pub fn grade(
-    decision: &str,
+    rule: &str,
     audit: Option<usize>,
     repo: Option<&str>,
     policy: Evaluation,
@@ -54,7 +54,7 @@ pub fn grade(
     let mut result = RepoResult {
         policy,
         current: SideInput {
-            check: decision.to_owned(),
+            check: rule.to_owned(),
             pairs: labels
                 .iter()
                 .map(|l| (l.judgment, current.outcome_of(l)))
@@ -160,7 +160,7 @@ impl EvalReport {
             })
             .count();
         Ok(Self {
-            decision: current.check.clone(),
+            rule: current.check.clone(),
             labelled: current.metrics.labelled,
             policy,
             agreement,

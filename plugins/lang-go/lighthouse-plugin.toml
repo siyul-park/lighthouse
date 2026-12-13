@@ -21,7 +21,7 @@ versionFiles = [".go-version"]
 # cache in the user's cache directory, which the sandbox allows
 # (https://github.com/go-nv/goenv/blob/master/docs/ENVIRONMENT_VARIABLES.md).
 env = { GOENV_DISABLE_GOCACHE = "1" }
-catalog = "decisions"
+catalog = "rules"
 
 [spec.runtime]
 command = "./lang-go"

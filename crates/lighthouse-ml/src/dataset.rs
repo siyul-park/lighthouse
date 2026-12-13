@@ -12,7 +12,7 @@ use std::{
 
 use lighthouse_model::{Attribution, Result};
 use lighthouse_plugin::{
-    DATASETS_DIR, DecisionRef, LineKeys, Question, Subject, TrainingLine, dataset_path,
+    DATASETS_DIR, LineKeys, Question, RuleRef, Subject, TrainingLine, dataset_path,
 };
 use lighthouse_protocol::{
     canonical,
@@ -25,7 +25,7 @@ use crate::labels::Source;
 /// A labelled subject, ready to be a line.
 pub(crate) struct Row {
     pub(crate) subject: Subject,
-    /// Whether the subject fails the decision.
+    /// Whether the subject fails the rule.
     pub(crate) fail: bool,
     pub(crate) source: Source,
     pub(crate) key: String,
@@ -40,11 +40,11 @@ pub(crate) struct Line {
     pub(crate) text: String,
 }
 
-/// Writes the lines of `rows` for `decision`, ordered by key, and gives the
+/// Writes the lines of `rows` for `rule`, ordered by key, and gives the
 /// digest of the dataset.
-pub(crate) fn write(root: &Path, decision: &DecisionRef, mut rows: Vec<Row>) -> Result<String> {
+pub(crate) fn write(root: &Path, rule: &RuleRef, mut rows: Vec<Row>) -> Result<String> {
     rows.sort_by(|a, b| a.key.cmp(&b.key));
-    let question = Question::new(decision);
+    let question = Question::new(rule);
     let mut lines = Vec::new();
     for row in &rows {
         let group = if row.subject.state.file.is_empty() {
@@ -59,7 +59,7 @@ pub(crate) fn write(root: &Path, decision: &DecisionRef, mut rows: Vec<Row>) -> 
             LineKeys {
                 weight: row.source.weight(),
                 group,
-                decision: &decision.id,
+                rule: &rule.id,
                 key: &row.key,
                 attribution: serde_json::to_value(&row.attribution)?,
             },

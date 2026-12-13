@@ -1,10 +1,10 @@
-//! Whether a decision holds together with the decisions in force: the
-//! contradictions among the order decisions (proven on every shape of up to
-//! two declarations), the conflicts its examples declare, and the decisions
+//! Whether a rule holds together with the rules in force: the
+//! contradictions among the order rules (proven on every shape of up to
+//! two declarations), the conflicts its examples declare, and the rules
 //! whose findings its own cover (co-firing, empirical). Nothing is written and
-//! nothing is remembered: a document is laid over the project's decisions in
-//! memory. Whether its examples pass is `decision test`'s question: a
-//! decision whose examples fail is checked all the same.
+//! nothing is remembered: a document is laid over the project's rules in
+//! memory. Whether its examples pass is `rule test`'s question: a
+//! rule whose examples fail is checked all the same.
 
 use std::path::Path;
 
@@ -12,17 +12,17 @@ use lighthouse_engine::{Bounded, Contradicted, NogoodKind, Overlays};
 use lighthouse_logic::Tier;
 use lighthouse_model::Severity;
 use lighthouse_report::Detail;
-use lighthouse_spec::{Catalog, Decision, DecisionStatus};
+use lighthouse_spec::{Catalog, Rule, RuleStatus};
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::Value;
 
 use crate::{
-    CheckRequest, Result, Session, active_decisions,
+    CheckRequest, Result, Session, active_rules,
     authoring::{complete, layer, local_name},
     check::check_owning,
     cofiring::{Cofire, likely_implied_by, overlap, sort},
-    decisions::{DecisionTest, test_catalog},
+    rules::{RuleTest, test_catalog},
 };
 
 /// The exit code of a proven contradiction.
@@ -31,22 +31,22 @@ pub const CONTRADICTED: u8 = 1;
 /// The exit code of an analysis that did not finish.
 pub const UNFINISHED: u8 = 3;
 
-/// What `decision check` checks.
+/// What `rule check` checks.
 #[derive(Debug, Clone)]
 pub enum Target {
-    /// A `Decision` document the project does not have (or has in another
-    /// version): it is laid over the project's decisions, and not written.
+    /// A `Rule` document the project does not have (or has in another
+    /// version): it is laid over the project's rules, and not written.
     Document(Value),
-    /// A decision of the catalog, as the project has it.
+    /// A rule of the catalog, as the project has it.
     Id(String),
 }
 
-/// A decision not written: it makes decisions contradict that did not, and no
-/// decision settles it. What the check found is in `check`.
+/// A rule not written: it makes rules contradict that did not, and no
+/// rule settles it. What the check found is in `check`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Refused {
-    pub check: DecisionCheck,
-    /// The contradictions the decision introduces.
+    pub check: RuleCheck,
+    /// The contradictions the rule introduces.
     pub found: Vec<Contradiction>,
     /// What of the old version could not be searched in full, so that a
     /// contradiction it had may be counted as new.
@@ -55,12 +55,8 @@ pub struct Refused {
 
 impl Refused {
     /// The refusal of `check` for the contradictions `found` in it, against
-    /// `before`, the check of the decision as it was.
-    pub fn new(
-        check: &DecisionCheck,
-        found: &[&Contradiction],
-        before: Option<&DecisionCheck>,
-    ) -> Self {
+    /// `before`, the check of the rule as it was.
+    pub fn new(check: &RuleCheck, found: &[&Contradiction], before: Option<&RuleCheck>) -> Self {
         let old_incomplete = before.map(|b| b.incomplete.clone()).unwrap_or_default();
         let mut check = check.clone();
         if !old_incomplete.is_empty() {
@@ -80,8 +76,8 @@ impl std::fmt::Display for Refused {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "`{}` was not written, it contradicts the decisions in force:",
-            self.check.decision
+            "`{}` was not written, it contradicts the rules in force:",
+            self.check.rule
         )?;
         self.found
             .iter()
@@ -99,44 +95,44 @@ impl std::fmt::Display for Refused {
 
 impl std::error::Error for Refused {}
 
-/// The `DecisionCheck` kind: what the decisions in force say of one decision.
+/// The `RuleCheck` kind: what the rules in force say of one rule.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
-pub struct DecisionCheck {
-    pub decision: String,
+pub struct RuleCheck {
+    pub rule: String,
     /// The worst of what was found, in this order: `contradicts`,
     /// `incomplete`, `implied`, `interferes`, `independent`. `implied` is
     /// never the verdict yet: proven implication is not computed.
     pub verdict: Verdict,
-    /// How far the decision can be reasoned about without running it: `F`
+    /// How far the rule can be reasoned about without running it: `F`
     /// formal, `O` ordering, `T` the rest.
     pub tier: String,
     /// Why it is in that tier.
     pub tier_reason: String,
-    /// The sets of decisions that cannot hold together with this one, each
+    /// The sets of rules that cannot hold together with this one, each
     /// with the smallest code that shows it.
     pub contradicts: Vec<Contradiction>,
-    /// The decisions that provably imply this one or are equivalent to it.
+    /// The rules that provably imply this one or are equivalent to it.
     /// Always empty: proven implication is not computed yet.
     pub implied: Vec<Implied>,
-    /// The decisions that report on most of the subjects this one reports on,
-    /// over the findings of the project's run with this decision enabled. A
+    /// The rules that report on most of the subjects this one reports on,
+    /// over the findings of the project's run with this rule enabled. A
     /// lead for a person, never a finding.
     pub likely_implied_by: Vec<LikelyImplied>,
-    /// The conflicts the examples of the decision declare and still have with
-    /// other decisions.
+    /// The conflicts the examples of the rule declare and still have with
+    /// other rules.
     pub interferes: Vec<Interference>,
-    /// The order decisions it was held to, in each language searched in full,
+    /// The order rules it was held to, in each language searched in full,
     /// that it does not contradict.
     pub independent_of: Vec<String>,
-    /// The enabled decisions on the same subject and a shared language that
+    /// The enabled rules on the same subject and a shared language that
     /// no formal analysis decides (tier `T`): they may bear on this one.
     pub gaps: Vec<String>,
     /// What the searches done in full covered: no other contradiction exists
     /// within it. Never "proven consistent". Told only when none was found.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub bounded: Vec<Scope>,
-    /// Why an analysis involving this decision could not be done in full.
+    /// Why an analysis involving this rule could not be done in full.
     /// A line about the run of the project behind `likelyImpliedBy` is told
     /// here too, and does not change the verdict or the exit code.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -150,13 +146,13 @@ pub struct DecisionCheck {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum Verdict {
-    /// A set of decisions that includes this one cannot hold together.
+    /// A set of rules that includes this one cannot hold together.
     Contradicts,
-    /// An analysis involving this decision did not finish.
+    /// An analysis involving this rule did not finish.
     Incomplete,
-    /// Other decisions provably cover it.
+    /// Other rules provably cover it.
     Implied,
-    /// Its examples declare conflicts with other decisions.
+    /// Its examples declare conflicts with other rules.
     Interferes,
     /// Nothing was found.
     #[default]
@@ -178,22 +174,22 @@ pub enum Basis {
     Incomplete,
 }
 
-/// A set of decisions that cannot hold together.
+/// A set of rules that cannot hold together.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Contradiction {
     /// The language of the code the contradiction is on.
     pub language: String,
-    /// The other decisions; this one alone when it flags every order of
+    /// The other rules; this one alone when it flags every order of
     /// some declarations.
     pub with: Vec<String>,
     pub kind: Kind,
     pub basis: Basis,
-    /// The shape of code, the order each decision forces and, at `--detail
+    /// The shape of code, the order each rule forces and, at `--detail
     /// full`, every arrangement and who flags it.
     pub witness: Value,
-    /// The decision that supersedes another of the set: the order of the
-    /// decisions settles the contradiction, and it does not fail the check.
+    /// The rule that supersedes another of the set: the order of the
+    /// rules settles the contradiction, and it does not fail the check.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub resolved_by: Option<String>,
 }
@@ -219,13 +215,13 @@ impl Contradiction {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum Kind {
-    /// No order of some declarations satisfies the decisions.
+    /// No order of some declarations satisfies the rules.
     Order,
-    /// Together the decisions flag every subject.
+    /// Together the rules flag every subject.
     Covering,
 }
 
-/// Decisions that provably cover this one.
+/// Rules that provably cover this one.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Implied {
@@ -235,7 +231,7 @@ pub struct Implied {
     pub label: String,
 }
 
-/// How a set of decisions covers one.
+/// How a set of rules covers one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum Equivalence {
@@ -243,37 +239,37 @@ pub enum Equivalence {
     Implied,
 }
 
-/// A decision that reports on most of the subjects of this one.
+/// A rule that reports on most of the subjects of this one.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct LikelyImplied {
     pub by: String,
     pub language: String,
-    /// The share of this decision's subjects the other reports on too, in
+    /// The share of this rule's subjects the other reports on too, in
     /// percent.
     pub cofire: f64,
-    /// How many subjects this decision reports on in the language.
+    /// How many subjects this rule reports on in the language.
     pub subjects: usize,
     pub basis: Basis,
 }
 
-/// A conflict with another decision that an example of the decision declares
+/// A conflict with another rule that an example of the rule declares
 /// and the code still has.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Interference {
     /// The language of the example.
     pub language: String,
-    /// The other decision.
+    /// The other rule.
     pub with: String,
     /// The example that shows it.
     pub example: String,
-    /// Whether the fix of the decision introduces it, rather than the code
+    /// Whether the fix of the rule introduces it, rather than the code
     /// having it anyway.
     pub introduced: bool,
-    /// Where the other decision reports, as `file:line`.
+    /// Where the other rule reports, as `file:line`.
     pub places: Vec<String>,
-    /// What the other decision says there.
+    /// What the other rule says there.
     pub message: String,
 }
 
@@ -286,15 +282,15 @@ pub struct Scope {
     pub declarations: usize,
     pub alphabet: String,
     pub renderer: String,
-    /// The decisions with the params and digests the search saw.
+    /// The rules with the params and digests the search saw.
     pub params: Vec<Assumed>,
 }
 
-/// A decision as a search saw it: what it asks, in a digest.
+/// A rule as a search saw it: what it asks, in a digest.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Assumed {
-    pub decision: String,
+    pub rule: String,
     pub digest: String,
 }
 
@@ -302,7 +298,7 @@ impl From<(&(String, Bounded), &Catalog)> for Scope {
     fn from(((language, bounded), catalog): (&(String, Bounded), &Catalog)) -> Self {
         let named = |uid: &str| {
             catalog
-                .decisions()
+                .rules()
                 .find(|d| d.key() == uid)
                 .map_or_else(|| uid.to_owned(), |d| d.id().to_owned())
         };
@@ -315,7 +311,7 @@ impl From<(&(String, Bounded), &Catalog)> for Scope {
                 .params
                 .iter()
                 .map(|assumption| Assumed {
-                    decision: named(&assumption.uid),
+                    rule: named(&assumption.uid),
                     digest: assumption.digest.clone(),
                 })
                 .collect(),
@@ -323,7 +319,7 @@ impl From<(&(String, Bounded), &Catalog)> for Scope {
     }
 }
 
-impl DecisionCheck {
+impl RuleCheck {
     /// The exit code: 1 a contradiction, 3 an analysis that did not finish,
     /// else 0.
     pub fn code(&self) -> u8 {
@@ -334,15 +330,15 @@ impl DecisionCheck {
         }
     }
 
-    /// Whether a set of decisions that includes this one cannot hold
-    /// together and no decision settles it.
+    /// Whether a set of rules that includes this one cannot hold
+    /// together and no rule settles it.
     pub fn contradicted(&self) -> bool {
         self.contradicts.iter().any(is_open)
     }
 
-    /// The contradictions no decision settles that `before`, the check of
-    /// the decision as it was, did not have open (one it had settled and the
-    /// update reopens is new): the same decisions in the same
+    /// The contradictions no rule settles that `before`, the check of
+    /// the rule as it was, did not have open (one it had settled and the
+    /// update reopens is new): the same rules in the same
     /// language is the same contradiction, however its witness reads.
     pub fn introduced_since(&self, before: Option<&Self>) -> Vec<&Contradiction> {
         let known: Vec<(&str, &[String])> = before
@@ -357,8 +353,8 @@ impl DecisionCheck {
             .collect()
     }
 
-    /// What a decision that is written anyway says of how it sits with the
-    /// others: what its examples declare, a contradiction a decision
+    /// What a rule that is written anyway says of how it sits with the
+    /// others: what its examples declare, a contradiction a rule
     /// settles, and what could not be searched.
     pub fn notice(&self) -> Option<String> {
         let mut told: Vec<String> = Vec::new();
@@ -378,15 +374,11 @@ impl DecisionCheck {
                 .iter()
                 .map(|line| format!("not searched: {line}")),
         );
-        (!told.is_empty()).then(|| {
-            format!(
-                "checked against the decisions in force: {}",
-                told.join("; ")
-            )
-        })
+        (!told.is_empty())
+            .then(|| format!("checked against the rules in force: {}", told.join("; ")))
     }
 
-    /// The worst of what was found: a contradiction no decision settles,
+    /// The worst of what was found: a contradiction no rule settles,
     /// then an analysis that did not finish, then proven implication, then
     /// interference, then nothing.
     pub fn worst_verdict(&self) -> Verdict {
@@ -419,16 +411,16 @@ impl DecisionCheck {
     }
 }
 
-/// What the decisions in force say of `target`, over the project of
+/// What the rules in force say of `target`, over the project of
 /// `session`.
-pub fn check_decision(session: &Session, target: Target, detail: Detail) -> Result<DecisionCheck> {
+pub fn check_rule(session: &Session, target: Target, detail: Detail) -> Result<RuleCheck> {
     let (candidate, id) = overlay(session, target)?;
     examine(&candidate, &id, detail, true).map(|(check, _)| check)
 }
 
-/// The check of the decision `id` of `candidate`, with the test of its
+/// The check of the rule `id` of `candidate`, with the test of its
 /// examples that it rests on. `cofire` runs the project to find the
-/// decisions that likely imply it, which costs one check of the project;
+/// rules that likely imply it, which costs one check of the project;
 /// without it only the formal part is done. What a search covered is told
 /// only when it found nothing and finished.
 pub(crate) fn examine(
@@ -436,20 +428,20 @@ pub(crate) fn examine(
     id: &str,
     detail: Detail,
     cofire: bool,
-) -> Result<(DecisionCheck, DecisionTest)> {
-    let decision = candidate
+) -> Result<(RuleCheck, RuleTest)> {
+    let rule = candidate
         .catalog
-        .decision(id)
-        .ok_or_else(|| format!("unknown decision `{id}`"))?;
-    let tier = lighthouse_logic::tier(candidate.comp.cel(), decision);
-    let mut check = DecisionCheck {
-        decision: id.to_owned(),
+        .rule(id)
+        .ok_or_else(|| format!("unknown rule `{id}`"))?;
+    let tier = lighthouse_logic::tier(candidate.comp.cel(), rule);
+    let mut check = RuleCheck {
+        rule: id.to_owned(),
         tier: tier.tier.as_str().to_owned(),
         tier_reason: tier.tier_reason,
-        ..DecisionCheck::default()
+        ..RuleCheck::default()
     };
-    if !decision.automated() {
-        return Ok((check, DecisionTest::default()));
+    if !rule.automated() {
+        return Ok((check, RuleTest::default()));
     }
     let (mut test, analysis) =
         test_catalog(candidate, &candidate.catalog, &[id.to_owned()], None, None)?;
@@ -479,11 +471,11 @@ pub(crate) fn examine(
             .collect();
     }
     let searched: Vec<&str> = check.bounded.iter().map(|s| s.language.as_str()).collect();
-    check.independent_of = held_to(candidate, decision, &searched);
+    check.independent_of = held_to(candidate, rule, &searched);
     check
         .independent_of
         .retain(|id| !check.contradicts.iter().any(|c| c.with.contains(id)));
-    check.gaps = gaps(candidate, decision)?;
+    check.gaps = gaps(candidate, rule)?;
     let (likely, unfinished) = match cofire {
         true => likely_implied(candidate, id)?,
         false => (Vec::new(), None),
@@ -496,33 +488,33 @@ pub(crate) fn examine(
 }
 
 /// The session with `target` in it, in memory, enabled at the severity it
-/// asks, and the id of the decision.
+/// asks, and the id of the rule.
 pub fn overlay(session: &Session, target: Target) -> Result<(Session, String)> {
     let (mut candidate, id) = match target {
         Target::Id(id) => {
-            if session.catalog.decision(&id).is_none() {
-                return Err(format!("unknown decision `{id}`").into());
+            if session.catalog.rule(&id).is_none() {
+                return Err(format!("unknown rule `{id}`").into());
             }
             (session.clone(), id)
         }
         Target::Document(mut document) => {
             let (id, name) = local_name(&document)?;
             complete(&mut document);
-            // A proposed decision is checked as it would be once accepted.
+            // A proposed rule is checked as it would be once accepted.
             if let Some(spec) = document.get_mut("spec").and_then(Value::as_object_mut) {
                 spec.insert(
                     "status".to_owned(),
-                    serde_json::to_value(DecisionStatus::Accepted)?,
+                    serde_json::to_value(RuleStatus::Accepted)?,
                 );
             }
             let local = layer(session, &name, &document)?;
             (session.overlaid(local)?, id)
         }
     };
-    if !active_decisions(&candidate)?.contains(&id) {
+    if !active_rules(&candidate)?.contains(&id) {
         let level = candidate
             .catalog
-            .decision(&id)
+            .rule(&id)
             .and_then(|d| d.severity)
             .unwrap_or(Severity::Warn);
         candidate.config = candidate.config.clone().with_rule(&id, level);
@@ -530,15 +522,15 @@ pub fn overlay(session: &Session, target: Target) -> Result<(Session, String)> {
     Ok((candidate, id))
 }
 
-/// The enabled decisions of tier `T` that select what `decision` selects, in
-/// a language both apply to: as co-firing compares decisions.
-pub fn gaps(session: &Session, decision: &Decision) -> Result<Vec<String>> {
-    let active = active_decisions(session)?;
+/// The enabled rules of tier `T` that select what `rule` selects, in
+/// a language both apply to: as co-firing compares rules.
+pub fn gaps(session: &Session, rule: &Rule) -> Result<Vec<String>> {
+    let active = active_rules(session)?;
     let mut ids: Vec<String> = session
         .catalog
-        .decisions()
-        .filter(|d| d.id() != decision.id() && active.contains(d.id()))
-        .filter(|d| sort(d) == sort(decision) && overlap(decision, d, None))
+        .rules()
+        .filter(|d| d.id() != rule.id() && active.contains(d.id()))
+        .filter(|d| sort(d) == sort(rule) && overlap(rule, d, None))
         .filter(|d| lighthouse_logic::tier(session.comp.cel(), d).tier == Tier::T)
         .map(|d| d.id().to_owned())
         .collect();
@@ -546,15 +538,15 @@ pub fn gaps(session: &Session, decision: &Decision) -> Result<Vec<String>> {
     Ok(ids)
 }
 
-/// The order decisions, other than `decision`, that apply to one of
+/// The order rules, other than `rule`, that apply to one of
 /// `languages`: the ones the search holds it to there.
-pub fn held_to(session: &Session, decision: &Decision, languages: &[&str]) -> Vec<String> {
+pub fn held_to(session: &Session, rule: &Rule, languages: &[&str]) -> Vec<String> {
     let orders = session.orders();
     let mut ids: Vec<String> = session
         .catalog
-        .decisions()
+        .rules()
         .filter(|other| {
-            other.id() != decision.id()
+            other.id() != rule.id()
                 && other.automated()
                 && orders(other)
                 && languages.iter().any(|language| other.applies_to(language))
@@ -565,7 +557,7 @@ pub fn held_to(session: &Session, decision: &Decision, languages: &[&str]) -> Ve
     ids
 }
 
-/// The decisions whose findings cover most of those of `id` over a run of the
+/// The rules whose findings cover most of those of `id` over a run of the
 /// project with `id` enabled, and a line when that run did not finish: what
 /// co-firing counts is then less than the project has.
 pub fn likely_implied(session: &Session, id: &str) -> Result<(Vec<LikelyImplied>, Option<String>)> {
@@ -586,7 +578,7 @@ pub fn likely_implied(session: &Session, id: &str) -> Result<(Vec<LikelyImplied>
     Ok((likely, unfinished))
 }
 
-/// Whether the contradiction fails the check: no decision settles it.
+/// Whether the contradiction fails the check: no rule settles it.
 fn is_open(c: &Contradiction) -> bool {
     c.resolved_by.is_none()
 }

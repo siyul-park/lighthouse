@@ -1,4 +1,4 @@
-//! The options of a decision, declared as a JSON Schema object: one property
+//! The options of a rule, declared as a JSON Schema object: one property
 //! per option with its `type`, `default` and `description`. Rules read their
 //! defaults from here, not from code.
 
@@ -10,7 +10,7 @@ use serde_json::{Map, Value};
 
 mod shape;
 
-/// The option of a decision that reports several kinds: a list whose items
+/// The option of a rule that reports several kinds: a list whose items
 /// are one of the declared kinds, of which the default switches some on.
 pub(crate) const KINDS: &str = "kinds";
 
@@ -55,7 +55,7 @@ impl fmt::Display for OptionType {
     }
 }
 
-/// A JSON Schema object that declares the options of a decision. Keys not
+/// A JSON Schema object that declares the options of a rule. Keys not
 /// declared are refused: `additionalProperties` is `false`.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

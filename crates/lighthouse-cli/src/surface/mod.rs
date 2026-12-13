@@ -10,11 +10,11 @@ pub mod args;
 mod check;
 pub mod commands;
 mod config;
-mod decision;
 mod list;
 mod model;
 pub mod reply;
 mod review;
+mod rule;
 pub mod tools;
 
 pub use commands::{Action, run};

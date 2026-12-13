@@ -1,0 +1,249 @@
+# yaml-language-server: $schema=../../../schema/rule.schema.json
+apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: testing/owner-file
+  uid: 6a1f0c52-8d3e-4f7b-9b0a-2c5e7d4a91b3
+spec:
+  title: The tests of a source file live in its test file
+  context: >-
+    A source file has one test file, named after it, and the tests of its
+    symbols are read there. This is the test-side twin of `design/owner-file`,
+    which keeps the members of an owner together in one source file; and it is
+    why `core/max-lines` asks for no split by size: a test file grows with its
+    source file, not apart from it.
+
+    Go: `go test` runs the files named `*_test.go`, and the standard library
+    names each after the file it tests (`strings.go`, `strings_test.go`). The
+    test file of `x.go` is `x_test.go` in the same directory, whether its
+    package is `x` or `x_test`. A build constraint in a file name is no part
+    of the name (go/build: `name_GOOS_GOARCH`, `name_GOOS`, `name_GOARCH`,
+    before `_test`): `x_arm64_test.go` is the test file of `x_arm64.go` when
+    that exists, else of the files whose stem is `x`. A file a `//go:build`
+    line constrains whose name only adds a word (`enter_other.go`, beside
+    `enter_arm64.go`) has the stem of the constrained file it excludes
+    (`enter`): the tests of the variants live in one `enter_test.go`, which
+    compiles in every build context, and a test file named after one variant
+    (`enter_other_test.go`) is paired with it too. Two findings, told apart by the evidence
+    `kind`. `unpaired`: a test file named after no source file of its
+    directory (`helpers_test.go` beside no `helpers.go`), reported at its first
+    declaration; `export_test.go`, `main_test.go`, example files and benchmark
+    files (`example_test.go`, `example_*_test.go`, `*_example_test.go`,
+    `bench_test.go`, `*_bench_test.go`) are Go conventions that need no source
+    file (option `allow`, globs of the base name), and a directory with
+    no source file at all (`examples/`, a conformance suite) has nothing to be
+    named after. `misplaced`: an owner test (see `testing/no-missing-owner`) of
+    a symbol declared in `y.go` that sits in a test file other than
+    `y_test.go`.
+
+    Rust, TypeScript and Python are not judged yet.
+
+    No tool has this precedent. The severity follows the measured precision of
+    the findings. Measured on cel and qlbridge with the strict Go baseline
+    configuration (minivm, which was being edited, left out): `misplaced` 11 of
+    11 right and `unpaired` 14 of 14 right, so 100% and 100%. An owner test
+    counts only when it also reaches its target (it uses the symbol, or a
+    member of a type), a target in generated code is never judged, and a test
+    that uses something its own file's source declares stays where it is; each
+    rule removed false findings that the name alone produced (a parser test
+    named after the statement types it asserts, a test named after a generated
+    protobuf type), at the price of fewer findings (17 became 11 on cel). The
+    Go example and benchmark file conventions are in `allow`. At 95% or more
+    for each kind the project approved `error` (user rule, outside the
+    precedent gate).
+  scope:
+    subject: symbol
+    tests: only
+    examples: exclude
+  languages:
+    go: {}
+  requirement: >-
+    The tests of a source file's symbols MUST live in that file's test file, and
+    a test file MUST be named after a source file of its package.
+  severity: error
+  params:
+    properties:
+      allow:
+        type: array
+        items:
+          type: string
+        default: [export, example, 'example_*', '*_example', bench, '*_bench', main]
+        description: >-
+          Globs of the base names of test files that need no source file: Go's
+          `export_test.go`, its example files (`example_test.go`,
+          `example_*_test.go`, `*_example_test.go`) and benchmark files
+          (`bench_test.go`, `*_bench_test.go`).
+    additionalProperties: false
+  check:
+    type: cel
+    select: symbol
+    variables:
+      - name: parts
+        expression: "object.file.split('/')"
+      - name: unpaired
+        expression: >-
+          object.file.endsWith('_test.go') && size(request.file.symbols) > 0 && request.file.symbols[0].id == object.id
+          && request.file.pair != null && request.file.pair.sourced && request.file.pair.found == ''
+          && !params.allow.exists(g, glob.matches(request.file.pair.base, g))
+      - name: owned
+        expression: "object.kind == 'test' && has(object.owned) && object.owned != null ? object.owned : {}"
+      - name: misplaced
+        expression: >-
+          size(variables.owned) > 0 && object.file.endsWith('_test.go')
+          && variables.owned.file.split('/').slice(0, size(variables.owned.file.split('/')) - 1) == variables.parts.slice(0, size(variables.parts) - 1)
+          && object.file_stem != variables.owned.file_stem + '_test'
+          && object.file != variables.owned.file.replace('.go', '_test.go')
+    where: variables.unpaired || variables.misplaced
+    message: >-
+      {{ variables.unpaired
+         ? 'test file ' + object.file + ' has no source file ' + request.file.pair.base + '.go'
+         : object.name + ' tests ' + variables.owned.name + ' of ' + variables.owned.file.split('/')[size(variables.owned.file.split('/')) - 1]
+           + '; it belongs in ' + variables.owned.file_stem + '_test.go' }}
+    evidence:
+      kind: "variables.unpaired ? 'unpaired' : 'misplaced'"
+      symbol: "variables.unpaired ? '' : variables.owned.id"
+    identity:
+      subject: object.id
+  provenance:
+    wasDerivedFrom:
+      - "Go standard library layout: tests of x.go are in x_test.go (https://pkg.go.dev/cmd/go#hdr-Test_packages)"
+      - "Lighthouse design/owner-file and core/max-lines"
+  examples:
+    - name: valid-pair
+      language: go
+      kind: valid
+      canonical: true
+      files:
+        - path: store.go
+          body: |-
+            package sample
+
+            // Get is part of the example.
+            func Get() int { return 1 }
+        - path: store_test.go
+          body: |-
+            package sample
+
+            import "testing"
+
+            func TestGet(t *testing.T) {
+            	if Get() != 1 {
+            		t.Fatal("get")
+            	}
+            }
+    - name: build-constraint-test-file
+      language: go
+      kind: valid
+      files:
+        - path: machine.go
+          body: |-
+            package sample
+
+            // Get is part of the example.
+            func Get() int { return 1 }
+        - path: machine_arm64_test.go
+          body: |-
+            package sample
+
+            import "testing"
+
+            func TestGet(t *testing.T) {
+            	if Get() != 1 {
+            		t.Fatal("get")
+            	}
+            }
+    - name: example-and-benchmark-files
+      language: go
+      kind: valid
+      files:
+        - path: store.go
+          body: |-
+            package sample
+
+            // Get is part of the example.
+            func Get() int { return 1 }
+        - path: store_example_test.go
+          body: |-
+            package sample
+
+            import "testing"
+
+            func ExampleGet() {}
+
+            func TestExampleOnly(t *testing.T) {}
+        - path: store_bench_test.go
+          body: |-
+            package sample
+
+            import "testing"
+
+            func BenchmarkGet(b *testing.B) {}
+    - name: unpaired-helpers
+      language: go
+      kind: invalid
+      files:
+        - path: store.go
+          body: |-
+            package sample
+
+            func Get() int { return 1 }
+        - path: helpers_test.go
+          body: |-
+            package sample
+
+            import "testing"
+
+            func TestGet(t *testing.T) {
+            	if Get() != 1 {
+            		t.Fatal("get")
+            	}
+            }
+      expect:
+        - line: 5
+    - name: misplaced-test
+      language: go
+      kind: invalid
+      files:
+        - path: store.go
+          body: |-
+            package sample
+
+            func Get() int { return 1 }
+
+            func Set() int { return 2 }
+        - path: set.go
+          body: |-
+            package sample
+
+            func Put() int { return 3 }
+        - path: store_test.go
+          body: |-
+            package sample
+
+            import "testing"
+
+            func TestGet(t *testing.T) {
+            	if Get() != 1 {
+            		t.Fatal("get")
+            	}
+            }
+
+            func TestPut(t *testing.T) {
+            	if Put() != 3 {
+            		t.Fatal("put")
+            	}
+            }
+        - path: set_test.go
+          body: |-
+            package sample
+
+            import "testing"
+
+            func TestSet(t *testing.T) {
+            	if Set() != 2 {
+            		t.Fatal("set")
+            	}
+            }
+      expect:
+        - line: 5
+        - line: 11

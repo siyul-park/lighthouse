@@ -11,13 +11,10 @@ fn schema_describes_the_envelope_and_names_its_file() {
     );
     assert_eq!(schema["properties"]["kind"]["const"], "ToyKind");
     assert_eq!(schema["properties"]["apiVersion"]["const"], API_VERSION);
+    assert_eq!(schema_file("RuleOverride"), "rule-override.schema.json");
     assert_eq!(
-        schema_file("DecisionOverride"),
-        "decision-override.schema.json"
-    );
-    assert_eq!(
-        header("Decision", "../schema/"),
-        "# yaml-language-server: $schema=../schema/decision.schema.json\n"
+        header("Rule", "../schema/"),
+        "# yaml-language-server: $schema=../schema/rule.schema.json\n"
     );
 }
 

@@ -238,7 +238,7 @@ fn only_fixes_by_a_model_are_judged() {
 }
 
 #[test]
-fn counts_are_kept_per_decision_and_declines_by_class() {
+fn counts_are_kept_per_rule_and_declines_by_class() {
     let account = Account::default();
     for event in [
         Event::Asked,

@@ -8,13 +8,13 @@ vocabulary!(Safety, "safety" {
     Unsafe => "unsafe",
 });
 
-/// Why the fix of a decision does not run, whoever would make it: one of a
+/// Why the fix of a rule does not run, whoever would make it: one of a
 /// closed set, said the same way for a rule, a command, a plugin and a model.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
 )]
 pub enum Unavailable {
-    /// A model fix, and no agent that edits is bound to the decision.
+    /// A model fix, and no agent that edits is bound to the rule.
     #[serde(rename = "no agent binding")]
     NoAgentBinding,
     /// The fix runs a program, and this machine has no sandbox to run it in.
@@ -26,7 +26,7 @@ pub enum Unavailable {
     /// A model that costs, and the requests the budget allows were made.
     #[serde(rename = "budget spent")]
     BudgetSpent,
-    /// Nothing serves the kind of fix the decision names.
+    /// Nothing serves the kind of fix the rule names.
     #[serde(rename = "provider unavailable")]
     NoProvider,
 }

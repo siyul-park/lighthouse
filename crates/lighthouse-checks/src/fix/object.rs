@@ -44,7 +44,7 @@ pub(super) enum Object {
 impl Object {
     /// The node a fix of a check that selects `select` (with its own identity
     /// when `identity`) reads as `object`, or why it cannot: a directive and a
-    /// decision document are not found again from a finding, and a module or an
+    /// rule document are not found again from a finding, and a module or an
     /// edge whose check names its own identity is not found by it.
     pub(super) fn of(select: Option<Select>, identity: bool) -> Result<Self, String> {
         let select = select.ok_or("its check selects no subject to read as `object`")?;
@@ -61,7 +61,7 @@ impl Object {
             }
             Select::Module => Self::Module,
             Select::Edge => Self::Edge,
-            Select::Directive | Select::Decision => {
+            Select::Directive | Select::Rule => {
                 return Err(format!(
                     "reading `object` of a {} is not supported yet",
                     select.name()

@@ -1,7 +1,7 @@
 //! The composition of the CEL environment: the libraries of the bundled
 //! plugins registered into the `cel` crate's standard environment, and the
 //! function catalog they declare, which the load-time check of the functions a
-//! decision calls, the revision of a check and the generated docs read. The
+//! rule calls, the revision of a check and the generated docs read. The
 //! composition root builds one [`Composition`] and passes it to everything
 //! that compiles or runs an expression; nothing keeps it in a global.
 
@@ -62,7 +62,7 @@ pub struct Entry {
 }
 /// The composition of the bundled libraries, which the composition root
 /// registers in `libraries`: what every entry point builds before it reads a
-/// decision.
+/// rule.
 pub fn compose(libraries: &Registry) -> Result<Composition, String> {
     compose_with(libraries, true)
 }

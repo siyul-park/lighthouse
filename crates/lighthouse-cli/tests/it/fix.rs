@@ -53,7 +53,7 @@ pub(crate) fn rust_project(source: &str, extra: &str) -> TempDir {
     rust_project_in(source, extra, "")
 }
 
-/// The same, with the pack `rust` and its recommended decisions:
+/// The same, with the pack `rust` and its recommended rules:
 /// `core/formatted`.
 fn rust_formatted_project(source: &str, extra: &str) -> TempDir {
     rust_project_in(source, extra, "rust")
@@ -183,7 +183,7 @@ fn paths_and_rules_select_what_is_fixed() {
             "check",
             "sub",
             "--fix",
-            "--decision",
+            "--rule",
             "design/declaration-groups",
         ])
         .assert()
@@ -207,20 +207,17 @@ fn an_unformatted_go_file_is_a_finding_and_its_fix_makes_gofmt_clean() {
             "json",
             "--detail",
             "full",
-            "--decision",
+            "--rule",
             "core/formatted",
         ])
         .output()
         .unwrap();
     let report: serde_json::Value = serde_json::from_slice(&found.stdout).unwrap();
-    assert_eq!(
-        report["findings"][0]["decision"], "core/formatted",
-        "{report}"
-    );
+    assert_eq!(report["findings"][0]["rule"], "core/formatted", "{report}");
     assert_eq!(report["findings"][0]["severity"], "error", "{report}");
 
     lighthouse(dir.path())
-        .args(["check", "--fix", "--decision", "core/formatted"])
+        .args(["check", "--fix", "--rule", "core/formatted"])
         .assert()
         .success();
 
@@ -284,7 +281,7 @@ fn a_rename_is_declined_because_no_provider_has_complete_references_yet() {
     let Some(dir) = go_project(
         &[
             ("a.go", source),
-            (".lighthouse/decisions/old.yaml", RENAME_RULE),
+            (".lighthouse/rules/old.yaml", RENAME_RULE),
         ],
         "[rules]\n\"local/old-suffix\" = \"error\"\n",
     ) else {
@@ -292,7 +289,7 @@ fn a_rename_is_declined_because_no_provider_has_complete_references_yet() {
     };
 
     lighthouse(dir.path())
-        .args(["check", "--fix", "--decision", "local/old-suffix"])
+        .args(["check", "--fix", "--rule", "local/old-suffix"])
         .assert()
         .stderr(predicate::str::contains("complete-references"));
 
@@ -305,7 +302,7 @@ fn a_rename_is_declined_in_rust_too() {
     let dir = rust_project(source, "[rules]\n\"local/old-suffix\" = \"error\"\n");
     write(
         dir.path(),
-        ".lighthouse/decisions/old.yaml",
+        ".lighthouse/rules/old.yaml",
         &RENAME_RULE.replace("endsWith(\\\"Old\\\")", "endsWith(\\\"_old\\\")"),
     );
 
@@ -318,7 +315,7 @@ fn a_rename_is_declined_in_rust_too() {
 }
 
 const RENAME_RULE: &str = r#"apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: local/old-suffix
 spec:
@@ -384,7 +381,7 @@ spec:
 "#;
 
 pub(crate) const UPPERCASE: &str = r#"apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: local/shout
 spec:
@@ -433,7 +430,7 @@ pub(crate) fn text_project(rule: &str) -> TempDir {
         "lighthouse.toml",
         &lighthouse_test_support::project("plugins = []\n[rules]\n\"local/shout\" = \"error\"\n"),
     );
-    write(dir.path(), ".lighthouse/decisions/shout.yaml", rule);
+    write(dir.path(), ".lighthouse/rules/shout.yaml", rule);
     write(dir.path(), "a.txt", "hello\n");
     dir
 }
@@ -443,7 +440,7 @@ fn a_fixer_can_be_named_for_a_rule_that_has_none() {
     let dir = text_project(UPPERCASE);
     // A rule with no fix of its own flags the same file; the fixer of
     // `local/shout` is named for it and its fix is `unsafe`.
-    write(dir.path(), ".lighthouse/decisions/plain.yaml", PLAIN);
+    write(dir.path(), ".lighthouse/rules/plain.yaml", PLAIN);
     write(
         dir.path(),
         "lighthouse.toml",
@@ -454,7 +451,7 @@ fn a_fixer_can_be_named_for_a_rule_that_has_none() {
         "--fix",
         "--fixer",
         "local/shout",
-        "--decision",
+        "--rule",
         "local/plain",
     ];
 
@@ -476,7 +473,7 @@ fn a_fixer_can_be_named_for_a_rule_that_has_none() {
 }
 
 const PLAIN: &str = r#"apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: local/plain
 spec:
@@ -547,7 +544,7 @@ fn a_command_that_fails_is_declined_and_leaves_the_file() {
 }
 
 const DOCUMENT_RULE: &str = r#"apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: local/documented
 spec:
@@ -614,7 +611,7 @@ fn a_replace_inserts_a_doc_line_in_go() {
     let Some(dir) = go_project(
         &[
             ("a.go", "package demo\n\nfunc Run() int { return 1 }\n"),
-            (".lighthouse/decisions/doc.yaml", DOCUMENT_RULE),
+            (".lighthouse/rules/doc.yaml", DOCUMENT_RULE),
         ],
         "[rules]\n\"local/documented\" = \"error\"\n",
     ) else {
@@ -640,7 +637,7 @@ fn a_replace_inserts_a_doc_line_in_rust() {
     );
     write(
         dir.path(),
-        ".lighthouse/decisions/doc.yaml",
+        ".lighthouse/rules/doc.yaml",
         &DOCUMENT_RULE.replace("'// '", "'/// '"),
     );
 
@@ -656,7 +653,7 @@ fn a_replace_inserts_a_doc_line_in_rust() {
 }
 
 #[test]
-fn a_run_without_the_store_still_honors_the_committed_decisions() {
+fn a_run_without_the_store_still_honors_the_committed_rules() {
     let banner = "package demo\n\nfunc main() {\n\t_ = helper()\n}\n\n// ---- Helpers ----\nfunc helper() int {\n\treturn 1\n}\n";
     let Some(dir) = go_project(&[("a.go", banner)], "") else {
         return;
@@ -668,7 +665,7 @@ fn a_run_without_the_store_still_honors_the_committed_decisions() {
             "json",
             "--detail",
             "full",
-            "--decision",
+            "--rule",
             "design/no-noise-comment",
         ])
         .output()
@@ -703,7 +700,7 @@ fn a_run_without_the_store_still_honors_the_committed_decisions() {
         .assert()
         .success();
 
-    assert_eq!(read(&dir, "a.go"), banner, "the team's decision stands");
+    assert_eq!(read(&dir, "a.go"), banner, "the team's rule stands");
 }
 
 #[test]
@@ -714,7 +711,7 @@ fn a_rust_file_that_declares_a_module_file_is_fixed_without_touching_the_module(
     write(dir.path(), "src/tests.rs", "use super::*;\n");
 
     lighthouse(dir.path())
-        .args(["check", "--fix", "--decision", "design/declaration-groups"])
+        .args(["check", "--fix", "--rule", "design/declaration-groups"])
         .assert()
         .success()
         .stderr(predicate::str::contains("rolled back").not())

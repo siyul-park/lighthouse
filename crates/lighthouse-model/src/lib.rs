@@ -57,8 +57,12 @@ pub use usage::Usage;
 pub use vars::{replace_vars, var, var_os};
 pub use vocabulary::UnknownTerm;
 
-/// Decision options as configured in `lighthouse.toml`.
+/// Rule options as configured in `lighthouse.toml`.
 pub type Options = serde_json::Map<String, serde_json::Value>;
+
+/// What a project or an example sets of the params of attributes, by
+/// attribute id.
+pub type AttributeParams = std::collections::BTreeMap<String, Options>;
 
 /// Errors cross threads: the MCP server runs operations on a blocking pool.
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;

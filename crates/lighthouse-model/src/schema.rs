@@ -41,8 +41,8 @@ pub fn schema<S: Spec + JsonSchema>() -> Value {
     identified::<S>(root)
 }
 
-/// The file name of a kind's schema: `DecisionOverride` is
-/// `decision-override.schema.json`.
+/// The file name of a kind's schema: `RuleOverride` is
+/// `rule-override.schema.json`.
 pub fn schema_file(kind: &str) -> String {
     let mut name = String::new();
     for (i, c) in kind.chars().enumerate() {

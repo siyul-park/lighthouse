@@ -40,7 +40,7 @@ const CONTEXT_VARIABLES: [&str; 12] = [
     "item",
 ];
 
-/// The root of the value variables of a decision: `variables.<name>`.
+/// The root of the value variables of a rule: `variables.<name>`.
 const VARIABLES: &str = "variables";
 
 /// What the expressions of one file resolve their names against, and the

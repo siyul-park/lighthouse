@@ -6,7 +6,7 @@ use crate::ir::{Atom, Cmp, Cq, Path};
 
 use super::{Construct, R};
 
-/// The most conjunctions a decision may expand to.
+/// The most conjunctions a rule may expand to.
 const MAX_CQS: usize = 4096;
 
 /// The most literals one conjunction may hold.

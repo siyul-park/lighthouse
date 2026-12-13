@@ -1,18 +1,18 @@
-//! `lighthouse model train`: collects the labelled subjects of a decision the
+//! `lighthouse model train`: collects the labelled subjects of a rule the
 //! way evaluation does, in each repository the labels are about, and hands
 //! them to the host's training (`lighthouse_ml::train`).
 
 use lighthouse_engine::{Engine, ModelOptions};
 use lighthouse_ml::train::{Fit, Rows, Trained};
-use lighthouse_plugin::DecisionRef;
+use lighthouse_plugin::RuleRef;
 
 use super::{Labelling, Repo, examples, labelling};
 use crate::{CheckRequest, Result, Session, check::check_owning};
 
 /// What to train.
 pub struct TrainRequest {
-    pub decision: String,
-    /// The model to train (`<provider>/<model>`); else the decision's bound
+    pub rule: String,
+    /// The model to train (`<provider>/<model>`); else the rule's bound
     /// model.
     pub model: Option<String>,
     /// A model whose answers on unlabelled subjects are labels too, at the
@@ -26,20 +26,20 @@ pub struct TrainRequest {
 /// what the first one trains with.
 pub(super) struct Labelled {
     pub(super) rows: Rows,
-    /// The model trained: `model`, else the one bound to the decision.
+    /// The model trained: `model`, else the one bound to the rule.
     pub(super) reference: Option<String>,
-    pub(super) decision: DecisionRef,
+    pub(super) rule: RuleRef,
     /// The engine of the first repository's run, which builds the models.
     pub(super) engine: Engine,
     /// The store of the first repository's project.
     pub(super) store: std::path::PathBuf,
 }
 
-/// Trains the model on the labels of the decision.
+/// Trains the model on the labels of the rule.
 pub fn train(request: &TrainRequest) -> Result<Trained> {
     let labelled = labelled(
         &request.labelling,
-        &request.decision,
+        &request.rule,
         request.model.as_deref(),
         request.from_model.as_deref(),
     )?;
@@ -51,31 +51,23 @@ pub fn train(request: &TrainRequest) -> Result<Trained> {
     let fit = Fit {
         root: &labelled.store,
         reference: labelled.reference.as_deref(),
-        decision: &labelled.decision,
+        rule: &labelled.rule,
         model: model.as_deref(),
     };
     lighthouse_ml::train::train(labelled.rows, &fit)
 }
 
-/// The labelled subjects of `decision` in each repository the labels are
+/// The labelled subjects of `rule` in each repository the labels are
 /// about, for the model `model` and, when given, taught by `from_model`.
 pub(super) fn labelled(
     labelling: &Labelling,
-    decision: &str,
+    rule: &str,
     model: Option<&str>,
     from_model: Option<&str>,
 ) -> Result<Labelled> {
     let mut first: Option<Labelled> = None;
     for (at, (repo, session)) in labelling.sessions()?.iter().enumerate() {
-        let one = gather(
-            labelling,
-            repo,
-            session,
-            decision,
-            model,
-            from_model,
-            at == 0,
-        )?;
+        let one = gather(labelling, repo, session, rule, model, from_model, at == 0)?;
         match first.as_mut() {
             Some(first) => first.rows.extend(one.rows),
             None => first = Some(one),
@@ -90,7 +82,7 @@ fn gather(
     labelling: &Labelling,
     repo: &Repo,
     session: &Session,
-    decision: &str,
+    rule: &str,
     model: Option<&str>,
     from_model: Option<&str>,
     first: bool,
@@ -99,7 +91,7 @@ fn gather(
     let (checked, engine) = check_owning(
         session,
         &CheckRequest {
-            rules: vec![decision.to_owned()],
+            rules: vec![rule.to_owned()],
             store: false,
             cache: false,
             models: ModelOptions {
@@ -112,12 +104,12 @@ fn gather(
     )?;
     let found = checked
         .catalog
-        .decision(decision)
-        .ok_or_else(|| format!("unknown decision `{decision}`"))?;
+        .rule(rule)
+        .ok_or_else(|| format!("unknown rule `{rule}`"))?;
     let reference = model
         .map(str::to_owned)
         .or_else(|| {
-            let route = binding.route(decision);
+            let route = binding.route(rule);
             route.and_then(|models| models.first()).cloned()
         })
         .or_else(|| binding.classification.first().cloned());
@@ -126,7 +118,7 @@ fn gather(
             off: true,
             ..ModelOptions::default()
         };
-        examples::labels(session, found, decision, &models)?
+        examples::labels(session, found, rule, &models)?
     } else {
         Vec::new()
     };
@@ -138,7 +130,7 @@ fn gather(
         reference.as_deref(),
         examples,
     )?;
-    let decision_ref = found.reference();
+    let rule_ref = found.reference();
     let teacher = from_model
         .map(|teacher| engine.model(teacher))
         .transpose()?;
@@ -146,13 +138,13 @@ fn gather(
         &labels,
         &checked.run.questions,
         teacher.as_deref(),
-        &decision_ref,
+        &rule_ref,
     )?;
     drop(teacher);
     Ok(Labelled {
         rows,
         reference,
-        decision: decision_ref,
+        rule: rule_ref,
         store: session.store.clone(),
         engine,
     })

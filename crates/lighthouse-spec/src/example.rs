@@ -34,7 +34,7 @@ pub struct Example {
     pub language: String,
     pub kind: ExampleKind,
     pub files: Vec<ExampleFile>,
-    /// The example that best shows the decision in its language; at most one
+    /// The example that best shows the rule in its language; at most one
     /// per language and kind. Agent output prefers it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub canonical: bool,
@@ -47,15 +47,15 @@ pub struct Example {
     /// Params of attributes the example runs with, by attribute id.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub attributes: crate::AttributeParams,
-    /// What an invalid example's files become when the decision's fix is
+    /// What an invalid example's files become when the rule's fix is
     /// applied: the files that change, each with its whole new text. Applying
     /// the fix again must change nothing, and the rule must no longer fire.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fixed: Vec<ExampleFile>,
-    /// Decisions this example is known to break besides its own: a `valid`
-    /// example, or the `fixed` form of an `invalid` one, that another decision
+    /// Rules this example is known to break besides its own: a `valid`
+    /// example, or the `fixed` form of an `invalid` one, that another rule
     /// reports on, or an `invalid` one whose fix introduces such a finding. A
-    /// finding of any other decision that is not listed fails the test.
+    /// finding of any other rule that is not listed fails the test.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub conflicts: Vec<String>,
 }
@@ -70,7 +70,7 @@ pub struct Expect {
 }
 
 /// One file of an example project, addressed by `path` inside the example.
-/// Its text is a `body` written in the decision file, or a `source` file next
+/// Its text is a `body` written in the rule file, or a `source` file next
 /// to it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(try_from = "RawFile", into = "RawFile")]
@@ -82,7 +82,7 @@ pub struct ExampleFile {
 }
 
 impl ExampleFile {
-    /// A file whose text is `body`, written in the decision file itself.
+    /// A file whose text is `body`, written in the rule file itself.
     pub fn inline(path: &str, body: &str) -> Self {
         Self {
             path: path.to_owned(),
@@ -97,7 +97,7 @@ impl ExampleFile {
     }
 
     /// The file that holds the text, relative to the directory of the
-    /// decision's file; `None` for a text written inline.
+    /// rule's file; `None` for a text written inline.
     pub fn source(&self) -> Option<&str> {
         self.source.as_deref()
     }

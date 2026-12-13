@@ -20,7 +20,7 @@ e3e1023f04ecdb1ff4091033b46e08b2416eef125067b83dc442cfd4cbd1fd06	qlbridge	lex/le
 f99e08070e687f59972cebb0cbcd7e70492439171403ba0d53b0773301a6b6ef	minivm	internal/asm/assembler.go:192	FP	13 statements, documented step of encode
 9fd5a8d30852c4d308c7b168da600603ac5ffd27a678b8c15988cbd3ce46b6c1	minivm	internal/asm/arm64/encoder.go:1395	FP	29-statement algorithm, documented
 f2ca89ec1624c3f25fa88b3f9154fddefa52ced5e2197407bca95ab4f583302d	self	plugins/lang-go/provider/testcase.go:34	FP	12 statements, documented
-db4386e468b30ea0407db988038cf7ba9073b1d15941042d53349134324cba66	self	crates/lighthouse-spec/src/render.rs:98	FP	renders one section of the decision page
+db4386e468b30ea0407db988038cf7ba9073b1d15941042d53349134324cba66	self	crates/lighthouse-spec/src/render.rs:98	FP	renders one section of the rule page
 0d7553e9e814d2526fdcd545c0cd1b1e724975491414041969c394eb708bf5e1	self	crates/lighthouse-checks/src/builder/mod.rs:519	unclear	4 statements, names the rank-augmented node
 25fa13f865aae5dd88eea0b04095172801686a476bab07a4253234981e07bb2b	self	crates/lighthouse-checks/src/ops.rs:400	FP	10-statement graph build, documented
 a983a8b4e093382537b007f06cd2f89fa64f3fb85b25522e13cbafcace1a45af	self	plugins/lang-rust/src/extract.rs:604	FP	one arm of the item dispatch (item_fn, item_struct, ...)

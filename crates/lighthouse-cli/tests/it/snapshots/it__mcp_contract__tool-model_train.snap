@@ -9,7 +9,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Fit a model on the labels of a decision.\n\nThe labels are the rows of the labels table, the judgments recorded under its current meaning version, and optionally the answers of another model; the decision's examples ride in the question. Writes the dataset under `.lighthouse/datasets/` and the model under `.lighthouse/models/`, named by its digest; it binds nothing (bind `local/learned@sha256:<hex>`).\n\nExamples:\n  lighthouse model train design/prefer-method\n  lighthouse model train design/prefer-method --model local/learned --repo cel=../cel\n  lighthouse model train design/prefer-method --from-model openai/gpt-5 --format json",
+  "description": "Fit a model on the labels of a rule.\n\nThe labels are the rows of the labels table, the judgments recorded under its current meaning version, and optionally the answers of another model; the rule's examples ride in the question. Writes the dataset under `.lighthouse/datasets/` and the model under `.lighthouse/models/`, named by its digest; it binds nothing (bind `local/learned@sha256:<hex>`).\n\nExamples:\n  lighthouse model train design/prefer-method\n  lighthouse model train design/prefer-method --model local/learned --repo cel=../cel\n  lighthouse model train design/prefer-method --from-model openai/gpt-5 --format json",
   "inputSchema": {
     "additionalProperties": false,
     "description": "`model train`.",
@@ -22,19 +22,19 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         ]
       },
       "id": {
-        "description": "The decision whose labels the model learns, such as\n`design/prefer-method`.",
+        "description": "The rule whose labels the model learns, such as\n`design/prefer-method`.",
         "type": "string"
       },
       "labels": {
         "default": null,
-        "description": "A table of reviewed findings (`fingerprint repo location verdict`).\nDefault: `plugins/<pack>/labels/<name>.tsv` for the decision `<pack>/<name>`, when it exists.",
+        "description": "A table of reviewed findings (`fingerprint repo location verdict`).\nDefault: `plugins/<pack>/labels/<name>.tsv` for the rule `<pack>/<name>`, when it exists.",
         "type": [
           "string",
           "null"
         ]
       },
       "model": {
-        "description": "The model to train, `<provider>/<model>`. Default: the one bound to\nthe decision.",
+        "description": "The model to train, `<provider>/<model>`. Default: the one bound to\nthe rule.",
         "type": [
           "string",
           "null"
@@ -70,9 +70,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       },
       "card": {
         "description": "The card of the artifact the job made, when it is in the store."
-      },
-      "decision": {
-        "type": "string"
       },
       "model": {
         "type": "string"
@@ -275,6 +272,9 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           "null"
         ]
       },
+      "rule": {
+        "type": "string"
+      },
       "subjects": {
         "description": "Labelled subjects handed over, by source.",
         "format": "uint",
@@ -293,7 +293,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       }
     },
     "required": [
-      "decision",
+      "rule",
       "model",
       "subjects",
       "bySource",
@@ -305,5 +305,5 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "title": "ModelTrain",
     "type": "object"
   },
-  "title": "Fit a model on the labels of a decision"
+  "title": "Fit a model on the labels of a rule"
 }

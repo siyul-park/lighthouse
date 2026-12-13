@@ -1,4 +1,4 @@
-//! What a project says about fixes: which decisions a model may fix, how far
+//! What a project says about fixes: which rules a model may fix, how far
 //! a change may go, whether a fix that is not safe is written without being
 //! asked for, and the programs that must pass after the fixes.
 
@@ -17,9 +17,9 @@ pub struct FixPolicy {
     /// Whether a fix that is not safe, once verified, is written without
     /// `--unsafe-fixes`.
     pub unsafe_fixes: bool,
-    /// The decisions a model may fix: ids or globs over them; none when the
+    /// The rules a model may fix: ids or globs over them; none when the
     /// project lists none.
-    pub decisions: Vec<String>,
+    pub rules: Vec<String>,
     /// The widest change any fix by a model may make.
     pub scope: FixScope,
     /// The programs that must pass with the fixes by models in place.
@@ -34,7 +34,7 @@ impl FixPolicy {
     pub(super) fn new(spec: FixSpec) -> Self {
         Self {
             unsafe_fixes: spec.unsafe_fixes.unwrap_or_default(),
-            decisions: spec.decisions,
+            rules: spec.rules,
             scope: spec.scope.unwrap_or(FixScope::Files),
             verify: spec.verify.into_iter().map(Program::from).collect(),
             context: spec
@@ -55,15 +55,15 @@ pub struct FixSpec {
     /// Default: `false`.
     #[serde(rename = "unsafe", default, skip_serializing_if = "Option::is_none")]
     pub unsafe_fixes: Option<bool>,
-    /// The decisions a model may fix, as ids or globs over them (`*` within
+    /// The rules a model may fix, as ids or globs over them (`*` within
     /// one segment of an id): `["design/exported-doc", "testing/*"]`. Only a
-    /// decision with a check and no fix of its own (`cel`, `command`) is
+    /// rule with a check and no fix of its own (`cel`, `command`) is
     /// fixed, and only by the agent `[models] agent` binds; binding a model
     /// enables nothing by itself. Default: none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub decisions: Vec<String>,
-    /// The widest change a fix by a model may make, for every decision. A
-    /// decision that declares no `scope` has this one; one that declares a
+    pub rules: Vec<String>,
+    /// The widest change a fix by a model may make, for every rule. A
+    /// rule that declares no `scope` has this one; one that declares a
     /// `scope` is narrowed to it, never widened. Default: `files`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope: Option<FixScope>,
@@ -90,7 +90,7 @@ impl FixSpec {
     /// Whether the project says nothing about fixing.
     pub fn is_empty(&self) -> bool {
         self.unsafe_fixes.is_none()
-            && self.decisions.is_empty()
+            && self.rules.is_empty()
             && self.scope.is_none()
             && self.verify.is_empty()
             && self.context.is_none()

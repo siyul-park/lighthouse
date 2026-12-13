@@ -10,7 +10,7 @@ The vocabulary every other crate shares, and the resource model of every spec do
 
 - `ucm::{Project, Symbol, Edge, Fragment, File, …}`: the code model (UCM), imported from `lighthouse_model::ucm` only; `Project::merge` joins fragments (`ucm/merge.rs`); `Project::discriminator` tells apart findings that share a fingerprint.
 - `Diagnostic`, `Fingerprint`, `Severity`, `Incomplete`: what a check reports.
-- `Reach`, `RunScope`, `TestScope`: what a rule looks at and what its result depends on; `Applicability` (in `ucm`) decides which code-model subjects a decision applies to.
+- `Reach`, `RunScope`, `TestScope`: what a rule looks at and what its result depends on; `Applicability` (in `ucm`) decides which code-model subjects a rule applies to.
 - `ucm::{EditOp, Anchor, Owner, FixOutcome}`: the edits a fixer proposes over code-model nodes; `Safety`, `Preview`: the fix vocabulary that is not about code.
 - `Position`, `Span`: text positions, shared by diagnostics and the code model.
 - `Judgment`, `Suppression`, `Label`, `Attribution`: review vocabulary.

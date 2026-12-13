@@ -9,7 +9,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Record a judgment on a finding.\n\n`fail` means the finding is right; add --suppress with a justification to leave it in place on purpose (a SARIF `external` suppression). `pass` means the code conforms (a false positive); `notApplicable` means the decision does not apply here, a hint to narrow it. A judgment that is not `fail`, or a `fail` with a suppression, keeps the finding out of later reports while its decision and evidence stay as they are; an error is recorded but never hidden. Judgments are appended to .lighthouse/decisions.jsonl, which is meant to be committed, and never edited: a later one replaces the standing of the finding.\n\n--seen is the `last seen` time of the finding as you read it; the judgment is refused if the finding has been seen again since.\n\nExamples:\n  lighthouse review resolve 3fa9c1e --judgment pass --reason 'the helper is generated'\n  lighthouse review resolve 3fa9c1e --judgment fail --suppress 'tracked in #214'\n  lighthouse review resolve 3fa9c1e --judgment notApplicable --attributed-to agent:claude",
+  "description": "Record a judgment on a finding.\n\n`fail` means the finding is right; add --suppress with a justification to leave it in place on purpose (a SARIF `external` suppression). `pass` means the code conforms (a false positive); `notApplicable` means the rule does not apply here, a hint to narrow it. A judgment that is not `fail`, or a `fail` with a suppression, keeps the finding out of later reports while its rule and evidence stay as they are; an error is recorded but never hidden. Judgments are appended to .lighthouse/judgments.jsonl, which is meant to be committed, and never edited: a later one replaces the standing of the finding.\n\n--seen is the `last seen` time of the finding as you read it; the judgment is refused if the finding has been seen again since.\n\nExamples:\n  lighthouse review resolve 3fa9c1e --judgment pass --reason 'the helper is generated'\n  lighthouse review resolve 3fa9c1e --judgment fail --suppress 'tracked in #214'\n  lighthouse review resolve 3fa9c1e --judgment notApplicable --attributed-to agent:claude",
   "inputSchema": {
     "additionalProperties": false,
     "description": "`review resolve`.",
@@ -27,7 +27,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "type": "string"
       },
       "judgment": {
-        "description": "`fail`: the finding is right. `pass`: the code conforms. `notApplicable`:\nthe decision does not apply here.",
+        "description": "`fail`: the finding is right. `pass`: the code conforms. `notApplicable`:\nthe rule does not apply here.",
         "oneOf": [
           {
             "const": "pass",
@@ -41,7 +41,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           },
           {
             "const": "notApplicable",
-            "description": "The decision does not apply here; a hint to narrow it.",
+            "description": "The rule does not apply here; a hint to narrow it.",
             "type": "string"
           }
         ]
@@ -108,7 +108,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               },
               {
                 "const": "rule-changed",
-                "description": "The decision's meaning changed since the judgment: ask again.",
+                "description": "The rule's meaning changed since the judgment: ask again.",
                 "type": "string"
               },
               {

@@ -22,9 +22,7 @@ pub const RESERVED_FIELDS: [&str; 8] = [
     OBJECT, "syntax", "id", "kind", "type", PARAMS, VARIABLES, REQUEST,
 ];
 
-/// What a project or an example sets of the params of attributes, by
-/// attribute id.
-pub type AttributeParams = BTreeMap<String, Map<String, Value>>;
+pub use lighthouse_model::AttributeParams;
 
 /// The spec of the `Attribute` kind.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -36,7 +34,7 @@ pub struct AttributeSpec {
     /// the node or of its ancestors kinds.
     pub field: String,
     pub description: String,
-    /// What a project may tune, as a decision's `params`.
+    /// What a project may tune, as a rule's `params`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub params: Option<OptionsSchema>,
     /// How the value of a node is computed, for every language that has no
@@ -76,7 +74,7 @@ pub enum AttributeSubject {
     /// Not supported yet.
     Event,
     /// Not supported yet.
-    Decision,
+    Rule,
 }
 
 impl AttributeSubject {
@@ -93,7 +91,7 @@ impl AttributeSubject {
             Self::Project => "project",
             Self::Edge => "edge",
             Self::Event => "event",
-            Self::Decision => "decision",
+            Self::Rule => "rule",
         }
     }
 
@@ -107,7 +105,7 @@ impl AttributeSubject {
             Select::File => Some(Self::File),
             Select::Comment => Some(Self::Comment),
             Select::Directive => Some(Self::Directive),
-            Select::Edge | Select::Module | Select::Event | Select::Decision => None,
+            Select::Edge | Select::Module | Select::Event | Select::Rule => None,
         }
     }
 
@@ -123,7 +121,7 @@ impl AttributeSubject {
             | Self::Project
             | Self::Edge
             | Self::Event
-            | Self::Decision => None,
+            | Self::Rule => None,
         }
     }
 

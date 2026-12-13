@@ -12,7 +12,7 @@
 #   2. warm with nothing changed;
 #   3. warm after each edit of the script: a body-only edit, a rename of a
 #      called function, a new caller in another file, a new exported type with
-#      a homonym, a rule option, the check of a decision, a deleted file;
+#      a homonym, a rule option, the check of a rule, a deleted file;
 # each compared with a --no-cache run of the same tree: the JSON on stdout and
 # the exit code must be identical, or the gate fails. It then prints the median
 # of 3 for cold, warm without a change, and warm after a body edit of one
@@ -42,7 +42,7 @@ SKIP = {".git", "target", ".lighthouse", "node_modules", "vendor", ".claude"}
 PHASES = ["total", "read", "index", "merge", "hashing", "rules", "fingerprints"]
 
 PROBE = """apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: local/fastgate-probe
 spec:
@@ -192,7 +192,7 @@ def script(path, cfg, kind, probe, body_file):
         ("new caller in another file", new_caller),
         ("new exported type with a homonym", lambda: (add_type(body_file), add_type(other))),
         ("rule option changed", option),
-        ("the decision's check edited", lambda: write(path, ".lighthouse/decisions/zz-fastgate-probe.yaml", probe("d"))),
+        ("the rule's check edited", lambda: write(path, ".lighthouse/rules/zz-fastgate-probe.yaml", probe("d"))),
         ("file deleted", lambda: os.remove(f"{path}/{victim}")),
     ]
 
@@ -215,7 +215,7 @@ def gate(spec, scratch):
     bad, good = ("package a\\n\\nfunc {p}x() {{}}\\n", "package a\\n\\nfunc zz() {{}}\\n") if kind == "go" else ("pub fn {p}x() {{}}\\n", "pub fn zz() {{}}\\n")
     example = ("a.go", "go") if kind == "go" else ("src/lib.rs", "rust")
     probe = lambda p: PROBE.format(prefix=p, lang=example[1], path=example[0], bad='"' + bad.format(p=p) + '"', good='"' + good + '"')
-    write(path, ".lighthouse/decisions/zz-fastgate-probe.yaml", probe("s"))
+    write(path, ".lighthouse/rules/zz-fastgate-probe.yaml", probe("s"))
 
     cold = [run(path, cfg, False) for _ in range(RUNS)]
     if len({(c[0], c[1]) for c in cold}) != 1:

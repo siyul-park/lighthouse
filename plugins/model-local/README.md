@@ -19,7 +19,7 @@ The model that is trained from the labels of a project: it embeds the labelled s
 - The same training file gives the same artifact, byte for byte; the digest is that of the RFC 8785 canonical form, with numbers kept to six significant digits.
 - Folds are by group (one file), so a subject is never scored by a model fitted on its own group.
 - Below 10 labels in a class only the rate is fitted, and nothing is embedded.
-- A model answers only the decision it was trained for; a missing or altered artifact is an error naming its path and digest.
+- A model answers only the rule it was trained for; a missing or altered artifact is an error naming its path and digest.
 
 ## Tests
 

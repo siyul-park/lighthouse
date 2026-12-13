@@ -1,15 +1,15 @@
-//! Where the labels of a decision come from, and the labels.
+//! Where the labels of a rule come from, and the labels.
 
 use std::{env, path::PathBuf};
 
 use lighthouse_ml::labels::{Labels, Sample, Table};
 use lighthouse_model::Judged;
-use lighthouse_spec::Decision;
+use lighthouse_spec::Rule;
 use lighthouse_store::Records;
 
 use crate::{Result, Session};
 
-/// What the labels of a decision are drawn from.
+/// What the labels of a rule are drawn from.
 #[derive(Clone, Default)]
 pub struct Labelling {
     /// The repositories the labels are about; this project when empty.
@@ -84,12 +84,12 @@ impl Repo {
     }
 }
 
-/// The labels of `decision` in the project of `session`: its judgments, the
+/// The labels of `rule` in the project of `session`: its judgments, the
 /// rows of the table, and the `examples` the caller checked. A label
 /// attributed to the model `exclude_model` is left out.
 pub(crate) fn labels(
     session: &Session,
-    decision: &Decision,
+    rule: &Rule,
     table: Option<&Table>,
     exclude_model: Option<&str>,
     examples: Vec<Sample>,
@@ -99,10 +99,10 @@ pub(crate) fn labels(
         .into_iter()
         .map(|event| event.spec)
         .filter(|spec| {
-            spec.decision_uid
+            spec.rule_uid
                 .as_deref()
-                .is_some_and(|uid| decision.uid() == Some(uid))
-                || spec.decision == decision.id()
+                .is_some_and(|uid| rule.uid() == Some(uid))
+                || spec.rule == rule.id()
         })
         .map(|spec| Judged {
             fingerprint: spec.fingerprint,
@@ -113,7 +113,7 @@ pub(crate) fn labels(
         .collect();
     Labels {
         judgments,
-        decision,
+        rule,
         table,
         exclude_model,
         examples,

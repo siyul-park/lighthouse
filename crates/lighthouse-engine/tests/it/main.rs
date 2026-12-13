@@ -1,4 +1,4 @@
-//! The engine, its fix orchestration and the decision tester over fixture plugins, one binary.
+//! The engine, its fix orchestration and the rule tester over fixture plugins, one binary.
 
 mod availability;
 mod brief;

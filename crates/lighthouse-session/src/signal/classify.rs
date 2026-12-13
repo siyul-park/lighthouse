@@ -1,5 +1,5 @@
-//! The `decision-signal` classifier: does a person's message state a design
-//! decision, and which kind? Rules decide what they can prove; for every other
+//! The `rule-signal` classifier: does a person's message state a design
+//! rule, and which kind? Rules decide what they can prove; for every other
 //! message the classifier abstains and a model, when the project binds one for
 //! classification, may answer. With no binding an abstention stays one.
 
@@ -86,11 +86,11 @@ pub fn read(prompt: &str) -> Reading {
 pub fn classify(text: &str) -> Option<Hit> {
     let sentences: Vec<&str> = sentences(text).into_iter().filter(|s| !asks(s)).collect();
     // A rule that proves a message says nothing only counts when no rule
-    // finds a decision in it.
-    let (nones, decisions): (Vec<&Rule>, Vec<&Rule>) = TABLE
+    // finds a rule in it.
+    let (nones, rules): (Vec<&Rule>, Vec<&Rule>) = TABLE
         .iter()
         .partition(|rule| rule.class == SignalClass::None);
-    decisions.into_iter().chain(nones).find_map(|rule| {
+    rules.into_iter().chain(nones).find_map(|rule| {
         sentences
             .iter()
             .find(|s| rule.pattern.is_match(s))

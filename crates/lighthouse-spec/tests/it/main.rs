@@ -1,4 +1,4 @@
-//! The decision catalog, its checks, fixes and documents, one binary.
+//! The rule catalog, its checks, fixes and documents, one binary.
 
 mod attributes;
 mod catalog;

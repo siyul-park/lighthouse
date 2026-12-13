@@ -27,7 +27,7 @@ pub const DEFAULT_CONFIG: &str = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \
 const SANDBOX_OFF: &str = "sandbox off: programs run with your full access";
 
 /// A project as the frontends open it: its configuration, its root directory
-/// and its decisions.
+/// and its rules.
 #[derive(Clone)]
 pub struct Session {
     pub config: Config,
@@ -36,7 +36,7 @@ pub struct Session {
     /// first repository's when a run spans several, so that every repository
     /// finds the model trained on all of them.
     pub store: PathBuf,
-    /// The catalog layer of `.lighthouse/decisions`, when the project has one.
+    /// The catalog layer of `.lighthouse/rules`, when the project has one.
     local: Option<Catalog>,
     /// The catalog as it ships: the bundled packs and the packs of the plugins
     /// the project lists.
@@ -48,7 +48,7 @@ pub struct Session {
     pub(crate) program_files: Vec<PathBuf>,
     /// The environment of the configuration, layer by layer.
     pub(crate) layers: Layers,
-    /// The CEL environment every decision of the session is compiled in.
+    /// The CEL environment every rule of the session is compiled in.
     pub comp: Composition,
     /// Where loading the session took its time, part by part.
     pub(crate) loading: Vec<(&'static str, Duration)>,
@@ -56,7 +56,7 @@ pub struct Session {
 
 impl Session {
     /// Loads `config`, or discovers `lighthouse.toml` upward from the current
-    /// directory, and the project's local decisions.
+    /// directory, and the project's local rules.
     pub fn load(config: Option<&Path>) -> Result<Self> {
         Self::load_in(&env::current_dir()?, config)
     }
@@ -74,7 +74,7 @@ impl Session {
 
     /// The project that `dir` or a directory above it configures with a
     /// `lighthouse.toml`; `None` when there is none, an error when the config
-    /// or the local decisions are broken. Unlike `load`, it never reads the
+    /// or the local rules are broken. Unlike `load`, it never reads the
     /// process's current directory, so a hook can name the project it was
     /// started for.
     pub fn find_in(dir: &Path) -> Result<Option<Self>> {
@@ -110,7 +110,7 @@ impl Session {
     }
 
     /// Builds the session from the text of the configuration file at `path`
-    /// and the decision files read here, once.
+    /// and the rule files read here, once.
     fn assemble(path: &Path, text: &str, root: PathBuf) -> Result<Self> {
         let mut loading = Vec::new();
         let mut since = Instant::now();
@@ -137,7 +137,7 @@ impl Session {
         }
         if let Some(listed) = own.lists(LOCAL_PACK).then_some(LOCAL_PACK) {
             return Err(format!(
-                "plugin `{listed}` is the project's own decisions: remove it from `plugins`"
+                "plugin `{listed}` is the project's own rules: remove it from `plugins`"
             )
             .into());
         }
@@ -146,7 +146,7 @@ impl Session {
             .clone()
             .map(|files| Catalog::from_local(files, comp.cel()))
             .transpose()?;
-        lap("local decisions");
+        lap("local rules");
         let search = lighthouse_rpc::search_dirs(&root);
         let mut config = inheriting(&own, &layered(comp.bundled()?, local.as_ref())?);
         let program_files = program_files(&config, local.as_ref(), &root);
@@ -183,7 +183,7 @@ impl Session {
     }
 
     /// A session over `root` with the default configuration and no local
-    /// decisions: for commands that must work on a project whose own files
+    /// rules: for commands that must work on a project whose own files
     /// are broken or out of date.
     pub fn bare(root: PathBuf) -> Result<Self> {
         let comp = crate::compose()?;
@@ -298,12 +298,10 @@ impl Session {
         })
     }
 
-    /// Which decisions of a catalog order declarations.
+    /// Which rules of a catalog order declarations.
     pub(crate) fn orders(&self) -> Orders {
         let cel = self.comp.cel().clone();
-        Arc::new(move |decision| {
-            lighthouse_logic::tier(&cel, decision).tier == lighthouse_logic::Tier::O
-        })
+        Arc::new(move |rule| lighthouse_logic::tier(&cel, rule).tier == lighthouse_logic::Tier::O)
     }
 
     /// The engine of the project with its plugins started, and what starting
@@ -341,7 +339,7 @@ impl Session {
         Ok((engine, notices, started))
     }
 
-    /// What a run needs to search for contradictions between the decisions of
+    /// What a run needs to search for contradictions between the rules of
     /// the catalog: the ones whose fix orders declarations are held to each
     /// other.
     pub(crate) fn conflicts(&self) -> Conflicts {
@@ -350,7 +348,7 @@ impl Session {
 
     /// The configuration with every plugin of `registry` enabled: those the
     /// project lists, and those that need no listing (the bundled ones, the
-    /// project's own decisions, the packs of the plugins it lists).
+    /// project's own rules, the packs of the plugins it lists).
     pub(crate) fn enabled_in(&self, registry: &Registry) -> Config {
         self.config
             .clone()
@@ -406,13 +404,13 @@ impl Session {
         })
     }
 
-    /// The same project with `local` as its decisions.
+    /// The same project with `local` as its rules.
     pub(crate) fn overlaid(&self, local: Catalog) -> Result<Self> {
         self.with_local(Some(local))
     }
 
     /// Plugins that run in this process only: the bundled ones and the local
-    /// decisions. Nothing is started, so it is cheap and cannot fail on a
+    /// rules. Nothing is started, so it is cheap and cannot fail on a
     /// language plugin.
     pub fn in_process_registry(&self) -> Result<Registry> {
         let mut registry = self.bare_registry()?;
@@ -423,7 +421,7 @@ impl Session {
     }
 
     /// The registry of the bundled and listed checks alone: without the
-    /// project's local decisions.
+    /// project's local rules.
     pub(crate) fn bare_registry(&self) -> Result<Registry> {
         Ok(
             lighthouse_checks::registry_of(&self.comp, &self.base, crate::libraries()?)
@@ -445,7 +443,7 @@ impl Session {
 /// The project root as commands that need no plugins see it: the current
 /// directory when `config` names the project file, else the directory of the
 /// `lighthouse.toml` found upward from it, else the current directory. Nothing
-/// of the project is loaded, so a broken decision or catalog cannot get in
+/// of the project is loaded, so a broken rule or catalog cannot get in
 /// the way.
 pub fn project_root(config: Option<&Path>) -> Result<PathBuf> {
     let here = env::current_dir()?;
@@ -516,7 +514,7 @@ pub(crate) fn repository_catalog(
         let Some(dir) = one.catalog_dir() else {
             continue;
         };
-        let home = format!("plugins/{}/decisions", one.id());
+        let home = format!("plugins/{}/rules", one.id());
         for pack in Catalog::read_files(&dir)?
             .keys()
             .filter_map(|p| p.split_once('/'))
@@ -535,7 +533,7 @@ pub(crate) fn repository_catalog(
 /// The files inside the project that the programs it would run name: the
 /// programs of the fix verification of its configuration, its command model
 /// providers, the plugins that come with the project, and the command fixes
-/// and command checks of its own decisions. A program outside the project
+/// and command checks of its own rules. A program outside the project
 /// names no file; the programs of a plugin's catalog are not among them.
 /// The warm cache reads these back, so a change to one reloads the project.
 pub(crate) fn program_files(config: &Config, local: Option<&Catalog>, root: &Path) -> Vec<PathBuf> {
@@ -553,13 +551,13 @@ pub(crate) fn program_files(config: &Config, local: Option<&Catalog>, root: &Pat
             argv.push(program.command.clone());
         }
     }
-    for decision in local.iter().flat_map(|local| local.decisions()) {
-        let checks = decision.check.as_ref().and_then(|check| match &check.kind {
-            CheckKind::Command(command) => Some(command.programs(decision)),
+    for rule in local.iter().flat_map(|local| local.rules()) {
+        let checks = rule.check.as_ref().and_then(|check| match &check.kind {
+            CheckKind::Command(command) => Some(command.programs(rule)),
             _ => None,
         });
-        let fixes = decision.fix.as_ref().and_then(|fix| match &fix.kind {
-            FixKind::Command(command) => Some(command.programs(decision)),
+        let fixes = rule.fix.as_ref().and_then(|fix| match &fix.kind {
+            FixKind::Command(command) => Some(command.programs(rule)),
             _ => None,
         });
         for programs in [checks, fixes] {

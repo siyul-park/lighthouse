@@ -1,6 +1,6 @@
 # lang-cel
 
-The bundled CEL plugin: the CEL functions Lighthouse implements beyond the `cel` crate, and the language provider that indexes the CEL expressions embedded in YAML and TOML files (the decisions of a catalog).
+The bundled CEL plugin: the CEL functions Lighthouse implements beyond the `cel` crate, and the language provider that indexes the CEL expressions embedded in YAML and TOML files (the rules of a catalog).
 
 ## Role
 
@@ -26,11 +26,11 @@ Capabilities: `semantic-edges`, `extent`, `reference-sites`, `complete-reference
 
 - A library registers exactly the functions its manifest lists; the registry unions the manifests into the function catalog that load-time checks and the generated docs read.
 - The parser's offsets are byte offsets with the last byte of a token as the stop, so the end of a site is `stop + 1`; the tests of `analysis` pin the sites of an identifier, a call and a field.
-- A decision's document is `Kind:name`; a decision resolves the shared variables of the pack named by the part of its name before the last `/`.
+- A rule's document is `Kind:name`; a rule resolves the shared variables of the pack named by the part of its name before the last `/`.
 
 ## Conformance
 
-Not part of the golden suite: the provider runs in process on regions of decision files, not on files of a project. `plugins/lang-cel/tests/it` holds its manifest test and the libraries against their upstream documentation.
+Not part of the golden suite: the provider runs in process on regions of rule files, not on files of a project. `plugins/lang-cel/tests/it` holds its manifest test and the libraries against their upstream documentation.
 
 ## Build
 

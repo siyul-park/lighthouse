@@ -1,7 +1,7 @@
 //! What an agent did in a run, from the events its harness reported: the
 //! files it opened that the brief did not give it, what it searched and
 //! listed, and how many calls of each tool it made. A measurement for the
-//! report; no decision of a fix depends on it.
+//! report; no rule of a fix depends on it.
 
 use std::{
     collections::{BTreeSet, HashSet},

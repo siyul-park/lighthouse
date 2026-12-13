@@ -16,12 +16,12 @@ use crate::{
     models::UNSANDBOXED,
 };
 
-/// A text decision on `<name>.txt` files of more than three lines, with the
+/// A text rule on `<name>.txt` files of more than three lines, with the
 /// fix `fix`.
-fn decision(name: &str, severity: &str, fix: &str, fixed: &str) -> String {
+fn rule(name: &str, severity: &str, fix: &str, fixed: &str) -> String {
     format!(
         r#"apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: local/{name}
 spec:
@@ -73,8 +73,8 @@ fn fixed(body: &str) -> String {
     format!("      fixed:\n        - path: ops.txt\n          body: {body:?}\n")
 }
 
-/// What a provider kind is called in the tests, the decision that stands for
-/// it and the file that decision flags.
+/// What a provider kind is called in the tests, the rule that stands for
+/// it and the file that rule flags.
 pub(crate) struct Provider {
     pub(crate) kind: &'static str,
     pub(crate) id: &'static str,
@@ -125,7 +125,7 @@ pub(crate) const PROVIDERS: [Provider; 5] = [
     },
 ];
 
-/// A project with one decision per provider kind, each flagging a file of its
+/// A project with one rule per provider kind, each flagging a file of its
 /// own, and the agent that shortens `model.txt`; `approval` is the lines of
 /// `lighthouse.toml` that say what is written without asking. The directory
 /// the agent lives in is returned so it outlives the test.
@@ -141,7 +141,7 @@ pub(crate) fn project(approval: &str) -> (TempDir, TempDir) {
         dir.path(),
         "lighthouse.toml",
         &lighthouse_test_support::project(&format!(
-            "plugins = []\n[rules]\n{rules}[models]\nagent = \"agent/m\"\n[models.providers.agent]\ncommand = [\"sh\", {:?}]\n[fix]\ndecisions = [\"local/model\"]\n{approval}{UNSANDBOXED}",
+            "plugins = []\n[rules]\n{rules}[models]\nagent = \"agent/m\"\n[models.providers.agent]\ncommand = [\"sh\", {:?}]\n[fix]\nrules = [\"local/model\"]\n{approval}{UNSANDBOXED}",
             scripts.path().join("agent.sh").to_str().unwrap()
         )),
     );
@@ -176,8 +176,8 @@ pub(crate) fn project(approval: &str) -> (TempDir, TempDir) {
         let fixed = fixed.replace("ops.txt", &format!("{name}.txt"));
         write(
             dir.path(),
-            &format!(".lighthouse/decisions/{name}.yaml"),
-            &decision(name, severity, &fix, &fixed),
+            &format!(".lighthouse/rules/{name}.yaml"),
+            &rule(name, severity, &fix, &fixed),
         );
         write(dir.path(), &format!("{name}.txt"), LONG);
     }
@@ -213,7 +213,7 @@ fn every_provider_gets_the_same_outcome_under_ask() {
     for provider in &PROVIDERS {
         let (dir, _agent) = project("");
 
-        let done = fix(dir.path(), json!({"decision": [provider.id]}));
+        let done = fix(dir.path(), json!({"rule": [provider.id]}));
 
         let on_disk = read(&dir, provider.file);
         if provider.safety == "safe" {
@@ -226,7 +226,7 @@ fn every_provider_gets_the_same_outcome_under_ask() {
             assert!(done["applied"].as_array().unwrap().is_empty(), "{done}");
             assert!(done["declined"].as_array().unwrap().is_empty(), "{done}");
             let preview = &done["previews"][0];
-            assert_eq!(preview["decision"], provider.id, "{done}");
+            assert_eq!(preview["rule"], provider.id, "{done}");
             assert_eq!(preview["safety"], "unsafe", "{done}");
             let diff = preview["diff"].as_str().unwrap();
             assert!(diff.contains(&format!("+++ b/{}", provider.file)), "{diff}");
@@ -248,7 +248,7 @@ fn every_provider_shows_a_preview_with_the_same_fields() {
     for provider in PROVIDERS.iter().filter(|p| p.safety == "unsafe") {
         let (dir, _agent) = project("");
 
-        let done = fix(dir.path(), json!({"decision": [provider.id]}));
+        let done = fix(dir.path(), json!({"rule": [provider.id]}));
 
         shapes.push((provider.kind, keys(&done["previews"][0]).join(",")));
     }
@@ -264,7 +264,7 @@ fn every_provider_writes_an_unsafe_fix_when_the_project_allows_it() {
     for provider in &PROVIDERS {
         let (dir, _agent) = project("unsafe = true\n");
 
-        let done = fix(dir.path(), json!({"decision": [provider.id]}));
+        let done = fix(dir.path(), json!({"rule": [provider.id]}));
 
         assert_eq!(read(&dir, provider.file), provider.fixed, "{}", provider.id);
         assert_eq!(done["applied"].as_array().unwrap().len(), 1, "{done}");
@@ -280,7 +280,7 @@ fn every_provider_writes_an_unsafe_fix_when_the_run_asks_for_unsafe_fixes() {
 
         let done = fix(
             dir.path(),
-            json!({"decision": [provider.id], "unsafeFixes": true}),
+            json!({"rule": [provider.id], "unsafeFixes": true}),
         );
 
         assert_eq!(read(&dir, provider.file), provider.fixed, "{}", provider.id);
@@ -294,10 +294,7 @@ fn a_dry_run_writes_nothing_and_says_what_each_provider_would_do() {
         for provider in &PROVIDERS {
             let (dir, _agent) = project(approval);
 
-            let done = fix(
-                dir.path(),
-                json!({"decision": [provider.id], "dryRun": true}),
-            );
+            let done = fix(dir.path(), json!({"rule": [provider.id], "dryRun": true}));
 
             assert_eq!(read(&dir, provider.file), LONG, "{}", provider.id);
             assert_eq!(done["dryRun"], true);
@@ -319,7 +316,7 @@ fn an_unsafe_deterministic_fix_under_ask_is_previewed_on_the_command_line() {
     let (dir, _agent) = project("");
 
     let out = lighthouse(dir.path())
-        .args(["check", "--fix", "--decision", "local/ops-unsafe"])
+        .args(["check", "--fix", "--rule", "local/ops-unsafe"])
         .output()
         .unwrap();
 

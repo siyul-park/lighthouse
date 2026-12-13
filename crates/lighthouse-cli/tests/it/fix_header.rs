@@ -68,7 +68,7 @@ fn a_test_method_is_not_moved_into_the_body_of_a_function() {
     };
 
     lighthouse(dir.path())
-        .args(["check", "--fix", "--decision", "testing/file-layout"])
+        .args(["check", "--fix", "--rule", "testing/file-layout"])
         .assert()
         .failure()
         .stderr(predicate::str::contains("the fix changes nothing"));
@@ -86,7 +86,7 @@ fn a_function_is_not_moved_into_a_class() {
     };
 
     lighthouse(dir.path())
-        .args(["check", "--fix", "--decision", "testing/file-layout"])
+        .args(["check", "--fix", "--rule", "testing/file-layout"])
         .assert()
         .failure()
         .stderr(predicate::str::contains("rolled back").not())
@@ -102,7 +102,7 @@ fn fixtures_move_above_the_tests_below_the_imports_and_the_second_fix_is_a_no_op
     };
 
     lighthouse(dir.path())
-        .args(["check", "--fix", "--decision", "testing/file-layout"])
+        .args(["check", "--fix", "--rule", "testing/file-layout"])
         .assert()
         .stderr(predicate::str::contains("rolled back").not());
 
@@ -118,7 +118,7 @@ fn fixtures_move_above_the_tests_below_the_imports_and_the_second_fix_is_a_no_op
     assert_eq!(tests(&fixed), tests(PYTEST), "every test is still there");
 
     lighthouse(dir.path())
-        .args(["check", "--fix", "--decision", "testing/file-layout"])
+        .args(["check", "--fix", "--rule", "testing/file-layout"])
         .assert()
         .success();
     assert_eq!(
@@ -135,7 +135,7 @@ fn a_late_import_stays_above_the_constant_that_reads_it() {
     };
 
     lighthouse(dir.path())
-        .args(["check", "--fix", "--decision", "testing/file-layout"])
+        .args(["check", "--fix", "--rule", "testing/file-layout"])
         .assert()
         .success()
         .stderr(predicate::str::contains("rolled back").not());
@@ -175,7 +175,7 @@ fn a_typescript_import_stays_above_the_fixture_that_reads_it() {
     };
 
     lighthouse(dir.path())
-        .args(["check", "--fix", "--decision", "testing/file-layout"])
+        .args(["check", "--fix", "--rule", "testing/file-layout"])
         .assert()
         .stderr(predicate::str::contains("rolled back").not());
 
@@ -197,7 +197,7 @@ fn a_rust_constant_is_not_moved_above_a_use() {
     let dir = rust_project(RUST_LATE_USE, "");
 
     lighthouse(dir.path())
-        .args(["check", "--fix", "--decision", "design/declaration-groups"])
+        .args(["check", "--fix", "--rule", "design/declaration-groups"])
         .assert()
         .failure()
         .stderr(predicate::str::contains("above the imports"));
@@ -214,7 +214,7 @@ fn an_import_inside_a_function_does_not_hold_a_fixture_down() {
     };
 
     lighthouse(dir.path())
-        .args(["check", "--fix", "--decision", "testing/file-layout"])
+        .args(["check", "--fix", "--rule", "testing/file-layout"])
         .assert()
         .stderr(predicate::str::contains("above the imports").not());
 
@@ -232,7 +232,7 @@ fn items_are_reordered_above_an_inline_test_module_that_uses_its_parent() {
     let dir = rust_project(RUST_INLINE_TESTS, "");
 
     lighthouse(dir.path())
-        .args(["check", "--fix", "--decision", "design/declaration-groups"])
+        .args(["check", "--fix", "--rule", "design/declaration-groups"])
         .assert()
         .success()
         .stderr(predicate::str::contains("above the imports").not());

@@ -151,14 +151,12 @@ pub(super) fn event_of(
     });
     JudgmentEvent::new(JudgmentSpec {
         fingerprint: finding.fingerprint.clone(),
-        decision: finding.decision.clone(),
-        decision_uid: versions
-            .decision_uid
-            .or_else(|| finding.decision_uid.clone()),
+        rule: finding.rule.clone(),
+        rule_uid: versions.rule_uid.or_else(|| finding.rule_uid.clone()),
         meaning_version: versions.meaning_version,
         check_revision: versions.check_revision,
         model_version: finding.model_version.clone(),
-        decision_hash: versions.decision_hash,
+        rule_hash: versions.rule_hash,
         catalog_version: versions.catalog_version,
         lighthouse_version: Some(review.lighthouse_version.clone()),
         judgment: review.judgment,
@@ -181,22 +179,22 @@ pub(super) fn event_of(
 pub(super) fn insert_judgment(tx: &Transaction, event: &JudgmentEvent) -> Result<(), Error> {
     let spec = &event.spec;
     tx.execute(
-        "INSERT OR IGNORE INTO judgments (judgment_id, fingerprint, decision, decision_uid, \
-             meaning_version, check_revision, model_version, decision_hash, catalog_version, lighthouse_version, \
+        "INSERT OR IGNORE INTO judgments (judgment_id, fingerprint, rule, rule_uid, \
+             meaning_version, check_revision, model_version, rule_hash, catalog_version, lighthouse_version, \
              judgment, reason, agent_type, agent_id, agent_role, language, scope, evidence_digest, \
              feature_snapshot, git_commit, generated_at) \
-         VALUES (:id, :fingerprint, :decision, :decision_uid, :meaning_version, :check_revision, :model_version, \
-             :decision_hash, :catalog, :version, :judgment, :reason, :agent_type, :agent_id, :agent_role, \
+         VALUES (:id, :fingerprint, :rule, :rule_uid, :meaning_version, :check_revision, :model_version, \
+             :rule_hash, :catalog, :version, :judgment, :reason, :agent_type, :agent_id, :agent_role, \
              :language, :scope, :digest, :snapshot, :commit, :generated_at)",
         named_params! {
             ":id": event.id,
             ":fingerprint": spec.fingerprint,
-            ":decision": spec.decision,
-            ":decision_uid": spec.decision_uid,
+            ":rule": spec.rule,
+            ":rule_uid": spec.rule_uid,
             ":meaning_version": spec.meaning_version,
             ":check_revision": spec.check_revision,
             ":model_version": spec.model_version,
-            ":decision_hash": spec.decision_hash,
+            ":rule_hash": spec.rule_hash,
             ":catalog": spec.catalog_version,
             ":version": spec.lighthouse_version,
             ":judgment": spec.judgment.as_str(),
@@ -260,8 +258,8 @@ pub(super) fn finding_record(row: &Row, standings: &Standings) -> rusqlite::Resu
     Ok(FindingRecord {
         observed: Observed {
             fingerprint: subject.fingerprint.clone(),
-            decision: row.get("decision")?,
-            decision_uid: row.get("decision_uid")?,
+            rule: row.get("rule")?,
+            rule_uid: row.get("rule_uid")?,
             severity: severity(row, "severity")?,
             authored_severity,
             path: row.get("path")?,
@@ -274,7 +272,7 @@ pub(super) fn finding_record(row: &Row, standings: &Standings) -> rusqlite::Resu
             meaning_version: subject.meaning_version,
             check_revision: row.get("check_revision")?,
             model_version: row.get("model_version")?,
-            decision_hash: row.get("decision_hash")?,
+            rule_hash: row.get("rule_hash")?,
         },
         first_seen: row.get("first_seen")?,
         last_seen: row.get("last_seen")?,
@@ -322,12 +320,12 @@ fn judgment_event(row: &Row) -> rusqlite::Result<JudgmentEvent> {
         id: row.get("judgment_id")?,
         spec: JudgmentSpec {
             fingerprint: row.get("fingerprint")?,
-            decision: row.get("decision")?,
-            decision_uid: row.get("decision_uid")?,
+            rule: row.get("rule")?,
+            rule_uid: row.get("rule_uid")?,
             meaning_version: row.get("meaning_version")?,
             check_revision: row.get("check_revision")?,
             model_version: row.get("model_version")?,
-            decision_hash: row.get("decision_hash")?,
+            rule_hash: row.get("rule_hash")?,
             catalog_version: row.get("catalog_version")?,
             lighthouse_version: row.get("lighthouse_version")?,
             judgment: parse(&row.get::<_, String>("judgment")?)?,

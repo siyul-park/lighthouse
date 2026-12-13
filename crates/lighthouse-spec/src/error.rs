@@ -3,7 +3,7 @@ use std::{io, path::PathBuf};
 use thiserror::Error;
 
 /// Why a catalog or a project could not be read, built, validated or written;
-/// every variant names the offending file, decision or project.
+/// every variant names the offending file, rule or project.
 #[derive(Debug, Error)]
 pub enum Error {
     #[error("{}: {source}", path.display())]
@@ -14,7 +14,7 @@ pub enum Error {
     /// Files that do not form a catalog: ordering, naming, missing files.
     #[error("{path}: {message}")]
     Layout { path: String, message: String },
-    /// A decision, option, source or overlay that breaks a catalog rule.
+    /// A rule, option, source or overlay that breaks a catalog rule.
     #[error("`{id}`: {reason}")]
     Invalid { id: String, reason: String },
     #[error("{path}: expected one Project document, found {found}")]

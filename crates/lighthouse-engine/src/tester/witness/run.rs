@@ -1,19 +1,19 @@
 //! One engine run over the scratch project of all the shapes: the packages
-//! each decision flags.
+//! each rule flags.
 
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
 use lighthouse_plugin::Registry;
-use lighthouse_spec::{AttributeParams, Catalog, Config, Decision};
+use lighthouse_spec::{AttributeParams, Catalog, Config, Rule};
 use serde_json::{Map, Value};
 
 use super::{Alphabet, Language, Scratch, enumerate};
 use crate::{Engine, tester::rules_config};
 
-/// A decision with the options it runs with.
-type Decided<'a> = (&'a Decision, &'a Map<String, Value>);
+/// A rule with the options it runs with.
+type Decided<'a> = (&'a Rule, &'a Map<String, Value>);
 
-/// The packages each of `decisions` flags, by decision id, from one run of
+/// The packages each of `rules` flags, by rule id, from one run of
 /// the engine with only them, reading attributes with `attributes`, over a
 /// scratch project of all the shapes of up to `bound` declarations of
 /// `alphabet` in `language`. A gap of the analysis, or a rule that did not
@@ -24,17 +24,17 @@ pub(super) fn flags(
     language: Language,
     alphabet: Alphabet,
     bound: usize,
-    decisions: &[Decided<'_>],
+    rules: &[Decided<'_>],
     attributes: &AttributeParams,
 ) -> Result<BTreeMap<String, Vec<usize>>, String> {
     let shapes = enumerate(language, alphabet, bound).map_err(|why| why.to_string())?;
     let scratch = Scratch::render(language, alphabet, &shapes).map_err(|why| why.to_string())?;
-    let rules: Vec<(&Decision, Option<&Map<String, Value>>)> = decisions
+    let rules: Vec<(&Rule, Option<&Map<String, Value>>)> = rules
         .iter()
-        .map(|(decision, options)| (*decision, Some(*options)))
+        .map(|(rule, options)| (*rule, Some(*options)))
         .collect();
     let config = rules_config(&registry, &rules, &extends(catalog, language), attributes)?;
-    let ids: Vec<String> = decisions.iter().map(|(d, _)| d.id().to_owned()).collect();
+    let ids: Vec<String> = rules.iter().map(|(d, _)| d.id().to_owned()).collect();
     let engine =
         Engine::new(registry, config, catalog, scratch.root()).map_err(|why| why.to_string())?;
     let run = engine.check(&[], &ids).map_err(|why| why.to_string())?;
@@ -98,7 +98,7 @@ pub(super) fn provider(registry: &Registry) -> String {
 }
 
 /// The digest of the projects that inject the language, as the engine
-/// resolves them: configuration the options of a decision do not hold.
+/// resolves them: configuration the options of a rule do not hold.
 pub(super) fn injected(catalog: &Catalog, language: Language) -> Result<String, String> {
     let extends = extends(catalog, language);
     if extends.is_empty() {

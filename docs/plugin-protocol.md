@@ -4,7 +4,7 @@ Normative contract between Lighthouse (the host) and a language plugin: a
 separate process that analyzes source in its own language with native tools.
 Rules and analyzers stay in the host; a plugin only turns files into
 the code model. The wire types are defined by
-[`protocol/schema/lighthouse-protocol-0.9.json`](../protocol/schema/lighthouse-protocol-0.9.json),
+[`protocol/schema/lighthouse-protocol-0.10.json`](../protocol/schema/lighthouse-protocol-0.10.json),
 generated from the `lighthouse-protocol` crate and checked in; where this text
 and the schema disagree, the schema wins. The wire model is separate from the
 host's internal model: internal changes are not protocol changes.
@@ -27,7 +27,7 @@ Key words MUST, SHOULD and MAY are used as in RFC 2119.
 
 ## Versioning
 
-`protocolVersion` is `"0.9"`. Host and plugin MUST agree exactly; a plugin that
+`protocolVersion` is `"0.10"`. Host and plugin MUST agree exactly; a plugin that
 receives another version answers `initialize` with an error, a host that
 receives another version refuses the plugin. Receivers MUST ignore unknown
 fields. Fields of protocol messages are camelCase (`protocolVersion`,
@@ -276,16 +276,16 @@ System One body to the API.
 
 - `state` is `{language, file, text, facts, neighbors}`: the subject's source by extent, the facts
   the check computed, and a few callers and callees.
-- `questions` is keyed by decision id; each is `{type: "noul", instructions: {requirement, prompt},
+- `questions` is keyed by rule id; each is `{type: "noul", instructions: {requirement, prompt},
   criteria: {true: {meaning, examples}, false: {meaning, examples}}}`. `true` means the subject
-  fails the decision, and its examples are the decision's invalid examples; `false` means it
+  fails the rule, and its examples are the rule's invalid examples; `false` means it
   passes, with the valid ones.
 - `model` is the part of the reference after the provider (`openrouter/qwen/qwen3-coder:free`
   sends `qwen/qwen3-coder:free`). Beside System One's body (`SystemOneRequest`) Lighthouse sends
   `options`, the provider's `options`, for a plugin that needs them (`protocol`, `url`, `headers`, `body`);
   they are never part of the body a remote server gets.
 
-It answers `{model, answers: {<decision id>: {type: "noul", noul}}, usage}`: `noul` is the
+It answers `{model, answers: {<rule id>: {type: "noul", noul}}, usage}`: `noul` is the
 probability that the subject fails. There is no reason. The host maps it, the same for every
 model: at or above the band's `upper` the subject fails (0.9 until `eval` calibrates one);
 otherwise it is left to review. A model that has not been calibrated never clears a subject. The confidence is
@@ -297,7 +297,7 @@ max(p, 1 - p).
 `training_file` is the digest `sha256:<hex>` of a JSON Lines file in the host's dataset store,
 `<datasets>/sha256/<hex>.jsonl`: one OpenAI chat fine-tuning line per subject (`messages`: the
 system and user prompts and the assistant's `{type, noul}`), in canonical JSON, with `weight`,
-`group`, `decision`, `key` and `attribution` beside them. `metadata` carries the `decision`, the
+`group`, `rule`, `key` and `attribution` beside them. `metadata` carries the `rule`, the
 `datasets` directory and the `dir` the host owns for the artifact. A successful job
 has `status: "succeeded"`, `fine_tuned_model: "learned@sha256:<hex>"` (or
 `general@sha256:<hex>`, the artifact reference) and, as its first
@@ -612,7 +612,7 @@ file. The same key in a language's declaration (`ignores` of the `LanguageManife
 does not send them to that provider, and other languages still see them. `spec.versionFiles`
 (optional) names the files, relative to the project root, that a version manager of the plugin's
 ecosystem reads to choose a toolchain (`.go-version` of goenv, `rust-toolchain.toml` of rustup). It
-has the key and meaning of the project's `versionFiles`, which is merged with it: `decision test`
+has the key and meaning of the project's `versionFiles`, which is merged with it: `rule test`
 copies those that exist at the project root into each example's directory, so that a manager's shim
 finds the toolchain there as it does in the project. `spec.env` (optional, a table of static values)
 is given to every program Lighthouse runs while the plugin is listed (`GOENV_DISABLE_GOCACHE` of
@@ -712,11 +712,11 @@ edges. No `accesses-private` edges: Go cannot reach an unexported member from an
 
 Host-file providers: they advertise `source-ast` and `overlays` (globs
 `**/*.yaml`, `**/*.yml` and `**/*.toml`, and `**/*.md` and `**/*.markdown` for Markdown, priority 20) and return no code model,
-only a fragment for every requested file (so file decisions such as
+only a fragment for every requested file (so file rules such as
 `core/max-lines` see it) with the comments the parser retains (TOML: `toml_edit`
 keeps them; YAML: the parser drops them, so none) and, for each file whose
 `source_ast` is true, its `Source`. The core selects the regions other providers analyze (the CEL
-expressions of a decision, for `lang-cel`) from the tree, so the provider only
+expressions of a rule, for `lang-cel`) from the tree, so the provider only
 parses and maps; the answers to `initialize` and `index` are the same for all
 (`HostProvider::new(parser)` served by `lighthouse_protocol::language::serve`). A selected-regions input has the provider read each
 region as a document of its language: a region that is not one is a notice, and one it
@@ -748,7 +748,7 @@ files it returns carry the fact `regions` (`go:example,yaml:code`), the modules 
 region provider returns say their `language` and whether they are examples, and the
 file's `analysisLanguage` is the one language of its code that is not example code. An
 edge from example code to project code is a reference with a site and no caller, so an
-example never keeps a symbol alive, owns a test or breaks a layer. A decision's
+example never keeps a symbol alive, owns a test or breaks a layer. A rule's
 `languages` and `scope.examples` decide which regions it sees.
 
 ## `lang-rust`

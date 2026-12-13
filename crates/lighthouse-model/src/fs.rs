@@ -9,7 +9,7 @@ use std::{
 use crate::{Error, vars};
 
 /// The directory below a project's root that holds what Lighthouse keeps for
-/// it: the cache, the store, its own decisions, models and datasets.
+/// it: the cache, the store, its own rules, models and datasets.
 pub const STATE_DIR: &str = ".lighthouse";
 
 /// The directory below each XDG base that is Lighthouse's.

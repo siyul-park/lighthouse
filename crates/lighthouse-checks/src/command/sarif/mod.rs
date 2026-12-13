@@ -1,6 +1,6 @@
 //! `output: sarif`: the findings of a SARIF 2.1.0 log a program printed. One
 //! result is one finding, placed in the project, with the severity the
-//! decision authored; the tool's own level, rule and help link are evidence.
+//! rule authored; the tool's own level, rule and help link are evidence.
 //! A result the tool suppressed in the code is reported as an `inSource`
 //! suppression, never dropped.
 
@@ -164,7 +164,7 @@ impl Reading<'_> {
         Location::File(path, span)
     }
 
-    /// The unit columns are counted in: the decision's, else the log's, else
+    /// The unit columns are counted in: the rule's, else the log's, else
     /// UTF-16 code units, which SARIF's own `columnKind` names first.
     fn unit(&self, run: &Run) -> ColumnUnit {
         match (

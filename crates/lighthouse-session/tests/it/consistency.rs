@@ -1,22 +1,22 @@
-//! A decision checked against the decisions in force: nothing is written, the
-//! decisions that report on the same subjects are told as likely implying it,
+//! A rule checked against the rules in force: nothing is written, the
+//! rules that report on the same subjects are told as likely implying it,
 //! and what proof there is of an order contradiction is a CLI matter.
 
 use lighthouse_report::Detail;
 use lighthouse_session::consistency::{
-    self, Basis, Contradiction, DecisionCheck, Kind, Refused, Scope, Target, Verdict,
+    self, Basis, Contradiction, Kind, Refused, RuleCheck, Scope, Target, Verdict,
 };
 use serde_json::{Value, json};
 
 use crate::fixture::{LONG, project, session, write};
 
-/// How many files the project has beyond the one its decision fails.
+/// How many files the project has beyond the one its rule fails.
 const NOTES: usize = 25;
 
-/// A decision that fails the same files as `local/short` under another name.
+/// A rule that fails the same files as `local/short` under another name.
 fn again() -> Value {
     json!({
-        "kind": "Decision",
+        "kind": "Rule",
         "metadata": { "name": "local/also-short" },
         "spec": {
             "title": "Notes stay short",
@@ -41,13 +41,13 @@ fn again() -> Value {
 }
 
 #[test]
-fn a_decision_that_reports_on_the_same_subjects_is_likely_implied() {
+fn a_rule_that_reports_on_the_same_subjects_is_likely_implied() {
     let dir = project("warn");
     for n in 0..NOTES {
         write(dir.path(), &format!("note-{n}.txt"), LONG);
     }
 
-    let checked = consistency::check_decision(
+    let checked = consistency::check_rule(
         &session(dir.path()),
         Target::Document(again()),
         Detail::Compact,
@@ -65,17 +65,17 @@ fn a_decision_that_reports_on_the_same_subjects_is_likely_implied() {
     assert_eq!(told, [("local/short", "text", 100.0, NOTES + 1)]);
     assert!(
         !dir.path()
-            .join(".lighthouse/decisions/also-short.yaml")
+            .join(".lighthouse/rules/also-short.yaml")
             .exists(),
         "a check never writes the document"
     );
 }
 
 #[test]
-fn a_decision_with_few_subjects_is_not_likely_implied() {
+fn a_rule_with_few_subjects_is_not_likely_implied() {
     let dir = project("warn");
 
-    let checked = consistency::check_decision(
+    let checked = consistency::check_rule(
         &session(dir.path()),
         Target::Document(again()),
         Detail::Compact,
@@ -86,28 +86,28 @@ fn a_decision_with_few_subjects_is_not_likely_implied() {
 }
 
 #[test]
-fn a_decision_of_the_catalog_is_checked_as_it_is() {
+fn a_rule_of_the_catalog_is_checked_as_it_is() {
     let dir = project("warn");
 
-    let checked = consistency::check_decision(
+    let checked = consistency::check_rule(
         &session(dir.path()),
         Target::Id("local/short".to_owned()),
         Detail::Compact,
     )
     .unwrap();
 
-    assert_eq!(checked.decision, "local/short");
+    assert_eq!(checked.rule, "local/short");
     assert_eq!(checked.verdict, Verdict::Independent);
     assert_eq!(checked.tier, "F");
 }
 
 #[test]
-fn an_unknown_decision_or_a_document_that_is_not_one_is_an_error() {
+fn an_unknown_rule_or_a_document_that_is_not_one_is_an_error() {
     let dir = project("warn");
     let session = session(dir.path());
 
     assert!(
-        consistency::check_decision(
+        consistency::check_rule(
             &session,
             Target::Id("nope/nope".to_owned()),
             Detail::Compact
@@ -115,7 +115,7 @@ fn an_unknown_decision_or_a_document_that_is_not_one_is_an_error() {
         .is_err()
     );
     assert!(
-        consistency::check_decision(
+        consistency::check_rule(
             &session,
             Target::Document(json!({ "kind": "Project" })),
             Detail::Compact
@@ -123,13 +123,13 @@ fn an_unknown_decision_or_a_document_that_is_not_one_is_an_error() {
         .is_err()
     );
     assert!(
-        consistency::check_decision(
+        consistency::check_rule(
             &session,
-            Target::Document(json!({ "kind": "Decision", "metadata": { "name": "design/x" } })),
+            Target::Document(json!({ "kind": "Rule", "metadata": { "name": "design/x" } })),
             Detail::Compact
         )
         .is_err(),
-        "only a local decision is a document"
+        "only a local rule is a document"
     );
 }
 
@@ -147,7 +147,7 @@ fn contradiction(with: &[&str], resolved_by: Option<&str>) -> Contradiction {
 #[test]
 fn refused() {
     let mut check = blank();
-    check.decision = "local/new".to_owned();
+    check.rule = "local/new".to_owned();
     check.contradicts = vec![contradiction(&["local/a"], None)];
     let found = check.introduced_since(None);
 
@@ -157,7 +157,7 @@ fn refused() {
     assert_eq!(
         refused.to_string(),
         format!(
-            "`local/new` was not written, it contradicts the decisions in force:\n{}",
+            "`local/new` was not written, it contradicts the rules in force:\n{}",
             contradiction(&["local/a"], None).told()
         )
     );
@@ -166,7 +166,7 @@ fn refused() {
 #[test]
 fn refused_old_incomplete() {
     let mut check = blank();
-    check.decision = "local/new".to_owned();
+    check.rule = "local/new".to_owned();
     check.contradicts = vec![contradiction(&["local/a"], None)];
     let mut was = blank();
     was.incomplete = vec!["go: the search was cut off".to_owned()];
@@ -204,19 +204,19 @@ fn contradiction_told() {
 }
 
 #[test]
-fn decision_check_contradicted() {
+fn rule_check_contradicted() {
     let mut check = blank();
     assert!(!check.contradicted());
 
     check.contradicts = vec![contradiction(&["local/a"], Some("local/a"))];
-    assert!(!check.contradicted(), "a decision settles it");
+    assert!(!check.contradicted(), "a rule settles it");
 
     check.contradicts = vec![contradiction(&["local/a"], None)];
     assert!(check.contradicted());
 }
 
 #[test]
-fn decision_check_introduced_since() {
+fn rule_check_introduced_since() {
     let mut now = blank();
     now.contradicts = vec![
         contradiction(&["local/a"], None),
@@ -238,7 +238,7 @@ fn decision_check_introduced_since() {
 }
 
 #[test]
-fn decision_check_introduced_since_reopened() {
+fn rule_check_introduced_since_reopened() {
     let mut now = blank();
     now.contradicts = vec![contradiction(&["local/a"], None)];
     let mut was = blank();
@@ -254,7 +254,7 @@ fn decision_check_introduced_since_reopened() {
 }
 
 #[test]
-fn decision_check_notice() {
+fn rule_check_notice() {
     let mut check = blank();
     assert_eq!(check.notice(), None);
 
@@ -267,7 +267,7 @@ fn decision_check_notice() {
 }
 
 #[test]
-fn decision_check_worst_verdict() {
+fn rule_check_worst_verdict() {
     let mut check = blank();
     assert_eq!(check.worst_verdict(), Verdict::Independent);
 
@@ -279,7 +279,7 @@ fn decision_check_worst_verdict() {
 }
 
 #[test]
-fn decision_check_weakest_basis() {
+fn rule_check_weakest_basis() {
     let mut check = blank();
     assert_eq!(
         check.weakest_basis(),
@@ -295,24 +295,24 @@ fn decision_check_weakest_basis() {
 }
 
 #[test]
-fn check_decision() {
+fn check_rule() {
     let dir = project("warn");
 
-    let checked = consistency::check_decision(
+    let checked = consistency::check_rule(
         &session(dir.path()),
         Target::Id("local/short".to_owned()),
         Detail::Full,
     )
     .unwrap();
 
-    assert_eq!(checked.decision, "local/short");
+    assert_eq!(checked.rule, "local/short");
 }
 
 #[test]
-fn decision_check() {
+fn rule_check() {
     let dir = project("warn");
 
-    let checked = consistency::check_decision(
+    let checked = consistency::check_rule(
         &session(dir.path()),
         Target::Document(again()),
         Detail::Compact,
@@ -320,7 +320,7 @@ fn decision_check() {
     .unwrap();
 
     let told = serde_json::to_value(&checked).unwrap();
-    assert_eq!(told["decision"], "local/also-short");
+    assert_eq!(told["rule"], "local/also-short");
     assert_eq!(told["implied"], json!([]), "kept so the shape is stable");
     assert!(told.get("bounded").is_none(), "told only when searched");
 }
@@ -329,7 +329,7 @@ fn decision_check() {
 fn scope() {
     let dir = project("warn");
 
-    let checked = consistency::check_decision(
+    let checked = consistency::check_rule(
         &session(dir.path()),
         Target::Id("design/top-down-order".to_owned()),
         Detail::Compact,
@@ -343,10 +343,10 @@ fn scope() {
 }
 
 #[test]
-fn decision_check_code() {
+fn rule_check_code() {
     let dir = project("warn");
 
-    let checked = consistency::check_decision(
+    let checked = consistency::check_rule(
         &session(dir.path()),
         Target::Document(again()),
         Detail::Compact,
@@ -364,10 +364,10 @@ fn overlay() {
         consistency::overlay(&session(dir.path()), Target::Document(again())).unwrap();
 
     assert_eq!(id, "local/also-short");
-    assert!(candidate.catalog.decision(&id).is_some());
+    assert!(candidate.catalog.rule(&id).is_some());
     assert!(
         !dir.path()
-            .join(".lighthouse/decisions/also-short.yaml")
+            .join(".lighthouse/rules/also-short.yaml")
             .exists(),
         "the layer is in memory"
     );
@@ -378,14 +378,11 @@ fn gaps() {
     let dir = project("warn");
     let (candidate, id) =
         consistency::overlay(&session(dir.path()), Target::Document(again())).unwrap();
-    let decision = candidate.catalog.decision(&id).unwrap();
+    let rule = candidate.catalog.rule(&id).unwrap();
 
-    let told = consistency::gaps(&candidate, decision).unwrap();
+    let told = consistency::gaps(&candidate, rule).unwrap();
 
-    assert!(
-        told.is_empty(),
-        "no enabled decision is beyond formal reach"
-    );
+    assert!(told.is_empty(), "no enabled rule is beyond formal reach");
 }
 
 #[test]
@@ -393,16 +390,16 @@ fn held_to() {
     let dir = project("warn");
     let (candidate, id) =
         consistency::overlay(&session(dir.path()), Target::Document(again())).unwrap();
-    let decision = candidate.catalog.decision(&id).unwrap();
+    let rule = candidate.catalog.rule(&id).unwrap();
 
-    let held = consistency::held_to(&candidate, decision, &["go"]);
+    let held = consistency::held_to(&candidate, rule, &["go"]);
 
     assert!(
         held.contains(&"design/top-down-order".to_owned()),
         "{held:?}"
     );
     assert!(!held.contains(&id), "never to itself");
-    assert!(consistency::held_to(&candidate, decision, &[]).is_empty());
+    assert!(consistency::held_to(&candidate, rule, &[]).is_empty());
 }
 
 #[test]
@@ -422,12 +419,12 @@ fn likely_implied() {
 }
 
 /// A check that found nothing.
-fn blank() -> DecisionCheck {
-    DecisionCheck {
-        decision: "local/x".to_owned(),
+fn blank() -> RuleCheck {
+    RuleCheck {
+        rule: "local/x".to_owned(),
         tier: "F".to_owned(),
         tier_reason: "translated".to_owned(),
-        ..DecisionCheck::default()
+        ..RuleCheck::default()
     }
 }
 
@@ -466,7 +463,7 @@ fn a_conflict_an_example_declares_is_told_as_a_record() {
           "conflicts": ["local/short"] }
     ]);
 
-    let checked = consistency::check_decision(
+    let checked = consistency::check_rule(
         &session(dir.path()),
         Target::Document(document),
         Detail::Compact,

@@ -3,19 +3,19 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "The revision that detached a model: the `ModelDetach` kind.",
   "properties": {
-    "decision": {
-      "type": "string"
-    },
     "model": {
       "type": "string"
     },
     "revision": {
       "type": "string"
+    },
+    "rule": {
+      "type": "string"
     }
   },
   "required": [
     "revision",
-    "decision",
+    "rule",
     "model"
   ],
   "title": "ModelDetach",

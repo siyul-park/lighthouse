@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use lighthouse_plugin::{DecisionRef, EditRequest, ModelClient, Question, State, SystemOneRequest};
+use lighthouse_plugin::{EditRequest, ModelClient, Question, RuleRef, State, SystemOneRequest};
 use lighthouse_process::Policy;
 use lighthouse_rpc::CommandModel;
 use lighthouse_spec::Config;
@@ -25,7 +25,7 @@ fn provider_of(lines: &str, argv: &str) -> lighthouse_spec::ModelProvider {
 }
 
 fn request() -> SystemOneRequest {
-    let decision = DecisionRef {
+    let rule = RuleRef {
         id: "d/x".to_owned(),
         requirement: "r".to_owned(),
         prompt: "r".to_owned(),
@@ -41,7 +41,7 @@ fn request() -> SystemOneRequest {
             neighbors: Vec::new(),
         },
         model: String::new(),
-        questions: BTreeMap::from([("d/x".to_owned(), Question::new(&decision))]),
+        questions: BTreeMap::from([("d/x".to_owned(), Question::new(&rule))]),
         options: serde_json::Map::new(),
     }
 }

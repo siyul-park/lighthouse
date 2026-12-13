@@ -6,7 +6,7 @@ name = "lang-markdown"
 
 [spec]
 version = "0.1.0"
-catalog = "decisions"
+catalog = "rules"
 
 [spec.runtime]
 command = "./lang-markdown"

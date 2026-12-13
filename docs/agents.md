@@ -55,17 +55,17 @@ output as `structuredContent` (validated by the tool's `outputSchema`, the schem
 
 | Tool | CLI twin | Result |
 | ------ | ---------- | -------- |
-| `check` | `check` | `CheckReport`: compact groups findings by decision, `detail: "full"` gives one record each |
+| `check` | `check` | `CheckReport`: compact groups findings by rule, `detail: "full"` gives one record each |
 | `fix` | `check --fix` | `FixReport`: `diff`, `applied`, `declined`, `rounds` |
-| `decision_list` | `decision list` | `DecisionList` |
-| `decision_show` | `decision show` | `DecisionShow`: the decision rendered as Markdown |
-| `decision_create`, `decision_update` | `decision create`, `decision update` | `AuthorReport` |
-| `decision_test` | `decision test` | `TestReport` |
-| `decision_eval` | `decision eval` | `EvalReport` |
-| `decision_ask` | `decision ask` | `Answer`: what a proposed edit would do, `fired` and `cleared` findings and a `verdict` |
-| `decision_check` | `decision check` | `DecisionCheck`: whether a decision holds together with the decisions in force |
+| `rule_list` | `rule list` | `RuleList` |
+| `rule_show` | `rule show` | `RuleShow`: the rule rendered as Markdown |
+| `rule_create`, `rule_update` | `rule create`, `rule update` | `AuthorReport` |
+| `rule_test` | `rule test` | `TestReport` |
+| `rule_eval` | `rule eval` | `EvalReport` |
+| `rule_ask` | `rule ask` | `Answer`: what a proposed edit would do, `fired` and `cleared` findings and a `verdict` |
+| `rule_check` | `rule check` | `RuleCheck`: whether a rule holds together with the rules in force |
 | `review_list` | `review list` | `ReviewList` |
-| `review_show` | `review show` | `Finding`: one finding in full; `detail: "full"` adds why it is as it is: `precedence` (the layers its severity went through), `suppressions` (the judgment that hides it or not) and `precedents` (judgments on other findings of its decision) |
+| `review_show` | `review show` | `Finding`: one finding in full; `detail: "full"` adds why it is as it is: `precedence` (the layers its severity went through), `suppressions` (the judgment that hides it or not) and `precedents` (judgments on other findings of its rule) |
 | `review_resolve` | `review resolve` | `ResolveReport` |
 | `review_history` | `review history` | `JudgmentHistory` |
 | `model_list`, `model_train` | `model list`, `model train` | `ModelList`, `TrainReport` |
@@ -78,7 +78,7 @@ cannot drift. `review prune`, `cache clean`, `spec validate`, `schema`, `docs`, 
 Every key an agent reads or writes is lowerCamelCase: the arguments (`dryRun`,
 `unsafeFixes`), the results (`lastSeen`, `catalogError`, `endLine`) and the
 `check --format json` records. The contents of `evidence`, `facts` and
-`params` are data and keep their names: param names are the decision's own, and the
+`params` are data and keep their names: param names are the rule's own, and the
 code-model facts keep the snake_case of the plugin protocol (`max_nesting`), which
 external plugins already speak (see [plugin-protocol.md](plugin-protocol.md)).
 
@@ -87,11 +87,11 @@ external plugins already speak (see [plugin-protocol.md](plugin-protocol.md)).
 `check`, `review_list`, `lighthouse check --format json` and the hooks
 share one token-lean shape (`--detail full`, or `detail: "full"`, gives the
 per-finding records instead; the text and SARIF formats are unchanged).
-Findings are grouped by decision and severity, errors first, then larger groups:
+Findings are grouped by rule and severity, errors first, then larger groups:
 
 ```json
 {"status":"findings","counts":{"error":0,"warn":2,"review":2},
- "groups":[{"decision":"design/exported-doc","severity":"warn","review":true,
+ "groups":[{"rule":"design/exported-doc","severity":"warn","review":true,
    "requirement":"<one line>","expected":"<excerpt, once>",
    "evidence":{"keys":"identical across the group"},
    "files":{"bar/bar.go":[["3:1","message","a1b2c3d"],["5:6","message","e4f5a6b",{"varying":"evidence"}]]}}],
@@ -109,9 +109,9 @@ findings the report did not show can share the prefix: an ambiguous prefix is
 refused with a message to retry with a longer prefix, listing up to five
 candidate full fingerprints. The symbol
 is evidence unless the message names it; `authored` appears on a group only when
-it differs from the severity; `context` is left to `decision_show`. `limit` counts
+it differs from the severity; `context` is left to `rule_show`. `limit` counts
 findings (default 25 for `check`, 50 for `review_list`) and what is cut is in
-`omitted`. The hooks print a header per group (`decision severity [review] -
+`omitted`. The hooks print a header per group (`rule severity [review] -
 requirement`), `expected:` once, then `path:line:col message fingerprint` per
 finding, the gaps, `resolve:` and `reasons:` once, and the summary.
 
@@ -127,14 +127,14 @@ findings of the project, and as `result.fixes` (`artifactChanges` with
 `--dry-run` every fix it would make, from every provider; a fix that was written
 or declined has none.
 
-- A group of a fixable decision has `fix`, which says who fixes (`cel`,
+- A group of a fixable rule has `fix`, which says who fixes (`cel`,
   `command`, `rpc`, `model`), the safety, whether it runs (and `why` when it
   does not), whether an `unsafe` fix is `written` or only previewed, and `apply`:
-  `lighthouse check --fix --decision <id>` or the `fix` tool call
-  `fix {"decision":["<id>"]}`. That step writes a `safe` fix and previews an
+  `lighthouse check --fix --rule <id>` or the `fix` tool call
+  `fix {"rule":["<id>"]}`. That step writes a `safe` fix and previews an
   `unsafe` one, unless `[fix] unsafe` is set; each preview then carries its diff and its own
   `apply`, with `--unsafe-fixes` and the fingerprints of every finding the same
-  run of the fix was made for. A decision with no fix, an `unsafe` one or one that does not run
+  run of the fix was made for. A rule with no fix, an `unsafe` one or one that does not run
   has `brief: true`: `review_show` has the brief to fix the finding by hand.
 - SARIF columns count UTF-16 code units, as SARIF defines them, so locations
   on lines with multibyte characters are converted from the byte columns of
@@ -148,9 +148,9 @@ unsafe ones: a preview is applied by its fingerprint (`check --fix
 ### Fixing
 
 `fix` applies the fixes that the catalog attaches to rules (`fix` in
-`decision_list` and `decision_show`, `fixable: safe|unsafe` in the skill; see "Fixing" in
+`rule_list` and `rule_show`, `fixable: safe|unsafe` in the skill; see "Fixing" in
 [architecture.md](architecture.md)). Name what to fix with `fingerprints` (from
-`check`; prefixes are accepted), `paths` (under the project root) or `decision`: a
+`check`; prefixes are accepted), `paths` (under the project root) or `rule`: a
 fix never defaults to the whole project. Use `dryRun` first: it returns the
 `diff` and leaves every file as it was. Only safe fixes are applied unless
 `unsafeFixes` is true or the project allows it (`[fix] unsafe = true`; `unsafeFixes: false` overrides it for one call); unsafe ones
@@ -168,54 +168,54 @@ are resolved by the run that ends the fixing. Recheck with `check` afterwards.
 
 ### Asking what an edit would do
 
-`decision_ask {edit, paths?, detail?}` (CLI: `decision ask --edit <FILE|-> [PATHS]`) answers
+`rule_ask {edit, paths?, detail?}` (CLI: `rule ask --edit <FILE|-> [PATHS]`) answers
 before an edit is written: `edit` is a unified diff in git's format, paths relative to the
 project root (edits and new files in a directory the project has; no renames, deletions,
 mode changes or binary files, and nothing under `.lighthouse/` or any `lighthouse.toml`).
 The project is checked as it is and as it would be with the edit applied in memory, and the
 findings are compared by fingerprint in the files the edit touches and in `paths`: `fired`
 are the ones the edit adds, `cleared` the ones it removes, and `unchanged` counts the rest.
-The verdict is `forbidden` when a decision at `error` or `warn` fires (exit 1), `permitted`
+The verdict is `forbidden` when a rule at `error` or `warn` fires (exit 1), `permitted`
 when none does, or only at `info` (exit 0), and `unknown` when the analysis was incomplete
 and nothing certain fired (exit 3). It is open-world: `permitted` means that no enabled
-decision fires within what ran, and `gaps` lists the enabled decisions only a model decides,
-which the answer does not cover. Each fired finding carries the fix its decision declares
+rule fires within what ran, and `gaps` lists the enabled rules only a model decides,
+which the answer does not cover. Each fired finding carries the fix its rule declares
 (`fix`: who makes it, `safe` or `unsafe`, whether it runs). No file is written, nothing is
 remembered and no model is asked; the answer is the one a `check` of a copy with the edit
 applied would give, which a test checks. `basis` is always `evaluated`. A hunk that does not
 apply, or a refused edit, is a usage error (exit 2; `isError` for the tool) that names the
 file.
 
-### Checking a decision against the others
+### Checking a rule against the others
 
-`decision_check {document, detail?}` (CLI: `decision check <FILE|-> [--detail full]`, which
-also takes the id of a catalog decision) says whether a decision holds together with the
-decisions in force, before it is written: the document is laid over the project's decisions
+`rule_check {document, detail?}` (CLI: `rule check <FILE|-> [--detail full]`, which
+also takes the id of a catalog rule) says whether a rule holds together with the
+rules in force, before it is written: the document is laid over the project's rules
 in memory, and nothing is written or remembered. `contradicts` lists the sets of order
-decisions that no arrangement of some declarations satisfies, each with the smallest code
+rules that no arrangement of some declarations satisfies, each with the smallest code
 that shows it (`basis: proven`; `detail: "full"` adds every arrangement and who flags it);
-one a decision settles by superseding another is listed with `resolvedBy` and does not fail
+one a rule settles by superseding another is listed with `resolvedBy` and does not fail
 the check. Where the search finds none, `bounded` says what it covered (shapes of up to two
-declarations): never that the decisions are consistent. `likelyImpliedBy` lists decisions
+declarations): never that the rules are consistent. `likelyImpliedBy` lists rules
 that report on at least 90% of the subjects this one reports on, when it has at least 20,
-over a run of the project with the decision enabled (`basis: empirical`): a lead for a
+over a run of the project with the rule enabled (`basis: empirical`): a lead for a
 person, never a finding. `implied` stays empty: proven implication is not computed yet, so
-the verdict is never `implied`. `interferes` holds the conflicts the decision's examples
-declare, each as a record (`with`, `example`, `introduced`, `places`), `independentOf` the order decisions it was held to and does not contradict, and
-`gaps` the enabled decisions on the same subject and language that no formal analysis
+the verdict is never `implied`. `interferes` holds the conflicts the rule's examples
+declare, each as a record (`with`, `example`, `introduced`, `places`), `independentOf` the order rules it was held to and does not contradict, and
+`gaps` the enabled rules on the same subject and language that no formal analysis
 decides. The check costs one check of the whole project (the run behind `likelyImpliedBy`)
-and the decision's examples; a run that did not finish is told in `incomplete` and does not
-change the verdict or the exit code. The tool takes a document only: for a decision of the
-catalog, pass its document (`decision_show` has it). The verdict is the worst of `contradicts`, `incomplete`, `interferes` and
+and the rule's examples; a run that did not finish is told in `incomplete` and does not
+change the verdict or the exit code. The tool takes a document only: for a rule of the
+catalog, pass its document (`rule_show` has it). The verdict is the worst of `contradicts`, `incomplete`, `interferes` and
 `independent` (exit 1, 3, 0, 0), with the weakest `basis` behind it. A document that does
 not load or whose examples fail is a usage error (exit 2).
 
-`decision_create` and `decision_update` run the same check on the document, after their own
-validation and tests, and refuse it when it makes order decisions contradict that did not: a
-contradiction that includes the decision, that no superseding decision settles and, for an
-update, that the old version did not have (the same decisions in the same language is the
+`rule_create` and `rule_update` run the same check on the document, after their own
+validation and tests, and refuse it when it makes order rules contradict that did not: a
+contradiction that includes the rule, that no superseding rule settles and, for an
+update, that the old version did not have (the same rules in the same language is the
 same contradiction, however its witness reads). The tool answers `isError: true` with the
-witness, the command exits 1 and prints it (with `--format json` the `DecisionCheck` in
+witness, the command exits 1 and prints it (with `--format json` the `RuleCheck` in
 place of `Authored`), and nothing is written, recorded or changed;
 there is no flag to write it anyway. They do not run the project behind `likelyImpliedBy`, so
 the cost of authoring stays that of the examples; what the check says besides (a settled
@@ -224,9 +224,9 @@ reply's `note`.
 
 ### Resources
 
-- `lighthouse://decisions/{id}`: one decision rendered as Markdown (the id keeps its
-  slash: `lighthouse://decisions/design/exported-doc`).
-- `lighthouse://catalog`: `id`, authored severity and title of every decision, tab separated.
+- `lighthouse://rules/{id}`: one rule rendered as Markdown (the id keeps its
+  slash: `lighthouse://rules/design/exported-doc`).
+- `lighthouse://catalog`: `id`, authored severity and title of every rule, tab separated.
 - `lighthouse://config`: root, plugins, `extends`, the active rule ids and the
   `lighthouse.toml` text.
 
@@ -238,31 +238,31 @@ client sent in `clientInfo` at `initialize`, else `mcp-agent`. The CLI keeps its
 (`--attributed-to person|agent[:<id>]`, `$LIGHTHOUSE_ATTRIBUTED_TO`, then the person
 configured for the repository or `$USER`).
 
-### Authoring decisions
+### Authoring rules
 
-`decision_create` takes a `document`: a `Decision` as an object or YAML/JSON text (on
-the command line, `lighthouse decision create <FILE|->`). `metadata.name` is the id
+`rule_create` takes a `document`: a `Rule` as an object or YAML/JSON text (on
+the command line, `lighthouse rule create <FILE|->`). `metadata.name` is the id
 (`local/<name>`); `spec` holds the title, context, `scope: {subject}`, requirement
 with MUST or SHOULD, severity, a `check` of `type: cel` with `select`, `where` as a
 CEL expression that is true for a violation, `message` and `evidence`, and the
 examples (at least one valid and one invalid per language the project runs).
 The candidate is validated, compiled and tested through the whole engine before
-anything is written, to `.lighthouse/decisions/<name>.yaml`; a failure names the
-example and writes nothing. `decision_update` takes the whole document of an existing
-local decision and replaces it through the same gate. A bundled decision is not
+anything is written, to `.lighthouse/rules/<name>.yaml`; a failure names the
+example and writes nothing. `rule_update` takes the whole document of an existing
+local rule and replaces it through the same gate. A bundled rule is not
 changed in place: its level and params are the `rules` of `lighthouse.toml`, and
-different wording or examples are a local decision.
-Decision names are lowercase letters, digits, `.`, `_` and `-` (no `/`, `\` or
+different wording or examples are a local rule.
+Rule names are lowercase letters, digits, `.`, `_` and `-` (no `/`, `\` or
 `..`), checked before anything else runs, and authoring takes a per-project
 lock (`.lighthouse/authoring.db-lock`, ignored by version control) around its
 read-modify-write. The `local` plugin must be listed in `lighthouse.toml` for
-`check` to run local decisions; the result says when it is not.
+`check` to run local rules; the result says when it is not.
 
 Example:
 
 ```json
-{ "name": "decision_create", "arguments": { "document": {
-  "kind": "Decision",
+{ "name": "rule_create", "arguments": { "document": {
+  "kind": "Rule",
   "metadata": { "name": "local/short-notes" },
   "spec": {
     "title": "Notes stay short",
@@ -293,7 +293,7 @@ Contract used (Claude Code hooks reference): the payload has `session_id`, `cwd`
 `hook_event_name`, and for PreToolUse and PostToolUse `tool_name` and
 `tool_input.file_path`; for UserPromptSubmit `prompt`; for SessionStart `source`;
 for Stop `stop_hook_active`. Output is exit 0 with a JSON object on stdout:
-`decision: "block"` plus `reason` is fed back to the agent (after PostToolUse the
+`rule: "block"` plus `reason` is fed back to the agent (after PostToolUse the
 edit already happened; at Stop it keeps the agent working),
 `hookSpecificOutput.additionalContext` adds context without blocking, and
 `systemMessage` shows the user a note. Exit 2 is never used, so a failing hook
@@ -316,11 +316,11 @@ session.
 | Event | Scope | Behavior |
 | ------- | ------- | ---------- |
 | `pre-tool-use` | the file to be touched (`Edit`, `Write`, `MultiEdit` only) | records the baseline if the session has none for the file; silent |
-| `post-tool-use` | the edited file (`Edit`, `Write`, `MultiEdit` only) | new or updated error or warn findings: `decision: block` with up to 5 findings in the text form of the findings; new or updated info findings that ask for review only: `additionalContext` with the count and how to resolve them through MCP; incomplete analysis is stated and, without `--allow-incomplete`, blocks; nothing new and complete: silent. Without a session or a baseline for the file, every finding of the file is reported with a note that the PreToolUse hook is missing |
+| `post-tool-use` | the edited file (`Edit`, `Write`, `MultiEdit` only) | new or updated error or warn findings: `rule: block` with up to 5 findings in the text form of the findings; new or updated info findings that ask for review only: `additionalContext` with the count and how to resolve them through MCP; incomplete analysis is stated and, without `--allow-incomplete`, blocks; nothing new and complete: silent. Without a session or a baseline for the file, every finding of the file is reported with a note that the PreToolUse hook is missing |
 | `stop` | the files with a baseline in the session that still exist | new or updated errors, or an incomplete analysis (with or without `--allow-incomplete`; the flag only changes the wording), block once with up to 10 findings and the gaps; otherwise allowed, with a `systemMessage` when new warnings, infos, findings asking for review or gaps remain. No baseline in the session, or no session: silent, and no check runs |
 
-| `user-prompt-submit` | the prompt | classified by the `decision-signal` rules and recorded as a signal, whatever the class (see below); with `[signals] surface = "on"` and a directive, correction or preference, `additionalContext`: "this reads like a design decision", up to 3 existing decisions that may already say it, and how to record or link it. Runs no check and starts no provider; never blocks |
-| `session-start` | the project | with surfacing on, `additionalContext`: up to 6 accepted decisions in force and the proposals waiting for a person, one line each, with how they were ranked; silent in shadow. Runs no check and starts no provider |
+| `user-prompt-submit` | the prompt | classified by the `rule-signal` rules and recorded as a signal, whatever the class (see below); with `[signals] surface = "on"` and a directive, correction or preference, `additionalContext`: "this reads like a design decision", up to 3 existing rules that may already say it, and how to record or link it. Runs no check and starts no provider; never blocks |
+| `session-start` | the project | with surfacing on, `additionalContext`: up to 6 accepted rules in force and the proposals waiting for a person, one line each, with how they were ranked; silent in shadow. Runs no check and starts no provider |
 
 Not covered: edits made through Bash (`sed`, scripts) are not tracked, so Stop
 scopes to the files the edit tools touched. The MCP `check` tool is an explicit
@@ -347,18 +347,18 @@ come into play.
 ### Signals
 
 What a session says about design decisions is recorded as **signals**, in the
-local store (`.lighthouse/lighthouse.db`), never in git and never in the decision
-log. Only the decisions an agent records are committed.
+local store (`.lighthouse/lighthouse.db`), never in git and never in the rule
+log. Only the rules an agent records are committed.
 
 - **From prompts.** The `user-prompt-submit` hook cuts out what is not the
   person's words (code blocks, pastes, quoted and log lines, URLs),
-  splits the rest into sentences and matches the rules of the `decision-signal`
+  splits the rest into sentences and matches the rules of the `rule-signal`
   classifier (a table in ko and en, `crates/lighthouse-session/src/signal/rules.toml`;
   questions never match). The class is `directive`, `correction`, `preference`,
   `none` (an acknowledgement) or `abstain` (no rule decides). An abstention is meant to fall
   through the classification binding layers (`[models] classification`), but a
   model layer for free-text classes is a later wave: the existing classification
-  task answers P(fail) per decision, and these hooks run no provider. Until then
+  task answers P(fail) per rule, and these hooks run no provider. Until then
   an abstention stays one. Every prompt is recorded with the class, the rule that fired, a
   scrubbed excerpt of at most 200 characters (the sentence a rule fired on, else
   the start of the message) and features that are not text (language, size,
@@ -376,37 +376,37 @@ log. Only the decisions an agent records are committed.
   about yet ("record, link or dismiss each"), never when `stop_hook_active` is
   set. Turn it on only after the recorded prompts were labelled and the
   precision shown.
-- **Settling.** `decision_create` with `provenance.wasDerivedFrom:
-  ["signal:<id>"]` makes the signal `recorded`; `decision_update` naming it makes
-  it `linked`; `decision signal dismiss <id> --reason …` (MCP
-  `decision_signal_dismiss`) dismisses it. A decision created without an
+- **Settling.** `rule_create` with `provenance.wasDerivedFrom:
+  ["signal:<id>"]` makes the signal `recorded`; `rule_update` naming it makes
+  it `linked`; `rule signal dismiss <id> --reason …` (MCP
+  `rule_signal_dismiss`) dismisses it. A rule created without an
   explicit `spec.status` is `proposed`: it produces no findings until a person
-  accepts it. The reply of `decision_create` names decisions that may repeat it
-  ("possible duplicate"; SQLite FTS5 `bm25()` over the decisions' text with the
+  accepts it. The reply of `rule_create` names rules that may repeat it
+  ("possible duplicate"; SQLite FTS5 `bm25()` over the rules' text with the
   `trigram` tokenizer, similarity from 0 to 1, threshold 0.7, set conservatively and to be tuned on collected data); the
-  decision is written anyway.
-- **Looking.** `decision signals` (MCP `decision_signals`) lists the open
+  rule is written anyway.
+- **Looking.** `rule signals` (MCP `rule_signals`) lists the open
   signals and gives the counts by class, rule, abstention and status, and the
   measures of the loop (signals recorded or linked, proposals named a possible
   duplicate, proposals a person accepted), counted from statuses and from
-  `decision_create` calls, each with a Wilson 95% interval. `decision show` of a
+  `rule_create` calls, each with a Wilson 95% interval. `rule show` of a
   proposal gives its support: its signals by class and attribution, and the
   share a person made, smoothed with a uniform Beta prior.
 
 ## Skill
 
-The skill is generated, never hand-written: purpose (decision memory), the loop
+The skill is generated, never hand-written: purpose (rule memory), the loop
 (check, understand, fix, recheck, judge with reasons), rules of conduct (never
 suppress a mechanical finding except through an annotated exception with a
-reason), how to look rules up (resources and `decision_show`, not the rule text), and
-a digest of the active decisions (id, authored severity, title). `lighthouse docs generate`
+reason), how to look rules up (resources and `rule_show`, not the rule text), and
+a digest of the active rules (id, authored severity, title). `lighthouse docs generate`
 writes `skills/lighthouse/SKILL.md` for this repository and `docs check` fails
 when it is stale; `init --agent claude-code` writes the project's copy from its
 own catalog and config.
 
-The skill and `decision show` read the catalog, not running plugins. The invariant
+The skill and `rule show` read the catalog, not running plugins. The invariant
 that keeps them complete: every rule, including a future out-of-process rule
-plugin, ships its decisions into the catalog, so the digest never has to start
+plugin, ships its rules into the catalog, so the digest never has to start
 a plugin process. Today language plugins supply only languages and every rule is
 in-process; a test checks that the skill lists every rule the engine's registry
 enables.

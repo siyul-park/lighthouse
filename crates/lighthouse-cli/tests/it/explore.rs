@@ -9,7 +9,7 @@ use lighthouse_store::{Change, RevisionSpec, append_revision};
 use serde_json::{Value, json};
 
 use crate::{
-    attach::{DECISION, MODEL, attach, failures},
+    attach::{MODEL, RULE, attach, failures},
     models::{project, provider},
     models_plugin::{declared, json, label_table, lighthouse},
 };
@@ -42,7 +42,7 @@ fn reasons(dir: &Path) -> Vec<String> {
         .as_array()
         .unwrap()
         .iter()
-        .filter(|f| f["decision"] == DECISION)
+        .filter(|f| f["rule"] == RULE)
         .filter_map(|f| f["note"].as_str().map(str::to_owned))
         .collect();
     found.sort();
@@ -88,7 +88,7 @@ fn a_layer_below_that_decides_carries_what_the_explored_model_said() {
     let models = provider("command").replace("[models]\n", "[models]\nexplore = 1.0\n");
     let dir = project(&models);
     let spec = RevisionSpec {
-        decision: DECISION.to_owned(),
+        rule: RULE.to_owned(),
         parent: None,
         meaning_version: None,
         check_revision: None,
@@ -118,7 +118,7 @@ fn a_layer_below_that_decides_carries_what_the_explored_model_said() {
         .as_array()
         .unwrap()
         .iter()
-        .filter(|f| f["decision"] == DECISION && f["evidence"]["explored"].is_object())
+        .filter(|f| f["rule"] == RULE && f["evidence"]["explored"].is_object())
         .collect();
     assert_eq!(explored.len(), 1, "{report}");
     assert!(explored[0]["evidence"]["explored"]["confidence"].is_number());

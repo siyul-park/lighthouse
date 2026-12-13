@@ -1,6 +1,6 @@
 //! Oscillation: fixes that undo each other. A file whose text comes back to one
 //! it had before is put back to the state with the fewest errors it passed
-//! through, and no fix is proposed for it again; the decisions whose fixes were
+//! through, and no fix is proposed for it again; the rules whose fixes were
 //! applied between the two equal texts are named in a note, and their findings
 //! left in the file are declined.
 
@@ -105,7 +105,7 @@ impl Orchestrator<'_> {
 
     /// Puts `file`, whose text came back to its visit number `at`, back to the
     /// visit with the fewest errors (the last of them), freezes it and says so.
-    /// The decisions whose fixes were applied since the visit `at`.
+    /// The rules whose fixes were applied since the visit `at`.
     fn put_back(&mut self, file: &PathBuf, at: usize) -> Vec<String> {
         let visits = &self.trail.visits[file];
         let (_, best) = visits

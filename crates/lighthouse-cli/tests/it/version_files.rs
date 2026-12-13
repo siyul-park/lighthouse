@@ -1,4 +1,4 @@
-//! `decision test` gives each example the version files of the project root,
+//! `rule test` gives each example the version files of the project root,
 //! through the binary: a version manager's shim picks its toolchain from the
 //! files above its directory, and an example's own directory has none.
 
@@ -8,11 +8,11 @@ use super::checks::{lighthouse, write};
 
 const VERSION_FILE: &str = ".go-version";
 
-/// A local decision whose command passes only where `.go-version` says go1.22:
+/// A local rule whose command passes only where `.go-version` says go1.22:
 /// the valid example does not write the file, so it gets the project's, and
 /// the invalid one writes its own, which wins.
 const NEEDS_VERSION_FILE: &str = "apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: local/probe
 spec:
@@ -37,7 +37,7 @@ spec:
       expect: [{ line: 1 }]
 ";
 
-/// A project of the decision, with the plugin of Go listed and the
+/// A project of the rule, with the plugin of Go listed and the
 /// version file at its root when `versioned`.
 fn project(versioned: bool) -> TempDir {
     let dir = tempfile::tempdir().unwrap();
@@ -50,7 +50,7 @@ fn project(versioned: bool) -> TempDir {
     );
     write(
         dir.path(),
-        ".lighthouse/decisions/probe.yaml",
+        ".lighthouse/rules/probe.yaml",
         NEEDS_VERSION_FILE,
     );
     if versioned {
@@ -64,7 +64,7 @@ fn an_example_runs_with_the_version_file_of_the_project_root() {
     let dir = project(true);
 
     lighthouse(dir.path())
-        .args(["decision", "test", "local/probe"])
+        .args(["rule", "test", "local/probe"])
         .assert()
         .success();
 }
@@ -74,7 +74,7 @@ fn an_example_fails_when_the_project_root_has_no_version_file() {
     let dir = project(false);
 
     lighthouse(dir.path())
-        .args(["decision", "test", "local/probe"])
+        .args(["rule", "test", "local/probe"])
         .assert()
         .failure();
 }

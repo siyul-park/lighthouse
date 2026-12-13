@@ -6,7 +6,7 @@ fn at(line: u32, col: u32) -> Position {
     Position { line, col }
 }
 
-const HEAD: &str = "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n";
+const HEAD: &str = "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n";
 
 #[test]
 fn list_gives_the_place_each_yaml_document_names_itself() {
@@ -22,7 +22,7 @@ fn list_gives_the_place_each_yaml_document_names_itself() {
     assert_eq!(names, [("a/one", at(4, 9)), ("a/two", at(13, 9))]);
     assert_eq!(found[0].uid.as_deref(), Some("u1"));
     assert_eq!(found[0].labels["lighthouse/pack"], "core");
-    assert_eq!(found[1].kind, "Decision");
+    assert_eq!(found[1].kind, "Rule");
 }
 
 #[test]

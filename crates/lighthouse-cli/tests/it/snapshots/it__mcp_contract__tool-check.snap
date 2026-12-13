@@ -9,7 +9,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Check the project and print findings.\n\nPATHS select which findings are reported, not what is analyzed: the whole project is always analyzed, because decisions and language providers need more than the reported files (callers, packages, build context).\n\nExit codes: 0 clean, 1 an error was found (or warnings fail the run: --strict, --max-warnings; info never does), 2 usage or runtime error, 3 the analysis was incomplete (a file could not be read or loaded, a plugin crashed or timed out). \"Not checked\" is never \"passed\"; --allow-incomplete reports it but does not fail on it.\n\nPlugins named by the config are started and run with your privileges, like build scripts: only check projects whose config you have read. A plugin that cannot start, or that is not the protocol version or identity its entry names, is an error (exit 2); one that starts but crashes, times out or answers badly is reported as incomplete (exit 3).\n\nExamples:\n  lighthouse check\n  lighthouse check src/ --decision 'design/*' --format json --limit 10\n  lighthouse check --changed --strict\n  lighthouse check --fix --dry-run --decision design/exported-doc",
+  "description": "Check the project and print findings.\n\nPATHS select which findings are reported, not what is analyzed: the whole project is always analyzed, because rules and language providers need more than the reported files (callers, packages, build context).\n\nExit codes: 0 clean, 1 an error was found (or warnings fail the run: --strict, --max-warnings; info never does), 2 usage or runtime error, 3 the analysis was incomplete (a file could not be read or loaded, a plugin crashed or timed out). \"Not checked\" is never \"passed\"; --allow-incomplete reports it but does not fail on it.\n\nPlugins named by the config are started and run with your privileges, like build scripts: only check projects whose config you have read. A plugin that cannot start, or that is not the protocol version or identity its entry names, is an error (exit 2); one that starts but crashes, times out or answers badly is reported as incomplete (exit 3).\n\nExamples:\n  lighthouse check\n  lighthouse check src/ --rule 'design/*' --format json --limit 10\n  lighthouse check --changed --strict\n  lighthouse check --fix --dry-run --rule design/exported-doc",
   "inputSchema": {
     "additionalProperties": false,
     "description": "`check`: analyze the project and report. Analysis is always whole-project;\nthe arguments narrow what is reported and how.",
@@ -29,21 +29,13 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "description": "Report only files changed in the working tree against HEAD (modified,\nadded, renamed, untracked). A report filter like PATHS.",
         "type": "boolean"
       },
-      "decision": {
-        "default": [],
-        "description": "Run only these decisions: ids, comma-separated or repeated, and globs\nsuch as `design/*`.",
-        "items": {
-          "type": "string"
-        },
-        "type": "array"
-      },
       "detail": {
         "default": "compact",
-        "description": "With `--format json`: compact groups findings by decision and states a\ndecision's text once; full gives one self-contained record per finding.",
+        "description": "With `--format json`: compact groups findings by rule and states a\nrule's text once; full gives one self-contained record per finding.",
         "oneOf": [
           {
             "const": "compact",
-            "description": "Grouped by decision, a decision's text said once.",
+            "description": "Grouped by rule, a rule's text said once.",
             "type": "string"
           },
           {
@@ -106,8 +98,16 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       },
       "recordModelLabels": {
         "default": false,
-        "description": "Record what models fail as judgments attributed to them, so that\ntraining can reproduce them from `decisions.jsonl`.",
+        "description": "Record what models fail as judgments attributed to them, so that\ntraining can reproduce them from `judgments.jsonl`.",
         "type": "boolean"
+      },
+      "rule": {
+        "default": [],
+        "description": "Run only these rules: ids, comma-separated or repeated, and globs\nsuch as `design/*`.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
       },
       "strict": {
         "default": false,
@@ -123,7 +123,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "anyOf": [
       {
-        "description": "The findings grouped by decision.",
+        "description": "The findings grouped by rule.",
         "properties": {
           "counts": {
             "description": "The counts of a compact report: findings by severity (a subject left to\nreview is no finding) and those that ask for review, always; the rest when\nthey are not zero.",
@@ -258,7 +258,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               },
               {
                 "const": "findings",
-                "description": "Some finding is a decision's verdict.",
+                "description": "Some finding is a rule's verdict.",
                 "type": "string"
               },
               {
@@ -371,7 +371,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                 "type": "integer"
               },
               "reviews": {
-                "description": "Findings of decisions that authored `warn` or `info` and that no\njudgment stands for: the ones that ask for review.",
+                "description": "Findings of rules that authored `warn` or `info` and that no\njudgment stands for: the ones that ask for review.",
                 "format": "uint",
                 "minimum": 0,
                 "type": "integer"

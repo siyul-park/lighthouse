@@ -70,7 +70,7 @@ impl Env {
 
     /// `source` compiled in the environment, once: the same program is shared
     /// by whoever asks for it again. The variables of a pack are named by many
-    /// decisions, and each is read when the catalog is validated, built into a
+    /// rules, and each is read when the catalog is validated, built into a
     /// rule and built into a fixer.
     pub fn compile_shared(&self, source: &str) -> Result<Arc<Program>, String> {
         if let Some(found) = self.compiled().get(source) {

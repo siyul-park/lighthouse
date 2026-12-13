@@ -1,4 +1,4 @@
-//! The co-firing of decisions over planted findings: a decision whose
+//! The co-firing of rules over planted findings: a rule whose
 //! subjects another reports on entirely, not at all, and at the edges of the
 //! thresholds.
 
@@ -10,35 +10,29 @@ use lighthouse_spec::Catalog;
 
 use crate::fixture::{LONG, project, session, write};
 
-/// A decision about `subject`, which selects `select` (the subject itself
+/// A rule about `subject`, which selects `select` (the subject itself
 /// when it is empty).
-fn decision(name: &str, subject: &str, select: &str, languages: &str) -> String {
+fn rule(name: &str, subject: &str, select: &str, languages: &str) -> String {
     let select = if select.is_empty() { subject } else { select };
     format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/{name}\nspec:\n  title: T\n  context: C\n  scope: {{ subject: {subject} }}\n  requirement: R MUST hold.\n  severity: warn\n  check:\n    type: cel\n    select: {select}\n    where: 'true'\n    message: m\n{languages}  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/{name}\nspec:\n  title: T\n  context: C\n  scope: {{ subject: {subject} }}\n  requirement: R MUST hold.\n  severity: warn\n  check:\n    type: cel\n    select: {select}\n    where: 'true'\n    message: m\n{languages}  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
     )
 }
 
 fn catalog() -> Catalog {
     let files = BTreeMap::from([
-        ("a.yaml".to_owned(), decision("a", "symbol", "", "")),
-        ("b.yaml".to_owned(), decision("b", "symbol", "", "")),
-        ("c.yaml".to_owned(), decision("c", "file", "", "")),
-        (
-            "k1.yaml".to_owned(),
-            decision("k1", "symbol", "comment", ""),
-        ),
-        (
-            "k2.yaml".to_owned(),
-            decision("k2", "symbol", "comment", ""),
-        ),
+        ("a.yaml".to_owned(), rule("a", "symbol", "", "")),
+        ("b.yaml".to_owned(), rule("b", "symbol", "", "")),
+        ("c.yaml".to_owned(), rule("c", "file", "", "")),
+        ("k1.yaml".to_owned(), rule("k1", "symbol", "comment", "")),
+        ("k2.yaml".to_owned(), rule("k2", "symbol", "comment", "")),
         (
             "go.yaml".to_owned(),
-            decision("go", "symbol", "", "  languages:\n    go: {}\n"),
+            rule("go", "symbol", "", "  languages:\n    go: {}\n"),
         ),
         (
             "rs.yaml".to_owned(),
-            decision("rs", "symbol", "", "  languages:\n    rust: {}\n"),
+            rule("rs", "symbol", "", "  languages:\n    rust: {}\n"),
         ),
     ]);
     Catalog::from_local(files, &lighthouse_test_support::cel()).unwrap()
@@ -75,15 +69,15 @@ fn findings(rule: &str, file: &str, subjects: impl IntoIterator<Item = usize>) -
         .collect()
 }
 
-fn between<'a>(all: &'a [Cofire], decision: &str, by: &str) -> Option<&'a Cofire> {
+fn between<'a>(all: &'a [Cofire], rule: &str, by: &str) -> Option<&'a Cofire> {
     all.iter()
-        .find(|c| c.decision == format!("local/{decision}") && c.by == format!("local/{by}"))
+        .find(|c| c.rule == format!("local/{rule}") && c.by == format!("local/{by}"))
 }
 
 fn cofire(subjects: usize, shared: usize) -> Cofire {
     Cofire {
         language: "go".to_owned(),
-        decision: "n".to_owned(),
+        rule: "n".to_owned(),
         by: "s".to_owned(),
         subjects,
         shared,
@@ -132,12 +126,12 @@ fn cofiring_full_and_none() {
     );
     assert!(
         between(&told, "a", "a").is_none(),
-        "a decision is not compared with itself"
+        "a rule is not compared with itself"
     );
 }
 
 #[test]
-fn cofiring_compares_decisions_of_a_language_both_apply_to() {
+fn cofiring_compares_rules_of_a_language_both_apply_to() {
     let mut all = findings("go", "x.go", 0..30);
     all.extend(findings("rs", "x.go", 0..30));
     all.extend(findings("a", "x.go", 0..30));
@@ -150,7 +144,7 @@ fn cofiring_compares_decisions_of_a_language_both_apply_to() {
     );
     assert!(
         between(&told, "go", "a").is_some(),
-        "a decision of every language meets both"
+        "a rule of every language meets both"
     );
 }
 
@@ -179,12 +173,12 @@ fn cofiring_is_told_per_language() {
 
     let go = told
         .iter()
-        .find(|c| c.decision == "local/a" && c.by == "local/b" && c.language == "go");
+        .find(|c| c.rule == "local/a" && c.by == "local/b" && c.language == "go");
     assert_eq!(go.map(|c| (c.subjects, c.shared)), Some((30, 30)));
     assert!(
         !told
             .iter()
-            .any(|c| c.decision == "local/a" && c.by == "local/b" && c.language == "rust"),
+            .any(|c| c.rule == "local/a" && c.by == "local/b" && c.language == "rust"),
         "b has no finding in rust"
     );
 }

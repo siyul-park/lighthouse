@@ -125,7 +125,7 @@ impl<'a> Reader<'a> {
 /// One rule named by one directive that disables it.
 struct Claim<'a> {
     at: &'a Located<'a>,
-    /// The decision's current id.
+    /// The rule's current id.
     rule: String,
     /// Its position in the directive's rule list.
     rule_index: usize,

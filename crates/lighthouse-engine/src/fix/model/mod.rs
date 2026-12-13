@@ -35,7 +35,7 @@ pub(super) use verify::{Verdict, judge};
 /// How many findings of one file an agent is given at most.
 pub(super) const MAX_FINDINGS: usize = 20;
 
-/// The fixer of the findings given to a model: asks the agent each decision
+/// The fixer of the findings given to a model: asks the agent each rule
 /// is bound to (`[models] agent`, or its own `agent`) and counts what happens.
 pub(super) struct ModelFixer<'e> {
     route: Route<'e>,
@@ -66,16 +66,16 @@ impl<'e> ModelFixer<'e> {
         })
     }
 
-    /// The agents that fix `decision`, in the order they are asked: the ones
+    /// The agents that fix `rule`, in the order they are asked: the ones
     /// it binds, else the project's. Empty when none is bound to it.
-    pub(super) fn agent_for(&self, decision: &str) -> &[String] {
-        self.route.agent_for(decision)
+    pub(super) fn agent_for(&self, rule: &str) -> &[String] {
+        self.route.agent_for(rule)
     }
 
-    /// How far the fix of `decision` may go.
-    pub(super) fn scope_of(&self, decision: &str) -> FixScope {
+    /// How far the fix of `rule` may go.
+    pub(super) fn scope_of(&self, rule: &str) -> FixScope {
         self.fixes
-            .get(decision)
+            .get(rule)
             .map_or_else(FixScope::default, |fix| fix.scope)
     }
 
@@ -105,7 +105,7 @@ impl<'e> ModelFixer<'e> {
     }
 }
 
-/// What a decision tells the agent besides its requirement, and how far the
+/// What a rule tells the agent besides its requirement, and how far the
 /// agent may go.
 #[derive(Debug, Clone)]
 pub(super) struct ModelFix {
@@ -113,13 +113,13 @@ pub(super) struct ModelFix {
     instruction: Option<String>,
     /// Examples that show a fix, as the brief shows them.
     examples: Vec<Example>,
-    /// The widest change allowed: the decision's own `scope`, narrowed by the
+    /// The widest change allowed: the rule's own `scope`, narrowed by the
     /// project's.
     scope: FixScope,
 }
 
 impl ModelFix {
-    /// The fix by a model of a decision whose `fix` is `fix`, if any, with
+    /// The fix by a model of a rule whose `fix` is `fix`, if any, with
     /// `cap` the widest scope the project allows.
     pub(super) fn of(fix: Option<&Fix>, examples: &[Example], cap: FixScope) -> Self {
         let instruction = match fix.map(|f| &f.kind) {

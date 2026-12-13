@@ -1,4 +1,4 @@
-//! The bundled rules through the Rust provider: every catalog decision that
+//! The bundled rules through the Rust provider: every catalog rule that
 //! has Rust examples passes them, the same intent cases as for Go.
 
 use std::{fs, path::Path};
@@ -25,7 +25,7 @@ fn registry() -> Registry {
 }
 
 #[test]
-fn every_checked_decision_passes_its_rust_examples() {
+fn every_checked_rule_passes_its_rust_examples() {
     let failures = crate::support::tester(
         lighthouse_test_support::pooled(lighthouse_test_support::registry, &config()),
         lighthouse_test_support::bundled(),
@@ -36,7 +36,7 @@ fn every_checked_decision_passes_its_rust_examples() {
 }
 
 #[test]
-fn the_design_decisions_have_rust_examples() {
+fn the_design_rules_have_rust_examples() {
     let catalog = lighthouse_test_support::bundled();
     for id in [
         "design/complexity",
@@ -44,8 +44,8 @@ fn the_design_decisions_have_rust_examples() {
         "design/exported-doc",
         "design/no-redundant-symbol",
     ] {
-        let decision = catalog.decision(id).unwrap();
-        let rust: Vec<_> = decision
+        let rule = catalog.rule(id).unwrap();
+        let rust: Vec<_> = rule
             .examples
             .iter()
             .filter(|e| e.language == "rust")
@@ -61,10 +61,10 @@ fn the_design_decisions_have_rust_examples() {
     }
 }
 
-/// A decision that lists languages owes no example to another one, and one that
+/// A rule that lists languages owes no example to another one, and one that
 /// lists none has examples that run in any language (`text`).
 #[test]
-fn a_language_a_decision_does_not_list_asks_nothing_of_it() {
+fn a_language_a_rule_does_not_list_asks_nothing_of_it() {
     let catalog = lighthouse_test_support::bundled();
     let failures = crate::support::tester(registry, catalog)
         .language("cobol")
@@ -72,7 +72,7 @@ fn a_language_a_decision_does_not_list_asks_nothing_of_it() {
     assert!(failures.is_empty(), "{failures:?}");
     assert!(
         catalog
-            .decisions()
+            .rules()
             .filter(|d| d.automated() && !d.languages.is_empty())
             .all(|d| !d.applies_to("cobol"))
     );

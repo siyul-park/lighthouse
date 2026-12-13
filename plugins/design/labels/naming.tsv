@@ -26,5 +26,5 @@ b5b79321703529efd111e477dc1347fa4947879dccf277b8c8df5e389bb605d6	minivm	types/va
 32850c30b52318aeebbce9abea8b76c4b110c1cf0e844600fb4dd3ab02422966	self	crates/lighthouse-protocol/src/wire.rs:455	FP	same
 13571c79f397f79cbad0540026faf3ea02ecd88b709f45ae3120449b2f816a36	self	crates/lighthouse-protocol/src/wire.rs:444	FP	same
 9e727bee5da97fa1a13159d8cf54f8b7902d7729b09bc434ad83e98825859efb	self	crates/lighthouse-report/src/lib.rs:20	TP	report output Format vs resource document Format: two concepts, one name
-ea8edf2e0e8de1abe58afd7b4feaa733ed31ed99438d013bfd8e938360de8277	self	crates/lighthouse-spec/src/model.rs:23	unclear	Subject enum (decision subject) vs Subject struct (judgment subject): different, qualified by crate
+ea8edf2e0e8de1abe58afd7b4feaa733ed31ed99438d013bfd8e938360de8277	self	crates/lighthouse-spec/src/model.rs:23	unclear	Subject enum (rule subject) vs Subject struct (judgment subject): different, qualified by crate
 0f147694469ebd877e9d16a8d2c5840b5a3ccf0897eac82211ff472e30295ed0	self	crates/lighthouse-checks/src/bundled/mod.rs:18	unclear	Pack embedded in the binary vs spec Pack: related

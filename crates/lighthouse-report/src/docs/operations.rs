@@ -3,7 +3,7 @@
 
 use std::fmt::Write;
 
-use super::decision::NOTICE;
+use super::rule::NOTICE;
 
 /// The constructors an `edits` expression builds its list from.
 pub const OPERATIONS: &[Operation] = &[
@@ -64,7 +64,7 @@ pub const OPERATIONS: &[Operation] = &[
                 description: "The new text.",
             },
         ],
-        example: "edits: \"[replace(request.finding.span, '// ' + request.decision.id)]\"",
+        example: "edits: \"[replace(request.finding.span, '// ' + request.rule.id)]\"",
     },
     Operation {
         name: "move",
@@ -125,13 +125,13 @@ pub const OPERATIONS: &[Operation] = &[
     },
 ];
 
-/// How an order is written: in the decisions, as CEL.
+/// How an order is written: in the rules, as CEL.
 const ORDERS: &str = "## Orders\n\n\
-     An order is CEL in the decision: its check compares a node with its siblings \
+     An order is CEL in the rule: its check compares a node with its siblings \
      (`object.prev`, `object.next`, `request.file.symbols`) by a rank, and its fix puts the nodes \
-     in the order of that rank with `reorder` or `move`. Decisions that share an order \
+     in the order of that rank with `reorder` or `move`. Rules that share an order \
      share the rank: they read it from an attribute, a value of the file that \
-     one document computes once and every decision reads like a fact. \
+     one document computes once and every rule reads like a fact. \
      `design/layout` is the attribute of the declaration layout:\n\n\
      ```yaml\n\
      # design/file-order/layout.yaml\n\
@@ -158,7 +158,7 @@ const ORDERS: &str = "## Orders\n\n\
      type: cel\n  \
      edits: \"[reorder(variables.ordered)]\"\n\
      ```\n\n\
-     A project tunes the attribute once, for every decision that reads it: \
+     A project tunes the attribute once, for every rule that reads it: \
      `[attributes.\"design/layout\"] params = { ... }`. `list.misplaced()` gives the \
      indexes of the fewest elements of a list of ints that, moved, put it in order.\n\n";
 
@@ -182,7 +182,7 @@ pub struct Param {
 pub fn fix_operations_markdown() -> String {
     let mut out = format!(
         "{NOTICE}\n\n# Fix operations\n\n\
-         A decision's `fix:` block says how the findings of its rule are fixed. Its \
+         A rule's `fix:` block says how the findings of its rule are fixed. Its \
          `type` is one of `cel`, `command`, `model` and `rpc`; it carries a `safety` \
          cap, and may list the provider capabilities it `requires`:\n\n\
          ```yaml\nfix:\n  safety: safe        # safe | unsafe\n  type: cel           # cel | command | model | rpc\n  edits: \"[...]\"\n```\n\n\
@@ -194,10 +194,10 @@ pub fn fix_operations_markdown() -> String {
          what gets worse. The expression sees `request.finding` (`message`, \
          `span`, `symbol`, `evidence`, `fingerprint`), `object` (the finding's \
          subject, found again from it, with the fields and attributes the check and the fix read; \
-         a fix that reads `object` of a directive or a decision document is refused at load), \
+         a fix that reads `object` of a directive or a rule document is refused at load), \
          `request.file` (its file, with `symbols` and `comments`), `params` (the params \
          the rule ran with) and the \
-         `variables` of the decision's check, so a fix never redefines what its check \
+         `variables` of the rule's check, so a fix never redefines what its check \
          computed. `requires` follows from the constructors it calls: `move`, \
          `reorder`, `before` and `after` need `extent`, `rename` needs \
          `complete-references`; what `remove` and `replace` need depends on their \
@@ -235,11 +235,11 @@ pub fn fix_operations_markdown() -> String {
          - **stdin:** `none` (default) or `file`, the content of the target file.\n\
          - **Command line:** `{{ request.file.path }}` (in the scratch copy), \
          `{{ request.finding.line }}`, `{{ request.finding.symbol }}` and \
-         `{{ request.decision.id }}` fill a whole argument each \
+         `{{ request.rule.id }}` fill a whole argument each \
          (`--out={{ request.file.path }}` is refused, and so is a value that starts with `-`). The program runs with the scratch directory as its working \
          directory.\n\
          - **Environment:** cleared to `PATH`, `USER`, `LOGNAME`, `LANG`, `HOME` and `TMPDIR`, \
-         plus the declared `env`, plus `LIGHTHOUSE_DECISION` (the finding as JSON: decision, \
+         plus the declared `env`, plus `LIGHTHOUSE_RULE` (the finding as JSON: rule, \
          file, line, symbol, fingerprint, evidence), `LIGHTHOUSE_PARAMS` (the rule's params as \
          JSON) and `LIGHTHOUSE_API_VERSION`.\n\
          - **Limits:** the timeout sends SIGTERM to the process group, then SIGKILL after a \

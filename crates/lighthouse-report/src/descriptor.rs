@@ -1,7 +1,7 @@
-//! The descriptor of a decision: how its check and its fix run, whatever the
+//! The descriptor of a rule: how its check and its fix run, whatever the
 //! provider, in one shape. Every report that tells a person or an agent what
-//! to do with a finding shows it: the decision list, a group of findings, the
-//! brief of a finding. The session builds it from the decision, the project
+//! to do with a finding shows it: the rule list, a group of findings, the
+//! brief of a finding. The session builds it from the rule, the project
 //! and what this machine can run; this module is its shape and the words it
 //! is told in.
 
@@ -13,8 +13,8 @@ use serde_json::{Value, json};
 /// What an application of a fix is aimed at.
 #[derive(Debug, Clone, Copy)]
 pub enum Aim<'a> {
-    /// Every finding of a decision.
-    Decision(&'a str),
+    /// Every finding of a rule.
+    Rule(&'a str),
     /// Findings, by their fingerprints or prefixes of at least 7 characters.
     Findings(&'a [&'a str]),
 }
@@ -25,7 +25,7 @@ impl Apply {
     /// does. Without it the `unsafe` ones are previewed, not written.
     pub fn of(aim: Aim<'_>, unsafe_fixes: bool) -> Self {
         let (selector, mut arguments) = match aim {
-            Aim::Decision(id) => (format!("--decision {id}"), json!({ "decision": [id] })),
+            Aim::Rule(id) => (format!("--rule {id}"), json!({ "rule": [id] })),
             Aim::Findings(fingerprints) => (
                 fingerprints
                     .iter()
@@ -56,12 +56,12 @@ impl Apply {
     }
 }
 
-/// The check and the fix of a decision, and whether a finding of it has a
+/// The check and the fix of a rule, and whether a finding of it has a
 /// brief to fix it by hand.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct Descriptor {
     pub check: CheckInfo,
-    /// Absent when the decision has no fix.
+    /// Absent when the rule has no fix.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fix: Option<FixInfo>,
     /// `review_show` gives a brief for a finding whose fix is absent, `unsafe`
@@ -71,7 +71,7 @@ pub struct Descriptor {
 }
 
 impl Descriptor {
-    /// The line an agent reads under a decision: what its fix is and how to
+    /// The line an agent reads under a rule: what its fix is and how to
     /// apply it, else how to get the brief of `fingerprint`. `tool_form` names
     /// tool calls, not command lines.
     pub fn line(&self, fingerprint: &str, tool_form: bool) -> String {
@@ -102,7 +102,7 @@ impl Descriptor {
     }
 }
 
-/// How the fix of a decision runs here.
+/// How the fix of a rule runs here.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 pub struct FixInfo {
     pub by: FixBy,
@@ -120,7 +120,7 @@ pub struct FixInfo {
     pub apply: Apply,
 }
 
-/// What makes the fix of a decision.
+/// What makes the fix of a rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum FixBy {
@@ -145,7 +145,7 @@ pub struct ToolCall {
     pub arguments: Value,
 }
 
-/// How the check of a decision runs here.
+/// How the check of a rule runs here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct CheckInfo {
     pub by: CheckBy,
@@ -154,7 +154,7 @@ pub struct CheckInfo {
     pub runs: bool,
 }
 
-/// What decides the findings of a decision.
+/// What decides the findings of a rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum CheckBy {

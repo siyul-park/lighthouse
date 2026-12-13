@@ -1,12 +1,12 @@
-//! The rules a catalog holds its decisions to, beyond what each kind says of
+//! The rules a catalog holds its rules to, beyond what each kind says of
 //! itself: ids, uids, supersession, options, examples, sources.
 
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
-    Catalog, CheckKind, Decision, DecisionStatus, Env, Error, Example, ExampleKind, FixKind,
-    OptionType, Point,
+    Catalog, CheckKind, Env, Error, Example, ExampleKind, FixKind, OptionType, Point, Rule,
+    RuleStatus,
     catalog::LOCAL_PACK,
     options::KINDS,
     sources::{SourceLine, has_keyword},
@@ -22,21 +22,21 @@ pub(crate) fn layer(catalog: &Catalog, cel: &Env) -> Result<(), Error> {
     }
     unique(catalog)?;
     // Side by side; the first error in catalog order is the one reported.
-    let decisions: Vec<_> = catalog.decisions().collect();
-    let judged: Vec<_> = decisions.par_iter().map(|d| decision(d, cel)).collect();
+    let rules: Vec<_> = catalog.rules().collect();
+    let judged: Vec<_> = rules.par_iter().map(|d| rule(d, cel)).collect();
     judged.into_iter().collect::<Result<(), _>>()?;
     attributes(catalog, cel)?;
-    lifecycle(catalog, catalog.decisions())?;
+    lifecycle(catalog, catalog.rules())?;
     sources(catalog)
 }
 
 /// What the layers of `merged` must satisfy together, each having satisfied
 /// the rest on its own: ids and uids unique across them, and the
-/// supersession the decisions of `local` declare.
+/// supersession the rules of `local` declare.
 pub(crate) fn overlay(merged: &Catalog, local: &Catalog) -> Result<(), Error> {
     unique(merged)?;
-    example_attributes(merged, local.decisions())?;
-    lifecycle(merged, local.decisions())
+    example_attributes(merged, local.rules())?;
+    lifecycle(merged, local.rules())
 }
 
 /// The projects of a catalog: every project they extend exists, and none
@@ -51,14 +51,14 @@ pub(crate) fn projects(catalog: &Catalog) -> Result<(), Error> {
     Ok(())
 }
 
-pub(crate) fn decision(decision: &Decision, cel: &Env) -> Result<(), Error> {
-    let id = decision.id();
+pub(crate) fn rule(rule: &Rule, cel: &Env) -> Result<(), Error> {
+    let id = rule.id();
     let (pack, name) = id
         .split_once('/')
         .ok_or_else(|| Error::invalid(id, "an id is `<pack>/<name>`"))?;
     kebab(pack)?;
     kebab(name)?;
-    if let Some(uid) = decision.uid()
+    if let Some(uid) = rule.uid()
         && !lighthouse_model::is_uid(uid)
     {
         return Err(Error::invalid(
@@ -66,42 +66,39 @@ pub(crate) fn decision(decision: &Decision, cel: &Env) -> Result<(), Error> {
             format!("uid `{uid}` is not a lowercase UUID v4"),
         ));
     }
-    if decision.title.trim().is_empty() || decision.context.trim().is_empty() {
+    if rule.title.trim().is_empty() || rule.context.trim().is_empty() {
         return Err(Error::invalid(id, "title and context must not be empty"));
     }
-    if !has_keyword(&decision.requirement) {
+    if !has_keyword(&rule.requirement) {
         return Err(Error::invalid(
             id,
             "the requirement needs MUST, SHOULD or MAY",
         ));
     }
-    match (&decision.check, decision.severity) {
+    match (&rule.check, rule.severity) {
         (None, Some(_)) => {
             return Err(Error::invalid(
                 id,
-                "a decision without a `check` is documentation and has no `severity`",
+                "a rule without a `check` is documentation and has no `severity`",
             ));
         }
         (Some(_), None) => {
             return Err(Error::invalid(
                 id,
-                "a decision with a `check` needs a `severity`: error, warn or info",
+                "a rule with a `check` needs a `severity`: error, warn or info",
             ));
         }
         _ => {}
     }
-    if decision.supersedes.iter().any(|r| r.trim().is_empty()) {
+    if rule.supersedes.iter().any(|r| r.trim().is_empty()) {
         return Err(Error::invalid(id, "`supersedes` entries are not empty"));
     }
-    options(decision)?;
-    decision
-        .examples
-        .iter()
-        .try_for_each(|e| example(decision, e))?;
-    canonical(decision)?;
-    check(decision, cel)?;
-    fix(decision, cel)?;
-    programs(decision)
+    options(rule)?;
+    rule.examples.iter().try_for_each(|e| example(rule, e))?;
+    canonical(rule)?;
+    check(rule, cel)?;
+    fix(rule, cel)?;
+    programs(rule)
 }
 
 pub(crate) fn relative(path: &str) -> bool {
@@ -109,37 +106,34 @@ pub(crate) fn relative(path: &str) -> bool {
 }
 
 /// Each attribute holds to what it says of itself, and the examples of the
-/// decisions name attributes that exist.
+/// rules name attributes that exist.
 fn attributes(catalog: &Catalog, cel: &Env) -> Result<(), Error> {
     for attribute in catalog.attributes() {
         attribute_alone(attribute, cel)?;
         attribute_params(attribute)?;
     }
-    example_attributes(
-        catalog,
-        catalog.decisions().filter(|d| d.pack() != LOCAL_PACK),
-    )
+    example_attributes(catalog, catalog.rules().filter(|d| d.pack() != LOCAL_PACK))
 }
 
-/// The attributes the examples of `decisions` set exist in `catalog`, and the
+/// The attributes the examples of `rules` set exist in `catalog`, and the
 /// values are the ones their params declare.
 fn example_attributes<'c>(
     catalog: &Catalog,
-    decisions: impl Iterator<Item = &'c Decision>,
+    rules: impl Iterator<Item = &'c Rule>,
 ) -> Result<(), Error> {
-    for decision in decisions {
-        for example in &decision.examples {
+    for rule in rules {
+        for example in &rule.examples {
             for (attribute, params) in &example.attributes {
                 let Some(found) = catalog.attribute(attribute) else {
                     return Err(Error::invalid(
-                        decision.id(),
+                        rule.id(),
                         format!("example `{}`: no attribute `{attribute}`", example.name),
                     ));
                 };
                 found
                     .resolve_params(params, Some(&example.language))
                     .map_err(|e| {
-                        Error::invalid(decision.id(), format!("example `{}`: {e}", example.name))
+                        Error::invalid(rule.id(), format!("example `{}`: {e}", example.name))
                     })?;
             }
         }
@@ -147,19 +141,19 @@ fn example_attributes<'c>(
     Ok(())
 }
 
-/// No two decisions share an id or a uid.
+/// No two rules share an id or a uid.
 fn unique(catalog: &Catalog) -> Result<(), Error> {
     let mut ids = BTreeSet::new();
     let mut uids = BTreeMap::new();
-    for decision in catalog.decisions() {
-        if !ids.insert(decision.id()) {
-            return Err(Error::invalid(decision.id(), "defined twice"));
+    for rule in catalog.rules() {
+        if !ids.insert(rule.id()) {
+            return Err(Error::invalid(rule.id(), "defined twice"));
         }
-        if let Some(uid) = decision.uid()
-            && let Some(other) = uids.insert(uid, decision.id())
+        if let Some(uid) = rule.uid()
+            && let Some(other) = uids.insert(uid, rule.id())
         {
             return Err(Error::invalid(
-                decision.id(),
+                rule.id(),
                 format!(
                     "uid `{uid}` is also the uid of `{other}`; a uid is assigned once and never copied"
                 ),
@@ -169,23 +163,20 @@ fn unique(catalog: &Catalog) -> Result<(), Error> {
     Ok(())
 }
 
-/// A decision that supersedes another names one that exists, is not itself,
+/// A rule that supersedes another names one that exists, is not itself,
 /// and has been marked superseded; no two supersede each other.
-fn lifecycle<'c>(
-    catalog: &Catalog,
-    decisions: impl Iterator<Item = &'c Decision>,
-) -> Result<(), Error> {
-    for decision in decisions.filter(|d| !d.supersedes.is_empty()) {
-        let id = decision.id();
-        for old in &decision.supersedes {
+fn lifecycle<'c>(catalog: &Catalog, rules: impl Iterator<Item = &'c Rule>) -> Result<(), Error> {
+    for rule in rules.filter(|d| !d.supersedes.is_empty()) {
+        let id = rule.id();
+        for old in &rule.supersedes {
             let fail = |reason: String| Error::invalid(id, format!("supersedes `{old}`: {reason}"));
-            let Some(target) = catalog.decision(old) else {
-                return Err(fail("no such decision".to_owned()));
+            let Some(target) = catalog.rule(old) else {
+                return Err(fail("no such rule".to_owned()));
             };
             if old == id {
-                return Err(fail("a decision cannot supersede itself".to_owned()));
+                return Err(fail("a rule cannot supersede itself".to_owned()));
             }
-            if target.status != DecisionStatus::Superseded {
+            if target.status != RuleStatus::Superseded {
                 return Err(fail(format!(
                     "it is `{}`; set its status to `superseded`",
                     target.status
@@ -205,13 +196,13 @@ fn lifecycle<'c>(
     Ok(())
 }
 
-/// The decisions on a path of `supersedes` that leads from `start` back to it.
+/// The rules on a path of `supersedes` that leads from `start` back to it.
 fn supersession_cycle<'c>(catalog: &'c Catalog, start: &'c str) -> Option<Vec<&'c str>> {
     let mut path = vec![start];
     let mut seen = BTreeSet::new();
     let mut stack: Vec<(&str, usize)> = vec![(start, 0)];
     while let Some((at, next)) = stack.pop() {
-        let successors = catalog.decision(at).map_or(&[][..], |d| &d.supersedes[..]);
+        let successors = catalog.rule(at).map_or(&[][..], |d| &d.supersedes[..]);
         let Some(to) = successors.get(next) else {
             path.pop();
             continue;
@@ -229,28 +220,28 @@ fn supersession_cycle<'c>(catalog: &'c Catalog, start: &'c str) -> Option<Vec<&'
     None
 }
 
-fn fix(decision: &Decision, cel: &Env) -> Result<(), Error> {
-    let id = decision.id();
-    if let Some(fix) = &decision.fix {
-        if let Some(reason) = fix.problem(cel, decision) {
+fn fix(rule: &Rule, cel: &Env) -> Result<(), Error> {
+    let id = rule.id();
+    if let Some(fix) = &rule.fix {
+        if let Some(reason) = fix.problem(cel, rule) {
             return Err(Error::invalid(id, format!("fix: {reason}")));
         }
-        let fixed = decision
+        let fixed = rule
             .examples
             .iter()
             .any(|e| e.kind == ExampleKind::Invalid && !e.fixed.is_empty());
         if fix.deterministic() && !fixed {
             return Err(Error::invalid(
                 id,
-                "a fixable decision needs an invalid example with `fixed`",
+                "a fixable rule needs an invalid example with `fixed`",
             ));
         }
     }
-    for example in decision.examples.iter().filter(|e| !e.fixed.is_empty()) {
+    for example in rule.examples.iter().filter(|e| !e.fixed.is_empty()) {
         let fail =
             |reason: &str| Error::invalid(id, format!("example `{}`: {reason}", example.name));
-        if decision.fix.is_none() {
-            return Err(fail("`fixed` needs a `fix` on the decision"));
+        if rule.fix.is_none() {
+            return Err(fail("`fixed` needs a `fix` on the rule"));
         }
         if example.kind != ExampleKind::Invalid {
             return Err(fail("only an invalid example has `fixed`"));
@@ -268,14 +259,11 @@ fn fix(decision: &Decision, cel: &Env) -> Result<(), Error> {
     Ok(())
 }
 
-fn options(decision: &Decision) -> Result<(), Error> {
+fn options(rule: &Rule) -> Result<(), Error> {
     let empty = crate::OptionsSchema::default();
-    let schema = decision.params.as_ref().unwrap_or(&empty);
-    let languages = decision
-        .languages
-        .iter()
-        .map(|(l, s)| (l.as_str(), &s.params));
-    option_schema(decision.id(), schema, languages)
+    let schema = rule.params.as_ref().unwrap_or(&empty);
+    let languages = rule.languages.iter().map(|(l, s)| (l.as_str(), &s.params));
+    option_schema(rule.id(), schema, languages)
 }
 
 /// What an attribute holds to on its own: its id, subject, field,
@@ -334,7 +322,7 @@ fn snake(name: &str) -> bool {
         && !name.contains("__")
 }
 
-/// The params an attribute declares: the same rules as a decision's options.
+/// The params an attribute declares: the same rules as a rule's options.
 fn attribute_params(attribute: &crate::Attribute) -> Result<(), Error> {
     let empty = crate::OptionsSchema::default();
     let schema = attribute.params.as_ref().unwrap_or(&empty);
@@ -450,8 +438,8 @@ fn kinds_shape(id: &str, kinds: &crate::OptionSchema) -> Result<(), Error> {
     Ok(())
 }
 
-fn example(decision: &Decision, example: &Example) -> Result<(), Error> {
-    let id = decision.id();
+fn example(rule: &Rule, example: &Example) -> Result<(), Error> {
+    let id = rule.id();
     let fail = |reason: String| Error::invalid(id, format!("example `{}`: {reason}", example.name));
     if example.name.trim().is_empty() || example.language.is_empty() {
         return Err(Error::invalid(id, "an example needs a name and a language"));
@@ -480,22 +468,21 @@ fn example(decision: &Decision, example: &Example) -> Result<(), Error> {
             || !conflicts.insert(other)
         {
             return Err(fail(format!(
-                "conflict `{other}` is not the id of another decision, or is repeated"
+                "conflict `{other}` is not the id of another rule, or is repeated"
             )));
         }
     }
-    decision
-        .resolve_options(&example.params, Some(&example.language))
+    rule.resolve_options(&example.params, Some(&example.language))
         .map(drop)
 }
 
 /// A language has at most one canonical example per kind.
-fn canonical(decision: &Decision) -> Result<(), Error> {
+fn canonical(rule: &Rule) -> Result<(), Error> {
     let mut seen = BTreeSet::new();
-    for example in decision.examples.iter().filter(|e| e.canonical) {
+    for example in rule.examples.iter().filter(|e| e.canonical) {
         if !seen.insert((example.language.as_str(), example.kind.to_string())) {
             return Err(Error::invalid(
-                decision.id(),
+                rule.id(),
                 format!(
                     "more than one canonical {} example for language `{}`",
                     example.kind, example.language
@@ -506,19 +493,19 @@ fn canonical(decision: &Decision) -> Result<(), Error> {
     Ok(())
 }
 
-fn check(decision: &Decision, cel: &Env) -> Result<(), Error> {
-    let id = decision.id();
-    let Some(check) = &decision.check else {
+fn check(rule: &Rule, cel: &Env) -> Result<(), Error> {
+    let id = rule.id();
+    let Some(check) = &rule.check else {
         return Ok(());
     };
-    if let Some(reason) = check.kind.problem(cel, decision.scope.subject) {
+    if let Some(reason) = check.kind.problem(cel, rule.scope.subject) {
         return Err(Error::invalid(id, reason));
     }
-    let has = |kind| decision.examples.iter().any(|e| e.kind == kind);
-    if decision.automated() && !(has(ExampleKind::Valid) && has(ExampleKind::Invalid)) {
+    let has = |kind| rule.examples.iter().any(|e| e.kind == kind);
+    if rule.automated() && !(has(ExampleKind::Valid) && has(ExampleKind::Invalid)) {
         return Err(Error::invalid(
             id,
-            "a checked decision needs a valid and an invalid example",
+            "a checked rule needs a valid and an invalid example",
         ));
     }
     Ok(())
@@ -527,24 +514,24 @@ fn check(decision: &Decision, cel: &Env) -> Result<(), Error> {
 /// A `command` check or fix has a program for the languages it covers: its
 /// own `command`, or one in each `languages.<id>` that has none of its own to
 /// replace, and the ones the languages give run at the point they are bound.
-fn programs(decision: &Decision) -> Result<(), Error> {
-    let id = decision.id();
-    let check = match decision.check.as_ref().map(|c| &c.kind) {
+fn programs(rule: &Rule) -> Result<(), Error> {
+    let id = rule.id();
+    let check = match rule.check.as_ref().map(|c| &c.kind) {
         Some(CheckKind::Command(command)) => Some(&command.program),
         _ => None,
     };
-    let fix = match decision.fix.as_ref().map(|f| &f.kind) {
+    let fix = match rule.fix.as_ref().map(|f| &f.kind) {
         Some(FixKind::Command(command)) => Some(&command.program),
         _ => None,
     };
     let owned = [("check", check, Point::Check), ("fix", fix, Point::Fix)];
     let empty = crate::OptionsSchema::default();
-    let options = decision.params.as_ref().unwrap_or(&empty);
+    let options = rule.params.as_ref().unwrap_or(&empty);
     for (what, program, point) in owned {
         if let Some(why) = program.and_then(|p| p.matrix_option_problem(options)) {
             return Err(Error::invalid(id, format!("{what}: {why}")));
         }
-        let given = decision.languages.values().any(|l| match point {
+        let given = rule.languages.values().any(|l| match point {
             Point::Check => l.check.is_some(),
             _ => l.fix.is_some(),
         });
@@ -558,15 +545,13 @@ fn programs(decision: &Decision) -> Result<(), Error> {
             None if given => {
                 return Err(Error::invalid(
                     id,
-                    format!(
-                        "`languages.<id>.{what}` needs a decision whose `{what}` is a `command`"
-                    ),
+                    format!("`languages.<id>.{what}` needs a rule whose `{what}` is a `command`"),
                 ));
             }
             _ => {}
         }
     }
-    for (language, spec) in &decision.languages {
+    for (language, spec) in &rule.languages {
         let given = [
             ("check", &spec.check, Point::Check),
             ("fix", &spec.fix, Point::Fix),
@@ -583,7 +568,7 @@ fn programs(decision: &Decision) -> Result<(), Error> {
             }
             if let Some(why) = program
                 .as_ref()
-                .and_then(|p| p.problem_in(point, decision.scope.subject))
+                .and_then(|p| p.problem_in(point, rule.scope.subject))
             {
                 return Err(Error::invalid(
                     id,
@@ -617,22 +602,18 @@ fn sources(catalog: &Catalog) -> Result<(), Error> {
         if seen.insert(&source.reference, source).is_some() {
             return Err(fail("listed twice"));
         }
-        match (source.decisions.is_empty(), &source.omitted) {
-            (true, None) => return Err(fail("maps to no decision and has no `omitted` reason")),
-            (false, Some(_)) => return Err(fail("has decisions and an `omitted` reason")),
+        match (source.rules.is_empty(), &source.omitted) {
+            (true, None) => return Err(fail("maps to no rule and has no `omitted` reason")),
+            (false, Some(_)) => return Err(fail("has rules and an `omitted` reason")),
             (true, Some(reason)) if reason.trim().is_empty() => {
                 return Err(fail("`omitted` reason is empty"));
             }
             _ => {}
         }
-        if let Some(id) = source
-            .decisions
-            .iter()
-            .find(|id| catalog.decision(id).is_none())
-        {
+        if let Some(id) = source.rules.iter().find(|id| catalog.rule(id).is_none()) {
             return Err(Error::invalid(
                 &source.reference,
-                format!("maps to unknown decision `{id}`"),
+                format!("maps to unknown rule `{id}`"),
             ));
         }
     }

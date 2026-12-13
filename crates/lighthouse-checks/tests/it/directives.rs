@@ -196,7 +196,7 @@ fn there_is_no_form_without_ids() {
         rules_of(&outcome),
         ["core/no-unused-allow", "design/exported-doc"]
     );
-    assert!(message_of(&outcome, "core/no-unused-allow").contains("names no decision"));
+    assert!(message_of(&outcome, "core/no-unused-allow").contains("names no rule"));
 }
 
 #[test]

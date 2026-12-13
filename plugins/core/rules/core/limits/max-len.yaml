@@ -1,0 +1,209 @@
+# yaml-language-server: $schema=../../../schema/rule.schema.json
+apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: core/max-len
+  uid: 74c00f10-5b72-48b4-962d-4d40a78d9472
+spec:
+  title: Lines fit the configured width
+  context: >-
+    A line that can be wrapped should be wrapped (ESLint `max-len`,
+    Checkstyle `LineLength`). A comment that is one URL, a single string
+    literal and an import line cannot be wrapped and are not counted. Only
+    source files of a language provider are counted; prose (text and Markdown)
+    and data have no syntax to wrap at.
+  scope:
+    subject: file
+    generated: true
+    tests: include
+  requirement: >-
+    A line that can be wrapped SHOULD NOT be wider than the configured number
+    of columns (option `maxWidth`).
+  severity: warn
+  params:
+    properties:
+      enabled:
+        type: boolean
+        default: false
+        strictDefault: true
+        description: Enable line-width findings in the strict project.
+      maxWidth:
+        type: integer
+        default: 120
+        description: Widest a line may be, in characters.
+    additionalProperties: false
+  check:
+    type: cel
+    variables:
+    - name: wide
+      expression: >-
+        params.enabled && !(request.file.lang in ['text', 'markdown'])
+        ? request.file.line_widths.filter(l, l.width > params.maxWidth && !l.exempt)
+        : []
+    where: size(variables.wide) > 0
+    message: >-
+      {{ string(size(variables.wide)) + ' lines are wider than '
+         + string(params.maxWidth) + ' columns (first: line '
+         + string(variables.wide[0].line) + ')' }}
+    evidence:
+      kind: "'width'"
+      lines: object.lines
+      maxWidth: params.maxWidth
+    at:
+      line: variables.wide[0].line
+      endLine: variables.wide[0].line
+    identity:
+      subject: object.path
+  provenance:
+    wasDerivedFrom:
+    - Martin, Clean Code (2008), ch. 5 Horizontal size
+    - 'ESLint max-len: https://eslint.org/docs/latest/rules/max-len'
+    - 'Checkstyle LineLength: https://checkstyle.org/checks/sizes/linelength.html'
+  examples:
+  - name: wide-line
+    language: go
+    kind: invalid
+    params: { enabled: true, maxWidth: 20 }
+    files:
+    - path: wide.go
+      body: |-
+        package sample
+
+        // a line that is far too wide
+        var a = 1
+    expect: [{ line: 3 }]
+  - name: wide-exempt
+    language: go
+    kind: valid
+    canonical: true
+    params: { enabled: true, maxWidth: 20 }
+    files:
+    - path: exempt.go
+      body: |-
+        package sample
+
+        // https://example.com/a/very/long/address
+        import _ "net/http/httptest"
+
+        var n = []string{
+        	"a single string literal that cannot wrap",
+        }
+  - name: wide-text
+    language: text
+    kind: valid
+    params: { enabled: true, maxWidth: 10 }
+    files:
+    - path: wide.txt
+      body: |-
+        short
+        a prose line that is far too wide but is not source
+  - name: rust-wide-line
+    language: rust
+    kind: invalid
+    params: { enabled: true, maxWidth: 20 }
+    files:
+    - path: src/lib.rs
+      body: |-
+        fn open() {}
+        // this comment is far too wide
+    expect: [{ line: 2 }]
+  - name: rust-wide-exempt
+    language: rust
+    kind: valid
+    canonical: true
+    params: { enabled: true, maxWidth: 20 }
+    files:
+    - path: src/lib.rs
+      body: |-
+        fn open() {}
+        // https://example.com/a/very/long/address
+  - name: yaml-wide-line
+    language: yaml
+    kind: invalid
+    params: { enabled: true, maxWidth: 20 }
+    files:
+    - path: example.yaml
+      body: |-
+        key: this value makes the line much too wide
+    expect: [{ line: 1 }]
+  - name: yaml-short-lines
+    language: yaml
+    kind: valid
+    canonical: true
+    params: { enabled: true, maxWidth: 20 }
+    files:
+    - path: example.yaml
+      body: |-
+        key: short
+  - name: toml-wide-line
+    language: toml
+    kind: invalid
+    params: { enabled: true, maxWidth: 20 }
+    files:
+    - path: example.toml
+      body: |-
+        key = 'this value makes the line much too wide'
+    expect: [{ line: 1 }]
+  - name: toml-short-lines
+    language: toml
+    kind: valid
+    canonical: true
+    params: { enabled: true, maxWidth: 20 }
+    files:
+    - path: example.toml
+      body: |-
+        key = 'short'
+  - name: cel-host-wide-line
+    language: cel
+    kind: invalid
+    params: { enabled: true, maxWidth: 100 }
+    files:
+    - path: rules/example.yaml
+      body: |-
+        apiVersion: lighthouse/v1alpha1
+        kind: Rule
+        metadata: { name: example/rule }
+        spec:
+          title: Example
+          context: This context line is deliberately longer than the width limit and is the one expected finding in this example.
+          scope: { subject: symbol }
+          requirement: Keep names clear.
+          severity: warn
+          check:
+            type: cel
+            select: symbol
+            where: object.name == 'x'
+            message: Example
+    expect: [{ line: 6 }]
+  - name: cel-host-short-lines
+    language: cel
+    kind: valid
+    canonical: true
+    params: { enabled: true, maxWidth: 100 }
+    files:
+    - path: rules/example.yaml
+      body: |-
+        apiVersion: lighthouse/v1alpha1
+        kind: Rule
+        metadata: { name: example/rule }
+        spec:
+          title: Example
+          context: Short context.
+          scope: { subject: symbol }
+          requirement: Keep names clear.
+          severity: warn
+          check:
+            type: cel
+            select: symbol
+            where: object.name == 'x'
+            message: Example
+  - name: wide-markdown
+    language: markdown
+    kind: valid
+    params: { enabled: true, maxWidth: 10 }
+    files:
+    - path: wide.md
+      body: |-
+        # Title
+
+        A paragraph is wrapped by its renderer, so a line of it is as wide as the author likes.

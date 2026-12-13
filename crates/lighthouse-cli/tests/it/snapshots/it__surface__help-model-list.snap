@@ -2,9 +2,9 @@
 source: crates/lighthouse-cli/tests/it/surface.rs
 expression: "printed(dir.path(), &args)"
 ---
-List the models bound to decisions.
+List the models bound to rules.
 
-The classification model, the models rules name and the trained models attached to decisions, with whether asking each reaches a service outside the machine.
+The classification model, the models rules name and the trained models attached to rules, with whether asking each reaches a service outside the machine.
 
 Usage: lighthouse model list [OPTIONS]
 
@@ -14,8 +14,8 @@ Options:
           
           [env: LIGHTHOUSE_CONFIG=]
 
-      --decision <ID>
-          Only the models bound to these decisions: ids or globs
+      --rule <ID>
+          Only the models bound to these rules: ids or globs
 
       --color <COLOR>
           Color of help and messages. `auto` honours NO_COLOR and CLICOLOR_FORCE

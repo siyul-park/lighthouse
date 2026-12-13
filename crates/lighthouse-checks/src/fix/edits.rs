@@ -1,6 +1,6 @@
 //! The edits a `cel` fix returns, read and lowered to the edit IR: the six
 //! constructors are the whole vocabulary, and what each means over the code
-//! model is decided here, never in a decision.
+//! model is decided here, never in a rule.
 
 use std::path::{Path, PathBuf};
 

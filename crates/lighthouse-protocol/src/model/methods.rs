@@ -1,4 +1,4 @@
-//! The model methods: `lighthouse/classify` puts subjects of one decision to a
+//! The model methods: `lighthouse/classify` puts subjects of one rule to a
 //! model, `lighthouse/train` fits a model on labelled subjects. Both carry the
 //! subjects the same way, so that a model is trained on exactly what it is
 //! later asked about.
@@ -26,9 +26,9 @@ pub struct ModelMethods {
     pub edit: Call<EditParams, EditResult>,
 }
 
-/// The decision the subjects are judged against.
+/// The rule the subjects are judged against.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct DecisionRef {
+pub struct RuleRef {
     pub id: String,
     pub requirement: String,
     /// What the model is told; the requirement unless the check says more.
@@ -39,7 +39,7 @@ pub struct DecisionRef {
     pub invalid: Vec<Example>,
 }
 
-/// One valid or invalid example of a decision.
+/// One valid or invalid example of a rule.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Example {
     pub language: String,
@@ -85,7 +85,7 @@ pub struct Neighbor {
 }
 
 /// The body of TypeSafe's System One API (`POST /v1/systemone`), for one
-/// subject and the decisions judged on it, keyed by decision id.
+/// subject and the rules judged on it, keyed by rule id.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct SystemOneRequest {
     pub state: State,
@@ -108,7 +108,7 @@ pub struct Question {
 }
 
 /// The two sides of a yes/no question: `true` is that the subject fails the
-/// decision, `false` that it passes.
+/// rule, `false` that it passes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Criteria {
     #[serde(rename = "true")]
@@ -150,34 +150,31 @@ pub struct Answer {
     /// [`NOUL`].
     #[serde(rename = "type", default = "noul_kind")]
     pub kind: String,
-    /// The probability that the subject fails the decision, from 0 to 1.
+    /// The probability that the subject fails the rule, from 0 to 1.
     pub noul: f64,
 }
 
 impl Question {
-    /// The question a decision asks: it fails when `true`, its invalid
+    /// The question a rule asks: it fails when `true`, its invalid
     /// examples show what that looks like, its valid examples the other side.
-    pub fn new(decision: &DecisionRef) -> Self {
+    pub fn new(rule: &RuleRef) -> Self {
         Self {
             kind: NOUL.to_owned(),
             instructions: Instructions {
-                requirement: decision.requirement.clone(),
-                prompt: decision.prompt.clone(),
+                requirement: rule.requirement.clone(),
+                prompt: rule.prompt.clone(),
             },
             criteria: Criteria {
                 fail: Criterion {
-                    meaning: format!(
-                        "The subject violates the requirement: {}",
-                        decision.requirement
-                    ),
-                    examples: decision.invalid.clone(),
+                    meaning: format!("The subject violates the requirement: {}", rule.requirement),
+                    examples: rule.invalid.clone(),
                 },
                 pass: Criterion {
                     meaning: format!(
                         "The subject complies with the requirement: {}",
-                        decision.requirement
+                        rule.requirement
                     ),
-                    examples: decision.valid.clone(),
+                    examples: rule.valid.clone(),
                 },
             },
         }

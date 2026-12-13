@@ -109,5 +109,5 @@ fn rooted_in_follows_fields_and_indexes_to_the_root() {
 fn is_subject_names_the_object_and_the_file_of_the_run() {
     assert!(is_subject(&expression("object")));
     assert!(is_subject(&expression("request.file")));
-    assert!(!is_subject(&expression("request.decision")));
+    assert!(!is_subject(&expression("request.rule")));
 }

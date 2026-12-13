@@ -1,0 +1,1589 @@
+{
+  "$defs": {
+    "At": {
+      "additionalProperties": false,
+      "description": "Where a finding is reported. Every field is a CEL expression.",
+      "properties": {
+        "endLine": {
+          "description": "The last line, for a finding about a file.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "line": {
+          "description": "The first line, for a finding about a file.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "symbol": {
+          "description": "The id of a symbol: the finding is reported at that symbol and cites it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Capability": {
+      "description": "Provider feature that rules may require.",
+      "oneOf": [
+        {
+          "enum": [
+            "semantic-edges"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "extent",
+          "description": "Symbols carry an [`Symbol::extent`]: the full declaration range.",
+          "type": "string"
+        },
+        {
+          "const": "reference-sites",
+          "description": "Edges carry the [`Edge::site`] where the reference occurs.",
+          "type": "string"
+        },
+        {
+          "const": "complete-references",
+          "description": "Every reference to a symbol is an edge with a site: signatures, fields\nand receivers included, so a rename cannot miss one.",
+          "type": "string"
+        },
+        {
+          "const": "overlays",
+          "description": "The provider analyzes the `overlays` of an index request instead of the\nfiles on disk; a fix needs it to verify an edit before writing it.",
+          "type": "string"
+        }
+      ]
+    },
+    "Check": {
+      "description": "How a rule is checked, mirroring [`crate::Fix`]: one provider selected by\n`type`, with the fields every provider shares. Which other fields a check\nmay have depends on its `type`; any other is refused.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A CEL expression over the code model.",
+          "properties": {
+            "abstain": {
+              "description": "The condition under which the check is unsure and leaves the subject to\nthe next layer. CEL over the selected value, evaluated when `where` is\nfalse: when it is true, or gives a kind (a string), a model is asked and\nthe subject is a finding, with this check's message, evidence and\nidentity, only if the model says `fail`. An unbound or unsure model\nleaves the subject to agent review. A check that cannot be proven by\nthe code model but can be suspected by it.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "at": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/At"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Where the finding is reported when it is not at the selected value."
+            },
+            "evidence": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Evidence fields, each a CEL expression.",
+              "type": "object"
+            },
+            "identity": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Identity"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What makes a finding the same finding from one run to the next, when\nthe default (the selected value) does not."
+            },
+            "message": {
+              "description": "Text with `{{ cel }}` holes.",
+              "type": "string"
+            },
+            "prompt": {
+              "description": "What the model is told about `abstain`'s subjects. Default: the\nrule's requirement.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "requires": {
+              "description": "Capabilities the language provider must offer; without them the check\nis not run for that language.",
+              "items": {
+                "$ref": "#/$defs/Capability"
+              },
+              "type": "array"
+            },
+            "select": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Select"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What the check looks at. Default: what the rule's `scope.subject`\nis about; a rule about the project says which it looks at."
+            },
+            "type": {
+              "const": "cel",
+              "type": "string"
+            },
+            "variables": {
+              "description": "Named intermediate values, evaluated in order before `where`; each\nexpression sees the ones before it.",
+              "items": {
+                "$ref": "#/$defs/Variable"
+              },
+              "type": "array"
+            },
+            "where": {
+              "description": "CEL; true for a violation.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "where",
+            "message"
+          ],
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/CommandCheck",
+          "description": "An external program under the process contract.",
+          "properties": {
+            "requires": {
+              "description": "Capabilities the language provider must offer; without them the check\nis not run for that language.",
+              "items": {
+                "$ref": "#/$defs/Capability"
+              },
+              "type": "array"
+            },
+            "type": {
+              "const": "command",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object",
+          "unevaluatedProperties": false
+        },
+        {
+          "additionalProperties": false,
+          "description": "Agent review: a model is asked about the candidates. Not\ndeterministic; today's agent review tasks serve it.",
+          "properties": {
+            "identity": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Identity"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What makes a finding the same one from run to run, as for a `cel` check."
+            },
+            "over": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Select"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What the check ranges over. Default: what the rule's\n`scope.subject` is about. Only subjects of a file can be judged."
+            },
+            "prompt": {
+              "description": "What the model is told. Default: the rule's requirement.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "requires": {
+              "description": "Capabilities the language provider must offer; without them the check\nis not run for that language.",
+              "items": {
+                "$ref": "#/$defs/Capability"
+              },
+              "type": "array"
+            },
+            "select": {
+              "description": "CEL over the ranged value that picks the subjects worth asking about;\naim for recall. Default: every subject that matches the rule's scope.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": {
+              "const": "model",
+              "type": "string"
+            },
+            "variables": {
+              "description": "Named intermediate values for `select`, evaluated in order.",
+              "items": {
+                "$ref": "#/$defs/Variable"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        }
+      ],
+      "properties": {
+        "requires": {
+          "description": "Capabilities the language provider must offer; without them the check\nis not run for that language.",
+          "items": {
+            "$ref": "#/$defs/Capability"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "CommandCheck": {
+      "description": "An external program that checks files, by the process contract. Its\n`output` says what it prints (`lines`, `sarif` or `status`); with `lines`,\nexit `0` ran and found nothing and `1` ran and printed findings, one per\nline, anything else (a signal, a timeout, a code outside `success`) is an\nerror that leaves the analysis incomplete, never clean. stderr is for\npeople, unless `stream: stderr` says the findings are on it (`go vet`):\nonly the lines that place themselves in a file of the project are findings\nthen. It runs without a shell in the project root, read-only by\ncontract. `{{ request.file.path }}` runs it once per file, `{{ request.files }}` over as many files as\nthe argument list allows, neither once over the project.",
+      "properties": {
+        "batch": {
+          "description": "The command that tells many files at once, for a check whose `command`\ntakes the text of one file on stdin (`stdin: file`): a run over `{{ request.files }}`\nthat names the files it finds something in. A bundled check uses it\nfor the files of a run that have no stored findings, and `command` for\nthe one file an edit changed. Only bundled, and only with `independent`\nfindings. What it names outside the files it was given is left out, and a\nfile it names is run alone with `command`: only the files it does not\nname are answered from it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "command": {
+          "default": [],
+          "description": "The program and its arguments, run without a shell. `{{ request.file.path }}`,\n`{{ request.files }}`, `{{ request.finding.line }}`, `{{ request.finding.symbol }}`, `{{ request.rule.id }}` and `{model}` fill whole\narguments where the binding point accepts them; they say how many\nfiles a run is given. A rule's `check` and `fix` may leave it out\nwhen each language it covers gives its own program under\n`languages.<id>`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "cwd": {
+          "$ref": "#/$defs/Cwd",
+          "description": "Where it runs: the project's root, or the directory of `{{ request.file.path }}`, which\na tool that looks for its configuration from where it runs needs\n(`rustfmt` on stdin). `file` needs `stdin: file` or `{{ request.file.path }}` in `command`,\nor a check of a rule whose scope subject is `file`: a run has one\nfile. `{{ request.file.path }}` is then the file's name from that directory, and a\nrelative path the program prints is relative to it. A directory not on\ndisk runs at the root."
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Variables the program is given besides the one allowlist. A value may\nhold `${NAME}`, the user's variable `NAME`, which is never written\ninto a command line, a note, a log or a cache key; a variable that is\nnot set fails the run, naming it.",
+          "type": "object"
+        },
+        "files": {
+          "description": "Globs of project-relative paths the program is run for, such as\n`**/*.go`. Default: every file the rule's scope applies to.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "follows": {
+          "description": "The program reads what a file names besides the file (the file a link\npoints to, the modules a `mod` declares), as `lychee` does. A bundled\ncheck keeps the findings of a file while the project's files, the text\nof its files of the same language, the program and its configuration\nare as they were. A check that is neither `independent` nor `follows`\nis run every time, unless it is bundled with Lighthouse.",
+          "type": "boolean"
+        },
+        "independent": {
+          "description": "What the program finds in a file depends on that file and the\nprogram's configuration alone, as `gofmt -l` and `markdownlint-cli2`\ndo; not so for a program that follows what a file names, as `rustfmt`\nfollows `mod` and `lychee` follows links. A run over several files\n(`{{ request.files }}`) then finds in each what a run over it alone finds, which\nlets a check run one program for the files of a batch and tell each\nfile its findings. A bundled check that is `independent` keeps the\nfindings of a file for as long as the file, the program and its\nconfiguration are as they were.",
+          "type": "boolean"
+        },
+        "matrix": {
+          "description": "The name of an option of the rule, a list of objects that map\nvariable names to strings, as `strategy.matrix.include` of GitHub\nActions does. The program runs once for each item, with the item added\nto its `env` (a name `env` has is refused), and each finding's message\nstarts with the item's `KEY=value` pairs. An empty list runs nothing,\nand finds nothing. Only for a check.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "output": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Output"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it prints, which decides the result. Default: `lines` for a\ncheck, `files` for a fix, `status` for a `[fix] verify` program."
+        },
+        "sandbox": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sandbox"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it may reach besides the project's `[sandbox]`."
+        },
+        "sarif": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sarif"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How a SARIF log is read; only with `output: sarif`."
+        },
+        "stdin": {
+          "$ref": "#/$defs/Stdin",
+          "description": "What it reads on stdin: nothing, or the text of `{{ request.file.path }}`."
+        },
+        "stream": {
+          "$ref": "#/$defs/Stream",
+          "description": "Which stream holds the program's findings: `stdout`, or `stderr`, where\n`go vet` and `gcassert` print theirs. Only with `output: lines` at a\ncheck. Under `stderr`, a line that places itself in a file of the\nproject is a finding and any other line is the program's chatter."
+        },
+        "success": {
+          "description": "The exit codes that mean the program ran; any other code, a signal or\na timeout is an error. Default: `[0, 1]` for `lines` and `sarif`\n(linters exit 1 with findings), `[0]` otherwise.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "timeout": {
+          "description": "How long it may run, such as `30s` or `2m`. Default: `2m`; `10m` for\nan agent and for a `[fix] verify` program.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "CommandSpec": {
+      "description": "An external program that fixes a finding, by the process contract. Its\n`output` says what the result is: `files`, the files it changed in a\nscratch copy of the project (a repository of one commit, so tools that need\none find their root), or `stdout`, the new text of `{{ request.file.path }}`, which needs no\ncopy. A result with no change declines the finding, with stderr as the\nreason; a code outside `success`, a signal or a timeout is an error that\napplies nothing. stdout carries only the result; stderr is for people.",
+      "properties": {
+        "batch": {
+          "description": "The command that tells many files at once, for a check whose `command`\ntakes the text of one file on stdin (`stdin: file`): a run over `{{ request.files }}`\nthat names the files it finds something in. A bundled check uses it\nfor the files of a run that have no stored findings, and `command` for\nthe one file an edit changed. Only bundled, and only with `independent`\nfindings. What it names outside the files it was given is left out, and a\nfile it names is run alone with `command`: only the files it does not\nname are answered from it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "command": {
+          "default": [],
+          "description": "The program and its arguments, run without a shell. `{{ request.file.path }}`,\n`{{ request.files }}`, `{{ request.finding.line }}`, `{{ request.finding.symbol }}`, `{{ request.rule.id }}` and `{model}` fill whole\narguments where the binding point accepts them; they say how many\nfiles a run is given. A rule's `check` and `fix` may leave it out\nwhen each language it covers gives its own program under\n`languages.<id>`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "cwd": {
+          "$ref": "#/$defs/Cwd",
+          "description": "Where it runs: the project's root, or the directory of `{{ request.file.path }}`, which\na tool that looks for its configuration from where it runs needs\n(`rustfmt` on stdin). `file` needs `stdin: file` or `{{ request.file.path }}` in `command`,\nor a check of a rule whose scope subject is `file`: a run has one\nfile. `{{ request.file.path }}` is then the file's name from that directory, and a\nrelative path the program prints is relative to it. A directory not on\ndisk runs at the root."
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Variables the program is given besides the one allowlist. A value may\nhold `${NAME}`, the user's variable `NAME`, which is never written\ninto a command line, a note, a log or a cache key; a variable that is\nnot set fails the run, naming it.",
+          "type": "object"
+        },
+        "follows": {
+          "description": "The program reads what a file names besides the file (the file a link\npoints to, the modules a `mod` declares), as `lychee` does. A bundled\ncheck keeps the findings of a file while the project's files, the text\nof its files of the same language, the program and its configuration\nare as they were. A check that is neither `independent` nor `follows`\nis run every time, unless it is bundled with Lighthouse.",
+          "type": "boolean"
+        },
+        "independent": {
+          "description": "What the program finds in a file depends on that file and the\nprogram's configuration alone, as `gofmt -l` and `markdownlint-cli2`\ndo; not so for a program that follows what a file names, as `rustfmt`\nfollows `mod` and `lychee` follows links. A run over several files\n(`{{ request.files }}`) then finds in each what a run over it alone finds, which\nlets a check run one program for the files of a batch and tell each\nfile its findings. A bundled check that is `independent` keeps the\nfindings of a file for as long as the file, the program and its\nconfiguration are as they were.",
+          "type": "boolean"
+        },
+        "matrix": {
+          "description": "The name of an option of the rule, a list of objects that map\nvariable names to strings, as `strategy.matrix.include` of GitHub\nActions does. The program runs once for each item, with the item added\nto its `env` (a name `env` has is refused), and each finding's message\nstarts with the item's `KEY=value` pairs. An empty list runs nothing,\nand finds nothing. Only for a check.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "output": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Output"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it prints, which decides the result. Default: `lines` for a\ncheck, `files` for a fix, `status` for a `[fix] verify` program."
+        },
+        "sandbox": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sandbox"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it may reach besides the project's `[sandbox]`."
+        },
+        "sarif": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sarif"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How a SARIF log is read; only with `output: sarif`."
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FixScope"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How far the program's change may go. Default: `file`, the file of the\nfinding; `symbol` and `files` are what a fix by a model also has."
+        },
+        "stdin": {
+          "$ref": "#/$defs/Stdin",
+          "description": "What it reads on stdin: nothing, or the text of `{{ request.file.path }}`."
+        },
+        "stream": {
+          "$ref": "#/$defs/Stream",
+          "description": "Which stream holds the program's findings: `stdout`, or `stderr`, where\n`go vet` and `gcassert` print theirs. Only with `output: lines` at a\ncheck. Under `stderr`, a line that places itself in a file of the\nproject is a finding and any other line is the program's chatter."
+        },
+        "success": {
+          "description": "The exit codes that mean the program ran; any other code, a signal or\na timeout is an error. Default: `[0, 1]` for `lines` and `sarif`\n(linters exit 1 with findings), `[0]` otherwise.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "timeout": {
+          "description": "How long it may run, such as `30s` or `2m`. Default: `2m`; `10m` for\nan agent and for a `[fix] verify` program.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Cwd": {
+      "description": "Where a program runs.",
+      "oneOf": [
+        {
+          "const": "root",
+          "description": "The root of the project.",
+          "type": "string"
+        },
+        {
+          "const": "file",
+          "description": "The directory of `{{ request.file.path }}`.",
+          "type": "string"
+        }
+      ]
+    },
+    "Example": {
+      "additionalProperties": false,
+      "description": "A fixture project for one language and what a rule must report on it:\nnothing for `valid`, the diagnostics of `expect` for `invalid`.",
+      "properties": {
+        "attributes": {
+          "additionalProperties": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "description": "Params of attributes the example runs with, by attribute id.",
+          "type": "object"
+        },
+        "canonical": {
+          "description": "The example that best shows the rule in its language; at most one\nper language and kind. Agent output prefers it.",
+          "type": "boolean"
+        },
+        "conflicts": {
+          "description": "Rules this example is known to break besides its own: a `valid`\nexample, or the `fixed` form of an `invalid` one, that another rule\nreports on, or an `invalid` one whose fix introduces such a finding. A\nfinding of any other rule that is not listed fails the test.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "expect": {
+          "description": "Diagnostics an invalid example must produce.",
+          "items": {
+            "$ref": "#/$defs/Expect"
+          },
+          "type": "array"
+        },
+        "files": {
+          "items": {
+            "$ref": "#/$defs/ExampleFile"
+          },
+          "type": "array"
+        },
+        "fixed": {
+          "description": "What an invalid example's files become when the rule's fix is\napplied: the files that change, each with its whole new text. Applying\nthe fix again must change nothing, and the rule must no longer fire.",
+          "items": {
+            "$ref": "#/$defs/ExampleFile"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "$ref": "#/$defs/ExampleKind"
+        },
+        "language": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": true,
+          "description": "Rule options the example runs with.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "language",
+        "kind",
+        "files"
+      ],
+      "type": "object"
+    },
+    "ExampleFile": {
+      "additionalProperties": false,
+      "description": "One file of an example project, addressed by `path` inside the example.\nIts text is a `body` written in the rule file, or a `source` file next\nto it.",
+      "properties": {
+        "body": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
+    "ExampleKind": {
+      "description": "Whether an example must produce no diagnostics (`valid`) or exactly those\nlisted in `expect` (`invalid`).",
+      "enum": [
+        "valid",
+        "invalid"
+      ],
+      "type": "string"
+    },
+    "ExampleScope": {
+      "description": "Which example code a rule applies to: the code that documentation\nshows, which is analyzed like any other and is not part of the project.",
+      "oneOf": [
+        {
+          "const": "exclude",
+          "description": "Project code only.",
+          "type": "string"
+        },
+        {
+          "const": "include",
+          "description": "Project code and examples.",
+          "type": "string"
+        },
+        {
+          "const": "only",
+          "description": "Examples only.",
+          "type": "string"
+        }
+      ]
+    },
+    "Expect": {
+      "additionalProperties": false,
+      "description": "An expected diagnostic of an invalid example.",
+      "properties": {
+        "line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "line"
+      ],
+      "type": "object"
+    },
+    "Fix": {
+      "description": "How a rule's findings are fixed and how far the fix can be relied on.\nWhich fields a fix may have depends on its `type`; any other is refused.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "One CEL expression that returns a list of edits, built with `remove`,\n`add`, `replace`, `move`, `rename` and `reorder`. It sees `finding`,\n`node` (the finding's symbol), `file`, `options` and the check's\n`variables`. An empty list proposes no edit.",
+          "properties": {
+            "edits": {
+              "type": "string"
+            },
+            "priority": {
+              "description": "Which fix wins when several of one round overlap: higher first.\nTies go by the order of the findings. Default: `0`. A fix that only\nrestates what others decided, such as a formatter's, is negative, so\nthat fixes of content win and formatting follows them.",
+              "format": "int32",
+              "type": "integer"
+            },
+            "requires": {
+              "description": "Provider capabilities the fix needs, besides those its edits imply\n([`Fix::needs`]); without them it is declined.",
+              "items": {
+                "$ref": "#/$defs/Capability"
+              },
+              "type": "array"
+            },
+            "safety": {
+              "$ref": "#/$defs/Safety",
+              "description": "Caps what the fixer may claim: a `safe` proposal under an `unsafe`\nrule is downgraded. `safe` is reserved for rules that author `error`."
+            },
+            "scope": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/FixScope"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "How far the edits may go; see [`FixScope`]. Default: `references`."
+            },
+            "type": {
+              "const": "cel",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "edits",
+            "safety"
+          ],
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/CommandSpec",
+          "description": "An external program on a scratch copy of the files.",
+          "properties": {
+            "priority": {
+              "description": "Which fix wins when several of one round overlap: higher first.\nTies go by the order of the findings. Default: `0`. A fix that only\nrestates what others decided, such as a formatter's, is negative, so\nthat fixes of content win and formatting follows them.",
+              "format": "int32",
+              "type": "integer"
+            },
+            "requires": {
+              "description": "Provider capabilities the fix needs, besides those its edits imply\n([`Fix::needs`]); without them it is declined.",
+              "items": {
+                "$ref": "#/$defs/Capability"
+              },
+              "type": "array"
+            },
+            "safety": {
+              "$ref": "#/$defs/Safety",
+              "description": "Caps what the fixer may claim: a `safe` proposal under an `unsafe`\nrule is downgraded. `safe` is reserved for rules that author `error`."
+            },
+            "type": {
+              "const": "command",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "safety"
+          ],
+          "type": "object",
+          "unevaluatedProperties": false
+        },
+        {
+          "additionalProperties": false,
+          "description": "An agent that edits fixes the finding, and the checks accept the\nresult or not. The project lists the rules this applies to\n(`[fix] rules`); a listed rule without a fix of its own has\nthis one with the defaults.",
+          "properties": {
+            "priority": {
+              "description": "Which fix wins when several of one round overlap: higher first.\nTies go by the order of the findings. Default: `0`. A fix that only\nrestates what others decided, such as a formatter's, is negative, so\nthat fixes of content win and formatting follows them.",
+              "format": "int32",
+              "type": "integer"
+            },
+            "prompt": {
+              "description": "What the agent is told besides the rule's requirement, such\nas how this rule is usually fixed.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "requires": {
+              "description": "Provider capabilities the fix needs, besides those its edits imply\n([`Fix::needs`]); without them it is declined.",
+              "items": {
+                "$ref": "#/$defs/Capability"
+              },
+              "type": "array"
+            },
+            "safety": {
+              "$ref": "#/$defs/Safety",
+              "description": "Caps what the fixer may claim: a `safe` proposal under an `unsafe`\nrule is downgraded. `safe` is reserved for rules that author `error`."
+            },
+            "scope": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/FixScope"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "How far the agent's change may go. Undeclared, the rule limits\nnothing and the project's `[fix] scope` decides; declared, it\nnarrows that scope and the project never widens it."
+            },
+            "type": {
+              "const": "model",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "safety"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A language plugin's fix method. Reserved: not yet supported.",
+          "properties": {
+            "params": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "priority": {
+              "description": "Which fix wins when several of one round overlap: higher first.\nTies go by the order of the findings. Default: `0`. A fix that only\nrestates what others decided, such as a formatter's, is negative, so\nthat fixes of content win and formatting follows them.",
+              "format": "int32",
+              "type": "integer"
+            },
+            "requires": {
+              "description": "Provider capabilities the fix needs, besides those its edits imply\n([`Fix::needs`]); without them it is declined.",
+              "items": {
+                "$ref": "#/$defs/Capability"
+              },
+              "type": "array"
+            },
+            "safety": {
+              "$ref": "#/$defs/Safety",
+              "description": "Caps what the fixer may claim: a `safe` proposal under an `unsafe`\nrule is downgraded. `safe` is reserved for rules that author `error`."
+            },
+            "type": {
+              "const": "rpc",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "safety"
+          ],
+          "type": "object"
+        }
+      ],
+      "properties": {
+        "priority": {
+          "description": "Which fix wins when several of one round overlap: higher first.\nTies go by the order of the findings. Default: `0`. A fix that only\nrestates what others decided, such as a formatter's, is negative, so\nthat fixes of content win and formatting follows them.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "requires": {
+          "description": "Provider capabilities the fix needs, besides those its edits imply\n([`Fix::needs`]); without them it is declined.",
+          "items": {
+            "$ref": "#/$defs/Capability"
+          },
+          "type": "array"
+        },
+        "safety": {
+          "$ref": "#/$defs/Safety",
+          "description": "Caps what the fixer may claim: a `safe` proposal under an `unsafe`\nrule is downgraded. `safe` is reserved for rules that author `error`."
+        }
+      },
+      "required": [
+        "safety"
+      ],
+      "type": "object"
+    },
+    "FixScope": {
+      "description": "How far the change of a fix may go, which the verifier checks. Ordered\nfrom the narrowest. One model for every type of fix: a fix by CEL, by a\ncommand and by a model are held to it the same way.",
+      "oneOf": [
+        {
+          "const": "symbol",
+          "description": "Only inside the symbol of the finding (its extent): the symbol it is\nabout, else the innermost one around it, else a short file as a whole.",
+          "type": "string"
+        },
+        {
+          "const": "file",
+          "description": "Only the file of the finding. What a fix by a command has when it\ndeclares no scope.",
+          "type": "string"
+        },
+        {
+          "const": "references",
+          "description": "The file of the finding and the files it reaches: a file may change\nwhen it holds a reference site (a call, a use, an import) of a symbol\nchanged in a file that may change, transitively. A signature changes\nwith its callers, and a caller whose own signature changes, with its\ncallers. What a fix by CEL or by a model has when it declares no scope.",
+          "type": "string"
+        },
+        {
+          "const": "files",
+          "description": "Any file the analysis indexes in the run's scope, for a change that\nis not about references, such as the consistency of a doc and a spec.",
+          "type": "string"
+        }
+      ]
+    },
+    "Identity": {
+      "additionalProperties": false,
+      "description": "The identity of a finding: its fingerprint is a hash of the rule, the\n`subject` and the whitespace-normalized `snippet`. Both are CEL expressions\nthat give text.",
+      "properties": {
+        "snippet": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "subject": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject"
+      ],
+      "type": "object"
+    },
+    "LanguageSpec": {
+      "additionalProperties": false,
+      "description": "What one language changes about a rule: the values of its params and\nthe programs that check and fix its files.",
+      "properties": {
+        "check": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/program"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The program that checks the files of this language, in place of the\nrule's own `command` check, which it needs to be."
+        },
+        "fix": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/program"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The program that fixes the findings in files of this language, in\nplace of the rule's own `command` fix, which it needs to be."
+        },
+        "params": {
+          "additionalProperties": true,
+          "description": "Values of the rule's params that replace their defaults here.",
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "Metadata": {
+      "additionalProperties": false,
+      "description": "Who a resource is. Identity is `name`; grouping is by label, never by\nwhere the document is stored.",
+      "properties": {
+        "annotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Free notes; never used to select.",
+          "type": "object"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Selectable facts, keyed `lighthouse/<name>`.",
+          "type": "object"
+        },
+        "name": {
+          "description": "Fully qualified name, such as `design/no-redundant-qualifier`.",
+          "type": "string"
+        },
+        "uid": {
+          "description": "Identity that outlives the name: a UUID v4 assigned once, never derived\nfrom the name (Kubernetes `metadata.uid`). Renaming a resource keeps it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "OptionSchema": {
+      "additionalProperties": true,
+      "description": "One tunable value: its shape, default and description. The shape's keys\nsit beside `default` and `description`; a key that is none of them is\nrefused.",
+      "type": "object"
+    },
+    "OptionsSchema": {
+      "additionalProperties": false,
+      "description": "A JSON Schema object that declares the options of a rule. Keys not\ndeclared are refused: `additionalProperties` is `false`.",
+      "properties": {
+        "additionalProperties": {
+          "default": false,
+          "type": "boolean"
+        },
+        "properties": {
+          "additionalProperties": {
+            "$ref": "#/$defs/OptionSchema"
+          },
+          "default": {},
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "Output": {
+      "description": "What a program prints, which decides what its result is. A program has one\nof two results: findings (`lines`, `sarif`, `status`) or changes (`files`,\n`stdout`).",
+      "oneOf": [
+        {
+          "const": "lines",
+          "description": "One finding per line of stdout; a leading `path:line[:col]: ` places it,\nand a line that is only a path of the project places it at line 1 of\nthat file, with the rule's title as the message.",
+          "type": "string"
+        },
+        {
+          "const": "sarif",
+          "description": "A SARIF 2.1.0 log: one finding per result.",
+          "type": "string"
+        },
+        {
+          "const": "status",
+          "description": "One finding when the exit code is not in `success`, with the tail of\nstderr or stdout as its message.",
+          "type": "string"
+        },
+        {
+          "const": "files",
+          "description": "The files the program changed in its scratch copy of the project.",
+          "type": "string"
+        },
+        {
+          "const": "stdout",
+          "description": "The new text of `{{ request.file.path }}`, on stdout.",
+          "type": "string"
+        }
+      ]
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "description": "Where a rule comes from, in the vocabulary of W3C PROV.",
+      "properties": {
+        "wasDerivedFrom": {
+          "description": "The sources the rule was derived from: a paper, a tool's rule, the\nlines of a document it covers.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "RuleSpec": {
+      "additionalProperties": false,
+      "description": "A design decision, the way an architecture rule record states one:\nwhat was decided and why, its status, and how it is enforced. The engine\ncompiles `check` into the rule that enforces it. A rule without a\n`check` is documentation only.",
+      "properties": {
+        "check": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Check"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "consequences": {
+          "description": "What follows from the rule, good and bad.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "context": {
+          "description": "Why the rule exists: the forces at play, as an architecture\nrule record's context states them.",
+          "type": "string"
+        },
+        "examples": {
+          "items": {
+            "$ref": "#/$defs/Example"
+          },
+          "type": "array"
+        },
+        "fix": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fix"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the findings of the rule are fixed; the catalog is the one place\nthat says."
+        },
+        "languages": {
+          "additionalProperties": {
+            "$ref": "#/$defs/LanguageSpec"
+          },
+          "description": "The languages the rule applies to, by language id, with what each\nchanges: option values and the programs of a command. Absent or empty,\nit applies to every language; otherwise to exactly these, and `{}` lists\na language that changes nothing.",
+          "type": "object"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OptionsSchema"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Tunable parameters, as a JSON Schema object."
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance",
+          "description": "Where the rule comes from."
+        },
+        "requirement": {
+          "description": "What the rule demands, in RFC 2119 words.",
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Severity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The severity of the rule's findings, as authored. `error` is\ndefinitive: it needs no review and only a directive in the code\nwaives it, and its fix may be safe. `warn` and `info` are review\ntasks: a reviewer's judgment may hide them and a fix is at most\nunsafe. A rule without a `check` has none. A configuration\n`level` changes what is reported and the exit code, never this."
+        },
+        "status": {
+          "$ref": "#/$defs/RuleStatus",
+          "description": "Where the rule stands: only an accepted one is enforced."
+        },
+        "supersedes": {
+          "description": "The rules this one replaces, by id. Each becomes `superseded`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "context",
+        "scope",
+        "requirement"
+      ],
+      "type": "object"
+    },
+    "RuleStatus": {
+      "description": "Where a rule stands in its life, as an architecture rule record\ndoes. Only an accepted rule is enforced.",
+      "oneOf": [
+        {
+          "enum": [
+            "accepted"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "proposed",
+          "description": "Under discussion: written down, not yet enforced.",
+          "type": "string"
+        },
+        {
+          "const": "rejected",
+          "description": "Considered and turned down; kept so the question is not asked again.",
+          "type": "string"
+        },
+        {
+          "const": "superseded",
+          "description": "Replaced by another rule (named in that rule's `supersedes`).",
+          "type": "string"
+        },
+        {
+          "const": "deprecated",
+          "description": "No longer wanted, and nothing replaces it.",
+          "type": "string"
+        }
+      ]
+    },
+    "Safety": {
+      "description": "How much a proposed fix may be trusted to keep the program's meaning.",
+      "oneOf": [
+        {
+          "const": "safe",
+          "description": "Mechanical and meaning-preserving: written by `--fix`.",
+          "type": "string"
+        },
+        {
+          "const": "unsafe",
+          "description": "Probably right but a judgment call: written only when the project allows\nit or the run asks for unsafe fixes, else previewed.",
+          "type": "string"
+        }
+      ]
+    },
+    "Sandbox": {
+      "additionalProperties": false,
+      "description": "What a program may reach besides what the project's `[sandbox]` lets every\nprogram reach: its lists are added to the project's.",
+      "properties": {
+        "network": {
+          "description": "Hosts the program may reach, through the proxy of the run: a name, or\n`*.suffix` for every host below it, either with `:port`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "write": {
+          "description": "Places besides its own that it may write: paths below the project, or\nbelow the home directory with `~/` in front. Never a secret.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "Sarif": {
+      "additionalProperties": false,
+      "description": "How a SARIF log is read, under SARIF's own names. A result must pass both\nlists.",
+      "properties": {
+        "columns": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SarifColumns"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The unit the program counts columns in, when its log does not say or\nsays wrongly. Default: the log's `columnKind`, else `utf16CodeUnits`."
+        },
+        "levels": {
+          "description": "SARIF `level`s to keep: `error`, `warning`, `note` or `none`; a result\nwithout a level is a `warning`. Default: every level.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rules": {
+          "description": "Globs over the result's `ruleId`, such as `errcheck` or `govet:*`: `*`\nis any run of characters inside one segment, segments being separated\nby `/` or `::`, and `**` is any number of segments, as in module path\nglobs. Default: every rule.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "SarifColumns": {
+      "description": "The unit a SARIF log counts columns in (`columnKind`, plus the bytes that\ntools such as golangci-lint count without saying so).",
+      "oneOf": [
+        {
+          "const": "utf16CodeUnits",
+          "description": "UTF-16 code units.",
+          "type": "string"
+        },
+        {
+          "const": "unicodeCodePoints",
+          "description": "Unicode code points.",
+          "type": "string"
+        },
+        {
+          "const": "bytes",
+          "description": "Bytes.",
+          "type": "string"
+        }
+      ]
+    },
+    "Scope": {
+      "additionalProperties": false,
+      "description": "Where a rule applies: what it is about, and which code its subjects\nmay be in. Generated, test and example code are told apart by the host (the\nprovider's marker, `.gitattributes`, the project's `generated` globs), and\nthe engine leaves the subjects out that the scope excludes before any\ncheck runs.",
+      "properties": {
+        "examples": {
+          "$ref": "#/$defs/ExampleScope",
+          "description": "Which example code is a subject, the code documentation shows:\n`include` (the default), `exclude` or `only`."
+        },
+        "generated": {
+          "description": "Generated code is a subject too. Default: it is not.",
+          "type": "boolean"
+        },
+        "subject": {
+          "$ref": "#/$defs/Subject"
+        },
+        "tests": {
+          "$ref": "#/$defs/TestScope",
+          "description": "Which test code is a subject: `exclude` (the default), `include` or\n`only`."
+        }
+      },
+      "required": [
+        "subject"
+      ],
+      "type": "object"
+    },
+    "Select": {
+      "description": "What a CEL check looks at; each choice is what the check reads as `object`.",
+      "oneOf": [
+        {
+          "enum": [
+            "symbol",
+            "function",
+            "edge",
+            "module",
+            "file",
+            "test"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "comment",
+          "description": "A comment of a file, with its text and position.",
+          "type": "string"
+        },
+        {
+          "const": "directive",
+          "description": "A suppression directive of a comment (`lighthouse-disable ...`), one\nper rule it names: its `rule`, `reason`, whether it suppressed a\nfinding (`used`) and the text and place of the directive. Judged after\nthe other rules, so that what a directive suppressed is known.",
+          "type": "string"
+        },
+        {
+          "const": "event",
+          "description": "A body event of a function (a panic, an `unwrap`, an error compared\nwith `==`, ...): one finding per event, at the event. The event has\nits `kind`, `detail`, `line` and the function it is in (`event.func`).",
+          "type": "string"
+        },
+        {
+          "const": "rule",
+          "description": "A rule document of the project: its name, pack, labels and kind,\nand where it is written.",
+          "type": "string"
+        }
+      ]
+    },
+    "Severity": {
+      "description": "How hard a finding fails a run; serialized and parsed as the lowercase\nvariant name. Whether a finding also asks for review is not a level: it\nfollows from the severity its rule authored.",
+      "oneOf": [
+        {
+          "const": "error",
+          "description": "Fails the run.",
+          "type": "string"
+        },
+        {
+          "const": "warn",
+          "description": "Fails the run only under `--strict` or past `--max-warnings`.",
+          "type": "string"
+        },
+        {
+          "const": "info",
+          "description": "Reported, never fails the run.",
+          "type": "string"
+        }
+      ]
+    },
+    "Stdin": {
+      "description": "What a program is given on stdin.",
+      "oneOf": [
+        {
+          "enum": [
+            "none"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "file",
+          "description": "The text of `{{ request.file.path }}`.",
+          "type": "string"
+        }
+      ]
+    },
+    "Stream": {
+      "description": "Which stream of a program holds its findings.",
+      "oneOf": [
+        {
+          "const": "stdout",
+          "description": "Standard output.",
+          "type": "string"
+        },
+        {
+          "const": "stderr",
+          "description": "Standard error.",
+          "type": "string"
+        }
+      ]
+    },
+    "Subject": {
+      "description": "What a rule talks about. Mapping to the run scope of a rule is\n`Subject::run_scope`.",
+      "oneOf": [
+        {
+          "enum": [
+            "symbol",
+            "file",
+            "module",
+            "project",
+            "test"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "edge",
+          "description": "A relation between two symbols or modules, such as an import.",
+          "type": "string"
+        },
+        {
+          "const": "rule",
+          "description": "A rule document of the project.",
+          "type": "string"
+        }
+      ]
+    },
+    "TestScope": {
+      "description": "Which test code a rule applies to.",
+      "oneOf": [
+        {
+          "const": "exclude",
+          "description": "Production code only.",
+          "type": "string"
+        },
+        {
+          "const": "include",
+          "description": "Production and test code.",
+          "type": "string"
+        },
+        {
+          "const": "only",
+          "description": "Test code only.",
+          "type": "string"
+        }
+      ]
+    },
+    "Variable": {
+      "additionalProperties": false,
+      "description": "A named CEL value: an intermediate result the check, its message, its\nevidence and its fix all see by name.",
+      "properties": {
+        "expression": {
+          "description": "CEL.",
+          "type": "string"
+        },
+        "name": {
+          "description": "A lower-case identifier that no expression variable already uses.",
+          "type": "string"
+        },
+        "params": {
+          "description": "With parameters, the variable is a function of them: `name(a, b)` is\nthe expression, with its parameters bound to the arguments. It sees the\n`params` and the `request` of the caller, and nothing else.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "expression"
+      ],
+      "type": "object"
+    },
+    "limit": {
+      "oneOf": [
+        {
+          "minimum": -1,
+          "type": "integer"
+        },
+        {
+          "properties": {
+            "constructor": {
+              "minimum": -1,
+              "type": "integer"
+            },
+            "default": {
+              "minimum": -1,
+              "type": "integer"
+            },
+            "entrypoint": {
+              "minimum": -1,
+              "type": "integer"
+            },
+            "function": {
+              "minimum": -1,
+              "type": "integer"
+            },
+            "implementation": {
+              "minimum": -1,
+              "type": "integer"
+            },
+            "method": {
+              "minimum": -1,
+              "type": "integer"
+            },
+            "test": {
+              "minimum": -1,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        }
+      ]
+    },
+    "program": {
+      "description": "A program as the files write it. Where a program is a table of its own\n(a `check` or a `fix`), its fields stand beside the others.",
+      "properties": {
+        "batch": {
+          "description": "The command that tells many files at once, for a check whose `command`\ntakes the text of one file on stdin (`stdin: file`): a run over `{{ request.files }}`\nthat names the files it finds something in. A bundled check uses it\nfor the files of a run that have no stored findings, and `command` for\nthe one file an edit changed. Only bundled, and only with `independent`\nfindings. What it names outside the files it was given is left out, and a\nfile it names is run alone with `command`: only the files it does not\nname are answered from it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "command": {
+          "default": [],
+          "description": "The program and its arguments, run without a shell. `{{ request.file.path }}`,\n`{{ request.files }}`, `{{ request.finding.line }}`, `{{ request.finding.symbol }}`, `{{ request.rule.id }}` and `{model}` fill whole\narguments where the binding point accepts them; they say how many\nfiles a run is given. A rule's `check` and `fix` may leave it out\nwhen each language it covers gives its own program under\n`languages.<id>`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "cwd": {
+          "$ref": "#/$defs/Cwd",
+          "description": "Where it runs: the project's root, or the directory of `{{ request.file.path }}`, which\na tool that looks for its configuration from where it runs needs\n(`rustfmt` on stdin). `file` needs `stdin: file` or `{{ request.file.path }}` in `command`,\nor a check of a rule whose scope subject is `file`: a run has one\nfile. `{{ request.file.path }}` is then the file's name from that directory, and a\nrelative path the program prints is relative to it. A directory not on\ndisk runs at the root."
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Variables the program is given besides the one allowlist. A value may\nhold `${NAME}`, the user's variable `NAME`, which is never written\ninto a command line, a note, a log or a cache key; a variable that is\nnot set fails the run, naming it.",
+          "type": "object"
+        },
+        "follows": {
+          "description": "The program reads what a file names besides the file (the file a link\npoints to, the modules a `mod` declares), as `lychee` does. A bundled\ncheck keeps the findings of a file while the project's files, the text\nof its files of the same language, the program and its configuration\nare as they were. A check that is neither `independent` nor `follows`\nis run every time, unless it is bundled with Lighthouse.",
+          "type": "boolean"
+        },
+        "independent": {
+          "description": "What the program finds in a file depends on that file and the\nprogram's configuration alone, as `gofmt -l` and `markdownlint-cli2`\ndo; not so for a program that follows what a file names, as `rustfmt`\nfollows `mod` and `lychee` follows links. A run over several files\n(`{{ request.files }}`) then finds in each what a run over it alone finds, which\nlets a check run one program for the files of a batch and tell each\nfile its findings. A bundled check that is `independent` keeps the\nfindings of a file for as long as the file, the program and its\nconfiguration are as they were.",
+          "type": "boolean"
+        },
+        "matrix": {
+          "description": "The name of an option of the rule, a list of objects that map\nvariable names to strings, as `strategy.matrix.include` of GitHub\nActions does. The program runs once for each item, with the item added\nto its `env` (a name `env` has is refused), and each finding's message\nstarts with the item's `KEY=value` pairs. An empty list runs nothing,\nand finds nothing. Only for a check.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "output": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Output"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it prints, which decides the result. Default: `lines` for a\ncheck, `files` for a fix, `status` for a `[fix] verify` program."
+        },
+        "sandbox": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sandbox"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it may reach besides the project's `[sandbox]`."
+        },
+        "sarif": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sarif"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How a SARIF log is read; only with `output: sarif`."
+        },
+        "stdin": {
+          "$ref": "#/$defs/Stdin",
+          "description": "What it reads on stdin: nothing, or the text of `{{ request.file.path }}`."
+        },
+        "stream": {
+          "$ref": "#/$defs/Stream",
+          "description": "Which stream holds the program's findings: `stdout`, or `stderr`, where\n`go vet` and `gcassert` print theirs. Only with `output: lines` at a\ncheck. Under `stderr`, a line that places itself in a file of the\nproject is a finding and any other line is the program's chatter."
+        },
+        "success": {
+          "description": "The exit codes that mean the program ran; any other code, a signal or\na timeout is an error. Default: `[0, 1]` for `lines` and `sarif`\n(linters exit 1 with findings), `[0]` otherwise.",
+          "items": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "timeout": {
+          "description": "How long it may run, such as `30s` or `2m`. Default: `2m`; `10m` for\nan agent and for a `[fix] verify` program.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/rule.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": {
+      "const": "lighthouse/v1alpha1"
+    },
+    "kind": {
+      "const": "Rule"
+    },
+    "metadata": {
+      "$ref": "#/$defs/Metadata"
+    },
+    "spec": {
+      "$ref": "#/$defs/RuleSpec"
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "title": "Rule",
+  "type": "object"
+}

@@ -56,10 +56,10 @@ fn a_change_to_the_configuration_or_the_rules_does_not_stop_a_fix() {
         .assert()
         .stderr(predicate::str::contains("would fix local/shout"));
 
-    let rule = read(&dir, ".lighthouse/decisions/shout.yaml");
+    let rule = read(&dir, ".lighthouse/rules/shout.yaml");
     write(
         dir.path(),
-        ".lighthouse/decisions/shout.yaml",
+        ".lighthouse/rules/shout.yaml",
         &rule.replace("tr a-z A-Z", "tr a-z B-Z"),
     );
     lighthouse(dir.path())
@@ -94,11 +94,11 @@ fn a_program_inside_the_project_runs_as_written() {
         "tools/shout.sh",
         "#!/bin/sh\ntr a-z A-Z < \"$1\"\n",
     );
-    let rule = read(&dir, ".lighthouse/decisions/shout.yaml").replace(
+    let rule = read(&dir, ".lighthouse/rules/shout.yaml").replace(
         "command: [sh, \"-c\", \"tr a-z A-Z < \\\"$1\\\"\", sh, \"{{ request.file.path }}\"]",
         "command: [\"./tools/shout.sh\", \"{{ request.file.path }}\"]",
     );
-    write(dir.path(), ".lighthouse/decisions/shout.yaml", &rule);
+    write(dir.path(), ".lighthouse/rules/shout.yaml", &rule);
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;

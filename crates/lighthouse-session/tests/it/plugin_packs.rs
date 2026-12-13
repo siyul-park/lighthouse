@@ -9,11 +9,11 @@ use tempfile::TempDir;
 
 use crate::fixture::{in_dir, isolate, session, write};
 
-const MANIFEST: &str = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"lang-x\"\n[spec]\nversion = \"1\"\ncatalog = \"decisions\"\n[spec.runtime]\ncommand = \"./run\"\n";
+const MANIFEST: &str = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"lang-x\"\n[spec]\nversion = \"1\"\ncatalog = \"rules\"\n[spec.runtime]\ncommand = \"./run\"\n";
 
-const PACK: &str = "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata:\n  name: x\nspec:\n  title: X\n  intro: x\n  sections:\n    - name: s\n      title: S\n      intro: x\n      decisions: [a]\n";
+const PACK: &str = "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata:\n  name: x\nspec:\n  title: X\n  intro: x\n  sections:\n    - name: s\n      title: S\n      intro: x\n      rules: [a]\n";
 
-const DECISION: &str = "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: x/a\nspec:\n  title: A\n  context: i\n  scope: { subject: file }\n  requirement: A MUST b.\n  severity: warn\n  check:\n    type: cel\n    select: file\n    where: \"false\"\n    message: m\n    evidence:\n      path: object.path\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: \"a\\n\" }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: \"a\\n\" }]\n";
+const RULE: &str = "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: x/a\nspec:\n  title: A\n  context: i\n  scope: { subject: file }\n  requirement: A MUST b.\n  severity: warn\n  check:\n    type: cel\n    select: file\n    where: \"false\"\n    message: m\n    evidence:\n      path: object.path\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: \"a\\n\" }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: \"a\\n\" }]\n";
 
 /// A project that lists `lang-x`, a plugin of its own with the pack `x`.
 fn with_pack(spec: &str) -> TempDir {
@@ -29,8 +29,8 @@ fn with_pack(spec: &str) -> TempDir {
         "plugins/lang-x/lighthouse-plugin.toml",
         MANIFEST,
     );
-    write(dir.path(), "plugins/lang-x/decisions/x/pack.yaml", PACK);
-    write(dir.path(), "plugins/lang-x/decisions/x/s/a.yaml", DECISION);
+    write(dir.path(), "plugins/lang-x/rules/x/pack.yaml", PACK);
+    write(dir.path(), "plugins/lang-x/rules/x/s/a.yaml", RULE);
     dir
 }
 
@@ -47,10 +47,10 @@ fn a_listed_plugin_ships_its_packs_to_the_project() {
 
     let session = session(dir.path());
 
-    assert!(session.catalog.decision("x/a").is_some());
+    assert!(session.catalog.rule("x/a").is_some());
     assert!(session.catalog.projects().get("x/recommended").is_some());
     assert!(
-        lighthouse_session::active_decisions(&session)
+        lighthouse_session::active_rules(&session)
             .unwrap()
             .contains("x/a")
     );
@@ -62,9 +62,9 @@ fn a_project_loads_the_plugin_and_its_catalog_without_any_trust_step() {
 
     let session = session(dir.path());
 
-    assert!(session.catalog.decision("x/a").is_some());
+    assert!(session.catalog.rule("x/a").is_some());
     assert!(
-        lighthouse_session::active_decisions(&session)
+        lighthouse_session::active_rules(&session)
             .unwrap()
             .contains("x/a")
     );
@@ -75,7 +75,7 @@ fn a_pack_whose_plugin_is_not_listed_names_the_plugin_to_list() {
     let dir = with_pack("extends = [\"x/recommended\"]\n");
     let session = session(dir.path());
 
-    let error = lighthouse_session::active_decisions(&session)
+    let error = lighthouse_session::active_rules(&session)
         .unwrap_err()
         .to_string();
 
@@ -140,8 +140,8 @@ fn the_docs_cover_the_packs_of_the_plugins_of_the_repository() {
 
     let docs = lighthouse_session::pack_docs(dir.path()).unwrap();
 
-    assert!(docs.contains_key("decisions/x.md"), "{:?}", docs.keys());
-    assert!(docs.contains_key("decisions/core.md"));
+    assert!(docs.contains_key("rules/x.md"), "{:?}", docs.keys());
+    assert!(docs.contains_key("rules/core.md"));
 }
 
 #[test]

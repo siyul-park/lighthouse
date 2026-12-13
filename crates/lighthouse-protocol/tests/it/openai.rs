@@ -157,7 +157,7 @@ fn fine_tuning_openai_shapes_round_trip_and_strip_options_and_m2_fields() {
         seed: 42,
         suffix: None,
         metadata: [
-            ("decision".to_owned(), "d/x".to_owned()),
+            ("rule".to_owned(), "d/x".to_owned()),
             ("datasets".to_owned(), "/data".to_owned()),
         ]
         .into(),

@@ -8,7 +8,7 @@
 # scripts/baseline/strict-go.toml for a Go module, scripts/baseline/strict-ts.toml for a
 # package.json project), three times, and writes
 # scripts/baseline/<name>.json: the commit, the size, the exit code, the findings per
-# decision, the median time of each phase and the reach of its modules and
+# rule, the median time of each phase and the reach of its modules and
 # symbols (the stability example, as "system"). Everything but the times is
 # deterministic. It needs no network. Go must be on PATH (GOENV_VERSION too,
 # when goenv selects it); the Go build cache should be warm.
@@ -92,7 +92,7 @@ def run(path, cfg):
         ) from error
     counts = {}
     for found in report["findings"]:
-        counts[found["decision"]] = counts.get(found["decision"], 0) + 1
+        counts[found["rule"]] = counts.get(found["rule"], 0) + 1
     incomplete = len(report["incomplete"])
     times = {}
     for line in done.stderr.splitlines():

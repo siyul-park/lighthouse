@@ -96,7 +96,7 @@ impl<'a> Learned<'a> {
         &self,
         trainer: &dyn ModelClient,
         root: &Path,
-        decision: &str,
+        rule: &str,
         attached: &str,
         today: impl FnOnce() -> Result<String>,
     ) -> Result<(Status, Option<String>)> {
@@ -112,7 +112,7 @@ impl<'a> Learned<'a> {
                 return Ok((Status::LabelsChanged, Some(note)));
             }
         }
-        let done = fine_tune(trainer, self.trainer, attached, root, decision)?;
+        let done = fine_tune(trainer, self.trainer, attached, root, rule)?;
         if done.status != FineTuningJobStatus::Succeeded {
             let why = done
                 .error

@@ -2,9 +2,9 @@ use lighthouse_model::{AgentKind, Attribution, now};
 use lighthouse_store::{Change, Records, RevisionSpec, Store, append_revision};
 use serde_json::json;
 
-fn revision(decision: &str, model: Option<&str>) -> RevisionSpec {
+fn revision(rule: &str, model: Option<&str>) -> RevisionSpec {
     RevisionSpec {
-        decision: decision.to_owned(),
+        rule: rule.to_owned(),
         parent: None,
         meaning_version: Some("m1".to_owned()),
         check_revision: Some("c1".to_owned()),
@@ -24,7 +24,7 @@ fn a_project_without_a_log_has_no_revisions() {
 }
 
 #[test]
-fn the_latest_revision_of_a_decision_decides_the_model_it_is_bound_to() {
+fn the_latest_revision_of_a_rule_decides_the_model_it_is_bound_to() {
     let dir = tempfile::tempdir().unwrap();
     append_revision(dir.path(), revision("uid-a", Some("local/learned@1"))).unwrap();
     append_revision(dir.path(), revision("uid-b", Some("openai/gpt"))).unwrap();
@@ -53,7 +53,7 @@ fn a_revision_is_read_back_whole_and_the_store_still_opens_over_the_log() {
 }
 
 #[test]
-fn the_latest_revision_of_a_decision_is_the_last_one_logged_for_it() {
+fn the_latest_revision_of_a_rule_is_the_last_one_logged_for_it() {
     let dir = tempfile::tempdir().unwrap();
     let first = append_revision(dir.path(), revision("uid-a", Some("local/learned@1"))).unwrap();
     let other = append_revision(dir.path(), revision("uid-b", None)).unwrap();

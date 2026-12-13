@@ -1,5 +1,5 @@
-//! Authoring project-local decisions. A change is written to
-//! `.lighthouse/decisions` only after the candidate layer loads, its checks
+//! Authoring project-local rules. A change is written to
+//! `.lighthouse/rules` only after the candidate layer loads, its checks
 //! compile and every example passes the whole engine; a rejected change leaves
 //! the project exactly as it was.
 
@@ -18,7 +18,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::{
-    AUTHORING, DecisionTest, Extended, Result, Session,
+    AUTHORING, Extended, Result, RuleTest, Session,
     consistency::{Refused, Target, examine, overlay},
     ensure_extends,
     signal::{DUPLICATE_THRESHOLD, Duplicate, candidates, record_proposal, settle_derived},
@@ -27,24 +27,24 @@ use crate::{
 /// Most possible duplicates a reply names.
 const DUPLICATES: usize = 3;
 
-/// Held while a decision is authored. Its name matches the `.lighthouse/*.db*`
+/// Held while a rule is authored. Its name matches the `.lighthouse/*.db*`
 /// ignore that `init` writes, so it stays out of version control.
 const LOCK_FILE: &str = "authoring.db-lock";
 
-/// A decision change that passed its gate and was written: the
-/// `DecisionReport` kind.
+/// A rule change that passed its gate and was written: the
+/// `RuleReport` kind.
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Authored {
     pub id: String,
     pub path: PathBuf,
     pub created: bool,
-    /// What the gate ran before the decision was written.
+    /// What the gate ran before the rule was written.
     #[serde(rename = "tested")]
-    pub test: DecisionTest,
+    pub test: RuleTest,
     /// What to do next.
     pub note: String,
-    /// Existing decisions the new one may repeat; the decision is written
+    /// Existing rules the new one may repeat; the rule is written
     /// anyway, because a person decides.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub duplicates: Vec<Duplicate>,
@@ -56,21 +56,17 @@ pub struct Authored {
     pub unknown_signals: Vec<String>,
 }
 
-/// Adds the local decision the `Decision` document describes. The document is
+/// Adds the local rule the `Rule` document describes. The document is
 /// complete: `metadata.name` is its id (`local/<name>`), `spec` carries the
 /// examples. A missing `apiVersion` or `metadata.uid` is filled in, and a
-/// missing `spec.status` is `proposed`: only a person accepts a decision.
-/// Decisions that may repeat it are named in the result, and the signals it
+/// missing `spec.status` is `proposed`: only a person accepts a rule.
+/// Rules that may repeat it are named in the result, and the signals it
 /// derives from become recorded.
-pub fn create_decision(
-    session: &Session,
-    mut document: Value,
-    by: &Attribution,
-) -> Result<Authored> {
+pub fn create_rule(session: &Session, mut document: Value, by: &Attribution) -> Result<Authored> {
     let (id, name) = local_name(&document)?;
     let _lock = lock(&session.root)?;
     if local_files(&session.root)?.is_some_and(|f| f.contains_key(&file_name(&name))) {
-        return Err(format!("`{id}` already exists; change it with `decision update`").into());
+        return Err(format!("`{id}` already exists; change it with `rule update`").into());
     }
     complete(&mut document);
     if let Some(spec) = document.get_mut("spec").and_then(Value::as_object_mut) {
@@ -94,31 +90,27 @@ pub fn create_decision(
     Ok(authored)
 }
 
-/// Replaces the local decision the `Decision` document names with it, keeping
-/// the uid the decision has. A bundled decision is not changed in place: its
+/// Replaces the local rule the `Rule` document names with it, keeping
+/// the uid the rule has. A bundled rule is not changed in place: its
 /// level and options are the project's `rules`, and different wording or
-/// examples are a local decision.
-pub fn replace_decision(
-    session: &Session,
-    mut document: Value,
-    by: &Attribution,
-) -> Result<Authored> {
+/// examples are a local rule.
+pub fn replace_rule(session: &Session, mut document: Value, by: &Attribution) -> Result<Authored> {
     let id = document_id(&document)?;
     let _lock = lock(&session.root)?;
     let files = local_files(&session.root)?.unwrap_or_default();
     let Some(name) = id.strip_prefix("local/") else {
-        if session.catalog.decision(&id).is_none() {
-            return Err(format!("unknown decision `{id}`").into());
+        if session.catalog.rule(&id).is_none() {
+            return Err(format!("unknown rule `{id}`").into());
         }
         return Err(format!(
-            "`{id}` is not a local decision of this project: set its level and options in `rules` of lighthouse.toml, or write a local decision with `decision create`"
+            "`{id}` is not a local rule of this project: set its level and options in `rules` of lighthouse.toml, or write a local rule with `rule create`"
         )
         .into());
     };
     checked_name(name)?;
     let text = files
         .get(&file_name(name))
-        .ok_or_else(|| format!("`{id}` is not a local decision of this project"))?;
+        .ok_or_else(|| format!("`{id}` is not a local rule of this project"))?;
     let uid = parse(text)?
         .pointer("/metadata/uid")
         .cloned()
@@ -136,7 +128,7 @@ pub(crate) fn local_name(document: &Value) -> Result<(String, String)> {
     let id = document_id(document)?;
     let name = id
         .strip_prefix("local/")
-        .ok_or_else(|| format!("id is `{id}`, a local decision is `local/<name>`"))?
+        .ok_or_else(|| format!("id is `{id}`, a local rule is `local/<name>`"))?
         .to_owned();
     checked_name(&name)?;
     Ok((id, name))
@@ -151,7 +143,7 @@ pub(crate) fn complete(document: &mut Value) {
     ensure_uid(document);
 }
 
-/// The project's local layer with `doc` as the decision `name`, in memory:
+/// The project's local layer with `doc` as the rule `name`, in memory:
 /// nothing is written.
 pub(crate) fn layer(session: &Session, name: &str, doc: &Value) -> Result<Catalog> {
     let mut files: BTreeMap<String, String> = local_files(&session.root)?.unwrap_or_default();
@@ -159,8 +151,8 @@ pub(crate) fn layer(session: &Session, name: &str, doc: &Value) -> Result<Catalo
     Ok(Catalog::from_local(files, session.comp.cel())?)
 }
 
-/// A project with decisions of its own extends `core/authoring`, which says
-/// where the CEL of those files is; a decision just written adds it when the
+/// A project with rules of its own extends `core/authoring`, which says
+/// where the CEL of those files is; a rule just written adds it when the
 /// project does not have it yet.
 fn extend_authoring(session: &Session, authored: &mut Authored) -> Result<()> {
     if session
@@ -188,25 +180,25 @@ fn extend_authoring(session: &Session, authored: &mut Authored) -> Result<()> {
     Ok(())
 }
 
-/// `metadata.name` of a `Decision` document.
+/// `metadata.name` of a `Rule` document.
 fn document_id(document: &Value) -> Result<String> {
-    if document.get("kind").and_then(Value::as_str) != Some("Decision") {
-        return Err("the document must be a `Decision` (`kind: Decision`)".into());
+    if document.get("kind").and_then(Value::as_str) != Some("Rule") {
+        return Err("the document must be a `Rule` (`kind: Rule`)".into());
     }
     document
         .pointer("/metadata/name")
         .and_then(Value::as_str)
         .map(str::to_owned)
-        .ok_or_else(|| "the document needs `metadata.name`, the decision id".into())
+        .ok_or_else(|| "the document needs `metadata.name`, the rule id".into())
 }
 
-/// Refuses a decision name that could name a file outside `.lighthouse/decisions`.
+/// Refuses a rule name that could name a file outside `.lighthouse/rules`.
 fn checked_name(name: &str) -> Result<()> {
     if Catalog::local_name_ok(name) {
         return Ok(());
     }
     Err(format!(
-        "`{name}` is not a valid decision name: lowercase letters, digits, `.`, `_` and `-`, starting with a letter or digit, without `..`"
+        "`{name}` is not a valid rule name: lowercase letters, digits, `.`, `_` and `-`, starting with a letter or digit, without `..`"
     )
     .into())
 }
@@ -236,7 +228,7 @@ fn commit(
     ensure_uid(&mut doc);
     let root = session.root.clone();
     let text = canonical(&layer(session, name, &doc)?, id)?;
-    // The candidate is the one `decision check` makes of the same document.
+    // The candidate is the one `rule check` makes of the same document.
     let (candidate, _) = overlay(session, Target::Document(doc.clone()))?;
     let (check, test) = examine(&candidate, id, Detail::Compact, false)?;
     if !test.failures.is_empty() {
@@ -256,7 +248,7 @@ fn commit(
     }
     let dir = local_dir(&root);
     Catalog::write_local(&dir, name, &text)?;
-    let mut note = "enable the decision with `extends = [\"local/recommended\"]` or a [rules] entry if it is not on yet".to_owned();
+    let mut note = "enable the rule with `extends = [\"local/recommended\"]` or a [rules] entry if it is not on yet".to_owned();
     let uid = doc
         .pointer("/metadata/uid")
         .and_then(Value::as_str)
@@ -288,7 +280,7 @@ fn commit(
     })
 }
 
-/// Gives a decision written before uids existed the one it keeps from now on.
+/// Gives a rule written before uids existed the one it keeps from now on.
 fn ensure_uid(doc: &mut Value) {
     if let Some(metadata) = doc.get_mut("metadata").and_then(Value::as_object_mut) {
         metadata
@@ -300,10 +292,10 @@ fn ensure_uid(doc: &mut Value) {
 /// The text written to disk: the typed document, so that keys come in the
 /// schema's order and the file starts with the schema comment.
 fn canonical(local: &Catalog, id: &str) -> Result<String> {
-    let decision = local
-        .decision(id)
+    let rule = local
+        .rule(id)
         .ok_or_else(|| format!("`{id}` is not in the candidate layer"))?;
-    Ok(Catalog::decision_text(decision))
+    Ok(Catalog::rule_text(rule))
 }
 
 fn file_name(name: &str) -> String {

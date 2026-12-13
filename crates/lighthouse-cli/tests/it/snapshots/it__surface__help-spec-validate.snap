@@ -4,7 +4,7 @@ expression: "printed(dir.path(), &args)"
 ---
 Check every spec document under PATHS against its schema and the rest.
 
-Default PATHS: the project's configuration and `.lighthouse/decisions`. Each document is checked against the schema of its kind, and against the others: presets name decisions that exist, `extends` names a decision, CEL compiles, examples are well formed. Exits 1 when anything is wrong.
+Default PATHS: the project's configuration and `.lighthouse/rules`. Each document is checked against the schema of its kind, and against the others: presets name rules that exist, `extends` names a rule, CEL compiles, examples are well formed. Exits 1 when anything is wrong.
 
 Usage: lighthouse spec validate [OPTIONS] [PATHS]...
 
@@ -19,7 +19,7 @@ Options:
           [env: LIGHTHOUSE_CONFIG=]
 
       --examples
-          Also run the examples of the decisions found, through the whole engine
+          Also run the examples of the rules found, through the whole engine
 
       --color <COLOR>
           Color of help and messages. `auto` honours NO_COLOR and CLICOLOR_FORCE

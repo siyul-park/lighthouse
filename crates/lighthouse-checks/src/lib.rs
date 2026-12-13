@@ -1,9 +1,9 @@
-//! The checks of the bundled decision packs, and the machinery that compiles
-//! a decision's spec into them. A `cel` check names what it selects
+//! The checks of the bundled rule packs, and the machinery that compiles
+//! a rule's spec into them. A `cel` check names what it selects
 //! (`symbol`, `function`, `edge`, `module`, `file` or `test`), a `where`
-//! expression that is true for a violation, and a message; the decision that
+//! expression that is true for a violation, and a message; the rule that
 //! holds it supplies id, severity, scope, evidence fields and the examples
-//! that `lighthouse decision test` runs. Around the declarative core sit the
+//! that `lighthouse rule test` runs. Around the declarative core sit the
 //! per-function metrics the checks read and the
 //! registry of every bundled plugin, derived from the catalog's packs.
 

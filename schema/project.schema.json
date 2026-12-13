@@ -146,8 +146,8 @@
             "null"
           ]
         },
-        "decisions": {
-          "description": "The decisions a model may fix, as ids or globs over them (`*` within\none segment of an id): `[\"design/exported-doc\", \"testing/*\"]`. Only a\ndecision with a check and no fix of its own (`cel`, `command`) is\nfixed, and only by the agent `[models] agent` binds; binding a model\nenables nothing by itself. Default: none.",
+        "rules": {
+          "description": "The rules a model may fix, as ids or globs over them (`*` within\none segment of an id): `[\"design/exported-doc\", \"testing/*\"]`. Only a\nrule with a check and no fix of its own (`cel`, `command`) is\nfixed, and only by the agent `[models] agent` binds; binding a model\nenables nothing by itself. Default: none.",
           "items": {
             "type": "string"
           },
@@ -162,7 +162,7 @@
               "type": "null"
             }
           ],
-          "description": "The widest change a fix by a model may make, for every decision. A\ndecision that declares no `scope` has this one; one that declares a\n`scope` is narrowed to it, never widened. Default: `files`."
+          "description": "The widest change a fix by a model may make, for every rule. A\nrule that declares no `scope` has this one; one that declares a\n`scope` is narrowed to it, never widened. Default: `files`."
         },
         "unsafe": {
           "description": "Whether a fix that is not safe (one by a model among them) is written\nwhen its result is verified, as `--unsafe-fixes` does for one run;\notherwise it is reported with its diff and left for a hand to apply.\nA user's file may set it. `--no-unsafe-fixes` turns it off for a run.\nDefault: `false`.",
@@ -183,7 +183,7 @@
     },
     "GeneratedSpec": {
       "additionalProperties": false,
-      "description": "How generated code is told apart: the same shape in a project, in a\nplugin manifest and in anything `extends` brings; both lists merge as the\nunion. Whether generated code is a subject is not said here: a decision's\n`scope.generated` and a rule's `generated` say that.",
+      "description": "How generated code is told apart: the same shape in a project, in a\nplugin manifest and in anything `extends` brings; both lists merge as the\nunion. Whether generated code is a subject is not said here: a rule's\n`scope.generated` and a rule's `generated` say that.",
       "properties": {
         "files": {
           "description": "Patterns of project-relative paths that are generated code: the syntax\nand the matcher of `ignores`.",
@@ -311,7 +311,7 @@
               "type": "null"
             }
           ],
-          "description": "The model (`<provider>/<model>`), or the route of several, that fixes\nby changing files: a headless agent run as a `command` without a\n`protocol`, in a scratch copy of the project. It makes the fixes of\nthe decisions `[fix] decisions` lists, unless a rule binds its own\n`agent`. A request moves to the next model of a route when one fails."
+          "description": "The model (`<provider>/<model>`), or the route of several, that fixes\nby changing files: a headless agent run as a `command` without a\n`protocol`, in a scratch copy of the project. It makes the fixes of\nthe rules `[fix] rules` lists, unless a rule binds its own\n`agent`. A request moves to the next model of a route when one fails."
         },
         "budget": {
           "description": "Requests a run may send to models that cost something; the subjects\nof the rest are left to review. Default: 200.",
@@ -331,7 +331,7 @@
               "type": "null"
             }
           ],
-          "description": "The model (`<provider>/<model>`), or the route of several, that judges\na decision no rule binds and no trained model is attached to. A request\nmoves to the next model of a route when one fails. When the route\nabstains, the subject is left to agent review."
+          "description": "The model (`<provider>/<model>`), or the route of several, that judges\na rule no rule binds and no trained model is attached to. A request\nmoves to the next model of a route when one fails. When the route\nabstains, the subject is left to agent review."
         },
         "explore": {
           "description": "The share, from 0 to 1, of the subjects an attached model fails that are\nsent on to the next layer as if it had abstained, so that labels keep\ncoming from where the model is surest. The same subjects every run.\nDefault: 0.05.",
@@ -381,7 +381,7 @@
       "oneOf": [
         {
           "const": "lines",
-          "description": "One finding per line of stdout; a leading `path:line[:col]: ` places it,\nand a line that is only a path of the project places it at line 1 of\nthat file, with the decision's title as the message.",
+          "description": "One finding per line of stdout; a leading `path:line[:col]: ` places it,\nand a line that is only a path of the project places it at line 1 of\nthat file, with the rule's title as the message.",
           "type": "string"
         },
         {
@@ -495,7 +495,7 @@
       "description": "The options of one language.",
       "properties": {
         "constructorPrefixes": {
-          "description": "The name prefixes that make a function a constructor in this\nlanguage, replacing what its provider declares. Every decision that\ntells a constructor apart shares them.",
+          "description": "The name prefixes that make a function a constructor in this\nlanguage, replacing what its provider declares. Every rule that\ntells a constructor apart shares them.",
           "items": {
             "type": "string"
           },
@@ -552,7 +552,7 @@
           "type": "array"
         },
         "injections": {
-          "description": "Regions of host files that are written in another language: a CEL\nexpression in a decision, code in a Markdown fence. The host language\nis inferred by normal file routing. Entries merge over `extends`,\nextended first; a later entry with the same `id` replaces the earlier.",
+          "description": "Regions of host files that are written in another language: a CEL\nexpression in a rule, code in a Markdown fence. The host language\nis inferred by normal file routing. Entries merge over `extends`,\nextended first; a later entry with the same `id` replaces the earlier.",
           "items": {
             "$ref": "#/$defs/InjectionSpec"
           },
@@ -567,7 +567,7 @@
         },
         "models": {
           "$ref": "#/$defs/ModelsSpec",
-          "description": "The models that judge the decisions rules cannot prove."
+          "description": "The models that judge what the checks of rules cannot prove."
         },
         "overrides": {
           "description": "Rules that apply to some files or languages only, after `rules`.",
@@ -587,7 +587,7 @@
           "additionalProperties": {
             "$ref": "#/$defs/RuleSetting"
           },
-          "description": "Level and options per decision id.",
+          "description": "Level and options per rule id.",
           "type": "object"
         },
         "sandbox": {
@@ -599,7 +599,7 @@
           "description": "How long session signals are kept, and whether the agent hears about\nthem."
         },
         "versionFiles": {
-          "description": "Files, relative to the project root, that a version manager reads to\nchoose a toolchain (`.go-version`, `.tool-versions`), beyond what the\nlisted plugins name. `decision test` copies those that exist into\nevery example, so that a shim finds the toolchain there as in the\nproject. Those of the projects `extends` names come first.",
+          "description": "Files, relative to the project root, that a version manager reads to\nchoose a toolchain (`.go-version`, `.tool-versions`), beyond what the\nlisted plugins name. `rule test` copies those that exist into\nevery example, so that a shim finds the toolchain there as in the\nproject. Those of the projects `extends` names come first.",
           "items": {
             "type": "string"
           },
@@ -749,7 +749,7 @@
               "type": "null"
             }
           ],
-          "description": "The agent, or the route of several, that fixes this decision by\nediting files, before the project's `models.agent`. Findings bound to\ndifferent agents in one file are fixed by one run each."
+          "description": "The agent, or the route of several, that fixes this rule by\nediting files, before the project's `models.agent`. Findings bound to\ndifferent agents in one file are fixed by one run each."
         },
         "classification": {
           "anyOf": [
@@ -760,7 +760,7 @@
               "type": "null"
             }
           ],
-          "description": "The model, or the route of several, that judges this decision, before\nthe project's `models.classification`. When it abstains, the subject is\nleft to agent review."
+          "description": "The model, or the route of several, that judges this rule, before\nthe project's `models.classification`. When it abstains, the subject is\nleft to agent review."
         },
         "evaluation": {
           "anyOf": [
@@ -774,7 +774,7 @@
           "description": "How `lighthouse eval` judges this rule's check."
         },
         "generated": {
-          "description": "Check generated code with this rule (`true`) or not (`false`),\nwhatever the decision's scope and the project's `generated.check` say.",
+          "description": "Check generated code with this rule (`true`) or not (`false`),\nwhatever the rule's scope and the project's `generated.check` say.",
           "type": [
             "boolean",
             "null"
@@ -785,7 +785,7 @@
         },
         "params": {
           "additionalProperties": true,
-          "description": "The decision's params, as its own schema declares them.",
+          "description": "The rule's params, as its own schema declares them.",
           "type": "object"
         },
         "safety": {
@@ -797,7 +797,7 @@
               "type": "null"
             }
           ],
-          "description": "The safety of every fix of this decision, applied last: `safe` writes\nthem with `--fix` (the agent writes them here), `unsafe` previews them\nuntil `--unsafe-fixes`. Where layers disagree, `unsafe` wins."
+          "description": "The safety of every fix of this rule, applied last: `safe` writes\nthem with `--fix` (the agent writes them here), `unsafe` previews them\nuntil `--unsafe-fixes`. Where layers disagree, `unsafe` wins."
         }
       },
       "required": [
@@ -1004,7 +1004,7 @@
         },
         {
           "const": "on",
-          "description": "The hooks tell the agent about design decisions, open signals and the\ndecisions of the project.",
+          "description": "The hooks tell the agent about design decisions, open signals and the\nrules of the project.",
           "type": "string"
         }
       ]
@@ -1056,7 +1056,7 @@
         },
         "command": {
           "default": [],
-          "description": "The program and its arguments, run without a shell. `{{ request.file.path }}`,\n`{{ request.files }}`, `{{ request.finding.line }}`, `{{ request.finding.symbol }}`, `{{ request.decision.id }}` and `{model}` fill whole\narguments where the binding point accepts them; they say how many\nfiles a run is given. A decision's `check` and `fix` may leave it out\nwhen each language it covers gives its own program under\n`languages.<id>`.",
+          "description": "The program and its arguments, run without a shell. `{{ request.file.path }}`,\n`{{ request.files }}`, `{{ request.finding.line }}`, `{{ request.finding.symbol }}`, `{{ request.rule.id }}` and `{model}` fill whole\narguments where the binding point accepts them; they say how many\nfiles a run is given. A rule's `check` and `fix` may leave it out\nwhen each language it covers gives its own program under\n`languages.<id>`.",
           "items": {
             "type": "string"
           },
@@ -1064,7 +1064,7 @@
         },
         "cwd": {
           "$ref": "#/$defs/Cwd",
-          "description": "Where it runs: the project's root, or the directory of `{{ request.file.path }}`, which\na tool that looks for its configuration from where it runs needs\n(`rustfmt` on stdin). `file` needs `stdin: file` or `{{ request.file.path }}` in `command`,\nor a check of a decision whose scope subject is `file`: a run has one\nfile. `{{ request.file.path }}` is then the file's name from that directory, and a\nrelative path the program prints is relative to it. A directory not on\ndisk runs at the root."
+          "description": "Where it runs: the project's root, or the directory of `{{ request.file.path }}`, which\na tool that looks for its configuration from where it runs needs\n(`rustfmt` on stdin). `file` needs `stdin: file` or `{{ request.file.path }}` in `command`,\nor a check of a rule whose scope subject is `file`: a run has one\nfile. `{{ request.file.path }}` is then the file's name from that directory, and a\nrelative path the program prints is relative to it. A directory not on\ndisk runs at the root."
         },
         "env": {
           "additionalProperties": {
@@ -1082,7 +1082,7 @@
           "type": "boolean"
         },
         "matrix": {
-          "description": "The name of an option of the decision, a list of objects that map\nvariable names to strings, as `strategy.matrix.include` of GitHub\nActions does. The program runs once for each item, with the item added\nto its `env` (a name `env` has is refused), and each finding's message\nstarts with the item's `KEY=value` pairs. An empty list runs nothing,\nand finds nothing. Only for a check.",
+          "description": "The name of an option of the rule, a list of objects that map\nvariable names to strings, as `strategy.matrix.include` of GitHub\nActions does. The program runs once for each item, with the item added\nto its `env` (a name `env` has is refused), and each finding's message\nstarts with the item's `KEY=value` pairs. An empty list runs nothing,\nand finds nothing. Only for a check.",
           "type": [
             "string",
             "null"

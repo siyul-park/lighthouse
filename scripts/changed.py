@@ -8,9 +8,9 @@ untracked) are mapped to the workspace crates that own them; `crates` is
 those and every crate that depends on them (`cargo metadata`). Prints:
   crates=<names>       crates to test and lint
   go=1 typescript=1 python=1   a plugin written in that language changed
-  decisions=<ids>      decisions (or `pack/*`) whose files changed
-  all_decisions=1      the engine, the checks or a language plugin changed:
-                       every decision is tested
+  rules=<ids>      rules (or `pack/*`) whose files changed
+  all_rules=1      the engine, the checks or a language plugin changed:
+                       every rule is tested
 """
 
 import json
@@ -19,7 +19,7 @@ import re
 import subprocess
 import sys
 
-# A change under these decides what every decision example sees.
+# A change under these decides what every rule example sees.
 JUDGES = tuple(
     f"crates/lighthouse-{name}/"
     for name in (
@@ -97,8 +97,8 @@ def affected_crates(files):
     return sorted(seen)
 
 
-def decisions_in(path):
-    """The ids a decision file changes: its decisions, or `pack/*` for a pack."""
+def rules_in(path):
+    """The ids a rule file changes: its rules, or `pack/*` for a pack."""
     ids = []
     with open(path, encoding="utf-8") as f:
         text = f.read()
@@ -116,14 +116,14 @@ def main():
     out = {"crates": " ".join(affected_crates(files))}
     for language, directory in PLUGIN_DIRS.items():
         out[language] = "1" if any(f.startswith(directory) for f in files) else ""
-    judges = any(f.startswith(JUDGES) and "/decisions/" not in f for f in files)
-    out["all_decisions"] = "1" if judges else ""
+    judges = any(f.startswith(JUDGES) and "/rules/" not in f for f in files)
+    out["all_rules"] = "1" if judges else ""
     yamls = [
         f
         for f in files
-        if "/decisions/" in f and f.endswith((".yaml", ".yml")) and os.path.exists(f)
+        if "/rules/" in f and f.endswith((".yaml", ".yml")) and os.path.exists(f)
     ]
-    out["decisions"] = " ".join(sorted({i for f in yamls for i in decisions_in(f)}))
+    out["rules"] = " ".join(sorted({i for f in yamls for i in rules_in(f)}))
     for key, value in out.items():
         print(f"{key}='{value}'")
 

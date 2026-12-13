@@ -21,7 +21,7 @@ use self::{
     solve::{Problem, Term},
 };
 
-/// What shapes the instance; the options of the decision that reads the levels.
+/// What shapes the instance; the options of the rule that reads the levels.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct LevelOptions {
     /// The primitive operations a step with no named callee needs to count.

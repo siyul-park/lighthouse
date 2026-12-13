@@ -310,7 +310,7 @@ fn source_document(context: &serde_json::Value, path: &std::path::Path, pointer:
 }
 
 /// The document of an identity: `Kind:name` when it has both, which is how
-/// the analysis names the pack a decision belongs to (`Decision:<pack>/<name>`
+/// the analysis names the pack a rule belongs to (`Rule:<pack>/<name>`
 /// and `Pack:<pack>`); the identity as JSON otherwise.
 fn identity_document(identity: &serde_json::Value) -> String {
     let field = |key| identity.get(key).and_then(serde_json::Value::as_str);

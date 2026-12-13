@@ -1,4 +1,4 @@
-//! Every Clean Code item has exactly one outcome: a bundled decision derived
+//! Every Clean Code item has exactly one outcome: a bundled rule derived
 //! from it, a reason it does not apply, or the fact (or phase) that unlocks it.
 
 use std::collections::BTreeSet;
@@ -160,7 +160,7 @@ const NOT_APPLICABLE: &[(&str, &str)] = &[
     ("ch. 7 Don't pass null", NO_NULL),
 ];
 
-/// The facts and phases that unlock an item no bundled decision covers yet.
+/// The facts and phases that unlock an item no bundled rule covers yet.
 /// The fact table is design.md; R5d is the phase that adds new kinds.
 const UNLOCKS: &[&str] = &[
     "object.gap",
@@ -224,10 +224,10 @@ const PENDING: &[(&str, &str)] = &[
 
 const PROVENANCE_PREFIX: &str = "Martin, Clean Code (2008), ";
 
-/// The items the bundled decisions name in their provenance.
+/// The items the bundled rules name in their provenance.
 fn covered() -> BTreeSet<&'static str> {
     lighthouse_test_support::bundled()
-        .decisions()
+        .rules()
         .flat_map(|d| &d.spec().provenance.was_derived_from)
         .filter_map(|source| source.strip_prefix(PROVENANCE_PREFIX))
         .collect()

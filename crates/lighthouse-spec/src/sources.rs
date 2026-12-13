@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 const KEYWORDS: [&str; 3] = ["MUST", "SHOULD", "MAY"];
 
 /// The spec of the `SourceMap` kind: the normative lines of the documents a
-/// catalog was written from, and which decision covers each.
+/// catalog was written from, and which rule covers each.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SourceMapSpec {
@@ -28,10 +28,10 @@ pub struct SourceLine {
     #[serde(rename = "ref")]
     pub reference: String,
     pub text: String,
-    /// Ids of the decisions that cover the line.
+    /// Ids of the rules that cover the line.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub decisions: Vec<String>,
-    /// Why no decision covers this line.
+    pub rules: Vec<String>,
+    /// Why no rule covers this line.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub omitted: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

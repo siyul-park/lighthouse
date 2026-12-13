@@ -1,4 +1,4 @@
-//! The CEL expressions and `{{ cel }}` templates a decision's check and fix
+//! The CEL expressions and `{{ cel }}` templates a rule's check and fix
 //! carry: split once, and described when they do not hold.
 
 use std::collections::BTreeSet;
@@ -9,11 +9,11 @@ use crate::{Env, Origin, Origins, is_root, origin::is_keyed, rooted_in};
 
 /// The value a check judges: the selected subject, whatever its kind.
 pub const OBJECT: &str = "object";
-/// The resolved parameters of the decision.
+/// The resolved parameters of the rule.
 pub const PARAMS: &str = "params";
 /// The named intermediate values of the check: `variables.<name>`.
 pub const VARIABLES: &str = "variables";
-/// The context of the run: the `file`, the `decision`, the `finding` of a fix
+/// The context of the run: the `file`, the `rule`, the `finding` of a fix
 /// and the `language`.
 pub const REQUEST: &str = "request";
 
@@ -21,9 +21,9 @@ pub const REQUEST: &str = "request";
 /// parameter of a check may be called by one.
 pub const ROOTS: [&str; 4] = [OBJECT, PARAMS, VARIABLES, REQUEST];
 
-/// What `request` has: the file of the run, the decision, the finding of a
+/// What `request` has: the file of the run, the rule, the finding of a
 /// fix and the language.
-pub const REQUEST_FIELDS: [&str; 4] = ["file", "decision", "finding", "language"];
+pub const REQUEST_FIELDS: [&str; 4] = ["file", "rule", "finding", "language"];
 
 /// What a program reads of one of the roots: the fields it names and whether
 /// it also reads the root as a whole or by a computed key.
@@ -341,7 +341,7 @@ pub fn field_reads(program: &cel::Program, attributes: &BTreeSet<String>) -> BTr
 }
 
 /// Splits a template into its text and its `{{ cel }}` holes; the one parser
-/// every template of a decision (check messages, fix names and texts) goes
+/// every template of a rule (check messages, fix names and texts) goes
 /// through. It does not compile the holes.
 pub fn parse_template(text: &str) -> Result<Vec<TemplatePart>, String> {
     let mut parts = Vec::new();
@@ -372,7 +372,11 @@ pub(crate) fn compile_problem(cel: &Env, what: &str, source: &str) -> Option<Str
     program_calls(cel, &program)
         .iter()
         .any(|call| call.name == "matches" && call.namespace.is_none())
-        .then(|| format!("{what}: `matches` is not a function of decisions, use `regex.matches(text, pattern)`"))
+        .then(|| {
+            format!(
+                "{what}: `matches` is not a function of rules, use `regex.matches(text, pattern)`"
+            )
+        })
 }
 
 /// Why the `{{ cel }}` template `text`, written as `what`, is not well formed.

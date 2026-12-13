@@ -14,7 +14,7 @@ use serde_json::Value;
 use crate::terminal::Result;
 
 /// Validates the documents under `paths`; the project's configuration and
-/// local decisions when there are none. Returns 1 when anything is wrong.
+/// local rules when there are none. Returns 1 when anything is wrong.
 pub fn validate(config: Option<&Path>, paths: &[PathBuf], examples: bool) -> Result<u8> {
     let root = lighthouse_session::project_root(config)?;
     // The documents under check may be the very ones that do not load.

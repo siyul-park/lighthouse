@@ -25,7 +25,7 @@ fn numbers_keep_six_significant_digits() {
 fn the_digest_is_that_of_the_canonical_form_and_the_file_reads_back() {
     let dir = tempfile::tempdir().unwrap();
     let document = document(
-        json!({"decision": "d/x"}),
+        json!({"rule": "d/x"}),
         "Fake@2",
         &rate(0.30000000000000004),
         &none(),
@@ -34,7 +34,7 @@ fn the_digest_is_that_of_the_canonical_form_and_the_file_reads_back() {
 
     assert_eq!(hex, digest(&document));
     let loaded = load(dir.path(), &Digest::new(&hex)).unwrap();
-    assert_eq!(loaded.decision, "d/x");
+    assert_eq!(loaded.rule, "d/x");
     assert_eq!(loaded.embedder, "Fake@2");
     assert_eq!(loaded.model, rate(0.3));
     // The same data is the same file.
@@ -54,7 +54,7 @@ fn neighbours_keep_their_vectors_among_the_references() {
     });
     let hex = write(
         dir.path(),
-        &document(json!({"decision": "d/x"}), "Fake@2", &knn, &none()),
+        &document(json!({"rule": "d/x"}), "Fake@2", &knn, &none()),
     )
     .unwrap();
 
@@ -64,7 +64,7 @@ fn neighbours_keep_their_vectors_among_the_references() {
 #[test]
 fn a_file_that_is_not_what_its_name_says_is_refused_with_both_digests() {
     let dir = tempfile::tempdir().unwrap();
-    let document = document(json!({"decision": "d/x"}), "Fake@2", &rate(0.3), &none());
+    let document = document(json!({"rule": "d/x"}), "Fake@2", &rate(0.3), &none());
     let hex = write(dir.path(), &document).unwrap();
     let path = artifact_path(dir.path(), &hex);
     let tampered = fs::read_to_string(&path).unwrap().replace("0.3", "0.9");

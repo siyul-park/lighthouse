@@ -22,7 +22,7 @@ impl fmt::Display for Revision {
 pub enum Durability {
     /// Workspace files and overlays.
     Volatile,
-    /// Configuration and the project's decisions.
+    /// Configuration and the project's rules.
     Stable,
     /// The binary, plugins and the bundled catalog.
     Static,

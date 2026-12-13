@@ -1,7 +1,7 @@
 //! Attributes on the graph: each is a query of (attribute, file) that gives the
 //! value of every node of its subject in the file, memoized by the graph and
 //! read by checks like a fact. An attribute has its own read class: its facts
-//! are made for what its own block reads, whichever decision reads it.
+//! are made for what its own block reads, whichever rule reads it.
 
 use std::{
     any::Any,

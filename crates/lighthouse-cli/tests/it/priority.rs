@@ -10,12 +10,12 @@ use tempfile::TempDir;
 
 use crate::{cache_fixtures::write, mcp::Client};
 
-/// A decision that flags `a.txt` while it says `start`, and whose fix writes
+/// A rule that flags `a.txt` while it says `start`, and whose fix writes
 /// `letter` in its place. `priority` is a line of the fix, or empty.
-fn decision(name: &str, letter: &str, priority: &str, safety: &str) -> String {
+fn rule(name: &str, letter: &str, priority: &str, safety: &str) -> String {
     format!(
         r#"apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: local/{name}
 spec:
@@ -56,29 +56,29 @@ spec:
     )
 }
 
-/// A project whose note is flagged by the decisions `(name, letter, priority)`,
+/// A project whose note is flagged by the rules `(name, letter, priority)`,
 /// all with a safe fix.
-fn notes(decisions: &[(&str, &str, i32)]) -> TempDir {
-    let decisions: Vec<_> = decisions
+fn notes(rules: &[(&str, &str, i32)]) -> TempDir {
+    let rules: Vec<_> = rules
         .iter()
         .map(|(name, letter, priority)| (*name, *letter, *priority, "safe"))
         .collect();
-    notes_of(&decisions, "")
+    notes_of(&rules, "")
 }
 
 /// The same with the safety of each fix, and `fix` among the lines of `[fix]`.
-fn notes_of(decisions: &[(&str, &str, i32, &str)], fix: &str) -> TempDir {
+fn notes_of(rules: &[(&str, &str, i32, &str)], fix: &str) -> TempDir {
     let dir = tempfile::tempdir().unwrap();
-    let rules: String = decisions
+    let enabled: String = rules
         .iter()
         .map(|(name, ..)| format!("\"local/{name}\" = \"error\"\n"))
         .collect();
     write(
         dir.path(),
         "lighthouse.toml",
-        &lighthouse_test_support::project(&format!("plugins = []\n[rules]\n{rules}[fix]\n{fix}")),
+        &lighthouse_test_support::project(&format!("plugins = []\n[rules]\n{enabled}[fix]\n{fix}")),
     );
-    for (name, letter, priority, safety) in decisions {
+    for (name, letter, priority, safety) in rules {
         let line = if *priority == 0 {
             String::new()
         } else {
@@ -86,8 +86,8 @@ fn notes_of(decisions: &[(&str, &str, i32, &str)], fix: &str) -> TempDir {
         };
         write(
             dir.path(),
-            &format!(".lighthouse/decisions/{name}.yaml"),
-            &decision(name, letter, &line, safety),
+            &format!(".lighthouse/rules/{name}.yaml"),
+            &rule(name, letter, &line, safety),
         );
     }
     write(dir.path(), "a.txt", "start\n");
@@ -106,11 +106,11 @@ fn note(dir: &TempDir) -> String {
 
 #[test]
 fn fixes_of_equal_priority_that_overlap_are_taken_in_the_order_of_the_findings() {
-    for decisions in [
+    for rules in [
         [("first", "A", 0), ("second", "B", 0)],
         [("second", "B", 0), ("first", "A", 0)],
     ] {
-        let dir = notes(&decisions);
+        let dir = notes(&rules);
 
         let fixed = fix(&dir, "a.txt");
 
@@ -146,7 +146,7 @@ fn a_fix_that_is_only_previewed_takes_no_span_from_one_that_is_written() {
     let fixed = fix(&dir, "a.txt");
 
     assert_eq!(note(&dir), "B\n", "{fixed}");
-    assert_eq!(fixed["applied"][0]["decision"], "local/format", "{fixed}");
+    assert_eq!(fixed["applied"][0]["rule"], "local/format", "{fixed}");
 }
 
 #[test]
@@ -182,7 +182,7 @@ fn a_fix_that_overlaps_the_formatter_wins_and_the_formatting_follows_it() {
         "Cargo.toml",
         "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
     );
-    let rename = decision("rename", "x", "", "safe")
+    let rename = rule("rename", "x", "", "safe")
         .replace("grep -q start", "grep -q bad_one")
         .replace("s/start/x/", "s/bad_one/good_one/")
         .replace("language: text", "language: rust")
@@ -191,8 +191,8 @@ fn a_fix_that_overlaps_the_formatter_wins_and_the_formatting_follows_it() {
         .replace("start\\n", "pub fn bad_one() {}\\n")
         .replace("\"x\\n\"", "\"pub fn good_one() {}\\n\"")
         .replace("\"done\\n\"", "\"pub fn done() {}\\n\"");
-    write(dir.path(), ".lighthouse/decisions/rename.yaml", &rename);
-    // Both decisions flag this file, and both fixes rewrite it whole.
+    write(dir.path(), ".lighthouse/rules/rename.yaml", &rename);
+    // Both rules flag this file, and both fixes rewrite it whole.
     write(dir.path(), "src/lib.rs", "pub fn   bad_one( )  {  }\n");
 
     let fixed = fix(&dir, "src/lib.rs");
@@ -205,7 +205,7 @@ fn a_fix_that_overlaps_the_formatter_wins_and_the_formatting_follows_it() {
         .as_array()
         .unwrap()
         .iter()
-        .map(|a| &a["decision"])
+        .map(|a| &a["rule"])
         .collect();
     assert_eq!(applied, ["local/rename", "core/formatted"], "{fixed}");
 }

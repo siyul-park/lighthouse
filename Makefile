@@ -2,7 +2,7 @@
 #   make fast  the agent's gate after every step: what changed against BASE
 #              (default main) and what depends on it (scripts/fast.sh).
 #   make ci    the full gate, run before a merge: every test, every lint, every
-#              decision example, the generated docs.
+#              rule example, the generated docs.
 # Both build the plugins once (a stamp file) and the release lighthouse binary
 # once; every check runs that binary.
 
@@ -17,7 +17,7 @@ GO_TOOLCHAIN := $(shell cd plugins/lang-go && go env GOROOT 2>/dev/null)
 TOOLS := $(CURDIR)/target/tools
 export PATH := $(TOOLS):$(GO_TOOLCHAIN)/bin:$(PATH)
 
-# The Go tools the bundled decisions run (go/compiler-assertions, core/formatted)
+# The Go tools the bundled rules run (go/compiler-assertions, core/formatted)
 # are the `tool` directives of scripts/tools/go.mod, installed into target/tools
 # with the toolchain above, so their examples run instead of being skipped. The
 # module pins their dependencies too: gcassert needs an x/tools that reads the
@@ -28,21 +28,21 @@ TOOLS_MODULE := scripts/tools
 # target by tens of gigabytes. Plain `cargo` outside make keeps its default.
 export CARGO_INCREMENTAL := 0
 
-.PHONY: plugins tools cli test lint decisions docs ci fast
+.PHONY: plugins tools cli test lint rules docs ci fast
 
-# `decision test` of the decisions $(1) (all when empty), which fails when it
+# `rule test` of the rules $(1) (all when empty), which fails when it
 # fails and also when it skipped an example: the gate lists every plugin and
 # trusts the project, so a skip is an example that never ran here. The command
 # itself exits 0 on a skip, as `cargo test` does on an ignored test; the
 # summary line is what says `0 skipped`.
 define test-examples
-out=$$(LIGHTHOUSE_TRUST=1 $(LIGHTHOUSE) decision test $(1)) || { printf '%s\n' "$$out"; exit 1; }; \
+out=$$(LIGHTHOUSE_TRUST=1 $(LIGHTHOUSE) rule test $(1)) || { printf '%s\n' "$$out"; exit 1; }; \
 printf '%s\n' "$$out"; \
 printf '%s\n' "$$out" | grep -q ', 0 skipped,' || { echo 'the gate runs every example: some were skipped' >&2; exit 1; }
 endef
 
 # Builds the out-of-process plugins; each directory holds the binary, its
-# lighthouse-plugin.toml and, for a plugin that provides packs, its `decisions/`:
+# lighthouse-plugin.toml and, for a plugin that provides packs, its `rules/`:
 # the layout plugin discovery expects. Binaries are replaced by rename, never overwritten in place: macOS caches a binary's
 # code signature per file, and new bytes under the old file are killed on launch.
 # `-trimpath -buildvcs=false` makes the binary the same in every checkout and
@@ -55,7 +55,7 @@ $(BUILT): $(SOURCES) Makefile
 	cd plugins/lang-go && go build -trimpath -buildvcs=false -o ../../$(PLUGINS)/lang-go/lang-go.new ./cmd/lang-go
 	mv -f $(PLUGINS)/lang-go/lang-go.new $(PLUGINS)/lang-go/lang-go
 	cp plugins/lang-go/lighthouse-plugin.toml $(PLUGINS)/lang-go/
-	rm -rf $(PLUGINS)/lang-go/decisions && cp -R plugins/lang-go/decisions $(PLUGINS)/lang-go/
+	rm -rf $(PLUGINS)/lang-go/rules && cp -R plugins/lang-go/rules $(PLUGINS)/lang-go/
 	rm -rf $(PLUGINS)/lang-typescript.new
 	mkdir -p $(PLUGINS)/lang-typescript.new/dist
 	cd plugins/lang-typescript && npm ci --ignore-scripts && npm run build
@@ -77,9 +77,9 @@ $(BUILT): $(SOURCES) Makefile
 		cp target/release/$$plugin $(PLUGINS)/$$plugin/$$plugin.new; \
 		mv -f $(PLUGINS)/$$plugin/$$plugin.new $(PLUGINS)/$$plugin/$$plugin; \
 		cp plugins/$$plugin/lighthouse-plugin.toml $(PLUGINS)/$$plugin/; \
-		if [ -d plugins/$$plugin/decisions ]; then \
-			rm -rf $(PLUGINS)/$$plugin/decisions; \
-			cp -R plugins/$$plugin/decisions $(PLUGINS)/$$plugin/; \
+		if [ -d plugins/$$plugin/rules ]; then \
+			rm -rf $(PLUGINS)/$$plugin/rules; \
+			cp -R plugins/$$plugin/rules $(PLUGINS)/$$plugin/; \
 		fi; \
 	done
 	touch $(BUILT)
@@ -111,15 +111,15 @@ lint: plugins cli tools
 	cargo clippy --workspace --all-targets -- -D warnings
 	cd plugins/lang-go && test -z "$$(gofmt -l .)" && go vet ./... && cd sdk && go run ./gen -check
 	cd plugins/lang-python && ruff format --check . && ruff check . && python3 -I scripts/wire.py --check
-	LIGHTHOUSE_TRUST=1 $(LIGHTHOUSE) check $(wildcard plugins/*/decisions)
+	LIGHTHOUSE_TRUST=1 $(LIGHTHOUSE) check $(wildcard plugins/*/rules)
 	LIGHTHOUSE_TRUST=1 $(LIGHTHOUSE) check . --allow-incomplete
 	$(call test-examples,'markdown/*')
 
-# Every example of every checked decision, and the queries of the translated
-# decisions held to the decisions on the subjects of the whole repository.
-decisions: plugins cli tools
+# Every example of every checked rule, and the queries of the translated
+# rules held to the rules on the subjects of the whole repository.
+rules: plugins cli tools
 	$(call test-examples,)
-	cargo test --release -p lighthouse-checks --test it -- --ignored the_query_holds_of_the_subjects_the_decision_reports_on_this_repository
+	cargo test --release -p lighthouse-checks --test it -- --ignored the_query_holds_of_the_subjects_the_rule_reports_on_this_repository
 	cargo test --release -p lighthouse-engine --lib -- --ignored every_rendered
 	cargo test --release -p lighthouse-engine --test it -- --ignored witness_catalog::types_that_hold
 	cargo test --release -p lighthouse-engine --test it -- --ignored witness_catalog::the_bundled_catalog
@@ -128,7 +128,7 @@ docs: cli
 	LIGHTHOUSE_TRUST=1 $(LIGHTHOUSE) docs check
 
 # The full gate.
-ci: test lint decisions docs
+ci: test lint rules docs
 
 # The agent's gate; BASE is the ref the change is measured against.
 fast:

@@ -240,6 +240,7 @@ fn compute(
     match value {
         Ok(value) => Some(value),
         Err(message) => {
+            // the first failure wins
             let _ = failed.set(message);
             None
         }

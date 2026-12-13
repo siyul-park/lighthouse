@@ -2,7 +2,7 @@
 
 The orchestration of one run: index, analyze, check, suppress inSource, fix rounds. Layer L2. Never: store and frontends.
 
-Runs the decisions over an indexed project: reads and indexes the files, runs the rules, applies annotations, caches and batches model questions, and runs the fix loop that re-checks.
+Runs the rules over an indexed project: reads and indexes the files, runs the rules, applies annotations, caches and batches model questions, and runs the fix loop that re-checks.
 
 **Depends on:** `lighthouse-model`, `lighthouse-plugin`, `lighthouse-process`, `lighthouse-protocol`, `lighthouse-spec`.
 
@@ -11,7 +11,7 @@ Runs the decisions over an indexed project: reads and indexes the files, runs th
 - `Engine::new`, `check`, `check_overlaid`: a run over the files, or over files with in-memory texts (`Overlays`); the `Run` carries findings, gaps and facts.
 - `Engine::fix`, `preview_fixes`: the fix loop and its dry description; `FixPlan`, `FixRun`, `FixReport`.
 - `Run::exit_code`: 0, 1 (findings), 3 (`EXIT_INCOMPLETE`).
-- `RuleTester`: runs the examples of decisions through the whole engine.
+- `RuleTester`: runs the examples of rules through the whole engine.
 - `cache::Cache`: the result cache (`.lighthouse/cache/results.db`).
 - `CommandModels`, `ModelOptions`: model asking; `Timings`.
 

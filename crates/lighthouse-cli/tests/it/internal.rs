@@ -1,4 +1,4 @@
-//! Symbols exported only inside the project: the Go test decisions judge them
+//! Symbols exported only inside the project: the Go test rules judge them
 //! (an `internal/` package is API for the rest of the module), Rust does not (there `Internal`
 //! includes `pub(crate)`).
 
@@ -37,7 +37,7 @@ fn findings(dir: &Path) -> Vec<(String, String)> {
         for rows in group["files"].as_object().unwrap().values() {
             for row in rows.as_array().unwrap() {
                 found.push((
-                    group["decision"].as_str().unwrap().to_owned(),
+                    group["rule"].as_str().unwrap().to_owned(),
                     row[1].as_str().unwrap().to_owned(),
                 ));
             }

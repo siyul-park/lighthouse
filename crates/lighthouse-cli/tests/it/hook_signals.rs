@@ -1,5 +1,5 @@
 //! The hooks record what a session says as signals, in the local store and
-//! never in git; with surfacing on they tell the agent; and a decision an
+//! never in git; with surfacing on they tell the agent; and a rule an
 //! agent creates is proposed, checked for duplicates and tied to its signals.
 
 use std::{fs, path::Path, thread, time::Duration};
@@ -57,10 +57,10 @@ fn start(dir: &Path) -> (i32, Option<Value>) {
     hook(dir, &["session-start"], &payload)
 }
 
-/// `decision signals --all --format json`.
+/// `rule signals --all --format json`.
 fn signals(dir: &Path) -> Value {
     let out = lighthouse(dir)
-        .args(["decision", "signals", "--all", "--format", "json"])
+        .args(["rule", "signals", "--all", "--format", "json"])
         .output()
         .unwrap();
     assert!(out.status.success(), "{out:?}");
@@ -116,9 +116,9 @@ fn shadow_records_every_prompt_and_prints_nothing_to_the_agent() {
         "Add a --verbose flag to the check command."
     );
 
-    // By default only the open signals that state a decision are listed.
+    // By default only the open signals that state a rule are listed.
     let out = lighthouse(dir.path())
-        .args(["decision", "signals", "--format", "json"])
+        .args(["rule", "signals", "--format", "json"])
         .output()
         .unwrap();
     let listed: Value = serde_json::from_slice(&out.stdout).unwrap();
@@ -242,7 +242,7 @@ fn signals_older_than_the_retention_are_purged_when_a_new_one_is_written() {
 }
 
 #[test]
-fn with_surfacing_on_the_agent_hears_of_a_decision_the_digest_and_the_open_signals_once() {
+fn with_surfacing_on_the_agent_hears_of_a_rule_the_digest_and_the_open_signals_once() {
     let dir = project("surface = \"on\"");
     let said = context(say(dir.path(), DIRECTIVE).1, "UserPromptSubmit");
     assert!(said.contains("reads like a design decision"), "{said}");
@@ -251,8 +251,8 @@ fn with_surfacing_on_the_agent_hears_of_a_decision_the_digest_and_the_open_signa
         .unwrap()
         .to_owned();
     assert!(said.contains(&format!("signal:{id}")), "{said}");
-    assert!(said.contains("decision_create"), "{said}");
-    // A message that is no decision gets nothing.
+    assert!(said.contains("rule_create"), "{said}");
+    // A message that is no rule gets nothing.
     assert_eq!(
         say(dir.path(), "Add a --verbose flag to the check command."),
         (0, None)
@@ -284,14 +284,14 @@ fn with_surfacing_on_the_agent_hears_of_a_decision_the_digest_and_the_open_signa
 }
 
 #[test]
-fn a_decision_is_offered_only_when_it_says_the_same_thing() {
+fn a_rule_is_offered_only_when_it_says_the_same_thing() {
     let dir = project("surface = \"on\"");
     let said = context(
         say(dir.path(), "Never use unwrap in library code.").1,
         "UserPromptSubmit",
     );
     assert!(!said.contains("design/exported-doc"), "{said}");
-    if said.contains("Existing decisions") {
+    if said.contains("Existing rules") {
         assert!(said.contains("design/no-panic"), "{said}");
     }
 }
@@ -343,13 +343,13 @@ fn proposal(name: &str, requirement: &str, signal: Option<&str>) -> String {
         format!("  provenance:\n    wasDerivedFrom: [\"signal:{id}\"]\n")
     });
     format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\n  name: local/{name}\nspec:\n  title: Library code does not unwrap\n  context: A panic in a library surprises its callers.\n  scope: {{ subject: symbol }}\n  requirement: {requirement}\n{derived}"
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/{name}\nspec:\n  title: Library code does not unwrap\n  context: A panic in a library surprises its callers.\n  scope: {{ subject: symbol }}\n  requirement: {requirement}\n{derived}"
     )
 }
 
 fn create(dir: &Path, document: &str) -> Value {
     let out = lighthouse(dir)
-        .args(["decision", "create", "-", "--format", "json"])
+        .args(["rule", "create", "-", "--format", "json"])
         .write_stdin(document.to_owned())
         .output()
         .unwrap();
@@ -362,7 +362,7 @@ fn create(dir: &Path, document: &str) -> Value {
 }
 
 #[test]
-fn a_created_decision_is_proposed_tied_to_its_signals_and_checked_for_duplicates() {
+fn a_created_rule_is_proposed_tied_to_its_signals_and_checked_for_duplicates() {
     let dir = project("");
     say(dir.path(), DIRECTIVE);
     let id = signals(dir.path())["signals"][0]["id"]
@@ -378,17 +378,16 @@ fn a_created_decision_is_proposed_tied_to_its_signals_and_checked_for_duplicates
     assert_eq!(first["id"], "local/no-unwrap");
     assert_eq!(first["signals"], json!([id]));
     assert!(first.get("duplicates").is_none(), "{first}");
-    let written =
-        fs::read_to_string(dir.path().join(".lighthouse/decisions/no-unwrap.yaml")).unwrap();
+    let written = fs::read_to_string(dir.path().join(".lighthouse/rules/no-unwrap.yaml")).unwrap();
     assert!(written.contains("status: proposed"), "{written}");
 
     let after = signals(dir.path());
     assert_eq!(after["signals"][0]["status"], "recorded");
-    assert!(after["signals"][0]["decision"].as_str().is_some());
+    assert!(after["signals"][0]["rule"].as_str().is_some());
     assert_eq!(after["measures"]["capture"]["hits"], 1);
 
     let shown = lighthouse(dir.path())
-        .args(["decision", "show", "local/no-unwrap", "--format", "json"])
+        .args(["rule", "show", "local/no-unwrap", "--format", "json"])
         .output()
         .unwrap();
     let shown: Value = serde_json::from_slice(&shown.stdout).unwrap();
@@ -440,16 +439,16 @@ fn a_signal_is_dismissed_with_a_reason_and_by_whom() {
         .to_owned();
 
     lighthouse(dir.path())
-        .args(["decision", "signal", "dismiss", &id[..7]])
+        .args(["rule", "signal", "dismiss", &id[..7]])
         .assert()
         .code(2);
     lighthouse(dir.path())
-        .args(["decision", "signal", "dismiss", "0000000", "--reason", "x"])
+        .args(["rule", "signal", "dismiss", "0000000", "--reason", "x"])
         .assert()
         .code(2);
     let done = lighthouse(dir.path())
         .args([
-            "decision",
+            "rule",
             "signal",
             "dismiss",
             &id[..7],
@@ -479,7 +478,7 @@ fn a_signal_is_dismissed_with_a_reason_and_by_whom() {
         .unwrap()
         .to_owned();
     lighthouse(dir_on.path())
-        .args(["decision", "signal", "dismiss", &id, "--reason", "no"])
+        .args(["rule", "signal", "dismiss", &id, "--reason", "no"])
         .assert()
         .success();
     assert_eq!(

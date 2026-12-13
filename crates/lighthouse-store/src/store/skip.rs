@@ -61,7 +61,7 @@ impl LastRun {
 }
 
 /// What a run says besides its sighting: the schema it is stored in, the
-/// decisions it ran, its scope, what it could not check, and each finding by
+/// rules it ran, its scope, what it could not check, and each finding by
 /// its observation digest. Order and repeats of the lists carry no meaning.
 pub(super) fn run_digest(run: &Run, observations: &[String]) -> String {
     let mut hasher = blake3::Hasher::new();

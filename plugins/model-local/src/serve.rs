@@ -83,7 +83,7 @@ impl Handler for Plugin {
 fn digest_of(model: &str) -> Result<Digest, String> {
     match model.strip_prefix(MODEL) {
         Some("") => Err(format!(
-            "`{MODEL}` is not trained: train first with `lighthouse model train <decision> --model local/{MODEL}`, \
+            "`{MODEL}` is not trained: train first with `lighthouse model train <rule> --model local/{MODEL}`, \
              then use the reference it prints (`{MODEL}@sha256:<hex>`)"
         )),
         Some(rest) => rest
@@ -94,16 +94,16 @@ fn digest_of(model: &str) -> Result<Digest, String> {
     }
 }
 
-/// What the model says to the one decision it was trained for.
+/// What the model says to the one rule it was trained for.
 fn answer(
     loaded: &Loaded,
     embedders: &mut Embedders,
     params: SystemOneRequest,
 ) -> Result<SystemOneResponse, String> {
-    if let Some(other) = params.questions.keys().find(|key| **key != loaded.decision) {
+    if let Some(other) = params.questions.keys().find(|key| **key != loaded.rule) {
         return Err(format!(
             "{} was trained for `{}`, not `{other}`",
-            params.model, loaded.decision
+            params.model, loaded.rule
         ));
     }
     let noul = rounded(

@@ -2,7 +2,7 @@
   "$defs": {
     "EnvironmentRule": {
       "additionalProperties": false,
-      "description": "The bindings one decision has of its own. Its level, options and every\nother key are the project's.",
+      "description": "The bindings one rule has of its own. Its level, options and every\nother key are the project's.",
       "properties": {
         "agent": {
           "anyOf": [
@@ -13,7 +13,7 @@
               "type": "null"
             }
           ],
-          "description": "The agent, or the route of several, that fixes this decision by\nediting files, before `models.agent`."
+          "description": "The agent, or the route of several, that fixes this rule by\nediting files, before `models.agent`."
         },
         "classification": {
           "anyOf": [
@@ -24,7 +24,7 @@
               "type": "null"
             }
           ],
-          "description": "The model, or the route of several, that judges this decision, before\n`models.classification`."
+          "description": "The model, or the route of several, that judges this rule, before\n`models.classification`."
         }
       },
       "type": "object"
@@ -117,7 +117,7 @@
               "type": "null"
             }
           ],
-          "description": "The model (`<provider>/<model>`), or the route of several, that fixes\nby changing files: a headless agent run as a `command` without a\n`protocol`, in a scratch copy of the project. It makes the fixes of\nthe decisions `[fix] decisions` lists, unless a rule binds its own\n`agent`. A request moves to the next model of a route when one fails."
+          "description": "The model (`<provider>/<model>`), or the route of several, that fixes\nby changing files: a headless agent run as a `command` without a\n`protocol`, in a scratch copy of the project. It makes the fixes of\nthe rules `[fix] rules` lists, unless a rule binds its own\n`agent`. A request moves to the next model of a route when one fails."
         },
         "budget": {
           "description": "Requests a run may send to models that cost something; the subjects\nof the rest are left to review. Default: 200.",
@@ -137,7 +137,7 @@
               "type": "null"
             }
           ],
-          "description": "The model (`<provider>/<model>`), or the route of several, that judges\na decision no rule binds and no trained model is attached to. A request\nmoves to the next model of a route when one fails. When the route\nabstains, the subject is left to agent review."
+          "description": "The model (`<provider>/<model>`), or the route of several, that judges\na rule no rule binds and no trained model is attached to. A request\nmoves to the next model of a route when one fails. When the route\nabstains, the subject is left to agent review."
         },
         "explore": {
           "description": "The share, from 0 to 1, of the subjects an attached model fails that are\nsent on to the next layer as if it had abstained, so that labels keep\ncoming from where the model is surest. The same subjects every run.\nDefault: 0.05.",
@@ -383,7 +383,7 @@
       "additionalProperties": {
         "$ref": "#/$defs/EnvironmentRule"
       },
-      "description": "The model bindings of single decisions, by decision id; they override\nthe `models` binding of the same task for that decision.",
+      "description": "The model bindings of single rules, by rule id; they override\nthe `models` binding of the same task for that rule.",
       "type": "object"
     },
     "sandbox": {

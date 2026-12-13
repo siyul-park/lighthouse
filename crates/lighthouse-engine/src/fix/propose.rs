@@ -18,7 +18,7 @@ use std::{
 
 use lighthouse_graph::{Durability, Graph, Input};
 use lighthouse_model::{Diagnostic, Fingerprint, Safety, ucm::Capability};
-use lighthouse_plugin::FixDecision;
+use lighthouse_plugin::FixRule;
 use lighthouse_protocol::hash;
 use lighthouse_spec::Program;
 use serde::{Deserialize, Serialize};
@@ -152,10 +152,10 @@ impl<'e> Proposer<'e> {
         self
     }
 
-    /// Counts `event` for the fix by a model of `decision`.
-    pub(super) fn note_model(&self, decision: &str, event: Event) {
+    /// Counts `event` for the fix by a model of `rule`.
+    pub(super) fn note_model(&self, rule: &str, event: Event) {
         if let Some(models) = &self.models {
-            models.account.add(decision, event);
+            models.account.add(rule, event);
         }
     }
 
@@ -296,7 +296,7 @@ impl<'e> Proposer<'e> {
                     .plan
                     .get(fixer)
                     .map_or(Needs::Nothing, |named| named.needs.clone()),
-                decision: FixDecision {
+                rule: FixRule {
                     id: rule.to_owned(),
                     requirement: String::new(),
                     context: String::new(),
@@ -506,8 +506,8 @@ impl<'e> Proposer<'e> {
             },
             scope: command.map_or_else(|| self.plan.scope(name), |c| c.scope),
             description: command.map(|c| c.description.clone()).unwrap_or_default(),
-            requirement: binding.decision.requirement.clone(),
-            context: binding.decision.context.clone(),
+            requirement: binding.rule.requirement.clone(),
+            context: binding.rule.context.clone(),
             revision: hasher.hex(),
         })
     }

@@ -1,2 +1,2 @@
-.lighthouse/decisions.jsonl merge=union
-docs/decisions/*.md linguist-generated=true
+.lighthouse/judgments.jsonl merge=union
+docs/rules/*.md linguist-generated=true

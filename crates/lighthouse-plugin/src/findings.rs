@@ -19,7 +19,7 @@ use std::{
 
 use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
 use lighthouse_model::{
-    Diagnostic, Options,
+    AttributeParams, Diagnostic, Options,
     ucm::{Applicability, HOST, Held, Host, Model, View},
 };
 use serde::{Deserialize, Serialize};
@@ -73,7 +73,7 @@ pub struct Judged {
     /// The params of the attributes the rule reads, as the configuration
     /// resolved them, by attribute id.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub attributes: BTreeMap<String, Options>,
+    pub attributes: AttributeParams,
 }
 
 impl Judged {
@@ -83,13 +83,13 @@ impl Judged {
             options: serde_json::to_string(options).unwrap_or_default(),
             applies,
             environment,
-            attributes: BTreeMap::new(),
+            attributes: AttributeParams::new(),
         }
     }
 
     /// The same configuration with the params of the attributes it reads.
     #[must_use]
-    pub fn with_attributes(mut self, attributes: BTreeMap<String, Options>) -> Self {
+    pub fn with_attributes(mut self, attributes: AttributeParams) -> Self {
         self.attributes = attributes;
         self
     }

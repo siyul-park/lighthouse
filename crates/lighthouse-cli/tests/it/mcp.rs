@@ -147,11 +147,11 @@ pub(crate) fn text_project() -> TempDir {
     dir
 }
 
-/// A `Decision` document: files over three lines are an error, with the
+/// A `Rule` document: files over three lines are an error, with the
 /// invalid example `invalid_body` and one valid example.
 fn long_file_document(id: &str, invalid_body: &str, condition: &str, context: &str) -> Value {
     json!({
-        "kind": "Decision",
+        "kind": "Rule",
         "metadata": { "name": id },
         "spec": {
             "title": "Notes stay short",
@@ -205,16 +205,6 @@ fn the_server_lists_its_tools_and_resources() {
         [
             "check",
             "config_show",
-            "decision_ask",
-            "decision_check",
-            "decision_create",
-            "decision_eval",
-            "decision_list",
-            "decision_show",
-            "decision_signal_dismiss",
-            "decision_signals",
-            "decision_test",
-            "decision_update",
             "fix",
             "model_attach",
             "model_detach",
@@ -223,7 +213,17 @@ fn the_server_lists_its_tools_and_resources() {
             "review_history",
             "review_list",
             "review_resolve",
-            "review_show"
+            "review_show",
+            "rule_ask",
+            "rule_check",
+            "rule_create",
+            "rule_eval",
+            "rule_list",
+            "rule_show",
+            "rule_signal_dismiss",
+            "rule_signals",
+            "rule_test",
+            "rule_update",
         ]
     );
     let unknown = client.tool("explain", json!({}));
@@ -239,7 +239,7 @@ fn the_server_lists_its_tools_and_resources() {
     assert_eq!(uris, ["lighthouse://catalog", "lighthouse://config"]);
     let pattern = client.request(
         "resources/read",
-        json!({ "uri": "lighthouse://decisions/core/max-lines" }),
+        json!({ "uri": "lighthouse://rules/core/max-lines" }),
     );
     let text = pattern["result"]["contents"][0]["text"].as_str().unwrap();
     assert!(text.contains("core/max-lines"), "{text}");
@@ -252,7 +252,7 @@ fn the_server_lists_its_tools_and_resources() {
     );
     let missing = client.request(
         "resources/read",
-        json!({ "uri": "lighthouse://decisions/nope/nope" }),
+        json!({ "uri": "lighthouse://rules/nope/nope" }),
     );
     assert!(missing["error"].is_object(), "{missing}");
 }
@@ -263,7 +263,7 @@ fn rules_of(report: &Value) -> Vec<&str> {
         .as_array()
         .unwrap()
         .iter()
-        .map(|g| g["decision"].as_str().unwrap())
+        .map(|g| g["rule"].as_str().unwrap())
         .collect()
 }
 
@@ -294,11 +294,7 @@ fn check_reports_findings_and_never_calls_an_incomplete_run_clean() {
 
     let full = client.tool("check", json!({ "detail": "full" })).unwrap();
     let records = full["findings"].as_array().unwrap();
-    assert!(
-        records
-            .iter()
-            .any(|f| f["decision"] == "design/exported-doc")
-    );
+    assert!(records.iter().any(|f| f["rule"] == "design/exported-doc"));
     assert!(records[0]["location"]["line"].is_u64(), "{full}");
     assert!(
         client
@@ -310,7 +306,7 @@ fn check_reports_findings_and_never_calls_an_incomplete_run_clean() {
     let broken = client.tool("check", json!({})).unwrap();
     assert_eq!(broken["status"], "incomplete", "{broken}");
 
-    let bad = client.tool("check", json!({ "decision": ["nope/nope"] }));
+    let bad = client.tool("check", json!({ "rule": ["nope/nope"] }));
     assert!(bad.is_err());
 }
 
@@ -324,7 +320,7 @@ fn a_judgment_recorded_through_mcp_is_attributed_to_the_agent_and_later_checks_h
         .as_array()
         .unwrap()
         .iter()
-        .find(|g| g["decision"] == "design/no-panic")
+        .find(|g| g["rule"] == "design/no-panic")
         .unwrap_or_else(|| panic!("{tasks}"));
     let (path, rows) = group["files"].as_object().unwrap().iter().next().unwrap();
     let instance = &rows[0];
@@ -343,7 +339,7 @@ fn a_judgment_recorded_through_mcp_is_attributed_to_the_agent_and_later_checks_h
         .as_array()
         .unwrap()
         .iter()
-        .find(|t| t["decision"] == "design/no-panic")
+        .find(|t| t["rule"] == "design/no-panic")
         .unwrap();
     let fingerprint = task["fingerprint"].as_str().unwrap();
     assert!(fingerprint.starts_with(prefix));
@@ -435,14 +431,14 @@ fn a_judgment_recorded_through_mcp_is_attributed_to_the_agent_and_later_checks_h
 }
 
 #[test]
-fn decision_create_writes_a_tested_decision_and_rolls_back_a_bad_one() {
+fn rule_create_writes_a_tested_rule_and_rolls_back_a_bad_one() {
     let dir = text_project();
     let mut client = Client::start(dir.path());
-    let rules_dir = dir.path().join(".lighthouse/decisions");
+    let rules_dir = dir.path().join(".lighthouse/rules");
 
     let created = client
         .tool(
-            "decision_create",
+            "rule_create",
             json!({ "document": notes("local/short-notes", "a\nb\nc\nd\n") }),
         )
         .unwrap();
@@ -454,20 +450,17 @@ fn decision_create_writes_a_tested_decision_and_rolls_back_a_bad_one() {
             .lines()
             .filter_map(|l| l.trim().strip_prefix("uid: "))
             .any(|uid| lighthouse_model::is_uid(uid.trim_matches('"'))),
-        "a new decision gets a uid: {written}"
+        "a new rule gets a uid: {written}"
     );
     assert!(created.get("localPluginListed").is_none(), "{created}");
 
     let tested = client
-        .tool(
-            "decision_test",
-            json!({ "decision": ["local/short-notes"] }),
-        )
+        .tool("rule_test", json!({ "rule": ["local/short-notes"] }))
         .unwrap();
     assert_eq!(tested["ok"], true, "{tested}");
 
     let again = client.tool(
-        "decision_create",
+        "rule_create",
         json!({ "document": notes("local/short-notes", "a\nb\nc\nd\n") }),
     );
     assert!(again.unwrap_err().contains("already exists"));
@@ -475,7 +468,7 @@ fn decision_create_writes_a_tested_decision_and_rolls_back_a_bad_one() {
     // The invalid example is too short for the rule to flag: rejected, and the
     // project keeps only the first rule.
     let rejected = client.tool(
-        "decision_create",
+        "rule_create",
         json!({ "document": notes("local/tiny-notes", "a\n") }),
     );
     let message = rejected.unwrap_err();
@@ -483,7 +476,7 @@ fn decision_create_writes_a_tested_decision_and_rolls_back_a_bad_one() {
     assert!(!rules_dir.join("tiny-notes.yaml").exists());
 
     let broken_rule = client.tool(
-        "decision_create",
+        "rule_create",
         json!({ "document": long_file_document(
             "local/tiny-notes", "a\nb\nc\nd\n", "file.nope >", "Notes are read in one glance.") }),
     );
@@ -494,7 +487,7 @@ fn decision_create_writes_a_tested_decision_and_rolls_back_a_bad_one() {
 
     // An update goes through the same gate.
     let bad_update = client.tool(
-        "decision_update",
+        "rule_update",
         json!({ "document": long_file_document(
             "local/short-notes", "a\nb\nc\nd\n", "object.lines > 100", "Notes are read in one glance.") }),
     );
@@ -503,7 +496,7 @@ fn decision_create_writes_a_tested_decision_and_rolls_back_a_bad_one() {
     assert!(before.contains("object.lines > 3"));
     let updated = client
         .tool(
-            "decision_update",
+            "rule_update",
             json!({ "document": long_file_document(
                 "local/short-notes", "a\nb\nc\nd\n", "object.lines > 3", "Notes fit one screen.") }),
         )
@@ -515,10 +508,10 @@ fn decision_create_writes_a_tested_decision_and_rolls_back_a_bad_one() {
             .contains("one screen")
     );
 
-    // A bundled decision is not changed in place: its level and options are
+    // A bundled rule is not changed in place: its level and options are
     // the project's `rules`.
     let bundled = client.tool(
-        "decision_update",
+        "rule_update",
         json!({ "document": notes("core/max-lines", "a\nb\nc\nd\n") }),
     );
     assert!(bundled.unwrap_err().to_string().contains("rules"));
@@ -526,11 +519,11 @@ fn decision_create_writes_a_tested_decision_and_rolls_back_a_bad_one() {
 }
 
 #[test]
-fn decision_list_and_show_describe_decisions() {
+fn rule_list_and_show_describe_rules() {
     let dir = text_project();
     let mut client = Client::start(dir.path());
-    let list = client.tool("decision_list", json!({})).unwrap();
-    let row = list["decisions"]
+    let list = client.tool("rule_list", json!({})).unwrap();
+    let row = list["rules"]
         .as_array()
         .unwrap()
         .iter()
@@ -538,32 +531,32 @@ fn decision_list_and_show_describe_decisions() {
         .unwrap();
     assert_eq!(row["enabled"], true);
     let explained = client
-        .tool("decision_show", json!({ "id": "core/max-lines" }))
+        .tool("rule_show", json!({ "id": "core/max-lines" }))
         .unwrap();
     assert!(explained["markdown"].as_str().unwrap().contains("Status:"));
     assert!(
         client
-            .tool("decision_show", json!({ "id": "nope/nope" }))
+            .tool("rule_show", json!({ "id": "nope/nope" }))
             .is_err()
     );
 }
 
 #[test]
-fn decision_names_cannot_leave_the_decisions_directory() {
+fn rule_names_cannot_leave_the_rules_directory() {
     let dir = text_project();
     let mut client = Client::start(dir.path());
     for id in ["local/../../../evil", "local/a/b"] {
         let rejected = client.tool(
-            "decision_create",
+            "rule_create",
             json!({ "document": notes(id, "a\nb\nc\nd\n") }),
         );
-        assert!(rejected.unwrap_err().contains("not a valid decision name"));
+        assert!(rejected.unwrap_err().contains("not a valid rule name"));
     }
     let escaped = dir.path().parent().unwrap().join("evil.yaml");
     assert!(!escaped.exists());
-    assert!(!dir.path().join(".lighthouse/decisions").exists());
+    assert!(!dir.path().join(".lighthouse/rules").exists());
     let update = client.tool(
-        "decision_update",
+        "rule_update",
         json!({ "document": notes("local/../x", "a\nb\nc\nd\n") }),
     );
     assert!(update.is_err());
@@ -614,10 +607,7 @@ fn fix_previews_with_dry_run_then_applies_and_reports_both_lists() {
         diff.contains("--- a/src/lib.rs") && diff.contains("+pub struct Store;"),
         "{diff}"
     );
-    assert_eq!(
-        preview["applied"][0]["decision"],
-        "design/declaration-groups"
-    );
+    assert_eq!(preview["applied"][0]["rule"], "design/declaration-groups");
     assert_eq!(preview["applied"][0]["safety"], "safe");
     assert_eq!(
         fs::read_to_string(dir.path().join("src/lib.rs")).unwrap(),
@@ -650,7 +640,7 @@ fn fix_selects_by_fingerprint_and_previews_unsafe_fixes_until_asked() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|g| g["decision"] == "design/no-noise-comment")
+        .find(|g| g["rule"] == "design/no-noise-comment")
         .unwrap_or_else(|| panic!("{found}"));
     let fingerprint = banners["files"]["src/lib.rs"][0][2].as_str().unwrap();
 

@@ -50,7 +50,7 @@
               "type": "null"
             }
           ],
-          "description": "What a project may tune, as a decision's `params`."
+          "description": "What a project may tune, as a rule's `params`."
         },
         "subject": {
           "$ref": "#/$defs/AttributeSubject",
@@ -118,7 +118,7 @@
           "type": "string"
         },
         {
-          "const": "decision",
+          "const": "rule",
           "description": "Not supported yet.",
           "type": "string"
         }
@@ -196,7 +196,7 @@
     },
     "OptionsSchema": {
       "additionalProperties": false,
-      "description": "A JSON Schema object that declares the options of a decision. Keys not\ndeclared are refused: `additionalProperties` is `false`.",
+      "description": "A JSON Schema object that declares the options of a rule. Keys not\ndeclared are refused: `additionalProperties` is `false`.",
       "properties": {
         "additionalProperties": {
           "default": false,

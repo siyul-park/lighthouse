@@ -12,12 +12,12 @@ use crate::{cache_fixtures::write, mcp::Client};
 
 const ID: &str = "local/pair";
 
-/// A decision that flags `a.txt` while it has more than one line, with `fix`
+/// A rule that flags `a.txt` while it has more than one line, with `fix`
 /// among its lines.
 fn pair(fix: &str) -> String {
     format!(
         r#"apiVersion: lighthouse/v1alpha1
-kind: Decision
+kind: Rule
 metadata:
   name: {ID}
 spec:
@@ -63,7 +63,7 @@ spec:
 /// Edits the two files, as a fix whose scope is `files` may.
 const BOTH: &str = "printf 'one\\n' > a.txt\nprintf 'B\\n' > b.txt\n";
 
-/// How the change is made: by a command the decision names, or by the agent
+/// How the change is made: by a command the rule names, or by the agent
 /// the project binds.
 #[derive(Clone, Copy)]
 enum By {
@@ -71,7 +71,7 @@ enum By {
     Agent,
 }
 
-/// A project whose decision is fixed `by` running `script` in the scratch
+/// A project whose rule is fixed `by` running `script` in the scratch
 /// copy with `scope`; and the directory the script lives in.
 fn project(by: By, scope: &str, script: &str) -> (TempDir, TempDir) {
     let scripts = tempfile::tempdir().unwrap();
@@ -99,10 +99,10 @@ fn project(by: By, scope: &str, script: &str) -> (TempDir, TempDir) {
         dir.path(),
         "lighthouse.toml",
         &lighthouse_test_support::project(&format!(
-            "plugins = []\n[rules]\n{ID:?} = \"error\"\n{models}[fix]\nunsafe = true\ndecisions = [{ID:?}]\n"
+            "plugins = []\n[rules]\n{ID:?} = \"error\"\n{models}[fix]\nunsafe = true\nrules = [{ID:?}]\n"
         )),
     );
-    write(dir.path(), ".lighthouse/decisions/pair.yaml", &pair(&fix));
+    write(dir.path(), ".lighthouse/rules/pair.yaml", &pair(&fix));
     write(dir.path(), "a.txt", "one\ntwo\n");
     write(dir.path(), "b.txt", "b\n");
     (dir, scripts)
@@ -121,7 +121,7 @@ struct Outcome {
 fn run(by: By, scope: &str, script: &str) -> Outcome {
     let (dir, _scripts) = project(by, scope, script);
     let done: Value = Client::start(dir.path())
-        .tool("fix", json!({"decision": [ID]}))
+        .tool("fix", json!({"rule": [ID]}))
         .unwrap();
     let read = |name: &str| fs::read_to_string(dir.path().join(name)).unwrap();
     Outcome {

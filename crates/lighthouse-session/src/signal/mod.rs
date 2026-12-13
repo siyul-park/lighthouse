@@ -1,8 +1,8 @@
 //! Session signals: what the hooks record of a session (a person's messages
 //! classified, the findings an edit introduced or resolved), the measures of
-//! the loop that turns signals into proposed decisions, and the commands that
+//! the loop that turns signals into proposed rules, and the commands that
 //! list and settle them. The signals live in the local store and are never
-//! committed; only decisions an agent records are.
+//! committed; only rules an agent records are.
 
 mod classify;
 mod propose;
@@ -15,7 +15,7 @@ use std::{collections::BTreeMap, path::Path};
 
 use lighthouse_ml::metrics::Rate;
 use lighthouse_model::{AgentKind, Attribution, Diagnostic, Role, SignalClass, SignalStatus};
-use lighthouse_spec::DecisionStatus;
+use lighthouse_spec::RuleStatus;
 pub use lighthouse_store::Signal;
 use lighthouse_store::{NewSignal, SignalFilter, Store};
 use schemars::JsonSchema;
@@ -47,11 +47,11 @@ impl Change {
     }
 }
 
-/// The `DecisionSignals` kind.
+/// The `RuleSignals` kind.
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct SignalReport {
-    /// The open signals that state a decision, or every signal with `all`.
+    /// The open signals that state a rule, or every signal with `all`.
     pub signals: Vec<Signal>,
     /// How many `limit` left out.
     pub omitted: usize,
@@ -64,7 +64,7 @@ pub struct SignalReport {
 #[derive(Debug, Default, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Measures {
-    /// The share of signals that state a decision that were recorded or
+    /// The share of signals that state a rule that were recorded or
     /// linked.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub capture: Option<Rate>,
@@ -84,7 +84,7 @@ pub struct Counts {
     /// By class: `directive`, `correction`, `preference`, `none`, `abstain`
     /// and `finding`.
     pub by_class: BTreeMap<String, usize>,
-    /// By the classifier rule that fired, or the decision of a finding.
+    /// By the classifier rule that fired, or the rule of a finding.
     pub by_rule: BTreeMap<String, usize>,
     /// By status: `open`, `recorded`, `linked` and `dismissed`.
     pub by_status: BTreeMap<String, usize>,
@@ -143,7 +143,7 @@ pub fn capture_findings(
         let known = store.finding(fingerprint).ok();
         let (rule, text) = known.map_or_else(
             || (String::new(), format!("finding {}", short(fingerprint))),
-            |f| (f.decision.clone(), format!("{}: {}", f.decision, f.message)),
+            |f| (f.rule.clone(), format!("{}: {}", f.rule, f.message)),
         );
         news.push(finding(
             hook_session,
@@ -161,7 +161,7 @@ pub fn capture_findings(
     Ok(())
 }
 
-/// The open signals of a session that state a decision, no stop has asked
+/// The open signals of a session that state a rule, no stop has asked
 /// about yet. Empty when the project has no store.
 pub fn unasked(root: &Path, hook_session: &str) -> Result<Vec<Signal>> {
     let Some(store) = Store::open_existing(root)? else {
@@ -222,8 +222,8 @@ pub fn report(session: &Session, all: bool, limit: Option<usize>) -> Result<Sign
         .filter(|p| {
             session
                 .catalog
-                .decisions()
-                .any(|d| d.is_key(&p.decision_uid) && d.status == DecisionStatus::Accepted)
+                .rules()
+                .any(|d| d.is_key(&p.rule_uid) && d.status == RuleStatus::Accepted)
         })
         .count();
     let measures = Measures {
@@ -257,7 +257,7 @@ pub fn report(session: &Session, all: bool, limit: Option<usize>) -> Result<Sign
 /// `by`. A dismissal is the label that teaches the classifier.
 pub fn dismiss(session: &Session, id: &str, reason: &str, by: &Attribution) -> Result<Signal> {
     if reason.trim().is_empty() {
-        return Err("a dismissal needs a reason: say why the signal is not a decision".into());
+        return Err("a dismissal needs a reason: say why the signal is not a rule".into());
     }
     let mut store = Store::open_existing(&session.root)?
         .ok_or_else(|| format!("no recorded signal matches `{id}`"))?;

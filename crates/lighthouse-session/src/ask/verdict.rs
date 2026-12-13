@@ -1,4 +1,4 @@
-//! What the decisions say of an edit, from the findings it adds and the
+//! What the rules say of an edit, from the findings it adds and the
 //! analysis that is incomplete.
 
 use std::{
@@ -10,12 +10,12 @@ use lighthouse_model::{Diagnostic, Incomplete, Severity};
 use schemars::JsonSchema;
 use serde::Serialize;
 
-/// What the decisions say of the edit. Open-world: `permitted` is that no
-/// enabled decision fires within what ran.
+/// What the rules say of the edit. Open-world: `permitted` is that no
+/// enabled rule fires within what ran.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum Verdict {
-    /// A decision at `error` or `warn` fires on the edit.
+    /// A rule at `error` or `warn` fires on the edit.
     Forbidden,
     /// None does, or only at `info`.
     Permitted,

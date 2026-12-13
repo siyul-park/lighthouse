@@ -1,15 +1,15 @@
 //! The dense pack pages of the generated docs: an index per section, short
-//! decisions as table rows, and a full entry only for decisions that need one.
+//! rules as table rows, and a full entry only for rules that need one.
 
 use std::fmt::Write;
 
 use lighthouse_model::squash;
 use lighthouse_spec::{Attribute, Pack, Section};
 
-use super::decision::{Density, NOTICE, cell, decision_markdown, is_row};
+use super::rule::{Density, NOTICE, cell, is_row, rule_markdown};
 
 /// The page of `pack`, whose catalog lies in `catalog_dir` of the repository,
-/// with the `attributes` its decisions read.
+/// with the `attributes` its rules read.
 pub fn pack_markdown(pack: &Pack, attributes: &[&Attribute], catalog_dir: &str) -> String {
     let mut out = format!(
         "{NOTICE}\n\n# {}\n\n{}\n\n",
@@ -27,7 +27,7 @@ pub fn pack_markdown(pack: &Pack, attributes: &[&Attribute], catalog_dir: &str) 
     out
 }
 
-/// One table per section: every decision with its check and fix, and the
+/// One table per section: every rule with its check and fix, and the
 /// requirement of the ones that need no entry of their own.
 fn section_markdown(out: &mut String, pack: &Pack, section: &Section, catalog_dir: &str) {
     let _ = write!(
@@ -38,18 +38,18 @@ fn section_markdown(out: &mut String, pack: &Pack, section: &Section, catalog_di
     );
     let _ = writeln!(out, "| id | title | check | fix | requirement |");
     let _ = writeln!(out, "| --- | --- | --- | --- | --- |");
-    for decision in &section.decisions {
-        out.push_str(&decision_markdown(decision, Density::Row));
+    for rule in &section.rules {
+        out.push_str(&rule_markdown(rule, Density::Row));
     }
     out.push('\n');
-    // A page lies in `docs/decisions/`, two directories below the root.
+    // A page lies in `docs/rules/`, two directories below the root.
     let sources = format!("../../{catalog_dir}/{}/{}", pack.id, section.id);
-    for decision in section.decisions.iter().filter(|d| !is_row(d)) {
+    for rule in section.rules.iter().filter(|d| !is_row(d)) {
         let density = Density::Entry {
             level: 3,
             sources: Some(&sources),
         };
-        out.push_str(&decision_markdown(decision, density));
+        out.push_str(&rule_markdown(rule, density));
     }
 }
 
@@ -58,7 +58,7 @@ fn section_markdown(out: &mut String, pack: &Pack, section: &Section, catalog_di
 fn attributes_markdown(out: &mut String, attributes: &[&Attribute]) {
     let _ = write!(
         out,
-        "## Attributes\n\nValues the decisions of the pack read as fields of their subjects, evaluated once for each file.\n\n"
+        "## Attributes\n\nValues the rules of the pack read as fields of their subjects, evaluated once for each file.\n\n"
     );
     for attribute in attributes {
         let spec = attribute.spec();

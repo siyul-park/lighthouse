@@ -9,7 +9,7 @@ use lighthouse_model::{
     ucm::{EditOp, FixOutcome},
 };
 use lighthouse_plugin::{
-    Context, Error as PluginError, FixDecision, FixRequest, Fixer, FixerManifest, LanguageProvider,
+    Context, Error as PluginError, FixRequest, FixRule, Fixer, FixerManifest, LanguageProvider,
     Plugin, PluginManifest, Registry, Rule, RuleManifest,
 };
 use lighthouse_spec::Config;
@@ -113,7 +113,7 @@ fn a_file_that_changed_since_it_was_read_is_skipped_and_its_fix_is_declined() {
             fixer: FixedBy::Fixer("meddle/meddle".to_owned()),
             cap: Safety::Safe,
             languages: Vec::new(),
-            decision: FixDecision {
+            rule: FixRule {
                 id: "meddle/todo".to_owned(),
                 requirement: String::new(),
                 context: String::new(),
@@ -217,7 +217,7 @@ fn an_unsafe_fix_is_asked_for_once_while_the_code_stands() {
             fixer: FixedBy::Fixer("count/count".to_owned()),
             cap: Safety::Unsafe,
             languages: Vec::new(),
-            decision: FixDecision {
+            rule: FixRule {
                 id: "count/todo".to_owned(),
                 requirement: String::new(),
                 context: String::new(),
@@ -307,7 +307,7 @@ fn a_change_to_one_file_asks_for_the_fixes_of_that_file_alone_and_an_undo_asks_f
             fixer: FixedBy::Fixer("count/count".to_owned()),
             cap: Safety::Safe,
             languages: Vec::new(),
-            decision: FixDecision {
+            rule: FixRule {
                 id: "count/todo".to_owned(),
                 requirement: String::new(),
                 context: String::new(),
@@ -421,7 +421,7 @@ fn a_proposal_whose_edits_overlap_each_other_is_declined() {
             fixer: FixedBy::Fixer("twin/twin".to_owned()),
             cap: Safety::Safe,
             languages: Vec::new(),
-            decision: FixDecision {
+            rule: FixRule {
                 id: "twin/todo".to_owned(),
                 requirement: String::new(),
                 context: String::new(),
@@ -524,7 +524,7 @@ fn fixes_that_undo_each_other_stop_the_run_and_name_their_rules() {
             fixer: FixedBy::Fixer("flip/any".to_owned()),
             cap: Safety::Safe,
             languages: Vec::new(),
-            decision: FixDecision {
+            rule: FixRule {
                 id: "flip/any".to_owned(),
                 requirement: String::new(),
                 context: String::new(),
@@ -595,7 +595,7 @@ fn a_fix_that_adds_a_warning_is_rolled_back_like_one_that_adds_an_error() {
             fixer: FixedBy::Fixer("warned/todo".to_owned()),
             cap: Safety::Safe,
             languages: Vec::new(),
-            decision: FixDecision {
+            rule: FixRule {
                 id: "warned/todo".to_owned(),
                 requirement: String::new(),
                 context: String::new(),
@@ -714,7 +714,7 @@ fn a_fix_cannot_reach_outside_the_project_or_into_a_symlink() {
                 fixer: FixedBy::Fixer("reach/reach".to_owned()),
                 cap: Safety::Safe,
                 languages: Vec::new(),
-                decision: FixDecision {
+                rule: FixRule {
                     id: "reach/todo".to_owned(),
                     requirement: String::new(),
                     context: String::new(),

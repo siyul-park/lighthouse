@@ -9,14 +9,14 @@ use lighthouse_ml::{
     train::{Fit, Rows, train},
 };
 use lighthouse_model::{Judgment, Result};
-use lighthouse_plugin::{DecisionRef, ModelClient};
+use lighthouse_plugin::{ModelClient, RuleRef};
 
 use crate::layer_support::*;
 
 #[test]
 fn a_model_that_fits_its_labels_is_graded_on_them_by_refits() {
     let root = tempfile::tempdir().unwrap();
-    let decision = decision();
+    let rule = rule();
     // Three files of two subjects each, every one a violation.
     let places: Vec<(String, String, String)> = ["a.rs", "b.rs", "c.rs"]
         .iter()
@@ -42,11 +42,11 @@ fn a_model_that_fits_its_labels_is_graded_on_them_by_refits() {
         .collect();
     let trainer = Memorizer(manifest(true));
     let trained = train(
-        Rows::of(&labels, run.subjects(), None, &decision).unwrap(),
+        Rows::of(&labels, run.subjects(), None, &rule).unwrap(),
         &Fit {
             root: root.path(),
             reference: Some("fake/learned"),
-            decision: &decision,
+            rule: &rule,
             model: Some(&trainer),
         },
     )
@@ -72,14 +72,14 @@ fn a_model_that_fits_its_labels_is_graded_on_them_by_refits() {
             .state
             .clone();
         memory
-            .classify(&lighthouse_plugin::request_of(state, [&decision]))
+            .classify(&lighthouse_plugin::request_of(state, [&rule]))
             .unwrap()
             .answers[RULE]
             .noul
     };
     assert!(places.iter().all(|(_, _, text)| asked(text) == 1.0));
 
-    let layered = over(&reference, root.path(), &decision, &models)
+    let layered = over(&reference, root.path(), &rule, &models)
         .apply(&run, &labels)
         .unwrap();
     let graded = report(&labels, &layered);
@@ -104,14 +104,14 @@ fn a_model_that_fits_its_labels_is_graded_on_them_by_refits() {
 
 #[test]
 fn a_trainer_that_is_not_deterministic_cannot_refit() {
-    let (root, run, labels, reference, decision) = learned(false);
+    let (root, run, labels, reference, rule) = learned(false);
     let models = |name: &str| -> Result<Box<dyn ModelClient>> {
         Ok(match name.split_once("@sha256:") {
             Some((_, hex)) => Box::new(remembered(root.path(), hex)),
             None => Box::new(Memorizer(manifest(false))),
         })
     };
-    let error = over(&reference, root.path(), &decision, &models)
+    let error = over(&reference, root.path(), &rule, &models)
         .apply(&run, &labels)
         .err()
         .unwrap()
@@ -128,7 +128,7 @@ fn a_trainer_that_is_not_deterministic_cannot_refit() {
 
 #[test]
 fn a_dataset_the_store_lost_is_named() {
-    let (root, run, labels, reference, decision) = learned(true);
+    let (root, run, labels, reference, rule) = learned(true);
     for entry in fs::read_dir(root.path().join(".lighthouse/datasets/sha256")).unwrap() {
         fs::remove_file(entry.unwrap().path()).unwrap();
     }
@@ -138,7 +138,7 @@ fn a_dataset_the_store_lost_is_named() {
             None => Box::new(Memorizer(manifest(true))),
         })
     };
-    let error = over(&reference, root.path(), &decision, &models)
+    let error = over(&reference, root.path(), &rule, &models)
         .apply(&run, &labels)
         .err()
         .unwrap()
@@ -154,10 +154,10 @@ fn a_dataset_the_store_lost_is_named() {
 }
 
 /// A model trained on two labelled subjects: the root, the run, the labels,
-/// the model's reference and the decision.
-fn learned(deterministic: bool) -> (tempfile::TempDir, Found, Vec<Sample>, String, DecisionRef) {
+/// the model's reference and the rule.
+fn learned(deterministic: bool) -> (tempfile::TempDir, Found, Vec<Sample>, String, RuleRef) {
     let root = tempfile::tempdir().unwrap();
-    let decision = decision();
+    let rule = rule();
     let run = base(&[("one", "a.rs", "first"), ("two", "b.rs", "second")]);
     let labels = vec![
         label("one", Judgment::Fail, None, None),
@@ -165,15 +165,15 @@ fn learned(deterministic: bool) -> (tempfile::TempDir, Found, Vec<Sample>, Strin
     ];
     let trainer = Memorizer(manifest(deterministic));
     let trained = train(
-        Rows::of(&labels, run.subjects(), None, &decision).unwrap(),
+        Rows::of(&labels, run.subjects(), None, &rule).unwrap(),
         &Fit {
             root: root.path(),
             reference: Some("fake/learned"),
-            decision: &decision,
+            rule: &rule,
             model: Some(&trainer),
         },
     )
     .unwrap();
     let served = trained.result.unwrap().fine_tuned_model.unwrap();
-    (root, run, labels, format!("fake/{served}"), decision)
+    (root, run, labels, format!("fake/{served}"), rule)
 }

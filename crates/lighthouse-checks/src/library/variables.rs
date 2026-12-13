@@ -1,5 +1,5 @@
 //! The variables of a check that have parameters: functions of CEL written in
-//! the decision or its pack, such as `group(n)`.
+//! the rule or its pack, such as `group(n)`.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -20,12 +20,12 @@ const SEEN: [&str; 3] = [PARAMS, REQUEST, VARIABLES];
 /// What a block of CEL is: it decides what `request` has for it.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Role {
-    /// The check of a decision.
+    /// The check of a rule.
     Check,
-    /// The fix of a decision: `request.finding` exists.
+    /// The fix of a rule: `request.finding` exists.
     Fix,
-    /// An attribute block: the same for every decision that reads it, so
-    /// `request.decision` does not exist.
+    /// An attribute block: the same for every rule that reads it, so
+    /// `request.rule` does not exist.
     Attribute,
 }
 
@@ -35,7 +35,7 @@ impl Role {
         lighthouse_spec::REQUEST_FIELDS.contains(&field)
             && match field {
                 "finding" => self == Self::Fix,
-                "decision" => self != Self::Attribute,
+                "rule" => self != Self::Attribute,
                 _ => true,
             }
     }

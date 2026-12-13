@@ -1,4 +1,4 @@
-//! The decision log: what is written, what is read back, and what is refused.
+//! The judgment log: what is written, what is read back, and what is refused.
 
 use std::fs;
 
@@ -22,7 +22,7 @@ fn clone_with(findings: &[Observed], judged: &[(&str, Judgment)]) -> TempDir {
 }
 
 #[test]
-fn a_decision_log_carries_judgments_and_suppressions_to_another_clone() {
+fn a_rule_log_carries_judgments_and_suppressions_to_another_clone() {
     let findings = [
         observed("f1", "design/a", "a.go"),
         observed("f2", "design/a", "b.go"),
@@ -98,7 +98,7 @@ fn a_deleted_log_is_not_written_again_from_the_cache() {
 }
 
 #[test]
-fn concatenated_logs_apply_every_decision_once() {
+fn concatenated_logs_apply_every_rule_once() {
     let findings = [
         observed("f1", "design/a", "a.go"),
         observed("f2", "design/a", "b.go"),
@@ -152,7 +152,7 @@ fn log_lines_are_canonical_and_unchanged_by_reading() {
         ),
         "{line}"
     );
-    assert_eq!(value["spec"]["decisionName"], "design/a");
+    assert_eq!(value["spec"]["ruleName"], "design/a");
     assert_eq!(value["spec"]["judgment"], "pass");
     assert_eq!(value["spec"]["meaningVersion"], "sem1");
     assert_eq!(value["spec"]["wasAttributedTo"]["type"], "SoftwareAgent");
@@ -203,7 +203,7 @@ fn a_line_of_any_other_kind_is_an_error_naming_the_file_and_the_line() {
     let newer = log.replace("v1alpha1", "v9");
 
     for (line, mention) in [
-        (signal, "`Signal` is not a kind of the decision log"),
+        (signal, "`Signal` is not a kind of the judgment log"),
         (flat, "no `kind`"),
         (newer.as_str().trim_end(), "`apiVersion`"),
     ] {
@@ -211,7 +211,7 @@ fn a_line_of_any_other_kind_is_an_error_naming_the_file_and_the_line() {
         let error = Store::open(dir.path()).err().unwrap();
         let message = error.to_string();
         assert!(matches!(error, Error::Log { line: 2, .. }), "{message}");
-        assert!(message.contains("decisions.jsonl"), "{message}");
+        assert!(message.contains("judgments.jsonl"), "{message}");
         assert!(message.contains(mention), "{message}");
     }
 }
@@ -297,7 +297,7 @@ fn to_json_shows_a_judgment_in_camel_case_with_its_id_label_and_suppressions() {
 
     let json = event.to_json();
 
-    assert_eq!(json["decisionName"], "design/a");
+    assert_eq!(json["ruleName"], "design/a");
     assert_eq!(json["judgment"], "fail");
     assert_eq!(json["wasAttributedTo"]["id"], "claude");
     assert_eq!(json["id"], event.id.as_str());
@@ -305,7 +305,7 @@ fn to_json_shows_a_judgment_in_camel_case_with_its_id_label_and_suppressions() {
     assert_eq!(json["suppressions"][0]["kind"], "external");
     assert_eq!(json["suppressions"][0]["status"], "accepted");
     assert_eq!(json["suppressions"][0]["justification"], "named policy");
-    assert!(json.get("decision_name").is_none());
+    assert!(json.get("rule_name").is_none());
 }
 
 #[test]
@@ -327,7 +327,7 @@ fn a_judgment_spec_is_what_a_recorded_judgment_shows() {
 
     let spec: lighthouse_store::JudgmentSpec = serde_json::from_value(event.to_json()).unwrap();
 
-    assert_eq!(spec.decision, "design/a");
+    assert_eq!(spec.rule, "design/a");
     assert_eq!(spec.judgment, Judgment::Pass);
     assert_eq!(spec.meaning_version.as_deref(), Some("sem1"));
     assert_eq!(spec.generated_at_time, event.spec.generated_at_time);
@@ -529,12 +529,12 @@ fn a_suppression_without_its_judgment_is_ignored_with_a_notice() {
 fn the_bytes_and_ids_of_records_are_what_they_always_were() {
     let judgment = JudgmentSpec {
         fingerprint: "f1".to_owned(),
-        decision: "design/a".to_owned(),
-        decision_uid: None,
+        rule: "design/a".to_owned(),
+        rule_uid: None,
         meaning_version: None,
         check_revision: None,
         model_version: None,
-        decision_hash: None,
+        rule_hash: None,
         catalog_version: None,
         lighthouse_version: None,
         judgment: Judgment::Fail,
@@ -552,7 +552,7 @@ fn the_bytes_and_ids_of_records_are_what_they_always_were() {
         commit: None,
     };
     let suppression = SuppressionSpec {
-        judgment: "5dafd98550ae75665cc20ed6a7c2132b".to_owned(),
+        judgment: "63f3651ff8c421c61db79ac6378f561c".to_owned(),
         fingerprint: "f1".to_owned(),
         kind: SuppressionKind::External,
         status: SuppressionStatus::Accepted,
@@ -564,15 +564,15 @@ fn the_bytes_and_ids_of_records_are_what_they_always_were() {
     let bytes = canonical(&serde_json::to_value(&judgment).unwrap());
     assert_eq!(
         bytes,
-        r#"{"decisionName":"design/a","fingerprint":"f1","generatedAtTime":"2026-01-02T03:04:05.678Z","judgment":"fail","snapshot":{"evidence":{"n":1}},"wasAttributedTo":{"id":"ada","type":"Person"}}"#
+        r#"{"fingerprint":"f1","generatedAtTime":"2026-01-02T03:04:05.678Z","judgment":"fail","ruleName":"design/a","snapshot":{"evidence":{"n":1}},"wasAttributedTo":{"id":"ada","type":"Person"}}"#
     );
-    assert_eq!(hash::short(&bytes, 16), "5dafd98550ae75665cc20ed6a7c2132b");
+    assert_eq!(hash::short(&bytes, 16), "63f3651ff8c421c61db79ac6378f561c");
     let bytes = canonical(&serde_json::to_value(&suppression).unwrap());
     assert_eq!(
         bytes,
-        r#"{"fingerprint":"f1","generatedAtTime":"2026-01-02T03:04:05.678Z","judgment":"5dafd98550ae75665cc20ed6a7c2132b","justification":"why","kind":"external","status":"accepted","wasAttributedTo":{"id":"ada","type":"Person"}}"#
+        r#"{"fingerprint":"f1","generatedAtTime":"2026-01-02T03:04:05.678Z","judgment":"63f3651ff8c421c61db79ac6378f561c","justification":"why","kind":"external","status":"accepted","wasAttributedTo":{"id":"ada","type":"Person"}}"#
     );
-    assert_eq!(hash::short(&bytes, 16), "94a7a74a3421be17ef6048fa73803c79");
+    assert_eq!(hash::short(&bytes, 16), "f06527fd28800ace6272ef667dab1619");
 }
 
 #[test]

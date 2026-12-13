@@ -19,12 +19,12 @@ mod verdict;
 
 pub use verdict::Verdict;
 
-use crate::{CheckRequest, Checked, Fixing, Result, Session, active_decisions, findings, patch};
+use crate::{CheckRequest, Checked, Fixing, Result, Session, active_rules, findings, patch};
 
 /// The first characters of a fingerprint a compact record shows.
 const PREFIX: usize = lighthouse_model::Fingerprint::MIN_PREFIX;
 
-/// The `Answer` kind: what the decisions say of an edit.
+/// The `Answer` kind: what the rules say of an edit.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Answer {
@@ -37,7 +37,7 @@ pub struct Answer {
     pub cleared: Delta,
     /// How many findings there are both ways.
     pub unchanged: usize,
-    /// The enabled decisions that only a model decides: the answer does not
+    /// The enabled rules that only a model decides: the answer does not
     /// cover them.
     pub gaps: Vec<String>,
     /// Parts of the project not analyzed, as `check` reports them.
@@ -46,12 +46,12 @@ pub struct Answer {
 }
 
 impl Answer {
-    /// The enabled decisions whose check is a model's.
+    /// The enabled rules whose check is a model's.
     fn undecided(session: &Session) -> Result<Vec<String>> {
-        let active = active_decisions(session)?;
+        let active = active_rules(session)?;
         Ok(session
             .catalog
-            .decisions()
+            .rules()
             .filter(|d| active.contains(d.id()))
             .filter(|d| matches!(d.check.as_ref().map(|c| &c.kind), Some(CheckKind::Model(_))))
             .map(|d| d.id().to_owned())
@@ -72,7 +72,7 @@ impl Answer {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum Kind {
-    /// What the decisions say of an edit that is proposed.
+    /// What the rules say of an edit that is proposed.
     WhatIf,
 }
 
@@ -84,11 +84,11 @@ pub enum Basis {
     Evaluated,
 }
 
-/// A decision that bears on the answer.
+/// A rule that bears on the answer.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Premise {
-    pub decision: String,
+    pub rule: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub uid: Option<String>,
     /// The first line of its requirement.
@@ -98,7 +98,7 @@ pub struct Premise {
 }
 
 impl Premise {
-    /// The decisions behind `found`, once each, with the severity they fire at.
+    /// The rules behind `found`, once each, with the severity they fire at.
     pub(crate) fn all<'a>(
         catalog: &Catalog,
         found: impl Iterator<Item = &'a &'a Diagnostic>,
@@ -106,11 +106,11 @@ impl Premise {
         let mut out: BTreeMap<&str, Premise> = BTreeMap::new();
         for d in found {
             out.entry(d.rule_id.as_str()).or_insert_with(|| {
-                let decision = catalog.decision(&d.rule_id);
+                let rule = catalog.rule(&d.rule_id);
                 Premise {
-                    decision: d.rule_id.clone(),
-                    uid: decision.and_then(|d| d.uid()).map(str::to_owned),
-                    requirement: decision
+                    rule: d.rule_id.clone(),
+                    uid: rule.and_then(|d| d.uid()).map(str::to_owned),
+                    requirement: rule
                         .and_then(|d| d.requirement.lines().next())
                         .unwrap_or_default()
                         .to_owned(),
@@ -126,7 +126,7 @@ impl Premise {
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(untagged)]
 pub enum Delta {
-    /// Grouped by decision, as `check` groups them.
+    /// Grouped by rule, as `check` groups them.
     Compact(Vec<Group>),
     /// One record per finding.
     Full(Vec<Item>),
@@ -144,7 +144,7 @@ impl Delta {
                 found
                     .iter()
                     .map(|d| Item {
-                        decision: d.rule_id.clone(),
+                        rule: d.rule_id.clone(),
                         severity: d.severity,
                         path: slashed(&d.file),
                         line: d.span.start.line,
@@ -163,7 +163,7 @@ impl Delta {
                     let group = groups
                         .entry((d.rule_id.as_str(), d.severity))
                         .or_insert_with(|| Group {
-                            decision: d.rule_id.clone(),
+                            rule: d.rule_id.clone(),
                             severity: d.severity,
                             fix: fix(d),
                             files: BTreeMap::new(),
@@ -181,13 +181,13 @@ impl Delta {
     }
 }
 
-/// The findings of one decision at one severity.
+/// The findings of one rule at one severity.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Group {
-    pub decision: String,
+    pub rule: String,
     pub severity: Severity,
-    /// The fix the decision declares, for the findings in it.
+    /// The fix the rule declares, for the findings in it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fix: Option<FixInfo>,
     /// By file, each `[line, col, message, fingerprint prefix]`.
@@ -198,7 +198,7 @@ pub struct Group {
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Item {
-    pub decision: String,
+    pub rule: String,
     pub severity: Severity,
     pub path: String,
     pub line: u32,
@@ -208,7 +208,7 @@ pub struct Item {
     pub symbol: Option<String>,
     pub evidence: Value,
     pub fingerprint: String,
-    /// The fix the decision declares.
+    /// The fix the rule declares.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fix: Option<FixInfo>,
 }
@@ -222,7 +222,7 @@ pub struct WhatIf<'a> {
     pub detail: Detail,
 }
 
-/// What the decisions say of `question`'s edit; `check` runs a request the
+/// What the rules say of `question`'s edit; `check` runs a request the
 /// way the caller runs one (kept warm or not).
 pub fn what_if(
     session: &Session,

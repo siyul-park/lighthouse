@@ -11,16 +11,16 @@ use crate::{
     fix_header::{project, python},
 };
 
-/// Fixes `decision` in `dir` twice, and returns the text of `file` after the
+/// Fixes `rule` in `dir` twice, and returns the text of `file` after the
 /// first; the second changes nothing.
-fn fixed(dir: &TempDir, decision: &str, file: &str) -> String {
+fn fixed(dir: &TempDir, rule: &str, file: &str) -> String {
     lighthouse(dir.path())
-        .args(["check", "--fix", "--decision", decision])
+        .args(["check", "--fix", "--rule", rule])
         .assert()
         .stderr(predicate::str::contains("rolled back").not());
     let once = read(dir, file);
     lighthouse(dir.path())
-        .args(["check", "--fix", "--decision", decision])
+        .args(["check", "--fix", "--rule", rule])
         .assert()
         .stderr(predicate::str::contains("fixed ").not());
     assert_eq!(read(dir, file), once, "the second fix is a no-op");

@@ -1,9 +1,9 @@
-//! The query a decision's `where` is: non-recursive Datalog with built-in
+//! The query a rule's `where` is: non-recursive Datalog with built-in
 //! comparisons, `violation(S) :- ...` for each conjunction.
 
 use std::fmt;
 
-/// The violations of a decision: a subject violates it when it satisfies any
+/// The violations of a rule: a subject violates it when it satisfies any
 /// conjunction.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Ucq {

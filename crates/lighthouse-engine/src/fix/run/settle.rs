@@ -1,5 +1,5 @@
 //! The safe fixes that follow a change. Whoever makes a fix, a rule, a command
-//! or an agent, the code it leaves can break another decision whose fix is
+//! or an agent, the code it leaves can break another rule whose fix is
 //! mechanical: an agent places code where it reads best, a reorder moves lines
 //! a formatter would break, an order rule is fixed by a reorder and not by a
 //! rewrite. So a change is judged on itself plus the safe fixes of the
@@ -9,7 +9,7 @@
 //! its edits say the text each of its files ends with, so that a preview shows
 //! what the run would write. In a file that several fixes edited they cannot
 //! be told apart, so they are reported as fixes of their own, each of its
-//! decision, and in a dry run each comes with its preview, over the text the
+//! rule, and in a dry run each comes with its preview, over the text the
 //! change left. A follow-up that changes none of those files has nothing to
 //! report and is not applied. In a dry run its preview is relative to the text
 //! the files had before any fix, the difference to what they end with, so that
@@ -336,7 +336,7 @@ impl Orchestrator<'_> {
     /// several of the `kept` fixes of the round edit, or that only `joined` the
     /// round, and are not rolled back:
     /// what they wrote there belongs to no one of those fixes, so each is an
-    /// applied fix of its own decision, marked as a follow-up.
+    /// applied fix of its own rule, marked as a follow-up.
     pub(super) fn report_follow_ups(
         &mut self,
         followed: Vec<Followed>,

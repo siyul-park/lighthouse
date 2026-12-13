@@ -76,7 +76,7 @@ fn registry_is_valid_and_exposes_core() {
 }
 
 #[test]
-fn a_rule_exists_for_a_decision_a_program_checks() {
+fn a_rule_exists_for_a_rule_a_program_checks() {
     let registry = lighthouse_test_support::registry();
     let meta = registry.rule("core/max-lines").unwrap().manifest();
     assert_eq!(meta.id, "core/max-lines");
@@ -112,7 +112,7 @@ fn the_standard_projects_hold_exactly_the_rules_the_registry_has() {
             .filter(|r| lighthouse_plugin::plugin_of(&r.manifest().id) == pack.id)
             .map(|r| r.manifest().id.clone())
             // A model check a project may enable is a rule the presets leave out.
-            .filter(|id| catalog.decision(id).is_some_and(|d| d.automated()))
+            .filter(|id| catalog.rule(id).is_some_and(|d| d.automated()))
             .collect();
         let strict = format!("{}/strict", pack.id);
         let widest = if projects.get(&strict).is_some() {
@@ -148,7 +148,7 @@ fn rule_validates_options() {
 }
 
 #[test]
-fn registered_rules_are_exactly_the_automated_catalog_decisions() {
+fn registered_rules_are_exactly_the_automated_catalog_rules() {
     use lighthouse_spec::CheckKind;
 
     let registry = lighthouse_test_support::registry();
@@ -156,26 +156,26 @@ fn registered_rules_are_exactly_the_automated_catalog_decisions() {
     let registered: std::collections::BTreeSet<_> =
         registry.rules().map(|r| r.manifest().id.clone()).collect();
     for id in &registered {
-        let decision = catalog
-            .decision(id)
-            .unwrap_or_else(|| panic!("{id} has no decision"));
-        match decision.check.as_ref().map(|c| &c.kind) {
+        let rule = catalog
+            .rule(id)
+            .unwrap_or_else(|| panic!("{id} has no rule"));
+        match rule.check.as_ref().map(|c| &c.kind) {
             Some(CheckKind::Cel(_) | CheckKind::Command(_) | CheckKind::Model(_)) => {}
-            other => panic!("{id} is registered but its decision's check is {other:?}"),
+            other => panic!("{id} is registered but its rule's check is {other:?}"),
         }
     }
     let checked: std::collections::BTreeSet<_> = catalog
-        .decisions()
+        .rules()
         .filter(|d| d.automated())
         .map(|d| d.id().to_owned())
         .collect();
-    // Every automated decision has a rule; the others are model checks a
+    // Every automated rule has a rule; the others are model checks a
     // project may enable, which the presets leave off.
     assert!(checked.is_subset(&registered));
     for extra in registered.difference(&checked) {
-        let decision = catalog.decision(extra).expect("a decision");
+        let rule = catalog.rule(extra).expect("a rule");
         assert!(matches!(
-            decision.check.as_ref().map(|c| &c.kind),
+            rule.check.as_ref().map(|c| &c.kind),
             Some(CheckKind::Model(_))
         ));
     }
@@ -188,13 +188,13 @@ fn every_fix_names_a_registered_fixer_and_the_registry_holds_no_other() {
     let registry = lighthouse_test_support::registry();
     let catalog = lighthouse_test_support::bundled();
     let mut fixable = std::collections::BTreeSet::new();
-    for decision in catalog.decisions() {
-        let Some(fix) = &decision.fix else { continue };
+    for rule in catalog.rules() {
+        let Some(fix) = &rule.fix else { continue };
         // A command fix is run by the fix run itself, which registers no fixer.
         if !matches!(fix.kind, FixKind::Cel { .. }) {
             continue;
         }
-        let id = &decision.id().to_owned();
+        let id = &rule.id().to_owned();
         fixable.insert(id.clone());
         assert!(registry.rule(id).is_some(), "{id} has a fix but no rule");
         let fixer = registry
@@ -218,7 +218,7 @@ fn the_bundled_fixes_say_what_each_rule_needs_to_be_fixed() {
     let catalog = lighthouse_test_support::bundled();
     let safety = |id: &str| {
         catalog
-            .decision(id)
+            .rule(id)
             .and_then(|d| d.fix.as_ref())
             .map(|f| f.safety.to_string())
     };
@@ -342,7 +342,7 @@ fn bundled_plugins_provide_cel_and_fallback_text_languages() {
         .into_iter()
         .filter(|id| {
             lighthouse_test_support::bundled()
-                .decision(id)
+                .rule(id)
                 .is_some_and(|d| d.automated())
         })
         .collect();

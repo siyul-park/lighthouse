@@ -1,4 +1,4 @@
-//! A unified diff as the files it would write: what `decision ask --edit`
+//! A unified diff as the files it would write: what `rule ask --edit`
 //! takes. The diff is git's (`git diff`, `git apply` reads it), with paths
 //! relative to the project root; each file of it is applied in memory.
 
@@ -127,7 +127,7 @@ fn relative(name: &str) -> Result<PathBuf> {
     Ok(path)
 }
 
-/// Fails for a file that makes the project's configuration or its decisions,
+/// Fails for a file that makes the project's configuration or its rules,
 /// which an overlay would change under the run.
 fn refuse(path: &Path) -> Result<()> {
     let configures = path
@@ -136,7 +136,7 @@ fn refuse(path: &Path) -> Result<()> {
         .is_some_and(|name| FILE_NAMES.contains(&name));
     if configures || path.starts_with(".lighthouse") {
         return Err(format!(
-            "{}: the configuration and the decisions cannot be edited by a what-if",
+            "{}: the configuration and the rules cannot be edited by a what-if",
             path.display()
         )
         .into());

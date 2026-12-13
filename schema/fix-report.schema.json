@@ -7,9 +7,6 @@
       "items": {
         "description": "A fix that was applied.",
         "properties": {
-          "decision": {
-            "type": "string"
-          },
           "description": {
             "type": "string"
           },
@@ -29,13 +26,16 @@
             "description": "A safe fix of what the change of other fixes introduced, in a file they\nall edited: the part of the change that is not theirs. In a file one fix\nedited it is part of that fix.",
             "type": "boolean"
           },
+          "rule": {
+            "type": "string"
+          },
           "safety": {
             "type": "string"
           }
         },
         "required": [
           "fingerprint",
-          "decision",
+          "rule",
           "fixer",
           "safety",
           "description",
@@ -49,9 +49,6 @@
       "items": {
         "description": "A finding that was left as it was, and why.",
         "properties": {
-          "decision": {
-            "type": "string"
-          },
           "fingerprint": {
             "type": "string"
           },
@@ -65,11 +62,14 @@
           },
           "reason": {
             "type": "string"
+          },
+          "rule": {
+            "type": "string"
           }
         },
         "required": [
           "fingerprint",
-          "decision",
+          "rule",
           "path",
           "line",
           "reason"
@@ -94,7 +94,7 @@
     },
     "models": {
       "additionalProperties": {
-        "description": "What became of the findings of one decision that were given to a model.",
+        "description": "What became of the findings of one rule that were given to a model.",
         "properties": {
           "answered": {
             "description": "Of them, those it replied to.",
@@ -146,7 +146,7 @@
         ],
         "type": "object"
       },
-      "description": "What became of the findings given to a model, by decision. Absent when\nno model was asked.",
+      "description": "What became of the findings given to a model, by rule. Absent when\nno model was asked.",
       "type": "object"
     },
     "previews": {
@@ -156,9 +156,6 @@
         "properties": {
           "apply": {
             "description": "The command line.",
-            "type": "string"
-          },
-          "decision": {
             "type": "string"
           },
           "description": {
@@ -178,6 +175,9 @@
             "type": "string"
           },
           "fixer": {
+            "type": "string"
+          },
+          "rule": {
             "type": "string"
           },
           "safety": {
@@ -200,7 +200,7 @@
         },
         "required": [
           "fingerprint",
-          "decision",
+          "rule",
           "fixer",
           "safety",
           "description",

@@ -12,7 +12,7 @@ use lighthouse_model::{
         SymbolKind, Target, Visibility,
     },
 };
-use lighthouse_plugin::FixDecision;
+use lighthouse_plugin::FixRule;
 use lighthouse_spec::FixScope;
 
 use super::{localize, tokens};
@@ -255,14 +255,14 @@ impl Fixture {
 
     /// The brief of the finding, with `localized` in it.
     fn brief(&self, scope: FixScope, localized: &Localized) -> String {
-        let decision = FixDecision {
+        let rule = FixRule {
             id: "r".to_owned(),
             requirement: "r requirement".to_owned(),
             context: String::new(),
         };
         let finding = self.finding();
         let target = Brief {
-            decision: &decision,
+            rule: &rule,
             instruction: None,
             examples: Vec::new(),
             scope,

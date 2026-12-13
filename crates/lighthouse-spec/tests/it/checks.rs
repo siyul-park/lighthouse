@@ -2,8 +2,8 @@
 
 use lighthouse_process::Policy;
 use lighthouse_spec::{
-    Batching, Catalog, Check, CheckKind, CommandCheck, Cwd, Decision, DecisionStatus, ModelCheck,
-    Output, Point, Program, ProgramSpec, Sandbox, Stdin, Subject, request,
+    Batching, Catalog, Check, CheckKind, CommandCheck, Cwd, ModelCheck, Output, Point, Program,
+    ProgramSpec, Rule, RuleStatus, Sandbox, Stdin, Subject, request,
 };
 use lighthouse_test_support::catalog::*;
 use serde_json::json;
@@ -12,8 +12,8 @@ fn check(value: serde_json::Value) -> Result<Check, serde_json::Error> {
     serde_json::from_value(value)
 }
 
-fn bundled(id: &str) -> &'static Decision {
-    lighthouse_test_support::bundled().decision(id).unwrap()
+fn bundled(id: &str) -> &'static Rule {
+    lighthouse_test_support::bundled().rule(id).unwrap()
 }
 
 #[test]
@@ -104,7 +104,7 @@ fn load_check(fields: &str) -> Result<Catalog, String> {
     let spec = format!(
         "  severity: error\n  check:\n    type: command\n    command: [lint]\n{fields}  examples:\n    - name: bad\n      language: go\n      kind: invalid\n      files: [{{ path: a.go, body: x }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: go\n      kind: valid\n      files: [{{ path: a.go, body: y }}]\n"
     );
-    Catalog::from_files(decision_with(&spec), &lighthouse_test_support::cel())
+    Catalog::from_files(rule_with(&spec), &lighthouse_test_support::cel())
         .map_err(|e| e.to_string())
 }
 
@@ -149,16 +149,16 @@ fn a_placeholder_the_binding_point_does_not_accept_is_refused_at_load() {
         let spec = format!(
             "  severity: error\n  check:\n    type: command\n    command: {args}\n  examples:\n    - name: bad\n      language: go\n      kind: invalid\n      files: [{{ path: a.go, body: x }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: go\n      kind: valid\n      files: [{{ path: a.go, body: y }}]\n"
         );
-        Catalog::from_files(decision_with(&spec), &lighthouse_test_support::cel())
+        Catalog::from_files(rule_with(&spec), &lighthouse_test_support::cel())
             .map_err(|e| e.to_string())
     };
-    for fine in [request::FILE, request::FILES, request::DECISION] {
+    for fine in [request::FILE, request::FILES, request::RULE] {
         assert!(refused(&format!("[lint, \"{fine}\"]")).is_ok(), "{fine}");
     }
     for (bad, hint) in [
         ("{model}", "not a placeholder"),
         (request::LINE, "not a placeholder"),
-        ("{rule}", "it is gone"),
+        ("{rule}", "it is `{{ request.rule.id }}` now"),
         ("{path}", "it is gone"),
         ("{file}", "it is `{{ request.file.path }}` now"),
     ] {
@@ -178,7 +178,7 @@ fn model_check() {
 }
 
 #[test]
-fn decision_cel_check() {
+fn rule_cel_check() {
     let own = bundled("core/max-lines");
     let unchecked = own.clone().map_spec(|mut s| {
         s.check = None;
@@ -190,11 +190,11 @@ fn decision_cel_check() {
 }
 
 #[test]
-fn decision_spec_enforced_needs_an_accepted_status_and_a_check() {
-    let decision = bundled("core/max-lines");
-    assert!(decision.enforced());
-    let proposed = decision.clone().map_spec(|mut s| {
-        s.status = DecisionStatus::Proposed;
+fn rule_spec_enforced_needs_an_accepted_status_and_a_check() {
+    let rule = bundled("core/max-lines");
+    assert!(rule.enforced());
+    let proposed = rule.clone().map_spec(|mut s| {
+        s.status = RuleStatus::Proposed;
         s
     });
     assert!(!proposed.enforced());
@@ -202,12 +202,12 @@ fn decision_spec_enforced_needs_an_accepted_status_and_a_check() {
 
 #[test]
 fn status_enforced_is_true_only_for_accepted() {
-    assert!(DecisionStatus::Accepted.enforced());
+    assert!(RuleStatus::Accepted.enforced());
     for status in [
-        DecisionStatus::Proposed,
-        DecisionStatus::Rejected,
-        DecisionStatus::Deprecated,
-        DecisionStatus::Superseded,
+        RuleStatus::Proposed,
+        RuleStatus::Rejected,
+        RuleStatus::Deprecated,
+        RuleStatus::Superseded,
     ] {
         assert!(!status.enforced(), "{status}");
     }
@@ -215,18 +215,18 @@ fn status_enforced_is_true_only_for_accepted() {
 
 #[test]
 fn status_is_default_only_for_accepted() {
-    assert!(DecisionStatus::Accepted.is_default());
-    assert!(!DecisionStatus::Rejected.is_default());
+    assert!(RuleStatus::Accepted.is_default());
+    assert!(!RuleStatus::Rejected.is_default());
 }
 
 #[test]
-fn a_supersession_names_decisions_that_exist_and_are_marked_superseded() {
+fn a_supersession_names_rules_that_exist_and_are_marked_superseded() {
     let two = |old_status: &str, supersedes: &str| {
         let old = format!("{SPEC}  status: {old_status}\n");
         let new = format!("{SPEC}  supersedes: [{supersedes}]\n");
         let mut files = base();
-        files.insert("p/s/old.yaml".into(), decision("p/old", &old));
-        files.insert("p/s/new.yaml".into(), decision("p/new", &new));
+        files.insert("p/s/old.yaml".into(), rule("p/old", &old));
+        files.insert("p/s/new.yaml".into(), rule("p/new", &new));
         files.insert(
             "p/pack.yaml".into(),
             pack("p", &[("s", &["a", "old", "new"])]),
@@ -237,7 +237,7 @@ fn a_supersession_names_decisions_that_exist_and_are_marked_superseded() {
     let not_marked = two("accepted", "p/old").unwrap_err().to_string();
     assert!(not_marked.contains("superseded"), "{not_marked}");
     let missing = two("superseded", "p/nope").unwrap_err().to_string();
-    assert!(missing.contains("no such decision"), "{missing}");
+    assert!(missing.contains("no such rule"), "{missing}");
 }
 
 #[test]
@@ -246,7 +246,7 @@ fn a_command_cannot_be_a_placeholder() {
         let spec = format!(
             "  severity: error\n  check:\n    type: command\n    command: {argv}\n  examples:\n    - name: bad\n      language: go\n      kind: invalid\n      files: [{{ path: a.go, body: x }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: go\n      kind: valid\n      files: [{{ path: a.go, body: y }}]\n"
         );
-        Catalog::from_files(decision_with(&spec), &lighthouse_test_support::cel())
+        Catalog::from_files(rule_with(&spec), &lighthouse_test_support::cel())
     };
     assert!(catalog("[lint, \"{{ request.file.path }}\"]").is_ok());
     let refused = catalog("[\"{{ request.file.path }}\"]")
@@ -263,7 +263,7 @@ fn supersession_that_goes_round_in_a_circle_is_an_error_of_any_length() {
         for (from, to) in links {
             let name = from.rsplit('/').next().unwrap();
             let spec = format!("{SPEC}  status: superseded\n  supersedes: [{to}]\n");
-            files.insert(format!("p/s/{name}.yaml"), decision(from, &spec));
+            files.insert(format!("p/s/{name}.yaml"), rule(from, &spec));
         }
         let names: Vec<&str> = ids.iter().map(|i| i.rsplit('/').next().unwrap()).collect();
         let mut all = vec!["a"];
@@ -330,9 +330,9 @@ fn a_program_shows_its_command_line_and_names_what_is_wrong_with_it() {
 
 #[test]
 fn a_binding_point_accepts_its_placeholders_and_an_output_finds_or_changes() {
-    use request::{DECISION, FILE, FILES, LINE, SYMBOL};
-    assert_eq!(Point::Check.accepts(), [FILE, FILES, DECISION]);
-    assert_eq!(Point::Fix.accepts(), [FILE, LINE, SYMBOL, DECISION]);
+    use request::{FILE, FILES, LINE, RULE, SYMBOL};
+    assert_eq!(Point::Check.accepts(), [FILE, FILES, RULE]);
+    assert_eq!(Point::Fix.accepts(), [FILE, LINE, SYMBOL, RULE]);
     assert!(Point::Verify.accepts().is_empty());
     assert_eq!(Point::Agent.accepts(), ["{model}"]);
     for finds in [Output::Lines, Output::Sarif, Output::Status] {
@@ -389,13 +389,13 @@ fn a_program_is_a_list_or_a_table() {
 }
 
 #[test]
-fn a_decision_of_the_catalog_as_it_ships_is_bundled_and_an_edited_one_is_not() {
+fn a_rule_of_the_catalog_as_it_ships_is_bundled_and_an_edited_one_is_not() {
     let shipped = bundled("core/formatted");
     assert!(shipped.bundled(lighthouse_test_support::bundled()));
 
     let mut value = serde_json::to_value(shipped).unwrap();
     value["spec"]["severity"] = json!("info");
-    let edited: Decision = serde_json::from_value(value).unwrap();
+    let edited: Rule = serde_json::from_value(value).unwrap();
     assert!(!edited.bundled(lighthouse_test_support::bundled()));
 }
 
@@ -511,7 +511,7 @@ fn a_batch_tells_many_files_what_the_command_tells_one_and_cwd_file_needs_the_te
 }
 
 #[test]
-fn cwd_file_is_a_check_of_a_file_scope_decision_which_runs_for_one_file() {
+fn cwd_file_is_a_check_of_a_file_scope_rule_which_runs_for_one_file() {
     let program = Program {
         cwd: Cwd::File,
         ..Program::of(vec!["gcassert".to_owned(), "./...".to_owned()])
@@ -523,7 +523,7 @@ fn cwd_file_is_a_check_of_a_file_scope_decision_which_runs_for_one_file() {
             .unwrap()
             .contains("`cwd: file`")
     );
-    // A fix has the file of its finding, not the scope of the decision.
+    // A fix has the file of its finding, not the scope of the rule.
     assert!(
         program
             .problem_in(Point::Fix, Subject::File)

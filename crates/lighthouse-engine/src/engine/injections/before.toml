@@ -4,86 +4,86 @@
 
 [[injections]]
 id = "attribute-variables"
-files = ["**/decisions/**/*.yaml", "**/decisions/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
+files = ["**/rules/**/*.yaml", "**/rules/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
 select = "$.documents[*]?(@.kind == \"Attribute\").spec.value.variables[*]"
 language = "cel"
 context = { identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" }, variable = { value = "$.expression", name = "$.name", params = "$.params[*]" } }
 
 [[injections]]
 id = "attribute-language-variables"
-files = ["**/decisions/**/*.yaml", "**/decisions/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
+files = ["**/rules/**/*.yaml", "**/rules/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
 select = "$.documents[*]?(@.kind == \"Attribute\").spec.languages.*.value.variables[*]"
 language = "cel"
 context = { identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" }, variable = { value = "$.expression", name = "$.name", params = "$.params[*]" } }
 
 [[injections]]
 id = "attribute-expressions"
-files = ["**/decisions/**/*.yaml", "**/decisions/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
+files = ["**/rules/**/*.yaml", "**/rules/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
 select = "$.documents[*]?(@.kind == \"Attribute\").spec.value['expression']"
 language = "cel"
 context = { declared = true, identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" } }
 
 [[injections]]
 id = "attribute-language-expressions"
-files = ["**/decisions/**/*.yaml", "**/decisions/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
+files = ["**/rules/**/*.yaml", "**/rules/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
 select = "$.documents[*]?(@.kind == \"Attribute\").spec.languages.*.value['expression']"
 language = "cel"
 context = { declared = true, identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" } }
 
 [[injections]]
-id = "decision-variables"
-files = ["**/decisions/**/*.yaml", "**/decisions/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
-select = "$.documents[*]?(@.kind == \"Decision\" && @.spec.check.type == \"cel\").spec.check.variables[*]"
+id = "rule-variables"
+files = ["**/rules/**/*.yaml", "**/rules/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
+select = "$.documents[*]?(@.kind == \"Rule\" && @.spec.check.type == \"cel\").spec.check.variables[*]"
 language = "cel"
 context = { identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" }, variable = { value = "$.expression", name = "$.name", params = "$.params[*]" } }
 
 [[injections]]
-id = "decision-where"
-files = ["**/decisions/**/*.yaml", "**/decisions/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
-select = "$.documents[*]?(@.kind == \"Decision\" && @.spec.check.type == \"cel\").spec.check.where"
+id = "rule-where"
+files = ["**/rules/**/*.yaml", "**/rules/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
+select = "$.documents[*]?(@.kind == \"Rule\" && @.spec.check.type == \"cel\").spec.check.where"
 language = "cel"
 context = { declared = true, identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" } }
 
 [[injections]]
-id = "decision-abstain"
-files = ["**/decisions/**/*.yaml", "**/decisions/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
-select = "$.documents[*]?(@.kind == \"Decision\" && @.spec.check.type == \"cel\").spec.check.abstain"
+id = "rule-abstain"
+files = ["**/rules/**/*.yaml", "**/rules/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
+select = "$.documents[*]?(@.kind == \"Rule\" && @.spec.check.type == \"cel\").spec.check.abstain"
 language = "cel"
 context = { declared = true, identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" } }
 
 [[injections]]
-id = "decision-evidence"
-files = ["**/decisions/**/*.yaml", "**/decisions/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
-select = "$.documents[*]?(@.kind == \"Decision\" && @.spec.check.type == \"cel\").spec.check.evidence.*"
+id = "rule-evidence"
+files = ["**/rules/**/*.yaml", "**/rules/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
+select = "$.documents[*]?(@.kind == \"Rule\" && @.spec.check.type == \"cel\").spec.check.evidence.*"
 language = "cel"
 context = { declared = true, identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" } }
 
 [[injections]]
-id = "decision-identity"
-files = ["**/decisions/**/*.yaml", "**/decisions/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
-select = "$.documents[*]?(@.kind == \"Decision\" && @.spec.check.type == \"cel\").spec.check.identity.*"
+id = "rule-identity"
+files = ["**/rules/**/*.yaml", "**/rules/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
+select = "$.documents[*]?(@.kind == \"Rule\" && @.spec.check.type == \"cel\").spec.check.identity.*"
 language = "cel"
 context = { declared = true, identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" } }
 
 [[injections]]
-id = "decision-at"
-files = ["**/decisions/**/*.yaml", "**/decisions/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
-select = "$.documents[*]?(@.kind == \"Decision\" && @.spec.check.type == \"cel\").spec.check.at.*"
+id = "rule-at"
+files = ["**/rules/**/*.yaml", "**/rules/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
+select = "$.documents[*]?(@.kind == \"Rule\" && @.spec.check.type == \"cel\").spec.check.at.*"
 language = "cel"
 context = { declared = true, identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" } }
 
 [[injections]]
-id = "decision-message"
-files = ["**/decisions/**/*.yaml", "**/decisions/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
-select = "$.documents[*]?(@.kind == \"Decision\" && @.spec.check.type == \"cel\").spec.check.message"
+id = "rule-message"
+files = ["**/rules/**/*.yaml", "**/rules/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
+select = "$.documents[*]?(@.kind == \"Rule\" && @.spec.check.type == \"cel\").spec.check.message"
 language = "cel"
 syntax = "template"
 context = { declared = true, identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" } }
 
 [[injections]]
-id = "decision-fix"
-files = ["**/decisions/**/*.yaml", "**/decisions/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
-select = "$.documents[*]?(@.kind == \"Decision\" && @.spec.fix.type == \"cel\").spec.fix.edits"
+id = "rule-fix"
+files = ["**/rules/**/*.yaml", "**/rules/**/*.yml", ".lighthouse/**/*.yaml", ".lighthouse/**/*.yml", "**/.lighthouse/**/*.yaml", "**/.lighthouse/**/*.yml"]
+select = "$.documents[*]?(@.kind == \"Rule\" && @.spec.fix.type == \"cel\").spec.fix.edits"
 language = "cel"
 context = { declared = true, identity = { kind = "$.documents[*].kind", name = "$.documents[*].metadata.name" } }
 

@@ -124,7 +124,7 @@ fn sarif_maps_severities_one_to_one() {
 }
 
 #[test]
-fn sarif_describes_a_rule_by_the_decision_it_cites_and_links_its_docs() {
+fn sarif_describes_a_rule_by_the_rule_it_cites_and_links_its_docs() {
     let findings = fixture();
     let briefing = Briefing {
         catalog: Some(lighthouse_test_support::bundled()),
@@ -146,12 +146,12 @@ fn sarif_describes_a_rule_by_the_decision_it_cites_and_links_its_docs() {
     assert_eq!(rules[0]["properties"]["status"], "accepted");
     assert_eq!(
         rules[0]["helpUri"],
-        "https://github.com/siyul-park/lighthouse/blob/main/docs/decisions/core.md#files-stay-small-and-cohesive"
+        "https://github.com/siyul-park/lighthouse/blob/main/docs/rules/core.md#files-stay-small-and-cohesive"
     );
     assert_eq!(rules[1]["id"], "demo/boom");
     assert!(
         rules[1].get("helpUri").is_none(),
-        "a rule without a decision has no page"
+        "a rule without a rule has no page"
     );
     let results = sarif["runs"][0]["results"].as_array().unwrap();
     assert_eq!(results[0]["ruleIndex"], 0);

@@ -1,4 +1,4 @@
-//! A model attached to a decision by a revision, and detached again, through
+//! A model attached to a rule by a revision, and detached again, through
 //! the command line. The model is the `command` provider of the fake plugin:
 //! it fails `maybe_bad`, passes `maybe_good` and is unsure of the rest.
 
@@ -13,14 +13,14 @@ use crate::{
     models_plugin::{declared, fingerprints, json, label_table, lighthouse},
 };
 
-pub(crate) const DECISION: &str = "local/naming-ban";
+pub(crate) const RULE: &str = "local/naming-ban";
 pub(crate) const MODEL: &str = "fake/learned@sha256:abc";
 
 pub(crate) fn attach(dir: &Path, extra: &[&str]) -> std::process::Output {
     let mut args = vec![
         "model",
         "attach",
-        DECISION,
+        RULE,
         "--labels",
         "labels.tsv",
         "--model",
@@ -35,10 +35,10 @@ pub(crate) fn attach(dir: &Path, extra: &[&str]) -> std::process::Output {
 }
 
 fn detach(dir: &Path) -> std::process::Output {
-    lighthouse(dir, &["model", "detach", DECISION, "--format", "json"])
+    lighthouse(dir, &["model", "detach", RULE, "--format", "json"])
 }
 
-/// How many of the decision's results a check reports as failures.
+/// How many of the rule's results a check reports as failures.
 pub(crate) fn failures(dir: &Path) -> usize {
     let out = lighthouse(
         dir,
@@ -69,7 +69,7 @@ fn a_model_that_passes_the_gate_is_attached_by_a_revision_and_checks_ask_it_firs
     let out = attach(dir.path(), &[]);
     assert_eq!(out.status.code(), Some(0), "{out:?}");
     let reply = json(&out);
-    assert_eq!(reply["decision"], DECISION);
+    assert_eq!(reply["rule"], RULE);
     assert_eq!(reply["model"], MODEL);
     assert!(reply.get("refused").is_none());
     assert_eq!(reply["evaluation"]["recall"]["hits"], 3);
@@ -82,7 +82,7 @@ fn a_model_that_passes_the_gate_is_attached_by_a_revision_and_checks_ask_it_firs
     let revision = &records.revisions[0];
     assert_eq!(reply["revision"], revision.id.as_str());
     let spec = &revision.spec;
-    assert_eq!(spec.decision, DECISION);
+    assert_eq!(spec.rule, RULE);
     assert_eq!(spec.parent, None);
     assert_eq!(spec.change, Change::Minor);
     assert_eq!(spec.model.as_deref(), Some(MODEL));
@@ -96,7 +96,7 @@ fn a_model_that_passes_the_gate_is_attached_by_a_revision_and_checks_ask_it_firs
     assert_eq!(spec.evaluation["precision"]["hits"], 3);
     assert_eq!(spec.evaluation["policy"]["precision"], 0.9);
     assert!(spec.meaning_version.is_some() && spec.check_revision.is_some());
-    assert_eq!(records.attached()[DECISION], MODEL);
+    assert_eq!(records.attached()[RULE], MODEL);
 
     // The check asks the attached model first: it fails `maybe_bad` too.
     assert_eq!(failures(dir.path()), 2);
@@ -136,7 +136,7 @@ fn a_model_that_misses_the_policy_is_refused_and_nothing_is_written() {
         &[
             "model",
             "attach",
-            DECISION,
+            RULE,
             "--labels",
             "labels.tsv",
             "--model",
@@ -162,7 +162,7 @@ fn detaching_unbinds_the_model_by_a_revision_that_follows_the_attaching_one() {
         &[
             "model",
             "detach",
-            DECISION,
+            RULE,
             "--attributed-to",
             "person:lee",
             "--format",
@@ -205,7 +205,7 @@ fn detaching_with_nothing_attached_is_a_usage_error() {
         message.contains("no model is attached to `local/naming-ban`"),
         "{message}"
     );
-    assert!(!dir.path().join(".lighthouse/decisions.jsonl").exists());
+    assert!(!dir.path().join(".lighthouse/judgments.jsonl").exists());
 }
 
 #[test]
@@ -217,9 +217,9 @@ fn eval_proposes_detaching_an_attached_model_that_misses_the_policy_and_only_the
         json(&lighthouse(
             dir,
             &[
-                "decision",
+                "rule",
                 "eval",
-                DECISION,
+                RULE,
                 "--labels",
                 "labels.tsv",
                 "--format",

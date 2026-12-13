@@ -14,7 +14,7 @@ use tempfile::TempDir;
 use lighthouse_model::{Document, Format};
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{
-    AttributeParams, Catalog, CheckKind, Config, Decision, Example, ExampleKind, Files, Fix,
+    AttributeParams, Catalog, CheckKind, Config, Example, ExampleKind, Files, Fix, Rule,
 };
 use serde_json::{Map, Value};
 
@@ -31,17 +31,17 @@ pub use witness::{
     Unit, Verdict, Visibility, Witness, enumerate,
 };
 
-/// Stack of a worker that checks decisions: the engine under an example
+/// Stack of a worker that checks rules: the engine under an example
 /// recurses deeply.
 const WORKER_STACK: usize = 8 << 20;
 
-/// The prefix of the ids of the decisions an example plants: local decisions.
+/// The prefix of the ids of the rules an example plants: local rules.
 const PLANTED: &str = "local/";
 
 /// Language of examples that need no language provider.
 const NEUTRAL: &str = "text";
 
-/// Runs the examples of catalog decisions through the whole engine, the way
+/// Runs the examples of catalog rules through the whole engine, the way
 /// `lighthouse check` would see them. The registry is built per example
 /// because an engine owns its registry.
 pub struct RuleTester<'a> {
@@ -53,20 +53,20 @@ pub struct RuleTester<'a> {
     plugin_env: Vec<(String, String)>,
 }
 
-/// How an example plants decisions of its own, and which of them order
+/// How an example plants rules of its own, and which of them order
 /// declarations.
 struct Planting<'a> {
     plant: Plant<'a>,
     orders: Orders,
 }
 
-/// Builds the registry and catalog of an example that writes local decisions
-/// of its own, given their files by file name, so that a decision about
-/// decisions can be shown on decisions of its own: the registry holds their
-/// rules and the catalog the decisions.
+/// Builds the registry and catalog of an example that writes local rules
+/// of its own, given their files by file name, so that a rule about
+/// rules can be shown on rules of its own: the registry holds their
+/// rules and the catalog the rules.
 pub type Plant<'a> = Box<dyn Fn(Files) -> Result<Planted, String> + Send + Sync + 'a>;
 
-/// The rules and decisions an example plants.
+/// The rules and rules an example plants.
 pub struct Planted {
     pub registry: Registry,
     pub catalog: Catalog,
@@ -86,9 +86,9 @@ impl<'a> RuleTester<'a> {
         }
     }
 
-    /// Lets the examples that write decisions of their own run with them, as
+    /// Lets the examples that write rules of their own run with them, as
     /// `plant` registers them; `orders` says which of them order
-    /// declarations, for the search of contradictions among decisions.
+    /// declarations, for the search of contradictions among rules.
     pub fn planting(mut self, plant: Plant<'a>, orders: Orders) -> Self {
         self.planting = Some(Planting { plant, orders });
         self
@@ -117,75 +117,74 @@ impl<'a> RuleTester<'a> {
         self
     }
 
-    /// Failures of every checked decision; empty when all examples hold. The
-    /// decisions are checked side by side and their failures put in catalog
+    /// Failures of every checked rule; empty when all examples hold. The
+    /// rules are checked side by side and their failures put in catalog
     /// order.
     pub fn check_all(&self) -> Vec<String> {
-        let decisions: Vec<&Decision> =
-            self.catalog.decisions().filter(|d| d.automated()).collect();
+        let rules: Vec<&Rule> = self.catalog.rules().filter(|d| d.automated()).collect();
         let pool = rayon::ThreadPoolBuilder::new()
             .stack_size(WORKER_STACK)
             .thread_name(|n| format!("lighthouse-check-{n}"))
             .build();
         let failures: Vec<Vec<String>> = match pool {
-            Ok(pool) => pool.install(|| decisions.par_iter().map(|d| self.check(d)).collect()),
-            Err(_) => decisions.iter().map(|d| self.check(d)).collect(),
+            Ok(pool) => pool.install(|| rules.par_iter().map(|d| self.check(d)).collect()),
+            Err(_) => rules.iter().map(|d| self.check(d)).collect(),
         };
         failures.into_iter().flatten().collect()
     }
 
-    /// Failures of one decision's examples, each prefixed `<id> <example>:`.
-    /// With a language filter, a decision that does not apply to that language
+    /// Failures of one rule's examples, each prefixed `<id> <example>:`.
+    /// With a language filter, a rule that does not apply to that language
     /// has nothing to show; one that does and has no example for it (and no
     /// language-neutral `text` example) is itself a failure: a checked rule
     /// must show what it does in every language it applies to. A command check
     /// that names the `files` it is run for is the exception: it has examples
     /// for the languages of those files only.
-    fn check(&self, decision: &Decision) -> Vec<String> {
-        self.tested(decision).failures
+    fn check(&self, rule: &Rule) -> Vec<String> {
+        self.tested(rule).failures
     }
 
     /// Like [`check`](Self::check), with the conflicts the examples declare and
     /// still have, which are not failures.
-    pub fn tested(&self, decision: &Decision) -> Tested {
+    pub fn tested(&self, rule: &Rule) -> Tested {
         let mut tested = Tested::default();
-        if !self.applies(decision) {
+        if !self.applies(rule) {
             return tested;
         }
-        let selected: Vec<&Example> = decision
+        let selected: Vec<&Example> = rule
             .examples
             .iter()
             .filter(|example| self.selects(example))
             .collect();
         if selected.is_empty() && self.language.is_some() {
             let language = self.language.as_deref().unwrap_or_default();
-            if !exempt(decision, language) {
+            if !exempt(rule, language) {
                 tested.failures.push(format!(
                     "{}: no example for language `{language}`",
-                    decision.id()
+                    rule.id()
                 ));
             }
             return tested;
         }
-        let model_only = model_only(decision);
+        let model_only = model_only(rule);
         let registry = (self.registry)();
         for example in selected {
-            // A candidate-only decision is not expected to emit a finding
+            // A candidate-only rule is not expected to emit a finding
             // without a bound model; its invalid example is checked by the
             // catalog's candidate-shape tests instead.
             if model_only && example.kind == ExampleKind::Invalid {
                 continue;
             }
-            if self.unrunnable(decision, example).is_some()
-                || self.not_applicable_for(decision, example).is_some()
+            if self.unrunnable(rule, example).is_some()
+                || self.not_applicable_for(rule, example).is_some()
                 || !self.lacking(&registry, example).is_empty()
             {
                 continue;
             }
-            match self.run(decision, example, &mut tested.spent) {
+            match self.run(rule, example, &mut tested.spent) {
                 Ok(known) => {
                     for mut conflict in known {
-                        decision.id().clone_into(&mut conflict.decision);
+                        rule.id().clone_into(&mut conflict.rule);
                         tested.conflicts.push(conflict.line());
                         tested.interferences.push(conflict);
                     }
@@ -193,54 +192,52 @@ impl<'a> RuleTester<'a> {
                 Err(failure) => {
                     tested
                         .failures
-                        .push(format!("{} {}: {failure}", decision.id(), example.name))
+                        .push(format!("{} {}: {failure}", rule.id(), example.name))
                 }
             }
         }
         tested
     }
 
-    /// The examples of `decision` that cannot run here, one line each: the
+    /// The examples of `rule` that cannot run here, one line each: the
     /// program of its command check is not installed. They are not failures:
     /// the tool is the user's to install. An example that needs a plugin
     /// that is not available is counted by [`lacking`](Self::lacking) instead.
-    pub fn skipped(&self, decision: &Decision) -> Vec<String> {
-        self.unrun(decision, Self::unrunnable)
+    pub fn skipped(&self, rule: &Rule) -> Vec<String> {
+        self.unrun(rule, Self::unrunnable)
     }
 
-    /// The examples of `decision` that are not run because an attribute it
+    /// The examples of `rule` that are not run because an attribute it
     /// reads has no value for their language, one line each: what reads it is
     /// not applicable there. Not failures, not skips.
-    pub fn not_applicable(&self, decision: &Decision) -> Vec<String> {
-        self.unrun(decision, Self::not_applicable_for)
+    pub fn not_applicable(&self, rule: &Rule) -> Vec<String> {
+        self.unrun(rule, Self::not_applicable_for)
     }
 
-    /// One line for each selected example of `decision` that `why` says
+    /// One line for each selected example of `rule` that `why` says
     /// cannot run.
     fn unrun(
         &self,
-        decision: &Decision,
-        why: impl Fn(&Self, &Decision, &Example) -> Option<String>,
+        rule: &Rule,
+        why: impl Fn(&Self, &Rule, &Example) -> Option<String>,
     ) -> Vec<String> {
-        if !self.applies(decision) {
+        if !self.applies(rule) {
             return Vec::new();
         }
-        decision
-            .examples
+        rule.examples
             .iter()
             .filter(|example| self.selects(example))
             .filter_map(|example| {
-                let reason = why(self, decision, example)?;
-                Some(format!("{} {}: {reason}", decision.id(), example.name))
+                let reason = why(self, rule, example)?;
+                Some(format!("{} {}: {reason}", rule.id(), example.name))
             })
             .collect()
     }
 
-    /// Why `example` is not applicable: the attribute `decision` reads that
+    /// Why `example` is not applicable: the attribute `rule` reads that
     /// has no value for its language.
-    fn not_applicable_for(&self, decision: &Decision, example: &Example) -> Option<String> {
-        decision
-            .attribute_use()
+    fn not_applicable_for(&self, rule: &Rule, example: &Example) -> Option<String> {
+        rule.attribute_use()
             .closure_in(&example.language)
             .iter()
             .filter_map(|id| self.catalog.attribute(id))
@@ -254,20 +251,20 @@ impl<'a> RuleTester<'a> {
             })
     }
 
-    /// The plugins that examples of `decision` need and the registry lacks,
+    /// The plugins that examples of `rule` need and the registry lacks,
     /// each with how many of its examples are not run for that. A plugin is
     /// needed by an example when a shareable project whose injections produce
     /// the language of the example lists it, as `core/authoring` lists the
     /// plugins of the files its CEL is written in.
-    pub fn lacking_plugins(&self, decision: &Decision) -> BTreeMap<String, usize> {
+    pub fn lacking_plugins(&self, rule: &Rule) -> BTreeMap<String, usize> {
         let mut lacking = BTreeMap::new();
-        if !self.applies(decision) {
+        if !self.applies(rule) {
             return lacking;
         }
         let registry = (self.registry)();
-        for example in decision.examples.iter().filter(|e| self.selects(e)) {
-            if self.unrunnable(decision, example).is_some()
-                || self.not_applicable_for(decision, example).is_some()
+        for example in rule.examples.iter().filter(|e| self.selects(e)) {
+            if self.unrunnable(rule, example).is_some()
+                || self.not_applicable_for(rule, example).is_some()
             {
                 continue;
             }
@@ -280,20 +277,20 @@ impl<'a> RuleTester<'a> {
 
     /// Why the example cannot run here, when it cannot: its command is not
     /// installed.
-    fn unrunnable(&self, decision: &Decision, example: &Example) -> Option<String> {
-        let program = program(decision, example)?;
+    fn unrunnable(&self, rule: &Rule, example: &Example) -> Option<String> {
+        let program = program(rule, example)?;
         if !program.contains('/') && !on_path(&program) {
             return Some(format!("`{program}` is not installed"));
         }
         None
     }
 
-    /// Whether the decision applies to the language under test, always when
+    /// Whether the rule applies to the language under test, always when
     /// there is none.
-    pub fn applies(&self, decision: &Decision) -> bool {
+    pub fn applies(&self, rule: &Rule) -> bool {
         self.language
             .as_deref()
-            .is_none_or(|language| decision.applies_to(language))
+            .is_none_or(|language| rule.applies_to(language))
     }
 
     fn selects(&self, example: &Example) -> bool {
@@ -339,33 +336,33 @@ impl<'a> RuleTester<'a> {
         )
     }
 
-    /// Runs `example` of `decision`; the conflicts it declares and still has.
+    /// Runs `example` of `rule`; the conflicts it declares and still has.
     fn run(
         &self,
-        decision: &Decision,
+        rule: &Rule,
         example: &Example,
         spent: &mut Spent,
     ) -> Result<Vec<Interference>, String> {
-        let fixing = decision.fix.as_ref().is_some_and(Fix::deterministic)
+        let fixing = rule.fix.as_ref().is_some_and(Fix::deterministic)
             && example.kind == ExampleKind::Invalid
             && !example.fixed.is_empty();
-        // A fix is judged by every rule of its engine, so the other decisions
+        // A fix is judged by every rule of its engine, so the other rules
         // have an engine of their own there.
         let others = if example.kind == ExampleKind::Valid || fixing {
-            self.others(decision, example)
+            self.others(rule, example)
         } else {
             Vec::new()
         };
         let started = Instant::now();
         let (registry, own) = self.built(example)?;
         let catalog = own.as_ref().unwrap_or(self.catalog);
-        let shared: &[&Decision] = if fixing { &[] } else { &others };
-        let mut configured: Vec<(&Decision, Option<&Map<String, Value>>)> =
-            vec![(decision, Some(&example.params))];
+        let shared: &[&Rule] = if fixing { &[] } else { &others };
+        let mut configured: Vec<(&Rule, Option<&Map<String, Value>>)> =
+            vec![(rule, Some(&example.params))];
         configured.extend(shared.iter().map(|other| (*other, None)));
         configured.extend(
             own.iter()
-                .flat_map(Catalog::decisions)
+                .flat_map(Catalog::rules)
                 .filter(|d| d.id().starts_with(PLANTED))
                 .map(|d| (d, None)),
         );
@@ -375,9 +372,9 @@ impl<'a> RuleTester<'a> {
             &self.extends(&example.language),
             &example.attributes,
         )?;
-        // A valid example is checked once for its own decision and the others,
+        // A valid example is checked once for its own rule and the others,
         // and the findings are told apart by their rule.
-        let mut rules = vec![decision.id().to_owned()];
+        let mut rules = vec![rule.id().to_owned()];
         if example.kind == ExampleKind::Valid {
             rules.extend(others.iter().map(|d| d.id().to_owned()));
         }
@@ -394,11 +391,11 @@ impl<'a> RuleTester<'a> {
                 .map(|(p, own)| Conflicts::new(Arc::new(own.clone()), Arc::clone(&p.orders))),
         }
         .run_rules(&rules, example)?;
-        // What stops the others from running does not stop the decision: an
-        // incomplete run is asked again for the decision alone.
+        // What stops the others from running does not stop the rule: an
+        // incomplete run is asked again for the rule alone.
         let (outcome, hits) = if together.incomplete.is_empty() {
-            let hits = hits_in(&together, example, |rule| rule != decision.id());
-            together.diagnostics.retain(|d| d.rule_id == decision.id());
+            let hits = hits_in(&together, example, |id| id != rule.id());
+            together.diagnostics.retain(|d| d.rule_id == rule.id());
             (together, Some(hits))
         } else if rules.len() > 1 {
             let own = engine.check(&[], &rules[..1]).map_err(|e| e.to_string())?;
@@ -430,7 +427,7 @@ impl<'a> RuleTester<'a> {
                     Ok::<_, String>((crossing, before))
                 })?;
                 timed(&mut spent.fix, || {
-                    self.check_fix(&engine, decision, example, dir.path())
+                    self.check_fix(&engine, rule, example, dir.path())
                 })?;
                 let after = timed(&mut spent.crossing, || cross(&crossing, &others, example))?;
                 judge(example, &introduced(example, dir.path(), &before, after))
@@ -439,9 +436,9 @@ impl<'a> RuleTester<'a> {
     }
 
     /// The registry an example runs with, and the catalog it plants when it
-    /// writes decisions of its own.
+    /// writes rules of its own.
     fn built(&self, example: &Example) -> Result<(Registry, Option<Catalog>), String> {
-        let files = local_decisions(example);
+        let files = local_rules(example);
         let planted = match (&self.planting, files.is_empty()) {
             (Some(planting), false) => Some((planting.plant)(files)?),
             _ => None,
@@ -452,19 +449,19 @@ impl<'a> RuleTester<'a> {
         ))
     }
 
-    /// Applies the decision's fix to the written example and holds it to the
+    /// Applies the rule's fix to the written example and holds it to the
     /// example's `fixed` files: the text is exactly that, the rule no longer
     /// fires, and a second application changes nothing.
     fn check_fix(
         &self,
         engine: &Engine,
-        decision: &Decision,
+        rule: &Rule,
         example: &Example,
         dir: &Path,
     ) -> Result<(), String> {
         let plan = FixPlan::from_catalog(self.catalog);
         let run = FixRun {
-            rules: vec![decision.id().to_owned()],
+            rules: vec![rule.id().to_owned()],
             unsafe_fixes: Some(true),
             ..FixRun::default()
         };
@@ -490,7 +487,7 @@ impl<'a> RuleTester<'a> {
             }
         }
         let again = engine
-            .check(&[], &[decision.id().to_owned()])
+            .check(&[], &[rule.id().to_owned()])
             .map_err(|e| e.to_string())?;
         if !again.diagnostics.is_empty() {
             return Err(format!(
@@ -510,12 +507,12 @@ impl<'a> RuleTester<'a> {
     }
 }
 
-/// What the examples of a decision came to.
+/// What the examples of a rule came to.
 #[derive(Debug, Default)]
 pub struct Tested {
     /// One line for each example that does not hold.
     pub failures: Vec<String>,
-    /// One line for each conflict with another decision that an example
+    /// One line for each conflict with another rule that an example
     /// declares and still has.
     pub conflicts: Vec<String>,
     /// The same conflicts, as the records the lines tell.
@@ -529,9 +526,9 @@ pub struct Tested {
 pub struct Spent {
     /// Building the registry and engine of the example and checking it.
     pub check: Duration,
-    /// Applying the decision's fix and judging the result.
+    /// Applying the rule's fix and judging the result.
     pub fix: Duration,
-    /// Checking the example against the other decisions.
+    /// Checking the example against the other rules.
     pub crossing: Duration,
 }
 
@@ -571,7 +568,7 @@ pub struct ExampleRun<'a> {
     /// toolchain, which every example directory holds unless the example has
     /// a file of that name.
     pub version_files: BTreeMap<String, String>,
-    /// The search for contradictions between decisions, when the example is
+    /// The search for contradictions between rules, when the example is
     /// about them.
     pub conflicts: Option<Conflicts>,
 }
@@ -607,8 +604,8 @@ impl ExampleRun<'_> {
     }
 }
 
-/// The files of the example that write local decisions, by file name.
-pub fn local_decisions(example: &Example) -> Files {
+/// The files of the example that write local rules, by file name.
+pub fn local_rules(example: &Example) -> Files {
     example
         .files
         .iter()
@@ -618,7 +615,7 @@ pub fn local_decisions(example: &Example) -> Files {
             let (documents, _) = Document::list(format, path, file.text());
             let writes = documents
                 .iter()
-                .any(|d| d.kind == "Decision" && d.name.starts_with(PLANTED));
+                .any(|d| d.kind == "Rule" && d.name.starts_with(PLANTED));
             let name = path.file_name()?.to_string_lossy().into_owned();
             writes.then(|| (name, file.text().to_owned()))
         })
@@ -663,12 +660,12 @@ fn found(run: &Run) -> Vec<(u32, &str)> {
         .collect()
 }
 
-/// A configuration that enables each of `rules` at its decision's severity,
-/// with the options of the example it is given, else the decision's own, and
+/// A configuration that enables each of `rules` at its rule's severity,
+/// with the options of the example it is given, else the rule's own, and
 /// the params the example sets for attributes.
 fn rules_config(
     registry: &Registry,
-    rules: &[(&Decision, Option<&Map<String, Value>>)],
+    rules: &[(&Rule, Option<&Map<String, Value>>)],
     extends: &[String],
     attributes: &AttributeParams,
 ) -> Result<Config, String> {
@@ -689,15 +686,15 @@ fn rules_config(
             own.extend(options);
         }
     };
-    for (decision, example) in rules {
-        let level = decision
+    for (rule, example) in rules {
+        let level = rule
             .severity
-            .ok_or_else(|| "a decision without severity has no rule".to_owned())?;
+            .ok_or_else(|| "a rule without severity has no rule".to_owned())?;
         let mut own = toml::Table::new();
         for (key, value) in example.iter().flat_map(|options| options.iter()) {
             own.insert(key.clone(), toml_value(value)?);
         }
-        set(decision.id(), level.to_string(), own);
+        set(rule.id(), level.to_string(), own);
     }
     let plugins: Vec<toml::Value> = registry
         .manifests()
@@ -763,24 +760,24 @@ fn describe(found: &[(u32, &str)]) -> String {
     out.trim_end().to_owned()
 }
 
-/// Whether `decision` needs no example in `language`: its check is a command
+/// Whether `rule` needs no example in `language`: its check is a command
 /// that names the files it is run for, or has no program for the language.
-fn exempt(decision: &Decision, language: &str) -> bool {
-    match decision.check.as_ref().map(|check| &check.kind) {
+fn exempt(rule: &Rule, language: &str) -> bool {
+    match rule.check.as_ref().map(|check| &check.kind) {
         Some(CheckKind::Command(command)) => {
-            !command.files.is_empty() || command.programs(decision).of(language).is_none()
+            !command.files.is_empty() || command.programs(rule).of(language).is_none()
         }
         _ => false,
     }
 }
 
-/// The program of `decision`'s command check for the language of `example`.
-fn program(decision: &Decision, example: &Example) -> Option<String> {
-    let Some(CheckKind::Command(command)) = decision.check.as_ref().map(|check| &check.kind) else {
+/// The program of `rule`'s command check for the language of `example`.
+fn program(rule: &Rule, example: &Example) -> Option<String> {
+    let Some(CheckKind::Command(command)) = rule.check.as_ref().map(|check| &check.kind) else {
         return None;
     };
     command
-        .programs(decision)
+        .programs(rule)
         .of(&example.language)?
         .command
         .first()

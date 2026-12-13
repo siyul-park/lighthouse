@@ -11,7 +11,7 @@ use std::{
 };
 
 use lighthouse_model::{Diagnostic, Span, Unavailable, slashed};
-use lighthouse_plugin::{EditRequest, Edited, FixDecision};
+use lighthouse_plugin::{EditRequest, Edited, FixRule};
 use lighthouse_protocol::ToolEvent;
 use lighthouse_protocol::hash;
 use lighthouse_spec::FixScope;
@@ -36,7 +36,7 @@ pub(in crate::fix) struct Batch<'a> {
     /// The agent the run asks, in the order it is tried: the binding the
     /// findings share.
     binding: Vec<String>,
-    /// The decisions whose safe fixes the project applies to the result.
+    /// The rules whose safe fixes the project applies to the result.
     tools: Vec<String>,
     /// The widest change allowed: the narrowest scope of the findings.
     scope: FixScope,
@@ -72,26 +72,26 @@ struct Attempt {
 }
 
 impl ModelFixer<'_> {
-    /// The batch of the findings of `file`, each with the decision it is of
+    /// The batch of the findings of `file`, each with the rule it is of
     /// and, for the scope `symbol`, its extent.
     pub(in crate::fix) fn batch<'a>(
         &'a self,
         world: &World<'_>,
         file: &'a Path,
-        findings: &[(&'a Diagnostic, &'a FixDecision, Option<Span>)],
+        findings: &[(&'a Diagnostic, &'a FixRule, Option<Span>)],
         tools: Vec<String>,
     ) -> Batch<'a> {
         let scope = findings
             .iter()
-            .map(|(_, decision, _)| self.scope_of(&decision.id))
+            .map(|(_, rule, _)| self.scope_of(&rule.id))
             .min()
             .unwrap_or_default();
         let targets = findings
             .iter()
-            .map(|&(finding, decision, _)| {
-                let fix = self.fixes.get(&decision.id);
+            .map(|&(finding, rule, _)| {
+                let fix = self.fixes.get(&rule.id);
                 Target {
-                    decision,
+                    rule,
                     instruction: fix.and_then(|f| f.instruction.as_deref()),
                     examples: fix.map_or_else(Vec::new, |f| f.examples.clone()),
                     scope,
@@ -118,7 +118,7 @@ impl ModelFixer<'_> {
         );
         let binding = findings
             .first()
-            .map(|(_, decision, _)| self.agent_for(&decision.id).to_vec())
+            .map(|(_, rule, _)| self.agent_for(&rule.id).to_vec())
             .unwrap_or_default();
         Batch {
             file,
@@ -202,7 +202,7 @@ impl ModelFixer<'_> {
 
     fn count(&self, batch: &Batch<'_>, event: Event) {
         for target in &batch.targets {
-            self.account.add(&target.decision.id, event);
+            self.account.add(&target.rule.id, event);
         }
     }
 

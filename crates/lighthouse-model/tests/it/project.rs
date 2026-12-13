@@ -699,7 +699,7 @@ fn project_with_documents_keeps_them_in_file_order_and_project_documents_lists_t
     let document = |file: &str, line: u32, name: &str| Document {
         file: file.into(),
         at: Position { line, col: 9 },
-        kind: "Decision".to_owned(),
+        kind: "Rule".to_owned(),
         name: name.to_owned(),
         uid: None,
         labels: Default::default(),
@@ -853,7 +853,7 @@ fn file_is_example_when_every_region_of_it_is_example_code() {
 }
 
 #[test]
-fn file_is_syntactic_when_the_provider_states_it_and_no_decision_judges_it() {
+fn file_is_syntactic_when_the_provider_states_it_and_no_rule_judges_it() {
     let file = |facts: &[(&str, &str)]| File {
         path: PathBuf::from("foo_arm64_test.go"),
         lang: "go".to_owned(),
