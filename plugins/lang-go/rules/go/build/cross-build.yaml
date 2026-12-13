@@ -107,7 +107,7 @@ spec:
       kind: invalid
       params:
         platforms:
-          - { GOOS: linux, GOARCH: arm64 }
+          - { GOOS: freebsd, GOARCH: amd64 }
       files:
         - path: go.mod
           body: |
@@ -120,12 +120,14 @@ spec:
 
             // Name is the name of the platform.
             func Name() string { return platform() }
-        - path: lib_darwin.go
+        - path: lib_host.go
           body: |
+            //go:build !freebsd
+
             package example
 
-            func platform() string { return "darwin" }
-        - path: lib_linux.go
+            func platform() string { return "host" }
+        - path: lib_freebsd.go
           body: |
             package example
 
@@ -138,7 +140,7 @@ spec:
       kind: invalid
       params:
         platforms:
-          - { GOOS: linux, GOARCH: arm64 }
+          - { GOOS: freebsd, GOARCH: amd64 }
       files:
         - path: sub/go.mod
           body: |
@@ -151,12 +153,14 @@ spec:
 
             // Name is the name of the platform.
             func Name() string { return platform() }
-        - path: sub/a_darwin.go
+        - path: sub/a_host.go
           body: |
+            //go:build !freebsd
+
             package example
 
-            func platform() string { return "darwin" }
-        - path: sub/a_linux.go
+            func platform() string { return "host" }
+        - path: sub/a_freebsd.go
           body: |
             package example
 
