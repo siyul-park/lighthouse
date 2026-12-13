@@ -45,6 +45,7 @@ impl World {
             writes: vec![self.work.path().to_owned()],
             network: network.to_vec(),
             deny: secrets(Some(self.home.path()), self.work.path()),
+            ..Profile::default()
         }
     }
 
@@ -126,6 +127,7 @@ fn a_program_reads_the_toolchain_and_the_project_but_not_its_secrets() {
     fs::write(root.path().join(".lighthouse/local.toml"), "[approval]").unwrap();
     let profile = Profile {
         deny: secrets(Some(world.home.path()), root.path()),
+        reads: vec![root.path().to_owned()],
         ..Profile::default()
     };
     let script = format!(

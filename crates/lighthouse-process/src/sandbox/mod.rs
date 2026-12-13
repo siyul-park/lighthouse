@@ -73,6 +73,9 @@ pub enum Sandbox<'a> {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Profile {
     pub writes: Vec<PathBuf>,
+    /// What it reads even where a backend hides a place of the host (`/tmp`
+    /// on Linux): the project.
+    pub reads: Vec<PathBuf>,
     /// Hosts, as `name`, `*.suffix` or either with `:port`.
     pub network: Vec<String>,
     pub deny: Vec<PathBuf>,
@@ -167,6 +170,7 @@ impl Profile {
         let home = env::var_os("HOME").map(PathBuf::from);
         Self {
             deny: secrets(home.as_deref(), root),
+            reads: vec![root.to_owned()],
             ..Self::default()
         }
     }
@@ -190,8 +194,9 @@ pub(crate) struct Started {
 }
 
 impl Started {
-    /// Gets everything a run under `profile` needs, or says why it cannot be.
-    pub(crate) fn new(profile: &Profile, cwd: &Path) -> Result<Self, String> {
+    /// Gets everything a run of `argv` under `profile` needs, or says why it
+    /// cannot be.
+    pub(crate) fn new(profile: &Profile, argv: &[String], cwd: &Path) -> Result<Self, String> {
         if env::var_os("HOME").is_none_or(|home| home.is_empty()) {
             return Err("cannot locate the user's secrets: HOME is not set".to_owned());
         }
@@ -210,7 +215,7 @@ impl Started {
             .then(|| Proxy::start(&profile.network))
             .transpose()
             .map_err(|e| format!("no network proxy: {e}"))?;
-        let plan = Plan::of(profile, &tmp, cwd, proxy.as_ref().map(Proxy::port))?;
+        let plan = Plan::of(profile, argv, &tmp, cwd, proxy.as_ref().map(Proxy::port))?;
         let uplink = plan
             .bridge
             .as_ref()
