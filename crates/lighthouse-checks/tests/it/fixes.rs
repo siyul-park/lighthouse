@@ -573,7 +573,8 @@ fn the_bundled_fixers_of_a_pack_are_those_of_its_decisions_with_a_fix() {
 /// The plugin of a decision about `subject` (a scope and a `select`) whose fix
 /// is `fix`, with `check_extra` lines after the check.
 fn plugin_about(
-    (subject, select): (&str, &str),
+    subject: &str,
+    select: &str,
     fix: &str,
     check_extra: &str,
 ) -> Result<Checks, lighthouse_checks::Error> {
@@ -594,7 +595,7 @@ fn plugin_about(
 
 /// A fixer of a decision about `subject` (a scope and a `select`), whose fix is `fix`.
 fn about(subject: &str, select: &str, fix: &str) -> Box<dyn Fixer> {
-    plugin_about((subject, select), fix, "")
+    plugin_about(subject, select, fix, "")
         .unwrap()
         .fixers()
         .remove(0)
@@ -637,7 +638,10 @@ fn a_finding_that_cannot_be_traced_to_its_object_is_an_error_not_a_null_object()
     .unwrap_err()
     .to_string();
 
-    assert!(error.contains("object"), "{error}");
+    assert_eq!(
+        error,
+        "local/probe: fix: `object` of the finding: the finding names no symbol"
+    );
 }
 
 #[test]
@@ -668,12 +672,14 @@ fn a_fix_reading_the_object_of_a_directive_is_refused_when_the_catalog_loads() {
         "safety: unsafe\ntype: cel\nedits: \"[replace(request.finding.span, object.snippet)]\"";
     let ignores = "safety: unsafe\ntype: cel\nedits: \"[replace(request.finding.span, '')]\"";
 
-    let refused = plugin_about(("file", "directive"), reads, "");
-    let allowed = plugin_about(("file", "directive"), ignores, "");
+    let refused = plugin_about("file", "directive", reads, "");
+    let allowed = plugin_about("file", "directive", ignores, "");
 
     let message = refused.err().expect("refused").to_string();
-    assert!(message.contains("directive"), "{message}");
-    assert!(message.contains("FA-4"), "{message}");
+    assert_eq!(
+        message,
+        "local/probe: fix: reading `object` of a directive is not supported yet"
+    );
     assert!(allowed.is_ok());
 }
 
@@ -683,11 +689,14 @@ fn a_fix_reading_the_object_of_an_edge_whose_check_sets_an_identity_is_refused()
         "safety: unsafe\ntype: cel\nedits: \"[replace(request.finding.span, object.from)]\"";
     let identity = "    identity: { subject: 'object.from' }\n";
 
-    let refused = plugin_about(("edge", "edge"), reads, identity);
-    let allowed = plugin_about(("edge", "edge"), reads, "");
+    let refused = plugin_about("edge", "edge", reads, identity);
+    let allowed = plugin_about("edge", "edge", reads, "");
 
     let message = refused.err().expect("refused").to_string();
-    assert!(message.contains("identity"), "{message}");
+    assert_eq!(
+        message,
+        "local/probe: fix: reading `object` of a edge whose check sets an `identity` is not supported yet"
+    );
     assert!(allowed.is_ok());
 }
 

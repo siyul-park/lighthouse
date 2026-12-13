@@ -18,7 +18,9 @@ use crate::{
     attribute::{self, Values},
     builder::Builder,
     eval::{Frame, Template, Var, cel_fact, compile, compile_all},
-    fact::{COMMENT, FACT, FUNCTION, Facts, SYMBOL, Subject, TEST, class_of, fact_key},
+    fact::{
+        COMMENT, FACT, FUNCTION, Facts, SYMBOL, Subject, TEST, class_of, fact_key, subject_key,
+    },
     facts,
     indexes::Queried,
     library::{self, FileScope, NodeScope, Role, Variables},
@@ -62,20 +64,13 @@ impl CelRule {
             .map(|i| Identity::compile(cel, id, i))
             .transpose()?;
         let abstain = Abstain::new(cel, decision, check, select)?;
-        let roots = [&condition]
-            .into_iter()
+        let expressions = check
+            .expressions()
+            .map(|(what, source)| compile(cel, id, &what, source))
+            .collect::<Result<Vec<Program>, Error>>()?;
+        let roots = expressions
+            .iter()
             .chain(message.programs())
-            .chain(evidence.iter().map(|(_, program)| program))
-            .chain(
-                at.iter()
-                    .flat_map(|at| [&at.symbol, &at.line, &at.end_line].into_iter().flatten()),
-            )
-            .chain(
-                identity
-                    .iter()
-                    .flat_map(|i| [Some(&i.subject), i.snippet.as_ref()].into_iter().flatten()),
-            )
-            .chain(abstain.iter().map(Abstain::program))
             .collect::<Vec<&Program>>();
         let variables = library::variables(
             comp,

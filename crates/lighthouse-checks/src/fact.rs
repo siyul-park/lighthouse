@@ -204,9 +204,10 @@ pub fn subject_key(subject: &str, id: &str) -> String {
     format!("{subject}\0{id}")
 }
 
-/// The sort and the id a [`subject_key`] names.
-pub fn subject_of(key: &str) -> (&str, &str) {
-    key.split_once('\0').unwrap_or_default()
+/// The sort and the id a [`subject_key`] names; none when `key` is no such
+/// key.
+pub fn subject_of(key: &str) -> Option<(&str, &str)> {
+    key.split_once('\0')
 }
 
 /// The key of the facts of the subjects of the sort `sort` in the file `file`

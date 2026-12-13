@@ -39,22 +39,8 @@ pub(super) fn reads_of_decision(
     let mut sources: Vec<String> = Vec::new();
     let check = decision.cel_check();
     if let Some(check) = &check {
-        sources.push(check.condition.clone());
+        sources.extend(check.expressions().map(|(_, source)| source.to_owned()));
         sources.extend(check.variables.iter().map(|v| v.expression.clone()));
-        sources.extend(check.evidence.values().cloned());
-        if let Some(at) = &check.at {
-            sources.extend(
-                [&at.symbol, &at.line, &at.end_line]
-                    .into_iter()
-                    .flatten()
-                    .cloned(),
-            );
-        }
-        if let Some(identity) = &check.identity {
-            sources.push(identity.subject.clone());
-            sources.extend(identity.snippet.clone());
-        }
-        sources.extend(check.abstain.clone());
         let message = parse_template(&check.message)
             .map_err(|e| Error::invalid(id, format!("message: {e}")))?;
         sources.extend(message.into_iter().filter_map(|part| match part {

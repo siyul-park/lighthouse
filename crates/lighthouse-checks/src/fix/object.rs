@@ -12,7 +12,7 @@ use crate::{
     attribute::{self, Values},
     builder::{Builder, subject_value},
     eval::{Var, cel_fact},
-    fact::{FUNCTION, SYMBOL, TEST},
+    fact::{FUNCTION, SYMBOL, TEST, subject_of},
     facts, modules,
 };
 
@@ -57,7 +57,7 @@ impl Object {
             Select::Event => Self::Event,
             Select::Module | Select::Edge if identity => {
                 return Err(format!(
-                    "reading `object` of a {} whose check sets an `identity` is not supported before FA-4",
+                    "reading `object` of a {} whose check sets an `identity` is not supported yet",
                     select.name()
                 ));
             }
@@ -65,7 +65,7 @@ impl Object {
             Select::Edge => Self::Edge,
             Select::Directive | Select::Decision => {
                 return Err(format!(
-                    "reading `object` of a {} is not supported before FA-4",
+                    "reading `object` of a {} is not supported yet",
                     select.name()
                 ));
             }
@@ -159,7 +159,7 @@ impl Lookup<'_, '_> {
     /// when the check did not set an identity of its own.
     fn key(&self) -> Option<&str> {
         let subject = self.finding.subject.as_deref()?;
-        let (file, key) = subject.split_once('\0')?;
+        let (file, key) = subject_of(subject)?;
         (file == self.finding.file.to_string_lossy()).then_some(key)
     }
 
@@ -170,7 +170,7 @@ impl Lookup<'_, '_> {
         let mut found = self
             .project
             .edges()
-            .filter(|edge| format!("{:?}->{:?}", edge.from, edge.to) == key);
+            .filter(|edge| facts::edge_key(edge) == key);
         match (found.next(), found.next()) {
             (Some(edge), None) => Ok(cel_fact(&facts::edge(self.project, edge))),
             (None, _) => Err(format!("no edge is `{key}`")),

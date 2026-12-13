@@ -171,14 +171,16 @@ impl Queries for Pull<'_> {
             return Ok(built);
         }
         if kind == crate::attribute::KIND {
-            let (id, file) = key.split_once('\0').ok_or_else(|| {
+            let (id, file) = subject_of(key).ok_or_else(|| {
                 lighthouse_plugin::Error::Failed(format!("`{key}` is no attribute key"))
             })?;
             let values = crate::attribute::pulled(self.graph, id, file).map_err(broken)?;
             return Ok(values);
         }
         if kind == MEASURES {
-            let (_, file) = subject_of(key);
+            let (_, file) = subject_of(key).ok_or_else(|| {
+                lighthouse_plugin::Error::Failed(format!("`{key}` is no key of `{MEASURES}`"))
+            })?;
             let json = self
                 .graph
                 .query(&ANALYSIS, &(MEASURES.to_owned(), file.to_owned()))

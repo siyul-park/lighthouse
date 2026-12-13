@@ -6,11 +6,9 @@
 
 use std::collections::BTreeSet;
 
-use lighthouse_spec::Decision;
+use lighthouse_spec::{AttributeParams, Decision};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-
-use crate::engine::Params;
 
 mod analysis;
 mod build;
@@ -265,7 +263,7 @@ impl Alphabet {
     pub fn of(
         language: Language,
         cell: &[(&Decision, &Map<String, Value>)],
-        attributes: &Params,
+        attributes: &AttributeParams,
     ) -> Result<Self, Incomplete> {
         let mut alphabet = Self {
             tests: false,

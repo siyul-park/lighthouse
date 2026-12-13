@@ -34,8 +34,8 @@ mod walk;
 use lighthouse_model::Schema;
 
 pub use attribute::{
-    Attribute, AttributeLanguage, AttributeSpec, AttributeSubject, AttributeValue, CelValue,
-    RESERVED_FIELDS,
+    Attribute, AttributeLanguage, AttributeParams, AttributeSpec, AttributeSubject, AttributeValue,
+    CelValue, RESERVED_FIELDS,
 };
 pub use attribute_use::{AttributeRef, AttributeUse};
 pub use catalog::Catalog;

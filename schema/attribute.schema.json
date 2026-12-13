@@ -89,37 +89,37 @@
         },
         {
           "const": "comment",
-          "description": "Not supported before FA-4.",
+          "description": "Not supported yet.",
           "type": "string"
         },
         {
           "const": "directive",
-          "description": "Not supported before FA-4.",
+          "description": "Not supported yet.",
           "type": "string"
         },
         {
           "const": "module",
-          "description": "Not supported before FA-4.",
+          "description": "Not supported yet.",
           "type": "string"
         },
         {
           "const": "project",
-          "description": "Not supported before FA-4.",
+          "description": "Not supported yet.",
           "type": "string"
         },
         {
           "const": "edge",
-          "description": "Not supported before FA-4.",
+          "description": "Not supported yet.",
           "type": "string"
         },
         {
           "const": "event",
-          "description": "Not supported before FA-4.",
+          "description": "Not supported yet.",
           "type": "string"
         },
         {
           "const": "decision",
-          "description": "Not supported before FA-4.",
+          "description": "Not supported yet.",
           "type": "string"
         }
       ]

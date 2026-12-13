@@ -97,7 +97,10 @@ fn a_field_is_unique_over_the_hierarchy_snake_case_and_not_reserved() {
     for subject in ["module", "comment", "directive"] {
         let unsupported = [symbol("a", subject, "ok")];
         let error = catalog(&unsupported, "").unwrap_err().to_string();
-        assert!(error.contains("FA-4"), "{subject}: {error}");
+        assert!(
+            error.contains(&format!("subject `{subject}` is not supported yet")),
+            "{error}"
+        );
     }
 }
 

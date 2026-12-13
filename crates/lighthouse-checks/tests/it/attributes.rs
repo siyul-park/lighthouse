@@ -2,7 +2,7 @@
 //! read class of their own, configured by the project, and absent for the
 //! languages that have no block.
 
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, path::Path};
 
 use lighthouse_engine::Run;
 use lighthouse_model::ucm::EdgeKind;
@@ -379,17 +379,18 @@ const PLAIN: &str = "apiVersion: lighthouse/v1alpha1\nkind: Decision\nmetadata:\
 /// when `local/size` (`expression`, 10 times `scale` for the bundled one) is
 /// over 10, next to `local/plain`, which reads no attribute; run against a
 /// cache kept in `cache`, with the project's `attributes` configuration.
-fn long(at: (&std::path::Path, &std::path::Path), attributes: &str, expression: &str) -> Run {
+fn long(project: &Path, cache: &Path, attributes: &str, expression: &str) -> Run {
     let attribute = format!(
         "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/size\nspec:\n  subject: file\n  field: size\n  description: How long a file is, times a factor.\n  params:\n    properties:\n      scale:\n        {{ type: integer, default: 1, description: A factor. }}\n  value:\n    type: cel\n    expression: '{expression}'\n"
     );
-    kept(at, &attribute, attributes, None)
+    kept(project, cache, &attribute, attributes, None)
 }
 
 /// [`long`] over `attribute`, a whole document, whose evaluations may take at
 /// most `deadline`.
 fn kept(
-    (project, cache): (&std::path::Path, &std::path::Path),
+    project: &Path,
+    cache: &Path,
     attribute: &str,
     attributes: &str,
     deadline: Option<std::time::Duration>,
@@ -459,12 +460,11 @@ fn spent(run: &Run) -> (usize, usize, usize) {
 #[test]
 fn a_warm_graph_judges_again_when_only_the_params_of_the_attribute_change() {
     let (project, cache) = (project(), tempfile::tempdir().unwrap());
-    let at = (project.path(), cache.path());
     let scaled = "[attributes.\"local/size\"]\nparams = { scale = 3 }\n";
 
-    let plain = long(at, "", TENFOLD);
-    let configured = long(at, scaled, TENFOLD);
-    let again = long(at, "", TENFOLD);
+    let plain = long(project.path(), cache.path(), "", TENFOLD);
+    let configured = long(project.path(), cache.path(), scaled, TENFOLD);
+    let again = long(project.path(), cache.path(), "", TENFOLD);
 
     assert_eq!(
         [plain, configured, again].map(|run| run.diagnostics.len()),
@@ -475,12 +475,11 @@ fn a_warm_graph_judges_again_when_only_the_params_of_the_attribute_change() {
 #[test]
 fn a_warm_run_evaluates_again_only_the_attribute_whose_configuration_changed_and_its_readers() {
     let (project, cache) = (project(), tempfile::tempdir().unwrap());
-    let at = (project.path(), cache.path());
     let scaled = "[attributes.\"local/size\"]\nparams = { scale = 3 }\n";
 
-    let cold = long(at, "", TENFOLD);
-    let warm = long(at, "", TENFOLD);
-    let configured = long(at, scaled, TENFOLD);
+    let cold = long(project.path(), cache.path(), "", TENFOLD);
+    let warm = long(project.path(), cache.path(), "", TENFOLD);
+    let configured = long(project.path(), cache.path(), scaled, TENFOLD);
 
     // (evaluations of the attribute, rules judged, rules still green)
     assert_eq!(spent(&cold), (1, 2, 0));
@@ -491,11 +490,10 @@ fn a_warm_run_evaluates_again_only_the_attribute_whose_configuration_changed_and
 #[test]
 fn a_warm_run_evaluates_the_attribute_again_when_only_how_it_is_computed_changes() {
     let (project, cache) = (project(), tempfile::tempdir().unwrap());
-    let at = (project.path(), cache.path());
 
-    let cold = long(at, "", TENFOLD);
-    let same = long(at, "", TENFOLD);
-    let changed = long(at, "", "20 * params.scale");
+    let cold = long(project.path(), cache.path(), "", TENFOLD);
+    let same = long(project.path(), cache.path(), "", TENFOLD);
+    let changed = long(project.path(), cache.path(), "", "20 * params.scale");
 
     assert_eq!(spent(&cold), (1, 2, 0));
     assert_eq!(spent(&same), (0, 0, 0));
@@ -550,11 +548,16 @@ fn a_fix_reads_the_attributes_with_the_params_of_its_example() {
 #[test]
 fn an_attribute_that_outlasts_its_deadline_is_incomplete_and_is_valued_again_with_more_time() {
     let (project, cache) = (project(), tempfile::tempdir().unwrap());
-    let at = (project.path(), cache.path());
     let attribute = "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/size\nspec:\n  subject: file\n  field: size\n  description: A size.\n  params:\n    properties:\n      scale:\n        { type: integer, default: 1, description: A factor. }\n  value:\n    type: cel\n    expression: '20'\n";
 
-    let late = kept(at, attribute, "", Some(std::time::Duration::ZERO));
-    let timely = kept(at, attribute, "", None);
+    let late = kept(
+        project.path(),
+        cache.path(),
+        attribute,
+        "",
+        Some(std::time::Duration::ZERO),
+    );
+    let timely = kept(project.path(), cache.path(), attribute, "", None);
 
     let reasons: Vec<&str> = late.incomplete.iter().map(|i| i.reason.as_str()).collect();
     assert_eq!(
@@ -568,7 +571,6 @@ fn an_attribute_that_outlasts_its_deadline_is_incomplete_and_is_valued_again_wit
 #[test]
 fn a_warm_run_values_an_attribute_again_when_a_block_is_added_for_a_language_that_had_none() {
     let (project, cache) = (project(), tempfile::tempdir().unwrap());
-    let at = (project.path(), cache.path());
     let document = |languages: &str| {
         format!(
             "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/size\nspec:\n  subject: file\n  field: size\n  description: A size.\n  params:\n    properties:\n      scale:\n        {{ type: integer, default: 1, description: A factor. }}\n  languages:\n{languages}"
@@ -578,9 +580,16 @@ fn a_warm_run_values_an_attribute_again_when_a_block_is_added_for_a_language_tha
         format!("    {language}:\n      value:\n        type: cel\n        expression: '20'\n")
     };
 
-    let without = kept(at, &document(&block("rust")), "", None);
+    let without = kept(
+        project.path(),
+        cache.path(),
+        &document(&block("rust")),
+        "",
+        None,
+    );
     let with = kept(
-        at,
+        project.path(),
+        cache.path(),
         &document(&format!("{}{}", block("rust"), block("text"))),
         "",
         None,

@@ -27,7 +27,7 @@ use crate::{
     Composition,
     builder::{Builder, Over},
     eval::{Var, cel_fact, compile, to_json},
-    fact::{FUNCTION, Fact, Facts, SYMBOL, Subject, TEST, class_of},
+    fact::{FUNCTION, Fact, Facts, SYMBOL, Subject, TEST, class_of, subject_key},
     glob::slashed,
     graph::{Pull, Pulls, READS, SUBJECT, workspace},
     indexes::Queried,
@@ -287,7 +287,7 @@ enum Found {
 /// The key of the values of attribute `id` in `file`, spelled the same wherever
 /// it is asked.
 pub fn key(id: &str, file: &Path) -> String {
-    format!("{id}\0{}", slashed(file))
+    subject_key(id, &slashed(file))
 }
 
 /// Sets what the project configures of the params of `id` at `file`.

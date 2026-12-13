@@ -4,15 +4,12 @@
 //! decisions of a catalog under test or over the cells of a project. There is
 //! no other path to one.
 
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    sync::Arc,
-};
+use std::{collections::BTreeSet, sync::Arc};
 
-use lighthouse_engine::{Bounded, Conflicts, Contradicted, Gaps, Nogood};
+use lighthouse_engine::{Bounded, Cell, Conflicts, Contradicted, Gaps, Nogood};
 use lighthouse_model::Options;
 use lighthouse_plugin::Registry;
-use lighthouse_spec::{Catalog, Config, Decision};
+use lighthouse_spec::{AttributeParams, Catalog, Config, Decision};
 
 use crate::Session;
 
@@ -101,7 +98,12 @@ pub(crate) fn in_catalog(
         if decisions.is_empty() {
             continue;
         }
-        let found = conflicts.search_once(&registry, language, (decisions, BTreeMap::new()));
+        let cell = Cell {
+            language,
+            decisions,
+            attributes: AttributeParams::new(),
+        };
+        let found = conflicts.search_once(&registry, &cell);
         searched.unsearched.extend(found.lost_notice(language));
         gaps.add(language, &found);
         if let Some(bounded) = &found.bounded {

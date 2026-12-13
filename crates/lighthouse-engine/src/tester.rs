@@ -13,7 +13,9 @@ use tempfile::TempDir;
 
 use lighthouse_model::{Document, Format};
 use lighthouse_plugin::Registry;
-use lighthouse_spec::{Catalog, CheckKind, Config, Decision, Example, ExampleKind, Files, Fix};
+use lighthouse_spec::{
+    AttributeParams, Catalog, CheckKind, Config, Decision, Example, ExampleKind, Files, Fix,
+};
 use serde_json::{Map, Value};
 
 use crate::{Conflicts, Engine, FixPlan, FixRun, ModelOptions, Orders, Run, unified_diff};
@@ -668,7 +670,7 @@ fn rules_config(
     registry: &Registry,
     rules: &[(&Decision, Option<&Map<String, Value>>)],
     extends: &[String],
-    attributes: &BTreeMap<String, Map<String, Value>>,
+    attributes: &AttributeParams,
 ) -> Result<Config, String> {
     let mut table = toml::Table::new();
     let mut set = |id: &str, level: String, options: toml::Table| {

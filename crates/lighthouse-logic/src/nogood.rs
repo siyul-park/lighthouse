@@ -8,7 +8,7 @@
 #[cfg(test)]
 mod tests;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use lighthouse_protocol::hash;
 use lighthouse_spec::{Decision, Error};
@@ -36,7 +36,7 @@ impl Assumption {
         decision: &Decision,
         configured: &Map<String, Value>,
         language: Option<&str>,
-        attributes: &BTreeMap<String, Map<String, Value>>,
+        attributes: &lighthouse_spec::AttributeParams,
     ) -> Result<Self, Error> {
         Ok(Self {
             uid: decision.key().to_owned(),
@@ -236,7 +236,7 @@ pub fn digest(
     decision: &Decision,
     configured: &Map<String, Value>,
     language: Option<&str>,
-    attributes: &BTreeMap<String, Map<String, Value>>,
+    attributes: &lighthouse_spec::AttributeParams,
 ) -> Result<String, Error> {
     let options = decision.resolve_options(configured, language)?;
     let mut identity = json!({

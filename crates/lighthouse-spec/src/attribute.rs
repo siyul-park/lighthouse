@@ -22,6 +22,10 @@ pub const RESERVED_FIELDS: [&str; 8] = [
     OBJECT, "syntax", "id", "kind", "type", PARAMS, VARIABLES, REQUEST,
 ];
 
+/// What a project or an example sets of the params of attributes, by
+/// attribute id.
+pub type AttributeParams = BTreeMap<String, Map<String, Value>>;
+
 /// The spec of the `Attribute` kind.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -59,19 +63,19 @@ pub enum AttributeSubject {
     Symbol,
     Function,
     Test,
-    /// Not supported before FA-4.
+    /// Not supported yet.
     Comment,
-    /// Not supported before FA-4.
+    /// Not supported yet.
     Directive,
-    /// Not supported before FA-4.
+    /// Not supported yet.
     Module,
-    /// Not supported before FA-4.
+    /// Not supported yet.
     Project,
-    /// Not supported before FA-4.
+    /// Not supported yet.
     Edge,
-    /// Not supported before FA-4.
+    /// Not supported yet.
     Event,
-    /// Not supported before FA-4.
+    /// Not supported yet.
     Decision,
 }
 

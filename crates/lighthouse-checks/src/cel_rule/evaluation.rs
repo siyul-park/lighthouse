@@ -193,7 +193,7 @@ impl Evaluation<'_> {
             Select::Edge => {
                 for (at, edge) in project.edges().enumerate() {
                     let value = cel_fact(&facts::edge(project, edge));
-                    let key = format!("{:?}->{:?}", edge.from, edge.to);
+                    let key = facts::edge_key(edge);
                     let place = || edge_anchor(ctx, &declared, at, edge);
                     found.extend(self.judge_at(value, place, &key)?);
                 }
@@ -311,7 +311,7 @@ impl Evaluation<'_> {
                 (subject, fingerprint)
             }
             None => (
-                format!("{selected}\0{key}"),
+                subject_key(&selected, key),
                 self.meta.fingerprint(&place.file.to_string_lossy(), key),
             ),
         };

@@ -57,7 +57,6 @@ pub use availability::{Availability, Needs};
 pub use client::CommandModels;
 pub use config::active;
 use config::{constructors, io_error, load_languages, test_naming, validate_config};
-pub(crate) use conflicts::Params;
 pub use conflicts::{
     Conflicts, Contradicted, Contradictions, Found, Gaps, Nogood, NogoodKind, Orders,
 };

@@ -339,35 +339,19 @@ impl CelCheck {
         self.select.or_else(|| Select::of(subject))
     }
 
-    /// The first expression that does not compile, described.
-    pub(crate) fn problem(&self, cel: &Env) -> Option<String> {
-        if let Some(problem) = self.variables.iter().find_map(|v| v.problem(cel)) {
-            return Some(problem);
-        }
-        let mut seen = std::collections::BTreeSet::new();
-        if let Some(twice) = self
-            .variables
+    /// The expressions of the check besides its variables and its message,
+    /// each with what it is: `where`, `abstain`, each `evidence`, and the
+    /// fields of `at` and `identity` that are set.
+    pub fn expressions(&self) -> impl Iterator<Item = (String, &str)> {
+        let fixed = [
+            ("where", Some(&self.condition)),
+            ("abstain", self.abstain.as_ref()),
+        ];
+        let evidence = self
+            .evidence
             .iter()
-            .find(|v| !seen.insert(v.name.as_str()))
-        {
-            return Some(format!(
-                "check variables: `{}` is defined twice",
-                twice.name
-            ));
-        }
-        if let Some(problem) = compile_problem(cel, "check where", &self.condition) {
-            return Some(problem);
-        }
-        if let Some(problem) = self.abstain_problem(cel) {
-            return Some(problem);
-        }
-        for (name, source) in &self.evidence {
-            if let Some(problem) = compile_problem(cel, &format!("check evidence `{name}`"), source)
-            {
-                return Some(problem);
-            }
-        }
-        let positions = self.at.iter().flat_map(|at| {
+            .map(|(name, source)| (format!("evidence `{name}`"), source.as_str()));
+        let at = self.at.iter().flat_map(|at| {
             [
                 ("at.symbol", at.symbol.as_ref()),
                 ("at.line", at.line.as_ref()),
@@ -380,24 +364,50 @@ impl CelCheck {
                 ("identity.snippet", identity.snippet.as_ref()),
             ]
         });
-        for (what, source) in positions.chain(identity) {
-            if let Some(problem) =
-                source.and_then(|source| compile_problem(cel, &format!("check {what}"), source))
-            {
-                return Some(problem);
-            }
+        fn named<'a>((what, source): (&str, Option<&'a String>)) -> Option<(String, &'a str)> {
+            source.map(|source| (what.to_owned(), source.as_str()))
         }
-        template_problem(cel, "check message", &self.message)
+        fixed
+            .into_iter()
+            .filter_map(named)
+            .chain(evidence)
+            .chain(at.chain(identity).filter_map(named))
     }
 
-    /// What is wrong with `abstain` or `prompt`.
-    fn abstain_problem(&self, cel: &Env) -> Option<String> {
+    /// The first expression that does not compile, described.
+    pub(crate) fn problem(&self, cel: &Env) -> Option<String> {
+        if let Some(problem) = variables_problem(cel, &self.variables) {
+            return Some(problem);
+        }
+        if let Some(problem) = self.prompt_problem() {
+            return Some(problem);
+        }
+        self.expressions()
+            .find_map(|(what, source)| compile_problem(cel, &format!("check {what}"), source))
+            .or_else(|| template_problem(cel, "check message", &self.message))
+    }
+
+    /// What is wrong with `prompt`.
+    fn prompt_problem(&self) -> Option<String> {
         if self.abstain.is_none() && self.prompt.is_some() {
             return Some("check: `prompt` needs an `abstain`".to_owned());
         }
-        if self.prompt.as_deref().is_some_and(|p| p.trim().is_empty()) {
-            return Some("check: `prompt` is empty".to_owned());
-        }
-        compile_problem(cel, "check abstain", self.abstain.as_deref()?)
+        self.prompt
+            .as_deref()
+            .is_some_and(|p| p.trim().is_empty())
+            .then(|| "check: `prompt` is empty".to_owned())
     }
+}
+
+/// What is wrong with the `variables` of a block: the first name or
+/// expression that is not usable, or a name defined twice.
+pub(crate) fn variables_problem(cel: &Env, variables: &[Variable]) -> Option<String> {
+    if let Some(problem) = variables.iter().find_map(|v| v.problem(cel)) {
+        return Some(problem);
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    variables
+        .iter()
+        .find(|v| !seen.insert(v.name.as_str()))
+        .map(|twice| format!("check variables: `{}` is defined twice", twice.name))
 }

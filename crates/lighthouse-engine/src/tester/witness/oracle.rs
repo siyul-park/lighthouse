@@ -4,18 +4,13 @@
 //! kept in the graph under everything they depend on, so an unchanged
 //! decision is never run again.
 
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    sync::Arc,
-};
+use std::{collections::BTreeSet, sync::Arc};
 
 use lighthouse_graph::{Durability, Graph};
 use lighthouse_logic::Assumption;
 use lighthouse_plugin::Registry;
-use lighthouse_spec::{Attribute, Catalog, Decision};
+use lighthouse_spec::{Attribute, AttributeParams, Catalog, Decision};
 use serde_json::{Map, Value};
-
-use crate::engine::Params;
 
 use super::{
     Alphabet, CellKey, FLAGS, Flags, FlagsKey, Incomplete, Language, Provenance, Scratch, Setting,
@@ -35,7 +30,7 @@ pub struct Cell<'a> {
     pub decisions: Vec<(&'a Decision, Map<String, Value>)>,
     /// What the project configures of the params of the attributes the
     /// decisions read, by attribute id: the same configuration they run with.
-    pub attributes: BTreeMap<String, Map<String, Value>>,
+    pub attributes: AttributeParams,
 }
 
 /// A verdict, and which decisions had to be run to give it: none when every
@@ -126,15 +121,18 @@ impl<'a> Oracle<'a> {
         if !missing.is_empty() {
             let rules: Vec<(&Decision, &Map<String, Value>)> =
                 missing.iter().map(|m| (m.decision, m.options)).collect();
-            let configured: BTreeMap<String, Map<String, Value>> = attributes
+            let configured: AttributeParams = attributes
                 .iter()
                 .map(|(attribute, params)| (attribute.id().to_owned(), (*params).clone()))
                 .collect();
             let flags = run::flags(
                 self.catalog,
                 registry,
-                (language, alphabet, bound),
-                (&rules, &configured),
+                language,
+                alphabet,
+                bound,
+                &rules,
+                &configured,
             )
             .map_err(Incomplete::Failed)?;
             for member in &missing {
@@ -167,11 +165,11 @@ fn failed(why: impl std::fmt::Display) -> Incomplete {
 fn members<'d>(
     language: Language,
     pairs: &[(&'d Decision, &'d Map<String, Value>)],
-    attributes: &BTreeMap<String, Map<String, Value>>,
+    attributes: &AttributeParams,
 ) -> Result<Vec<Member<'d>>, String> {
     let mut members = Vec::new();
     for &(decision, options) in pairs {
-        let read: BTreeMap<String, Map<String, Value>> = decision
+        let read: AttributeParams = decision
             .attribute_use()
             .closure_in(language.id())
             .iter()
@@ -193,7 +191,7 @@ fn members<'d>(
 fn resolved(
     language: Language,
     attributes: &[(&Attribute, &Map<String, Value>)],
-) -> Result<Params, Incomplete> {
+) -> Result<AttributeParams, Incomplete> {
     attributes
         .iter()
         .map(|(attribute, configured)| {

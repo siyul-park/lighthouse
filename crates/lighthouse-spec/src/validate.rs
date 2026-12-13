@@ -290,7 +290,7 @@ fn attribute_alone(attribute: &crate::Attribute, cel: &Env) -> Result<(), Error>
     kebab(name)?;
     if !attribute.subject.supported() {
         return Err(invalid(format!(
-            "subject `{}` is not supported before FA-4",
+            "subject `{}` is not supported yet",
             attribute.subject.name()
         )));
     }
@@ -309,17 +309,8 @@ fn attribute_alone(attribute: &crate::Attribute, cel: &Env) -> Result<(), Error>
     for (language, block) in attribute.values() {
         let what = language.map_or("value".to_owned(), |l| format!("languages.{l}.value"));
         let block = block.cel();
-        let mut seen = BTreeSet::new();
-        for variable in &block.variables {
-            if let Some(problem) = variable.problem(cel) {
-                return Err(invalid(format!("{what}: {problem}")));
-            }
-            if !seen.insert(variable.name.as_str()) {
-                return Err(invalid(format!(
-                    "{what}: variable `{}` is defined twice",
-                    variable.name
-                )));
-            }
+        if let Some(problem) = crate::check::variables_problem(cel, &block.variables) {
+            return Err(invalid(format!("{what}: {problem}")));
         }
         if let Some(problem) = crate::expression::compile_problem(
             cel,

@@ -62,3 +62,25 @@ fn the_registry_of_a_catalog_has_a_plugin_for_each_of_its_packs() {
     }
     assert!(!lighthouse_test_support::registry().has_plugin("go"));
 }
+
+#[test]
+fn checks_all() {
+    let comp = lighthouse_test_support::composition();
+
+    let made = lighthouse_checks::Checks::all(
+        &comp,
+        ["core", "design"],
+        lighthouse_test_support::bundled(),
+    )
+    .unwrap();
+
+    let ids: Vec<String> = made
+        .into_iter()
+        .map(|checks| {
+            lighthouse_plugin::Plugin::manifest(&checks.unwrap())
+                .id
+                .clone()
+        })
+        .collect();
+    assert_eq!(ids, ["core", "design"]);
+}

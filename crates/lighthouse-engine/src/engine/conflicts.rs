@@ -16,7 +16,7 @@ use std::{
 use lighthouse_graph::{Graph, Options as GraphOptions};
 use lighthouse_model::{Document, Options};
 use lighthouse_plugin::{Documents, Registry, Rule};
-use lighthouse_spec::{Catalog, Decision, Rules};
+use lighthouse_spec::{AttributeParams, Catalog, Decision, Rules};
 use serde_json::{Map, Value, json};
 
 use super::{Engine, Input};
@@ -41,9 +41,6 @@ pub struct Conflicts {
     /// to each other.
     orders: Orders,
 }
-
-/// What a project configures of the params of attributes, by attribute id.
-pub(crate) type Params = BTreeMap<String, Options>;
 
 /// Which decisions order declarations.
 pub type Orders = Arc<dyn Fn(&Decision) -> bool + Send + Sync>;
@@ -124,7 +121,7 @@ impl Conflicts {
         engine: &Engine,
         inputs: &[Input],
         notices: &mut BTreeSet<String>,
-    ) -> Vec<(String, Rules, Params)> {
+    ) -> Vec<(String, Rules, AttributeParams)> {
         let mut seen = BTreeSet::new();
         let mut cells = Vec::new();
         for input in inputs {
@@ -187,23 +184,17 @@ impl Conflicts {
         (self.orders)(decision)
     }
 
-    /// What the search finds among `decisions`, the order decisions of one
-    /// language with the options they run with, over the rules of `registry`
-    /// and in `graph`.
+    /// What the search finds in `cell`, the order decisions of one language
+    /// with the options they run with, over the rules of `registry` and in
+    /// `graph`.
     pub fn search(
         &self,
         registry: &Arc<Registry>,
         graph: &mut Graph,
-        language: &str,
-        (decisions, attributes): (Vec<(&Decision, Options)>, Params),
+        cell: &Cell<'_>,
     ) -> Found<'_> {
-        let cell = Cell {
-            language,
-            decisions,
-            attributes,
-        };
         let oracle = Oracle::sharing(Arc::clone(registry), &self.catalog);
-        let verdict = oracle.search(graph, &cell, BOUND).verdict;
+        let verdict = oracle.search(graph, cell, BOUND).verdict;
         let (incomplete, bounded) = match &verdict.basis {
             Basis::Incomplete(reasons) => (
                 reasons
@@ -225,14 +216,9 @@ impl Conflicts {
 
     /// Like [`search`](Self::search), in a graph that lives as long as the
     /// call: what a command that has no engine and no cache asks for.
-    pub fn search_once(
-        &self,
-        registry: &Arc<Registry>,
-        language: &str,
-        decisions: (Vec<(&Decision, Options)>, Params),
-    ) -> Found<'_> {
+    pub fn search_once(&self, registry: &Arc<Registry>, cell: &Cell<'_>) -> Found<'_> {
         match Graph::in_memory(GraphOptions::default()) {
-            Ok(mut graph) => self.search(registry, &mut graph, language, decisions),
+            Ok(mut graph) => self.search(registry, &mut graph, cell),
             Err(why) => Found {
                 nogoods: Vec::new(),
                 lost: Vec::new(),
@@ -255,18 +241,18 @@ impl Conflicts {
         &self,
         engine: &Engine,
         graph: &mut Graph,
-        (language, rules, attributes): &(String, Rules, Params),
+        (language, rules, attributes): &(String, Rules, AttributeParams),
     ) -> Found<'_> {
         let decisions = rules
             .iter()
             .filter_map(|(id, c)| Some((self.catalog.decision(id)?, c.params.clone())))
             .collect();
-        self.search(
-            &engine.registry,
-            graph,
+        let cell = Cell {
             language,
-            (decisions, attributes.clone()),
-        )
+            decisions,
+            attributes: attributes.clone(),
+        };
+        self.search(&engine.registry, graph, &cell)
     }
 }
 
@@ -399,7 +385,7 @@ impl Engine {
             .iter()
             .map(|field| ((*field).to_owned(), json!([])))
             .collect();
-        let mut facts: BTreeMap<String, Map<String, Value>> = documents
+        let mut facts: AttributeParams = documents
             .iter()
             .filter(|d| d.kind == "Decision")
             .map(|d| (Documents::key(d).to_owned(), blank.clone()))
@@ -450,8 +436,12 @@ impl Engine {
                 .keys()
                 .filter_map(|id| Some((conflicts.catalog.decision(id)?, Options::new())))
                 .collect();
-            let baseline =
-                conflicts.search(&self.registry, graph, language, (defaults, Params::new()));
+            let defaults = Cell {
+                language,
+                decisions: defaults,
+                attributes: AttributeParams::new(),
+            };
+            let baseline = conflicts.search(&self.registry, graph, &defaults);
             let at_defaults: BTreeSet<Vec<String>> =
                 baseline.nogoods.iter().map(|n| n.names()).collect();
             found.notices.extend(effective.lost_notice(language));
