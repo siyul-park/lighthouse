@@ -80,9 +80,10 @@ spec:
       # never puts a fixture below a test.
       - name: laid
         expression: >-
-          (request.file.layout.placed.map(s, [s.pos, s.module,
-              cel.bind(at, request.file.layout.placed_ids.indexOf(s.id), at < 0 ? -1 : request.file.layout.places[at]), s.id,
-              cel.bind(at, request.file.layout.placed_ids.indexOf(s.id), at < 0 ? s.name : request.file.layout.displays[at])])
+          (request.file.layout.placed.map(s,
+              cel.bind(at, request.file.layout.placed_ids.indexOf(s.id),
+                [s.pos, s.module, at < 0 ? -1 : request.file.layout.places[at], s.id,
+                 at < 0 ? s.name : request.file.layout.displays[at]]))
             + request.file.symbols.filter(s, s.kind == 'test')
                 .map(s, [s.pos, s.module, size(request.file.layout.groups) * 1000000, s.id, s.name]))
             .sortBy(r, r[0]).map(r, [r[1], r[2], r[3], r[4]])

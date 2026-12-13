@@ -43,6 +43,10 @@ spec:
     # lies between them. In the group `private` only the members that are neither
     # reached from the previous one nor reach this one keep them apart (a helper
     # is reached through calls and references within the file, eight deep).
+    # What the declaration before this one reaches through the file's uses.
+    - name: previous_reach
+      expression: >-
+        graph.reach(request.file.layout.placed_uses, [request.file.layout.placed_ids.indexOf(object.gap.previous)], 8)
     - name: separators
       expression: >-
         object.kind != 'method' || object.gap.previous == null ? []
@@ -56,7 +60,7 @@ spec:
               : false))
         : !variables.previous_in_private ? []
         : object.gap.between.filter(b, request.file.layout.private_ids.indexOf(b.id) >= 0
-            && !(request.file.layout.placed_ids.indexOf(b.id) in graph.reach(request.file.layout.placed_uses, [request.file.layout.placed_ids.indexOf(object.gap.previous)], 8))
+            && !(request.file.layout.placed_ids.indexOf(b.id) in variables.previous_reach)
             && !(request.file.layout.placed_ids.indexOf(object.id) in graph.reach(request.file.layout.placed_uses, [request.file.layout.placed_ids.indexOf(b.id)], 8)))
     - name: separated
       expression: size(variables.separators) > 0
