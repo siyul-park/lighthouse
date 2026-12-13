@@ -490,6 +490,12 @@ fn judged_with_attributes() {
         set(r#"{"blocks":"kind"}"#).variant(),
         set(r#"{"blocks":"type"}"#).variant()
     );
+    // The attributes are named by their params as JSON.
+    let mut hash = lighthouse_protocol::hash::Hasher::new();
+    hash.update(br#"{"max":3}"#);
+    hash.update(format!("{:?}", Applicability::default()).as_bytes());
+    hash.update(br#"{"design/layout":{"blocks":"kind"}}"#);
+    assert_eq!(set(r#"{"blocks":"kind"}"#).variant(), hash.hex());
 }
 
 fn runtime() -> Runtime {

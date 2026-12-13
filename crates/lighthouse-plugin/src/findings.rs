@@ -95,13 +95,19 @@ impl Judged {
     }
 
     /// The name that tells this configuration of a rule from the others: its
-    /// options and the code it judges, not the environment.
+    /// options, the code it judges and the params of the attributes it reads
+    /// (as JSON), not the environment.
     pub fn variant(&self) -> String {
         let mut hash = lighthouse_protocol::hash::Hasher::new();
         hash.update(self.options.as_bytes());
         hash.update(format!("{:?}", self.applies).as_bytes());
         if !self.attributes.is_empty() {
-            hash.update(format!("{:?}", self.attributes).as_bytes());
+            let attributes: serde_json::Map<String, serde_json::Value> = self
+                .attributes
+                .iter()
+                .map(|(id, params)| (id.clone(), serde_json::Value::Object(params.clone())))
+                .collect();
+            hash.update(serde_json::Value::Object(attributes).to_string().as_bytes());
         }
         hash.hex()
     }
