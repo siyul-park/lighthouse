@@ -13,6 +13,7 @@ use lighthouse_model::{
 };
 
 use crate::{
+    fact::subject_key,
     layout::{is_declaration, owner_key},
     modules::Declared,
     text,
@@ -169,7 +170,7 @@ pub(crate) fn test(project: &dyn Model, s: &Symbol, case: &TestCase) -> Value {
 /// The key of `edge` among the edges of a project: where it starts and what
 /// it reaches.
 pub(crate) fn edge_key(edge: &Edge) -> String {
-    format!("{:?}->{:?}", edge.from, edge.to)
+    subject_key(&node_id(&edge.from), &target_id(&edge.to))
 }
 
 pub(crate) fn edge(project: &dyn Model, e: &Edge) -> Value {
@@ -277,6 +278,20 @@ fn shaped(project: &dyn Model, s: &Symbol, placed: bool) -> Value {
         );
     }
     value
+}
+
+fn node_id(node: &Node) -> String {
+    match node {
+        Node::Module(module) => module.clone(),
+        Node::Symbol(id) => id.as_str().to_owned(),
+    }
+}
+
+fn target_id(target: &Target) -> String {
+    match target {
+        Target::Resolved(node) => node_id(node),
+        Target::Path(path) => path.clone(),
+    }
 }
 
 /// `value` with the fields of the object `extra` added.
