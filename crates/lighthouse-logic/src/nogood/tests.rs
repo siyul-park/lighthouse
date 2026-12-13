@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use lighthouse_spec::{Catalog, Env as Cel, Rule};
+use lighthouse_spec::{AttributeParams, Catalog, Env as Cel, Rule};
 use serde_json::{Map, json};
 
 use super::{
@@ -47,8 +47,8 @@ fn orders<T: Clone>(items: &[T]) -> Vec<Vec<T>> {
         .collect()
 }
 
-fn none() -> std::collections::BTreeMap<String, Map<String, serde_json::Value>> {
-    std::collections::BTreeMap::new()
+fn none() -> AttributeParams {
+    AttributeParams::new()
 }
 
 #[test]

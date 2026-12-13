@@ -22,9 +22,7 @@ pub const RESERVED_FIELDS: [&str; 8] = [
     OBJECT, "syntax", "id", "kind", "type", PARAMS, VARIABLES, REQUEST,
 ];
 
-/// What a project or an example sets of the params of attributes, by
-/// attribute id.
-pub type AttributeParams = BTreeMap<String, Map<String, Value>>;
+pub use lighthouse_model::AttributeParams;
 
 /// The spec of the `Attribute` kind.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
