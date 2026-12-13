@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use lighthouse_model::graph::Graph;
 use serde_json::{Map, Value};
 
 use crate::{
@@ -231,32 +232,31 @@ fn closure(start: &[AttributeRef], next: impl Fn(&str) -> Vec<String>) -> Vec<St
 }
 
 /// An attribute that reads itself, directly or through others, is refused.
-fn cycles(graph: &BTreeMap<&str, Vec<&str>>) -> Result<(), Error> {
-    for &start in graph.keys() {
-        let mut path = vec![start];
-        let mut stack: Vec<(&str, usize)> = vec![(start, 0)];
-        let mut seen = BTreeSet::new();
-        while let Some((at, next)) = stack.pop() {
-            let Some(to) = graph.get(at).and_then(|d| d.get(next)) else {
-                path.pop();
-                continue;
-            };
-            stack.push((at, next + 1));
-            if *to == start {
-                path.push(start);
-                return Err(Error::invalid(
-                    start,
-                    format!(
-                        "attributes read each other in a circle: {}",
-                        path.join(" -> ")
-                    ),
-                ));
-            }
-            if seen.insert(*to) {
-                path.push(to);
-                stack.push((to, 0));
-            }
-        }
+fn cycles(linked: &BTreeMap<&str, Vec<&str>>) -> Result<(), Error> {
+    if let Some((id, _)) = linked.iter().find(|(id, reads)| reads.contains(id)) {
+        return Err(Error::invalid(id, "the attribute reads itself"));
     }
-    Ok(())
+    let ids: Vec<&str> = linked.keys().copied().collect();
+    let at = |id: &str| u32::try_from(ids.binary_search(&id).ok()?).ok();
+    let graph = Graph::new(
+        ids.len(),
+        linked.iter().flat_map(|(from, reads)| {
+            reads
+                .iter()
+                .filter_map(move |to| Some((at(from)?, at(to)?)))
+        }),
+    );
+    match graph.cycles().first() {
+        Some(circle) => {
+            let names: Vec<&str> = circle.iter().map(|&node| ids[node as usize]).collect();
+            Err(Error::invalid(
+                names[0],
+                format!(
+                    "attributes read each other in a circle: {}",
+                    names.join(", ")
+                ),
+            ))
+        }
+        None => Ok(()),
+    }
 }

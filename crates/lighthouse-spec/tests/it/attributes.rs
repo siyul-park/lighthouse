@@ -56,16 +56,23 @@ const READS_LAYOUT: &str = "  check:
 #[test]
 fn an_attribute_that_reads_itself_or_a_circle_is_refused_and_named() {
     let direct = [file_attribute("a", "alpha", "object.alpha", "")];
-    let error = catalog(&direct, "").unwrap_err().to_string();
-    assert!(error.contains("p/a -> p/a"), "{error}");
-
     let circle = [
         file_attribute("a", "alpha", "object.beta", ""),
         file_attribute("b", "beta", "object.gamma", ""),
         file_attribute("c", "gamma", "object.alpha", ""),
     ];
-    let error = catalog(&circle, "").unwrap_err().to_string();
-    assert!(error.contains("p/a -> p/b -> p/c -> p/a"), "{error}");
+
+    let itself = catalog(&direct, "").unwrap_err().to_string();
+    let round = catalog(&circle, "").unwrap_err().to_string();
+
+    assert!(
+        itself.ends_with("`p/a`: the attribute reads itself"),
+        "{itself}"
+    );
+    assert!(
+        round.ends_with("`p/a`: attributes read each other in a circle: p/a, p/b, p/c"),
+        "{round}"
+    );
 }
 
 #[test]
