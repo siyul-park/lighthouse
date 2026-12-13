@@ -4,7 +4,7 @@
 //! to the edit IR. A `command` fix is run by the fix run itself, through the
 //! one rewrite path it shares with an agent.
 
-mod cel;
+pub(crate) mod cel;
 mod edits;
 mod object;
 

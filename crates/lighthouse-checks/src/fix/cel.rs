@@ -71,6 +71,11 @@ impl CelFix {
         })
     }
 
+    /// What the edits and the variables they reach read of the code model.
+    pub(crate) fn reads(&self) -> lighthouse_plugin::Reads {
+        self.variables.needs.reads()
+    }
+
     /// The edits for the finding of `request`; why there are none when the
     /// expression returns an empty list.
     pub(crate) fn lower(&self, id: &str, request: &FixRequest) -> Result<Lowered, PluginError> {

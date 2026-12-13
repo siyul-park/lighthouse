@@ -4,6 +4,8 @@
 
 use std::collections::BTreeMap;
 
+use serde_json::Value;
+
 use lighthouse_checks::probe;
 
 const FIXTURE: &str = "tests/it/fixtures/rule_needs.json";
@@ -26,7 +28,7 @@ const IDS: [&str; 10] = [
 fn rewritten_rules_read_what_they_read() {
     let comp = lighthouse_test_support::composition();
     let catalog = lighthouse_test_support::bundled();
-    let now: BTreeMap<String, String> = IDS
+    let now: BTreeMap<String, Value> = IDS
         .iter()
         .map(|id| {
             let reads = probe::needs(&comp, catalog, id).unwrap_or_else(|e| panic!("{id}: {e}"));
@@ -38,7 +40,7 @@ fn rewritten_rules_read_what_they_read() {
         std::fs::write(FIXTURE, text).unwrap();
         return;
     }
-    let held: BTreeMap<String, String> =
+    let held: BTreeMap<String, Value> =
         serde_json::from_str(&std::fs::read_to_string(FIXTURE).unwrap()).unwrap();
     assert_eq!(now, held);
 }

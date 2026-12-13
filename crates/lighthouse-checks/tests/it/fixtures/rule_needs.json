@@ -1,12 +1,407 @@
 {
-  "design/declaration-blocks": "no subject",
-  "design/declaration-groups": "symbol 82c457ba97d5a673 Reads { fields: {\"constructor_named\", \"func\", \"id\", \"kind\", \"level\", \"line\", \"module\", \"name\", \"owner_key\", \"place\", \"placement\", \"pos\", \"symbols\", \"visibility\"}, related: {\"constructor_named\", \"id\", \"kind\", \"level\", \"line\", \"module\", \"name\", \"owner_key\", \"place\", \"placement\", \"pos\", \"visibility\"}, dynamic: false, related_dynamic: false }",
-  "design/layers": "no subject",
-  "design/layout": "[] 94c7ace943bad223 Reads { fields: {\"blocks\", \"built\", \"configures\", \"constructor_named\", \"declaration\", \"file_test\", \"file_uses\", \"generated\", \"groups\", \"hooks\", \"id\", \"keys\", \"kind\", \"line\", \"module\", \"name\", \"names\", \"owner_key\", \"owner_visibility\", \"pos\", \"specs\", \"symbols\", \"test\", \"test_role\", \"visibility\"}, related: {\"blocks\", \"built\", \"configures\", \"constructor_named\", \"declaration\", \"file_test\", \"file_uses\", \"generated\", \"groups\", \"hooks\", \"id\", \"keys\", \"kind\", \"line\", \"module\", \"name\", \"names\", \"owner_key\", \"owner_visibility\", \"pos\", \"specs\", \"test\", \"test_role\", \"visibility\"}, dynamic: false, related_dynamic: false }",
-  "design/reserved-verbs": "function f0c19cb6069ae0a2 Reads { fields: {\"id\", \"name\", \"results\", \"test\", \"text\", \"verbs\", \"words\"}, related: {\"text\", \"verbs\"}, dynamic: false, related_dynamic: false }",
-  "design/top-down-order": "symbol a67f1319d99d9897 Reads { fields: {\"func\", \"hold_cycle\", \"holders\", \"id\", \"implementation\", \"kind\", \"lang\", \"level\", \"line\", \"local_callers\", \"name\", \"placement\", \"pos\", \"sharedAfterLastCaller\", \"symbols\"}, related: {\"id\", \"implementation\", \"kind\", \"level\", \"line\", \"name\", \"placement\", \"pos\", \"sharedAfterLastCaller\"}, dynamic: false, related_dynamic: false }",
-  "design/vertical-distance": "function 0936711cf2ed6bc3 Reads { fields: {\"between\", \"gap\", \"id\", \"kind\", \"name\", \"owner_key\", \"previous\"}, related: {\"between\", \"id\", \"kind\", \"name\", \"owner_key\", \"previous\"}, dynamic: false, related_dynamic: false }",
-  "testing/file-layout": "symbol f0ff0dee0c83c76f Reads { fields: {\"callers\", \"declaration\", \"file\", \"file_users\", \"id\", \"kind\", \"load_after\", \"load_before\", \"name\", \"owned\", \"pos\", \"references\", \"symbols\", \"test_role\"}, related: {\"declaration\", \"file\", \"id\", \"kind\", \"load_after\", \"name\", \"owned\", \"pos\"}, dynamic: false, related_dynamic: false }",
-  "testing/no-duplicate-owner": "symbol b9fb668546aa950a Reads { fields: {\"id\", \"includeInternal\", \"kind\", \"name\", \"syntactic\", \"tests\", \"visibility\"}, related: {\"id\", \"includeInternal\", \"syntactic\"}, dynamic: false, related_dynamic: false }",
-  "testing/no-missing-owner": "symbol e7d1f4dc9bf93e56 Reads { fields: {\"data_only\", \"exemptMethods\", \"func\", \"id\", \"implementation\", \"includeDataTypes\", \"includeInternal\", \"kind\", \"module_tested\", \"name\", \"owner\", \"symbols\", \"tests\", \"touched_by_tests\", \"visibility\"}, related: {\"exemptMethods\", \"id\", \"includeDataTypes\", \"includeInternal\", \"kind\", \"symbols\", \"visibility\"}, dynamic: false, related_dynamic: false }"
+  "design/declaration-blocks": {
+    "check": null
+  },
+  "design/declaration-groups": {
+    "check": {
+      "read": {
+        "class": "82c457ba97d5a673",
+        "reads": {
+          "dynamic": false,
+          "fields": [
+            "constructor_named",
+            "func",
+            "id",
+            "kind",
+            "level",
+            "line",
+            "module",
+            "name",
+            "owner_key",
+            "place",
+            "placement",
+            "pos",
+            "symbols",
+            "visibility"
+          ],
+          "related": [
+            "constructor_named",
+            "id",
+            "kind",
+            "level",
+            "line",
+            "module",
+            "name",
+            "owner_key",
+            "place",
+            "placement",
+            "pos",
+            "visibility"
+          ],
+          "related_dynamic": false
+        }
+      },
+      "sort": "symbol"
+    },
+    "fix": {
+      "class": "9d5aea33ef6b1f1f",
+      "reads": {
+        "dynamic": false,
+        "fields": [
+          "before",
+          "declaration",
+          "evidence",
+          "id",
+          "kind",
+          "module",
+          "name",
+          "pos",
+          "symbols"
+        ],
+        "related": [
+          "before",
+          "declaration",
+          "evidence",
+          "id",
+          "kind",
+          "module",
+          "name",
+          "pos"
+        ],
+        "related_dynamic": false
+      }
+    }
+  },
+  "design/layers": {
+    "check": null
+  },
+  "design/layout": {
+    "": {
+      "class": "94c7ace943bad223",
+      "reads": {
+        "dynamic": false,
+        "fields": [
+          "blocks",
+          "built",
+          "configures",
+          "constructor_named",
+          "declaration",
+          "file_test",
+          "file_uses",
+          "generated",
+          "groups",
+          "hooks",
+          "id",
+          "keys",
+          "kind",
+          "line",
+          "module",
+          "name",
+          "names",
+          "owner_key",
+          "owner_visibility",
+          "pos",
+          "specs",
+          "symbols",
+          "test",
+          "test_role",
+          "visibility"
+        ],
+        "related": [
+          "blocks",
+          "built",
+          "configures",
+          "constructor_named",
+          "declaration",
+          "file_test",
+          "file_uses",
+          "generated",
+          "groups",
+          "hooks",
+          "id",
+          "keys",
+          "kind",
+          "line",
+          "module",
+          "name",
+          "names",
+          "owner_key",
+          "owner_visibility",
+          "pos",
+          "specs",
+          "test",
+          "test_role",
+          "visibility"
+        ],
+        "related_dynamic": false
+      }
+    }
+  },
+  "design/reserved-verbs": {
+    "check": {
+      "read": {
+        "class": "f0c19cb6069ae0a2",
+        "reads": {
+          "dynamic": false,
+          "fields": [
+            "id",
+            "name",
+            "results",
+            "test",
+            "text",
+            "verbs",
+            "words"
+          ],
+          "related": [
+            "text",
+            "verbs"
+          ],
+          "related_dynamic": false
+        }
+      },
+      "sort": "function"
+    }
+  },
+  "design/top-down-order": {
+    "check": {
+      "read": {
+        "class": "a67f1319d99d9897",
+        "reads": {
+          "dynamic": false,
+          "fields": [
+            "func",
+            "hold_cycle",
+            "holders",
+            "id",
+            "implementation",
+            "kind",
+            "lang",
+            "level",
+            "line",
+            "local_callers",
+            "name",
+            "placement",
+            "pos",
+            "sharedAfterLastCaller",
+            "symbols"
+          ],
+          "related": [
+            "id",
+            "implementation",
+            "kind",
+            "level",
+            "line",
+            "name",
+            "placement",
+            "pos",
+            "sharedAfterLastCaller"
+          ],
+          "related_dynamic": false
+        }
+      },
+      "sort": "symbol"
+    },
+    "fix": {
+      "class": "f0459dc2629bee64",
+      "reads": {
+        "dynamic": false,
+        "fields": [
+          "func",
+          "hold_cycle",
+          "holders",
+          "id",
+          "kind",
+          "lang",
+          "local_callers",
+          "pos",
+          "sharedAfterLastCaller",
+          "symbols"
+        ],
+        "related": [
+          "id",
+          "kind",
+          "pos",
+          "sharedAfterLastCaller"
+        ],
+        "related_dynamic": false
+      }
+    }
+  },
+  "design/vertical-distance": {
+    "check": {
+      "read": {
+        "class": "0936711cf2ed6bc3",
+        "reads": {
+          "dynamic": false,
+          "fields": [
+            "between",
+            "gap",
+            "id",
+            "kind",
+            "name",
+            "owner_key",
+            "previous"
+          ],
+          "related": [
+            "between",
+            "id",
+            "kind",
+            "name",
+            "owner_key",
+            "previous"
+          ],
+          "related_dynamic": false
+        }
+      },
+      "sort": "function"
+    },
+    "fix": {
+      "class": "3905a1c0f45acb16",
+      "reads": {
+        "dynamic": false,
+        "fields": [
+          "gap",
+          "previous"
+        ],
+        "related": [
+          "previous"
+        ],
+        "related_dynamic": false
+      }
+    }
+  },
+  "testing/file-layout": {
+    "check": {
+      "read": {
+        "class": "f0ff0dee0c83c76f",
+        "reads": {
+          "dynamic": false,
+          "fields": [
+            "callers",
+            "declaration",
+            "file",
+            "file_users",
+            "id",
+            "kind",
+            "load_after",
+            "load_before",
+            "name",
+            "owned",
+            "pos",
+            "references",
+            "symbols",
+            "test_role"
+          ],
+          "related": [
+            "declaration",
+            "file",
+            "id",
+            "kind",
+            "load_after",
+            "name",
+            "owned",
+            "pos"
+          ],
+          "related_dynamic": false
+        }
+      },
+      "sort": "symbol"
+    },
+    "fix": {
+      "class": "7bfb98c8a8ddefd5",
+      "reads": {
+        "dynamic": true,
+        "fields": [
+          "declaration",
+          "file",
+          "file_users",
+          "id",
+          "kind",
+          "load_after",
+          "load_before",
+          "owned",
+          "pos",
+          "symbols",
+          "test_role"
+        ],
+        "related": [
+          "declaration",
+          "file",
+          "file_users",
+          "id",
+          "kind",
+          "load_after",
+          "load_before",
+          "owned",
+          "pos",
+          "test_role"
+        ],
+        "related_dynamic": true
+      }
+    }
+  },
+  "testing/no-duplicate-owner": {
+    "check": {
+      "read": {
+        "class": "b9fb668546aa950a",
+        "reads": {
+          "dynamic": false,
+          "fields": [
+            "id",
+            "includeInternal",
+            "kind",
+            "name",
+            "syntactic",
+            "tests",
+            "visibility"
+          ],
+          "related": [
+            "id",
+            "includeInternal",
+            "syntactic"
+          ],
+          "related_dynamic": false
+        }
+      },
+      "sort": "symbol"
+    }
+  },
+  "testing/no-missing-owner": {
+    "check": {
+      "read": {
+        "class": "e7d1f4dc9bf93e56",
+        "reads": {
+          "dynamic": false,
+          "fields": [
+            "data_only",
+            "exemptMethods",
+            "func",
+            "id",
+            "implementation",
+            "includeDataTypes",
+            "includeInternal",
+            "kind",
+            "module_tested",
+            "name",
+            "owner",
+            "symbols",
+            "tests",
+            "touched_by_tests",
+            "visibility"
+          ],
+          "related": [
+            "exemptMethods",
+            "id",
+            "includeDataTypes",
+            "includeInternal",
+            "kind",
+            "symbols",
+            "visibility"
+          ],
+          "related_dynamic": false
+        }
+      },
+      "sort": "symbol"
+    }
+  }
 }

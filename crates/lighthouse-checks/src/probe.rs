@@ -69,23 +69,42 @@ pub fn revision(
     Ok((used, revision))
 }
 
-/// What the expressions of the rule or attribute `id` of `catalog` read: the
-/// fields of each block, and the class they make, for the tests that hold
-/// the reads of a rule across a rewrite.
+/// What the expressions of the rule or attribute `id` of `catalog` read, as a
+/// structured value, for the tests that hold the reads across a rewrite: for a
+/// rule, `check` and, when its fix is CEL, `fix` (each builds its own facts);
+/// for an attribute, one entry per block, by language. Each entry is the
+/// `Reads` and the class they make.
 pub fn needs(
     comp: &Composition,
     catalog: &lighthouse_spec::Catalog,
     id: &str,
-) -> Result<String, String> {
-    use lighthouse_plugin::Rule;
+) -> Result<Value, String> {
+    use lighthouse_plugin::{Reads, Rule};
+    let entry = |reads: &Reads| {
+        serde_json::json!({
+            "class": crate::fact::class_of(reads),
+            "reads": reads,
+        })
+    };
     if let Some(rule) = catalog.rules().find(|rule| rule.id() == id) {
         let check = crate::check::Check::new(comp, rule)
             .map_err(|e| e.to_string())?
             .ok_or("the rule has no program check")?;
-        return Ok(check.reads().map_or_else(
-            || "no subject".to_owned(),
-            |(sort, reads)| format!("{sort} {} {reads:?}", crate::fact::class_of(&reads)),
-        ));
+        let mut found = serde_json::Map::new();
+        found.insert(
+            "check".to_owned(),
+            check.reads().map_or(
+                Value::Null,
+                |(sort, reads)| serde_json::json!({ "sort": sort, "read": entry(&reads) }),
+            ),
+        );
+        if let Some(lighthouse_spec::FixKind::Cel { edits, .. }) =
+            rule.fix.as_ref().map(|fix| &fix.kind)
+        {
+            let fix = crate::fix::cel::CelFix::new(comp, rule, edits).map_err(|e| e.to_string())?;
+            found.insert("fix".to_owned(), entry(&fix.reads()));
+        }
+        return Ok(Value::Object(found));
     }
     let attribute = catalog
         .attributes()
@@ -93,10 +112,11 @@ pub fn needs(
         .find(|attribute| attribute.id() == id)
         .ok_or(format!("no rule or attribute {id}"))?;
     let compiled = crate::attribute::Compiled::new(comp, attribute).map_err(|e| e.to_string())?;
-    Ok(compiled
-        .reads()
-        .iter()
-        .map(|(language, reads)| format!("[{language}] {} {reads:?}", crate::fact::class_of(reads)))
-        .collect::<Vec<_>>()
-        .join("\n"))
+    Ok(Value::Object(
+        compiled
+            .reads()
+            .iter()
+            .map(|(language, reads)| (language.clone(), entry(reads)))
+            .collect(),
+    ))
 }
