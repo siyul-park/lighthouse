@@ -177,10 +177,10 @@ spec:
       - name: candidate_groups
         expression: >-
           cel.bind(placed, variables.placed,
-          cel.bind(owners, variables.block_owners,
+          cel.bind(owners_of, variables.block_owners,
           lists.range(size(placed)).map(i,
             cel.bind(s, placed[i],
-            cel.bind(owner, owners[i],
+            cel.bind(owner, owners_of[i],
               (s.kind == 'type' || s.kind == 'interface'
                 ? [s.visibility != 'private' ? 'public-type' : 'private-type', 'type']
                 : s.kind == 'const'
@@ -202,8 +202,8 @@ spec:
       - name: private_indexes
         expression: >-
           !('private' in variables.groups) ? []
-          : cel.bind(groups, variables.candidate_groups,
-              lists.range(size(groups)).filter(i, (groups[i] + [''])[0] == 'private'))
+          : cel.bind(candidates, variables.candidate_groups,
+              lists.range(size(candidates)).filter(i, (candidates[i] + [''])[0] == 'private'))
       # The declarations of the group `private`, in file order. Each follows every
       # one of the declarations of the group that use it (call or reference it);
       # the ranks are the order that keeps file order except for that
@@ -217,10 +217,10 @@ spec:
       - name: private_ranks
         expression: >-
           cel.bind(placed, variables.placed,
-          cel.bind(owners, variables.block_owners,
+          cel.bind(owners_of, variables.block_owners,
           variables.private_indexes.map(i,
             cel.bind(s, placed.slice(i, i + 1)[0],
-            cel.bind(owner, owners.slice(i, i + 1)[0],
+            cel.bind(owner, owners_of.slice(i, i + 1)[0],
               (s.file_uses.map(u, variables.private_ids.indexOf(u))
                 + (s.kind == 'function' && s.constructor_named && owner != ''
                    ? variables.private_members.filter(m, m.kind == 'method' && m.owner_key == owner)
@@ -261,13 +261,13 @@ spec:
       - name: places
         expression: >-
           cel.bind(placed, variables.placed,
-          cel.bind(owners, variables.block_owners,
-          cel.bind(groups, variables.candidate_groups,
+          cel.bind(owners_of, variables.block_owners,
+          cel.bind(candidates, variables.candidate_groups,
           cel.bind(ranks, variables.block_ranks,
           lists.range(size(placed)).map(i,
             cel.bind(s, placed[i],
-            cel.bind(owner, owners[i],
-            cel.bind(chosen, groups[i],
+            cel.bind(owner, owners_of[i],
+            cel.bind(chosen, candidates[i],
               size(chosen) == 0 ? -1
               : variables.groups.indexOf(chosen[0]) * 1000000
                 + (chosen[0] == 'method'
