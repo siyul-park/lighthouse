@@ -12,10 +12,11 @@ use cel::{
     context::VariableResolver,
 };
 use lighthouse_spec::{OBJECT, PARAMS, REQUEST, VARIABLES};
+use serde_json::{Map, Value};
 
 use super::Variables;
 use crate::{
-    eval::Var,
+    eval::{Var, to_json},
     views::{Fields, Request, View},
 };
 
@@ -154,6 +155,25 @@ impl<'a> FileScope<'a> {
             .ok_or_else(|| ExecutionError::undeclared_reference(name))
     }
 
+    /// The variables the file holds and the expressions reach, as JSON by
+    /// name, found as the expressions find them; why one could not be found
+    /// is the error. The inverse of [`found`](Self::found).
+    pub(crate) fn held_values(&self) -> Result<Map<String, Value>, String> {
+        let mut values = Map::new();
+        for (at, (name, _)) in self.variables.values.iter().enumerate() {
+            if !(self.held[at] && self.variables.used[at]) {
+                continue;
+            }
+            let value = self
+                .variable(name)
+                .map_err(|e| self.failure().map_or_else(|| e.to_string(), str::to_owned))?;
+            let value =
+                cel::Value::try_from(value).map_err(|e| format!("variable `{name}`: {e}"))?;
+            values.insert(name.clone(), to_json(&value));
+        }
+        Ok(values)
+    }
+
     /// The `request` the judgments of the file read.
     pub(crate) fn request(&self) -> &Request {
         &self.request
@@ -212,3 +232,6 @@ fn compute(
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

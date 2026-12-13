@@ -690,3 +690,30 @@ fn a_fix_reading_the_object_of_an_edge_whose_check_sets_an_identity_is_refused()
     assert!(message.contains("identity"), "{message}");
     assert!(allowed.is_ok());
 }
+
+#[test]
+fn a_fix_whose_file_variable_reads_one_that_fails_names_the_one_that_failed() {
+    let check = "  check:\n    type: cel\n    select: file\n    variables:\n      - name: broken\n        expression: '[0][1]'\n      - name: count\n        expression: 'variables.broken + 1'\n    where: 'true'\n    message: m\n";
+    let fix = "safety: unsafe\ntype: cel\nedits: '[replace(request.finding.span, string(variables.count))]'";
+    let layer = Catalog::from_local(
+        BTreeMap::from([("probe.yaml".to_owned(), document("local/probe", fix, check))]),
+        &lighthouse_test_support::cel(),
+    )
+    .unwrap();
+    let plugin = Checks::new(&lighthouse_test_support::composition(), "local", &layer).unwrap();
+    let fixer = plugin.fixers().remove(0);
+
+    let error = run(
+        fixer.as_ref(),
+        &project(&["a"]),
+        &finding(None, json!({})),
+        "",
+    )
+    .expect_err("the variable fails")
+    .to_string();
+
+    assert!(
+        error.starts_with("local/probe: fix: variable `broken`: "),
+        "{error}"
+    );
+}

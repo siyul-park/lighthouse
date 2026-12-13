@@ -26,7 +26,7 @@ use crate::{
     Composition,
     builder::{Builder, Over},
     eval::{Var, cel_fact, compile, to_json},
-    fact::{FUNCTION, Fact, Facts, SYMBOL, TEST, class_of},
+    fact::{FUNCTION, Fact, Facts, SYMBOL, Subject, TEST, class_of},
     glob::slashed,
     graph::{Pull, Pulls, READS, SUBJECT, workspace},
     indexes::Queried,
@@ -275,6 +275,16 @@ impl From<Error> for Stop {
     }
 }
 
+/// What a walk over the attributes a block reads found.
+enum Found {
+    /// The values of each, in order.
+    Values(Values),
+    /// One has no value in the language: nor has the block.
+    Absent,
+    /// One failed: so does the block.
+    Failed(String),
+}
+
 /// The key of the values of attribute `id` in `file`, spelled the same wherever
 /// it is asked.
 pub fn key(id: &str, file: &Path) -> String {
@@ -311,25 +321,18 @@ pub(crate) fn read(
     reads: &[AttributeRef],
     file: &Path,
 ) -> Result<Option<Values>, lighthouse_plugin::Error> {
-    let mut found = Vec::new();
-    for read in reads {
-        let values = pull(queries, &read.id, file)?;
-        match values.as_ref() {
-            Evaluated::NotApplicable => return Ok(None),
-            Evaluated::Failed(error) => {
-                return Err(lighthouse_plugin::Error::Incomplete(format!(
-                    "execution error: {error}"
-                )));
-            }
-            Evaluated::Valued(_) => found.push((read.field.clone(), read.subject, values)),
-        }
+    match walk(reads, |read| pull(queries, &read.id, file))? {
+        Found::Values(values) => Ok(Some(values)),
+        Found::Absent => Ok(None),
+        Found::Failed(error) => Err(lighthouse_plugin::Error::Incomplete(format!(
+            "execution error: {error}"
+        ))),
     }
-    Ok(Some(found))
 }
 
 /// Puts the values of the attributes of `deps` into `value`: those of a file
 /// into the file, those of symbols into the elements of its `symbols`.
-pub(crate) fn inject_file(value: &mut Value, deps: &[(String, AttributeSubject, Arc<Evaluated>)]) {
+pub(crate) fn inject_file(value: &mut Value, deps: &Values) {
     inject(value, deps, None);
     if let Some(symbols) = value.get_mut("symbols").and_then(Value::as_array_mut) {
         for symbol in symbols {
@@ -339,21 +342,67 @@ pub(crate) fn inject_file(value: &mut Value, deps: &[(String, AttributeSubject, 
     }
 }
 
-/// The node `id` as `value` has it, with the values of the attributes of
+/// The subject at `place` of `facts`, the node `id`, as a judgment reads it:
+/// made with the values of the attributes of `deps` that are its fields when
+/// one is a field of nodes, else as the graph holds it; none when it has no
+/// fact.
+pub(crate) fn subject(
+    facts: &Arc<Facts>,
+    place: usize,
+    deps: &Values,
+    id: &str,
+) -> Option<Subject> {
+    let fact = facts.at(place)?.fact()?;
+    Some(if reads_nodes(deps) {
+        Subject::Made(node(fact.json(), deps, id))
+    } else {
+        Subject::Held(Arc::clone(facts), place)
+    })
+}
+
+/// The node `id` whose value is `value`, with the values of the attributes of
 /// `deps` that are its fields.
-pub(crate) fn attributed(value: &Value, deps: &Values, id: &str) -> Var {
-    let mut value = value.clone();
-    inject(&mut value, deps, Some(id));
+pub(crate) fn node(mut value: Value, deps: &Values, id: &str) -> Var {
+    if reads_nodes(deps) {
+        inject(&mut value, deps, Some(id));
+    }
     cel_fact(&value)
+}
+
+/// The values of attribute `id` in `file`, counted as asked for.
+pub(crate) fn pulled(graph: &Graph, id: &str, file: &str) -> Result<Arc<Evaluated>, Error> {
+    Runtime::of(graph)?.count_attribute(id, |counter| counter.pulls += 1);
+    graph.query(&ATTRIBUTE, &(id.to_owned(), file.to_owned()))
+}
+
+/// The values of the attributes `reads`, each as `pull` gives it, up to the
+/// first that has none or failed.
+fn walk<E>(
+    reads: &[AttributeRef],
+    mut pull: impl FnMut(&AttributeRef) -> Result<Arc<Evaluated>, E>,
+) -> Result<Found, E> {
+    let mut found = Vec::new();
+    for read in reads {
+        let values = pull(read)?;
+        match values.as_ref() {
+            Evaluated::NotApplicable => return Ok(Found::Absent),
+            Evaluated::Failed(error) => return Ok(Found::Failed(error.clone())),
+            Evaluated::Valued(_) => found.push((read.field.clone(), read.subject, values)),
+        }
+    }
+    Ok(Found::Values(found))
+}
+
+/// Whether one of the attributes of `deps` is a field of nodes, not of the
+/// file.
+fn reads_nodes(deps: &Values) -> bool {
+    deps.iter()
+        .any(|(_, subject, _)| *subject != AttributeSubject::File)
 }
 
 /// Puts the values of the attributes of `deps` that are fields of the node
 /// `id` (the file when `None`) into `value`.
-pub(crate) fn inject(
-    value: &mut Value,
-    deps: &[(String, AttributeSubject, Arc<Evaluated>)],
-    id: Option<&str>,
-) {
+fn inject(value: &mut Value, deps: &Values, id: Option<&str>) {
     let Some(map) = value.as_object_mut() else {
         return;
     };
@@ -370,12 +419,6 @@ pub(crate) fn inject(
             map.insert(field.clone(), fact.json());
         }
     }
-}
-
-/// The values of attribute `id` in `file`, counted as asked for.
-pub(crate) fn pulled(graph: &Graph, id: &str, file: &str) -> Result<Arc<Evaluated>, Error> {
-    Runtime::of(graph)?.count_attribute(id, |counter| counter.pulls += 1);
-    graph.query(&ATTRIBUTE, &(id.to_owned(), file.to_owned()))
 }
 
 fn evaluate(graph: &Graph, (id, file): &(String, String)) -> Result<Evaluated, Error> {
@@ -433,16 +476,14 @@ fn run(
         .attribute
         .resolve_params(&configured, Some(&language))
         .map_err(|e| Stop::incomplete(format!("its params do not resolve: {e}")))?;
-    let mut deps = Vec::new();
-    for dep in attribute.attribute.refs() {
-        let values = pulled(graph, &dep.id, file)?;
-        match values.as_ref() {
-            // What it reads has no value in this language: nor has it.
-            Evaluated::NotApplicable => return Ok(Evaluated::NotApplicable),
-            Evaluated::Failed(error) => return Err(Stop::Failed(error.clone())),
-            Evaluated::Valued(_) => deps.push((dep.field.clone(), dep.subject, values)),
-        }
-    }
+    let deps = match walk(attribute.attribute.refs(), |dep| {
+        pulled(graph, &dep.id, file)
+    })? {
+        Found::Values(deps) => deps,
+        // What it reads has no value in this language: nor has it.
+        Found::Absent => return Ok(Evaluated::NotApplicable),
+        Found::Failed(error) => return Err(Stop::Failed(error)),
+    };
     let pull = Pull::new(graph);
     let indexes = Queried::new(&pull);
     let over = Over {
@@ -489,8 +530,8 @@ fn run(
                 .ok_or_else(|| Stop::unprovided(format!("`{file}` as a value")))?;
             judge(value.as_ref(), String::new())?;
         }
-        subject => {
-            let sort = match subject {
+        kind => {
+            let sort = match kind {
                 AttributeSubject::Function => FUNCTION,
                 AttributeSubject::Test => TEST,
                 AttributeSubject::Symbol => SYMBOL,
@@ -504,21 +545,9 @@ fn run(
             let facts: Arc<Facts> =
                 graph.query(&SUBJECT, &(sort.to_owned(), block.class(), file.to_owned()))?;
             for (place, id) in facts.ids().enumerate() {
-                let Some(built) = facts.at(place) else {
-                    continue;
-                };
-                let own: Var;
-                let held: &dyn Val = match built.fact() {
-                    Some(fact) if !deps.is_empty() => {
-                        own = attributed(&fact.json(), &deps, id);
-                        own.as_ref()
-                    }
-                    Some(_) => built
-                        .val()
-                        .ok_or_else(|| Stop::unprovided(format!("the value of `{id}`")))?,
-                    None => continue,
-                };
-                judge(held, id.to_owned())?;
+                if let Some(node) = subject(&facts, place, &deps, id) {
+                    judge(node.val(), id.to_owned())?;
+                }
             }
         }
     }
@@ -543,7 +572,7 @@ fn file_value(
     block: &Block,
     path: &Path,
     language: &str,
-    deps: &[(String, AttributeSubject, Arc<Evaluated>)],
+    deps: &Values,
 ) -> Result<Var, Stop> {
     let file: &File = over
         .model

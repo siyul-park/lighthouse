@@ -4,7 +4,7 @@
 use cel::Program;
 use lighthouse_plugin::{Error as PluginError, FixRequest, Text, ValuesRequest};
 use lighthouse_spec::{AttributeRef, Decision, Select};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use super::{
     edits::{self, Lowered, Place},
@@ -206,24 +206,9 @@ impl CelFix {
             held,
             self.variables.shared.clone(),
         );
-        let mut context = self.variables.library.new_inner_scope();
-        context.set_variable_resolver(&scope);
-        let mut variables = Map::new();
-        for (((name, program), shared), used) in self
-            .variables
-            .values
-            .iter()
-            .zip(&self.variables.shared)
-            .zip(&self.variables.used)
-        {
-            if !*shared || !*used {
-                continue;
-            }
-            let bound = program
-                .execute(&context)
-                .map_err(|e| PluginError::Failed(format!("{id}: fix: variable `{name}`: {e}")))?;
-            variables.insert(name.clone(), to_json(&bound));
-        }
+        let variables = scope
+            .held_values()
+            .map_err(|message| PluginError::Failed(format!("{id}: fix: {message}")))?;
         if let Some(error) = builder.failure() {
             return Err(error);
         }

@@ -102,11 +102,7 @@ impl Lookup<'_, '_> {
             .ok_or_else(|| format!("`{text}` is no symbol of the project"))?;
         let value = subject_value(self.builder, kind, symbol)
             .ok_or_else(|| format!("`{text}` is not a {kind}"))?;
-        Ok(attribute::attributed(
-            &value,
-            self.attributes,
-            symbol.id.as_str(),
-        ))
+        Ok(attribute::node(value, self.attributes, symbol.id.as_str()))
     }
 
     fn comment(&self) -> Result<Var, String> {

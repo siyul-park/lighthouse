@@ -4,7 +4,6 @@
 use std::{cell::LazyCell, path::Path};
 
 use lighthouse_plugin::{Documents, Text};
-use lighthouse_spec::AttributeSubject;
 
 use super::*;
 
@@ -65,10 +64,6 @@ impl Evaluation<'_> {
             Select::Event => None,
             _ => Some(self.facts(kind, &file.path)?),
         };
-        let reads_symbols = self
-            .attributes
-            .iter()
-            .any(|(_, subject, _)| *subject != AttributeSubject::File);
         let mut found = Vec::new();
         for symbol in project
             .symbols_in(&file.path)
@@ -84,16 +79,9 @@ impl Evaluation<'_> {
             };
             let place = facts.position(symbol.id.as_str());
             if let Some(at) = place
-                && let Some(subject) = held(facts, at)
+                && let Some(subject) =
+                    attribute::subject(facts, at, &self.attributes, symbol.id.as_str())
             {
-                let subject = match facts.at(at).and_then(|built| built.fact()) {
-                    Some(fact) if reads_symbols => Subject::Made(attribute::attributed(
-                        &fact.json(),
-                        &self.attributes,
-                        symbol.id.as_str(),
-                    )),
-                    _ => subject,
-                };
                 found.extend(self.judge_symbol(symbol, subject)?);
             }
         }
