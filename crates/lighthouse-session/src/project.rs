@@ -16,9 +16,9 @@ use lighthouse_model::Format;
 use lighthouse_plugin::{ModelClient, Registry};
 use lighthouse_rpc::{CommandModel, PluginCatalog, Registered, StartOptions, Started};
 use lighthouse_spec::{Catalog, CheckKind, Files, FixKind, ProjectFiles, load_local, local_files};
-use lighthouse_spec::{Config, FILE_NAME, Layers, Surface};
+use lighthouse_spec::{Config, FILE_NAME, LOCAL_PACK, Layers, Surface};
 
-use crate::{Result, authoring::LOCAL_PACK, environment, permit::permitted};
+use crate::{Result, environment, permit::permitted};
 
 /// What `init` writes and what a project without a config is checked with.
 pub const DEFAULT_CONFIG: &str = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Project\"\n\n[metadata]\nname = \"project\"\n\n[spec]\nextends = [\"core/recommended\"]\n";

@@ -23,7 +23,7 @@ mod merge;
 
 const SOURCES_FILE: &str = "sources.yaml";
 /// The pack and section the decisions of a project's own layer belong to.
-pub(crate) const LOCAL_PACK: &str = "local";
+pub const LOCAL_PACK: &str = "local";
 const LOCAL_SECTION: &str = "rules";
 
 /// A set of packs with the sources they came from. A catalog is a layer:

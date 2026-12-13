@@ -260,7 +260,7 @@ impl Sets {
         let missing = |name: &str| {
             let pack = name.split_once('/')?.0;
             let known = bundled.iter().any(|id| id == pack)
-                || pack == crate::authoring::LOCAL_PACK
+                || pack == lighthouse_spec::LOCAL_PACK
                 || config.lists(pack)
                 || provided.packs().iter().any(|p| p.id == pack);
             (!known).then(|| {
