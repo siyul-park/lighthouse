@@ -20,9 +20,9 @@ pub use program::{
 /// Whether sandboxed programs can run on this machine, and if not, why.
 pub use sandbox::available as sandbox_available;
 pub use sandbox::{
-    Bridge, DENIED, Denied, Plan, Policy, Profile, Proxy, Sandbox, Simulation, allows, bridge,
-    bridge_on, bwrap_argv, check_host, check_write, is_project_secret, seatbelt_profile, secrets,
-    simulate_unavailable,
+    Alias, Bridge, DENIED, Denied, Plan, Policy, Profile, Proxy, Sandbox, Simulation, allows,
+    bridge, bridge_on, bwrap_argv, check_host, check_write, is_project_secret, seatbelt_profile,
+    secrets, simulate_unavailable,
 };
 
 use launch::{Running, start};

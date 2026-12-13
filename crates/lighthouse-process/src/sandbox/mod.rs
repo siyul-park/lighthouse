@@ -29,7 +29,7 @@ use bridge::Uplink;
 pub use bridge::{bridge, bridge_on};
 pub use bubblewrap::argv as bwrap_argv;
 pub use entries::{check_host, check_write};
-pub use plan::{Bridge, Denied, Plan};
+pub use plan::{Alias, Bridge, Denied, Plan};
 pub use probe::{Simulation, available, simulate_unavailable};
 pub use proxy::{Proxy, allows};
 pub use seatbelt::profile as seatbelt_profile;

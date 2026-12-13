@@ -53,6 +53,12 @@ impl World {
 
     /// Runs `script` as the fake agent in `dir`.
     fn run_in(&self, dir: &Path, script: &str, profile: &Profile) -> Ran {
+        let argv = ["bash".to_owned(), "-c".to_owned(), script.to_owned()];
+        self.run_argv(dir, &argv, profile)
+    }
+
+    /// Runs `argv` as the fake agent in `dir`.
+    fn run_argv(&self, dir: &Path, argv: &[String], profile: &Profile) -> Ran {
         let path = std::env::var("PATH").unwrap();
         let env = [
             ("PATH".to_owned(), path),
@@ -63,9 +69,8 @@ impl World {
                 self.outside.path().display().to_string(),
             ),
         ];
-        let argv = ["bash".to_owned(), "-c".to_owned(), script.to_owned()];
         run(&Invocation {
-            argv: &argv,
+            argv,
             dir,
             stdin: b"",
             env: Some(&env),
@@ -142,6 +147,22 @@ fn a_program_reads_the_toolchain_and_the_project_but_not_its_secrets() {
     let ran = world.run(&script, &profile);
 
     assert_eq!(lines(&ran), ["read-others", "read-toolchain"], "{ran:?}");
+}
+
+#[test]
+fn a_script_the_command_names_through_a_symlink_runs() {
+    let world = World::new();
+    let scripts = tempfile::tempdir().unwrap();
+    let links = tempfile::tempdir().unwrap();
+    let script = scripts.path().join("agent.sh");
+    fs::write(&script, "echo ran\n").unwrap();
+    let link = links.path().join("link.sh");
+    std::os::unix::fs::symlink(&script, &link).unwrap();
+    let argv = ["sh".to_owned(), link.display().to_string()];
+
+    let ran = world.run_argv(world.work.path(), &argv, &world.profile(&[]));
+
+    assert_eq!(lines(&ran), ["ran"], "{ran:?}");
 }
 
 #[test]

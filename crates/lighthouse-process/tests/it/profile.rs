@@ -3,8 +3,8 @@
 use std::{fs, path::PathBuf};
 
 use lighthouse_process::{
-    Bridge, DENIED, Denied, Plan, Policy, Profile, Sandbox, bwrap_argv, check_host, check_write,
-    is_project_secret, seatbelt_profile, secrets,
+    Alias, Bridge, DENIED, Denied, Plan, Policy, Profile, Sandbox, bwrap_argv, check_host,
+    check_write, is_project_secret, seatbelt_profile, secrets,
 };
 
 fn path(text: &str) -> PathBuf {
@@ -35,6 +35,7 @@ fn command_check() -> Plan {
         bridge: None,
         mask: Vec::new(),
         reads: Vec::new(),
+        aliases: Vec::new(),
     }
 }
 
@@ -47,6 +48,7 @@ fn scratch_only() -> Plan {
         bridge: None,
         mask: vec![path("/run"), path("/var/run"), path("/tmp")],
         reads: Vec::new(),
+        aliases: Vec::new(),
     }
 }
 
@@ -63,6 +65,7 @@ fn edit_agent() -> Plan {
         }),
         mask: vec![path("/run"), path("/var/run")],
         reads: Vec::new(),
+        aliases: Vec::new(),
     }
 }
 
@@ -177,6 +180,35 @@ fn bubblewrap_covers_a_secret_inside_a_place_to_write_after_binding_it() {
     );
     assert!(
         at("--tmpfs /home/u/.ssh") < at("--remount-ro /home/u/.ssh"),
+        "{argv}"
+    );
+}
+
+#[test]
+fn bubblewrap_binds_a_symlinked_script_at_the_path_the_command_names() {
+    let plan = Plan {
+        mask: vec![path("/tmp")],
+        reads: vec![path("/tmp/a/agent.sh")],
+        aliases: vec![Alias {
+            target: path("/tmp/a/agent.sh"),
+            path: path("/tmp/b/link.sh"),
+        }],
+        ..Plan::default()
+    };
+
+    let argv = bwrap_argv(&plan, &["sh".to_owned(), "/tmp/b/link.sh".to_owned()]).join(" ");
+
+    let at = |needle: &str| {
+        argv.find(needle)
+            .unwrap_or_else(|| panic!("{needle}: {argv}"))
+    };
+    assert!(
+        at("--ro-bind /tmp/a/agent.sh /tmp/a/agent.sh")
+            < at("--ro-bind /tmp/a/agent.sh /tmp/b/link.sh"),
+        "{argv}"
+    );
+    assert!(
+        at("--ro-bind /tmp/a/agent.sh /tmp/b/link.sh") < at("--remount-ro /tmp"),
         "{argv}"
     );
 }

@@ -30,6 +30,19 @@ pub struct Plan {
     /// what nothing writable covers already; never a directory of sockets
     /// that is not one of these.
     pub reads: Vec<PathBuf>,
+    /// The paths of the command line below a masked directory that lead to a
+    /// file of `reads` through a symlink: the file is bound at the path as
+    /// written too, so that the program opens what it was told to.
+    pub aliases: Vec<Alias>,
+}
+
+/// A file of [`Plan::reads`] seen at another path.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Alias {
+    /// The canonical file.
+    pub target: PathBuf,
+    /// The path the command line names it by.
+    pub path: PathBuf,
 }
 
 impl Plan {
@@ -54,12 +67,19 @@ impl Plan {
             .into_iter()
             .chain(profile.reads.iter().map(PathBuf::as_path))
             .chain(home.as_deref());
-        let files = argv.iter().map(Path::new).filter(|arg| is_file(arg));
+        let scripts: Vec<Alias> = argv
+            .iter()
+            .filter_map(|arg| {
+                let path = PathBuf::from(arg);
+                script(&path).map(|target| Alias { target, path })
+            })
+            .collect();
         let wanted: Vec<PathBuf> = dirs
             .filter_map(|path| path.canonicalize().ok())
-            .chain(files.filter_map(|path| path.canonicalize().ok()))
+            .chain(scripts.iter().map(|script| script.target.clone()))
             .collect();
         let reads = exposed(&wanted, &writes, &mask);
+        let aliases = aliased(scripts, &reads, &writes, &mask);
         let agent = env::var_os("SSH_AUTH_SOCK")
             .map(PathBuf::from)
             .and_then(|socket| socket.parent().map(Path::to_owned));
@@ -86,6 +106,7 @@ impl Plan {
             bridge,
             mask,
             reads,
+            aliases,
         })
     }
 }
@@ -111,20 +132,53 @@ pub struct Denied {
 fn exposed(wanted: &[PathBuf], writes: &[PathBuf], mask: &[PathBuf]) -> Vec<PathBuf> {
     let mut reads: Vec<PathBuf> = Vec::new();
     for path in wanted {
-        let masked = mask.iter().any(|place| path.starts_with(place));
-        let written = writes.iter().any(|write| path.starts_with(write));
-        if masked && !written && !reads.contains(path) {
+        if hidden_by(path, mask, writes) && !reads.contains(path) {
             reads.push(path.clone());
         }
     }
     reads
 }
 
-/// Whether `arg` is the absolute path of a regular file: a file a command
-/// line names to run or read. Not a directory, which may hold sockets, and
-/// not a socket, which a read-only bind leaves open to `connect`.
-fn is_file(arg: &Path) -> bool {
-    arg.is_absolute() && fs::metadata(arg).is_ok_and(|meta| meta.is_file())
+/// The `scripts` named by a path other than their own that a mask hides and
+/// nothing bound already shows: the symlink the program would follow is not
+/// there under the mask.
+fn aliased(
+    scripts: Vec<Alias>,
+    reads: &[PathBuf],
+    writes: &[PathBuf],
+    mask: &[PathBuf],
+) -> Vec<Alias> {
+    let shown: Vec<PathBuf> = reads.iter().chain(writes).cloned().collect();
+    let mut aliases: Vec<Alias> = Vec::new();
+    for alias in scripts {
+        if alias.path != alias.target
+            && hidden_by(&alias.path, mask, &shown)
+            && !aliases.contains(&alias)
+        {
+            aliases.push(alias);
+        }
+    }
+    aliases
+}
+
+/// Whether a place of `mask` covers `path` and none of `shown` does.
+fn hidden_by(path: &Path, mask: &[PathBuf], shown: &[PathBuf]) -> bool {
+    mask.iter().any(|place| path.starts_with(place))
+        && !shown.iter().any(|place| path.starts_with(place))
+}
+
+/// The canonical path of `arg` when it is the absolute path of a regular file:
+/// a file a command line names to run or read. Not a directory, which may hold
+/// sockets, and not a socket, which a read-only bind leaves open to `connect`.
+/// The canonical path is the one judged, so what is bound is what was judged.
+fn script(arg: &Path) -> Option<PathBuf> {
+    if !arg.is_absolute() {
+        return None;
+    }
+    let target = arg.canonicalize().ok()?;
+    fs::symlink_metadata(&target)
+        .is_ok_and(|meta| meta.is_file())
+        .then_some(target)
 }
 
 /// The canonical `path`, made when it is not there yet.

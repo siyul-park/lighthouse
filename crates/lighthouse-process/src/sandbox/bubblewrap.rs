@@ -29,6 +29,13 @@ pub fn argv(plan: &Plan, program: &[String]) -> Vec<String> {
         let path = path.to_string_lossy().into_owned();
         args.extend(["--ro-bind".to_owned(), path.clone(), path]);
     }
+    for alias in &plan.aliases {
+        args.extend([
+            "--ro-bind".to_owned(),
+            alias.target.to_string_lossy().into_owned(),
+            alias.path.to_string_lossy().into_owned(),
+        ]);
+    }
     for path in &plan.writes {
         let path = path.to_string_lossy().into_owned();
         args.extend(["--bind".to_owned(), path.clone(), path]);

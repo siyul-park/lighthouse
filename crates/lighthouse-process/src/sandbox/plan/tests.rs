@@ -23,14 +23,38 @@ fn a_path_below_a_mask_is_read_again_once_unless_it_is_written() {
 #[test]
 fn only_an_absolute_regular_file_of_the_command_line_is_read_again() {
     let dir = tempfile::tempdir().unwrap();
-    let script = dir.path().join("agent.sh");
-    fs::write(&script, "true").unwrap();
-
-    assert!(is_file(&script));
-    assert!(!is_file(dir.path()));
-    assert!(!is_file(Path::new("agent.sh")));
-    assert!(!is_file(&dir.path().join("missing")));
-    let socket = dir.path().join("s.sock");
+    let root = dir.path().canonicalize().unwrap();
+    let script_path = root.join("agent.sh");
+    fs::write(&script_path, "true").unwrap();
+    let link = root.join("link.sh");
+    std::os::unix::fs::symlink(&script_path, &link).unwrap();
+    let socket = root.join("s.sock");
     let _listener = std::os::unix::net::UnixListener::bind(&socket).unwrap();
-    assert!(!is_file(&socket));
+
+    assert_eq!(script(&script_path), Some(script_path.clone()));
+    assert_eq!(script(&link), Some(script_path.clone()));
+    assert_eq!(script(&root), None);
+    assert_eq!(script(Path::new("agent.sh")), None);
+    assert_eq!(script(&root.join("missing")), None);
+    assert_eq!(script(&socket), None);
+}
+
+#[test]
+fn a_script_named_through_a_symlink_below_a_mask_is_bound_at_that_path_too() {
+    let mask = paths(&["/tmp"]);
+    let alias = |target: &str, path: &str| Alias {
+        target: PathBuf::from(target),
+        path: PathBuf::from(path),
+    };
+    let scripts = vec![
+        alias("/tmp/a/agent.sh", "/tmp/b/link.sh"),
+        alias("/tmp/a/agent.sh", "/tmp/a/agent.sh"),
+        alias("/tmp/a/agent.sh", "/home/u/link.sh"),
+        alias("/tmp/a/agent.sh", "/tmp/p/link.sh"),
+        alias("/tmp/a/agent.sh", "/tmp/b/link.sh"),
+    ];
+
+    let aliases = aliased(scripts, &paths(&["/tmp/p"]), &[], &mask);
+
+    assert_eq!(aliases, [alias("/tmp/a/agent.sh", "/tmp/b/link.sh")]);
 }
