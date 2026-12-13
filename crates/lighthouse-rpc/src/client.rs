@@ -409,6 +409,11 @@ fn launch(
     let writer = spawn_writer(stdin);
     let events = spawn_reader(stdout);
 
+    // A process started again shares the stderr of the one before it, which
+    // ended; this one's lines are still to come.
+    if let Ok(mut state) = stderr.0.lock() {
+        state.ended = false;
+    }
     let sink = Arc::clone(stderr);
     thread::spawn(move || {
         collect_stderr(BufReader::new(stderr_pipe), &sink.0);
