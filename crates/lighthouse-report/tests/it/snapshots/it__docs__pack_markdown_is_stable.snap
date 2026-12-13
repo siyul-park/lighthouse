@@ -31,6 +31,8 @@ Derived from: Someone 2001
 | --- | --- | --- |
 | `limit` | `3`; go: `5` | How many. |
 
+invalid with `limit: 1`:
+
 ```go invalid a.go
 broken()
 ```

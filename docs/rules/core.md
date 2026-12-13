@@ -27,11 +27,15 @@ Derived from: revive file-length-limit: https://github.com/mgechev/revive/blob/m
 | --- | --- | --- |
 | `max` | `1000` | Largest number of lines a file may have. |
 
+invalid with `max: 2`:
+
 ```text invalid
 a
 b
 c
 ```
+
+valid with `max: 2`:
 
 ```text valid
 a
@@ -55,12 +59,16 @@ Derived from: Martin, Clean Code (2008), ch. 5 Horizontal size; ESLint max-len: 
 | `enabled` | `false` | Enable line-width findings in the strict project. |
 | `maxWidth` | `120` | Widest a line may be, in characters. |
 
+invalid with `enabled: true`, `maxWidth: 20`:
+
 ```go invalid
 package sample
 
 // a line that is far too wide
 var a = 1
 ```
+
+valid with `enabled: true`, `maxWidth: 20`:
 
 ```go valid
 package sample

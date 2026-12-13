@@ -170,6 +170,8 @@ Derived from: Meszaros, xUnit Test Patterns, Obscure Test; Martin, Clean Code (2
 | --- | --- | --- |
 | `libraries` | `["github.com/stretchr/testify"]`; python: `["pytest"]`; typescript: `["chai"]` | Import paths (or their prefixes) of the assertion libraries; project-local packages are named by their resolved module paths. A module that imports none of them is not judged. |
 
+invalid with `libraries: ["assertions"]`:
+
 ```go invalid assertions/assertions.go
 package assertions
 
@@ -199,6 +201,8 @@ func TestGet(t *testing.T) {
     }
 }
 ```
+
+valid with `libraries: ["assertions"]`:
 
 ```go valid store.go
 package store
