@@ -45,6 +45,20 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Install ruff
         run: python3 -m pip install ruff
+      # The programs the rule examples run, at the versions they were verified
+      # with; the gate fails on a skipped example.
+      - name: Install lychee
+        env:
+          LYCHEE: lychee-x86_64-unknown-linux-gnu
+          LYCHEE_SHA256: 1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a
+        run: |
+          curl -fsSLO "https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/$LYCHEE.tar.gz"
+          echo "$LYCHEE_SHA256  $LYCHEE.tar.gz" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf "$LYCHEE.tar.gz" -C "$HOME/.local/bin" --strip-components=1 "$LYCHEE/lychee"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Install prettier and markdownlint-cli2
+        run: npm install --global prettier@3.9.10 markdownlint-cli2@0.24.0
       - name: Put the built lighthouse first on PATH
         run: echo "$GITHUB_WORKSPACE/target/release" >> "$GITHUB_PATH"
       - name: Gate
