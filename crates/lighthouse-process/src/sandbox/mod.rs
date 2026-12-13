@@ -300,17 +300,17 @@ pub(crate) fn runnable(program: &str, dir: &Path, env: Option<&[(String, String)
     std::env::split_paths(&path).any(|place| place.join(program).is_file())
 }
 
-/// The directory the OS keeps a user's caches in.
+/// The directory a program keeps its caches in: the one the OS gives a user
+/// below `HOME`, the only variable of the user's home that a program inherits
+/// ([`crate::PERSONAL`]). Without `XDG_CACHE_HOME` a program on Linux falls
+/// back to `~/.cache`, so that is where it must be able to write.
 fn user_cache() -> Option<PathBuf> {
-    let absolute = |name: &str| {
-        env::var_os(name)
-            .map(PathBuf::from)
-            .filter(|p| p.is_absolute())
-    };
-    let home = absolute("HOME")?;
+    let home = env::var_os("HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())?;
     if cfg!(target_os = "macos") {
         Some(home.join("Library/Caches"))
     } else {
-        absolute("XDG_CACHE_HOME").or_else(|| Some(home.join(".cache")))
+        Some(home.join(".cache"))
     }
 }
