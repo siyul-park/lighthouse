@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use lighthouse_plugin::Reads;
+use lighthouse_spec::{AttributeSubject, Select};
 
 use crate::eval::Var;
 
@@ -20,9 +21,8 @@ use crate::eval::Var;
 /// answers by name.
 pub const FACT: &str = "fact";
 
-/// The sorts of subject a fact is about.
-pub const SYMBOL: &str = "symbol";
-/// The sort of a function.
+/// The sorts of subject a fact is about besides a symbol, whose sort is
+/// `symbol`: see [`sort_of`]. The sort of a function.
 pub const FUNCTION: &str = "function";
 /// The sort of a test.
 pub const TEST: &str = "test";
@@ -197,6 +197,12 @@ impl From<Var> for Subject {
     fn from(var: Var) -> Self {
         Self::Made(var)
     }
+}
+
+/// The sort of the facts of the subjects a check that selects `select` judges,
+/// when they are symbols.
+pub(crate) fn sort_of(select: Select) -> Option<&'static str> {
+    AttributeSubject::of(select).and_then(AttributeSubject::sort)
 }
 
 /// The key of the fact of the subject `id` of the sort `subject`.

@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use super::kinds::{CONVENTIONS, Conventions, Pull, READS};
 use crate::{
-    fact::{COMMENT, FACT, FUNCTION, Fact, Facts, SYMBOL, TEST, class_of, fact_key},
+    fact::{COMMENT, FACT, FUNCTION, Fact, Facts, TEST, class_of, fact_key},
     local::Local,
 };
 use lighthouse_graph::{Durability, Graph, Options};
@@ -24,6 +24,9 @@ use std::sync::Arc;
 use lighthouse_plugin::{ANALYSIS, Queries, Reads, Registry, Runtime, Workspace};
 
 use crate::metrics::{MEASURES, Metrics};
+
+/// The sort of a symbol.
+const SYMBOL: &str = "symbol";
 
 struct Rng(u64);
 

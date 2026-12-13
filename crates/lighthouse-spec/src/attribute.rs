@@ -100,24 +100,37 @@ impl AttributeSubject {
     /// The subject whose nodes a check that selects `select` judges, when
     /// attributes can be a field of them.
     pub fn of(select: Select) -> Option<Self> {
-        Some(match select {
-            Select::Symbol => Self::Symbol,
-            Select::Function => Self::Function,
-            Select::Test => Self::Test,
-            Select::File => Self::File,
-            Select::Comment => Self::Comment,
-            Select::Directive => Self::Directive,
-            _ => return None,
-        })
+        match select {
+            Select::Symbol => Some(Self::Symbol),
+            Select::Function => Some(Self::Function),
+            Select::Test => Some(Self::Test),
+            Select::File => Some(Self::File),
+            Select::Comment => Some(Self::Comment),
+            Select::Directive => Some(Self::Directive),
+            Select::Edge | Select::Module | Select::Event | Select::Decision => None,
+        }
     }
 
-    /// Whether attributes of this subject are supported: the nodes of one file
-    /// that facts are built for. Comments and directives are not yet.
+    /// The sort of the facts of its nodes when they are symbols: `symbol`,
+    /// `function` or `test`.
+    pub fn sort(self) -> Option<&'static str> {
+        match self {
+            Self::Symbol | Self::Function | Self::Test => Some(self.name()),
+            Self::File
+            | Self::Comment
+            | Self::Directive
+            | Self::Module
+            | Self::Project
+            | Self::Edge
+            | Self::Event
+            | Self::Decision => None,
+        }
+    }
+
+    /// Whether attributes of this subject are supported: the file and the
+    /// symbols of one file, which facts are built for.
     pub fn supported(self) -> bool {
-        matches!(
-            self,
-            Self::File | Self::Symbol | Self::Function | Self::Test
-        )
+        self == Self::File || self.sort().is_some()
     }
 
     /// Whether an attribute of this subject is a field of the nodes of `node`:

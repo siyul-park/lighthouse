@@ -55,15 +55,9 @@ impl Evaluation<'_> {
     /// The symbols of `file` that are subjects of the decision's scope.
     fn check_symbols(&self, ctx: &Context, file: &File) -> Result<Vec<Diagnostic>, PluginError> {
         let project = ctx.model;
-        let kind = match self.rule.select {
-            Select::Function => FUNCTION,
-            Select::Test => TEST,
-            _ => SYMBOL,
-        };
-        let facts = match self.rule.select {
-            Select::Event => None,
-            _ => Some(self.facts(kind, &file.path)?),
-        };
+        let facts = sort_of(self.rule.select)
+            .map(|sort| self.facts(sort, &file.path))
+            .transpose()?;
         let mut found = Vec::new();
         for symbol in project
             .symbols_in(&file.path)

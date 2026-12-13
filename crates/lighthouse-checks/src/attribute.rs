@@ -27,7 +27,7 @@ use crate::{
     Composition,
     builder::{Builder, Over},
     eval::{Var, cel_fact, compile, to_json},
-    fact::{FUNCTION, Fact, Facts, SYMBOL, Subject, TEST, class_of, subject_key},
+    fact::{Fact, Facts, Subject, class_of, subject_key},
     glob::slashed,
     graph::{Pull, Pulls, READS, SUBJECT, workspace},
     indexes::Queried,
@@ -522,25 +522,15 @@ fn run(
         }
         Ok(())
     };
-    match attribute.attribute.subject {
-        AttributeSubject::File => {
+    // A supported attribute whose nodes have no sort is of the file.
+    match attribute.attribute.subject.sort() {
+        None => {
             let value = request_file
                 .as_ref()
                 .ok_or_else(|| Stop::unprovided(format!("`{file}` as a value")))?;
             judge(value.as_ref(), String::new())?;
         }
-        kind => {
-            let sort = match kind {
-                AttributeSubject::Function => FUNCTION,
-                AttributeSubject::Test => TEST,
-                AttributeSubject::Symbol => SYMBOL,
-                other => {
-                    return Err(Stop::unprovided(format!(
-                        "`{}` attributes are not evaluated yet",
-                        other.name()
-                    )));
-                }
-            };
+        Some(sort) => {
             let facts: Arc<Facts> =
                 graph.query(&SUBJECT, &(sort.to_owned(), block.class(), file.to_owned()))?;
             for (place, id) in facts.ids().enumerate() {

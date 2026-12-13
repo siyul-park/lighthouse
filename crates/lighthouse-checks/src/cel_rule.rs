@@ -18,9 +18,7 @@ use crate::{
     attribute::{self, Values},
     builder::Builder,
     eval::{Frame, Template, Var, cel_fact, compile, compile_all},
-    fact::{
-        COMMENT, FACT, FUNCTION, Facts, SYMBOL, Subject, TEST, class_of, fact_key, subject_key,
-    },
+    fact::{COMMENT, FACT, Facts, Subject, class_of, fact_key, sort_of, subject_key},
     facts,
     indexes::Queried,
     library::{self, FileScope, NodeScope, Role, Variables},
@@ -120,13 +118,7 @@ impl CelRule {
 
     /// The sort of subject whose facts the expressions read, and which fields.
     pub(crate) fn reads(&self) -> Option<(&'static str, Reads)> {
-        let subject = match self.select {
-            Select::Symbol => SYMBOL,
-            Select::Function => FUNCTION,
-            Select::Test => TEST,
-            _ => return None,
-        };
-        Some((subject, self.variables.needs.reads()))
+        Some((sort_of(self.select)?, self.variables.needs.reads()))
     }
 
     /// The fields of a document that the engine works out which the

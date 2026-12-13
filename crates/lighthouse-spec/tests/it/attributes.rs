@@ -541,6 +541,17 @@ fn attribute_subject_of() {
 }
 
 #[test]
+fn attribute_subject_sort() {
+    use lighthouse_spec::AttributeSubject;
+
+    assert_eq!(AttributeSubject::Symbol.sort(), Some("symbol"));
+    assert_eq!(AttributeSubject::Function.sort(), Some("function"));
+    assert_eq!(AttributeSubject::Test.sort(), Some("test"));
+    assert_eq!(AttributeSubject::File.sort(), None);
+    assert_eq!(AttributeSubject::Comment.sort(), None);
+}
+
+#[test]
 fn attribute_subject_supported() {
     use lighthouse_spec::AttributeSubject;
 

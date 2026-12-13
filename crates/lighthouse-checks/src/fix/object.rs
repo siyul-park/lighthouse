@@ -12,7 +12,7 @@ use crate::{
     attribute::{self, Values},
     builder::{Builder, subject_value},
     eval::{Var, cel_fact},
-    fact::{FUNCTION, SYMBOL, TEST, subject_of},
+    fact::subject_of,
     facts, modules,
 };
 
@@ -33,7 +33,7 @@ pub(super) struct Lookup<'a, 'b> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Object {
     File,
-    /// A symbol of the sort named: `SYMBOL`, `FUNCTION` or `TEST`.
+    /// A symbol of the sort named: `symbol`, `function` or `test`.
     Symbol(&'static str),
     Comment,
     Event,
@@ -50,9 +50,7 @@ impl Object {
         let select = select.ok_or("its check selects no subject to read as `object`")?;
         Ok(match select {
             Select::File => Self::File,
-            Select::Symbol => Self::Symbol(SYMBOL),
-            Select::Function => Self::Symbol(FUNCTION),
-            Select::Test => Self::Symbol(TEST),
+            Select::Symbol | Select::Function | Select::Test => Self::Symbol(select.name()),
             Select::Comment => Self::Comment,
             Select::Event => Self::Event,
             Select::Module | Select::Edge if identity => {
