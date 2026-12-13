@@ -262,7 +262,8 @@ impl Queries for Computed<'_> {
                 Ok(Arc::new(self.credited(prefix, &modules).as_ref().clone()))
             }
             MEASURES => {
-                let (_, file) = subject_of(key);
+                let (_, file) = subject_of(key)
+                    .ok_or_else(|| Error::Failed(format!("`{key}` is no key of `{MEASURES}`")))?;
                 let measured: BTreeMap<SymbolId, Measures> = self
                     .model
                     .symbols_in(std::path::Path::new(file))

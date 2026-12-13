@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 mod chain;
 mod reading;
 
-use crate::{Attributes, Held, Listing, ProjectFiles, Stamped};
+use crate::{GitAttributes, Held, Listing, ProjectFiles, Stamped};
 use chain::{Level, ignored};
 use reading::Reading;
 
@@ -200,10 +200,10 @@ impl Walk<'_> {
         files.sort();
         let texts = files
             .iter()
-            .filter(|f| Attributes::is_file(f))
+            .filter(|f| GitAttributes::is_file(f))
             .map(|f| (f.clone(), self.reading.text(f)))
             .collect();
-        let (attributes, notices) = Attributes::from_texts(texts);
+        let (attributes, notices) = GitAttributes::from_texts(texts);
         let (kept, vendored): (Vec<PathBuf>, Vec<PathBuf>) =
             files.into_iter().partition(|f| !attributes.is_vendored(f));
         for gone in &vendored {

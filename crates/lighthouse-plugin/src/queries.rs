@@ -16,13 +16,23 @@ pub trait Queries: Sync {
 /// What the facts of rules are made of, supplied by the plugin that owns them:
 /// the inputs they read, and the queries over the graph of the engine that
 /// answer them.
-pub trait Pulling: Send + Sync {
+pub trait Pulling: Any + Send + Sync {
     /// Sets the inputs the facts of `rules` read.
     fn inputs(
         &self,
         graph: &mut Graph,
         rules: &[&dyn Rule],
         ws: &Workspace,
+    ) -> Result<(), lighthouse_graph::Error>;
+
+    /// Sets what the project configures of the params of attribute `id` at
+    /// `file`.
+    fn attribute_params(
+        &self,
+        graph: &mut Graph,
+        id: &str,
+        file: &std::path::Path,
+        params: lighthouse_model::Options,
     ) -> Result<(), lighthouse_graph::Error>;
 
     /// The queries over `graph` a rule may pull from.

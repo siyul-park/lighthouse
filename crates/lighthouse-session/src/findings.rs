@@ -71,17 +71,19 @@ struct Versions {
 /// skipped.
 type Rulings = (BTreeMap<String, Ruling>, Vec<String>);
 
-/// The versions of the decisions seen so far in a run, by decision id.
+/// The versions of the decisions seen so far in a run, by decision id and
+/// the language of the finding: the attributes a decision reads compute by
+/// language, and so does its check.
 #[derive(Default)]
-struct Seen(BTreeMap<String, Versions>);
+struct Seen(BTreeMap<(String, Option<String>), Versions>);
 
 impl Seen {
-    fn of(&mut self, decision: &Decision) -> &Versions {
+    fn of(&mut self, decision: &Decision, language: Option<&str>) -> &Versions {
         self.0
-            .entry(decision.id().to_owned())
+            .entry((decision.id().to_owned(), language.map(str::to_owned)))
             .or_insert_with(|| Versions {
                 meaning: decision.meaning_version(),
-                check: decision.check_revision(),
+                check: decision.check_revision(language),
                 wording: decision.version(),
             })
     }
@@ -261,7 +263,10 @@ fn observed(d: &Diagnostic, catalog: &Catalog, run: &engine::Run, seen: &mut See
     record.decision_uid = decision.and_then(|d| d.uid()).map(str::to_owned);
     record.authored_severity = authored_severity(d.severity, decision);
     record.params = options(decision, d, facts, run);
-    let versions = decision.map(|d| seen.of(d));
+    let language = facts
+        .and_then(|f| f.get("language"))
+        .and_then(Value::as_str);
+    let versions = decision.map(|d| seen.of(d, language));
     record.meaning_version = versions.map(|v| v.meaning.clone());
     record.check_revision = versions.map(|v| v.check.clone());
     record.decision_hash = versions.map(|v| v.wording.clone());

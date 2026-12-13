@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::{
     Catalog, CheckKind, Decision, DecisionStatus, Env, Error, Example, ExampleKind, FixKind,
     OptionType, Point,
+    catalog::LOCAL_PACK,
     options::KINDS,
     sources::{SourceLine, has_keyword},
 };
@@ -22,15 +23,9 @@ pub(crate) fn layer(catalog: &Catalog, cel: &Env) -> Result<(), Error> {
     unique(catalog)?;
     // Side by side; the first error in catalog order is the one reported.
     let decisions: Vec<_> = catalog.decisions().collect();
-    let judged: Vec<_> = decisions
-        .par_iter()
-        .map(|d| {
-            let source = d.options_from().and_then(|from| catalog.decision(from));
-            decision(d, source, cel)
-        })
-        .collect();
+    let judged: Vec<_> = decisions.par_iter().map(|d| decision(d, cel)).collect();
     judged.into_iter().collect::<Result<(), _>>()?;
-    option_sources(catalog)?;
+    attributes(catalog, cel)?;
     lifecycle(catalog, catalog.decisions())?;
     sources(catalog)
 }
@@ -40,6 +35,7 @@ pub(crate) fn layer(catalog: &Catalog, cel: &Env) -> Result<(), Error> {
 /// supersession the decisions of `local` declare.
 pub(crate) fn overlay(merged: &Catalog, local: &Catalog) -> Result<(), Error> {
     unique(merged)?;
+    example_attributes(merged, local.decisions())?;
     lifecycle(merged, local.decisions())
 }
 
@@ -55,13 +51,7 @@ pub(crate) fn projects(catalog: &Catalog) -> Result<(), Error> {
     Ok(())
 }
 
-/// `source` is the decision this one reads the options of, whose options its
-/// examples may set too.
-pub(crate) fn decision(
-    decision: &Decision,
-    source: Option<&Decision>,
-    cel: &Env,
-) -> Result<(), Error> {
+pub(crate) fn decision(decision: &Decision, cel: &Env) -> Result<(), Error> {
     let id = decision.id();
     let (pack, name) = id
         .split_once('/')
@@ -104,11 +94,10 @@ pub(crate) fn decision(
         return Err(Error::invalid(id, "`supersedes` entries are not empty"));
     }
     options(decision)?;
-    let reading = source.map(|source| decision.inheriting(source));
     decision
         .examples
         .iter()
-        .try_for_each(|e| example(reading.as_ref().unwrap_or(decision), e))?;
+        .try_for_each(|e| example(decision, e))?;
     canonical(decision)?;
     check(decision, cel)?;
     fix(decision, cel)?;
@@ -117,6 +106,45 @@ pub(crate) fn decision(
 
 pub(crate) fn relative(path: &str) -> bool {
     !path.is_empty() && !path.starts_with('/') && path.split('/').all(|part| part != "..")
+}
+
+/// Each attribute holds to what it says of itself, and the examples of the
+/// decisions name attributes that exist.
+fn attributes(catalog: &Catalog, cel: &Env) -> Result<(), Error> {
+    for attribute in catalog.attributes() {
+        attribute_alone(attribute, cel)?;
+        attribute_params(attribute)?;
+    }
+    example_attributes(
+        catalog,
+        catalog.decisions().filter(|d| d.pack() != LOCAL_PACK),
+    )
+}
+
+/// The attributes the examples of `decisions` set exist in `catalog`, and the
+/// values are the ones their params declare.
+fn example_attributes<'c>(
+    catalog: &Catalog,
+    decisions: impl Iterator<Item = &'c Decision>,
+) -> Result<(), Error> {
+    for decision in decisions {
+        for example in &decision.examples {
+            for (attribute, params) in &example.attributes {
+                let Some(found) = catalog.attribute(attribute) else {
+                    return Err(Error::invalid(
+                        decision.id(),
+                        format!("example `{}`: no attribute `{attribute}`", example.name),
+                    ));
+                };
+                found
+                    .resolve_params(params, Some(&example.language))
+                    .map_err(|e| {
+                        Error::invalid(decision.id(), format!("example `{}`: {e}", example.name))
+                    })?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// No two decisions share an id or a uid.
@@ -136,33 +164,6 @@ fn unique(catalog: &Catalog) -> Result<(), Error> {
                     "uid `{uid}` is also the uid of `{other}`; a uid is assigned once and never copied"
                 ),
             ));
-        }
-    }
-    Ok(())
-}
-
-/// A decision that reads the params of another (`params.from`) names one
-/// that exists, is not itself, and reads none in its turn.
-fn option_sources(catalog: &Catalog) -> Result<(), Error> {
-    for decision in catalog.decisions() {
-        let Some(from) = decision.options_from() else {
-            continue;
-        };
-        let source = catalog.decision(from).filter(|s| s.id() != decision.id());
-        match source {
-            None => {
-                return Err(Error::invalid(
-                    decision.id(),
-                    format!("`params.from` names `{from}`, which is no other decision"),
-                ));
-            }
-            Some(source) if source.options_from().is_some() => {
-                return Err(Error::invalid(
-                    decision.id(),
-                    format!("`params.from` names `{from}`, which reads the params of another"),
-                ));
-            }
-            Some(_) => {}
         }
     }
     Ok(())
@@ -268,9 +269,87 @@ fn fix(decision: &Decision, cel: &Env) -> Result<(), Error> {
 }
 
 fn options(decision: &Decision) -> Result<(), Error> {
-    let id = decision.id();
     let empty = crate::OptionsSchema::default();
     let schema = decision.params.as_ref().unwrap_or(&empty);
+    let languages = decision
+        .languages
+        .iter()
+        .map(|(l, s)| (l.as_str(), &s.params));
+    option_schema(decision.id(), schema, languages)
+}
+
+/// What an attribute holds to on its own: its id, subject, field,
+/// description and blocks.
+fn attribute_alone(attribute: &crate::Attribute, cel: &Env) -> Result<(), Error> {
+    let id = attribute.id();
+    let invalid = |reason: String| Error::invalid(id, reason);
+    let (pack, name) = id
+        .split_once('/')
+        .ok_or_else(|| invalid("an id is `<pack>/<name>`".to_owned()))?;
+    kebab(pack)?;
+    kebab(name)?;
+    if !attribute.subject.supported() {
+        return Err(invalid(format!(
+            "subject `{}` is not supported yet",
+            attribute.subject.name()
+        )));
+    }
+    if !snake(&attribute.field) {
+        return Err(invalid(format!(
+            "field `{}` is not snake_case",
+            attribute.field
+        )));
+    }
+    if crate::RESERVED_FIELDS.contains(&attribute.field.as_str()) {
+        return Err(invalid(format!("field `{}` is reserved", attribute.field)));
+    }
+    if attribute.description.trim().is_empty() {
+        return Err(invalid("a description is required".to_owned()));
+    }
+    for (language, block) in attribute.values() {
+        let what = language.map_or("value".to_owned(), |l| format!("languages.{l}.value"));
+        let block = block.cel();
+        if let Some(problem) = crate::check::variables_problem(cel, &block.variables) {
+            return Err(invalid(format!("{what}: {problem}")));
+        }
+        if let Some(problem) = crate::expression::compile_problem(
+            cel,
+            &format!("{what} expression"),
+            &block.expression,
+        ) {
+            return Err(invalid(problem));
+        }
+    }
+    Ok(())
+}
+
+/// A snake_case name: lowercase letters, digits and single underscores, not
+/// ending in one.
+fn snake(name: &str) -> bool {
+    name.chars().next().is_some_and(|c| c.is_ascii_lowercase())
+        && name
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+        && !name.ends_with('_')
+        && !name.contains("__")
+}
+
+/// The params an attribute declares: the same rules as a decision's options.
+fn attribute_params(attribute: &crate::Attribute) -> Result<(), Error> {
+    let empty = crate::OptionsSchema::default();
+    let schema = attribute.params.as_ref().unwrap_or(&empty);
+    let languages = attribute
+        .languages
+        .iter()
+        .map(|(l, s)| (l.as_str(), &s.params));
+    option_schema(attribute.id(), schema, languages)
+}
+
+fn option_schema<'a>(
+    id: &str,
+    schema: &crate::OptionsSchema,
+    languages: impl Iterator<Item = (&'a str, &'a serde_json::Map<String, serde_json::Value>)>,
+) -> Result<(), Error> {
     if schema.additional_properties {
         return Err(Error::invalid(
             id,
@@ -326,8 +405,8 @@ fn options(decision: &Decision) -> Result<(), Error> {
     if let Some(kinds) = schema.properties.get(KINDS) {
         kinds_shape(id, kinds)?;
     }
-    for (language, spec) in &decision.languages {
-        for (key, value) in &spec.params {
+    for (language, params) in languages {
+        for (key, value) in params {
             let property = schema.properties.get(key).ok_or_else(|| {
                 Error::invalid(
                     id,

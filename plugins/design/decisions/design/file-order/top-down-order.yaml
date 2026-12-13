@@ -32,7 +32,6 @@ spec:
     wiring remain in their appropriate declaration groups.
   severity: warn
   params:
-    from: design/declaration-groups
     properties:
       sharedAfterLastCaller:
         type: boolean
@@ -44,6 +43,17 @@ spec:
     type: cel
     select: symbol
     variables:
+    # The place of the declaration with this id in the layout, -1 when it is not
+    # placed.
+    - name: declaration_group
+      params: [id]
+      expression: >-
+        cel.bind(at, request.file.layout.placed_ids.indexOf(id), at < 0 ? -1 : request.file.layout.places[at])
+    # Whether the declaration with this id is in the group `private`, where the
+    # callers decide the order of the members, not their owners.
+    - name: in_private
+      params: [id]
+      expression: request.file.layout.private_ids.indexOf(id) >= 0
     - name: local
       expression: "object.func != null ? object.local_callers : []"
     # The types of the file that hold this one, but not those in a cycle of

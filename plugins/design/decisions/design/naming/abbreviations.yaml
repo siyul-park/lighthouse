@@ -12,7 +12,7 @@ spec:
     as one word (Rust API Guidelines, C-CASE), so its list is empty; TypeScript does the same (Google
     TypeScript Style Guide, treat acronyms as words, so `loadHttpUrl` and not `loadHTTPURL`).
     A method whose name a language protocol dictates (`toJSON` for `JSON.stringify`, Go's `String`)
-    keeps it, as the methods `design/exported-doc` exempts, taken from it, so the list is stated once.
+    keeps it, as the methods `design/exported-doc` exempts; both read them from the attribute `design/conventional-method`, so the list is stated once.
   scope:
     subject: symbol
   requirement: Names SHOULD use standard abbreviations and initialisms in their conventional
@@ -27,7 +27,7 @@ spec:
         ? regex.matches(object.name, '[a-z0-9]' + w + '([A-Z0-9_]|$)')
         : regex.matches(object.name, '(^|[a-z0-9])' + w.substring(0, 1) + w.substring(1).lowerAscii()
           + '([A-Z0-9_]|$)')) : []"
-    where: size(variables.spelled) > 0 && !(object.kind == 'method' && params.exemptMethods.exists(m, m == object.name))
+    where: size(variables.spelled) > 0 && !object.conventional_method
     message: "{{ object.name + (params.style == 'lowerCamel' ? ' uses the upper-case initialism '
       + variables.spelled[0] + '; write it in lower camel case' : ' spells the initialism ' + variables.spelled[0]
       + ' in lower case; write it ' + variables.spelled[0]) }}"
@@ -41,7 +41,6 @@ spec:
     - 'Lighthouse, coding-patterns#naming-49da70c5'
     - 'Google TypeScript Style Guide, Naming, Camel case: treat acronyms as words: https://google.github.io/styleguide/tsguide.html#naming-camel-case-defined'
   params:
-    from: design/exported-doc
     properties:
       style:
         type: string

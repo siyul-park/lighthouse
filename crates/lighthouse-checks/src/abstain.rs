@@ -58,9 +58,13 @@ impl Abstain {
         };
         let id = decision.id();
         let decision_ref = decision.reference();
-        let revision = serde_json::to_vec(&(decision.uid(), check, &decision_ref))
-            .map(hash::sha256)
-            .map_err(|e| Error::invalid(id, format!("the abstain cannot be hashed: {e}")))?;
+        let base = (decision.uid(), check, &decision_ref);
+        let revision = match decision.attribute_use().revision() {
+            None => serde_json::to_vec(&base),
+            Some(attributes) => serde_json::to_vec(&(base, attributes)),
+        }
+        .map(hash::sha256)
+        .map_err(|e| Error::invalid(id, format!("the abstain cannot be hashed: {e}")))?;
         Ok(Some(Self {
             program: compile(cel, id, "abstain", source)?,
             fact: compile(cel, id, "abstain", lighthouse_spec::OBJECT)?,
@@ -68,11 +72,6 @@ impl Abstain {
             decision: decision_ref,
             revision,
         }))
-    }
-
-    /// The expression that says whether a subject is asked about.
-    pub(crate) fn program(&self) -> &Program {
-        &self.program
     }
 
     /// Whether the subject in `frame` is to be asked about.

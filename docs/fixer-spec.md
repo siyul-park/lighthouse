@@ -28,9 +28,12 @@ fix:
   MutatingAdmissionPolicy returns patches; an empty list proposes none. CEL never mutates: the
   six constructors `remove`, `add`, `replace`, `move`, `rename` and `reorder` (with the
   anchors `before`, `after`, `start` and `end`) build values that state edits over code-model
-  nodes. The expression sees `request.finding` (`rule`, `message`, `file`, `span`, `symbol`,
-  `evidence`, `fingerprint`, `facts`), `object` (the finding's subject, with the fields of the
-  code model), `request.file`, `params` and the `variables.<name>` of the decision's check, so a
+  nodes. The expression sees `request.finding` (`message`, `span`, `symbol`,
+  `evidence`, `fingerprint`), `object` (the node of the finding, found again from it and built
+  as the check built it, with the same facts and attributes, and the fields the fix reads; a
+  finding that cannot be traced to its node is an error, and a fix that reads `object` of a
+  directive, a decision document, or a module or edge whose check sets an `identity` is
+  refused when the catalog loads), `request.file`, `params` and the `variables.<name>` of the decision's check, so a
   fix never redefines what its check computed. Text is computed with CEL's strings. `requires` follows from the
   constructors called (`move`, `reorder`, `before` and `after` need `extent`; `rename` needs
   `complete-references`). The constructors and their parameters are generated into

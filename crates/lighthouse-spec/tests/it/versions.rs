@@ -74,6 +74,7 @@ mod write {
                         message: Some("F".into()),
                     }],
                     params: Map::from_iter([("max".to_owned(), json!(1))]),
+                    attributes: Default::default(),
                     fixed: Vec::new(),
                     conflicts: Vec::new(),
                 },
@@ -85,6 +86,7 @@ mod write {
                     canonical: false,
                     expect: Vec::new(),
                     params: Map::new(),
+                    attributes: Default::default(),
                     fixed: Vec::new(),
                     conflicts: Vec::new(),
                 },
@@ -230,7 +232,10 @@ fn how_a_decision_is_checked_changes_its_check_revision_and_never_its_meaning() 
     });
     assert_eq!(unchecked.meaning_version(), decision.meaning_version());
     assert_eq!(judged.meaning_version(), decision.meaning_version());
-    assert_ne!(unchecked.check_revision(), decision.check_revision());
-    assert_ne!(judged.check_revision(), unchecked.check_revision());
+    assert_ne!(
+        unchecked.check_revision(None),
+        decision.check_revision(None)
+    );
+    assert_ne!(judged.check_revision(None), unchecked.check_revision(None));
     assert_ne!(judged.version(), decision.version());
 }

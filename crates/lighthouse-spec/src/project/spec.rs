@@ -9,7 +9,10 @@ use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use serde_json::Value;
 
 use super::{
-    fixing::FixSpec, models::ModelsSpec, rules::RuleSetting, sandbox::SandboxSpec,
+    fixing::FixSpec,
+    models::ModelsSpec,
+    rules::{AttributeSetting, RuleSetting},
+    sandbox::SandboxSpec,
     signals::SignalsSpec,
 };
 
@@ -46,6 +49,9 @@ pub struct ProjectSpec {
     /// Rules that apply to some files or languages only, after `rules`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub overrides: Vec<OverrideSpec>,
+    /// Values for the params of attributes, by attribute id.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub attributes: BTreeMap<String, AttributeSetting>,
     /// The models that judge the decisions rules cannot prove.
     #[serde(default, skip_serializing_if = "ModelsSpec::is_empty")]
     pub models: ModelsSpec,
@@ -212,4 +218,7 @@ pub struct OverrideSpec {
     pub languages: Vec<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub rules: BTreeMap<String, RuleSetting>,
+    /// Values for the params of attributes, after the project's.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub attributes: BTreeMap<String, AttributeSetting>,
 }

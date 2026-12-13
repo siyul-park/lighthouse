@@ -4,7 +4,7 @@
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{Catalog, Files};
 
-use crate::{Checks, Composition};
+use crate::{Checks, Composition, graph::Pulls};
 
 /// `catalog` with the local decisions in `files` over it, and their rules
 /// registered in `registry`. `registry` must hold no plugin `local` yet.
@@ -15,22 +15,26 @@ pub fn planted(
     files: Files,
 ) -> Result<(Registry, Catalog), String> {
     let local = Catalog::from_local(files, comp.cel()).map_err(|e| e.to_string())?;
-    with_local(comp, &mut registry, &local)?;
     let catalog = Catalog::overlay(catalog, &local).map_err(|e| e.to_string())?;
+    with_local(comp, &mut registry, &catalog)?;
     Ok((registry, catalog))
 }
 
-/// Registers the rules of the local decisions of `local` in `registry` as the
-/// plugin `local`, when there are any. `registry` must hold no plugin `local`
-/// yet.
+/// Registers the rules of the local decisions of `catalog`, the bundled one
+/// with the local layer on it, in `registry` as the plugin `local`, when there
+/// are any: they read the attributes of the whole catalog. `registry` must
+/// hold no plugin `local` yet.
 pub fn with_local(
     comp: &Composition,
     registry: &mut Registry,
-    local: &Catalog,
+    catalog: &Catalog,
 ) -> Result<(), String> {
-    let rules = Checks::new(comp, "local", local).map_err(|e| e.to_string())?;
+    let pulls = Pulls::of(comp, catalog).map_err(|e| e.to_string())?;
+    let rules = Checks::with(comp, "local", catalog, pulls.clone()).map_err(|e| e.to_string())?;
     if rules.is_empty() {
         return Ok(());
     }
+    // The facts are pulled with the attributes of the whole catalog from here.
+    registry.replace_pulling(pulls);
     registry.register(&rules).map_err(|e| e.to_string())
 }

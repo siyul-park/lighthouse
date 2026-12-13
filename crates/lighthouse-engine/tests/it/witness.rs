@@ -222,6 +222,7 @@ fn cell<'a>(catalog: &'a Catalog, language: &'a str, ids: &[&str]) -> Cell<'a> {
                 (catalog.decision(id).unwrap(), Map::new())
             })
             .collect(),
+        attributes: Default::default(),
     }
 }
 

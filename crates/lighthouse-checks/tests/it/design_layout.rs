@@ -7,6 +7,7 @@ use lighthouse_model::ucm::{EdgeKind, SymbolKind};
 use serde_json::json;
 
 const GROUPS: &str = "design/declaration-groups";
+const LAYOUT: &str = "design/layout";
 const CLOSE: &str = "design/vertical-distance";
 const CALLERS: &str = "design/top-down-order";
 const BANNERS: &str = "design/no-noise-comment";
@@ -56,8 +57,10 @@ fn groups_anchor_a_displaced_declaration_on_one_that_stays() {
     for name in ["First", "Second", "Third"] {
         w.symbol("m", name, SymbolKind::Type, "m/a.ucm");
     }
-    let groups = json!({ "groups": ["type", "public-function", "private-function"] });
-    let found = w.messages(GROUPS, groups);
+    w.attributes = Some(json!({ LAYOUT: {
+        "groups": ["type", "public-function", "private-function"]
+    } }));
+    let found = w.messages(GROUPS, json!({}));
     assert_eq!(found.len(), 2, "{found:?}");
     for message in &found {
         assert!(message.contains("must follow First"), "{message}");
@@ -74,9 +77,9 @@ fn groups_accept_a_file_in_order_and_ignore_unlisted_groups() {
     w.private(&helper);
     w.symbol("m", "Late", SymbolKind::Type, "m/a.ucm");
     assert_eq!(w.names(&w.check(GROUPS, json!({}))), ["Late"]);
-    let only = json!({ "groups": ["public-function", "private-function"] });
+    w.attributes = Some(json!({ LAYOUT: { "groups": ["public-function", "private-function"] } }));
     assert!(
-        w.check(GROUPS, only).is_empty(),
+        w.check(GROUPS, json!({})).is_empty(),
         "types and consts are not ordered"
     );
 }

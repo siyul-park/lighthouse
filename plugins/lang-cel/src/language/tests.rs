@@ -1,4 +1,3 @@
-use lighthouse_model::ucm::Model;
 use std::path::PathBuf;
 
 use lighthouse_model::ucm::File;
@@ -182,64 +181,6 @@ fn indexes_embedded_cel_at_original_host_coordinates() {
             .iter()
             .all(|fragment| fragment.functions.is_empty()),
         "unsupported syntax must not be analyzed as direct CEL"
-    );
-}
-
-#[test]
-fn a_decision_resolves_the_shared_variable_of_its_pack() {
-    let host = "pack: 'size(x) > 1'\nwhere: 'shared'\n";
-    let at = |text: &str| {
-        let start = host.find(text).unwrap();
-        [start as u32, (start + text.len()) as u32]
-    };
-    let region = |pointer: &str, text: &str, context: serde_json::Value| EmbeddedRegion {
-        id: format!("rule:{pointer}"),
-        injection_id: "rule".to_owned(),
-        node_pointer: pointer.to_owned(),
-        source_pointer: pointer.to_owned(),
-        provider: "cel".to_owned(),
-        syntax: None,
-        context,
-        text: text.to_owned(),
-        source_range: at(text),
-        text_map: None,
-    };
-    let sources = vec![
-        region(
-            "/pack",
-            "size(x) > 1",
-            json!({"identity": {"kind": "Pack", "name": "design"},
-                   "variable": {"name": "shared", "shared": true}}),
-        ),
-        region(
-            "/where",
-            "shared",
-            json!({"identity": {"kind": "Decision", "name": "design/x"}}),
-        ),
-    ];
-    let file = File {
-        path: PathBuf::from("decisions/x.yaml"),
-        lang: "yaml".to_owned(),
-        generated: false,
-        test: false,
-        facts: Default::default(),
-    };
-    let source = Source {
-        file: &file,
-        text: host,
-        regions: &sources,
-    };
-    let indexed = run(source);
-    let project = lighthouse_model::ucm::Project::merge(indexed.fragments);
-    let shared = project
-        .symbols
-        .iter()
-        .find(|symbol| symbol.name == "shared")
-        .expect("the pack declares the variable");
-    assert!(
-        !project.references(&shared.id).is_empty(),
-        "no reference to {}",
-        shared.id.as_str()
     );
 }
 

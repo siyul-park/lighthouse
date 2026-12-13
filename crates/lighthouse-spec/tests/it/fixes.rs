@@ -38,7 +38,7 @@ const MOVE: &str = "  fix:
       [move(request.finding.evidence.callee, after(request.finding.evidence.caller)),
        reorder(request.file.symbols), remove(request.finding.span),
        rename(request.finding.symbol, object.name + 'Value'),
-       replace(request.finding.span, '// ' + request.finding.decision)]
+       replace(request.finding.span, '// ' + request.decision.id)]
 ";
 
 #[test]
@@ -299,7 +299,7 @@ fn a_fix_is_part_of_the_decision_version_but_not_of_what_it_means() {
 
     assert_ne!(a.version(), b.version());
     assert_eq!(a.meaning_version(), b.meaning_version());
-    assert_eq!(a.check_revision(), b.check_revision());
+    assert_eq!(a.check_revision(None), b.check_revision(None));
 }
 
 #[test]

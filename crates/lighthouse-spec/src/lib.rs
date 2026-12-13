@@ -2,7 +2,8 @@
 //! that merges them, and the CEL environment their expressions run in. It
 //! knows no plugins and no libraries.
 
-mod attributes;
+mod attribute;
+mod attribute_use;
 mod catalog;
 mod check;
 mod command;
@@ -15,10 +16,12 @@ mod expression;
 mod files;
 mod fix;
 mod generated;
+mod gitattributes;
 mod ignores;
 mod kinds;
 mod model_check;
 mod options;
+mod origin;
 mod pack;
 mod program;
 mod project;
@@ -30,9 +33,13 @@ mod walk;
 
 use lighthouse_model::Schema;
 
-pub use attributes::Attributes;
-pub use catalog::Catalog;
+pub use attribute::{
+    Attribute, AttributeLanguage, AttributeParams, AttributeSpec, AttributeSubject, AttributeValue,
+    CelValue, RESERVED_FIELDS,
+};
+pub use attribute_use::{AttributeRef, AttributeUse};
 pub use catalog::load::{Files, load_local, local_dir, local_files};
+pub use catalog::{Catalog, LOCAL_PACK};
 pub use check::{At, CelCheck, Check, CheckKind, Identity, Select, Variable};
 pub use command::CommandCheck;
 pub use decision::DecisionStatus;
@@ -42,13 +49,14 @@ pub use env::{Env, base};
 pub use error::Error;
 pub use example::{Example, ExampleFile, ExampleKind, Expect};
 pub use expression::{
-    Call, OBJECT, PARAMS, REQUEST, REQUEST_FIELDS, ROOTS, RootReads, TemplatePart, VARIABLES,
-    children, free_variables, identifiers, is_empty_list, parse_template, program_calls,
-    program_identifiers, root_reads, variable_reads,
+    Anchor, Call, FieldRead, OBJECT, PARAMS, REQUEST, REQUEST_FIELDS, ROOTS, RootReads,
+    TemplatePart, VARIABLES, children, field_reads, free_variables, identifiers, is_empty_list,
+    parse_template, program_calls, program_identifiers, root_reads, variable_reads,
 };
 pub use files::{Listing, ProjectFiles};
 pub use fix::{CommandSpec, Fix, FixKind, FixScope};
 pub use generated::markers as generated_markers;
+pub use gitattributes::GitAttributes;
 pub use ignores::matcher as ignore_matcher;
 pub use kinds::{
     CONFIG, CONTENT, Content, ENTRIES, FILES, Hash, Held, OVERLAY, ROOT, Readable, STAT, Stamped,
@@ -56,6 +64,7 @@ pub use kinds::{
 };
 pub use model_check::ModelCheck;
 pub use options::{LIMIT_ROLES, OptionSchema, OptionType, OptionsSchema, Shape, limit};
+pub use origin::{Origin, Origins, is_root, is_subject, rooted_in};
 pub use pack::{Pack, Section};
 pub(crate) use pack::{PackSpec, SectionSpec};
 pub use program::{
@@ -89,6 +98,7 @@ pub fn descriptors() -> Vec<Schema> {
     }
     vec![
         decision,
+        Schema::new::<AttributeSpec>(),
         Schema::bare::<EnvironmentSpec>(),
         Schema::new::<PackSpec>(),
         Schema::new::<ProjectSpec>(),

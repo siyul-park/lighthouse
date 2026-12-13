@@ -40,7 +40,15 @@ pub fn pages(catalog: &Catalog, catalog_dir: &dyn Fn(&str) -> String) -> BTreeMa
         .map(|pack| {
             (
                 format!("{DOCS_DIR}/{}.md", pack.id),
-                pack::pack_markdown(pack, &catalog_dir(&pack.id)),
+                pack::pack_markdown(
+                    pack,
+                    &catalog
+                        .attributes()
+                        .iter()
+                        .filter(|a| a.pack() == pack.id)
+                        .collect::<Vec<_>>(),
+                    &catalog_dir(&pack.id),
+                ),
             )
         })
         .collect()
@@ -83,6 +91,11 @@ pub(super) fn is_row(decision: &Decision) -> bool {
         && decision.examples.is_empty()
         && decision.fix.is_none()
         && decision.provenance.is_empty()
+}
+
+/// `text` on one line, safe inside a table cell.
+pub(super) fn cell(text: &str) -> String {
+    squash(text).replace('|', "\\|")
 }
 
 /// The GitHub heading anchor of `title`.
@@ -323,9 +336,4 @@ fn level(decision: &Decision) -> String {
         (Some(check), Some(severity)) => format!("{severity} · {}", check.kind.name()),
         _ => "doc".to_owned(),
     }
-}
-
-/// `text` on one line, safe inside a table cell.
-fn cell(text: &str) -> String {
-    squash(text).replace('|', "\\|")
 }

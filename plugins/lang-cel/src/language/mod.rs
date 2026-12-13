@@ -1,7 +1,4 @@
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    sync::Arc,
-};
+use std::{collections::BTreeSet, sync::Arc};
 
 use cel::Env;
 use lighthouse_model::{
@@ -16,7 +13,7 @@ use lighthouse_plugin::{
 mod analysis;
 mod source;
 
-use analysis::{Analysis, PackVariables, external_module, function_catalog};
+use analysis::{Analysis, external_module, function_catalog};
 use source::{FileDraft, Host, MappedText, Parameter, Snippet, VariableDecl};
 
 pub struct Language {
@@ -89,11 +86,10 @@ fn index_embedded_sources(
 ) {
     let env = Env::stdlib();
     let drafts = drafts(files, output);
-    let packs = pack_variables(&drafts);
     let mut external = function_catalog(libraries);
     for draft in &drafts {
         let mut fragment = draft.fragment.clone();
-        let mut analysis = Analysis::new(&draft.variables, &packs, libraries, &mut external);
+        let mut analysis = Analysis::new(&draft.variables, libraries, &mut external);
         declare_variables(&mut fragment, draft);
         index_snippets(&env, &mut analysis, &mut fragment, draft, output);
         output.fragments.push(fragment);
@@ -171,7 +167,6 @@ fn add_source(
     let document = source_document(context, &file.file.path, &source.node_pointer);
     let is_variable = variable.is_some();
     let declared = metadata_bool(context, "declared") && !is_variable;
-    let shared = variable.is_some_and(|value| metadata_bool(value, "shared"));
     let mapped = mapped_source(source, &draft.host);
     let kind = if is_variable {
         lighthouse_model::ucm::SymbolKind::Var
@@ -179,7 +174,7 @@ fn add_source(
         lighthouse_model::ucm::SymbolKind::Function
     };
     let id = SymbolId::new(&draft.module, &[&document, &source.id], "expression", kind);
-    let params = variable_decl(draft, source, &document, &name, shared, &id);
+    let params = variable_decl(draft, source, &document, &name, &id);
     if let Some(template) = template {
         for (index, (start, end)) in template.into_iter().enumerate() {
             let id = SymbolId::new(
@@ -256,7 +251,6 @@ fn variable_decl(
     source: &EmbeddedRegion,
     document: &str,
     name: &str,
-    shared: bool,
     id: &SymbolId,
 ) -> Vec<Parameter> {
     let Some(value) = source.context.get("variable") else {
@@ -297,7 +291,6 @@ fn variable_decl(
     draft.variables.push(VariableDecl {
         doc_id: document.to_owned(),
         name: name.to_owned(),
-        shared,
         id: id.clone(),
         span: draft.host.span(name_start, name_end),
         extent: draft.host.span(extent_start, extent_end),
@@ -380,22 +373,6 @@ fn template_parts(text: &str) -> Result<Vec<(usize, usize)>, String> {
         cursor = end + 2;
     }
     Ok(parts)
-}
-
-fn pack_variables(drafts: &[FileDraft]) -> PackVariables {
-    let mut packs: PackVariables = BTreeMap::new();
-    for draft in drafts {
-        for variable in &draft.variables {
-            if variable.shared {
-                packs.entry(variable.name.clone()).or_default().push((
-                    variable.doc_id.clone(),
-                    variable.id.clone(),
-                    !variable.params.is_empty(),
-                ));
-            }
-        }
-    }
-    packs
 }
 
 fn declare_variables(fragment: &mut Fragment, draft: &FileDraft) {

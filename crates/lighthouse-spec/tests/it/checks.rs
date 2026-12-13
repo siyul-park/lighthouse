@@ -178,6 +178,18 @@ fn model_check() {
 }
 
 #[test]
+fn decision_cel_check() {
+    let own = bundled("core/max-lines");
+    let unchecked = own.clone().map_spec(|mut s| {
+        s.check = None;
+        s
+    });
+
+    assert!(own.cel_check().is_some());
+    assert!(unchecked.cel_check().is_none());
+}
+
+#[test]
 fn decision_spec_enforced_needs_an_accepted_status_and_a_check() {
     let decision = bundled("core/max-lines");
     assert!(decision.enforced());

@@ -29,8 +29,8 @@ use lighthouse_plugin::{
 };
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
-    Catalog, Config, GlobSet, Held, Models as BoundModels, ProjectFiles, Projects, Routing,
-    RuleConfig, Subject as DecisionSubject,
+    Attribute, Catalog, Config, GlobSet, Held, Models as BoundModels, ProjectFiles, Projects,
+    Routing, RuleConfig, Subject as DecisionSubject,
 };
 use rayon::prelude::*;
 use serde_json::Value;
@@ -56,10 +56,7 @@ mod text;
 pub use availability::{Availability, Needs};
 pub use client::CommandModels;
 pub use config::active;
-use config::{
-    Inherited, constructors, inheritance, io_error, load_languages, options_at, test_naming,
-    validate_config,
-};
+use config::{constructors, io_error, load_languages, test_naming, validate_config};
 pub use conflicts::{
     Conflicts, Contradicted, Contradictions, Found, Gaps, Nogood, NogoodKind, Orders,
 };
@@ -334,13 +331,14 @@ pub struct Engine {
     /// Rules whose decision is about the project's own documents (the `spec`
     /// domain): a run that selects one finds those documents first.
     documented: BTreeSet<String>,
+    /// The attributes of the catalog by id, whose params a run resolves for
+    /// the rules that read them.
+    attributes: BTreeMap<String, Attribute>,
     /// The files of the project: what every walk of it lists.
     pub(crate) files: ProjectFiles,
     /// How generated code is told apart.
     generated: Generated,
     pub(crate) ws: Workspace,
-    /// What the decisions that read the options of another read.
-    inherited: BTreeMap<String, Inherited>,
     /// Providers from listed plugins; indexes into `languages`.
     providers: Vec<usize>,
     languages: Vec<Language>,
@@ -350,6 +348,9 @@ pub struct Engine {
     startup: Vec<Incomplete>,
     /// How a `command` model provider is run, when the host knows.
     commands: Option<CommandModels>,
+    /// How long one attribute may take in one file; the default of the
+    /// runtime when none.
+    pub(crate) attribute_deadline: Option<std::time::Duration>,
     /// The result cache; `None` runs every rule every time.
     pub(crate) cache: Option<CacheSettings>,
     /// The graph of what is known of the files, opened by the first run.
@@ -424,6 +425,7 @@ impl Engine {
         let config = config.inheriting(&projects)?;
         let binding = config.models(&projects)?;
         validate_config(&registry, &config, &binding, &projects)?;
+        config.check_attributes(&projects, catalog)?;
         let root = root.canonicalize().map_err(io_error(root))?;
         let (providers, languages) = load_languages(&registry, &config, &root)?;
         let ignores = ignores(&registry, &config);
@@ -470,15 +472,20 @@ impl Engine {
                 .filter(|d| d.scope.subject == DecisionSubject::Decision)
                 .map(|d| d.id().to_owned())
                 .collect(),
+            attributes: catalog
+                .attributes()
+                .iter()
+                .map(|attribute| (attribute.id().to_owned(), attribute.clone()))
+                .collect(),
             files,
             generated,
             ws,
-            inherited: inheritance(catalog),
             providers,
             languages,
             active: enabled,
             startup: Vec::new(),
             commands: None,
+            attribute_deadline: None,
             cache: None,
             graph: std::sync::Mutex::new(None),
             held: std::sync::Mutex::new(Held::default()),
@@ -496,6 +503,14 @@ impl Engine {
     /// project: `commands` builds the client of one.
     pub fn with_commands(mut self, commands: CommandModels) -> Self {
         self.commands = Some(commands);
+        self
+    }
+
+    /// Limits how long one attribute may take in one file: one that outlasts
+    /// it leaves the analysis incomplete, and is not kept.
+    #[must_use]
+    pub fn with_attribute_deadline(mut self, deadline: std::time::Duration) -> Self {
+        self.attribute_deadline = Some(deadline);
         self
     }
 

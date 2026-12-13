@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use lighthouse_model::{
     Span,
-    ucm::{Edge, EdgeKind, Resolution, SymbolId, SymbolKind, Target},
+    ucm::{Edge, EdgeKind, SymbolId, SymbolKind},
 };
 
 use super::*;
@@ -22,16 +22,10 @@ fn mapped(text: &str) -> MappedText {
 
 fn edges_of(text: &str) -> Vec<Edge> {
     let program = cel::Env::stdlib().compile(text).unwrap();
-    let packs = PackVariables::new();
     let mut external = BTreeMap::new();
     let from = SymbolId::new("cel", &["doc"], "expression", SymbolKind::Function);
-    let (_, edges) = Analysis::new(&[], &packs, &[], &mut external).run(
-        &program,
-        &mapped(text),
-        &from,
-        "doc",
-        &[],
-    );
+    let (_, edges) =
+        Analysis::new(&[], &[], &mut external).run(&program, &mapped(text), &from, "doc", &[]);
     edges
 }
 
@@ -94,43 +88,4 @@ fn the_namespaces_of_the_tables_are_those_of_the_environment() {
     for namespace in names::namespaces() {
         assert!(cel.is_namespace(namespace), "{namespace}");
     }
-}
-
-#[test]
-fn a_pack_variable_resolves_from_a_decision_of_the_pack() {
-    let pack_variable = SymbolId::new("cel", &["Pack:design", "p"], "expression", SymbolKind::Var);
-    let packs: PackVariables = [(
-        "shared".to_owned(),
-        vec![("Pack:design".to_owned(), pack_variable.clone(), false)],
-    )]
-    .into();
-    let analysis = |doc: &str| {
-        let text = "shared";
-        let program = cel::Env::stdlib().compile(text).unwrap();
-        let mut external = BTreeMap::new();
-        let from = SymbolId::new("cel", &[doc], "expression", SymbolKind::Function);
-        let (_, edges) = Analysis::new(&[], &packs, &[], &mut external).run(
-            &program,
-            &mapped(text),
-            &from,
-            doc,
-            &[],
-        );
-        edges
-    };
-    let target = |edges: &[Edge]| match &edges[0] {
-        Edge {
-            to: Target::Path(path),
-            resolution,
-            ..
-        } => (path.clone(), *resolution),
-        other => panic!("{other:?}"),
-    };
-    assert_eq!(
-        target(&analysis("Decision:design/x")),
-        (pack_variable.as_str().to_owned(), Resolution::Syntactic)
-    );
-    let (path, resolution) = target(&analysis("Decision:testing/x"));
-    assert!(path.starts_with("cel/unresolved"), "{path}");
-    assert_eq!(resolution, Resolution::Heuristic);
 }

@@ -6,6 +6,7 @@
 
 mod cel;
 mod edits;
+mod object;
 
 use std::sync::Arc;
 

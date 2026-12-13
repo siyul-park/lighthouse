@@ -26,6 +26,8 @@ pub enum Error {
     MissingFact(String),
     #[error("fact from `{analyzer}` has an unexpected shape: {message}")]
     BadFact { analyzer: String, message: String },
+    #[error("`{0}` brings another way to pull the facts than the one registered")]
+    Pulling(String),
     #[error("{0}")]
     Failed(String),
     /// The check could not run to the end (a program crashed, timed out or

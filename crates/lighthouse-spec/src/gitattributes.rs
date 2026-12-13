@@ -35,11 +35,11 @@ struct Rule {
 /// on its own. `linguist-x=false`, `-linguist-x` and `!linguist-x` switch the
 /// attribute off again.
 #[derive(Debug, Default)]
-pub struct Attributes {
+pub struct GitAttributes {
     rules: Vec<Rule>,
 }
 
-impl Attributes {
+impl GitAttributes {
     /// Whether the project-relative `file` is a `.gitattributes`.
     pub fn is_file(file: &Path) -> bool {
         file.file_name().is_some_and(|name| name == ATTRIBUTES_FILE)

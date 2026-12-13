@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 
 use lighthouse_model::RunScope;
 use lighthouse_spec::{
-    CelCheck, Check, CheckKind, Decision, OptionSchema, OptionType, OptionsSchema, Select, Subject,
-    descriptors,
+    At, CelCheck, Check, CheckKind, Decision, Identity, OptionSchema, OptionType, OptionsSchema,
+    Select, Subject, descriptors,
 };
 use serde_json::json;
 
@@ -16,7 +16,14 @@ fn every_kind_of_the_catalog_has_a_schema() {
 
     assert_eq!(
         kinds,
-        ["Decision", "Environment", "Pack", "Project", "SourceMap"]
+        [
+            "Decision",
+            "Attribute",
+            "Environment",
+            "Pack",
+            "Project",
+            "SourceMap"
+        ]
     );
     for descriptor in descriptors() {
         if descriptor.kind == "Environment" {
@@ -131,6 +138,41 @@ fn cel_check_selects() {
         Some(Select::Function)
     );
     assert_eq!(check(None).selects(Subject::Project), None);
+}
+
+#[test]
+fn cel_check_expressions() {
+    let check = CelCheck {
+        select: None,
+        variables: Vec::new(),
+        condition: "c".to_owned(),
+        message: "{{ m }}".to_owned(),
+        evidence: BTreeMap::from([("e".to_owned(), "e".to_owned())]),
+        at: Some(At {
+            symbol: None,
+            line: Some("l".to_owned()),
+            end_line: None,
+        }),
+        identity: Some(Identity {
+            subject: "s".to_owned(),
+            snippet: None,
+        }),
+        abstain: Some("a".to_owned()),
+        prompt: None,
+    };
+
+    let found: Vec<(String, &str)> = check.expressions().collect();
+
+    assert_eq!(
+        found,
+        [
+            ("where".to_owned(), "c"),
+            ("abstain".to_owned(), "a"),
+            ("evidence `e`".to_owned(), "e"),
+            ("at.line".to_owned(), "l"),
+            ("identity.subject".to_owned(), "s"),
+        ]
+    );
 }
 
 #[test]

@@ -309,9 +309,7 @@ impl Engine {
                 _ => (Path::new(""), ""),
             };
             let rules = self.config.resolve(path, lang, &self.projects)?;
-            let found = rules
-                .get(&d.rule_id)
-                .map(|c| options_at(&self.inherited, &rules, &d.rule_id, &c.params).into_owned());
+            let found = rules.get(&d.rule_id).map(|c| c.params.clone());
             options.insert(d.fingerprint.clone(), found.unwrap_or_default());
         }
         Ok(options)

@@ -32,6 +32,8 @@ mod planting;
 mod text;
 mod views;
 
+mod attribute;
+
 pub mod command;
 pub mod layout;
 pub mod metrics;

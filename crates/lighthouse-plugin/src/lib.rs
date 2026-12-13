@@ -32,7 +32,10 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use thiserror::Error;
 
-pub use analysis::{ANALYSIS, AnalyzerContext, OverlaidOf, Runtime, TextOf};
+pub use analysis::{
+    ANALYSIS, AnalyzerContext, AttributeCounter, DEFAULT_ATTRIBUTE_DEADLINE, OverlaidOf, Runtime,
+    TextOf,
+};
 pub use cel::{
     CatalogFunction, CelCatalog, CelLibrary, CelLibraryManifest, Function, Overload, Precedence,
 };
@@ -488,6 +491,11 @@ pub trait Rule: Send + Sync {
     /// and the engine works out (see [`Documents`]); a run that selects the
     /// rule works them out, and a run that does not never does.
     fn reads_documents(&self) -> Vec<String> {
+        Vec::new()
+    }
+    /// The ids of the attributes the rule reads, directly or through others:
+    /// the engine tells the graph what the project configures of each.
+    fn attributes(&self) -> Vec<String> {
         Vec::new()
     }
 }

@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../../schema/attribute.schema.json
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata:
+  name: design/conventional-method
+spec:
+  subject: symbol
+  field: conventional_method
+  description: >-
+    Whether the symbol is a method whose name a language's standard protocol
+    dictates (`String`, `Error`, `MarshalJSON`, `toJSON`, `__init__`), which
+    a decision about names or documentation leaves as the protocol has it.
+  params:
+    properties:
+      methods:
+        type: array
+        items:
+          type: string
+        default:
+          - String
+          - Error
+          - Unwrap
+        description: Method names that implement well-known interfaces, when the
+          provider cannot tell they do.
+    additionalProperties: false
+  languages:
+    python:
+      params:
+        methods:
+          - __init__
+    typescript:
+      params:
+        methods:
+          - toString
+          - toJSON
+          - valueOf
+  value:
+    type: cel
+    expression: object.kind == 'method' && params.methods.exists(m, m == object.name)

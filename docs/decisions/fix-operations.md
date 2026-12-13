@@ -11,7 +11,7 @@ fix:
   edits: "[...]"
 ```
 
-The `cel` type is one CEL expression, `edits`, that returns a list of edits (an empty list proposes none), as a Kubernetes MutatingAdmissionPolicy returns patches. CEL never mutates: the constructors below build values that state edits over code-model nodes; the orchestrator lowers them to text edits with the spans the language provider reports, formats, re-checks and rolls back what gets worse. The expression sees `finding` (`decision`, `message`, `file`, `span`, `symbol`, `evidence`, `fingerprint`, `facts`), `node` (the finding's subject, with the fields of the code model), `file` (its file, with `symbols` and `comments`), `options` (the options the rule ran with) and the `variables` of the decision's check, so a fix never redefines what its check computed. `requires` follows from the constructors it calls: `move`, `reorder`, `before` and `after` need `extent`, `rename` needs `complete-references`; what `remove` and `replace` need depends on their target, so the fix says it.
+The `cel` type is one CEL expression, `edits`, that returns a list of edits (an empty list proposes none), as a Kubernetes MutatingAdmissionPolicy returns patches. CEL never mutates: the constructors below build values that state edits over code-model nodes; the orchestrator lowers them to text edits with the spans the language provider reports, formats, re-checks and rolls back what gets worse. The expression sees `request.finding` (`message`, `span`, `symbol`, `evidence`, `fingerprint`), `object` (the finding's subject, found again from it, with the fields and attributes the check and the fix read; a fix that reads `object` of a directive or a decision document is refused at load), `request.file` (its file, with `symbols` and `comments`), `params` (the params the rule ran with) and the `variables` of the decision's check, so a fix never redefines what its check computed. `requires` follows from the constructors it calls: `move`, `reorder`, `before` and `after` need `extent`, `rename` needs `complete-references`; what `remove` and `replace` need depends on their target, so the fix says it.
 
 ## `remove`
 
@@ -22,7 +22,7 @@ Removes a declaration with its extent, or a range of text such as a comment. A r
 | `target` | node, symbol id or span, required | A node or its id, or `{start: {line, col}, end: {line, col}}` (1-based, columns in bytes, end exclusive) with an optional `file`, else the finding's file. |
 
 ```yaml
-edits: "[remove(finding.span)]"
+edits: "[remove(request.finding.span)]"
 ```
 
 ## `add`
@@ -35,7 +35,7 @@ Inserts text at an anchor. At `before(node)` and `after(node)` it goes at the st
 | `text` | string, required | The text, computed with CEL's strings. |
 
 ```yaml
-edits: "[add(before(node), '// ' + node.name + ' is documented.\n')]"
+edits: "[add(before(object), '// ' + object.name + ' is documented.\n')]"
 ```
 
 ## `replace`
@@ -48,7 +48,7 @@ Replaces a range of text, or the extent of a declaration.
 | `text` | string, required | The new text. |
 
 ```yaml
-edits: "[replace(request.finding.span, '// ' + request.finding.decision)]"
+edits: "[replace(request.finding.span, '// ' + request.decision.id)]"
 ```
 
 ## `move`
@@ -91,32 +91,36 @@ edits: "[reorder(request.file.symbols.filter(s, s.kind == 'function').sortBy(s, 
 
 ## Orders
 
-An order is CEL in the decision: its check compares a node with its siblings (`object.prev`, `object.next`, `request.file.symbols`) by a rank, and its fix puts the nodes in the order of that rank with `reorder` or `move`. Decisions that share an order share the rank. A pack lists CEL `variables` that its decisions use by name, as they use their own: a variable with `params` is a function of them, and one without is a value that is computed once per file when it reads nothing of the selected node. `design/pack.yaml` shares the declaration group this way:
+An order is CEL in the decision: its check compares a node with its siblings (`object.prev`, `object.next`, `request.file.symbols`) by a rank, and its fix puts the nodes in the order of that rank with `reorder` or `move`. Decisions that share an order share the rank: they read it from an attribute, a value of the file that one document computes once and every decision reads like a fact. `design/layout` is the attribute of the declaration layout:
 
 ```yaml
-# design/pack.yaml
-variables:
-  - name: declaration_group
-    params: [n]
-    expression: >-
-      ... the index in params.groups of the first candidate group of n that it names
+# design/file-order/layout.yaml
+kind: Attribute
+metadata: { name: design/layout }
+spec:
+  subject: file
+  field: layout
+  params: { ... groups, hooks, blocks }
+  value:
+    type: cel
+    expression: '{ "groups": params.groups, "placed_ids": ..., ... }'
 
 # design/file-order/declaration-groups.yaml
 check:
   type: cel
   select: symbol
   variables:
-    - name: placed   # once per file
-      expression: request.file.symbols.filter(s, declaration_group(s) >= 0)
     - name: displaced
-      expression: variables.placed.map(s, declaration_group(s)).misplaced() ...
-  where: size(variables.displacement) > 0
+      expression: request.file.layout.places.misplaced() ...
+    - name: ordered
+      expression: ...
+  where: size(variables.displaced) > 0
 fix:
   type: cel
-  edits: "[reorder(variables.placed.sortBy(s, declaration_group(s)))]"
+  edits: "[reorder(variables.ordered)]"
 ```
 
-`design/vertical-distance` reads the same `declaration_group(func)`. A function sees the `params` and the `request` of its caller. `list.misplaced()` gives the indexes of the fewest elements of a list of ints that, moved, put it in order.
+A project tunes the attribute once, for every decision that reads it: `[attributes."design/layout"] params = { ... }`. `list.misplaced()` gives the indexes of the fewest elements of a list of ints that, moved, put it in order.
 
 
 ## Commands

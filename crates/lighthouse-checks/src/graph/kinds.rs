@@ -20,6 +20,7 @@ use lighthouse_plugin::{ANALYSIS, Pulling, Queries, Reads, Rule, TestNaming, Wor
 use serde::{Deserialize, Serialize};
 
 use crate::layout::contains;
+use crate::{Composition, attribute::Attributes};
 use crate::{
     builder::{
         Over,
@@ -44,6 +45,7 @@ use crate::{
     metrics::{MEASURES, Measures, propagation},
     naming::{Credited, credited},
 };
+use lighthouse_spec::Catalog;
 
 /// What the rules of a class read of the subjects of a sort, by the class.
 /// `Stable`.
@@ -153,7 +155,10 @@ impl Queries for Pull<'_> {
         kind: &str,
         key: &str,
     ) -> Result<Arc<dyn Any + Send + Sync>, lighthouse_plugin::Error> {
-        let broken = |e: Error| lighthouse_plugin::Error::Failed(e.to_string());
+        let broken = |e: Error| match e {
+            Error::Incomplete(message) => lighthouse_plugin::Error::Incomplete(message),
+            other => lighthouse_plugin::Error::Failed(other.to_string()),
+        };
         if kind == FACT {
             let (sort, class, id) = fact_of(key);
             let built = self
@@ -165,8 +170,17 @@ impl Queries for Pull<'_> {
                 .map_err(broken)?;
             return Ok(built);
         }
+        if kind == crate::attribute::KIND {
+            let (id, file) = subject_of(key).ok_or_else(|| {
+                lighthouse_plugin::Error::Failed(format!("`{key}` is no attribute key"))
+            })?;
+            let values = crate::attribute::pulled(self.graph, id, file).map_err(broken)?;
+            return Ok(values);
+        }
         if kind == MEASURES {
-            let (_, file) = subject_of(key);
+            let (_, file) = subject_of(key).ok_or_else(|| {
+                lighthouse_plugin::Error::Failed(format!("`{key}` is no key of `{MEASURES}`"))
+            })?;
             let json = self
                 .graph
                 .query(&ANALYSIS, &(MEASURES.to_owned(), file.to_owned()))
@@ -193,10 +207,37 @@ impl Queries for Pull<'_> {
 }
 
 /// What the engine needs of the facts: their inputs and the queries.
-pub struct Pulls;
+pub struct Pulls {
+    attributes: Attributes,
+}
+
+impl Pulls {
+    /// What the facts of the checks of `catalog` are pulled with: its
+    /// attributes, compiled once.
+    pub(crate) fn of(comp: &Composition, catalog: &Catalog) -> Result<Arc<Self>, crate::Error> {
+        Ok(Arc::new(Self {
+            attributes: Attributes::new(comp, catalog)?,
+        }))
+    }
+
+    pub(crate) fn attributes(&self) -> &Attributes {
+        &self.attributes
+    }
+}
 
 impl Pulling for Pulls {
+    fn attribute_params(
+        &self,
+        graph: &mut Graph,
+        id: &str,
+        file: &std::path::Path,
+        params: lighthouse_model::Options,
+    ) -> Result<(), Error> {
+        crate::attribute::set_params(graph, id, file, params)
+    }
+
     fn inputs(&self, graph: &mut Graph, rules: &[&dyn Rule], ws: &Workspace) -> Result<(), Error> {
+        self.attributes.declare(graph)?;
         let classes: BTreeMap<String, Reads> = rules
             .iter()
             .filter_map(|rule| rule.reads())
@@ -218,6 +259,17 @@ impl Pulling for Pulls {
     fn queries<'g>(&self, graph: &'g Graph) -> Box<dyn Queries + 'g> {
         Box::new(Pull::new(graph))
     }
+}
+
+pub(crate) fn workspace(graph: &Graph) -> Result<Workspace, Error> {
+    let conventions = graph
+        .input(&CONVENTIONS, &())?
+        .map(|c| c.as_ref().clone())
+        .unwrap_or_default();
+    let mut ws = Workspace::new("");
+    ws.test_naming = conventions.test_naming;
+    ws.constructors = conventions.constructors;
+    Ok(ws)
 }
 
 fn aggregate(graph: &Graph, sort: &Sort) -> Result<Aggregate, Error> {
@@ -336,17 +388,6 @@ fn fact(graph: &Graph, (kind, class, file): &(String, String, String)) -> Result
             .collect()
     };
     view.failure().map_or(Ok(Facts::of(facts)), Err)
-}
-
-fn workspace(graph: &Graph) -> Result<Workspace, Error> {
-    let conventions = graph
-        .input(&CONVENTIONS, &())?
-        .map(|c| c.as_ref().clone())
-        .unwrap_or_default();
-    let mut ws = Workspace::new("");
-    ws.test_naming = conventions.test_naming;
-    ws.constructors = conventions.constructors;
-    Ok(ws)
 }
 
 fn failed(error: impl std::fmt::Display) -> Error {

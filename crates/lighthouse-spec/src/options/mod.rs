@@ -64,21 +64,6 @@ pub struct OptionsSchema {
     pub properties: BTreeMap<String, OptionSchema>,
     #[serde(default)]
     pub additional_properties: bool,
-    /// The decision whose options this one reads: the options it does not
-    /// declare are those of that decision, as the project configured them. A
-    /// project sets them there, once, and both decisions judge by them.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub from: Option<String>,
-    /// The options read from `from`, once the decision is built over it.
-    #[serde(skip)]
-    #[schemars(skip)]
-    pub inherited: Vec<String>,
-    /// The values the languages of that decision give those options, by
-    /// language: its own `languages` entries stay as authored, since they say
-    /// where it applies.
-    #[serde(skip)]
-    #[schemars(skip)]
-    pub inherited_languages: BTreeMap<String, Map<String, Value>>,
 }
 
 impl OptionsSchema {
@@ -87,9 +72,6 @@ impl OptionsSchema {
         Self {
             properties,
             additional_properties: false,
-            from: None,
-            inherited: Vec::new(),
-            inherited_languages: BTreeMap::new(),
         }
     }
 }
@@ -151,4 +133,64 @@ impl Deref for OptionSchema {
     fn deref(&self) -> &Shape {
         &self.shape
     }
+}
+
+/// Defaults filled in and `configured` keys checked against `schema`; `own`
+/// (the values a language sets) is put over the defaults, and `configured`
+/// over both.
+pub(crate) fn resolve(
+    id: &str,
+    schema: &OptionsSchema,
+    own: Option<&Map<String, Value>>,
+    configured: &Map<String, Value>,
+) -> Result<Map<String, Value>, crate::Error> {
+    for (key, value) in configured {
+        let property = schema
+            .properties
+            .get(key)
+            .ok_or_else(|| crate::Error::invalid(id, format!("unknown option `{key}`")))?;
+        property
+            .check(value, &format!("option `{key}`"))
+            .map_err(|problem| crate::Error::invalid(id, problem))?;
+    }
+    let mut resolved = Map::new();
+    for (key, property) in &schema.properties {
+        let stack = [
+            own.and_then(|options| options.get(key)),
+            configured.get(key),
+        ];
+        let value = stack
+            .into_iter()
+            .flatten()
+            .fold(property.default.clone(), |base, over| merge(&base, over));
+        resolved.insert(key.clone(), value);
+    }
+    Ok(resolved)
+}
+
+/// What `schema` and the values the `languages` set contribute to a meaning:
+/// each option's type and default, the alternatives or named shape a plain type
+/// does not say, and what each language sets.
+pub(crate) fn content<'a>(
+    schema: Option<&OptionsSchema>,
+    languages: impl IntoIterator<Item = (&'a String, &'a Map<String, Value>)>,
+) -> Value {
+    let properties: Map<String, Value> = schema
+        .into_iter()
+        .flat_map(|schema| &schema.properties)
+        .map(|(name, property)| {
+            let mut content =
+                serde_json::json!({ "type": property.kind, "default": property.default });
+            if !property.one_of.is_empty() || property.reference.is_some() {
+                content["shape"] = serde_json::json!(property.shape);
+            }
+            (name.clone(), content)
+        })
+        .collect();
+    let languages: Map<String, Value> = languages
+        .into_iter()
+        .filter(|(_, params)| !params.is_empty())
+        .map(|(id, params)| (id.clone(), Value::Object(params.clone())))
+        .collect();
+    serde_json::json!({ "properties": properties, "languages": languages })
 }

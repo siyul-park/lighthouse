@@ -7,7 +7,7 @@ use lighthouse_plugin::{Plugin, Registry};
 use lighthouse_spec::Catalog;
 use rayon::prelude::*;
 
-use crate::{Checks, Composition, Error, metrics::Metrics};
+use crate::{Checks, Composition, Error, graph::Pulls, metrics::Metrics};
 
 /// Pack whose plugin provides the fallback text language and that the
 /// `metrics` plugin is listed after.
@@ -41,10 +41,11 @@ pub fn registry_of(
             "the bundled registry needs the composition from `compose()`",
         ));
     }
+    let pulls = Pulls::of(comp, catalog)?;
     let built: Vec<_> = catalog
         .packs()
         .par_iter()
-        .map(|pack| Checks::new(comp, &pack.id, catalog))
+        .map(|pack| Checks::with(comp, &pack.id, catalog, pulls.clone()))
         .collect();
     for (pack, checks) in catalog.packs().iter().zip(built) {
         let checks = checks?;

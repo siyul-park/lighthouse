@@ -3,6 +3,7 @@ use std::fmt;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use std::collections::BTreeMap;
 
 #[derive(Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -43,6 +44,9 @@ pub struct Example {
     /// Rule options the example runs with.
     #[serde(default, skip_serializing_if = "Map::is_empty")]
     pub params: Map<String, Value>,
+    /// Params of attributes the example runs with, by attribute id.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub attributes: crate::AttributeParams,
     /// What an invalid example's files become when the decision's fix is
     /// applied: the files that change, each with its whole new text. Applying
     /// the fix again must change nothing, and the rule must no longer fire.

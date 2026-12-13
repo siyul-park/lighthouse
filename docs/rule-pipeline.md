@@ -102,9 +102,9 @@ That is the whole check for a decision the model should evaluate:
 ```yaml
 check:
   type: cel
-  where: func.envy.count >= 3 && size(func.envy.others) == 0   # proven: a finding
-  abstain: func.envy.count >= 2                                 # suspected: ask the bound model
-  message: "{{ func.name }} depends on {{ func.envy.target_name }}'s members only"
+  where: object.envy.count >= 3 && size(object.envy.others) == 0   # proven: a finding
+  abstain: object.envy.count >= 2                                 # suspected: ask the bound model
+  message: "{{ object.name }} depends on {{ object.envy.target_name }}'s members only"
 ```
 
 `where` true is a `fail`; `where` false and `abstain` true is an **abstention**; anything else is a `pass`. Abstained subjects fall through the bindings below like a model's own abstention. A `fail` from a model is a finding with the check's own message, evidence, identity and fix, plus `evidence.confidence` and a `modelVersion` (`<provider>/<model>@<version>`) beside the evidence: the version of the program moves with its binary and environment, so it is recorded with the finding and the judgment and never compared to expire one. Its level is at most `warn`.
@@ -225,6 +225,17 @@ evaluation = { precision = 0.9 }          # recall = 0.8 optional
 - The order is about **cost and confidence**, not quality. A trained classifier approximates a boundary that has no faithful predicate; it is not a weaker deterministic rule.
 - A deterministic check decides every subject it selects unless it abstains (`abstain`); abstained subjects fall through to the model bindings, like a model's abstention. Providers are never stacked.
 - Deterministic evaluation is the **preferred** endpoint when the boundary can be expressed faithfully. It is not a required one: some decisions stay model-evaluated for good.
+
+## Attributes
+
+An `Attribute` is a value derived from facts (and other attributes) for each node of one subject kind (`file`, `symbol`, `function` or `test`; comments and directives are not yet), which decisions read as a field of that node: `request.file.layout`, `object.conventional_method`. It is the one place a value several decisions need is computed.
+
+- **Document.** `subject`, `field` (snake_case; no field of the node or of the kinds it covers, and none of `object syntax id kind type params variables request`), `description`, `params` (as a decision's, without `from`), `value` and `languages.<id>` (`params` values and a `value` that replaces the block for that language, with no merge). A `value` is `{type: cel, variables, expression}`: the expression sees `object` (the node), `request`, `params` and `variables`, like a check, except `request.decision`: an attribute is the same whichever decision reads it, so a block that reads it is refused when it is loaded. An attribute may read other attributes; a cycle is refused and named.
+- **Reading.** A decision names an attribute by reading its field; the catalog finds the reads by the origin of the value, never by a name that happens to be shared: `object.<field>` on a node of a covered kind, `request.file.<field>`, or `<x>.<field>` on an element of a list of the file's nodes, but not what is read of `params`, of `variables` or of what runs over them. A read of an attribute is data: what is read beneath it is no field of the code model, and a name bound to the elements of an attribute's value or of the `params` is data too; a name bound to the elements of a variable is not, for a variable may hold nodes. Every origin is decided by one walk (`lighthouse_spec::Origins`) that both the catalog and the facts a check asks for use.
+- **Evaluation.** An attribute is evaluated once for each file and id, in the incremental graph, whichever decisions read it, and kept like any query: it is valued again only when the revision of its blocks (every language's block, what the attribute means and the CEL libraries they call), the params configured at that file or a fact it read changed; an error makes the readers of the file incomplete and names the attribute and the file, as does an evaluation that outlasts its deadline (10 s by default, set with `LIGHTHOUSE_ATTRIBUTE_DEADLINE`; an evaluation that ran out of time is not kept, so a run with more time values it). `lighthouse check --timings` reports, for each attribute, its evaluations, the nodes valued, the memo hits (values asked that the graph already held) and the time. An attribute with no value for a file's language leaves its readers not applicable there (`decision test` lists those examples, neither failed nor skipped).
+- **Params.** `[attributes."<id>"] params = { ... }` in a project, `[[overrides]] attributes` for the files that match, `attributes: {<id>: {<param>: <value>}}` in an example; unknown ids, keys and wrongly typed values are refused when the configuration is read. The params of the attributes a decision reads, resolved at the file (defaults, the language's values, then the configuration), are part of the findings' variant, so changing one revalidates the findings of its readers, and configuring a param to its default changes nothing.
+- **Versions.** A decision's meaning version adds, for each attribute it reads directly or through another, its id, params schema, defaults and the values each language sets; never the configured values and never how the value is computed. The `checkRevision` of a finding adds, for each attribute the decision reads in the finding's language (directly or through the blocks that compute the others there), the block that computes it in that language: editing the rust block of an attribute leaves the `checkRevision` of a Go finding as it was. A decision that reads none hashes as before.
+- **Absence.** A language with no `value` (neither the language's own nor the attribute's) gives no value; the decisions that read the attribute are not applicable there and run nothing. So is an attribute whose block for the language reads one that has no value there; what its other blocks read does not count. The engine and `decision test` decide it the same way.
 
 ## Evidence
 

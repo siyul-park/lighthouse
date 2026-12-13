@@ -166,6 +166,12 @@ pub(crate) fn test(project: &dyn Model, s: &Symbol, case: &TestCase) -> Value {
     )
 }
 
+/// The key of `edge` among the edges of a project: where it starts and what
+/// it reaches.
+pub(crate) fn edge_key(edge: &Edge) -> String {
+    format!("{:?}->{:?}", edge.from, edge.to)
+}
+
 pub(crate) fn edge(project: &dyn Model, e: &Edge) -> Value {
     let to = match &e.to {
         Target::Resolved(n) => graph_node(project, n),

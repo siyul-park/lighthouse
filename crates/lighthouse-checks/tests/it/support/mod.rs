@@ -118,6 +118,8 @@ pub struct World {
     /// The `[languages.go] testNaming` the project sets, over what the
     /// language declares.
     pub naming: Option<Value>,
+    /// The params the project sets for attributes: `{ "<id>": { "<param>": .. } }`.
+    pub attributes: Option<Value>,
 }
 
 /// An import edge of module `from` to module `to` that comes from `file`,
@@ -518,7 +520,19 @@ impl World {
         rule: &str,
         options: Value,
     ) -> Result<Vec<lighthouse_model::Diagnostic>, String> {
-        let dir = tempfile::tempdir().unwrap();
+        self.try_run(catalog, &[(subject, rule)], options)
+            .map(|run| run.diagnostics)
+    }
+
+    /// The engine over the world written to `dir`, with the `rules` (each of
+    /// a `subject`) at `warn` with `options` each.
+    fn engine(
+        &self,
+        catalog: &Catalog,
+        rules: &[(&Subject, &str)],
+        options: Value,
+        dir: &tempfile::TempDir,
+    ) -> Engine {
         for (path, fragment) in self.fragments() {
             let target = dir.path().join(path);
             fs::create_dir_all(target.parent().unwrap()).unwrap();
@@ -533,14 +547,25 @@ impl World {
         if !settings.is_empty() {
             level.insert("params".to_owned(), settings.into());
         }
-        let mut rules = toml::Table::new();
-        rules.insert(rule.to_owned(), level.into());
+        let mut table = toml::Table::new();
+        for (_, rule) in rules {
+            table.insert((*rule).to_owned(), level.clone().into());
+        }
+        let mut plugins = vec!["fixture", "metrics"];
+        plugins.extend(rules.iter().map(|(subject, _)| subject.id));
+        plugins.dedup();
         let mut root = toml::Table::new();
-        root.insert(
-            "plugins".to_owned(),
-            vec!["fixture", "metrics", subject.id].into(),
-        );
-        root.insert("rules".to_owned(), rules.into());
+        root.insert("plugins".to_owned(), plugins.into());
+        root.insert("rules".to_owned(), table.into());
+        if let Some(attributes) = &self.attributes {
+            let mut set = toml::Table::new();
+            for (id, params) in attributes.as_object().unwrap() {
+                let mut setting = toml::Table::new();
+                setting.insert("params".to_owned(), toml::Value::try_from(params).unwrap());
+                set.insert(id.clone(), setting.into());
+            }
+            root.insert("attributes".to_owned(), set.into());
+        }
         if let Some(naming) = &self.naming {
             let mut wire = toml::Table::new();
             wire.insert(
@@ -555,11 +580,28 @@ impl World {
         let mut registry = Registry::default();
         registry.register(&Fixture::new()).unwrap();
         registry.register(&Metrics).unwrap();
-        registry.register(subject.plugin).unwrap();
-        let outcome = Engine::new(registry, config, catalog, dir.path())
-            .unwrap()
-            .check(&[], &[rule.to_owned()])
-            .unwrap();
+        let mut seen = Vec::new();
+        for (subject, _) in rules {
+            if !seen.contains(&subject.id) {
+                seen.push(subject.id);
+                registry.register(subject.plugin).unwrap();
+            }
+        }
+        Engine::new(registry, config, catalog, dir.path()).unwrap()
+    }
+
+    /// Runs the `rules` (each of a `subject`) over the world, with `options`
+    /// for each, and gives the whole run.
+    pub fn try_run(
+        &self,
+        catalog: &Catalog,
+        rules: &[(&Subject, &str)],
+        options: Value,
+    ) -> Result<lighthouse_engine::Run, String> {
+        let dir = tempfile::tempdir().unwrap();
+        let engine = self.engine(catalog, rules, options, &dir);
+        let ids: Vec<String> = rules.iter().map(|(_, rule)| (*rule).to_owned()).collect();
+        let outcome = engine.check(&[], &ids).unwrap();
         if !outcome.notices.is_empty() {
             return Err(format!("{:?}", outcome.notices));
         }
@@ -569,7 +611,27 @@ impl World {
                 outcome.incomplete
             ));
         }
-        Ok(outcome.diagnostics)
+        Ok(outcome)
+    }
+
+    /// Fixes the findings of `rule` of `subject` over the world, without
+    /// writing: what the fix run did.
+    pub fn try_fix(
+        &self,
+        catalog: &Catalog,
+        subject: &Subject,
+        rule: &str,
+        options: Value,
+    ) -> Result<lighthouse_engine::FixReport, String> {
+        let dir = tempfile::tempdir().unwrap();
+        let engine = self.engine(catalog, &[(subject, rule)], options, &dir);
+        let run = lighthouse_engine::FixRun {
+            dry_run: true,
+            ..Default::default()
+        };
+        engine
+            .fix(&lighthouse_engine::FixPlan::from_catalog(catalog), &run)
+            .map_err(|e| e.to_string())
     }
 
     pub fn names(&self, found: &[(String, u32)]) -> Vec<String> {

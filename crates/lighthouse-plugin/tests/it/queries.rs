@@ -63,20 +63,30 @@ impl Rule for Reading {
     }
 }
 
-struct Pulled(PluginManifest);
+struct Pulled(PluginManifest, Arc<dyn Pulling>);
 
 impl Plugin for Pulled {
     fn manifest(&self) -> &PluginManifest {
         &self.0
     }
     fn pulling(&self) -> Option<Arc<dyn Pulling>> {
-        Some(Arc::new(Nothing))
+        Some(self.1.clone())
     }
 }
 
 struct Nothing;
 
 impl Pulling for Nothing {
+    fn attribute_params(
+        &self,
+        _: &mut lighthouse_graph::Graph,
+        _: &str,
+        _: &std::path::Path,
+        _: lighthouse_model::Options,
+    ) -> Result<(), lighthouse_graph::Error> {
+        Ok(())
+    }
+
     fn inputs(
         &self,
         _: &mut Graph,
@@ -127,19 +137,51 @@ fn reads_of() {
     assert_eq!(found["test"].fields, set(&["name"]));
 }
 
+fn named(id: &str, pulling: &Arc<dyn Pulling>) -> Pulled {
+    Pulled(
+        PluginManifest {
+            id: id.to_owned(),
+            version: "0".to_owned(),
+        },
+        pulling.clone(),
+    )
+}
+
 #[test]
 fn registry_pulling() {
     let mut registry = Registry::default();
     assert!(registry.pulling().is_none());
+    let pulling: Arc<dyn Pulling> = Arc::new(Nothing);
 
-    registry
-        .register(&Pulled(PluginManifest {
-            id: "t".to_owned(),
-            version: "0".to_owned(),
-        }))
-        .unwrap();
+    registry.register(&named("t", &pulling)).unwrap();
 
     assert!(registry.pulling().is_some());
+}
+
+#[test]
+fn registry_register_takes_plugins_that_pull_the_facts_the_same_way_and_refuses_another() {
+    let (one, other): (Arc<dyn Pulling>, Arc<dyn Pulling>) = (Arc::new(Nothing), Arc::new(Nothing));
+    let mut registry = Registry::default();
+    registry.register(&named("first", &one)).unwrap();
+
+    let same = registry.register(&named("second", &one));
+    let another = registry.register(&named("third", &other));
+
+    assert!(same.is_ok());
+    assert!(matches!(another, Err(lighthouse_plugin::Error::Pulling(id)) if id == "third"));
+    assert!(!registry.has_plugin("third"), "nothing of it is kept");
+}
+
+#[test]
+fn registry_replace_pulling() {
+    let (one, other): (Arc<dyn Pulling>, Arc<dyn Pulling>) = (Arc::new(Nothing), Arc::new(Nothing));
+    let mut registry = Registry::default();
+    registry.register(&named("first", &one)).unwrap();
+
+    registry.replace_pulling(other.clone());
+
+    assert!(registry.register(&named("second", &other)).is_ok());
+    assert!(registry.register(&named("third", &one)).is_err());
 }
 
 #[test]

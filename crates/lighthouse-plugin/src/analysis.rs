@@ -25,6 +25,9 @@ use serde_json::Value;
 
 use crate::{Analyzer, Facts, Registry, Workspace};
 
+/// How long one attribute may take in one file unless a run says otherwise.
+pub const DEFAULT_ATTRIBUTE_DEADLINE: Duration = Duration::from_secs(10);
+
 /// The fact of the analyzer `id` for a file, or for the project when the key
 /// is empty, as JSON.
 pub static ANALYSIS: Query<(String, String), String> = Query::new("analysis", analysis);
@@ -63,8 +66,28 @@ pub struct Runtime {
     pub(crate) overlaid: OverlaidOf,
     pub(crate) workspace: Workspace,
     pub(crate) times: Mutex<BTreeMap<String, Duration>>,
+    pub(crate) attributes: Mutex<BTreeMap<String, AttributeCounter>>,
+    attribute_deadline: Duration,
     pub(crate) actions: Mutex<crate::findings::Actions>,
     pub(crate) statements: Mutex<crate::report::Statements>,
+}
+
+/// What the evaluations of one attribute cost: how often it was evaluated, over
+/// how many nodes, how often a value was asked of it, and the time of the
+/// evaluations. Values asked beyond the evaluations are the graph's memo hits.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct AttributeCounter {
+    pub evaluations: usize,
+    pub nodes: usize,
+    pub pulls: usize,
+    pub spent: Duration,
+}
+
+impl AttributeCounter {
+    /// The values asked for that the graph already held.
+    pub fn hits(&self) -> usize {
+        self.pulls.saturating_sub(self.evaluations)
+    }
 }
 
 impl Runtime {
@@ -82,16 +105,31 @@ impl Runtime {
             overlaid,
             workspace,
             times: Mutex::default(),
+            attributes: Mutex::default(),
+            attribute_deadline: DEFAULT_ATTRIBUTE_DEADLINE,
             actions: Mutex::default(),
             statements: Mutex::default(),
         }
+    }
+
+    /// How long one attribute may take in one file: an evaluation that outlasts
+    /// it is not kept, so a later run with more time values it.
+    #[must_use]
+    pub fn with_attribute_deadline(mut self, deadline: Duration) -> Self {
+        self.attribute_deadline = deadline;
+        self
+    }
+
+    /// How long one attribute may take in one file.
+    pub fn attribute_deadline(&self) -> Duration {
+        self.attribute_deadline
     }
 
     /// The runtime of `graph`.
     pub fn of(graph: &Graph) -> Result<&Self, Error> {
         graph
             .data::<Self>()
-            .ok_or_else(|| Error::Encode("the graph has no registry".to_owned()))
+            .ok_or_else(|| Error::Unprovided("the registry of the graph".to_owned()))
     }
 
     /// The analyzers, rules and fixers the graph runs.
@@ -113,6 +151,25 @@ impl Runtime {
     /// The time each rule spent running since the last call.
     pub fn take_times(&self) -> BTreeMap<String, Duration> {
         std::mem::take(&mut *self.times.lock().unwrap_or_else(PoisonError::into_inner))
+    }
+
+    /// Counts one use of attribute `id`: `change` adds what it cost.
+    pub fn count_attribute(&self, id: &str, change: impl FnOnce(&mut AttributeCounter)) {
+        let mut counters = self
+            .attributes
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        change(counters.entry(id.to_owned()).or_default());
+    }
+
+    /// What each attribute cost since the last call.
+    pub fn take_attributes(&self) -> BTreeMap<String, AttributeCounter> {
+        std::mem::take(
+            &mut *self
+                .attributes
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner),
+        )
     }
 
     pub(crate) fn analyzer(&self, id: &str) -> Result<&dyn Analyzer, Error> {

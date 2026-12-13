@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use lighthouse_plugin::Reads;
+use lighthouse_spec::{AttributeSubject, Select};
 
 use crate::eval::Var;
 
@@ -20,9 +21,8 @@ use crate::eval::Var;
 /// answers by name.
 pub const FACT: &str = "fact";
 
-/// The sorts of subject a fact is about.
-pub const SYMBOL: &str = "symbol";
-/// The sort of a function.
+/// The sorts of subject a fact is about besides a symbol, whose sort is
+/// `symbol`: see [`sort_of`]. The sort of a function.
 pub const FUNCTION: &str = "function";
 /// The sort of a test.
 pub const TEST: &str = "test";
@@ -125,7 +125,6 @@ impl Built {
     }
 
     /// The tree.
-    #[cfg(test)]
     pub fn fact(&self) -> Option<&Fact> {
         self.fact.as_ref()
     }
@@ -153,6 +152,11 @@ impl Facts {
     pub fn of(mut subjects: Vec<(String, Built)>) -> Self {
         subjects.sort_by(|a, b| a.0.cmp(&b.0));
         Self(subjects)
+    }
+
+    /// The ids of the subjects, in order.
+    pub(crate) fn ids(&self) -> impl Iterator<Item = &str> {
+        self.0.iter().map(|(id, _)| id.as_str())
     }
 
     /// The place of the subject `id`, if the file has one.
@@ -195,14 +199,21 @@ impl From<Var> for Subject {
     }
 }
 
+/// The sort of the facts of the subjects a check that selects `select` judges,
+/// when they are symbols.
+pub(crate) fn sort_of(select: Select) -> Option<&'static str> {
+    AttributeSubject::of(select).and_then(AttributeSubject::sort)
+}
+
 /// The key of the fact of the subject `id` of the sort `subject`.
 pub fn subject_key(subject: &str, id: &str) -> String {
     format!("{subject}\0{id}")
 }
 
-/// The sort and the id a [`subject_key`] names.
-pub fn subject_of(key: &str) -> (&str, &str) {
-    key.split_once('\0').unwrap_or_default()
+/// The sort and the id a [`subject_key`] names; none when `key` is no such
+/// key.
+pub fn subject_of(key: &str) -> Option<(&str, &str)> {
+    key.split_once('\0')
 }
 
 /// The key of the facts of the subjects of the sort `sort` in the file `file`

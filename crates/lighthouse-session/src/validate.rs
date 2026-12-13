@@ -78,7 +78,7 @@ impl Sets {
                     problems.push(problem(&label, e));
                 }
             }
-            "Pack" | "Decision" | "SourceMap" => {
+            "Pack" | "Decision" | "Attribute" | "SourceMap" => {
                 let dir = file.parent().unwrap_or(Path::new("")).to_owned();
                 if kind == "Pack" {
                     self.packs.insert(dir.clone());
@@ -260,7 +260,7 @@ impl Sets {
         let missing = |name: &str| {
             let pack = name.split_once('/')?.0;
             let known = bundled.iter().any(|id| id == pack)
-                || pack == crate::authoring::LOCAL_PACK
+                || pack == lighthouse_spec::LOCAL_PACK
                 || config.lists(pack)
                 || provided.packs().iter().any(|p| p.id == pack);
             (!known).then(|| {
@@ -375,10 +375,13 @@ fn built(
         .iter()
         .filter_map(|id| id.split_once('/').map(|(pack, _)| pack))
         .collect();
-    for pack in packs {
-        if let Err(e) = lighthouse_checks::Checks::new(comp, pack, catalog) {
-            problems.push(problem(place, e));
-        }
+    match lighthouse_checks::Checks::all(comp, packs, catalog) {
+        Ok(made) => problems.extend(
+            made.into_iter()
+                .filter_map(|made| made.err())
+                .map(|e| problem(place, e)),
+        ),
+        Err(e) => problems.push(problem(place, e)),
     }
 }
 

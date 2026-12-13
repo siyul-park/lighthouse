@@ -1,5 +1,6 @@
 //! The decision catalog, its checks, fixes and documents, one binary.
 
+mod attributes;
 mod catalog;
 mod checks;
 mod clean_code;
@@ -14,7 +15,7 @@ mod kinds_option;
 mod layers;
 mod local;
 mod models;
-mod pack_variables;
+mod origin;
 mod programs;
 mod project;
 mod reference;

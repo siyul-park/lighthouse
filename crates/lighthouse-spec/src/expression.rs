@@ -3,12 +3,9 @@
 
 use std::collections::BTreeSet;
 
-use cel::common::ast::{
-    EntryExpr, Expr, IdedEntryExpr, IdedExpr, LiteralValue,
-    operators::{INDEX, OPT_INDEX, OPT_SELECT},
-};
+use cel::common::ast::{EntryExpr, Expr, IdedEntryExpr, IdedExpr, LiteralValue};
 
-use crate::Env;
+use crate::{Env, Origin, Origins, is_root, origin::is_keyed, rooted_in};
 
 /// The value a check judges: the selected subject, whatever its kind.
 pub const OBJECT: &str = "object";
@@ -55,6 +52,24 @@ pub struct Call {
     pub receiver_type: Option<String>,
     /// The arguments it is given, not counting the value of a member call.
     pub args: usize,
+}
+
+/// A field `field` read of a node: `object.f`, `request.file.f`, `n.f`.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct FieldRead {
+    pub anchor: Anchor,
+    pub field: String,
+}
+
+/// What a read value is rooted in, for a field read of a node.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Anchor {
+    /// The `object` itself.
+    Object,
+    /// The file of the run, `request.file`.
+    RequestFile,
+    /// Any other value of the model: an element of a list, a bound name.
+    Other,
 }
 
 /// The expressions directly inside `expr`: the operands of a call or a
@@ -122,7 +137,7 @@ pub fn root_reads(program: &cel::Program, root: &str) -> RootReads {
             Expr::Call(call) => {
                 let operands: Vec<&IdedExpr> =
                     call.target.iter().map(|t| &**t).chain(&call.args).collect();
-                let keyed = matches!(call.func_name.as_str(), INDEX | OPT_INDEX | OPT_SELECT);
+                let keyed = is_keyed(&call.func_name);
                 match keyed.then(|| field_of(&operands, root, bound)).flatten() {
                     Some(Some(field)) => {
                         reads.fields.insert(field);
@@ -262,6 +277,69 @@ pub fn identifiers(cel: &Env, source: &str) -> BTreeSet<String> {
     )
 }
 
+/// The fields `program` reads by name of values of the model: not of the
+/// `params`, the `variables`, the other fields of `request` or the value of an
+/// attribute (its fields are among `attributes`), which are data.
+pub fn field_reads(program: &cel::Program, attributes: &BTreeSet<String>) -> BTreeSet<FieldRead> {
+    fn operands(call: &cel::common::ast::CallExpr) -> Vec<&IdedExpr> {
+        call.target.iter().map(|t| &**t).chain(&call.args).collect()
+    }
+    /// What `field` read of `operand` is a read of, when it is of a node.
+    fn read(origins: &Origins, operand: &IdedExpr, field: &str) -> Option<FieldRead> {
+        if origins.origin(operand) != Origin::Node
+            || rooted_in(operand, VARIABLES)
+            || (rooted_in(operand, REQUEST) && !beneath_request_file(operand))
+        {
+            return None;
+        }
+        let anchor = if is_root(operand, OBJECT) {
+            Anchor::Object
+        } else if matches!(&operand.expr, Expr::Select(s) if s.field == "file"
+            && is_root(&s.operand, REQUEST))
+        {
+            Anchor::RequestFile
+        } else {
+            Anchor::Other
+        };
+        Some(FieldRead {
+            anchor,
+            field: field.to_owned(),
+        })
+    }
+    fn walk(expr: &IdedExpr, origins: &mut Origins, into: &mut BTreeSet<FieldRead>) {
+        match &expr.expr {
+            Expr::Select(select) => {
+                into.extend(read(origins, &select.operand, &select.field));
+            }
+            Expr::Call(call) if is_keyed(&call.func_name) => {
+                if let [operand, key] = operands(call).as_slice()
+                    && let Expr::Literal(LiteralValue::String(field)) = &key.expr
+                {
+                    into.extend(read(origins, operand, field.inner()));
+                }
+            }
+            _ => {}
+        }
+        let bound = match &expr.expr {
+            Expr::Comprehension(c) => Some(origins.enter(c)),
+            _ => None,
+        };
+        children(expr)
+            .into_iter()
+            .for_each(|c| walk(c, origins, into));
+        if let Some(mark) = bound {
+            origins.leave(mark);
+        }
+    }
+    let mut reads = BTreeSet::new();
+    walk(
+        program.expression(),
+        &mut Origins::new(attributes.clone()),
+        &mut reads,
+    );
+    reads
+}
+
 /// Splits a template into its text and its `{{ cel }}` holes; the one parser
 /// every template of a decision (check messages, fix names and texts) goes
 /// through. It does not compile the holes.
@@ -307,6 +385,22 @@ pub(crate) fn template_problem(cel: &Env, what: &str, text: &str) -> Option<Stri
             }
             TemplatePart::Text(_) => None,
         }),
+    }
+}
+
+/// Whether `expr` is `request.file` or read beneath it: the only part of the
+/// `request` that is a node of the model.
+fn beneath_request_file(expr: &IdedExpr) -> bool {
+    match &expr.expr {
+        Expr::Select(select) => {
+            (select.field == "file" && is_root(&select.operand, REQUEST))
+                || beneath_request_file(&select.operand)
+        }
+        Expr::Call(call) if is_keyed(&call.func_name) => {
+            call.args.first().is_some_and(beneath_request_file)
+                || call.target.as_deref().is_some_and(beneath_request_file)
+        }
+        _ => false,
     }
 }
 

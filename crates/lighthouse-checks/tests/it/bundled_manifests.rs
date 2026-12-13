@@ -62,3 +62,55 @@ fn the_registry_of_a_catalog_has_a_plugin_for_each_of_its_packs() {
     }
     assert!(!lighthouse_test_support::registry().has_plugin("go"));
 }
+
+#[test]
+fn checks_all() {
+    let comp = lighthouse_test_support::composition();
+
+    let made = lighthouse_checks::Checks::all(
+        &comp,
+        ["core", "design"],
+        lighthouse_test_support::bundled(),
+    )
+    .unwrap();
+
+    let ids: Vec<String> = made
+        .into_iter()
+        .map(|checks| {
+            lighthouse_plugin::Plugin::manifest(&checks.unwrap())
+                .id
+                .clone()
+        })
+        .collect();
+    assert_eq!(ids, ["core", "design"]);
+}
+
+/// A pool of a few workers: one that makes the bundled catalog on demand
+/// while the others wait for it can steal a pack that asks for it too.
+#[test]
+fn a_registry_of_a_merged_catalog_over_a_fresh_composition_does_not_wait_for_itself() {
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(4)
+        .build()
+        .unwrap();
+    let (done, built) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let built = pool.install(|| {
+            (0..25).all(|_| {
+                let comp =
+                    lighthouse_checks::compose(&lighthouse_test_support::libraries()).unwrap();
+                lighthouse_checks::registry_of(
+                    &comp,
+                    lighthouse_test_support::full(),
+                    lighthouse_test_support::libraries(),
+                )
+                .is_ok()
+            })
+        });
+        let _ = done.send(built);
+    });
+
+    let result = built.recv_timeout(std::time::Duration::from_secs(60));
+
+    assert_eq!(result, Ok(true), "the registry was not built in time");
+}

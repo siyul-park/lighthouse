@@ -24,6 +24,9 @@ pub enum Error {
     /// the next pull runs it again.
     #[error("{0}")]
     Incomplete(String),
+    /// A query needs something the graph's owner never gave it.
+    #[error("not provided: {0}")]
+    Unprovided(String),
     /// The store failed.
     #[error("store: {0}")]
     Store(#[from] rusqlite::Error),

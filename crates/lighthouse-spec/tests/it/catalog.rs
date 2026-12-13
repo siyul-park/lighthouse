@@ -74,15 +74,6 @@ fn subject_run_scope() {
 }
 
 #[test]
-fn decision_options_from() {
-    assert_eq!(
-        bundled("design/top-down-order").options_from(),
-        Some("design/declaration-groups")
-    );
-    assert_eq!(bundled("design/declaration-groups").options_from(), None);
-}
-
-#[test]
 fn decision_resolve_options_checks_the_shape_of_lists_and_objects() {
     let decision = bundled("design/layers");
     let options = |ignore| Map::from_iter([("ignore".to_owned(), ignore)]);
@@ -479,51 +470,6 @@ fn an_option_schema_refuses_keys_it_does_not_know() {
     let text = "type: integer\ndefault: 1\ndescription: d\nminmum: 0\n";
     let parsed: Result<lighthouse_spec::OptionSchema, _> = serde_norway::from_str(text);
     assert!(parsed.is_err(), "a misspelled keyword is refused");
-}
-
-#[test]
-fn decision_inheriting() {
-    let layout = bundled("design/top-down-order");
-    let source = bundled("design/declaration-groups");
-
-    let over = layout.inheriting(source);
-
-    let none = Map::new();
-    let own = layout.resolve_options(&none, None).unwrap();
-    assert!(
-        !own.contains_key("groups"),
-        "a reader without its source has none"
-    );
-    let resolved = over.resolve_options(&none, Some("rust")).unwrap();
-    assert_eq!(
-        resolved["groups"][0], "const",
-        "the values of the language of the source"
-    );
-    assert_eq!(resolved["hooks"], json!([]));
-    assert!(
-        resolved.contains_key("sharedAfterLastCaller"),
-        "its own option stays"
-    );
-    assert_eq!(
-        over.params.as_ref().unwrap().inherited,
-        ["blocks", "groups", "hooks"]
-    );
-}
-
-#[test]
-fn decision_seen_among() {
-    let layout = bundled("design/top-down-order");
-    let source = bundled("design/declaration-groups");
-    let groups = json!(["type", "public-function"]);
-    let given = Map::from_iter([("groups".to_owned(), groups.clone())]);
-    let none = Map::new();
-
-    let (view, options) = layout.seen_among(&none, &[(source, &given)]);
-    let (alone, kept) = layout.seen_among(&none, &[]);
-
-    assert_eq!(options["groups"], groups, "it has what its source is given");
-    assert!(view.resolve_options(&options, None).is_ok());
-    assert!(kept.is_empty() && alone.resolve_options(&kept, None).is_ok());
 }
 
 #[test]

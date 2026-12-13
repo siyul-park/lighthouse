@@ -2,6 +2,8 @@
 
 use std::{collections::BTreeMap, time::Duration};
 
+use lighthouse_plugin::AttributeCounter;
+
 /// How many rules the breakdown names, longest first.
 const TOP_RULES: usize = 5;
 
@@ -56,6 +58,8 @@ pub struct Timings {
     pub rules: Duration,
     /// Each rule, summed over its runs, longest first.
     pub rule: Vec<(String, Duration)>,
+    /// What each attribute cost: evaluations, nodes and what the graph held.
+    pub attributes: BTreeMap<String, AttributeCounter>,
     /// Applying source annotations, ordering the findings, giving them their
     /// fingerprints and gathering what is known about each.
     pub fingerprints: Duration,
@@ -124,6 +128,15 @@ impl Timings {
                 line(&format!("rule {rule}"), *spent)
             )
         }));
+        out.extend(self.attributes.iter().map(|(id, c)| {
+            format!(
+                "timings: attribute {id}: {} evaluation(s) over {} node(s), {} memo hit(s), {:.1}ms",
+                c.evaluations,
+                c.nodes,
+                c.hits(),
+                c.spent.as_secs_f64() * 1000.0
+            )
+        }));
         out.push(line("commit", self.commit));
         out.push(line("cache", self.cache));
         out.push(line("fingerprints", self.fingerprints));
@@ -155,6 +168,17 @@ impl Timings {
                 .collect::<Vec<_>>()
                 .join(", ")
         })
+    }
+
+    /// Folds what attributes cost into the totals of each attribute.
+    pub(crate) fn add_attributes(&mut self, counters: BTreeMap<String, AttributeCounter>) {
+        for (id, counter) in counters {
+            let total = self.attributes.entry(id).or_default();
+            total.evaluations += counter.evaluations;
+            total.nodes += counter.nodes;
+            total.pulls += counter.pulls;
+            total.spent += counter.spent;
+        }
     }
 
     /// Folds `times` into the total of each rule.

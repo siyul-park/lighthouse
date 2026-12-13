@@ -77,6 +77,24 @@ pub(crate) fn libraries_called<'a>(
     used
 }
 
+/// Adds the library of `cel.bind` to `libraries` when `source` uses it: the
+/// macro is expanded during parsing, so the walk of the compiled programs
+/// does not see it.
+pub(crate) fn with_macros(
+    comp: &Composition,
+    source: &str,
+    libraries: &mut BTreeMap<String, String>,
+) {
+    if source.contains("cel.bind")
+        && let Some(entry) = comp
+            .functions()
+            .iter()
+            .find(|entry| entry.function.name == "cel.bind")
+    {
+        libraries.insert(entry.library.clone(), entry.version.clone());
+    }
+}
+
 fn check_own(id: &str, functions: &[&Variable], call: &Call) -> Result<bool, Error> {
     let Some(own) = functions
         .iter()

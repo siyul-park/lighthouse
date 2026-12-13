@@ -126,7 +126,7 @@ fn append(
             decision: key.to_owned(),
             parent: records.latest(key).map(|latest| latest.id.clone()),
             meaning_version: Some(decision.meaning_version()),
-            check_revision: Some(decision.check_revision()),
+            check_revision: Some(decision.check_revision(None)),
             change: Change::Minor,
             evaluation,
             approval,

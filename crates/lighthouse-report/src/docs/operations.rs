@@ -23,7 +23,7 @@ pub const OPERATIONS: &[Operation] = &[
                           (1-based, columns in bytes, end exclusive) with an optional \
                           `file`, else the finding's file.",
         }],
-        example: "edits: \"[remove(finding.span)]\"",
+        example: "edits: \"[remove(request.finding.span)]\"",
     },
     Operation {
         name: "add",
@@ -45,7 +45,7 @@ pub const OPERATIONS: &[Operation] = &[
                 description: "The text, computed with CEL's strings.",
             },
         ],
-        example: "edits: \"[add(before(node), '// ' + node.name + ' is documented.\\n')]\"",
+        example: "edits: \"[add(before(object), '// ' + object.name + ' is documented.\\n')]\"",
     },
     Operation {
         name: "replace",
@@ -64,7 +64,7 @@ pub const OPERATIONS: &[Operation] = &[
                 description: "The new text.",
             },
         ],
-        example: "edits: \"[replace(request.finding.span, '// ' + request.finding.decision)]\"",
+        example: "edits: \"[replace(request.finding.span, '// ' + request.decision.id)]\"",
     },
     Operation {
         name: "move",
@@ -130,33 +130,36 @@ const ORDERS: &str = "## Orders\n\n\
      An order is CEL in the decision: its check compares a node with its siblings \
      (`object.prev`, `object.next`, `request.file.symbols`) by a rank, and its fix puts the nodes \
      in the order of that rank with `reorder` or `move`. Decisions that share an order \
-     share the rank. A pack lists CEL `variables` that its decisions use by name, as \
-     they use their own: a variable with `params` is a function of them, and one \
-     without is a value that is computed once per file when it reads nothing of the \
-     selected node. `design/pack.yaml` shares the declaration group this way:\n\n\
+     share the rank: they read it from an attribute, a value of the file that \
+     one document computes once and every decision reads like a fact. \
+     `design/layout` is the attribute of the declaration layout:\n\n\
      ```yaml\n\
-     # design/pack.yaml\n\
-     variables:\n  \
-     - name: declaration_group\n    \
-       params: [n]\n    \
-       expression: >-\n      \
-         ... the index in params.groups of the first candidate group of n that it names\n\n\
+     # design/file-order/layout.yaml\n\
+     kind: Attribute\n\
+     metadata: { name: design/layout }\n\
+     spec:\n  \
+     subject: file\n  \
+     field: layout\n  \
+     params: { ... groups, hooks, blocks }\n  \
+     value:\n    \
+     type: cel\n    \
+     expression: '{ \"groups\": params.groups, \"placed_ids\": ..., ... }'\n\n\
      # design/file-order/declaration-groups.yaml\n\
      check:\n  \
      type: cel\n  \
      select: symbol\n  \
      variables:\n    \
-     - name: placed   # once per file\n      \
-       expression: request.file.symbols.filter(s, declaration_group(s) >= 0)\n    \
      - name: displaced\n      \
-       expression: variables.placed.map(s, declaration_group(s)).misplaced() ...\n  \
-     where: size(variables.displacement) > 0\n\
+       expression: request.file.layout.places.misplaced() ...\n    \
+     - name: ordered\n      \
+       expression: ...\n  \
+     where: size(variables.displaced) > 0\n\
      fix:\n  \
      type: cel\n  \
-     edits: \"[reorder(variables.placed.sortBy(s, declaration_group(s)))]\"\n\
+     edits: \"[reorder(variables.ordered)]\"\n\
      ```\n\n\
-     `design/vertical-distance` reads the same `declaration_group(func)`. A function sees the \
-     `params` and the `request` of its caller. `list.misplaced()` gives the \
+     A project tunes the attribute once, for every decision that reads it: \
+     `[attributes.\"design/layout\"] params = { ... }`. `list.misplaced()` gives the \
      indexes of the fewest elements of a list of ints that, moved, put it in order.\n\n";
 
 /// One edit constructor.
@@ -188,10 +191,12 @@ pub fn fix_operations_markdown() -> String {
          patches. CEL never mutates: the constructors below build values that state \
          edits over code-model nodes; the orchestrator lowers them to text edits with \
          the spans the language provider reports, formats, re-checks and rolls back \
-         what gets worse. The expression sees `finding` (`decision`, `message`, `file`, \
-         `span`, `symbol`, `evidence`, `fingerprint`, `facts`), `node` (the finding's \
-         subject, with the fields of the code model), `file` (its file, with \
-         `symbols` and `comments`), `options` (the options the rule ran with) and the \
+         what gets worse. The expression sees `request.finding` (`message`, \
+         `span`, `symbol`, `evidence`, `fingerprint`), `object` (the finding's \
+         subject, found again from it, with the fields and attributes the check and the fix read; \
+         a fix that reads `object` of a directive or a decision document is refused at load), \
+         `request.file` (its file, with `symbols` and `comments`), `params` (the params \
+         the rule ran with) and the \
          `variables` of the decision's check, so a fix never redefines what its check \
          computed. `requires` follows from the constructors it calls: `move`, \
          `reorder`, `before` and `after` need `extent`, `rename` needs \

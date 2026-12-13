@@ -13,7 +13,9 @@ use tempfile::TempDir;
 
 use lighthouse_model::{Document, Format};
 use lighthouse_plugin::Registry;
-use lighthouse_spec::{Catalog, CheckKind, Config, Decision, Example, ExampleKind, Files, Fix};
+use lighthouse_spec::{
+    AttributeParams, Catalog, CheckKind, Config, Decision, Example, ExampleKind, Files, Fix,
+};
 use serde_json::{Map, Value};
 
 use crate::{Conflicts, Engine, FixPlan, FixRun, ModelOptions, Orders, Run, unified_diff};
@@ -175,6 +177,7 @@ impl<'a> RuleTester<'a> {
                 continue;
             }
             if self.unrunnable(decision, example).is_some()
+                || self.not_applicable_for(decision, example).is_some()
                 || !self.lacking(&registry, example).is_empty()
             {
                 continue;
@@ -202,6 +205,23 @@ impl<'a> RuleTester<'a> {
     /// the tool is the user's to install. An example that needs a plugin
     /// that is not available is counted by [`lacking`](Self::lacking) instead.
     pub fn skipped(&self, decision: &Decision) -> Vec<String> {
+        self.unrun(decision, Self::unrunnable)
+    }
+
+    /// The examples of `decision` that are not run because an attribute it
+    /// reads has no value for their language, one line each: what reads it is
+    /// not applicable there. Not failures, not skips.
+    pub fn not_applicable(&self, decision: &Decision) -> Vec<String> {
+        self.unrun(decision, Self::not_applicable_for)
+    }
+
+    /// One line for each selected example of `decision` that `why` says
+    /// cannot run.
+    fn unrun(
+        &self,
+        decision: &Decision,
+        why: impl Fn(&Self, &Decision, &Example) -> Option<String>,
+    ) -> Vec<String> {
         if !self.applies(decision) {
             return Vec::new();
         }
@@ -210,10 +230,28 @@ impl<'a> RuleTester<'a> {
             .iter()
             .filter(|example| self.selects(example))
             .filter_map(|example| {
-                let reason = self.unrunnable(decision, example)?;
+                let reason = why(self, decision, example)?;
                 Some(format!("{} {}: {reason}", decision.id(), example.name))
             })
             .collect()
+    }
+
+    /// Why `example` is not applicable: the attribute `decision` reads that
+    /// has no value for its language.
+    fn not_applicable_for(&self, decision: &Decision, example: &Example) -> Option<String> {
+        decision
+            .attribute_use()
+            .closure_in(&example.language)
+            .iter()
+            .filter_map(|id| self.catalog.attribute(id))
+            .find(|attribute| attribute.value_in(&example.language).is_none())
+            .map(|attribute| {
+                format!(
+                    "not applicable: attribute `{}` has no value for `{}`",
+                    attribute.id(),
+                    example.language
+                )
+            })
     }
 
     /// The plugins that examples of `decision` need and the registry lacks,
@@ -228,7 +266,9 @@ impl<'a> RuleTester<'a> {
         }
         let registry = (self.registry)();
         for example in decision.examples.iter().filter(|e| self.selects(e)) {
-            if self.unrunnable(decision, example).is_some() {
+            if self.unrunnable(decision, example).is_some()
+                || self.not_applicable_for(decision, example).is_some()
+            {
                 continue;
             }
             for plugin in self.lacking(&registry, example) {
@@ -330,10 +370,10 @@ impl<'a> RuleTester<'a> {
                 .map(|d| (d, None)),
         );
         let config = rules_config(
-            catalog,
             &registry,
             &configured,
             &self.extends(&example.language),
+            &example.attributes,
         )?;
         // A valid example is checked once for its own decision and the others,
         // and the findings are told apart by their rule.
@@ -624,14 +664,13 @@ fn found(run: &Run) -> Vec<(u32, &str)> {
 }
 
 /// A configuration that enables each of `rules` at its decision's severity,
-/// with the options of the example it is given, else the decision's own. The
-/// options an example sets that its decision reads from another
-/// (`params.from`) go to that decision, which is enabled with them.
+/// with the options of the example it is given, else the decision's own, and
+/// the params the example sets for attributes.
 fn rules_config(
-    catalog: &Catalog,
     registry: &Registry,
     rules: &[(&Decision, Option<&Map<String, Value>>)],
     extends: &[String],
+    attributes: &AttributeParams,
 ) -> Result<Config, String> {
     let mut table = toml::Table::new();
     let mut set = |id: &str, level: String, options: toml::Table| {
@@ -654,28 +693,11 @@ fn rules_config(
         let level = decision
             .severity
             .ok_or_else(|| "a decision without severity has no rule".to_owned())?;
-        let source = decision
-            .options_from()
-            .and_then(|from| catalog.decision(from));
-        let inherited = source
-            .map(|s| decision.inheriting(s))
-            .and_then(|d| d.params.as_ref().map(|options| options.inherited.clone()));
-        let (mut own, mut read) = (toml::Table::new(), toml::Table::new());
+        let mut own = toml::Table::new();
         for (key, value) in example.iter().flat_map(|options| options.iter()) {
-            let into = if inherited.as_ref().is_some_and(|keys| keys.contains(key)) {
-                &mut read
-            } else {
-                &mut own
-            };
-            into.insert(key.clone(), toml_value(value)?);
+            own.insert(key.clone(), toml_value(value)?);
         }
         set(decision.id(), level.to_string(), own);
-        if let Some(source) = source.filter(|_| !read.is_empty()) {
-            let level = source
-                .severity
-                .ok_or_else(|| "a decision without severity has no rule".to_owned())?;
-            set(source.id(), level.to_string(), read);
-        }
     }
     let plugins: Vec<toml::Value> = registry
         .manifests()
@@ -685,6 +707,19 @@ fn rules_config(
     let mut root = toml::Table::new();
     root.insert("plugins".to_owned(), plugins.into());
     root.insert("rules".to_owned(), table.into());
+    if !attributes.is_empty() {
+        let mut set = toml::Table::new();
+        for (id, params) in attributes {
+            let mut setting = toml::Table::new();
+            let values = params
+                .iter()
+                .map(|(key, value)| Ok((key.clone(), toml_value(value)?)))
+                .collect::<Result<toml::Table, String>>()?;
+            setting.insert("params".to_owned(), values.into());
+            set.insert(id.clone(), setting.into());
+        }
+        root.insert("attributes".to_owned(), set.into());
+    }
     if !extends.is_empty() {
         root.insert(
             "extends".to_owned(),
@@ -782,6 +817,7 @@ mod tests {
             canonical: false,
             expect: Vec::new(),
             params: Map::new(),
+            attributes: Default::default(),
             fixed: Vec::new(),
             conflicts: Vec::new(),
         }
@@ -810,5 +846,24 @@ mod tests {
 
         let text = fs::read_to_string(dir.path().join(VERSION_FILE)).unwrap();
         assert_eq!(text, "3.9\n");
+    }
+
+    #[test]
+    fn the_config_of_a_run_carries_the_params_the_example_sets_for_attributes() {
+        let params = BTreeMap::from([(
+            "local/size".to_owned(),
+            Map::from_iter([("scale".to_owned(), serde_json::json!(3))]),
+        )]);
+
+        let config = rules_config(&Registry::default(), &[], &[], &params).unwrap();
+
+        let set = config
+            .attribute_params(
+                Path::new("a.txt"),
+                NEUTRAL,
+                &lighthouse_spec::Projects::default(),
+            )
+            .unwrap();
+        assert_eq!(set, params);
     }
 }

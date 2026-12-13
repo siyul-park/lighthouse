@@ -3,7 +3,7 @@
 
 use std::{cell::LazyCell, path::Path};
 
-use lighthouse_plugin::Documents;
+use lighthouse_plugin::{Documents, Text};
 
 use super::*;
 
@@ -12,10 +12,8 @@ impl Evaluation<'_> {
         let Some((file, text)) = ctx.file else {
             return Ok(Vec::new());
         };
-        if self.rule.select != Select::File && self.rule.needs.request_file() {
-            self.shared
-                .request
-                .set_file(cel_fact(&self.builder.file(file, text)));
+        if self.rule.select != Select::File && self.rule.variables.needs.request_file() {
+            self.shared.request().set_file(self.file_value(file, text));
         }
         let symbols = matches!(
             self.rule.select,
@@ -26,8 +24,8 @@ impl Evaluation<'_> {
         }
         match self.rule.select {
             Select::File if ctx.applies.admits_file(file) => {
-                let value = cel_fact(&self.builder.file(file, text));
-                self.shared.request.set_file(value.clone_as_boxed());
+                let value = self.file_value(file, text);
+                self.shared.request().set_file(value.clone_as_boxed());
                 let anchor = Anchor {
                     file: file.path.clone(),
                     span: top_of_file(),
@@ -47,18 +45,19 @@ impl Evaluation<'_> {
         }
     }
 
+    /// The file as the expressions see it, with the attributes they read.
+    fn file_value(&self, file: &File, text: &Text) -> Var {
+        let mut value = self.builder.file(file, text);
+        attribute::inject_file(&mut value, &self.attributes);
+        cel_fact(&value)
+    }
+
     /// The symbols of `file` that are subjects of the decision's scope.
     fn check_symbols(&self, ctx: &Context, file: &File) -> Result<Vec<Diagnostic>, PluginError> {
         let project = ctx.model;
-        let kind = match self.rule.select {
-            Select::Function => FUNCTION,
-            Select::Test => TEST,
-            _ => SYMBOL,
-        };
-        let facts = match self.rule.select {
-            Select::Event => None,
-            _ => Some(self.facts(kind, &file.path)?),
-        };
+        let facts = sort_of(self.rule.select)
+            .map(|sort| self.facts(sort, &file.path))
+            .transpose()?;
         let mut found = Vec::new();
         for symbol in project
             .symbols_in(&file.path)
@@ -73,7 +72,10 @@ impl Evaluation<'_> {
                 continue;
             };
             let place = facts.position(symbol.id.as_str());
-            if let Some(subject) = place.and_then(|at| held(facts, at)) {
+            if let Some(at) = place
+                && let Some(subject) =
+                    attribute::subject(facts, at, &self.attributes, symbol.id.as_str())
+            {
                 found.extend(self.judge_symbol(symbol, subject)?);
             }
         }
@@ -185,7 +187,7 @@ impl Evaluation<'_> {
             Select::Edge => {
                 for (at, edge) in project.edges().enumerate() {
                     let value = cel_fact(&facts::edge(project, edge));
-                    let key = format!("{:?}->{:?}", edge.from, edge.to);
+                    let key = facts::edge_key(edge);
                     let place = || edge_anchor(ctx, &declared, at, edge);
                     found.extend(self.judge_at(value, place, &key)?);
                 }
@@ -249,23 +251,25 @@ impl Evaluation<'_> {
         place: impl FnOnce() -> Option<Anchor>,
         key: &str,
     ) -> Result<Option<Diagnostic>, PluginError> {
-        self.judge_value(value.into(), place, key).map_err(|error| {
-            self.shared.failed.get().map_or(error, |message| {
+        let value = value.into();
+        let judged = NodeScope::new(&self.shared, Some(value.val()));
+        self.judge_in(&judged, place, key).map_err(|error| {
+            judged.failure().map_or(error, |message| {
                 PluginError::Incomplete(format!("{}: execution error: {message}", self.meta.id))
             })
         })
     }
 
-    fn judge_value(
+    /// [`Evaluation::judge_at`] in the variables of the subject judged.
+    fn judge_in(
         &self,
-        value: Subject,
+        judged: &NodeScope<'_>,
         place: impl FnOnce() -> Option<Anchor>,
         key: &str,
     ) -> Result<Option<Diagnostic>, PluginError> {
         let rule = self.rule;
-        let judged = Judged::new(&self.shared, value);
-        let mut frame = Frame::new(&self.meta.id, &rule.library);
-        frame.share(&judged);
+        let mut frame = Frame::new(&self.meta.id, &rule.variables.library);
+        frame.share(judged);
         let found = frame.truth(&rule.condition)?;
         let abstain = rule.abstain.as_ref().filter(|_| self.reviewing);
         match (abstain, found) {
@@ -303,7 +307,7 @@ impl Evaluation<'_> {
                 (subject, fingerprint)
             }
             None => (
-                format!("{selected}\0{key}"),
+                subject_key(&selected, key),
                 self.meta.fingerprint(&place.file.to_string_lossy(), key),
             ),
         };

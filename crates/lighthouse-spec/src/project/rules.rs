@@ -10,6 +10,14 @@ use super::models::{Evaluation, Names};
 /// Rule id to its configured level and options.
 pub type Rules = BTreeMap<String, RuleConfig>;
 
+/// What a project says about one attribute: values for its params.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AttributeSetting {
+    #[serde(default, skip_serializing_if = "Options::is_empty")]
+    pub params: Options,
+}
+
 /// What a project says about one rule: a level, and options for it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RuleConfig {
@@ -284,6 +292,24 @@ pub(crate) fn merge(into: &mut Rules, from: &Rules, at: &Place) {
                 first.trace = Trace(vec![step]);
                 into.insert(id.clone(), first);
             }
+        }
+    }
+}
+
+/// Merges the params `from` sets over those `into` has, per key; an
+/// object-valued param merges per key too.
+pub(crate) fn merge_attributes(
+    into: &mut BTreeMap<String, Options>,
+    from: &BTreeMap<String, AttributeSetting>,
+) {
+    for (id, setting) in from {
+        let prev = into.entry(id.clone()).or_default();
+        for (key, value) in &setting.params {
+            let merged = match prev.get(key) {
+                Some(before) => crate::options::merge(before, value),
+                None => value.clone(),
+            };
+            prev.insert(key.clone(), merged);
         }
     }
 }

@@ -57,7 +57,8 @@ fn exported_doc_skips_exempt_methods_interface_members_private_owners_and_kinds(
     member(&mut w, &public, "Flagged", SymbolKind::Method);
     let found = w.check(DOC, json!({}));
     assert_eq!(w.names(&found), ["Flagged"]);
-    let methods = w.check(DOC, json!({ "exemptMethods": [], "symbols": ["method"] }));
+    w.attributes = Some(json!({ "design/conventional-method": { "methods": [] } }));
+    let methods = w.check(DOC, json!({ "symbols": ["method"] }));
     assert_eq!(w.names(&methods), ["String", "Flagged"]);
 }
 

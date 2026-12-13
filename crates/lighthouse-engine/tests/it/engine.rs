@@ -627,6 +627,22 @@ fn languages_come_only_from_listed_plugins() {
 }
 
 #[test]
+fn engine_with_attribute_deadline() {
+    let dir = project(&[("a/x.txt", b"1")]);
+    let deadline = std::time::Duration::from_secs(60);
+
+    let engine = engine(&dir, ALL).unwrap().with_attribute_deadline(deadline);
+
+    let out = engine
+        .check_files(&[PathBuf::from("a/x.txt")], &[])
+        .unwrap();
+    assert!(
+        !out.diagnostics.is_empty(),
+        "a deadline limits attributes only"
+    );
+}
+
+#[test]
 fn engine_check_files() {
     let dir = project(&[("a/x.txt", b"1"), ("b/y.txt", b"2")]);
     let engine = engine(

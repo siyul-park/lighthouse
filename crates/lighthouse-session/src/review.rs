@@ -304,10 +304,11 @@ fn stamp(catalog: Option<&Catalog>, finding: &FindingRecord) -> Versions {
         return Versions::default();
     };
     let decision = catalog.decision(&finding.decision);
+    let language = finding.facts.get("language").and_then(Value::as_str);
     Versions {
         decision_uid: decision.and_then(|d| d.uid()).map(str::to_owned),
         meaning_version: decision.map(|d| d.meaning_version()),
-        check_revision: decision.map(|d| d.check_revision()),
+        check_revision: decision.map(|d| d.check_revision(language)),
         decision_hash: decision.map(Decision::version),
         catalog_version: Some(catalog.version().to_owned()),
         scope: decision.map(|d| d.scope.subject.to_string()),

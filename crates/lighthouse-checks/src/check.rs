@@ -92,16 +92,7 @@ impl Check {
                 libraries.extend(library::libraries_called(comp, [program.as_ref()]));
             }
         }
-        // `cel.bind` is expanded during parsing, so it is absent from the
-        // compiled AST used by the normal library-call walk.
-        if macro_source.contains("cel.bind")
-            && let Some(entry) = comp
-                .functions()
-                .iter()
-                .find(|entry| entry.function.name == "cel.bind")
-        {
-            libraries.insert(entry.library.clone(), entry.version.clone());
-        }
+        library::with_macros(comp, &macro_source, &mut libraries);
         let revision = revision(decision, &libraries)
             .map_err(|e| Error::invalid(id, format!("the decision cannot be hashed: {e}")))?;
         // The findings of a program that reads the code model are a node of
@@ -212,6 +203,10 @@ impl Rule for Check {
         }
     }
 
+    fn attributes(&self) -> Vec<String> {
+        self.decision.attribute_use().closure().to_vec()
+    }
+
     fn reads_documents(&self) -> Vec<String> {
         match &*self.kind {
             Kind::Cel(rule) => rule.reads_documents(),
@@ -255,7 +250,7 @@ pub(crate) fn revision(
     decision: &Decision,
     libraries: &BTreeMap<String, String>,
 ) -> Result<String, serde_json::Error> {
-    serde_json::to_vec(&(
+    let base = (
         libraries,
         decision.uid(),
         &decision.check,
@@ -263,6 +258,10 @@ pub(crate) fn revision(
         decision.severity,
         &decision.params,
         &decision.languages,
-    ))
+    );
+    match decision.attribute_use().revision() {
+        None => serde_json::to_vec(&base),
+        Some(attributes) => serde_json::to_vec(&(base, attributes)),
+    }
     .map(hash::sha256)
 }

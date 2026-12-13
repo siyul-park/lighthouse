@@ -70,6 +70,10 @@ pub struct Judged {
     /// the plugins, the conventions of the languages and the rule's own
     /// revision. A change moves exactly the findings of the rule.
     pub environment: String,
+    /// The params of the attributes the rule reads, as the configuration
+    /// resolved them, by attribute id.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub attributes: BTreeMap<String, Options>,
 }
 
 impl Judged {
@@ -79,15 +83,32 @@ impl Judged {
             options: serde_json::to_string(options).unwrap_or_default(),
             applies,
             environment,
+            attributes: BTreeMap::new(),
         }
     }
 
+    /// The same configuration with the params of the attributes it reads.
+    #[must_use]
+    pub fn with_attributes(mut self, attributes: BTreeMap<String, Options>) -> Self {
+        self.attributes = attributes;
+        self
+    }
+
     /// The name that tells this configuration of a rule from the others: its
-    /// options and the code it judges, not the environment.
+    /// options, the code it judges and the params of the attributes it reads
+    /// (as JSON), not the environment.
     pub fn variant(&self) -> String {
         let mut hash = lighthouse_protocol::hash::Hasher::new();
         hash.update(self.options.as_bytes());
         hash.update(format!("{:?}", self.applies).as_bytes());
+        if !self.attributes.is_empty() {
+            let attributes: serde_json::Map<String, serde_json::Value> = self
+                .attributes
+                .iter()
+                .map(|(id, params)| (id.clone(), serde_json::Value::Object(params.clone())))
+                .collect();
+            hash.update(serde_json::Value::Object(attributes).to_string().as_bytes());
+        }
         hash.hex()
     }
 }

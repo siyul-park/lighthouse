@@ -32,7 +32,8 @@ impl Composition {
     }
 
     /// The catalog compiled into the binary, validated against the
-    /// environment once.
+    /// environment once: made with a built-in composition, on first use for
+    /// the others.
     pub fn bundled(&self) -> Result<&Catalog, Error> {
         self.bundled
             .get_or_init(|| Catalog::embedded(&self.cel).map_err(|e| e.to_string()))
@@ -93,10 +94,17 @@ fn compose_with(registry: &Registry, built_in: bool) -> Result<Composition, Stri
         .iter()
         .filter_map(|e| e.function.namespace().map(str::to_owned))
         .collect();
-    Ok(Composition {
+    let composition = Composition {
         cel: Env::new(env, namespaces),
         functions: functions.into(),
         bundled: Arc::default(),
         built_in,
-    })
+    };
+    // Made here, before any pool runs: the catalog is made on rayon, so a
+    // worker that made it on demand while others waited for it could steal
+    // a job that waits for it too, and wait for itself.
+    if built_in {
+        composition.bundled().map_err(|e| e.to_string())?;
+    }
+    Ok(composition)
 }

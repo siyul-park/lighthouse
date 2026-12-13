@@ -22,6 +22,7 @@ const WORKER_STACK: usize = 8 << 20;
 pub(crate) struct Found {
     pub(crate) failures: Vec<String>,
     pub(crate) skipped: Vec<String>,
+    pub(crate) not_applicable: Vec<String>,
     /// The plugins examples need and the registry lacks, with how many
     /// examples each keeps from running.
     pub(crate) lacking: Vec<(String, usize)>,
@@ -41,6 +42,7 @@ struct Unit {
     language: String,
     decision: String,
     skipped: Vec<String>,
+    not_applicable: Vec<String>,
     lacking: Vec<(String, usize)>,
     tested: Tested,
 }
@@ -115,6 +117,7 @@ fn unit(language: &str, tester: &RuleTester<'_>, decision: &Decision) -> Unit {
         language: language.to_owned(),
         decision: decision.id().to_owned(),
         skipped: tester.skipped(decision),
+        not_applicable: tester.not_applicable(decision),
         lacking: tester.lacking_plugins(decision).into_iter().collect(),
         tested: tester.tested(decision),
     }
@@ -132,6 +135,7 @@ fn merge(units: Vec<Unit>) -> Found {
                 .collect()
         };
         found.skipped.extend(prefixed(unit.skipped));
+        found.not_applicable.extend(prefixed(unit.not_applicable));
         found.lacking.extend(unit.lacking);
         found.spent += unit.tested.spent;
         let total = unit.tested.spent.total();

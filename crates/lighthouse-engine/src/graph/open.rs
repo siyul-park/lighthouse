@@ -28,11 +28,7 @@ impl Engine {
                 }
                 // The answer of a unit and its payload are read together.
                 .owned(&PAYLOAD, &FRAGMENT)
-                .data(Arc::new(Runtime::new(
-                    self.registry.clone(),
-                    (text, overlaid),
-                    self.ws.clone(),
-                )))
+                .data(Arc::new(self.runtime()))
             };
             let opened = match &self.cache {
                 Some(cache) => Graph::open(&cache.dir.join(FILE), options()),
@@ -43,6 +39,15 @@ impl Engine {
                 Graph::in_memory(options()).expect("an in-memory graph opens")
             })
         })
+    }
+
+    /// What the graph runs the registry with.
+    fn runtime(&self) -> Runtime {
+        let runtime = Runtime::new(self.registry.clone(), (text, overlaid), self.ws.clone());
+        match self.attribute_deadline {
+            Some(deadline) => runtime.with_attribute_deadline(deadline),
+            None => runtime,
+        }
     }
 
     /// Locks the slot of the graph.

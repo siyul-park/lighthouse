@@ -14,7 +14,7 @@ use std::{
 };
 
 use crate::{
-    Attributes, CONFIG, Error, Held, ROOT, Walked, ignores::matcher as ignore_matcher, key,
+    CONFIG, Error, GitAttributes, Held, ROOT, Walked, ignores::matcher as ignore_matcher, key,
 };
 use ignore::{WalkBuilder, gitignore::Gitignore};
 use lighthouse_graph::{Durability, Graph, Options};
@@ -37,7 +37,7 @@ pub struct Listing {
     /// Project-relative paths, sorted.
     pub files: Vec<PathBuf>,
     /// The `.gitattributes` of the project.
-    pub attributes: Attributes,
+    pub attributes: GitAttributes,
     /// What the user should know: attribute files that could not be read.
     pub notices: Vec<String>,
     /// Entries the walk could not read.
@@ -185,10 +185,10 @@ impl ProjectFiles {
         let texts = listing
             .files
             .iter()
-            .filter(|f| Attributes::is_file(f))
+            .filter(|f| GitAttributes::is_file(f))
             .map(|f| (f.clone(), std::fs::read_to_string(self.root.join(f)).ok()))
             .collect();
-        let (attributes, notices) = Attributes::from_texts(texts);
+        let (attributes, notices) = GitAttributes::from_texts(texts);
         listing.notices = notices;
         listing.files.retain(|f| !attributes.is_vendored(f));
         listing.attributes = attributes;

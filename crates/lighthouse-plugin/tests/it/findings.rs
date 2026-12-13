@@ -200,6 +200,39 @@ fn registry_analyzer() {
 }
 
 #[test]
+fn attribute_counter_hits() {
+    let counter = lighthouse_plugin::AttributeCounter {
+        evaluations: 2,
+        pulls: 5,
+        ..Default::default()
+    };
+    let unasked = lighthouse_plugin::AttributeCounter {
+        evaluations: 2,
+        ..Default::default()
+    };
+
+    assert_eq!(counter.hits(), 3);
+    assert_eq!(unasked.hits(), 0);
+}
+
+#[test]
+fn runtime_with_attribute_deadline() {
+    let deadline = std::time::Duration::from_millis(5);
+
+    let runtime = runtime().with_attribute_deadline(deadline);
+
+    assert_eq!(runtime.attribute_deadline(), deadline);
+}
+
+#[test]
+fn runtime_attribute_deadline() {
+    assert_eq!(
+        runtime().attribute_deadline(),
+        lighthouse_plugin::DEFAULT_ATTRIBUTE_DEADLINE
+    );
+}
+
+#[test]
 fn runtime_of() {
     assert!(Runtime::of(&graph()).is_ok());
 
@@ -244,6 +277,31 @@ fn runtime_take_times() {
     let runtime = Runtime::of(&graph).unwrap();
 
     assert!(runtime.take_times().is_empty());
+}
+
+#[test]
+fn runtime_count_attribute() {
+    let runtime = runtime();
+
+    runtime.count_attribute("a/b", |counter| counter.pulls += 1);
+    runtime.count_attribute("a/b", |counter| counter.pulls += 1);
+    runtime.count_attribute("a/c", |counter| counter.evaluations += 1);
+
+    let counted = runtime.take_attributes();
+    assert_eq!(counted["a/b"].pulls, 2);
+    assert_eq!(counted["a/c"].evaluations, 1);
+}
+
+#[test]
+fn runtime_take_attributes() {
+    let runtime = runtime();
+    runtime.count_attribute("a/b", |counter| counter.nodes += 4);
+
+    let first = runtime.take_attributes();
+    let second = runtime.take_attributes();
+
+    assert_eq!(first["a/b"].nodes, 4);
+    assert!(second.is_empty());
 }
 
 #[test]
@@ -401,4 +459,45 @@ fn set_run_to_another_state_leaves_no_report_to_give() {
     assert!(quiet_report(&graph, "all").unwrap().is_some());
     set_run(&mut graph, "two".to_owned()).unwrap();
     assert_eq!(quiet_report(&graph, "all").unwrap(), None);
+}
+
+#[test]
+fn judged_with_attributes() {
+    let plain = judged(r#"{"max":3}"#);
+    let set = |params: &str| {
+        plain
+            .clone()
+            .with_attributes(std::collections::BTreeMap::from([(
+                "design/layout".to_owned(),
+                serde_json::from_str::<Options>(params).unwrap(),
+            )]))
+    };
+
+    // A rule that reads no attribute is judged and named as it was.
+    assert_eq!(plain.attributes, Default::default());
+    assert!(
+        !serde_json::to_string(&plain)
+            .unwrap()
+            .contains("attributes")
+    );
+    assert_eq!(
+        plain.variant(),
+        plain.clone().with_attributes(Default::default()).variant()
+    );
+    // What the project sets of an attribute moves the variant of its readers.
+    assert_ne!(plain.variant(), set("{}").variant());
+    assert_ne!(
+        set(r#"{"blocks":"kind"}"#).variant(),
+        set(r#"{"blocks":"type"}"#).variant()
+    );
+    // The attributes are named by their params as JSON.
+    let mut hash = lighthouse_protocol::hash::Hasher::new();
+    hash.update(br#"{"max":3}"#);
+    hash.update(format!("{:?}", Applicability::default()).as_bytes());
+    hash.update(br#"{"design/layout":{"blocks":"kind"}}"#);
+    assert_eq!(set(r#"{"blocks":"kind"}"#).variant(), hash.hex());
+}
+
+fn runtime() -> Runtime {
+    Runtime::new(registry(), (nothing, not_overlaid), Workspace::new(""))
 }

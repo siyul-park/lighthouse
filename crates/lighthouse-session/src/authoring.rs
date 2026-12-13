@@ -27,7 +27,6 @@ use crate::{
 /// Most possible duplicates a reply names.
 const DUPLICATES: usize = 3;
 
-pub(crate) const LOCAL_PACK: &str = "local";
 /// Held while a decision is authored. Its name matches the `.lighthouse/*.db*`
 /// ignore that `init` writes, so it stays out of version control.
 const LOCK_FILE: &str = "authoring.db-lock";

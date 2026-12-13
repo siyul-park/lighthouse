@@ -67,98 +67,63 @@ spec:
     constructor MUST precede the other methods of its type; where methods are
     grouped by owner, exported methods MUST precede unexported ones.
   severity: error
-  params:
-    properties:
-      groups:
-        type: array
-        items:
-          type: string
-          enum:
-            - public-type
-            - private-type
-            - type
-            - public-const
-            - private-const
-            - const
-            - var
-            - init
-            - method
-            - public-function
-            - private-function
-            - private
-        default:
-          - public-type
-          - private-type
-          - public-const
-          - private-const
-          - var
-          - init
-          - public-function
-          - method
-          - private-function
-        description: >-
-          The group order of a file, first to last. A declaration belongs to the
-          first of its candidate groups that this list names; one the list does
-          not name is not ordered. Groups: `public-type`, `private-type`, `type`
-          (types and the members of a type together, in the order they are
-          written), `public-const`,
-          `private-const`, `const`, `var`, `init`, `method` (the members of the
-          types, one block per type, in the order the types are declared, each
-          with the option builders of the type first, then the constructors of the type (`NewType` or `newType`, any visibility), then its exported
-          methods, its hooks and its unexported methods),
-          `public-function`, `private-function`, `private` (the private functions
-          and the unexported methods together, each after every private declaration
-          that calls it, else in file order, a cycle of them together after its
-          users; it takes the unexported methods and the unexported constructors
-          out of `method` and of their type's block, and is meant for `blocks: kind`;
-          an unexported constructor precedes the unexported methods of its type,
-          and follows the exported ones, as `private` comes after `method`).
-      hooks:
-        type: array
-        default:
-          - Clone
-          - String
-          - GoString
-          - Error
-          - Unwrap
-          - MarshalJSON
-          - UnmarshalJSON
-          - MarshalText
-          - UnmarshalText
-          - MarshalBinary
-          - UnmarshalBinary
-        description: >-
-          Exported methods that implement clone, conversion or interface hooks;
-          they follow the other exported methods of their type. Names are kept
-          to ones that are never ordinary behavior.
-      blocks:
-        type: string
-        enum: [type, kind]
-        default: type
-        description: >-
-          How the members of the `method` group are laid out. `type`: one block
-          per owner type, each with its option builders, constructors, exported
-          methods, hooks and unexported methods (the last of them when `private` is not named). `kind`: by rank first, then by
-          owner: all option builders, then all constructors, and so on.
-    additionalProperties: false
   languages:
     go: {}
-    rust:
-      params:
-        groups: [const, var, type, public-function, private-function]
-        hooks: []
+    rust: {}
   check:
     type: cel
     select: symbol
     variables:
+      # The layout of the file, as the attribute `design/layout`
+      # lists it, by declaration id.
+      - name: place
+        params: [s]
+        expression: >-
+          cel.bind(at, request.file.layout.placed_ids.indexOf(s.id), at < 0 ? -1 : request.file.layout.places[at])
+      - name: display
+        params: [s]
+        expression: >-
+          cel.bind(at, request.file.layout.placed_ids.indexOf(s.id), at < 0 ? s.name : request.file.layout.displays[at])
+      - name: owner_of
+        params: [s]
+        expression: >-
+          cel.bind(at, request.file.layout.placed_ids.indexOf(s.id), at < 0 ? '' : request.file.layout.owners_of[at])
+      - name: block_rank
+        params: [s]
+        expression: >-
+          cel.bind(at, request.file.layout.placed_ids.indexOf(s.id), at < 0 ? 4 : request.file.layout.block_ranks[at])
+      # The name of the caller in the group `private` that comes last in the
+      # order of its ranks, for the declaration with this id; empty when it has
+      # none: the declaration it must follow.
+      - name: last_user
+        params: [id]
+        expression: >-
+          cel.bind(at, request.file.layout.private_ids.indexOf(id),
+            at < 0 ? ''
+            : cel.bind(callers, request.file.layout.private_members.filter(m, id in m.file_uses)
+                  .sortBy(m, cel.bind(of, request.file.layout.private_ids.indexOf(m.id), request.file.layout.private_ranks.slice(of, of + 1)[0])),
+              size(callers) == 0 ? '' : callers.slice(size(callers) - 1, size(callers))[0].name))
+      # The anchor of a declaration, by id: the first declaration above it in its
+      # module whose place is greater, with its id, name, line and place; empty
+      # when none is, or the declaration is not placed.
+      - name: anchor
+        params: [id]
+        expression: >-
+          cel.bind(at, request.file.layout.placed_ids.indexOf(id),
+            at < 0 ? {}
+            : cel.bind(me, request.file.layout.slots.slice(at, at + 1)[0],
+              (request.file.layout.slots.slice(0, at).filter(r, r[0] == me[0] && r[1] > me[1])
+                .map(r, {'id': r[2], 'name': r[3], 'line': r[4], 'place': r[1]}) + [{}])[0]))
       # The placed declarations with the tests, in file order, each as
       # [module, place, id, name]: the tests come after every group, as
       # `testing/file-layout` has the fixtures above them, so that a move
       # never puts a fixture below a test.
       - name: laid
         expression: >-
-          (variables.placed + request.file.symbols.filter(s, s.kind == 'test')).sortBy(s, s.pos)
-            .map(s, [s.module, s.kind == 'test' ? size(variables.groups) * 1000000 : place(s), s.id, display(s)])
+          (request.file.layout.placed.map(s, [s.pos, s.module, place(s), s.id, display(s)])
+            + request.file.symbols.filter(s, s.kind == 'test')
+                .map(s, [s.pos, s.module, size(request.file.layout.groups) * 1000000, s.id, s.name]))
+            .sortBy(r, r[0]).map(r, [r[1], r[2], r[3], r[4]])
       # The placed declarations of each module, in file order, each as
       # [place, id, name].
       - name: modules
@@ -183,13 +148,13 @@ spec:
                   + kept.filter(j, j > i && g[j] < g[i]).map(j, at[j][2])
                   + (follows[i] < 0 ? [] : at.slice(follows[i], follows[i] + 1).map(r, r[2]))
                   + [''])[0], '', false, 0])))))).flatten()
-            .filter(d, d[1] < size(variables.groups))
+            .filter(d, d[1] < size(request.file.layout.groups))
       # The methods of the owners, in file order; one value per file, each as
       # [id, name, owner and module, whether it is a constructor method (a
       # public method named like a constructor), position].
       - name: methods
         expression: >-
-          variables.placed.filter(s, s.kind == 'method' && s.owner_key != '')
+          request.file.layout.placed.filter(s, s.kind == 'method' && s.owner_key != '')
             .map(s, [s.id, s.name, s.owner_key + '|' + s.module,
                      s.visibility != 'private' && s.constructor_named, s.pos])
       # Where methods and types are one group, a constructor method that
@@ -197,7 +162,7 @@ spec:
       # them.
       - name: late
         expression: >-
-          !('type' in variables.groups) ? [] :
+          !('type' in request.file.layout.groups) ? [] :
           variables.methods.filter(c, c[3]
               && variables.methods.exists(x, x[2] == c[2] && !x[3] && x[4] < c[4]))
             .map(c, cel.bind(earlier, variables.methods.filter(x, x[2] == c[2] && !x[3] && x[4] < c[4]),
@@ -212,7 +177,7 @@ spec:
       # the first of them, with how many more there are (`more`).
       - name: blank_led
         expression: >-
-          variables.displaced.filter(d, d[2] == '' && size(anchor(d[0])) > 0 && anchor(d[0]).id in variables.blank_ids)
+          variables.displaced.filter(d, d[2] == '' && size(anchor(d[0])) > 0 && anchor(d[0]).id in request.file.layout.blank_ids)
       - name: blank_firsts
         expression: >-
           variables.blank_led.filter(d, variables.blank_led.filter(e, anchor(e[0]).id == anchor(d[0]).id)[0][0] == d[0])
@@ -245,7 +210,7 @@ spec:
       # The role, plural and place in the block, by block rank.
       - name: words
         expression: >-
-          cel.bind(by, params.blocks == 'kind' ? 'the ' : 'its ',
+          cel.bind(by, request.file.layout.blocks == 'kind' ? 'the ' : 'its ',
             [['an option builder', 'option builders', 'first'],
              ['a constructor', 'constructors', 'after ' + by + 'option builders'],
              ['an exported method', 'exported methods', 'after ' + by + 'constructors'],
@@ -255,7 +220,7 @@ spec:
             .slice(block_rank(object), block_rank(object) + 1)[0])
       - name: block_rule
         expression: >-
-          params.blocks == 'kind' ? variables.words[1] + ' come ' + variables.words[2]
+          request.file.layout.blocks == 'kind' ? variables.words[1] + ' come ' + variables.words[2]
           : 'it goes in ' + variables.owner_name + "'s block " + variables.words[2]
     # `design/prefer-method` reports a method in all but name; its order waits.
     where: size(variables.report) > 0 && !(object.func != null && object.func.placement.level == 'owner')
@@ -263,24 +228,24 @@ spec:
       {{ (variables.report[0][4]
          ? 'constructor ' + object.name + ' must precede the other methods of its type, such as '
            + variables.report[0][2]
-         : params.groups[variables.report[0][1]] == 'method' && owner_of(object) != ''
+         : request.file.layout.groups[variables.report[0][1]] == 'method' && owner_of(object) != ''
          ? object.name + ' is ' + variables.words[0] + ' of ' + variables.owner_name + ': ' + variables.block_rule + variables.target
-         : (object.id in variables.blank_ids ? display(object) : object.kind + ' ' + object.name)
-           + ' belongs to the ' + params.groups[variables.report[0][1]]
+         : (object.id in request.file.layout.blank_ids ? display(object) : object.kind + ' ' + object.name)
+           + ' belongs to the ' + request.file.layout.groups[variables.report[0][1]]
            + ' group'
            + (variables.report[0][2] != '' ? ' and must follow ' + variables.report[0][2]
               : size(variables.found) > 0 && variables.found.place / 1000000 == variables.report[0][1]
-              ? (params.groups[variables.report[0][1]] == 'private'
+              ? (request.file.layout.groups[variables.report[0][1]] == 'private'
                  ? ', where callers come first: move it above '
                  : ', where option builders come first: move it above ') + variables.found.name
                 + ' (line ' + string(variables.found.line) + ')'
               : size(variables.found) > 0
-              ? ', which comes before ' + params.groups[variables.found.place / 1000000]
+              ? ', which comes before ' + request.file.layout.groups[variables.found.place / 1000000]
                 + ': move it above ' + variables.found.name + ' (line ' + string(variables.found.line) + ')'
               : '')) + (variables.report[0][5] > 0 ? ' (and ' + string(variables.report[0][5]) + ' more in this file)' : '') }}
     evidence:
       declaration: object.id
-      group: "variables.report[0][4] ? 'constructor' : params.groups[variables.report[0][1]]"
+      group: "variables.report[0][4] ? 'constructor' : request.file.layout.groups[variables.report[0][1]]"
       expected_after: "!variables.report[0][4] && variables.report[0][2] != '' ? variables.report[0][2] : null"
       before: variables.report[0][3]
       anchor: "size(variables.found) > 0 ? variables.found.id : ''"
@@ -369,8 +334,9 @@ spec:
     - name: option-builders-lead-the-function-group
       language: go
       kind: invalid
-      params:
-        groups: [public-type, private-type, public-const, private-const, var, init, public-function, method, private-function]
+      attributes:
+        design/layout:
+          groups: [public-type, private-type, public-const, private-const, var, init, public-function, method, private-function]
       fixed:
         - path: example.go
           body: |-
@@ -841,8 +807,9 @@ spec:
     - name: blocks-by-kind-invalid
       language: go
       kind: invalid
-      params:
-        blocks: kind
+      attributes:
+        design/layout:
+          blocks: kind
       fixed:
         - path: example.go
           body: |-
@@ -919,9 +886,10 @@ spec:
     - name: private-helpers-follow-their-callers
       language: go
       kind: invalid
-      params:
-        groups: [public-type, private-type, public-const, private-const, var, init, method, public-function, private]
-        blocks: kind
+      attributes:
+        design/layout:
+          groups: [public-type, private-type, public-const, private-const, var, init, method, public-function, private]
+          blocks: kind
       fixed:
         - path: example.go
           body: |-
@@ -976,9 +944,10 @@ spec:
     - name: private-functions-and-methods-in-caller-order
       language: go
       kind: valid
-      params:
-        groups: [public-type, private-type, public-const, private-const, var, init, method, public-function, private]
-        blocks: kind
+      attributes:
+        design/layout:
+          groups: [public-type, private-type, public-const, private-const, var, init, method, public-function, private]
+          blocks: kind
       files:
         - path: example.go
           body: |-

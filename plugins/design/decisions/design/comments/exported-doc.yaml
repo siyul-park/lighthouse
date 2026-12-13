@@ -22,15 +22,8 @@ spec:
         - method
         - type
         - interface
-        exemptMethods:
-        - __init__
     rust: {}
-    typescript:
-      params:
-        exemptMethods:
-        - toString
-        - toJSON
-        - valueOf
+    typescript: {}
   requirement: Exported symbols SHOULD have doc comments in the language's standard
     form.
   severity: warn
@@ -46,14 +39,6 @@ spec:
         default: true
         description: Do not require docs on a method that implements an interface
           (or trait) method, since the interface fixes its name and contract.
-      exemptMethods:
-        type: array
-        default:
-        - String
-        - Error
-        - Unwrap
-        description: Method names that implement well-known interfaces and need no
-          doc comment of their own, when the provider cannot tell they do.
       symbols:
         type: array
         items:
@@ -83,7 +68,7 @@ spec:
       expression: 'params.includeInternal ? [''public'', ''internal''] : [''public'']'
     where: |-
       object.lang != 'cel' && params.symbols.exists(k, k == object.kind) && object.visibility in variables.visible && (variables.owner == null || (variables.owner.visibility in variables.visible && variables.owner.kind != 'interface')) && !(object.kind == 'method'
-           && (params.exemptMethods.exists(m, m == object.name)
+           && (object.conventional_method
                || (params.exemptInterfaceMethods && object.role == 'implementation')))
       && !object.documented
     message: exported {{ object.kind }} {{ object.name }} must have a doc comment

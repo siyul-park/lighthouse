@@ -4,31 +4,36 @@
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
 use lighthouse_plugin::Registry;
-use lighthouse_spec::{Catalog, Config, Decision};
+use lighthouse_spec::{AttributeParams, Catalog, Config, Decision};
 use serde_json::{Map, Value};
 
 use super::{Alphabet, Language, Scratch, enumerate};
 use crate::{Engine, tester::rules_config};
 
-/// The packages each of these decisions flags, by decision id, from one run of
-/// the engine with only them over a scratch project of all the shapes of up
-/// to `bound` declarations (`setting`: the language, alphabet and bound). A
-/// gap of the analysis, or a rule that did not run, is an error: what was
-/// not read says nothing.
+/// A decision with the options it runs with.
+type Decided<'a> = (&'a Decision, &'a Map<String, Value>);
+
+/// The packages each of `decisions` flags, by decision id, from one run of
+/// the engine with only them, reading attributes with `attributes`, over a
+/// scratch project of all the shapes of up to `bound` declarations of
+/// `alphabet` in `language`. A gap of the analysis, or a rule that did not
+/// run, is an error: what was not read says nothing.
 pub(super) fn flags(
     catalog: &Catalog,
     registry: Arc<Registry>,
-    setting: (Language, Alphabet, usize),
-    decisions: &[(&Decision, &Map<String, Value>)],
+    language: Language,
+    alphabet: Alphabet,
+    bound: usize,
+    decisions: &[Decided<'_>],
+    attributes: &AttributeParams,
 ) -> Result<BTreeMap<String, Vec<usize>>, String> {
-    let (language, alphabet, bound) = setting;
     let shapes = enumerate(language, alphabet, bound).map_err(|why| why.to_string())?;
     let scratch = Scratch::render(language, alphabet, &shapes).map_err(|why| why.to_string())?;
     let rules: Vec<(&Decision, Option<&Map<String, Value>>)> = decisions
         .iter()
         .map(|(decision, options)| (*decision, Some(*options)))
         .collect();
-    let config = rules_config(catalog, &registry, &rules, &extends(catalog, language))?;
+    let config = rules_config(&registry, &rules, &extends(catalog, language), attributes)?;
     let ids: Vec<String> = decisions.iter().map(|(d, _)| d.id().to_owned()).collect();
     let engine =
         Engine::new(registry, config, catalog, scratch.root()).map_err(|why| why.to_string())?;

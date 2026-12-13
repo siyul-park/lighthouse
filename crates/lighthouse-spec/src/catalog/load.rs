@@ -8,7 +8,7 @@ use include_dir::{Dir, DirEntry, include_dir};
 use lighthouse_model::{Format, Resource, STATE_DIR, Spec, documents, kind_of, resource};
 
 use crate::{
-    Catalog, Decision, DecisionSpec, Env, Error, PackSpec, ProjectSpec,
+    Attribute, AttributeSpec, Catalog, Decision, DecisionSpec, Env, Error, PackSpec, ProjectSpec,
     sources::{SourceLine, SourceMapSpec},
 };
 
@@ -27,6 +27,7 @@ pub(super) struct Loaded {
     pub(super) dir: String,
     pub(super) packs: Vec<Resource<PackSpec>>,
     pub(super) decisions: Vec<Decision>,
+    pub(super) attributes: Vec<Attribute>,
     pub(super) projects: Vec<Resource<ProjectSpec>>,
     pub(super) sources: Vec<SourceLine>,
 }
@@ -91,6 +92,7 @@ pub(super) fn read_documents(path: &str, text: &str) -> Result<Loaded, Error> {
         dir,
         packs: Vec::new(),
         decisions: Vec::new(),
+        attributes: Vec::new(),
         projects: Vec::new(),
         sources: Vec::new(),
     };
@@ -107,6 +109,11 @@ pub(super) fn read_documents(path: &str, text: &str) -> Result<Loaded, Error> {
                 let Resource { metadata, spec } =
                     resource::<DecisionSpec>(path, &doc).map_err(Error::from)?;
                 loaded.decisions.push(Decision::new(metadata, spec));
+            }
+            Some(AttributeSpec::KIND) => {
+                let Resource { metadata, spec } =
+                    resource::<AttributeSpec>(path, &doc).map_err(Error::from)?;
+                loaded.attributes.push(Attribute::new(metadata, spec));
             }
             Some(ProjectSpec::KIND) => loaded
                 .projects

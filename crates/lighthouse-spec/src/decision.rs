@@ -1,4 +1,4 @@
-use std::{collections::BTreeMap, ops::Deref};
+use std::{collections::BTreeMap, ops::Deref, sync::Arc};
 
 use lighthouse_model::{Metadata, Resource, Safety, Severity, Spec, squash, ucm::Applicability};
 use schemars::JsonSchema;
@@ -6,7 +6,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::{
-    Catalog, Check, CheckKind, Error, Example, ExampleKind, Fix, OptionsSchema, Program, Scope,
+    AttributeUse, Catalog, Check, CheckKind, Error, Example, ExampleKind, Fix, OptionsSchema,
+    Program, Scope,
 };
 use lighthouse_protocol::{DecisionRef, hash};
 
@@ -145,14 +146,19 @@ impl std::fmt::Display for DecisionStatus {
 
 /// One catalog entry: a `Decision` document. `metadata.name` is its
 /// `<pack>/<name>` id; the pack file lists it in a section.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(transparent)]
-pub struct Decision(Resource<DecisionSpec>);
+pub struct Decision(
+    Resource<DecisionSpec>,
+    /// The attributes the decision reads, set when its catalog is sealed.
+    #[serde(skip)]
+    Arc<AttributeUse>,
+);
 
 impl Decision {
     /// A decision with this identity and content.
     pub fn new(metadata: Metadata, spec: DecisionSpec) -> Self {
-        Self(Resource::new(metadata, spec))
+        Self(Resource::new(metadata, spec), Arc::default())
     }
 
     /// The decision as a model is told about it: its requirement, what the check
@@ -248,7 +254,7 @@ impl Decision {
     /// The same decision changed by `change`.
     pub fn map_spec(self, change: impl FnOnce(DecisionSpec) -> DecisionSpec) -> Self {
         let Resource { metadata, spec } = self.0;
-        Self::new(metadata, change(spec))
+        Self(Resource::new(metadata, change(spec)), self.1)
     }
 
     /// Identifies this wording of the decision: the hash of its definition.
@@ -272,70 +278,6 @@ impl Decision {
             .only(self.languages.keys().cloned())
     }
 
-    /// The id of the decision whose options this one reads (`params.from`).
-    pub fn options_from(&self) -> Option<&str> {
-        self.params.as_ref()?.from.as_deref()
-    }
-
-    /// The same decision over the options of `source`: the options `source`
-    /// declares and this does not, with their defaults and the values the
-    /// languages of `source` set, are this decision's too, and listed in
-    /// `options.inherited`; the languages it applies to stay its own.
-    #[must_use]
-    pub fn inheriting(&self, source: &Decision) -> Self {
-        let mut spec = self.spec().clone();
-        let schema = spec.params.get_or_insert_with(OptionsSchema::default);
-        let own: Vec<String> = schema.properties.keys().cloned().collect();
-        if let Some(from) = &source.params {
-            for (key, property) in &from.properties {
-                if !own.contains(key) {
-                    schema.properties.insert(key.clone(), property.clone());
-                    schema.inherited.push(key.clone());
-                }
-            }
-        }
-        for (language, source_language) in &source.languages {
-            for (key, value) in &source_language.params {
-                if schema.inherited.contains(key) {
-                    schema
-                        .inherited_languages
-                        .entry(language.clone())
-                        .or_default()
-                        .insert(key.clone(), value.clone());
-                }
-            }
-        }
-        Self::new(self.metadata().clone(), spec)
-    }
-
-    /// This decision, configured with `options`, as the others it runs with
-    /// see it: when it reads the options of one of them (`params.from`) it is
-    /// [`inheriting`](Self::inheriting) it, and has the values that decision
-    /// is configured with for the options it inherits. What the decision does
-    /// is keyed by all of that.
-    #[must_use]
-    pub fn seen_among(
-        &self,
-        options: &Map<String, Value>,
-        others: &[(&Decision, &Map<String, Value>)],
-    ) -> (Self, Map<String, Value>) {
-        let source = self
-            .options_from()
-            .and_then(|from| others.iter().find(|(other, _)| other.id() == from));
-        let Some(&(source, given)) = source else {
-            return (self.clone(), options.clone());
-        };
-        let view = self.inheriting(source);
-        let mut all = options.clone();
-        let inherited = view.params.iter().flat_map(|o| o.inherited.iter());
-        for key in inherited {
-            if let Some(value) = given.get(key) {
-                all.insert(key.clone(), value.clone());
-            }
-        }
-        (view, all)
-    }
-
     /// Defaults filled in and configured keys checked against the declared
     /// options; `language` selects its option values over the defaults.
     pub fn resolve_options(
@@ -343,39 +285,86 @@ impl Decision {
         configured: &Map<String, Value>,
         language: Option<&str>,
     ) -> Result<Map<String, Value>, Error> {
-        let id = self.id();
         let spec = self.spec();
         let empty = OptionsSchema::default();
         let schema = spec.params.as_ref().unwrap_or(&empty);
-        for (key, value) in configured {
-            let property = schema
-                .properties
-                .get(key)
-                .ok_or_else(|| Error::invalid(id, format!("unknown option `{key}`")))?;
-            property
-                .check(value, &format!("option `{key}`"))
-                .map_err(|problem| Error::invalid(id, problem))?;
-        }
         let own = language
             .and_then(|l| spec.languages.get(l))
             .map(|l| &l.params);
-        let inherited = language.and_then(|l| schema.inherited_languages.get(l));
-        let mut resolved = Map::new();
-        for (key, property) in &schema.properties {
-            let layers = [
-                own.and_then(|options| options.get(key)),
-                inherited.and_then(|options| options.get(key)),
-                configured.get(key),
-            ];
-            let value = layers
-                .into_iter()
-                .flatten()
-                .fold(property.default.clone(), |base, over| {
-                    crate::options::merge(&base, over)
-                });
-            resolved.insert(key.clone(), value);
+        crate::options::resolve(self.id(), schema, own, configured)
+    }
+
+    /// Identifies what the decision means: the hash of its requirement,
+    /// severity, scope and options (types and defaults, with the values each
+    /// language sets). A judgment stays valid exactly while this does not
+    /// change. How the decision is checked is not part of it, so a decision
+    /// may move from review to a rule, or from one provider to another, and
+    /// keep its judgments. Wording, examples, option descriptions, the
+    /// ADR fields, the envelope and the file format do not change it either.
+    pub fn meaning_version(&self) -> String {
+        hash::short(&self.meaning_content().to_string(), 8)
+    }
+
+    /// Identifies how the decision is checked: the hash of its `check` and, of
+    /// the attributes it reads, the blocks that compute them in `language`
+    /// (every block when there is none). It is recorded with findings for
+    /// evaluation and never expires a judgment.
+    pub fn check_revision(&self, language: Option<&str>) -> String {
+        let attributes = match language {
+            Some(language) => self.1.revision_in(language),
+            None => self.1.revision(),
+        };
+        match attributes {
+            None => hash::short(&json!(self.check).to_string(), 8),
+            Some(attributes) => hash::short(
+                &json!({ "check": self.check, "attributes": attributes }).to_string(),
+                8,
+            ),
         }
-        Ok(resolved)
+    }
+
+    /// The CEL check that judges the decision: its own, or the one a model
+    /// check stands on.
+    pub fn cel_check(&self) -> Option<std::borrow::Cow<'_, crate::CelCheck>> {
+        match &self.check.as_ref()?.kind {
+            CheckKind::Cel(check) => Some(std::borrow::Cow::Borrowed(check)),
+            CheckKind::Model(model) => model
+                .as_cel(self.scope.subject)
+                .map(std::borrow::Cow::Owned),
+            _ => None,
+        }
+    }
+
+    /// The attributes the decision reads, directly or through others.
+    pub fn attribute_use(&self) -> &AttributeUse {
+        &self.1
+    }
+
+    /// Records which attributes the decision reads: set once its catalog is
+    /// sealed.
+    pub(crate) fn with_attribute_use(mut self, uses: AttributeUse) -> Self {
+        self.set_attribute_use(uses);
+        self
+    }
+
+    pub(crate) fn set_attribute_use(&mut self, uses: AttributeUse) {
+        self.1 = Arc::new(uses);
+    }
+
+    fn meaning_content(&self) -> Value {
+        let mut content = json!({
+            "requirement": squash(&self.requirement),
+            "severity": self.severity,
+            "scope": self.scope,
+            "options": crate::options::content(
+                self.params.as_ref(),
+                self.languages.iter().map(|(id, l)| (id, &l.params)),
+            ),
+        });
+        if let Some(attributes) = self.1.meaning() {
+            content["attributes"] = attributes.clone();
+        }
+        content
     }
 
     pub(crate) fn into_resource(self) -> Resource<DecisionSpec> {
@@ -388,6 +377,14 @@ impl Deref for Decision {
 
     fn deref(&self) -> &DecisionSpec {
         &self.0.spec
+    }
+}
+
+/// Decisions are the same when they say the same: what a catalog works out of
+/// them (the attributes they read) is not part of it.
+impl PartialEq for Decision {
+    fn eq(&self, other: &Self) -> bool {
+        self.0 == other.0
     }
 }
 
@@ -419,64 +416,10 @@ impl DecisionSpec {
     pub fn enforced(&self) -> bool {
         self.status.enforced() && self.check.is_some()
     }
-
-    /// Identifies what the decision means: the hash of its requirement,
-    /// severity, scope and options (types and defaults, with the values each
-    /// language sets). A judgment stays valid exactly while this does not
-    /// change. How the decision is checked is not part of it, so a decision
-    /// may move from review to a rule, or from one provider to another, and
-    /// keep its judgments. Wording, examples, option descriptions, the
-    /// ADR fields, the envelope and the file format do not change it either.
-    pub fn meaning_version(&self) -> String {
-        hash::short(&self.meaning_content().to_string(), 8)
-    }
-
-    /// Identifies how the decision is checked: the hash of its `check`. It is
-    /// recorded with findings for evaluation and never expires a judgment.
-    pub fn check_revision(&self) -> String {
-        hash::short(&json!(self.check).to_string(), 8)
-    }
-
-    fn meaning_content(&self) -> Value {
-        json!({
-            "requirement": squash(&self.requirement),
-            "severity": self.severity,
-            "scope": self.scope,
-            "options": self.options_content(),
-        })
-    }
-
-    /// The option types and defaults, and the values each language sets.
-    fn options_content(&self) -> Value {
-        let empty = OptionsSchema::default();
-        let schema = self.params.as_ref().unwrap_or(&empty);
-        let properties: Map<String, Value> = schema
-            .properties
-            .iter()
-            .map(|(name, p)| (name.clone(), option_content(p)))
-            .collect();
-        let languages: Map<String, Value> = self
-            .languages
-            .iter()
-            .filter(|(_, l)| !l.params.is_empty())
-            .map(|(id, l)| (id.clone(), Value::Object(l.params.clone())))
-            .collect();
-        json!({ "properties": properties, "languages": languages })
-    }
 }
 
 /// The severity a finding's decision authored, else the severity the finding
 /// has: what decides whether a judgment may hide it and a fix may be safe.
 pub fn authored_severity(severity: Severity, decision: Option<&Decision>) -> Severity {
     decision.and_then(|d| d.severity).unwrap_or(severity)
-}
-
-/// What an option contributes to the meaning: its type and default, and the
-/// alternatives or named shape a plain type does not say.
-fn option_content(property: &crate::OptionSchema) -> Value {
-    let mut content = json!({ "type": property.kind, "default": property.default });
-    if !property.one_of.is_empty() || property.reference.is_some() {
-        content["shape"] = json!(property.shape);
-    }
-    content
 }

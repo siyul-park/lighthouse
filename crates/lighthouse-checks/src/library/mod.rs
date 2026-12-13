@@ -6,9 +6,9 @@
 
 mod functions;
 mod needs;
+mod scope;
 mod variables;
-pub(crate) use functions::{check_calls, libraries_called};
+pub(crate) use functions::{check_calls, libraries_called, with_macros};
 pub(crate) use needs::Needs;
-pub(crate) use variables::{
-    check_roots, check_scope, declare as declare_variables, reached, read_by,
-};
+pub(crate) use scope::{FileScope, NodeScope};
+pub(crate) use variables::{Role, Variables, variables};

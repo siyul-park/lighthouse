@@ -335,6 +335,9 @@ pub fn test(ctx: &Context, args: &DecisionTestArgs, format: Format) -> Result<Re
         for skipped in &report.ran.skipped {
             let _ = writeln!(out, "SKIP {skipped}");
         }
+        for line in &report.ran.not_applicable {
+            let _ = writeln!(out, "N/A {line}");
+        }
         for conflict in &report.ran.conflicts {
             let _ = writeln!(out, "CONFLICT {conflict}");
         }
@@ -343,12 +346,13 @@ pub fn test(ctx: &Context, args: &DecisionTestArgs, format: Format) -> Result<Re
         }
         let _ = writeln!(
             out,
-            "decision test: {} decision(s) in {} language(s), {} run(s), {} failure(s), {} skipped, {} conflict(s)",
+            "decision test: {} decision(s) in {} language(s), {} run(s), {} failure(s), {} skipped, {} not applicable, {} conflict(s)",
             report.ran.decisions,
             report.ran.languages,
             report.ran.runs,
             report.ran.failures.len(),
             report.ran.skipped.len(),
+            report.ran.not_applicable.len(),
             report.ran.conflicts.len()
         );
         out

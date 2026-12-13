@@ -63,10 +63,10 @@ impl RuleTester<'_> {
         let rules: Vec<(&Decision, Option<&Map<String, Value>>)> =
             others.iter().map(|d| (*d, None)).collect();
         let config = rules_config(
-            self.catalog,
             &registry,
             &rules,
             &self.extends(&example.language),
+            &example.attributes,
         )?;
         Ok(Engine::new(registry, config, self.catalog, dir)
             .map_err(|e| e.to_string())?

@@ -3,15 +3,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use lighthouse_model::Resource;
 
 use crate::{
-    Decision, Env, Error, Example, ExampleFile, Pack, PackSpec, Section, SectionSpec, validate,
+    Decision, Error, Example, ExampleFile, Pack, PackSpec, Section, SectionSpec, validate,
 };
 
-use super::{load::Files, variables};
+use super::{LOCAL_PACK, load::Files};
 
 /// Packs with their decisions, in the order the packs list them. Every
 /// decision is listed once, in the section of the pack its id names.
 pub(super) fn assemble(
-    cel: &Env,
     files: &Files,
     packs: Vec<(String, Resource<PackSpec>)>,
     decisions: Vec<(String, Decision)>,
@@ -33,8 +32,6 @@ pub(super) fn assemble(
                 format!("pack `{id}` is defined twice"),
             ));
         }
-        variables::validate(cel, &id, &pack.spec.variables)?;
-        let shared = pack.spec.variables;
         let mut sections = Vec::new();
         let mut names = BTreeSet::new();
         for SectionSpec {
@@ -59,11 +56,7 @@ pub(super) fn assemble(
                         format!("`{short}` is listed in section `{name}` but is not defined, or is listed twice"),
                     )
                 })?;
-                members.push(variables::import(
-                    cel,
-                    resolve_examples(files, &dir, decision)?,
-                    &shared,
-                )?);
+                members.push(resolve_examples(files, &dir, decision)?);
             }
             sections.push(Section {
                 id: name,
@@ -76,7 +69,6 @@ pub(super) fn assemble(
             id,
             title: pack.spec.title,
             intro: pack.spec.intro,
-            variables: shared,
             sections,
         });
     }
@@ -93,14 +85,14 @@ pub(super) fn assemble(
 }
 
 /// A decision of the local layer is `local/<name>` and names no bundled rule.
-pub(super) fn check_local(file: &str, decision: &Decision) -> Result<(), Error> {
-    if !decision.id().starts_with("local/") {
+pub(super) fn check_local(file: &str, id: &str) -> Result<(), Error> {
+    if id
+        .split_once('/')
+        .is_none_or(|(pack, _)| pack != LOCAL_PACK)
+    {
         return Err(Error::layout(
             file,
-            format!(
-                "id is `{}`, a local decision is `local/<name>`",
-                decision.id()
-            ),
+            format!("id is `{id}`, a local decision or attribute is `local/<name>`"),
         ));
     }
     Ok(())

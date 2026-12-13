@@ -243,11 +243,12 @@ fn conflicts_search_once() {
     let registry = std::sync::Arc::new(lighthouse_plugin::Registry::default());
 
     let conflicts = everything();
-    let found = conflicts.search_once(
-        &registry,
-        "text",
-        vec![(first, lighthouse_model::Options::new())],
-    );
+    let cell = crate::Cell {
+        language: "text",
+        decisions: vec![(first, lighthouse_model::Options::new())],
+        attributes: Default::default(),
+    };
+    let found = conflicts.search_once(&registry, &cell);
 
     assert!(found.nogoods.is_empty());
     assert!(
