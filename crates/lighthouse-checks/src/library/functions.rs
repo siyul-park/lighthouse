@@ -11,10 +11,10 @@ use crate::{Composition, Error, compose};
 
 /// Refuses a call of `programs` to a function that is neither of the `cel`
 /// crate, nor of a library of the catalog, and a call of a library function
-/// with a number of arguments it has no overload for. A function of the `cel` crate is found by calling it with no
-/// arguments: the runtime tells one that does not exist from one that is
-/// given the wrong ones (the crate cannot list its functions, so the
-/// arguments of its own are not counted).
+/// with a number of arguments it has no overload for. A function of the `cel`
+/// crate is found by calling it with no arguments: the runtime tells one that
+/// does not exist from one that is given the wrong ones (the crate cannot list
+/// its functions, so the arguments of its own are not counted).
 pub(crate) fn check_calls<'a>(
     comp: &Composition,
     id: &str,

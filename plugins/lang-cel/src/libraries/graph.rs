@@ -33,7 +33,7 @@ pub(crate) fn library() -> Library {
                 &["list<list<int>>", "list<int>", "int"],
                 "list<int>",
             )],
-            "The indexes reached from the start indexes in at most `depth` steps along a list that holds, per index, the indexes it uses: the starts included, distinct and ascending. Only an index reached in fewer than `depth` steps is expanded. An error for a start or an expanded index outside the list, or a negative depth.",
+            "The indexes reached from the start indexes in at most `depth` steps along a list that holds, per index, the indexes it uses: the starts included, distinct and ascending. Only an index reached in fewer than `depth` steps is expanded. Errors on a start or a reached index outside the list, or a negative depth.",
             "graph.reach([[1], [2], []], [0], 1) == [0, 1]",
             Precedence::Designed,
         )],
