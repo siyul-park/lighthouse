@@ -49,6 +49,34 @@ fn file_scope(variables: &Variables, params: serde_json::Value) -> FileScope<'_>
 }
 
 #[test]
+fn a_variable_that_fails_for_one_node_fails_that_node_only() {
+    let (variables, root) = compiled(&[("v", "object.n == 2 ? [][0] : object.n")]);
+    let file = file_scope(&variables, json!({}));
+    let (two, three) = (cel_fact(&json!({ "n": 2 })), cel_fact(&json!({ "n": 3 })));
+    let (failing, fine) = (
+        NodeScope::new(&file, Some(two.as_ref())),
+        NodeScope::new(&file, Some(three.as_ref())),
+    );
+    let run = |node: &NodeScope<'_>| {
+        let mut scope = variables.library.new_inner_scope();
+        scope.set_variable_resolver(node);
+        root.execute(&scope)
+    };
+
+    let failed = run(&failing);
+    let found = run(&fine);
+
+    assert!(failed.is_err());
+    assert_eq!(
+        failing.failure(),
+        Some("variable `v`: Index out of bounds: Int(0)")
+    );
+    assert_eq!(found.unwrap(), cel::Value::Int(3));
+    assert_eq!(fine.failure(), None);
+    assert_eq!(file.failure(), None);
+}
+
+#[test]
 fn file_scope_held_values() {
     let (variables, _) = compiled(&[("a", "params.k"), ("b", "variables.a + 1")]);
     let file = file_scope(&variables, json!({ "k": 4 }));

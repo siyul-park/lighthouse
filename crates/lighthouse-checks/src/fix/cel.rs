@@ -144,7 +144,7 @@ impl CelFix {
         let returned = self
             .edits
             .execute(&scope)
-            .map_err(|e| fail(file.failure().map_or_else(|| e.to_string(), str::to_owned)))?;
+            .map_err(|e| fail(node.failure().map_or_else(|| e.to_string(), str::to_owned)))?;
         let Value::Array(list) = to_json(&returned) else {
             return Err(fail("`edits` is not a list".to_owned()));
         };

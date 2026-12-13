@@ -222,7 +222,7 @@ impl Block {
         let mut scope = self.variables.library.new_inner_scope();
         scope.set_variable_resolver(&node);
         let value = self.expression.execute(&scope);
-        if let Some(message) = file.failure() {
+        if let Some(message) = node.failure() {
             return Err(message.to_owned());
         }
         value.map(|v| to_json(&v)).map_err(|e| e.to_string())

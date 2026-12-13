@@ -27,6 +27,9 @@ pub(crate) struct NodeScope<'a> {
     /// The node, under the name `object`.
     object: Option<&'a dyn Val>,
     own: Vec<OnceLock<Option<Var>>>,
+    /// Why a variable of this node could not be found: another node's failure
+    /// is not this one's.
+    failed: OnceLock<String>,
 }
 
 impl<'a> NodeScope<'a> {
@@ -40,7 +43,17 @@ impl<'a> NodeScope<'a> {
                 .iter()
                 .map(|_| OnceLock::new())
                 .collect(),
+            failed: OnceLock::new(),
         }
+    }
+
+    /// Why a variable could not be found for the node or for its file, if one
+    /// could not.
+    pub(crate) fn failure(&self) -> Option<&str> {
+        self.failed
+            .get()
+            .map(String::as_str)
+            .or_else(|| self.file.failure())
     }
 
     /// The variable `name`: one the file does not hold is found here, when
@@ -54,7 +67,7 @@ impl<'a> NodeScope<'a> {
             .filter(|at| variables.used[*at] && !self.file.held[*at]);
         match at {
             Some(at) => self.own[at]
-                .get_or_init(|| compute(variables, at, self, &self.file.failed))
+                .get_or_init(|| compute(variables, at, self, &self.failed))
                 .as_ref()
                 .map(|value| value.as_ref())
                 .ok_or_else(|| ExecutionError::undeclared_reference(name)),

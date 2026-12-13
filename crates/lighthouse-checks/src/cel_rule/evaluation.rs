@@ -251,23 +251,25 @@ impl Evaluation<'_> {
         place: impl FnOnce() -> Option<Anchor>,
         key: &str,
     ) -> Result<Option<Diagnostic>, PluginError> {
-        self.judge_value(value.into(), place, key).map_err(|error| {
-            self.shared.failure().map_or(error, |message| {
+        let value = value.into();
+        let judged = NodeScope::new(&self.shared, Some(value.val()));
+        self.judge_in(&judged, place, key).map_err(|error| {
+            judged.failure().map_or(error, |message| {
                 PluginError::Incomplete(format!("{}: execution error: {message}", self.meta.id))
             })
         })
     }
 
-    fn judge_value(
+    /// [`Evaluation::judge_at`] in the variables of the subject judged.
+    fn judge_in(
         &self,
-        value: Subject,
+        judged: &NodeScope<'_>,
         place: impl FnOnce() -> Option<Anchor>,
         key: &str,
     ) -> Result<Option<Diagnostic>, PluginError> {
         let rule = self.rule;
-        let judged = NodeScope::new(&self.shared, Some(value.val()));
         let mut frame = Frame::new(&self.meta.id, &rule.variables.library);
-        frame.share(&judged);
+        frame.share(judged);
         let found = frame.truth(&rule.condition)?;
         let abstain = rule.abstain.as_ref().filter(|_| self.reviewing);
         match (abstain, found) {
