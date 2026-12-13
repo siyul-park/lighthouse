@@ -22,63 +22,48 @@ spec:
     type: cel
     select: function
     variables:
-    # The place of the declaration with this id in the layout, -1 when it is not
-    # placed.
-    - name: declaration_group
-      params: [id]
+    # The place of the declaration and of the one before it in the layout, -1
+    # when it is not placed.
+    - name: place
       expression: >-
-        cel.bind(at, request.file.layout.placed_ids.indexOf(id), at < 0 ? -1 : request.file.layout.places[at])
-    # Whether the declaration with this id is in the group `private`, where the
-    # callers decide the order of the members, not their owners.
+        cel.bind(at, request.file.layout.placed_ids.indexOf(object.id), at < 0 ? -1 : request.file.layout.places[at])
+    - name: previous_place
+      expression: >-
+        cel.bind(at, request.file.layout.placed_ids.indexOf(object.gap.previous), at < 0 ? -1 : request.file.layout.places[at])
+    # Whether the declaration, and the one before it, are in the group `private`,
+    # where the callers decide the order of the members, not their owners.
     - name: in_private
-      params: [id]
-      expression: request.file.layout.private_ids.indexOf(id) >= 0
-    # Whether the declaration `id` lies, in the layout of the `method` group,
-    # between the members `first` and `last` (both of the group, `first` not
-    # after `last`): under `blocks: kind` a type's members are spread over the
-    # rank segments, and what the layout puts between them belongs there.
-    # Under `blocks: type` a type's members are one block: nothing but its own
-    # lies between them.
-    - name: laid_between
-      params: [first, last, id]
-      expression: >-
-        request.file.layout.blocks == 'kind' && request.file.layout.groups.indexOf('method') >= 0
-          ? cel.bind(lo, declaration_group(first),
-            cel.bind(hi, declaration_group(last),
-            cel.bind(at, declaration_group(id),
-              lo >= 0 && at >= lo && at <= hi
-              && lo / 1000000 == request.file.layout.groups.indexOf('method') && hi / 1000000 == lo / 1000000
-              && at / 1000000 == lo / 1000000)))
-          : false
-    # The declarations at the indexes `set` and everything they use, one more
-    # call deep; four of these nested reach a helper of a helper of a helper.
-    - name: one_deeper
-      params: [set]
-      expression: (set + set.map(i, request.file.layout.placed_uses.slice(i, i + 1)[0]).flatten()).distinct()
-    # Whether `to` is `from` or a helper of it: reached from `from` through
-    # calls and references within the file, eight deep.
-    - name: reaches
-      params: [from, to]
-      expression: >-
-        cel.bind(first, request.file.layout.placed_ids.indexOf(from),
-        cel.bind(two, one_deeper(one_deeper([first])),
-        cel.bind(four, one_deeper(one_deeper(two)),
-        request.file.layout.placed_ids.indexOf(to) in one_deeper(one_deeper(one_deeper(one_deeper(four)))))))
+      expression: request.file.layout.private_ids.indexOf(object.id) >= 0
+    - name: previous_in_private
+      expression: request.file.layout.private_ids.indexOf(object.gap.previous) >= 0
+    # What lies between the declaration and the one before it and keeps them
+    # apart. Under `blocks: kind` a type's methods are spread over the rank
+    # segments of the layout, and what the layout puts between them belongs there;
+    # under `blocks: type` a type's methods are one block, and nothing but its own
+    # lies between them. In the group `private` only the members that are neither
+    # reached from the previous one nor reach this one keep them apart (a helper
+    # is reached through calls and references within the file, eight deep).
     - name: separators
       expression: >-
         object.kind != 'method' || object.gap.previous == null ? []
-        : !in_private(object.id)
+        : !variables.in_private
         ? object.gap.between.filter(b, (b.kind != 'method' || b.owner_key != object.owner_key)
-            && !laid_between(object.gap.previous, object.id, b.id))
-        : !in_private(object.gap.previous) ? []
-        : object.gap.between.filter(b, in_private(b.id)
-            && !reaches(object.gap.previous, b.id) && !reaches(b.id, object.id))
+            && !(request.file.layout.blocks == 'kind' && request.file.layout.groups.indexOf('method') >= 0
+              ? cel.bind(at, cel.bind(i, request.file.layout.placed_ids.indexOf(b.id), i < 0 ? -1 : request.file.layout.places[i]),
+                  variables.previous_place >= 0 && at >= variables.previous_place && at <= variables.place
+                  && variables.previous_place / 1000000 == request.file.layout.groups.indexOf('method')
+                  && variables.place / 1000000 == variables.previous_place / 1000000 && at / 1000000 == variables.previous_place / 1000000)
+              : false))
+        : !variables.previous_in_private ? []
+        : object.gap.between.filter(b, request.file.layout.private_ids.indexOf(b.id) >= 0
+            && !(request.file.layout.placed_ids.indexOf(b.id) in graph.reach(request.file.layout.placed_uses, [request.file.layout.placed_ids.indexOf(object.gap.previous)], 8))
+            && !(request.file.layout.placed_ids.indexOf(object.id) in graph.reach(request.file.layout.placed_uses, [request.file.layout.placed_ids.indexOf(b.id)], 8)))
     - name: separated
       expression: size(variables.separators) > 0
     where: variables.separated
     message: "{{ 'method ' + object.name + ' is separated from the other methods of
       its type by ' + string(size(variables.separators)) + ' other declaration(s) (' + variables.separators[0].name
-      + '); keep an owner’s methods together' + (in_private(object.id) ? ', or move ' + variables.separators[0].name
+      + '); keep an owner’s methods together' + (variables.in_private ? ', or move ' + variables.separators[0].name
       + ' after the code that uses it' : '') }}"
     evidence:
       symbols: "[object.gap.previous, variables.separators[0].id, object.id]"

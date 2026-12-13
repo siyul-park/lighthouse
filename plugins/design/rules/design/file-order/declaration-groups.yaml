@@ -74,53 +74,15 @@ spec:
     type: cel
     select: symbol
     variables:
-      # The layout of the file, as the attribute `design/layout`
-      # lists it, by declaration id.
-      - name: place
-        params: [s]
-        expression: >-
-          cel.bind(at, request.file.layout.placed_ids.indexOf(s.id), at < 0 ? -1 : request.file.layout.places[at])
-      - name: display
-        params: [s]
-        expression: >-
-          cel.bind(at, request.file.layout.placed_ids.indexOf(s.id), at < 0 ? s.name : request.file.layout.displays[at])
-      - name: owner_of
-        params: [s]
-        expression: >-
-          cel.bind(at, request.file.layout.placed_ids.indexOf(s.id), at < 0 ? '' : request.file.layout.owners_of[at])
-      - name: block_rank
-        params: [s]
-        expression: >-
-          cel.bind(at, request.file.layout.placed_ids.indexOf(s.id), at < 0 ? 4 : request.file.layout.block_ranks[at])
-      # The name of the caller in the group `private` that comes last in the
-      # order of its ranks, for the declaration with this id; empty when it has
-      # none: the declaration it must follow.
-      - name: last_user
-        params: [id]
-        expression: >-
-          cel.bind(at, request.file.layout.private_ids.indexOf(id),
-            at < 0 ? ''
-            : cel.bind(callers, request.file.layout.private_members.filter(m, id in m.file_uses)
-                  .sortBy(m, cel.bind(of, request.file.layout.private_ids.indexOf(m.id), request.file.layout.private_ranks.slice(of, of + 1)[0])),
-              size(callers) == 0 ? '' : callers.slice(size(callers) - 1, size(callers))[0].name))
-      # The anchor of a declaration, by id: the first declaration above it in its
-      # module whose place is greater, with its id, name, line and place; empty
-      # when none is, or the declaration is not placed.
-      - name: anchor
-        params: [id]
-        expression: >-
-          cel.bind(at, request.file.layout.placed_ids.indexOf(id),
-            at < 0 ? {}
-            : cel.bind(me, request.file.layout.slots.slice(at, at + 1)[0],
-              (request.file.layout.slots.slice(0, at).filter(r, r[0] == me[0] && r[1] > me[1])
-                .map(r, {'id': r[2], 'name': r[3], 'line': r[4], 'place': r[1]}) + [{}])[0]))
       # The placed declarations with the tests, in file order, each as
       # [module, place, id, name]: the tests come after every group, as
       # `testing/file-layout` has the fixtures above them, so that a move
       # never puts a fixture below a test.
       - name: laid
         expression: >-
-          (request.file.layout.placed.map(s, [s.pos, s.module, place(s), s.id, display(s)])
+          (request.file.layout.placed.map(s, [s.pos, s.module,
+              cel.bind(at, request.file.layout.placed_ids.indexOf(s.id), at < 0 ? -1 : request.file.layout.places[at]), s.id,
+              cel.bind(at, request.file.layout.placed_ids.indexOf(s.id), at < 0 ? s.name : request.file.layout.displays[at])])
             + request.file.symbols.filter(s, s.kind == 'test')
                 .map(s, [s.pos, s.module, size(request.file.layout.groups) * 1000000, s.id, s.name]))
             .sortBy(r, r[0]).map(r, [r[1], r[2], r[3], r[4]])
@@ -130,6 +92,15 @@ spec:
         expression: >-
           variables.laid.map(r, r[0]).distinct().map(m,
             variables.laid.filter(r, r[0] == m && r[1] >= 0).map(r, [r[1], r[2], r[3]]))
+      # The name of the caller in the group `private` that comes last in the
+      # order of its ranks, for each declaration of the group `private`; empty
+      # when it has none: the declaration it must follow.
+      - name: last_users
+        expression: >-
+          request.file.layout.private_ids.map(p,
+            cel.bind(callers, request.file.layout.private_members.filter(m, p in m.file_uses)
+                .sortBy(m, cel.bind(of, request.file.layout.private_ids.indexOf(m.id), request.file.layout.private_ranks.slice(of, of + 1)[0])),
+              size(callers) == 0 ? '' : callers.slice(size(callers) - 1, size(callers))[0].name))
       # Per module, the placed declarations that are misplaced: the fewest
       # that, moved, put the module in order, each as
       # [id, group, after, before, late, more]: it is to follow the first later
@@ -144,7 +115,8 @@ spec:
             cel.bind(follows, g.anchors(),
               moved.map(i,
                 [at[i][1], g[i] / 1000000,
-                 ((last_user(at[i][1]) == '' ? [] : [last_user(at[i][1])])
+                 (cel.bind(p, request.file.layout.private_ids.indexOf(at[i][1]),
+                    p < 0 ? [] : cel.bind(user, variables.last_users.slice(p, p + 1)[0], user == '' ? [] : [user]))
                   + kept.filter(j, j > i && g[j] < g[i]).map(j, at[j][2])
                   + (follows[i] < 0 ? [] : at.slice(follows[i], follows[i] + 1).map(r, r[2]))
                   + [''])[0], '', false, 0])))))).flatten()
@@ -172,22 +144,35 @@ spec:
       - name: ordered
         expression: >-
           variables.laid.filter(r, r[1] >= 0).sortBy(r, r[1]).map(r, r[2])
+      # The anchor of each placed declaration: the first declaration above it in
+      # its module whose place is greater, with its id, name, line and place;
+      # empty when none is.
+      - name: anchors
+        expression: >-
+          cel.bind(slots, request.file.layout.slots,
+            lists.range(size(slots)).map(at,
+              cel.bind(me, slots[at],
+                (slots.slice(0, at).filter(r, r[0] == me[0] && r[1] > me[1])
+                  .map(r, {'id': r[2], 'name': r[3], 'line': r[4], 'place': r[1]}) + [{}])[0])))
       # The declarations moved above a blank variable (`var _ I = T`) with no
       # declaration to follow: they are reported once per blank variable, at
       # the first of them, with how many more there are (`more`).
       - name: blank_led
         expression: >-
-          variables.displaced.filter(d, d[2] == '' && size(anchor(d[0])) > 0 && anchor(d[0]).id in request.file.layout.blank_ids)
+          variables.displaced.filter(d, d[2] == '')
+            .map(d, [d, cel.bind(at, request.file.layout.placed_ids.indexOf(d[0]), at < 0 ? {} : variables.anchors.slice(at, at + 1)[0])])
+            .filter(p, size(p[1]) > 0 && p[1].id in request.file.layout.blank_ids)
+            .map(p, [p[0], p[1].id])
       - name: blank_firsts
         expression: >-
-          variables.blank_led.filter(d, variables.blank_led.filter(e, anchor(e[0]).id == anchor(d[0]).id)[0][0] == d[0])
-            .map(d, [d[0], d[1], d[2], d[3], d[4],
-                     size(variables.blank_led.filter(e, anchor(e[0]).id == anchor(d[0]).id)) - 1])
+          variables.blank_led.filter(p, variables.blank_led.filter(q, q[1] == p[1])[0][0][0] == p[0][0])
+            .map(p, [p[0][0], p[0][1], p[0][2], p[0][3], p[0][4],
+                     size(variables.blank_led.filter(q, q[1] == p[1])) - 1])
       # Every finding of the file, as [id, group, after, before, late, more],
       # and the ids they are about.
       - name: reported
         expression: >-
-          variables.displaced.filter(d, !(d[0] in variables.blank_led.map(e, e[0]))) + variables.blank_firsts + variables.late
+          variables.displaced.filter(d, !(d[0] in variables.blank_led.map(p, p[0][0]))) + variables.blank_firsts + variables.late
       - name: reported_ids
         expression: variables.reported.map(d, d[0])
       - name: report
@@ -196,16 +181,28 @@ spec:
       # Where the finding sends the declaration: after the declaration it must
       # follow, when it has one that stays in place, else above its anchor.
       - name: found
-        expression: anchor(object.id)
+        expression: >-
+          cel.bind(at, request.file.layout.placed_ids.indexOf(object.id), at < 0 ? {} : variables.anchors.slice(at, at + 1)[0])
       - name: target
         expression: >-
           variables.report[0][2] != '' ? ', after ' + variables.report[0][2]
             : size(variables.found) > 0 ? ', above ' + variables.found.name + ' (line ' + string(variables.found.line) + ')' : ''
+      # What the layout says of the declaration: its owner block, its rank in
+      # the block and what messages call it.
+      - name: block_owner
+        expression: >-
+          cel.bind(at, request.file.layout.placed_ids.indexOf(object.id), at < 0 ? '' : request.file.layout.owners_of[at])
+      - name: block_rank
+        expression: >-
+          cel.bind(at, request.file.layout.placed_ids.indexOf(object.id), at < 0 ? 4 : request.file.layout.block_ranks[at])
+      - name: display
+        expression: >-
+          cel.bind(at, request.file.layout.placed_ids.indexOf(object.id), at < 0 ? object.name : request.file.layout.displays[at])
       # The owner block of the declaration, its role there and where in the block
       # it goes, by block rank.
       - name: owner_name
         expression: >-
-          cel.bind(parts, owner_of(object).split('#')[0].split('::'),
+          cel.bind(parts, variables.block_owner.split('#')[0].split('::'),
             parts.slice(size(parts) - 1, size(parts))[0])
       # The role, plural and place in the block, by block rank.
       - name: words
@@ -217,7 +214,7 @@ spec:
              ['a hook', 'hooks', 'after ' + by + 'exported methods'],
              object.kind == 'function' ? ['a helper', 'helpers', 'last']
                : ['an unexported method', 'unexported methods', 'last']]
-            .slice(block_rank(object), block_rank(object) + 1)[0])
+            .slice(variables.block_rank, variables.block_rank + 1)[0])
       - name: block_rule
         expression: >-
           request.file.layout.blocks == 'kind' ? variables.words[1] + ' come ' + variables.words[2]
@@ -228,9 +225,9 @@ spec:
       {{ (variables.report[0][4]
          ? 'constructor ' + object.name + ' must precede the other methods of its type, such as '
            + variables.report[0][2]
-         : request.file.layout.groups[variables.report[0][1]] == 'method' && owner_of(object) != ''
+         : request.file.layout.groups[variables.report[0][1]] == 'method' && variables.block_owner != ''
          ? object.name + ' is ' + variables.words[0] + ' of ' + variables.owner_name + ': ' + variables.block_rule + variables.target
-         : (object.id in request.file.layout.blank_ids ? display(object) : object.kind + ' ' + object.name)
+         : (object.id in request.file.layout.blank_ids ? variables.display : object.kind + ' ' + object.name)
            + ' belongs to the ' + request.file.layout.groups[variables.report[0][1]]
            + ' group'
            + (variables.report[0][2] != '' ? ' and must follow ' + variables.report[0][2]
