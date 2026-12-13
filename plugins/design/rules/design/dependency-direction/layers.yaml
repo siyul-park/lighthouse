@@ -111,8 +111,8 @@ spec:
     evidence:
       from: object.from.module
       to: variables.target
-      fromLayer: variables.from
-      toLayer: variables.to
+      from_layer: variables.from
+      to_layer: variables.to
       contract: variables.contract
     identity:
       subject: "'imports:' + object.from.module + '->' + variables.target"
