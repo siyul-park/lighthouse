@@ -59,7 +59,7 @@ spec:
           an object with `default` and one entry per role (`function`, `method`, `constructor`,
           `implementation`, `entrypoint`, `test`); a role left out takes `default`,
           and -1 is no limit. A project that sets an object replaces the whole option.'
-      ignoreDispatch:
+      ignore_dispatch:
         type: boolean
         default: true
         description: Leave out a function that is a table in code form or a flat dispatch
@@ -69,11 +69,11 @@ spec:
     type: cel
     select: function
     variables:
-    - name: m
+    - name: metrics
       expression: object.metrics
-    - name: u
+    - name: unit
       expression: object.unit
-    - name: caps
+    - name: role_limits
       expression: |-
         {'lines': type(params.limits.lines) == int ? params.limits.lines : params.limits.lines[?object.role].orValue(params.limits.lines[?'default'].orValue(-1)),
           'statements': type(params.limits.statements) == int ? params.limits.statements : params.limits.statements[?object.role].orValue(params.limits.statements[?'default'].orValue(-1)),
@@ -85,32 +85,32 @@ spec:
         + '' has'''
     - name: rows
       expression: |-
-        [{'kind': 'lines', 'what': 'lines', 'own': variables.m.lines, 'all': variables.u.lines,
-          'max': variables.caps.lines, 'skip': false,
+        [{'kind': 'lines', 'what': 'lines', 'own': variables.metrics.lines, 'all': variables.unit.lines,
+          'max': variables.role_limits.lines, 'skip': false,
           'hint': 'simplify it, or extract a concept that is reused'},
-         {'kind': 'statements', 'what': 'statements', 'own': variables.m.statements, 'all': variables.u.statements,
-          'max': variables.caps.statements, 'skip': false,
+         {'kind': 'statements', 'what': 'statements', 'own': variables.metrics.statements, 'all': variables.unit.statements,
+          'max': variables.role_limits.statements, 'skip': false,
           'hint': 'simplify it, or extract a concept that is reused'},
-         {'kind': 'cyclomatic', 'what': 'decision paths', 'own': variables.m.cyclomatic, 'all': variables.u.cyclomatic,
-          'max': variables.caps.cyclomatic, 'skip': params.ignoreDispatch && (variables.m.dispatcher || variables.m.flat_dispatch),
+         {'kind': 'cyclomatic', 'what': 'decision paths', 'own': variables.metrics.cyclomatic, 'all': variables.unit.cyclomatic,
+          'max': variables.role_limits.cyclomatic, 'skip': params.ignore_dispatch && (variables.metrics.dispatcher || variables.metrics.flat_dispatch),
           'hint': 'simplify the decisions'},
-         {'kind': 'cognitive', 'what': 'cognitive complexity points', 'own': variables.m.cognitive, 'all': variables.u.cognitive,
-          'max': variables.caps.cognitive, 'skip': params.ignoreDispatch && variables.m.dispatcher,
+         {'kind': 'cognitive', 'what': 'cognitive complexity points', 'own': variables.metrics.cognitive, 'all': variables.unit.cognitive,
+          'max': variables.role_limits.cognitive, 'skip': params.ignore_dispatch && variables.metrics.dispatcher,
           'hint': 'flatten the control flow'}]
     - name: folds
-      expression: 'variables.m.measured && variables.u.caller == null && size(variables.u.helpers) > 0'
+      expression: 'variables.metrics.measured && variables.unit.caller == null && size(variables.unit.helpers) > 0'
     - name: helper_names
-      expression: "variables.u.helpers.map(h, h.name).join(', ')"
+      expression: "variables.unit.helpers.map(h, h.name).join(', ')"
     - name: judged
-      expression: 'variables.m.measured ? variables.rows.filter(r, r.max >= 0 && !r.skip) : []'
+      expression: 'variables.metrics.measured ? variables.rows.filter(r, r.max >= 0 && !r.skip) : []'
     - name: found
       expression: |-
         variables.judged.filter(r, r.kind in params.kinds && (r.own > r.max || (variables.folds && r.all > r.max)))
           .map(r, {'kind': r.kind, 'what': r.what, 'own': r.own, 'max': r.max,
                    'hint': r.hint, 'folded': r.own <= r.max, 'value': r.own > r.max ? r.own : r.all})
-        + (variables.m.measured && 'nesting' in params.kinds && variables.caps.nesting >= 0 && variables.m.depth > variables.caps.nesting
-           ? [{'kind': 'nesting', 'what': 'levels of nesting', 'own': variables.m.depth, 'max': variables.caps.nesting,
-               'hint': 'extract nested blocks or return early', 'folded': false, 'value': variables.m.depth}] : [])
+        + (variables.metrics.measured && 'nesting' in params.kinds && variables.role_limits.nesting >= 0 && variables.metrics.depth > variables.role_limits.nesting
+           ? [{'kind': 'nesting', 'what': 'levels of nesting', 'own': variables.metrics.depth, 'max': variables.role_limits.nesting,
+               'hint': 'extract nested blocks or return early', 'folded': false, 'value': variables.metrics.depth}] : [])
     - name: first
       expression: |-
         size(variables.found) > 0 ? variables.found[0] : {'kind': '', 'what': '', 'own': 0, 'max': 0, 'hint': '', 'folded': false, 'value': 0}
@@ -124,7 +124,7 @@ spec:
       value: variables.first.value
       max: variables.first.max
       role: object.role
-      helpers: variables.u.helpers.map(h, h.name)
+      helpers: variables.unit.helpers.map(h, h.name)
     identity:
       subject: object.id
   languages:

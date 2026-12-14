@@ -165,7 +165,7 @@
   "design/top-down-order": {
     "check": {
       "read": {
-        "class": "a67f1319d99d9897",
+        "class": "d8e4870851f4ee32",
         "reads": {
           "dynamic": false,
           "fields": [
@@ -182,7 +182,7 @@
             "name",
             "placement",
             "pos",
-            "sharedAfterLastCaller",
+            "shared_after_last_caller",
             "symbols"
           ],
           "related": [
@@ -194,7 +194,7 @@
             "name",
             "placement",
             "pos",
-            "sharedAfterLastCaller"
+            "shared_after_last_caller"
           ],
           "related_dynamic": false
         }
@@ -202,7 +202,7 @@
       "sort": "symbol"
     },
     "fix": {
-      "class": "f0459dc2629bee64",
+      "class": "8f96a9cc1bb61d52",
       "reads": {
         "dynamic": false,
         "fields": [
@@ -214,14 +214,14 @@
           "lang",
           "local_callers",
           "pos",
-          "sharedAfterLastCaller",
+          "shared_after_last_caller",
           "symbols"
         ],
         "related": [
           "id",
           "kind",
           "pos",
-          "sharedAfterLastCaller"
+          "shared_after_last_caller"
         ],
         "related_dynamic": false
       }
@@ -343,12 +343,12 @@
   "testing/no-duplicate-owner": {
     "check": {
       "read": {
-        "class": "b9fb668546aa950a",
+        "class": "766eca1225377516",
         "reads": {
           "dynamic": false,
           "fields": [
             "id",
-            "includeInternal",
+            "include_internal",
             "kind",
             "name",
             "syntactic",
@@ -357,7 +357,7 @@
           ],
           "related": [
             "id",
-            "includeInternal",
+            "include_internal",
             "syntactic"
           ],
           "related_dynamic": false
@@ -369,17 +369,17 @@
   "testing/no-missing-owner": {
     "check": {
       "read": {
-        "class": "e7d1f4dc9bf93e56",
+        "class": "a1d76d747f4686b6",
         "reads": {
           "dynamic": false,
           "fields": [
             "data_only",
-            "exemptMethods",
+            "exempt_methods",
             "func",
             "id",
             "implementation",
-            "includeDataTypes",
-            "includeInternal",
+            "include_data_types",
+            "include_internal",
             "kind",
             "module_tested",
             "name",
@@ -390,10 +390,10 @@
             "visibility"
           ],
           "related": [
-            "exemptMethods",
+            "exempt_methods",
             "id",
-            "includeDataTypes",
-            "includeInternal",
+            "include_data_types",
+            "include_internal",
             "kind",
             "symbols",
             "visibility"

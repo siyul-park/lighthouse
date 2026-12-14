@@ -159,6 +159,9 @@ fn add_source(
         Some(syntax) => return Err(format!("CEL does not support embedded syntax {syntax}")),
     };
     let context = &source.context;
+    if let Some(declaration) = context.get("declaration") {
+        return declare_name(draft, file, source, declaration);
+    }
     let variable = context.get("variable");
     let name = variable
         .and_then(|value| metadata_string_opt(value, "name"))
@@ -267,10 +270,67 @@ fn variable_decl(
     draft.variables.push(VariableDecl {
         doc_id: document.to_owned(),
         name: name.to_owned(),
+        kind: lighthouse_model::ucm::SymbolKind::Var,
         id: id.clone(),
         span: draft.host.span(name_start, name_end),
         extent: draft.host.span(extent_start, extent_end),
     });
+}
+
+/// A name an author declares that holds no expression: a params key of a
+/// rule or an attribute, or the field of an attribute. Reads of `params.<key>`
+/// resolve to the first.
+fn declare_name(
+    draft: &mut FileDraft,
+    file: &EmbeddedFile,
+    source: &EmbeddedRegion,
+    declaration: &serde_json::Value,
+) -> Result<(), String> {
+    let kind = match declaration.get("kind").and_then(serde_json::Value::as_str) {
+        Some("param") => lighthouse_model::ucm::SymbolKind::Const,
+        Some("field") => lighthouse_model::ucm::SymbolKind::Field,
+        other => return Err(format!("unknown declaration kind {other:?}")),
+    };
+    let name = metadata_string_opt(declaration, "name")
+        .ok_or_else(|| "a declaration has no name".to_owned())?;
+    let position = |key: &str| {
+        declaration
+            .get(key)
+            .and_then(serde_json::Value::as_u64)
+            .map(|at| at as usize)
+    };
+    let extent_start = position("extentStart").unwrap_or(source.source_range[0] as usize);
+    let extent_end = position("extentEnd").unwrap_or(source.source_range[1] as usize);
+    let (name_start, name_end) = match (position("nameStart"), position("nameEnd")) {
+        (Some(start), Some(end)) => (start, end),
+        // Without explicit offsets the name is the mapping key before the
+        // value. When it is not (a comment between the key and the value, a
+        // flow mapping), the span is zero-width at the extent start: the
+        // symbol still exists, only its name span is not narrower than its
+        // extent.
+        _ => key_before(&file.text, extent_start, &name).unwrap_or((extent_start, extent_start)),
+    };
+    let document = source_document(&source.context, &file.file.path, &source.node_pointer);
+    let id = SymbolId::new(&draft.module, &[&document, &source.id], &name, kind);
+    draft.variables.push(VariableDecl {
+        doc_id: document,
+        name,
+        kind,
+        id,
+        span: draft.host.span(name_start, name_end),
+        extent: draft.host.span(extent_start, extent_end),
+    });
+    Ok(())
+}
+
+/// Where the mapping key `name` stands in `text` before `value_start`: the
+/// word before the `:` that precedes the value, when it is the name.
+fn key_before(text: &str, value_start: usize, name: &str) -> Option<(usize, usize)> {
+    let before = text.get(..value_start)?.trim_end();
+    let before = before.strip_suffix(':')?.trim_end();
+    let before = before.strip_suffix(['"', '\'']).unwrap_or(before);
+    let start = before.strip_suffix(name)?.len();
+    Some((start, start + name.len()))
 }
 
 fn source_document(context: &serde_json::Value, path: &std::path::Path, pointer: &str) -> String {

@@ -24,6 +24,11 @@ use serde_json::{Map, Value};
 use super::{Input, Run};
 use crate::graph::Stored;
 
+/// The context keys that declare a symbol: a value variable, and a name
+/// (a params key, an attribute field) with no expression of its own.
+const VARIABLE: &str = "variable";
+const DECLARATION: &str = "declaration";
+
 /// What the regions of a host unit were selected from, kept under the key of
 /// its answer. Persisted: a run that finds the key as it was selects nothing.
 pub(crate) static INJECTED: Kept<(String, String), Injected> = Kept::new("injected").persisted();
@@ -430,24 +435,33 @@ fn resolve_source<'a>(
     source_ast: &'a Source,
     candidate: &Selected<'a>,
 ) -> Result<Selected<'a>, String> {
-    if let Some(variable) = rule
-        .context
-        .as_ref()
-        .and_then(|value| value.get("variable"))
-    {
-        let selector = variable
-            .get("value")
+    let context = rule.context.as_ref();
+    // A variable always names its source; a declaration may leave it to the
+    // selected string itself.
+    let named = context
+        .and_then(|value| value.get(VARIABLE))
+        .map(|variable| (VARIABLE, variable.get("value")))
+        .or_else(|| {
+            context
+                .and_then(|value| value.get(DECLARATION))
+                .and_then(|declaration| declaration.get("value"))
+                .map(|selector| (DECLARATION, Some(selector)))
+        });
+    if let Some((key, selector)) = named {
+        let selector = selector
             .and_then(Value::as_str)
-            .ok_or_else(|| "context.variable.value must be a selector".to_owned())?;
+            .ok_or_else(|| format!("context.{key}.value must be a selector"))?;
         let values = evaluate(source_ast, &candidate.pointer, selector)?;
         if values.len() != 1 {
             return Err(format!(
-                "context.variable.value returned {} values; expected exactly one source",
+                "context.{key}.value returned {} values; expected exactly one source",
                 values.len()
             ));
         }
         if !values[0].value.is_string() {
-            return Err("context.variable.value did not return a string scalar".to_owned());
+            return Err(format!(
+                "context.{key}.value did not return a string scalar"
+            ));
         }
         return Ok(values[0].clone());
     }
@@ -494,14 +508,16 @@ fn resolve_context(
             resolve_identity(source_ast, candidate, identity)?,
         );
     }
-    if let Some(variable) = configured.get("variable") {
-        context.insert(
-            "variable".to_owned(),
-            resolve_variable(source_ast, candidate, variable)?,
-        );
+    for key in [VARIABLE, DECLARATION] {
+        if let Some(value) = configured.get(key) {
+            context.insert(
+                key.to_owned(),
+                resolve_variable(source_ast, candidate, key, value)?,
+            );
+        }
     }
     for (key, value) in configured {
-        if matches!(key.as_str(), "identity" | "variable") {
+        if matches!(key.as_str(), "identity" | VARIABLE | DECLARATION) {
             continue;
         }
         context.insert(
@@ -537,14 +553,18 @@ fn resolve_identity(
     Ok(Value::Object(resolved))
 }
 
+/// The `variable` or `declaration` of a context, with the places of its name
+/// and of the selected value: the name is the one `name` selects, or the
+/// key of the selected value when a declaration has none.
 fn resolve_variable(
     source_ast: &Source,
     candidate: &Selected<'_>,
+    context_key: &str,
     value: &Value,
 ) -> Result<Value, String> {
     let variable = value
         .as_object()
-        .ok_or_else(|| "context.variable must be an object".to_owned())?;
+        .ok_or_else(|| format!("context.{context_key} must be an object"))?;
     let mut resolved = Map::new();
     for (field, setting) in variable {
         if field == "value" {
@@ -554,7 +574,7 @@ fn resolve_variable(
             "name" => {
                 let selector = setting
                     .as_str()
-                    .ok_or_else(|| "context.variable.name must be a selector".to_owned())?;
+                    .ok_or_else(|| format!("context.{context_key}.name must be a selector"))?;
                 let values = evaluate(source_ast, &candidate.pointer, selector)?;
                 if values.len() != 1 {
                     return Err(format!(
@@ -572,6 +592,13 @@ fn resolve_variable(
                 resolved.insert(field.clone(), setting.clone());
             }
         }
+    }
+    if !resolved.contains_key("name")
+        && context_key == DECLARATION
+        && let Some(key) =
+            pointer_tokens(&candidate.pointer).and_then(|tokens| tokens.last().cloned())
+    {
+        resolved.insert("name".to_owned(), Value::from(key));
     }
     let extent = source_range(source_ast, &candidate.pointer)?;
     resolved.insert("extentStart".to_owned(), Value::from(extent[0]));

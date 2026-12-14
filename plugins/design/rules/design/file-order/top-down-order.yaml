@@ -33,7 +33,7 @@ spec:
   severity: warn
   params:
     properties:
-      sharedAfterLastCaller:
+      shared_after_last_caller:
         type: boolean
         default: false
         description: Require a helper used by several functions of its file to follow
@@ -54,16 +54,16 @@ spec:
     - name: users
       expression: "object.func != null ? variables.local : variables.holders.sortBy(a, a.pos)"
     - name: lead
-      expression: 'size(variables.users) == 0 ? object : params.sharedAfterLastCaller ? variables.users[size(variables.users)
+      expression: 'size(variables.users) == 0 ? object : params.shared_after_last_caller ? variables.users[size(variables.users)
         - 1] : variables.users[0]'
     # The place of the declaration and of its lead in the layout, -1 when it is
     # not placed.
     - name: place
       expression: >-
-        cel.bind(at, request.file.layout.placed_ids.indexOf(object.id), at < 0 ? -1 : request.file.layout.places[at])
+        cel.bind(i, request.file.layout.placed_ids.indexOf(object.id), i < 0 ? -1 : request.file.layout.places[i])
     - name: lead_place
       expression: >-
-        cel.bind(at, request.file.layout.placed_ids.indexOf(variables.lead.id), at < 0 ? -1 : request.file.layout.places[at])
+        cel.bind(i, request.file.layout.placed_ids.indexOf(variables.lead.id), i < 0 ? -1 : request.file.layout.places[i])
     # Whether the declaration, and its lead, are in the group `private`, where
     # the callers decide the order of the members, not their owners.
     - name: in_private
@@ -83,7 +83,7 @@ spec:
     # `design/prefer-method`; its order says nothing until its place agrees.
     where: size(variables.matched)>0 && !(object.func != null && object.func.placement.level == 'owner')
     message: "{{ object.kind == 'type' ? 'type ' + object.name + ' is declared above ' + variables.lead.name + ' (line ' + string(variables.lead.line) + '), which holds it; holders come first'
-      : 'private ' + object.kind + ' ' + object.name + ' is declared above its ' + (params.sharedAfterLastCaller ? 'last' : 'first') + ' caller ' + variables.lead.name + ' (line ' + string(variables.lead.line) + '); callers come first' }}"
+      : 'private ' + object.kind + ' ' + object.name + ' is declared above its ' + (params.shared_after_last_caller ? 'last' : 'first') + ' caller ' + variables.lead.name + ' (line ' + string(variables.lead.line) + '); callers come first' }}"
     evidence:
       caller: variables.lead.id
       callee: object.id
@@ -155,7 +155,7 @@ spec:
 
         func leaf() int { return 1 }
     params:
-      sharedAfterLastCaller: true
+      shared_after_last_caller: true
     files:
     - path: example.go
       body: |-

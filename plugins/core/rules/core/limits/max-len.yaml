@@ -18,7 +18,7 @@ spec:
     tests: include
   requirement: >-
     A line that can be wrapped SHOULD NOT be wider than the configured number
-    of columns (option `maxWidth`).
+    of columns (option `max_width`).
   severity: warn
   params:
     properties:
@@ -27,7 +27,7 @@ spec:
         default: false
         strictDefault: true
         description: Enable line-width findings in the strict project.
-      maxWidth:
+      max_width:
         type: integer
         default: 120
         description: Widest a line may be, in characters.
@@ -38,17 +38,17 @@ spec:
     - name: wide
       expression: >-
         params.enabled && !(request.file.lang in ['text', 'markdown'])
-        ? request.file.line_widths.filter(l, l.width > params.maxWidth && !l.exempt)
+        ? request.file.line_widths.filter(l, l.width > params.max_width && !l.exempt)
         : []
     where: size(variables.wide) > 0
     message: >-
       {{ string(size(variables.wide)) + ' lines are wider than '
-         + string(params.maxWidth) + ' columns (first: line '
+         + string(params.max_width) + ' columns (first: line '
          + string(variables.wide[0].line) + ')' }}
     evidence:
       kind: "'width'"
       lines: object.lines
-      maxWidth: params.maxWidth
+      max_width: params.max_width
     at:
       line: variables.wide[0].line
       endLine: variables.wide[0].line
@@ -63,7 +63,7 @@ spec:
   - name: wide-line
     language: go
     kind: invalid
-    params: { enabled: true, maxWidth: 20 }
+    params: { enabled: true, max_width: 20 }
     files:
     - path: wide.go
       body: |-
@@ -76,7 +76,7 @@ spec:
     language: go
     kind: valid
     canonical: true
-    params: { enabled: true, maxWidth: 20 }
+    params: { enabled: true, max_width: 20 }
     files:
     - path: exempt.go
       body: |-
@@ -91,7 +91,7 @@ spec:
   - name: wide-text
     language: text
     kind: valid
-    params: { enabled: true, maxWidth: 10 }
+    params: { enabled: true, max_width: 10 }
     files:
     - path: wide.txt
       body: |-
@@ -100,7 +100,7 @@ spec:
   - name: rust-wide-line
     language: rust
     kind: invalid
-    params: { enabled: true, maxWidth: 20 }
+    params: { enabled: true, max_width: 20 }
     files:
     - path: src/lib.rs
       body: |-
@@ -111,7 +111,7 @@ spec:
     language: rust
     kind: valid
     canonical: true
-    params: { enabled: true, maxWidth: 20 }
+    params: { enabled: true, max_width: 20 }
     files:
     - path: src/lib.rs
       body: |-
@@ -120,7 +120,7 @@ spec:
   - name: yaml-wide-line
     language: yaml
     kind: invalid
-    params: { enabled: true, maxWidth: 20 }
+    params: { enabled: true, max_width: 20 }
     files:
     - path: example.yaml
       body: |-
@@ -130,7 +130,7 @@ spec:
     language: yaml
     kind: valid
     canonical: true
-    params: { enabled: true, maxWidth: 20 }
+    params: { enabled: true, max_width: 20 }
     files:
     - path: example.yaml
       body: |-
@@ -138,7 +138,7 @@ spec:
   - name: toml-wide-line
     language: toml
     kind: invalid
-    params: { enabled: true, maxWidth: 20 }
+    params: { enabled: true, max_width: 20 }
     files:
     - path: example.toml
       body: |-
@@ -148,7 +148,7 @@ spec:
     language: toml
     kind: valid
     canonical: true
-    params: { enabled: true, maxWidth: 20 }
+    params: { enabled: true, max_width: 20 }
     files:
     - path: example.toml
       body: |-
@@ -156,7 +156,7 @@ spec:
   - name: cel-host-wide-line
     language: cel
     kind: invalid
-    params: { enabled: true, maxWidth: 100 }
+    params: { enabled: true, max_width: 100 }
     files:
     - path: rules/example.yaml
       body: |-
@@ -179,7 +179,7 @@ spec:
     language: cel
     kind: valid
     canonical: true
-    params: { enabled: true, maxWidth: 100 }
+    params: { enabled: true, max_width: 100 }
     files:
     - path: rules/example.yaml
       body: |-
@@ -200,7 +200,7 @@ spec:
   - name: wide-markdown
     language: markdown
     kind: valid
-    params: { enabled: true, maxWidth: 10 }
+    params: { enabled: true, max_width: 10 }
     files:
     - path: wide.md
       body: |-

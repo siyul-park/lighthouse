@@ -551,6 +551,56 @@ fn repository_asts(files: &[PathBuf], globs: &[String], root: &Path) -> Vec<Sour
     asts
 }
 
+/// Whether the injection declares a name that holds no expression.
+fn declares(injection: &InjectionSpec) -> bool {
+    injection
+        .context
+        .as_ref()
+        .is_some_and(|context| context.get("declaration").is_some())
+}
+
+#[test]
+fn core_authoring_declares_the_params_keys_and_attribute_fields_of_the_rules() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let now = lighthouse_spec::Config::parse(include_str!("../../../../../lighthouse.toml"))
+        .unwrap()
+        .inheriting(lighthouse_test_support::full().projects())
+        .unwrap();
+    let declarations: Vec<InjectionSpec> = now
+        .injections()
+        .iter()
+        .filter(|injection| declares(injection))
+        .cloned()
+        .collect();
+    let globs: Vec<String> = declarations
+        .iter()
+        .flat_map(|injection| injection.files.clone())
+        .collect();
+    let files = host_files(&globs, &root);
+    let asts = repository_asts(&files, &globs, &root);
+
+    let regions = repository_regions(&declarations, &asts, &root);
+
+    let declared = |kind: &str| -> Vec<serde_json::Value> {
+        regions
+            .iter()
+            .map(|region| serde_json::from_str::<serde_json::Value>(&region.4).unwrap())
+            .filter(|context| context["declaration"]["kind"] == kind)
+            .map(|context| context["declaration"].clone())
+            .collect()
+    };
+    let params = declared("param");
+    assert!(params.len() > 30, "{}", params.len());
+    assert!(params.iter().all(|declaration| {
+        declaration["name"].is_string() && declaration["extentStart"].is_u64()
+    }));
+    let fields = declared("field");
+    assert!(!fields.is_empty());
+    assert!(fields.iter().all(|declaration| {
+        declaration["name"].is_string() && declaration["nameStart"].is_u64()
+    }));
+}
+
 #[test]
 fn core_authoring_selects_the_regions_the_repository_had_before_it_shared_them() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -568,14 +618,20 @@ fn core_authoring_selects_the_regions_the_repository_had_before_it_shared_them()
     let files = host_files(&globs, &root);
     let asts = repository_asts(&files, &globs, &root);
 
+    let expressions: Vec<InjectionSpec> = now
+        .injections()
+        .iter()
+        .filter(|injection| !declares(injection))
+        .cloned()
+        .collect();
     let was = repository_regions(before.injections(), &asts, &root);
-    let is = repository_regions(now.injections(), &asts, &root);
+    let is = repository_regions(&expressions, &asts, &root);
 
     assert!(was.len() > 500, "the repository has regions: {}", was.len());
     assert!(
-        now.injections().len() * 2 < before.injections().len(),
+        expressions.len() * 2 < before.injections().len(),
         "the entries are consolidated: {} of {}",
-        now.injections().len(),
+        expressions.len(),
         before.injections().len()
     );
     assert_eq!(is.len(), was.len());

@@ -33,19 +33,19 @@ spec:
       envy:
         type: object
         properties:
-          minMembers:
+          min_members:
             type: integer
-          minStatements:
+          min_statements:
             type: integer
-          includeExported:
+          include_exported:
             type: boolean
         default:
-          minMembers: 3
-          minStatements: 3
-          includeExported: false
-        description: 'What makes a function a candidate for `envy`. `minMembers`:
-          Fewest distinct members of the type the function must use. `minStatements`:
-          Fewest statements a function must have to be judged. `includeExported`:
+          min_members: 3
+          min_statements: 3
+          include_exported: false
+        description: 'What makes a function a candidate for `envy`. `min_members`:
+          Fewest distinct members of the type the function must use. `min_statements`:
+          Fewest statements a function must have to be judged. `include_exported`:
           Also judge exported functions, whose callers outside the module would have
           to change.'
     additionalProperties: false
@@ -59,9 +59,9 @@ spec:
       expression: object.kind == 'function' && object.name != 'main' && object.name != 'init'
     - name: envied
       expression: "'type' in params.kinds && variables.free && (object.visibility == 'private'
-        || params.envy.includeExported) && object.role != 'constructor' && size(object.references)
-        == 0 && object.statements >= params.envy.minStatements && size(variables.envy) > 0 &&
-        !variables.envy.entry && variables.envy.count >= params.envy.minMembers && size(variables.envy.others)
+        || params.envy.include_exported) && object.role != 'constructor' && size(object.references)
+        == 0 && object.statements >= params.envy.min_statements && size(variables.envy) > 0 &&
+        !variables.envy.entry && variables.envy.count >= params.envy.min_members && size(variables.envy.others)
         == 0 && variables.envy.same_module"
     - name: matched
       expression: "variables.envied ? ['type'] : []"

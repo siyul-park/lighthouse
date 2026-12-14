@@ -55,7 +55,7 @@ spec:
           takes `default`, and -1 is no limit. A project that sets an object replaces
           the whole option. `params`: Most parameters a function may have. `results`:
           Most results a function may have.'
-      allowSuffixes:
+      allow_suffixes:
         type: array
         items:
           type: string
@@ -73,9 +73,9 @@ spec:
     type: cel
     select: function
     variables:
-    - name: m
+    - name: metrics
       expression: object.metrics
-    - name: caps
+    - name: role_limits
       expression: |-
         {'params': type(params.limits.params) == int ? params.limits.params : params.limits.params[?object.role].orValue(params.limits.params[?'default'].orValue(-1)),
           'results': type(params.limits.results) == int ? params.limits.results : params.limits.results[?object.role].orValue(params.limits.results[?'default'].orValue(-1))}
@@ -85,11 +85,11 @@ spec:
     - name: structs
       expression: |-
         object.param_structs.map(h, {'struct': h.struct,
-          'kept': h.fields.filter(o, !(params.allowSuffixes.exists(s, h.struct.endsWith(s)) && o))})
+          'kept': h.fields.filter(o, !(params.allow_suffixes.exists(s, h.struct.endsWith(s)) && o))})
     - name: hidden
       expression: 'variables.structs.map(g, {''struct'': g.struct, ''fields'': size(g.kept)})'
-    - name: eff_params
-      expression: math.greatest(variables.m.params - size(variables.structs), 0) + size(variables.structs.map(g,
+    - name: effective_param_count
+      expression: math.greatest(variables.metrics.params - size(variables.structs), 0) + size(variables.structs.map(g,
         g.kept).flatten())
     - name: note
       expression: |-
@@ -106,11 +106,11 @@ spec:
         : []
     - name: found
       expression: |-
-        (variables.m.measured && 'params' in params.kinds && variables.caps.params >= 0 && variables.eff_params > variables.caps.params
-          ? [{'kind':'params','value':variables.eff_params,'max':variables.caps.params,'what':'parameters',
+        (variables.metrics.measured && 'params' in params.kinds && variables.role_limits.params >= 0 && variables.effective_param_count > variables.role_limits.params
+          ? [{'kind':'params','value':variables.effective_param_count,'max':variables.role_limits.params,'what':'parameters',
               'hint':object.role == 'constructor' ? 'split ' + object.built : 'split by responsibility'}] : [])
-        + (variables.m.measured && 'results' in params.kinds && variables.caps.results >= 0 && variables.m.results > variables.caps.results
-          ? [{'kind':'results','value':variables.m.results,'max':variables.caps.results,'what':'results',
+        + (variables.metrics.measured && 'results' in params.kinds && variables.role_limits.results >= 0 && variables.metrics.results > variables.role_limits.results
+          ? [{'kind':'results','value':variables.metrics.results,'max':variables.role_limits.results,'what':'results',
               'hint':'split by responsibility'}] : [])
     - name: first
       expression: 'size(variables.found) > 0 ? variables.found[0] : {''kind'': '''', ''value'': 0, ''max'':

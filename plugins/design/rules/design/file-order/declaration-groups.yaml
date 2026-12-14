@@ -81,9 +81,9 @@ spec:
       - name: laid
         expression: >-
           (request.file.layout.placed.map(s,
-              cel.bind(at, request.file.layout.placed_ids.indexOf(s.id),
-                [s.pos, s.module, at < 0 ? -1 : request.file.layout.places[at], s.id,
-                 at < 0 ? s.name : request.file.layout.displays[at]]))
+              cel.bind(i, request.file.layout.placed_ids.indexOf(s.id),
+                [s.pos, s.module, i < 0 ? -1 : request.file.layout.places[i], s.id,
+                 i < 0 ? s.name : request.file.layout.displays[i]]))
             + request.file.symbols.filter(s, s.kind == 'test')
                 .map(s, [s.pos, s.module, size(request.file.layout.groups) * 1000000, s.id, s.name]))
             .sortBy(r, r[0]).map(r, [r[1], r[2], r[3], r[4]])
@@ -100,7 +100,7 @@ spec:
         expression: >-
           request.file.layout.private_ids.map(p,
             cel.bind(callers, request.file.layout.private_members.filter(m, p in m.file_uses)
-                .sortBy(m, cel.bind(of, request.file.layout.private_ids.indexOf(m.id), request.file.layout.private_ranks.slice(of, of + 1)[0])),
+                .sortBy(m, cel.bind(i, request.file.layout.private_ids.indexOf(m.id), request.file.layout.private_ranks.slice(i, i + 1)[0])),
               size(callers) == 0 ? '' : callers.slice(size(callers) - 1, size(callers))[0].name))
       # Per module, the placed declarations that are misplaced: the fewest
       # that, moved, put the module in order, each as
@@ -109,17 +109,17 @@ spec:
       # such declaration.
       - name: displaced
         expression: >-
-          variables.modules.map(at,
-            cel.bind(g, at.map(r, r[0]),
+          variables.modules.map(m,
+            cel.bind(g, m.map(r, r[0]),
             cel.bind(moved, g.misplaced(),
             cel.bind(kept, lists.range(size(g)).filter(i, !(i in moved)),
             cel.bind(follows, g.anchors(),
               moved.map(i,
-                [at[i][1], g[i] / 1000000,
-                 (cel.bind(p, request.file.layout.private_ids.indexOf(at[i][1]),
+                [m[i][1], g[i] / 1000000,
+                 (cel.bind(p, request.file.layout.private_ids.indexOf(m[i][1]),
                     p < 0 ? [] : cel.bind(user, variables.last_users.slice(p, p + 1)[0], user == '' ? [] : [user]))
-                  + kept.filter(j, j > i && g[j] < g[i]).map(j, at[j][2])
-                  + (follows[i] < 0 ? [] : at.slice(follows[i], follows[i] + 1).map(r, r[2]))
+                  + kept.filter(j, j > i && g[j] < g[i]).map(j, m[j][2])
+                  + (follows[i] < 0 ? [] : m.slice(follows[i], follows[i] + 1).map(r, r[2]))
                   + [''])[0], '', false, 0])))))).flatten()
             .filter(d, d[1] < size(request.file.layout.groups))
       # The methods of the owners, in file order; one value per file, each as
@@ -151,9 +151,9 @@ spec:
       - name: anchors
         expression: >-
           cel.bind(slots, request.file.layout.slots,
-            lists.range(size(slots)).map(at,
-              cel.bind(me, slots[at],
-                (slots.slice(0, at).filter(r, r[0] == me[0] && r[1] > me[1])
+            lists.range(size(slots)).map(i,
+              cel.bind(s, slots[i],
+                (slots.slice(0, i).filter(r, r[0] == s[0] && r[1] > s[1])
                   .map(r, {'id': r[2], 'name': r[3], 'line': r[4], 'place': r[1]}) + [{}])[0])))
       # The declarations moved above a blank variable (`var _ I = T`) with no
       # declaration to follow: they are reported once per blank variable, at
@@ -161,7 +161,7 @@ spec:
       - name: blank_led
         expression: >-
           variables.displaced.filter(d, d[2] == '')
-            .map(d, [d, cel.bind(at, request.file.layout.placed_ids.indexOf(d[0]), at < 0 ? {} : variables.anchors.slice(at, at + 1)[0])])
+            .map(d, [d, cel.bind(i, request.file.layout.placed_ids.indexOf(d[0]), i < 0 ? {} : variables.anchors.slice(i, i + 1)[0])])
             .filter(p, size(p[1]) > 0 && p[1].id in request.file.layout.blank_ids)
             .map(p, [p[0], p[1].id])
       - name: blank_firsts
@@ -183,7 +183,7 @@ spec:
       # follow, when it has one that stays in place, else above its anchor.
       - name: found
         expression: >-
-          cel.bind(at, request.file.layout.placed_ids.indexOf(object.id), at < 0 ? {} : variables.anchors.slice(at, at + 1)[0])
+          cel.bind(i, request.file.layout.placed_ids.indexOf(object.id), i < 0 ? {} : variables.anchors.slice(i, i + 1)[0])
       - name: target
         expression: >-
           variables.report[0][2] != '' ? ', after ' + variables.report[0][2]
@@ -192,13 +192,13 @@ spec:
       # the block and what messages call it.
       - name: block_owner
         expression: >-
-          cel.bind(at, request.file.layout.placed_ids.indexOf(object.id), at < 0 ? '' : request.file.layout.owners_of[at])
+          cel.bind(i, request.file.layout.placed_ids.indexOf(object.id), i < 0 ? '' : request.file.layout.owners_of[i])
       - name: block_rank
         expression: >-
-          cel.bind(at, request.file.layout.placed_ids.indexOf(object.id), at < 0 ? 4 : request.file.layout.block_ranks[at])
+          cel.bind(i, request.file.layout.placed_ids.indexOf(object.id), i < 0 ? 4 : request.file.layout.block_ranks[i])
       - name: display
         expression: >-
-          cel.bind(at, request.file.layout.placed_ids.indexOf(object.id), at < 0 ? object.name : request.file.layout.displays[at])
+          cel.bind(i, request.file.layout.placed_ids.indexOf(object.id), i < 0 ? object.name : request.file.layout.displays[i])
       # The owner block of the declaration, its role there and where in the block
       # it goes, by block rank.
       - name: owner_name

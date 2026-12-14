@@ -22,7 +22,7 @@ Design minimizes conceptual surface while keeping responsibility and ownership b
 
 `design/single-responsibility` · module · info · cel · go, python, rust, typescript
 
-*A type that owns unrelated behaviors is difficult to name, test and change. Two signals, reported once per module at its first type that matches (the first is members). Members counts the public methods of a type (Sonar S1448). Cohesion finds a type with at least `minMethods` methods that fall in more than one connected group, where two methods are joined by a field they both use or by a call between them (LCOM4, Hitz and Montazeri 1995). Methods that implement a contract someone else fixes, and methods that use no field and call no sibling (they have no instance state to be cohesive with, as a static method has none), are no nodes of the groups. Both are only signals; review the semantic responsibilities rather than splitting by size alone.*
+*A type that owns unrelated behaviors is difficult to name, test and change. Two signals, reported once per module at its first type that matches (the first is members). Members counts the public methods of a type (Sonar S1448). Cohesion finds a type with at least `min_methods` methods that fall in more than one connected group, where two methods are joined by a field they both use or by a call between them (LCOM4, Hitz and Montazeri 1995). Methods that implement a contract someone else fixes, and methods that use no field and call no sibling (they have no instance state to be cohesive with, as a static method has none), are no nodes of the groups. Both are only signals; review the semantic responsibilities rather than splitting by size alone.*
 
 A symbol SHOULD have one coherent responsibility and a narrow contract; a symbol with too many public methods SHOULD be reviewed for multiple reasons to change.
 
@@ -30,10 +30,10 @@ Derived from: Martin, Clean Code (2008), ch. 10 Classes should be small; Martin,
 
 | option | default | meaning |
 | --- | --- | --- |
-| `maxMembers` | `10` | Most public methods a type may have. |
-| `minMethods` | `4` | Fewest methods a type has to have for its cohesion to be judged. |
+| `max_members` | `10` | Most public methods a type may have. |
+| `min_methods` | `4` | Fewest methods a type has to have for its cohesion to be judged. |
 
-invalid with `maxMembers: 2`:
+invalid with `max_members: 2`:
 
 ```go invalid
 package sample
@@ -47,7 +47,7 @@ func (s *Store) Put() int { return 2 }
 func (s *Store) Drop() int { return 3 }
 ```
 
-valid with `maxMembers: 3`:
+valid with `max_members: 3`:
 
 ```go valid
 package sample
@@ -239,9 +239,9 @@ Derived from: Ousterhout, A Philosophy of Software Design, chs. 4 and 9
 
 | option | default | meaning |
 | --- | --- | --- |
-| `limits` | `{"directDeclarations":3}` | Direct declaration count above which code beside a language directory is a warning rather than a model-review candidate. |
+| `limits` | `{"direct_declarations":3}` | Direct declaration count above which code beside a language directory is a warning rather than a model-review candidate. |
 
-invalid with `limits: {"directDeclarations":3}`:
+invalid with `limits: {"direct_declarations":3}`:
 
 ```go invalid engine.go
 package sample
@@ -472,7 +472,7 @@ Derived from: Lighthouse catalog: the CEL limits are the largest values among th
 
 | option | default | meaning |
 | --- | --- | --- |
-| `ignoreDispatch` | `true` | Leave out a function that is a table in code form or a flat dispatch (see the context); `false` counts them like any other function. |
+| `ignore_dispatch` | `true` | Leave out a function that is a table in code form or a flat dispatch (see the context); `false` counts them like any other function. |
 | `kinds` | `["lines","statements","cyclomatic","cognitive","nesting"]` | What to report; a function is reported once, with every kind that matched in the evidence. |
 | `limits` | `{"cognitive":30,"cyclomatic":30,"lines":60,"nesting":4,"statements":40}`; cel: `{"cognitive":100,"cyclomatic":40,"lines":-1,"nesting":10,"statements":250}`; python: `{"cyclomatic":10}`; rust: `{"cognitive":25,"lines":100,"statements":-1}`; typescript: `{"cyclomatic":20}` | The most each measure may have: an integer for every role, or an object with `default` and one entry per role (`function`, `method`, `constructor`, `implementation`, `entrypoint`, `test`); a role left out takes `default`, and -1 is no limit. A project that sets an object replaces the whole option. |
 
@@ -536,9 +536,9 @@ Derived from: funlen lines 60: https://golangci-lint.run/usage/linters/#funlen; 
 
 | option | default | meaning |
 | --- | --- | --- |
-| `hub` | `{"coordinatorFanOut":12,"coordinatorMaxFanIn":1,"coordinatorStatements":15,"fanIn":8,"fanOut":6,"statements":20}` | What marks a dependency hub or a high fan-out coordinator. `fanIn`: Callers that, with `fanOut` and `statements`, mark a dependency hub. `fanOut`: Callees of a dependency hub. `statements`: Statement count of a dependency hub. `coordinatorFanOut`: Callees that, with the other `coordinator*` options, mark a coordinator. `coordinatorMaxFanIn`: Most callers a coordinator may have. `coordinatorStatements`: Statement count of a coordinator. |
+| `hub` | `{"coordinator_fan_out":12,"coordinator_max_fan_in":1,"coordinator_statements":15,"fan_in":8,"fan_out":6,"statements":20}` | What marks a dependency hub or a high fan-out coordinator. `fan_in`: Callers that, with `fan_out` and `statements`, mark a dependency hub. `fan_out`: Callees of a dependency hub. `statements`: Statement count of a dependency hub. `coordinator_fan_out`: Callees that, with the other `coordinator*` options, mark a coordinator. `coordinator_max_fan_in`: Most callers a coordinator may have. `coordinator_statements`: Statement count of a coordinator. |
 
-invalid with `hub: {"coordinatorFanOut":12,"coordinatorMaxFanIn":1,"coordinatorStatements":15,"fanIn":2,"fanOut":2,"statements":1}`:
+invalid with `hub: {"coordinator_fan_out":12,"coordinator_max_fan_in":1,"coordinator_statements":15,"fan_in":2,"fan_out":2,"statements":1}`:
 
 ```go invalid
 package sample
@@ -624,7 +624,7 @@ Derived from: revive argument-limit 8: https://revive.run/r#argument-limit; clip
 
 | option | default | meaning |
 | --- | --- | --- |
-| `allowSuffixes` | `["Options","Opts","Config"]` | Name endings of a struct that only carries settings: when a struct used only by one function ends in one of these, only its required fields (not a pointer, slice, map, function, channel or interface in Go; not an `Option`, `Vec` or map, or `#[serde(default)]`, in Rust) count toward the limit. |
+| `allow_suffixes` | `["Options","Opts","Config"]` | Name endings of a struct that only carries settings: when a struct used only by one function ends in one of these, only its required fields (not a pointer, slice, map, function, channel or interface in Go; not an `Option`, `Vec` or map, or `#[serde(default)]`, in Rust) count toward the limit. |
 | `kinds` | `["params","results"]` | What to report; a function is reported once, with every kind that matched in the evidence. |
 | `limits` | `{"params":{"constructor":9,"default":8,"entrypoint":-1,"implementation":-1,"test":-1},"results":{"constructor":-1,"default":3,"implementation":-1,"test":-1}}`; python: `{"params":{"constructor":5,"default":5,"entrypoint":-1,"implementation":-1,"test":-1},"results":-1}`; rust: `{"params":{"constructor":8,"default":7,"entrypoint":-1,"implementation":-1,"test":-1}}`; typescript: `{"params":{"constructor":3,"default":3,"entrypoint":-1,"implementation":-1,"test":-1},"results":-1}` | The most each signature part may have: an integer for every role, or an object with `default` and one entry per role (`function`, `method`, `constructor`, `implementation`, `entrypoint`, `test`); a role left out takes `default`, and -1 is no limit. A project that sets an object replaces the whole option. `params`: Most parameters a function may have. `results`: Most results a function may have. |
 
@@ -718,7 +718,7 @@ Derived from: Martin, Clean Code (2008), G14 Feature Envy; Martin, Clean Code (2
 
 | option | default | meaning |
 | --- | --- | --- |
-| `requireOwnerParam` | `false` | Report only functions that take a value of the owner type as a parameter, the strongest sign that the owner should be the receiver. By default a function that takes one or calls or references the owner or one of its members is reported; a function that does neither is a helper with no more to do with the owner than with any other type. |
+| `require_owner_param` | `false` | Report only functions that take a value of the owner type as a parameter, the strongest sign that the owner should be the receiver. By default a function that takes one or calls or references the owner or one of its members is reported; a function that does neither is a helper with no more to do with the owner than with any other type. |
 
 ```go invalid
 package sample
@@ -773,7 +773,7 @@ Derived from: Fowler, Refactoring 2nd ed., Feature Envy; Lanza and Marinescu, Ob
 
 | option | default | meaning |
 | --- | --- | --- |
-| `envy` | `{"includeExported":false,"minMembers":3,"minStatements":3}` | What makes a function a candidate for `envy`. `minMembers`: Fewest distinct members of the type the function must use. `minStatements`: Fewest statements a function must have to be judged. `includeExported`: Also judge exported functions, whose callers outside the module would have to change. |
+| `envy` | `{"include_exported":false,"min_members":3,"min_statements":3}` | What makes a function a candidate for `envy`. `min_members`: Fewest distinct members of the type the function must use. `min_statements`: Fewest statements a function must have to be judged. `include_exported`: Also judge exported functions, whose callers outside the module would have to change. |
 | `kinds` | `[]` | Review feature envy against a type (`type`). |
 
 invalid with `kinds: ["type"]`:
@@ -1107,7 +1107,7 @@ Derived from: Martin, Clean Code (2008), G20 Function Names Should Say What They
 | --- | --- | --- |
 | `affix` | `false` | Report an owner whose members all share one prefix or suffix word. |
 | `members` | `["variant"]` | Member kinds checked for a repeated owner name and for a shared affix; strict enables fields and methods. |
-| `minMembers` | `3` | Minimum number of members an owner needs before a shared affix is reported. |
+| `min_members` | `3` | Minimum number of members an owner needs before a shared affix is reported. |
 | `symbols` | `["function","type","interface","const","var"]`; python: `[]`; rust: `[]`; typescript: `[]` | Kinds of exported top-level symbols whose names are checked for a repeated qualifier. Empty for Rust: see its tuning. |
 
 ```go invalid
@@ -1143,7 +1143,7 @@ Derived from: Martin, Clean Code (2008), G20 Function Names Should Say What They
 | option | default | meaning |
 | --- | --- | --- |
 | `enabled` | `false` | Enable name-length findings in the strict project. |
-| `maxWords` | `3` | Most words a name may have. |
+| `max_words` | `3` | Most words a name may have. |
 
 invalid with `enabled: true`:
 
@@ -1323,7 +1323,7 @@ Derived from: Lighthouse, coding-patterns#naming-49da70c5; Google TypeScript Sty
 | option | default | meaning |
 | --- | --- | --- |
 | `initialisms` | `["ACL","API","ASCII","CPU","CSS","DNS","EOF","GUID","HTML","HTTP","HTTPS","ID","IP","JSON","LHS","QPS","RAM","RHS","RPC","SLA","SMTP","SQL","SSH","TCP","TLS","TTL","UDP","UI","UID","UUID","URI","URL","UTF8","VM","XML","XMPP","XSRF","XSS"]`; rust: `[]` | Initialisms that must be written in capitals, as upper-case words. |
-| `style` | `"upper"`; cel: `"lowerCamel"`; typescript: `"lowerCamel"` | Whether initialisms must be uppercase or follow lowerCamelCase. |
+| `style` | `"upper"`; cel: `"snake"`; typescript: `"lowerCamel"` | Whether initialisms must be uppercase, follow lowerCamelCase, or be all lower case in snake_case names. |
 
 ```go invalid
 package sample
@@ -1707,7 +1707,7 @@ Derived from: revive context-as-argument, option allow-types-before: https://git
 
 | option | default | meaning |
 | --- | --- | --- |
-| `allowTypesBefore` | `[]` | Types, as written with their full package path (`*testing.T`), that may come before the context. |
+| `allow_types_before` | `[]` | Types, as written with their full package path (`*testing.T`), that may come before the context. |
 
 ```go invalid
 package sample
@@ -1842,7 +1842,7 @@ Derived from: go-errorlint comparison, asserts, errorf: https://github.com/polyf
 
 | option | default | meaning |
 | --- | --- | --- |
-| `allowPrefixes` | `["Must","must"]` | Name prefixes of functions that may panic. |
+| `allow_prefixes` | `["Must","must"]` | Name prefixes of functions that may panic. |
 | `kinds` | `[]` | What to report: panic-capable calls (`panic`) or fallible unwrap calls (`unwrap`). Both are enabled by the strict project. |
 
 invalid with `kinds: ["panic"]`:
@@ -1972,7 +1972,7 @@ Derived from: Martin, Clean Code (2008), G10 Vertical Separation; Martin, Clean 
 
 | option | default | meaning |
 | --- | --- | --- |
-| `sharedAfterLastCaller` | `false` | Require a helper used by several functions of its file to follow all of them, not only the first. |
+| `shared_after_last_caller` | `false` | Require a helper used by several functions of its file to follow all of them, not only the first. |
 
 ```diff
 --- a/example.go
@@ -2160,8 +2160,8 @@ Derived from: Martin, Clean Code (2008), ch. 4 Good comments
 
 | option | default | meaning |
 | --- | --- | --- |
-| `exemptInterfaceMethods` | `true` | Do not require docs on a method that implements an interface (or trait) method, since the interface fixes its name and contract. |
-| `includeInternal` | `false` | Also require docs for symbols exported only inside the project, such as under an internal path. |
+| `exempt_interface_methods` | `true` | Do not require docs on a method that implements an interface (or trait) method, since the interface fixes its name and contract. |
+| `include_internal` | `false` | Also require docs for symbols exported only inside the project, such as under an internal path. |
 | `symbols` | `["function","method","type","interface","const","var"]`; python: `["function","method","type","interface"]` | Symbol kinds that must be documented when exported. |
 
 ```go invalid
@@ -2198,12 +2198,12 @@ Derived from: Martin, Clean Code (2008), C1 Inappropriate Information; Martin, C
 
 | option | default | meaning |
 | --- | --- | --- |
-| `codePatterns` | `["[;{]$|^}","^(if|for|switch|select|return|func|fn|let|var|const|import|package|use|match|defer|go|impl|pub|struct|type)\\b.*[({=;]","^[A-Za-z_][\\w.]*(\\[[^\\]]*\\])?\\s*(:=|=|\\+=|-=|\\*=)\\s*\\S","^[A-Za-z_][\\w.]*\\(.*[\"'`0-9].*\\)[;,]?$"]`; python: `["^(def|class|async def)\\s+\\w+.*:$","^(if|elif|else|for|while|with|try|except|finally)\\b.*:$","^(import|from)\\s+[\\w.]+(\\s+import\\s+\\S.*)?$","^[A-Za-z_][\\w.]*(\\[[^\\]]*\\])?\\s*(=|\\+=|-=|\\*=)\\s*[^=\\s]([^=]*[^.\\s=])?$","^[A-Za-z_][\\w.]*\\(.*[\"0-9].*\\)$"]`; typescript: `[";$|^}|[)\\]]\\s*\\{$|=>\\s*\\{$","^(if|for|while|switch|catch)\\s*\\(","^(const|let|var)\\s+[\\w$]+\\s*[:=]","^(function|class|interface|enum)\\s+[\\w$]+\\s*[({<]|^type\\s+[\\w$]+\\s*(<.*>)?\\s*=","^import\\b.*\\bfrom\\s*['\"]|^import\\s*['\"]|^export\\s+(default\\b|(const|let|var|function|class|interface|type|enum|async)\\s+[\\w$]+)","^[A-Za-z_][\\w.]*(\\[[^\\]]*\\])?\\s*(=|\\+=|-=|\\*=)\\s*\\S.*[;,({\\[]$","^[A-Za-z_][\\w.]*\\(.*[\"'`0-9].*\\)[;,]?$"]` | Regular expressions a line of commented-out code matches. |
-| `historyPatterns` | `["(?i)^(changed|modified|added|removed|fixed|updated)\\s+(by|on)\\b","(?i)^(author|created by|modified by|written by)\\s*:","^\\d{4}-\\d{2}-\\d{2}\\b.*(?i:\\b(added|changed|fixed|removed|by)\\b)"]` | Regular expressions a line that records history matches. |
+| `code_patterns` | `["[;{]$|^}","^(if|for|switch|select|return|func|fn|let|var|const|import|package|use|match|defer|go|impl|pub|struct|type)\\b.*[({=;]","^[A-Za-z_][\\w.]*(\\[[^\\]]*\\])?\\s*(:=|=|\\+=|-=|\\*=)\\s*\\S","^[A-Za-z_][\\w.]*\\(.*[\"'`0-9].*\\)[;,]?$"]`; python: `["^(def|class|async def)\\s+\\w+.*:$","^(if|elif|else|for|while|with|try|except|finally)\\b.*:$","^(import|from)\\s+[\\w.]+(\\s+import\\s+\\S.*)?$","^[A-Za-z_][\\w.]*(\\[[^\\]]*\\])?\\s*(=|\\+=|-=|\\*=)\\s*[^=\\s]([^=]*[^.\\s=])?$","^[A-Za-z_][\\w.]*\\(.*[\"0-9].*\\)$"]`; typescript: `[";$|^}|[)\\]]\\s*\\{$|=>\\s*\\{$","^(if|for|while|switch|catch)\\s*\\(","^(const|let|var)\\s+[\\w$]+\\s*[:=]","^(function|class|interface|enum)\\s+[\\w$]+\\s*[({<]|^type\\s+[\\w$]+\\s*(<.*>)?\\s*=","^import\\b.*\\bfrom\\s*['\"]|^import\\s*['\"]|^export\\s+(default\\b|(const|let|var|function|class|interface|type|enum|async)\\s+[\\w$]+)","^[A-Za-z_][\\w.]*(\\[[^\\]]*\\])?\\s*(=|\\+=|-=|\\*=)\\s*\\S.*[;,({\\[]$","^[A-Za-z_][\\w.]*\\(.*[\"'`0-9].*\\)[;,]?$"]` | Regular expressions a line of commented-out code matches. |
+| `history_patterns` | `["(?i)^(changed|modified|added|removed|fixed|updated)\\s+(by|on)\\b","(?i)^(author|created by|modified by|written by)\\s*:","^\\d{4}-\\d{2}-\\d{2}\\b.*(?i:\\b(added|changed|fixed|removed|by)\\b)"]` | Regular expressions a line that records history matches. |
 | `kinds` | `["banner","commented-code"]` | What to report. |
 | `labels` | `["MARK:","#region","#endregion"]` | Line prefixes that label a section on their own. |
-| `minRun` | `3` | Rule characters in a row that make a banner line. |
-| `ruleChars` | `"-=*~_+"` | Characters a banner rule is drawn with, as the body of a regular-expression character class (escape `]`, `\\` and `^`). |
+| `min_run` | `3` | Rule characters in a row that make a banner line. |
+| `rule_chars` | `"-=*~_+"` | Characters a banner rule is drawn with, as the body of a regular-expression character class (escape `]`, `\\` and `^`). |
 
 ```diff
 --- a/example.go
@@ -2227,7 +2227,7 @@ Derived from: clippy empty_line_after_doc_comments; clippy empty_line_after_oute
 
 | option | default | meaning |
 | --- | --- | --- |
-| `docPrefix` | `""`; typescript: `"/**"` | What a comment starts with to document the declaration after it; comments that start otherwise are not judged. Empty judges every comment. |
+| `doc_prefix` | `""`; typescript: `"/**"` | What a comment starts with to document the declaration after it; comments that start otherwise are not judged. Empty judges every comment. |
 
 ```diff
 --- a/sample.go
@@ -2251,7 +2251,7 @@ Derived from: Martin, Clean Code (2008), C1 Inappropriate Information; Martin, C
 | option | default | meaning |
 | --- | --- | --- |
 | `enabled` | `false` | Enable TODO-comment findings in the strict project. |
-| `todoKeywords` | `["TODO","FIXME","BUG","HACK","XXX"]` | Words that start a comment that defers work. |
+| `todo_keywords` | `["TODO","FIXME","BUG","HACK","XXX"]` | Words that start a comment that defers work. |
 
 invalid with `enabled: true`:
 

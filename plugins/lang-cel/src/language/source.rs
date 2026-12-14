@@ -72,6 +72,9 @@ impl Host {
 pub(super) struct VariableDecl {
     pub(super) doc_id: String,
     pub(super) name: String,
+    /// `Var` for a value variable, `Const` for a params key, `Field` for an
+    /// attribute field.
+    pub(super) kind: SymbolKind,
     pub(super) id: SymbolId,
     pub(super) span: Span,
     pub(super) extent: Span,
@@ -81,7 +84,7 @@ impl VariableDecl {
     pub(super) fn symbol(&self, file: &File) -> (Symbol, Place) {
         let symbol = Symbol::new(
             self.id.clone(),
-            SymbolKind::Var,
+            self.kind,
             Visibility::Private,
             file.path.clone(),
             &self.name,

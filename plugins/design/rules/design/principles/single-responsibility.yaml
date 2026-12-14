@@ -9,7 +9,7 @@ spec:
   context: A type that owns unrelated behaviors is difficult to name, test and change.
     Two signals, reported once per module at its first type that matches (the first
     is members). Members counts the public methods of a type (Sonar S1448). Cohesion
-    finds a type with at least `minMethods` methods that fall in more than one connected
+    finds a type with at least `min_methods` methods that fall in more than one connected
     group, where two methods are joined by a field they both use or by a call between
     them (LCOM4, Hitz and Montazeri 1995). Methods that implement a contract someone else fixes, and methods that use no field and call no sibling (they have no instance state to be cohesive with, as a static method has none), are no nodes of the groups. Both are only signals; review the semantic
     responsibilities rather than splitting by size alone.
@@ -26,11 +26,11 @@ spec:
   severity: info
   params:
     properties:
-      maxMembers:
+      max_members:
         type: integer
         default: 10
         description: Most public methods a type may have.
-      minMethods:
+      min_methods:
         type: integer
         default: 4
         description: Fewest methods a type has to have for its cohesion to be judged.
@@ -40,15 +40,15 @@ spec:
     select: module
     variables:
     - name: crowded
-      expression: object.types.filter(t, t.public_methods > params.maxMembers)
+      expression: object.types.filter(t, t.public_methods > params.max_members)
     - name: split
-      expression: object.types.filter(t, t.methods >= params.minMethods && t.lcom4 > 1)
+      expression: object.types.filter(t, t.methods >= params.min_methods && t.lcom4 > 1)
     - name: more
       expression: size(variables.crowded) + size(variables.split.filter(t, !variables.crowded.exists(c, c.id == t.id)))
         - 1
     where: size(variables.crowded) + size(variables.split) > 0
     message: "{{ (size(variables.crowded) > 0 ? variables.crowded[0].name + ' has ' + string(variables.crowded[0].public_methods)
-      + ' public methods (max ' + string(params.maxMembers) + '): review whether it
+      + ' public methods (max ' + string(params.max_members) + '): review whether it
       has several responsibilities; split by responsibility' : variables.split[0].name + \"'s
       methods form \" + string(variables.split[0].lcom4)
       + ' unrelated groups (' + variables.split[0].groups.map(g,
@@ -93,7 +93,7 @@ spec:
 
         func (s *Store) Drop() int { return 3 }
     params:
-      maxMembers: 2
+      max_members: 2
     expect:
     - line: 3
   - name: members-go-valid
@@ -116,7 +116,7 @@ spec:
         // Drop is part of the example.
         func (s *Store) Drop() int { return 3 }
     params:
-      maxMembers: 3
+      max_members: 3
     canonical: true
   - name: members-rust-invalid
     language: rust
@@ -132,7 +132,7 @@ spec:
             pub fn drop_all(&self) -> i32 { 3 }
         }
     params:
-      maxMembers: 2
+      max_members: 2
     expect:
     - line: 1
   - name: members-rust-valid
@@ -153,7 +153,7 @@ spec:
             pub fn drop_all(&self) -> i32 { 3 }
         }
     params:
-      maxMembers: 3
+      max_members: 3
     canonical: true
   - name: cohesion-go-invalid
     language: go
@@ -235,7 +235,7 @@ spec:
     language: typescript
     kind: invalid
     params:
-      maxMembers: 2
+      max_members: 2
     files:
     - path: example.ts
       body: |-
@@ -258,7 +258,7 @@ spec:
     language: typescript
     kind: valid
     params:
-      maxMembers: 3
+      max_members: 3
     files:
     - path: example.ts
       body: |-
@@ -341,7 +341,7 @@ spec:
     language: python
     kind: invalid
     params:
-      maxMembers: 2
+      max_members: 2
     files:
     - path: store.py
       body: |-
@@ -360,7 +360,7 @@ spec:
     language: python
     kind: valid
     params:
-      maxMembers: 3
+      max_members: 3
     files:
     - path: store.py
       body: |-

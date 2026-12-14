@@ -70,7 +70,7 @@ pub(crate) fn probe(prefix: &str, language: &str) -> String {
 
 pub(crate) fn toml(language: &str, plugin: &Path) -> String {
     lighthouse_test_support::project(&format!(
-        "plugins = [{{ id = \"{language}\", path = {:?} }}]\nextends = [\"core/recommended\", \"design/recommended\", \"design/strict\", \"testing/recommended\"]\n[rules]\n\"local/probe\" = \"warn\"\n\"design/coupling\" = {{ level = \"warn\", params = {{ hub = {{ fanIn = 2, fanOut = 0, statements = 1, coordinatorFanOut = 12, coordinatorMaxFanIn = 1, coordinatorStatements = 15 }} }} }}\n",
+        "plugins = [{{ id = \"{language}\", path = {:?} }}]\nextends = [\"core/recommended\", \"design/recommended\", \"design/strict\", \"testing/recommended\"]\n[rules]\n\"local/probe\" = \"warn\"\n\"design/coupling\" = {{ level = \"warn\", params = {{ hub = {{ fan_in = 2, fan_out = 0, statements = 1, coordinator_fan_out = 12, coordinator_max_fan_in = 1, coordinator_statements = 15 }} }} }}\n",
         plugin.to_str().unwrap()
     ))
 }
@@ -168,7 +168,7 @@ pub(crate) fn rust() -> Fixture {
                         d,
                         "lighthouse.toml",
                         "\"local/probe\" = \"warn\"",
-                        "\"local/probe\" = \"warn\", \"design/max-name-words\" = { level = \"warn\", params = { enabled = true, maxWords = 1 } }",
+                        "\"local/probe\" = \"warn\", \"design/max-name-words\" = { level = \"warn\", params = { enabled = true, max_words = 1 } }",
                     )
                 },
                 mostly_warm: false,
@@ -386,7 +386,7 @@ pub(crate) fn go() -> Option<Fixture> {
                         d,
                         "lighthouse.toml",
                         "\"local/probe\" = \"warn\"",
-                        "\"local/probe\" = \"warn\", \"design/max-name-words\" = { level = \"warn\", params = { enabled = true, maxWords = 1 } }",
+                        "\"local/probe\" = \"warn\", \"design/max-name-words\" = { level = \"warn\", params = { enabled = true, max_words = 1 } }",
                     )
                 },
                 mostly_warm: false,

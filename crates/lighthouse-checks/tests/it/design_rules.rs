@@ -32,7 +32,7 @@ fn exported_doc_can_include_internal_symbols() {
     let internal = w.symbol("m", "Internal", SymbolKind::Function, "m/a.ucm");
     w.symbols[0].visibility = Visibility::Internal;
     assert!(w.check(DOC, json!({})).is_empty());
-    let found = w.check(DOC, json!({ "includeInternal": true }));
+    let found = w.check(DOC, json!({ "include_internal": true }));
     assert_eq!(w.names(&found), [internal.name]);
 }
 
@@ -78,7 +78,7 @@ fn exported_doc_leaves_interface_implementations_to_the_interface() {
     w.implement(&read.id);
     // An implementation is the interface's to document, by default.
     assert_eq!(w.names(&w.check(DOC, json!({}))), ["Other"]);
-    let strict = w.check(DOC, json!({ "exemptInterfaceMethods": false }));
+    let strict = w.check(DOC, json!({ "exempt_interface_methods": false }));
     assert_eq!(w.names(&strict), ["Read", "Other"]);
 }
 
@@ -322,7 +322,7 @@ fn complexity_skips_dispatchers_unless_asked() {
     w.summarize(&table, 90, &flow);
     assert!(w.check(COMPLEX, only("cyclomatic", json!(5))).is_empty());
     let mut counted = only("cyclomatic", json!(5));
-    counted["ignoreDispatch"] = json!(false);
+    counted["ignore_dispatch"] = json!(false);
     assert_eq!(w.names(&w.check(COMPLEX, counted)), ["table"]);
 }
 
@@ -385,14 +385,14 @@ fn a_limit_refuses_what_is_not_a_limit() {
 const COUPLE: &str = "design/coupling";
 
 fn hub_options() -> Value {
-    hub(json!({ "fanIn": 2, "fanOut": 2, "statements": 1 }))
+    hub(json!({ "fan_in": 2, "fan_out": 2, "statements": 1 }))
 }
 
 /// The options that report only hubs, with `overrides` over the defaults.
 fn hub(overrides: Value) -> Value {
     let mut hub = json!({
-        "fanIn": 8, "fanOut": 6, "statements": 20,
-        "coordinatorFanOut": 12, "coordinatorMaxFanIn": 1, "coordinatorStatements": 15
+        "fan_in": 8, "fan_out": 6, "statements": 20,
+        "coordinator_fan_out": 12, "coordinator_max_fan_in": 1, "coordinator_statements": 15
     });
     for (key, value) in overrides.as_object().unwrap() {
         hub[key] = value.clone();
@@ -451,10 +451,10 @@ fn coupling_flags_a_coordinator_with_many_callees() {
         w.edge(EdgeKind::Calls, &run, &step);
     }
     let options = hub(json!({
-        "fanIn": 100,
-        "coordinatorFanOut": 3,
-        "coordinatorMaxFanIn": 0,
-        "coordinatorStatements": 1,
+        "fan_in": 100,
+        "coordinator_fan_out": 3,
+        "coordinator_max_fan_in": 0,
+        "coordinator_statements": 1,
     }));
     let found = w.check(COUPLE, options);
     assert_eq!(w.names(&found), ["run"]);
@@ -538,7 +538,7 @@ fn an_options_struct_counts_only_its_required_fields() {
         w.check(PARAMS, json!({})).is_empty(),
         "6 + 0 required fields"
     );
-    let strict = json!({ "allowSuffixes": [] });
+    let strict = json!({ "allow_suffixes": [] });
     assert_eq!(w.names(&w.check(PARAMS, strict)), ["build"], "6 + 3 fields");
 }
 
@@ -644,7 +644,7 @@ fn no_panic_reports_each_event_at_its_place() {
     );
     let found = w.check("design/no-panic", json!({ "kinds": ["panic"] }));
     assert_eq!(found, [("m/a.ucm".to_owned(), 9)]);
-    let all = json!({ "kinds": ["panic", "unwrap"], "allowPrefixes": [] });
+    let all = json!({ "kinds": ["panic", "unwrap"], "allow_prefixes": [] });
     let found = w.check("design/no-panic", all);
     assert_eq!(found.len(), 3, "the prefix is what exempts must_run");
 }

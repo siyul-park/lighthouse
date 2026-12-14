@@ -38,7 +38,7 @@ spec:
   severity: error
   params:
     properties:
-      includeInternal:
+      include_internal:
         type: boolean
         default: false
         description: Also judge symbols public only inside the project.
@@ -46,20 +46,20 @@ spec:
   languages:
     go:
       params:
-        includeInternal: true
+        include_internal: true
     python:
       params:
-        includeInternal: true
+        include_internal: true
     rust: {}
     typescript:
       params:
-        includeInternal: true
+        include_internal: true
   check:
     type: cel
     select: symbol
     variables:
       - name: visible
-        expression: "params.includeInternal ? ['public', 'internal'] : ['public']"
+        expression: "params.include_internal ? ['public', 'internal'] : ['public']"
       - name: owners
         expression: object.tests.filter(t, !t.syntactic)
     where: >-

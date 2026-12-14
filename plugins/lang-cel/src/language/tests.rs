@@ -255,6 +255,176 @@ fn a_value_variable_is_a_variable_symbol_with_a_function_summary() {
     assert!(summaries[0].signature.params.is_empty());
 }
 
+const DOCUMENT: &str = "params:
+  properties:
+    max_words:
+      description: d
+field: owner_name
+variables:
+  - name: owner_name
+    expression: 7
+where: params.max_words > size(variables.owner_name) && params.max_words > 0
+";
+
+fn region(pointer: &str, text: &str, context: serde_json::Value) -> EmbeddedRegion {
+    let start = DOCUMENT.find(text).unwrap();
+    EmbeddedRegion {
+        id: format!("rule:{pointer}"),
+        injection_id: "rule".to_owned(),
+        node_pointer: pointer.to_owned(),
+        source_pointer: pointer.to_owned(),
+        provider: "cel".to_owned(),
+        syntax: None,
+        context,
+        text: text.to_owned(),
+        source_range: [start as u32, (start + text.len()) as u32],
+        text_map: None,
+    }
+}
+
+fn declarations() -> Answer {
+    let identity = json!({"kind": "Rule", "name": "example/check"});
+    let at = |text: &str| DOCUMENT.find(text).unwrap();
+    let param = at("max_words:");
+    let object_end = at("d\nfield") + 1;
+    let field = at("owner_name");
+    let variable = at("- name: owner_name") + "- name: ".len();
+    let embedded = EmbeddedFile {
+        file: File {
+            path: PathBuf::from("rules/example.yaml"),
+            lang: "yaml".to_owned(),
+            generated: false,
+            test: false,
+            facts: Default::default(),
+        },
+        text: DOCUMENT.to_owned(),
+        regions: vec![
+            region(
+                "/params/properties/max_words",
+                "d",
+                json!({
+                    "identity": identity,
+                    "declaration": {
+                        "kind": "param",
+                        "name": "max_words",
+                        "extentStart": param + "max_words:\n      ".len(),
+                        "extentEnd": object_end,
+                    },
+                }),
+            ),
+            region(
+                "/field",
+                "owner_name",
+                json!({
+                    "identity": identity,
+                    "declaration": {
+                        "kind": "field",
+                        "name": "owner_name",
+                        "nameStart": field,
+                        "nameEnd": field + "owner_name".len(),
+                        "extentStart": field,
+                        "extentEnd": field + "owner_name".len(),
+                    },
+                }),
+            ),
+            region(
+                "/variables/0",
+                "7",
+                json!({
+                    "identity": identity,
+                    "variable": {
+                        "name": "owner_name",
+                        "nameStart": variable,
+                        "nameEnd": variable + "owner_name".len(),
+                    },
+                }),
+            ),
+            region(
+                "/where",
+                "params.max_words > size(variables.owner_name) && params.max_words > 0",
+                json!({"identity": identity, "declared": true}),
+            ),
+        ],
+    };
+    run(Source {
+        file: &embedded.file,
+        text: &embedded.text,
+        regions: &embedded.regions,
+    })
+}
+
+#[test]
+fn a_params_key_is_a_const_symbol_at_its_key_and_an_attribute_field_a_field_symbol() {
+    use lighthouse_model::ucm::SymbolKind;
+    let indexed = declarations();
+
+    let symbols: Vec<_> = indexed
+        .fragments
+        .iter()
+        .flat_map(|fragment| fragment.symbols.iter().zip(&fragment.places))
+        .collect();
+    let named = |name: &str, kind| {
+        symbols
+            .iter()
+            .filter(|(symbol, _)| symbol.name == name && symbol.kind == kind)
+            .collect::<Vec<_>>()
+    };
+    let param = named("max_words", SymbolKind::Const);
+    assert_eq!(param.len(), 1, "{symbols:?}");
+    // The span is the key, on the line of `max_words:`.
+    assert_eq!(
+        (param[0].1.span.start.line, param[0].1.span.start.col),
+        (3, 5)
+    );
+    assert_eq!(param[0].1.span.end.col - param[0].1.span.start.col, 9);
+    assert!(param[0].1.extent.is_some());
+    assert_eq!(named("owner_name", SymbolKind::Field).len(), 1);
+    assert_eq!(named("owner_name", SymbolKind::Var).len(), 1);
+}
+
+#[test]
+fn reads_of_params_and_variables_resolve_to_what_the_document_declares() {
+    use lighthouse_model::ucm::{EdgeKind, SymbolKind, Target};
+    let indexed = declarations();
+
+    let id_of = |name: &str, kind| {
+        indexed
+            .fragments
+            .iter()
+            .flat_map(|fragment| &fragment.symbols)
+            .find(|symbol| symbol.name == name && symbol.kind == kind)
+            .map(|symbol| symbol.id.as_str().to_owned())
+            .unwrap()
+    };
+    let reads = |id: &str| {
+        indexed
+            .fragments
+            .iter()
+            .flat_map(|fragment| &fragment.edges)
+            .filter(|edge| {
+                edge.kind == EdgeKind::References
+                    && matches!(&edge.to, Target::Path(path) if path == id)
+            })
+            .count()
+    };
+    assert_eq!(reads(&id_of("max_words", SymbolKind::Const)), 2);
+    assert_eq!(reads(&id_of("owner_name", SymbolKind::Var)), 1);
+    assert_eq!(reads(&id_of("owner_name", SymbolKind::Field)), 0);
+}
+
+#[test]
+fn a_param_key_is_found_before_its_value_in_block_and_flow_style() {
+    let block = "max:\n  type: x";
+    let at = block.find("type").unwrap();
+    assert_eq!(key_before(block, at, "max"), Some((0, 3)));
+    let flow = "{ \"max\": {a: 1} }";
+    assert_eq!(
+        key_before(flow, flow.find("{a").unwrap(), "max"),
+        Some((3, 6))
+    );
+    assert_eq!(key_before("min: 1", 5, "max"), None);
+}
+
 /// What the language answered for one source, as one unit.
 struct Answer {
     fragments: Vec<lighthouse_model::ucm::Fragment>,

@@ -43,6 +43,9 @@ const CONTEXT_VARIABLES: [&str; 12] = [
 /// The root of the value variables of a rule: `variables.<name>`.
 const VARIABLES: &str = "variables";
 
+/// The root of the params of a rule or an attribute: `params.<key>`.
+const PARAMS: &str = "params";
+
 /// What the expressions of one file resolve their names against, and the
 /// symbols of functions outside the project they found on the way.
 pub(super) struct Analysis<'a> {
@@ -114,17 +117,19 @@ impl<'a> Analysis<'a> {
         let expression = program.expression();
         let name = match &expression.expr {
             Expr::Ident(name) => name.as_str(),
-            _ => variable_read(expression)?,
+            _ => root_read(expression, VARIABLES)?,
         };
-        let target = self.declared(name, doc_id)?;
+        let target = self.declared(name, doc_id, SymbolKind::Var)?;
         (target != *from).then(|| Target::Path(target.as_str().to_owned()))
     }
 
-    /// The variable `name` of the document, as the document declares it.
-    fn declared(&self, name: &str, doc_id: &str) -> Option<SymbolId> {
+    /// The name of `kind` the document declares: a variable, or a param.
+    fn declared(&self, name: &str, doc_id: &str, kind: SymbolKind) -> Option<SymbolId> {
         self.variables
             .iter()
-            .find(|variable| variable.doc_id == doc_id && variable.name == name)
+            .find(|variable| {
+                variable.doc_id == doc_id && variable.kind == kind && variable.name == name
+            })
             .map(|variable| variable.id.clone())
     }
 
@@ -162,7 +167,7 @@ impl<'a> Analysis<'a> {
         if name.starts_with('@') || bound.contains(name) {
             return;
         }
-        let (id, resolution) = match self.declared(name, at.doc_id) {
+        let (id, resolution) = match self.declared(name, at.doc_id, SymbolKind::Var) {
             Some(id) => (id, Resolution::Syntactic),
             None if CONTEXT_VARIABLES.contains(&name) => return,
             None => (unresolved(name, SymbolKind::Var), Resolution::Heuristic),
@@ -265,10 +270,7 @@ impl<'a> Analysis<'a> {
         let Expr::Select(select) = &expr.expr else {
             return;
         };
-        if let Some(name) = variable_read(expr)
-            && !bound.contains(VARIABLES)
-            && let Some(id) = self.declared(name, at.doc_id)
-        {
+        if let Some(id) = self.declared_read(expr, bound, at.doc_id) {
             edges.push(edge(
                 EdgeKind::References,
                 at.from,
@@ -290,6 +292,20 @@ impl<'a> Analysis<'a> {
             field_span(at.program, expr, &select.field, at.mapped),
             Resolution::Syntactic,
         ));
+    }
+
+    /// What `variables.<name>` or `params.<key>` reads, when the document
+    /// declares it and no macro variable hides the root.
+    fn declared_read(
+        &self,
+        expr: &IdedExpr,
+        bound: &HashSet<String>,
+        doc_id: &str,
+    ) -> Option<SymbolId> {
+        [(VARIABLES, SymbolKind::Var), (PARAMS, SymbolKind::Const)]
+            .into_iter()
+            .filter(|(root, _)| !bound.contains(*root))
+            .find_map(|(root, kind)| self.declared(root_read(expr, root)?, doc_id, kind))
     }
 
     fn walk_entries(
@@ -333,12 +349,12 @@ fn edge(
     }
 }
 
-/// The name `variables.<name>` reads, if the expression is that read.
-fn variable_read(expr: &IdedExpr) -> Option<&str> {
+/// The name `<root>.<name>` reads, if the expression is that read.
+fn root_read<'e>(expr: &'e IdedExpr, root: &str) -> Option<&'e str> {
     let Expr::Select(select) = &expr.expr else {
         return None;
     };
-    matches!(&select.operand.expr, Expr::Ident(root) if root == VARIABLES)
+    matches!(&select.operand.expr, Expr::Ident(name) if name == root)
         .then_some(select.field.as_str())
 }
 

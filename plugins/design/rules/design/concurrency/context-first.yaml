@@ -17,7 +17,7 @@ spec:
   severity: warn
   params:
     properties:
-      allowTypesBefore:
+      allow_types_before:
         type: array
         default: []
         description: Types, as written with their full package path (`*testing.T`),
@@ -32,7 +32,7 @@ spec:
         : []'
     - name: matched
       expression: 'variables.parameters.exists(c, c.text == ''context.Context'' && c.index > 0 &&
-        variables.parameters.exists(b, b.index < c.index && !(b.text in params.allowTypesBefore)))
+        variables.parameters.exists(b, b.index < c.index && !(b.text in params.allow_types_before)))
         ? [''context-first''] : []'
     where: size(variables.matched)>0
     message: "{{ 'context.Context should be the first parameter of ' + object.name
@@ -80,7 +80,7 @@ spec:
     language: go
     kind: valid
     params:
-      allowTypesBefore:
+      allow_types_before:
       - "*testing.T"
     files:
     - path: example.go
@@ -99,7 +99,7 @@ spec:
     language: go
     kind: invalid
     params:
-      allowTypesBefore:
+      allow_types_before:
       - "*testing.T"
     files:
     - path: example.go

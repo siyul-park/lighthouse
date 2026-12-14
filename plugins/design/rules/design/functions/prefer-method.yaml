@@ -24,7 +24,7 @@ spec:
   severity: warn
   params:
     properties:
-      requireOwnerParam:
+      require_owner_param:
         type: boolean
         default: false
         description: Report only functions that take a value of the owner type as
@@ -44,7 +44,7 @@ spec:
     - name: method
       expression: variables.free && object.visibility == 'private' && !object.constructor_named
         && size(object.references) == 0 && size(variables.affinity) > 0 && (variables.affinity.takes_owner_param
-        || variables.affinity.uses_owner) && !(params.requireOwnerParam && !variables.affinity.takes_owner_param)
+        || variables.affinity.uses_owner) && !(params.require_owner_param && !variables.affinity.takes_owner_param)
     where: variables.method
     message: "{{ 'private function ' + object.name + ' is called only by methods of
       ' + variables.affinity.owner_name + '; consider making it a method of ' + variables.affinity.owner_name

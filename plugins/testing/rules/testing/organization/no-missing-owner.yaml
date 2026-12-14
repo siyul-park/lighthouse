@@ -51,17 +51,17 @@ spec:
           Kinds of public symbols that need an owner test.
           Interfaces are tested through their implementations and are left out
           by default.
-      includeInternal:
+      include_internal:
         type: boolean
         default: false
         description: Also judge symbols public only inside the project.
-      includeDataTypes:
+      include_data_types:
         type: boolean
         default: false
         description: >-
           Also require owner tests for types that declare no method; such a type
           is specified by the functions that build and read it.
-      exemptMethods:
+      exempt_methods:
         type: array
         default: [String, Error, Unwrap, GoString]
         description: Method names that implement well-known interfaces.
@@ -69,16 +69,16 @@ spec:
   languages:
     go:
       params:
-        includeInternal: true
+        include_internal: true
     python:
       params:
-        includeInternal: true
+        include_internal: true
         # The constructor and the protocol methods that Python defines on every class have no test of their own.
-        exemptMethods:
+        exempt_methods:
         - __init__
     rust:
       params:
-        exemptMethods:
+        exempt_methods:
           - fmt
           - source
           - from
@@ -105,10 +105,10 @@ spec:
           - deserialize
     typescript:
       params:
-        includeInternal: true
+        include_internal: true
         # A constructor is specified through its type, which counts as tested when
         # one of its members is.
-        exemptMethods:
+        exempt_methods:
         - constructor
         - toString
         - toJSON
@@ -118,7 +118,7 @@ spec:
     select: symbol
     variables:
       - name: visible
-        expression: "params.includeInternal ? ['public', 'internal'] : ['public']"
+        expression: "params.include_internal ? ['public', 'internal'] : ['public']"
       - name: owner
         expression: object.owner
       - name: owners
@@ -130,10 +130,10 @@ spec:
                  && object.func != null)
               : variables.owner == null)
           && !object.implementation
-          && (params.includeDataTypes || !object.data_only)
+          && (params.include_data_types || !object.data_only)
           && object.visibility in variables.visible
           && params.symbols.exists(k, k == object.kind)
-          && !(object.kind == 'method' && params.exemptMethods.exists(m, m == object.name))
+          && !(object.kind == 'method' && params.exempt_methods.exists(m, m == object.name))
           && object.module_tested
           && size(variables.owners) == 0 && !object.touched_by_tests
     where: variables.missing
@@ -459,7 +459,7 @@ spec:
     language: python
     kind: invalid
     params:
-      includeInternal: true
+      include_internal: true
     files:
     - path: sample.py
       body: |-
@@ -476,7 +476,7 @@ spec:
     kind: valid
     canonical: true
     params:
-      includeInternal: true
+      include_internal: true
     files:
     - path: sample.py
       body: |-

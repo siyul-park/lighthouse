@@ -275,7 +275,7 @@ spec:
                        variables.blocks == 'kind' ? ranks[i] * size(variables.owners) + index
                        : index * 5 + ranks[i])
                    : chosen[0] == 'private'
-                   ? cel.bind(at, variables.private_ids.indexOf(s.id), variables.private_ranks.slice(at, at + 1)[0])
+                   ? cel.bind(i, variables.private_ids.indexOf(s.id), variables.private_ranks.slice(i, i + 1)[0])
                    : chosen[0] == 'public-function' && s.kind == 'function' && s.configures == '' ? 1
                    : 0)))))))))
       # Per placed declaration, [module, place, id, name, line].

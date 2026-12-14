@@ -85,11 +85,11 @@ fn missing_owner_judges_only_modules_with_tests_and_public_symbols() {
         .unwrap()
         .visibility = Visibility::Internal;
     assert!(
-        check(&w, MISSING, json!({ "includeInternal": false })).is_empty(),
+        check(&w, MISSING, json!({ "include_internal": false })).is_empty(),
         "internal when the option is off"
     );
     assert_eq!(
-        w.names(&check(&w, MISSING, json!({ "includeInternal": true }))),
+        w.names(&check(&w, MISSING, json!({ "include_internal": true }))),
         ["Put"]
     );
 }
@@ -140,11 +140,11 @@ fn duplicate_owner_judges_internal_symbols_only_when_asked() {
         .unwrap()
         .visibility = Visibility::Internal;
     assert!(
-        duplicates(&w, json!({ "includeInternal": false })).is_empty(),
+        duplicates(&w, json!({ "include_internal": false })).is_empty(),
         "internal when the option is off"
     );
     assert_eq!(
-        w.names(&duplicates(&w, json!({ "includeInternal": true }))),
+        w.names(&duplicates(&w, json!({ "include_internal": true }))),
         ["Get"]
     );
 }
@@ -239,7 +239,7 @@ fn missing_owner_exempts_data_types_and_trait_impl_methods() {
         ["Object"],
         "Data has no methods; fmt is a trait impl"
     );
-    let all = w.names(&check(&w, MISSING, json!({ "includeDataTypes": true })));
+    let all = w.names(&check(&w, MISSING, json!({ "include_data_types": true })));
     assert_eq!(all, ["Data", "Object"]);
 }
 

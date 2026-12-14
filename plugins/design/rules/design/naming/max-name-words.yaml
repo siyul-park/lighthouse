@@ -27,7 +27,7 @@ spec:
         default: false
         strictDefault: true
         description: Enable name-length findings in the strict project.
-      maxWords:
+      max_words:
         type: integer
         default: 3
         description: Most words a name may have.
@@ -38,13 +38,13 @@ spec:
     variables:
     - name: word_count
       expression: size(object.words)
-    where: params.enabled && variables.word_count > params.maxWords
+    where: params.enabled && variables.word_count > params.max_words
     message: "{{ object.kind + ' ' + object.name + ' has ' + string(variables.word_count) +
-      ' words, limit is ' + string(params.maxWords) }}"
+      ' words, limit is ' + string(params.max_words) }}"
     evidence:
       name: object.name
       words: variables.word_count
-      max: params.maxWords
+      max: params.max_words
     identity:
       subject: object.id
   provenance:
@@ -85,7 +85,7 @@ spec:
     language: go
     kind: valid
     params:
-      maxWords: 5
+      max_words: 5
       enabled: true
     files:
     - path: example.go
@@ -116,7 +116,7 @@ spec:
   - name: cel-too-many-name-words
     language: cel
     kind: invalid
-    params: { enabled: true, maxWords: 2 }
+    params: { enabled: true, max_words: 2 }
     files:
     - path: rules/example.yaml
       body: |-
@@ -142,7 +142,7 @@ spec:
     language: cel
     kind: valid
     canonical: true
-    params: { enabled: true, maxWords: 2 }
+    params: { enabled: true, max_words: 2 }
     files:
     - path: rules/example.yaml
       body: |-
@@ -188,7 +188,7 @@ spec:
     language: typescript
     kind: valid
     params:
-      maxWords: 5
+      max_words: 5
       enabled: true
     files:
     - path: example.ts
@@ -223,7 +223,7 @@ spec:
     language: python
     kind: valid
     params:
-      maxWords: 5
+      max_words: 5
       enabled: true
     files:
     - path: http/parse.py

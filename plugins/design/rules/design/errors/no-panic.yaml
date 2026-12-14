@@ -29,7 +29,7 @@ spec:
         default: []
         description: 'What to report: panic-capable calls (`panic`) or fallible unwrap
           calls (`unwrap`). Both are enabled by the strict project.'
-      allowPrefixes:
+      allow_prefixes:
         type: array
         default:
         - Must
@@ -44,7 +44,7 @@ spec:
       expression: 'object.detail != '''' ? object.detail : object.kind'
     - name: production
       expression: object.func.role != 'test' && object.func.role != 'entrypoint' &&
-        !params.allowPrefixes.exists(p, object.func.name.startsWith(p))
+        !params.allow_prefixes.exists(p, object.func.name.startsWith(p))
     - name: matched
       expression: "(variables.production && object.kind == 'panic' ? ['panic'] : []) + (variables.production
         && object.kind == 'unwrap' ? ['unwrap'] : [])"
