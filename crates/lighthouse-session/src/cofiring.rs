@@ -138,6 +138,7 @@ pub(crate) fn overlap(a: &Rule, b: &Rule, language: Option<&str>) -> bool {
 
 /// What a rule selects: its check's `select`, else its scope's subject.
 pub(crate) fn sort(rule: &Rule) -> String {
+    // `primary_check()` stands for the rule as a whole: what it selects, not in a language.
     match rule.primary_check().map(|c| &c.kind) {
         Some(CheckKind::Cel(check)) => check
             .selects(rule.scope.subject)

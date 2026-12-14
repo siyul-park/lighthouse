@@ -202,28 +202,58 @@ fn the_meaning_does_not_follow_how_a_language_is_checked() {
     );
 }
 
+const OWN_CEL_FIX: &str = "  check:
+    type: cel
+    select: file
+    where: 'true'
+    message: m
+  fix:
+    type: cel
+    safety: safe
+    edits: '[]'
+";
+
+/// A rule whose own fix is `OWN_CEL_FIX` and whose `go` fix has `block` after
+/// its `type: cel`.
+fn with_go_fix(block: &str) -> Files {
+    rule_with(&format!(
+        "{OWN_CEL_FIX}  languages:\n    go:\n      fix:\n        type: cel\n{block}{FIXED_EXAMPLES}"
+    ))
+}
+
 #[test]
 fn a_language_fix_replaces_the_rule_fix_and_keeps_the_type() {
-    let fix = |edits: &str| {
-        format!(
-            "  fix:\n    type: cel\n    safety: safe\n    edits: '[]'\n  languages:\n    go:\n      fix:\n        type: cel\n        safety: unsafe\n        edits: '{edits}'\n"
-        )
-    };
-    let check = format!("  check:\n{CEL}");
-    let files = rule_with(&format!("{check}{}{FIXED_EXAMPLES}", fix("[]")));
-    let catalog = loaded(files).unwrap();
+    let catalog = loaded(with_go_fix(
+        "        safety: safe\n        edits: '[remove(request.finding.span)]'\n",
+    ))
+    .unwrap();
     let rule = catalog.rule("p/a").unwrap();
 
-    assert_eq!(
-        rule.fix_in("go").unwrap().safety,
-        lighthouse_model::Safety::Unsafe
-    );
-    assert_eq!(
-        rule.fix_in("rust").unwrap().safety,
-        lighthouse_model::Safety::Safe
-    );
-    assert!(matches!(
-        rule.fix_in("go").unwrap().kind,
-        FixKind::Cel { .. }
-    ));
+    let edits = |language| match &rule.fix_in(language).unwrap().kind {
+        FixKind::Cel { edits, .. } => edits.clone(),
+        other => panic!("a cel fix is expected: {other:?}"),
+    };
+    assert_eq!(edits("go"), "[remove(request.finding.span)]");
+    assert_eq!(edits("rust"), "[]");
+}
+
+#[test]
+fn the_fixes_of_a_rule_agree_on_safety_priority_and_scope() {
+    for (block, setting) in [
+        ("        safety: unsafe\n        edits: '[]'\n", "safety"),
+        (
+            "        safety: safe\n        priority: -5\n        edits: '[]'\n",
+            "priority",
+        ),
+        (
+            "        safety: safe\n        scope: files\n        edits: '[]'\n",
+            "scope",
+        ),
+    ] {
+        let err = loaded(with_go_fix(block)).unwrap_err();
+        assert!(
+            err.contains("agree on `safety`, `priority` and `scope`"),
+            "{setting}: {err}"
+        );
+    }
 }

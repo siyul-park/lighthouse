@@ -260,6 +260,7 @@ fn brief_of(session: &Session, rule: &Rule, finding: &FindingRecord) -> Result<S
         requirement: rule.requirement.clone(),
         context: rule.context.clone(),
     };
+    // `primary_fix()` stands for the rule as a whole: the review is of the rule, not of a language.
     let target = Target {
         rule: &told,
         instruction: match rule.primary_fix().map(|fix| &fix.kind) {

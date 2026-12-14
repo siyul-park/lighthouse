@@ -237,6 +237,7 @@ impl<'a> RuleTester<'a> {
     /// has no value for its language.
     fn not_applicable_for(&self, rule: &Rule, example: &Example) -> Option<String> {
         rule.attribute_use()
+            .in_block(&example.language)
             .closure_in(&example.language)
             .iter()
             .filter_map(|id| self.catalog.attribute(id))

@@ -98,12 +98,19 @@ pub fn needs(
                 |(sort, reads)| serde_json::json!({ "sort": sort, "read": entry(&reads) }),
             ),
         );
-        if let Some(lighthouse_spec::FixKind::Cel { edits, .. }) =
-            rule.fix.as_ref().map(|fix| &fix.kind)
-        {
-            let fix =
-                crate::fix::cel::CelFix::new(comp, rule, edits, None).map_err(|e| e.to_string())?;
-            found.insert("fix".to_owned(), entry(&fix.reads()));
+        let own = rule.fix.as_ref().map(|fix| (None, fix));
+        let given = rule
+            .languages
+            .iter()
+            .filter_map(|(id, spec)| Some((Some(id.as_str()), spec.fix.as_ref()?)));
+        for (language, fix) in own.into_iter().chain(given) {
+            if let lighthouse_spec::FixKind::Cel { edits, .. } = &fix.kind {
+                let reads = crate::fix::cel::CelFix::new(comp, rule, edits, language)
+                    .map_err(|e| e.to_string())?
+                    .reads();
+                let key = language.map_or("fix".to_owned(), |id| format!("fix.{id}"));
+                found.insert(key, entry(&reads));
+            }
         }
         return Ok(Value::Object(found));
     }

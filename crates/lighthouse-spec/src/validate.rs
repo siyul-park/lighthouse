@@ -601,6 +601,12 @@ fn language_fix(rule: &Rule, fix: &Fix) -> Result<(), &'static str> {
                     and the one that stands for a plugin's, are the rule's own",
         );
     }
+    // The fix plan holds these once for the rule, and the blocks write them
+    // all the same.
+    let settings = |f: &Fix| (f.safety, f.priority, f.kind.declared_scope());
+    if rule.fixes().any(|other| settings(other) != settings(fix)) {
+        return Err("the fixes of a rule agree on `safety`, `priority` and `scope`");
+    }
     Ok(())
 }
 

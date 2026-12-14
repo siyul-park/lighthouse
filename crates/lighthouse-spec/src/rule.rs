@@ -96,11 +96,15 @@ pub struct LanguageSpec {
     pub params: Map<String, Value>,
     /// How the files of this language are checked, in place of the rule's
     /// `check`. A `cel` or `model` block selects what the rule's
-    /// `scope.subject` is about, since the meaning is the rule's.
+    /// `scope.subject` is about, since the meaning is the rule's. A rule
+    /// judged over the project takes only a `command` block here, beside a
+    /// `command` check or none of its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub check: Option<Check>,
     /// How the findings in files of this language are fixed, in place of the
-    /// rule's `fix`.
+    /// rule's `fix`. The fix blocks of a rule are all `cel` or all `command`
+    /// (a `model` or `rpc` fix stays the rule's own) and agree on `safety`,
+    /// `priority` and `scope`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fix: Option<Fix>,
 }
@@ -319,7 +323,7 @@ impl Rule {
     /// judgment.
     pub fn check_revision(&self, language: Option<&str>) -> String {
         let attributes = match language {
-            Some(language) => self.1.revision_in(language),
+            Some(language) => self.1.in_block(language).revision_in(language),
             None => self.1.revision(),
         };
         let (check, fix) = match language {
@@ -336,23 +340,14 @@ impl Rule {
                 .map(|(id, l)| (id, json!({ "check": l.check, "fix": l.fix })))
                 .collect(),
         };
-        // A rule without a fix, attributes or blocks of languages is hashed
-        // as it always was.
-        let mut content = json!({ "check": check });
-        if let Some(fix) = fix {
-            content["fix"] = json!(fix);
-        }
+        let mut content = json!({ "check": check, "fix": fix });
         if !given.is_empty() {
             content["languages"] = json!(given);
         }
-        match attributes {
-            None if fix.is_none() && given.is_empty() => hash::short(&json!(check).to_string(), 8),
-            None => hash::short(&content.to_string(), 8),
-            Some(attributes) => {
-                content["attributes"] = attributes.clone();
-                hash::short(&content.to_string(), 8)
-            }
+        if let Some(attributes) = attributes {
+            content["attributes"] = attributes.clone();
         }
+        hash::short(&content.to_string(), 8)
     }
 
     /// The CEL check that judges the files of `language`: the effective
@@ -474,7 +469,8 @@ impl RuleSpec {
     }
 
     /// The block that stands for the rule's fix where one is told of the rule
-    /// as a whole: its own, else the first a language gives.
+    /// as a whole: its own, else the first a language gives. The blocks of a
+    /// rule agree on `safety`, `priority` and `scope`, so any of them says.
     pub fn primary_fix(&self) -> Option<&Fix> {
         self.fixes().next()
     }
@@ -493,19 +489,11 @@ impl RuleSpec {
     /// applied last and replaces all of that, as ruff's `extend-safe-fixes`
     /// does.
     pub fn fix_safety(&self, configured: Option<Safety>) -> Safety {
-        self.fix_safety_in(configured, None)
-    }
-
-    /// [`Self::fix_safety`] of the fix that fixes the files of `language`;
-    /// without one, of the rule as a whole: the least safe of its fixes.
-    pub fn fix_safety_in(&self, configured: Option<Safety>, language: Option<&str>) -> Safety {
-        let of = |fix: &Fix| match fix.deterministic() && self.severity == Some(Severity::Error) {
-            true => fix.safety,
-            false => Safety::Unsafe,
-        };
-        configured.unwrap_or_else(|| match language {
-            Some(language) => self.fix_in(language).map_or(Safety::Unsafe, of),
-            None => self.fixes().map(of).max().unwrap_or(Safety::Unsafe),
+        configured.unwrap_or_else(|| match self.primary_fix() {
+            Some(fix) if fix.deterministic() && self.severity == Some(Severity::Error) => {
+                fix.safety
+            }
+            _ => Safety::Unsafe,
         })
     }
 

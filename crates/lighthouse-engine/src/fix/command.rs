@@ -85,7 +85,7 @@ impl Proposer<'_> {
                 .map_or(&NO_FACTS, |f| &f.facts),
         };
         let changes = self.rewrite(&launch, &world)?;
-        let extents = if block.scope == FixScope::Symbol {
+        let extents = if fix.scope == FixScope::Symbol {
             vec![
                 choose_extent(&outcome.project, finding, text.as_str())
                     .map_err(|r| (Class::NoExtent, r))?,
@@ -95,7 +95,7 @@ impl Proposer<'_> {
         };
         let bounds = Bounds {
             who: "the command",
-            scope: block.scope,
+            scope: fix.scope,
             file: &finding.file,
             extents: &extents,
         };

@@ -54,12 +54,14 @@ impl Check {
         if !rule.has_check() {
             return Ok(None);
         }
-        let compile = |check: &spec::Check| cel_rule(comp, rule, check);
-        let default = rule.check.as_ref().map(compile).transpose()?.flatten();
+        let default = match &rule.check {
+            Some(check) => cel_rule(comp, rule, check, "")?,
+            None => None,
+        };
         let mut languages = BTreeMap::new();
         for (language, spec) in &rule.languages {
             if let Some(check) = &spec.check {
-                languages.insert(language.clone(), compile(check)?);
+                languages.insert(language.clone(), cel_rule(comp, rule, check, language)?);
             }
         }
         let command = match command::Arms::new(rule)? {
@@ -327,9 +329,10 @@ fn cel_rule(
     comp: &Composition,
     rule: &spec::Rule,
     check: &spec::Check,
+    block: &str,
 ) -> Result<Option<Arc<CelRule>>, Error> {
     match &check.kind {
-        CheckKind::Cel(cel) => Ok(Some(Arc::new(CelRule::new(comp, rule, cel)?))),
+        CheckKind::Cel(cel) => Ok(Some(Arc::new(CelRule::new(comp, rule, cel, block)?))),
         CheckKind::Command(_) => Ok(None),
         CheckKind::Model(model) => {
             let Some(cel) = model.as_cel(rule.scope.subject) else {
@@ -340,7 +343,7 @@ fn cel_rule(
             {
                 return Ok(None);
             }
-            Ok(Some(Arc::new(CelRule::new(comp, rule, &cel)?)))
+            Ok(Some(Arc::new(CelRule::new(comp, rule, &cel, block)?)))
         }
     }
 }

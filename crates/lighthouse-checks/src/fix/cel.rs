@@ -62,7 +62,9 @@ impl CelFix {
             &variables,
             &[&edits],
             Role::Fix,
-            rule.attribute_use().fields(),
+            rule.attribute_use()
+                .in_block(language.unwrap_or_default())
+                .fields(),
         )?;
         let object = variables
             .reads_object
@@ -77,7 +79,11 @@ impl CelFix {
             variables,
             object,
             rule: rule.clone(),
-            attributes: rule.attribute_use().refs().to_vec(),
+            attributes: rule
+                .attribute_use()
+                .in_block(language.unwrap_or_default())
+                .refs()
+                .to_vec(),
         })
     }
 

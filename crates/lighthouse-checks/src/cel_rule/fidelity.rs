@@ -301,7 +301,7 @@ fn the_query_of_every_translated_rule_agrees_with_its_cel() {
                 continue;
             }
         };
-        let cel = CelRule::new(&comp, rule, check).unwrap();
+        let cel = CelRule::new(&comp, rule, check, "").unwrap();
         let languages: Vec<Option<String>> = match rule.languages.keys().next() {
             None => vec![None],
             Some(_) => rule.languages.keys().cloned().map(Some).collect(),

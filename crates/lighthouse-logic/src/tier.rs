@@ -131,6 +131,7 @@ fn never(env: &Env, cel: &CelCheck) -> bool {
 
 /// The ordering the fix's edits call, if they call one.
 fn orders(env: &Env, rule: &Rule) -> Option<Ordering> {
+    // `primary_fix()` stands for the rule as a whole: the tier is of the rule.
     let fix = rule.primary_fix()?;
     let FixKind::Cel { edits, .. } = &fix.kind else {
         return None;

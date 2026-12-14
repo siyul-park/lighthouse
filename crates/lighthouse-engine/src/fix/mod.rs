@@ -237,8 +237,7 @@ pub(super) struct CommandFix {
     /// The rule's own, which serves every language that gives none.
     default: Option<CommandBlock>,
     languages: BTreeMap<String, CommandBlock>,
-    /// How far the change of the rule's own fix may go, or of the first
-    /// language's when it has none.
+    /// How far the change may go: the blocks of a rule agree.
     scope: FixScope,
     /// What the fix does, in the words of the rule's title.
     description: String,
@@ -248,8 +247,6 @@ pub(super) struct CommandFix {
 #[derive(Debug, Clone)]
 pub(super) struct CommandBlock {
     program: Program,
-    /// How far its change may go.
-    scope: FixScope,
     /// What the language of the file must provide for the fix to be made.
     requires: Vec<Capability>,
 }
@@ -261,7 +258,6 @@ impl CommandBlock {
         };
         Some(Self {
             program: command.program.clone(),
-            scope: FixScope::of_fix(Some(fix), FixScope::Files),
             requires: fix.requires.clone(),
         })
     }

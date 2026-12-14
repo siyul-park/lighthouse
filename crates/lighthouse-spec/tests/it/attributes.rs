@@ -683,3 +683,57 @@ fn the_revision_of_a_rule_in_one_language_ignores_the_blocks_of_others() {
         "without a language, every block counts"
     );
 }
+
+/// A rule that reads nothing of its own, whose `go` check reads `layout`.
+const GO_READS_LAYOUT: &str = "  check:
+    type: cel
+    select: file
+    where: 'true'
+    message: m
+  languages:
+    go:
+      check:
+        type: cel
+        select: file
+        where: 'request.file.layout > 0'
+        message: m
+    rust: {}
+  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{ path: a.go, body: 'package a' }]
+      expect: [{ line: 1 }]
+    - name: good
+      language: rust
+      kind: valid
+      files: [{ path: a.rs, body: 'fn a() {}' }]
+";
+
+fn go_layout(expression: &str) -> Catalog {
+    let spec = format!(
+        "  subject: file\n  field: layout\n  description: d\n  languages:\n    go:\n      value:\n        type: cel\n        expression: '{expression}'\n"
+    );
+    let files = [("p/l.yaml".to_owned(), attribute("p/l", &spec))];
+    catalog(&files, GO_READS_LAYOUT).unwrap()
+}
+
+#[test]
+fn a_block_reads_the_attributes_of_its_own_check_only() {
+    let catalog = go_layout("1");
+    let uses = catalog.rule("p/a").unwrap().attribute_use();
+
+    assert_eq!(uses.in_block("go").closure_in("go"), ["p/l"]);
+    assert!(uses.in_block("rust").closure_in("rust").is_empty());
+    assert_eq!(uses.closure(), ["p/l"], "the rule as a whole reads it");
+}
+
+#[test]
+fn the_check_revision_of_a_language_ignores_the_attributes_only_another_block_reads() {
+    let (one, two) = (go_layout("1"), go_layout("2"));
+    let revision =
+        |catalog: &Catalog, language| catalog.rule("p/a").unwrap().check_revision(Some(language));
+
+    assert_eq!(revision(&one, "rust"), revision(&two, "rust"));
+    assert_ne!(revision(&one, "go"), revision(&two, "go"));
+}

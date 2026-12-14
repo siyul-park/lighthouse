@@ -230,19 +230,6 @@ fn rule_spec_primary_fix() {
 }
 
 #[test]
-fn rule_spec_fix_safety_in() {
-    use lighthouse_model::Safety;
-    let formatted = bundled("core/formatted");
-
-    assert_eq!(formatted.fix_safety_in(None, Some("go")), Safety::Safe);
-    assert_eq!(formatted.fix_safety_in(None, Some("yaml")), Safety::Unsafe);
-    assert_eq!(
-        formatted.fix_safety_in(Some(Safety::Unsafe), Some("go")),
-        Safety::Unsafe
-    );
-}
-
-#[test]
 fn rule_reference_with_tells_the_prompt_the_check_asks() {
     let told = bundled("core/max-lines").reference_with(Some("Is it long?".to_owned()));
 

@@ -56,6 +56,8 @@ impl Fixing {
     /// `None` for a rule without a check.
     pub fn describe(&self, rule: &Rule, aim: Aim<'_>) -> Option<Descriptor> {
         let id = rule.id();
+        // No language is known here: `by` is the rule's own check, and a
+        // command in any block needs a program.
         let (by, needs) = match &rule.primary_check()?.kind {
             CheckKind::Cel(_) => (CheckBy::Cel, Needs::Nothing),
             CheckKind::Command(_) => (CheckBy::Command, Needs::Program),
@@ -66,6 +68,16 @@ impl Fixing {
                     task: Task::Classification,
                 },
             ),
+        };
+        let needs = match needs {
+            Needs::Nothing
+                if rule
+                    .checks()
+                    .any(|check| matches!(check.kind, CheckKind::Command(_))) =>
+            {
+                Needs::Program
+            }
+            needs => needs,
         };
         let available = Availability::new(self.sandboxed, &self.models);
         let fix = self.plan.get(id).map(|binding| {

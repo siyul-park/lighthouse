@@ -123,7 +123,7 @@ impl lighthouse_plugin::Fixer for Fixer {
             .unwrap_or_default();
         let Some(arm) = self.arms.of(language) else {
             return Ok(FixOutcome::declined(format!(
-                "the fix of language `{language}` is not by CEL"
+                "the rule has no fix for language `{language}`"
             )));
         };
         Ok(match arm.fix.lower(&self.meta.id, request)? {

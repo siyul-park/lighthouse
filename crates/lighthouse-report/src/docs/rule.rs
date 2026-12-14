@@ -114,6 +114,7 @@ fn row(rule: &Rule) -> String {
             String::new(),
         )
     };
+    // `primary_fix()` stands for the rule as a whole: the page is of the rule.
     let fix = rule
         .primary_fix()
         .map_or_else(String::new, |_| rule.fix_safety(None).to_string());

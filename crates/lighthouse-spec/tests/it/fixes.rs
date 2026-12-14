@@ -371,3 +371,17 @@ fn the_bundled_rules_a_model_may_fix_declare_how_far_it_may_go_or_take_reference
         assert_eq!(scope_of(id), None, "{id}: the default, `references`");
     }
 }
+
+#[test]
+fn fix_kind_declared_scope() {
+    let cel = |scope| FixKind::Cel {
+        edits: "[]".to_owned(),
+        scope,
+    };
+
+    assert_eq!(
+        cel(Some(FixScope::File)).declared_scope(),
+        Some(FixScope::File)
+    );
+    assert_eq!(cel(None).declared_scope(), None);
+}

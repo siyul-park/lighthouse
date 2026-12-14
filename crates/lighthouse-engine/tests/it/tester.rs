@@ -950,3 +950,82 @@ fn rule_tester_not_applicable_follows_the_block_of_the_example_language() {
     assert_eq!(none, 0);
     assert!(failures.is_empty(), "{failures:?}");
 }
+
+/// A rule whose `markdown` block flags every file and whose `rust` block
+/// flags none, with an example of each language that holds only under its
+/// own block.
+const BLOCKS: &str = "apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: demo/blocks
+spec:
+  title: Blocks
+  context: Each language is checked by its own block.
+  scope: { subject: file }
+  requirement: A markdown file MUST NOT exist.
+  severity: warn
+  languages:
+    markdown:
+      check:
+        type: cel
+        select: file
+        where: 'true'
+        message: flagged
+    rust:
+      check:
+        type: cel
+        select: file
+        where: 'false'
+        message: never
+  examples:
+    - name: markdown-is-flagged
+      language: markdown
+      kind: invalid
+      files:
+        - path: a.md
+          body: text
+      expect:
+        - line: 1
+    - name: rust-is-not
+      language: rust
+      kind: valid
+      files:
+        - path: a.rs
+          body: fn a() {}
+";
+
+fn blocks_files(rule: &str) -> lighthouse_spec::Files {
+    let pack = "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata:\n  name: demo\nspec:\n  title: Demo\n  intro: x\n  sections:\n    - name: s\n      title: S\n      intro: x\n      rules: [blocks]\n";
+    [("demo/pack.yaml", pack), ("demo/s/blocks.yaml", rule)]
+        .into_iter()
+        .map(|(k, v)| (k.to_owned(), v.to_owned()))
+        .collect()
+}
+
+/// The failures of the examples of `rule`, a variant of [`BLOCKS`].
+fn failures_of_blocks(rule: &str) -> Vec<String> {
+    let files = blocks_files(rule);
+    let catalog = Catalog::from_files(files.clone(), &lighthouse_test_support::cel()).unwrap();
+    let config = lighthouse_spec::Config::parse_inline(&format!(
+        "plugins = [{{ id = \"lang-rust\", path = {:?} }}, {{ id = \"lang-markdown\", path = {:?} }}]",
+        lighthouse_test_support::lang_rust().to_str().unwrap(),
+        lighthouse_test_support::lang_markdown().to_str().unwrap(),
+    ))
+    .unwrap();
+    let registry = lighthouse_test_support::pooled(
+        || lighthouse_test_support::with_packs(files.clone()),
+        &config,
+    );
+    RuleTester::new(&registry, &catalog).check_all()
+}
+
+#[test]
+fn the_examples_of_a_language_pass_under_the_block_of_that_language_only() {
+    let swapped = BLOCKS
+        .replace("where: 'true'", "where: 'x'")
+        .replace("where: 'false'", "where: 'true'")
+        .replace("where: 'x'", "where: 'false'");
+
+    assert!(failures_of_blocks(BLOCKS).is_empty());
+    assert_eq!(failures_of_blocks(&swapped).len(), 2);
+}

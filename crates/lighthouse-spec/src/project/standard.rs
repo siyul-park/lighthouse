@@ -93,10 +93,8 @@ fn strict_options(rule: &Rule) -> Option<Options> {
     (!values.is_empty()).then(|| Options::from_iter(values))
 }
 
-/// Whether the engine runs a rule for the rule: its check is a program.
+/// Whether the engine runs a rule for the rule: a check of it is a program.
 fn runs_as_rule(rule: &Rule) -> bool {
-    matches!(
-        rule.primary_check().map(|check| &check.kind),
-        Some(CheckKind::Cel(_) | CheckKind::Command(_))
-    )
+    rule.checks()
+        .any(|check| matches!(check.kind, CheckKind::Cel(_) | CheckKind::Command(_)))
 }
