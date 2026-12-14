@@ -100,6 +100,30 @@ spec:
         identity:
           kind: $.documents[*].kind
           name: $.documents[*].metadata.name
+    # The names a decision author declares that hold no CEL: each is a symbol,
+    # so the naming rules read them like any other name.
+    - id: params
+      files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Rule" || @.kind == "Attribute").spec.params.properties.*'
+      language: cel
+      context:
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
+        declaration:
+          kind: param
+          value: $.description
+    - id: attribute-fields
+      files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Attribute").spec.field'
+      language: cel
+      context:
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
+        declaration:
+          kind: field
+          name: $
     - id: events
       files: [lighthouse.toml, 'recipes/**/*.toml', '**/.lighthouse/**/*.toml']
       select: '$..models.providers.*.events[''select'',''each'',''tool'',''path'',''pattern'',''command'',''said'']'
