@@ -67,8 +67,8 @@ pub use origin::{Origin, Origins, is_root, is_subject, rooted_in};
 pub use pack::{Pack, Section};
 pub(crate) use pack::{PackSpec, SectionSpec};
 pub use program::{
-    Batching, Cwd, DEFAULT_TIMEOUT, LONG_TIMEOUT, Output, Point, Program, ProgramSpec, Programs,
-    Sandbox, Sarif, SarifColumns, Stdin, Stream, file_fact, request,
+    Batching, Cwd, DEFAULT_TIMEOUT, LONG_TIMEOUT, Output, Point, Program, ProgramSpec, Sandbox,
+    Sarif, SarifColumns, Stdin, Stream, file_fact, request,
 };
 pub use project::{
     BUNDLED, CommandProtocol, Config, Entry, EnvironmentRule, EnvironmentSpec, Evaluation,

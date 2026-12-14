@@ -29,15 +29,10 @@ spec:
     examples: exclude
   requirement: Source files MUST equal the output of their language standard formatter.
   severity: error
-  check:
-    type: command
-  fix:
-    type: command
-    safety: safe
-    priority: -100
   languages:
     go:
       check:
+        type: command
         command:
         - goimports
         - "-l"
@@ -45,6 +40,9 @@ spec:
         - "{{ request.files }}"
         independent: true
       fix:
+        type: command
+        safety: safe
+        priority: -100
         command:
         - goimports
         - "-format-only"
@@ -52,6 +50,7 @@ spec:
         output: stdout
     rust:
       check:
+        type: command
         command:
         - rustfmt
         - "--edition"
@@ -69,6 +68,9 @@ spec:
         - "-l"
         - "{{ request.files }}"
       fix:
+        type: command
+        safety: safe
+        priority: -100
         command:
         - rustfmt
         - "--edition"
@@ -80,6 +82,7 @@ spec:
         output: stdout
     python:
       check:
+        type: command
         command:
         - ruff
         - format
@@ -92,6 +95,9 @@ spec:
         - "{{ request.files }}"
         independent: true
       fix:
+        type: command
+        safety: safe
+        priority: -100
         command:
         - ruff
         - format
@@ -105,12 +111,16 @@ spec:
         output: stdout
     typescript:
       check:
+        type: command
         command:
         - prettier
         - "--list-different"
         - "{{ request.files }}"
         independent: true
       fix:
+        type: command
+        safety: safe
+        priority: -100
         command:
         - prettier
         - "--stdin-filepath"

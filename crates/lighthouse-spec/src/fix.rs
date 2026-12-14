@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::{
-    Env, Point, Program, Programs, RuleSpec,
+    Env, Point, Program, RuleSpec,
     expression::compile_problem,
     union::{refuse_strays, stray_field},
 };
@@ -103,7 +103,7 @@ impl Fix {
 
     /// What is wrong with the fix of `rule`, for the catalog to refuse.
     pub(crate) fn problem(&self, cel: &Env, rule: &RuleSpec) -> Option<String> {
-        if rule.check.is_none() {
+        if !rule.has_check() {
             return Some("a rule without a check has no findings to fix".to_owned());
         }
         if self.safety == Safety::Safe && rule.severity != Some(Severity::Error) {
@@ -129,6 +129,26 @@ impl Fix {
     /// always gets the same proposal.
     pub fn deterministic(&self) -> bool {
         !matches!(self.kind, FixKind::Model { .. })
+    }
+}
+
+impl FixKind {
+    /// The `type` as written in a rule file.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Cel { .. } => "cel",
+            Self::Command(_) => "command",
+            Self::Model { .. } => "model",
+            Self::Rpc { .. } => "rpc",
+        }
+    }
+
+    /// The program of a `command` fix.
+    pub fn program(&self) -> Option<&Program> {
+        match self {
+            Self::Command(command) => Some(&command.program),
+            _ => None,
+        }
     }
 }
 
@@ -188,28 +208,16 @@ pub struct CommandSpec {
 }
 
 impl CommandSpec {
-    /// The programs of the fix: its own and the ones `rule`'s languages
-    /// give.
-    pub fn programs(&self, rule: &RuleSpec) -> Programs {
-        let languages = rule
-            .languages
-            .iter()
-            .filter_map(|(id, l)| Some((id.clone(), l.fix.clone()?)))
-            .collect();
-        Programs::new(&self.program, languages)
-    }
-
     /// Why the command cannot run as written.
     fn problem(&self) -> Option<String> {
         let own = self.program.problem(Point::Fix);
-        own.filter(|_| !self.program.command.is_empty())
-            .or_else(|| {
-                let filter = self.program.output(Point::Fix) == crate::Output::Stdout;
-                let wide = self.scope.is_some_and(|scope| scope != FixScope::File);
-                (filter && wide).then(|| {
-                    "`output: stdout` is the new text of one file: its `scope` is `file`".to_owned()
-                })
+        own.or_else(|| {
+            let filter = self.program.output(Point::Fix) == crate::Output::Stdout;
+            let wide = self.scope.is_some_and(|scope| scope != FixScope::File);
+            (filter && wide).then(|| {
+                "`output: stdout` is the new text of one file: its `scope` is `file`".to_owned()
             })
+        })
     }
 }
 

@@ -19,77 +19,99 @@ use serde_json::{Map, Value};
 use crate::{
     Composition, Error,
     cel_rule::CelRule,
-    command::CommandRule,
+    command::{self, CommandRule},
     library,
     manifest::{rule_manifest, rule_options, validate_options},
 };
 
-/// A rule built from a rule and its check.
+/// A rule built from a rule and its check blocks.
 #[derive(Clone)]
 pub(crate) struct Check {
     meta: RuleManifest,
     rule: spec::Rule,
-    kind: Arc<Kind>,
+    kinds: Arc<Kinds>,
     libraries: BTreeMap<String, String>,
 }
 
-enum Kind {
-    Cel(Box<CelRule>),
-    Command(Box<CommandRule>),
+/// The blocks of a rule, compiled, and which files each judges. A CEL block
+/// (or a model block, which stands on one) is routed by language here; the
+/// command blocks are routed by their own [`CommandRule`].
+struct Kinds {
+    /// The rule's own CEL block.
+    default: Option<Arc<CelRule>>,
+    /// The CEL block of each language that gives a block of its own, `None`
+    /// when that block is no CEL one (a command, or a model nothing runs): the
+    /// rule's own then does not judge the language.
+    languages: BTreeMap<String, Option<Arc<CelRule>>>,
+    command: Option<Arc<CommandRule>>,
 }
 
 impl Check {
-    /// Compiles the check of `rule`; `None` for a rule whose check no
-    /// program runs here (`judged`, `rpc`) or that has none.
+    /// Compiles the blocks of `rule`'s check; `None` for a rule that no
+    /// program checks here (`judged`) or that has none.
     pub(crate) fn new(comp: &Composition, rule: &spec::Rule) -> Result<Option<Self>, Error> {
         let id = rule.id();
-        let Some(check) = &rule.check else {
+        if !rule.has_check() {
             return Ok(None);
-        };
-        let kind = match &check.kind {
-            CheckKind::Cel(cel) => Kind::Cel(Box::new(CelRule::new(comp, rule, cel)?)),
-            CheckKind::Command(command) => Kind::Command(Box::new(CommandRule::new(
-                command,
-                command.programs(rule),
-                &rule.title,
-                rule.bundled(
+        }
+        let compile = |check: &spec::Check| cel_rule(comp, rule, check);
+        let default = rule.check.as_ref().map(compile).transpose()?.flatten();
+        let mut languages = BTreeMap::new();
+        for (language, spec) in &rule.languages {
+            if let Some(check) = &spec.check {
+                languages.insert(language.clone(), compile(check)?);
+            }
+        }
+        let command = match command::Arms::new(rule)? {
+            Some(arms) => {
+                let bundled = rule.bundled(
                     comp.bundled()
                         .map_err(|e| Error::invalid(id, e.to_string()))?,
-                ),
-            )?)),
-            CheckKind::Model(model) => {
-                // A model check only ranges over subjects of a file; the
-                // others stay with agent review.
-                let Some(cel) = model.as_cel(rule.scope.subject) else {
-                    return Ok(None);
-                };
-                if rule_manifest(rule).is_none() {
-                    return Ok(None);
-                }
-                if cel.selects(rule.scope.subject).map(Select::scope) != Some(RunScope::File) {
-                    return Ok(None);
-                }
-                Kind::Cel(Box::new(CelRule::new(comp, rule, &cel)?))
+                );
+                Some(Arc::new(CommandRule::new(arms, &rule.title, bundled)))
             }
+            None => None,
         };
+        let kinds = Kinds {
+            default,
+            languages,
+            command,
+        };
+        if kinds.cels().next().is_none() && kinds.command.is_none() {
+            return Ok(None);
+        }
         let mut meta = rule_manifest(rule)
             .ok_or_else(|| Error::invalid(id, "the rule has no severity or check"))?;
-        if let Kind::Cel(rule) = &kind {
-            meta.analyzers = rule.analyzers();
+        for rule in kinds.cels() {
+            for analyzer in rule.analyzers() {
+                if !meta.analyzers.contains(&analyzer) {
+                    meta.analyzers.push(analyzer);
+                }
+            }
         }
-        meta.capabilities.clone_from(&check.requires);
-        let mut libraries = match &kind {
-            Kind::Cel(rule) => rule.libraries().clone(),
-            _ => BTreeMap::new(),
-        };
-        let check_source = serde_json::to_string(&rule.check).unwrap_or_default();
-        let mut macro_source = check_source;
-        if let Some(fix) = &rule.fix
-            && let lighthouse_spec::FixKind::Cel { edits, .. } = &fix.kind
-        {
-            macro_source.push_str(edits);
-            if let Ok(program) = comp.cel().compile_shared(edits) {
-                libraries.extend(library::libraries_called(comp, [program.as_ref()]));
+        for check in rule.checks() {
+            for capability in &check.requires {
+                if !meta.capabilities.contains(capability) {
+                    meta.capabilities.push(*capability);
+                }
+            }
+        }
+        let mut libraries = BTreeMap::new();
+        for cel in kinds.cels() {
+            libraries.extend(cel.libraries().clone());
+        }
+        let mut macro_source = serde_json::to_string(&rule.check).unwrap_or_default();
+        for spec in rule.languages.values() {
+            if let Some(check) = &spec.check {
+                macro_source.push_str(&serde_json::to_string(check).unwrap_or_default());
+            }
+        }
+        for fix in rule.fixes() {
+            if let lighthouse_spec::FixKind::Cel { edits, .. } = &fix.kind {
+                macro_source.push_str(edits);
+                if let Ok(program) = comp.cel().compile_shared(edits) {
+                    libraries.extend(library::libraries_called(comp, [program.as_ref()]));
+                }
             }
         }
         library::with_macros(comp, &macro_source, &mut libraries);
@@ -101,20 +123,17 @@ impl Check {
         // every other rule found, are made again every run, unless the command
         // is cacheable: it keeps no secret in its environment and says what its
         // programs read.
-        let tools = match &kind {
-            Kind::Command(rule) => rule.tools(),
-            Kind::Cel(_) => Vec::new(),
-        };
-        meta.revision = match &kind {
-            Kind::Cel(rule) if rule.after_suppression() => None,
-            Kind::Command(rule) if !rule.cacheable(meta.scope) => None,
-            _ => Some(revision),
-        };
-        meta.tools = tools;
+        meta.tools = kinds.command.as_ref().map_or_else(Vec::new, |c| c.tools());
+        let uncached = kinds.cels().any(|rule| rule.after_suppression())
+            || kinds
+                .command
+                .as_ref()
+                .is_some_and(|command| !command.cacheable(meta.scope));
+        meta.revision = (!uncached).then_some(revision);
         Ok(Some(Self {
             meta,
             rule: rule.clone(),
-            kind: Arc::new(kind),
+            kinds: Arc::new(kinds),
             libraries,
         }))
     }
@@ -124,24 +143,28 @@ impl Check {
         self.libraries.clone()
     }
 
-    /// The findings of a CEL rule over a file: one run, or one for each
-    /// language of the code in it, under that language's options.
-    fn cel(
-        &self,
-        rule: &CelRule,
-        ctx: &Context,
-        configured: &Options,
-    ) -> Result<Vec<Diagnostic>, PluginError> {
-        let languages = if self.meta.scope == RunScope::File {
-            self.languages(ctx)
-        } else {
-            Vec::new()
+    /// The findings of the CEL block over a file: one run, or one for each
+    /// language of the code in it, under that language's block and options.
+    /// Over the project, the rule's own block.
+    fn cel(&self, ctx: &Context, configured: &Options) -> Result<Vec<Diagnostic>, PluginError> {
+        let Some((file, _)) = ctx.file.filter(|_| self.meta.scope == RunScope::File) else {
+            return match &self.kinds.default {
+                Some(rule) => rule.check(&self.meta, ctx, &self.resolved(configured, ctx)?, None),
+                None => Ok(Vec::new()),
+            };
         };
+        let languages = self.languages(ctx);
         if languages.is_empty() {
+            let Some(rule) = self.kinds.cel_in(file.analysis_language()) else {
+                return Ok(Vec::new());
+            };
             return rule.check(&self.meta, ctx, &self.resolved(configured, ctx)?, None);
         }
         let mut found = Vec::new();
         for language in &languages {
+            let Some(rule) = self.kinds.cel_in(language) else {
+                continue;
+            };
             let options = rule_options(&self.rule, configured, Some(language))?;
             found.extend(rule.check(&self.meta, ctx, &options, Some(language))?);
         }
@@ -185,22 +208,29 @@ impl Rule for Check {
     }
 
     fn reviews(&self) -> bool {
-        matches!(&*self.kind, Kind::Cel(rule) if rule.reviews())
+        self.kinds.cels().any(|rule| rule.reviews())
     }
 
     fn after_suppression(&self) -> bool {
-        matches!(&*self.kind, Kind::Cel(rule) if rule.after_suppression())
+        self.kinds.cels().any(|rule| rule.after_suppression())
     }
 
     fn batches(&self) -> bool {
-        matches!(&*self.kind, Kind::Command(rule) if rule.batched(self.meta.scope))
+        self.kinds
+            .command
+            .as_ref()
+            .is_some_and(|rule| rule.batched(self.meta.scope))
     }
 
     fn reads(&self) -> Option<(&'static str, Reads)> {
-        match &*self.kind {
-            Kind::Cel(rule) => rule.reads(),
-            Kind::Command(_) => None,
+        let mut found: Option<(&'static str, Reads)> = None;
+        for (sort, reads) in self.kinds.cels().filter_map(|rule| rule.reads()) {
+            match &mut found {
+                Some((_, all)) => all.merge(&reads),
+                None => found = Some((sort, reads)),
+            }
         }
+        found
     }
 
     fn attributes(&self) -> Vec<String> {
@@ -208,10 +238,14 @@ impl Rule for Check {
     }
 
     fn reads_documents(&self) -> Vec<String> {
-        match &*self.kind {
-            Kind::Cel(rule) => rule.reads_documents(),
-            Kind::Command(_) => Vec::new(),
-        }
+        let mut documents: Vec<String> = self
+            .kinds
+            .cels()
+            .flat_map(|rule| rule.reads_documents())
+            .collect();
+        documents.sort();
+        documents.dedup();
+        documents
     }
 
     fn batch(
@@ -220,11 +254,9 @@ impl Rule for Check {
         options: &Options,
         files: &[PathBuf],
     ) -> Result<BTreeMap<PathBuf, Vec<Diagnostic>>, PluginError> {
-        match &*self.kind {
-            Kind::Command(rule) => {
-                rule.batch(&self.meta, ctx, &self.resolved(options, ctx)?, files)
-            }
-            Kind::Cel(_) => Ok(BTreeMap::new()),
+        match &self.kinds.command {
+            Some(rule) => rule.batch(&self.meta, ctx, &self.resolved(options, ctx)?, files),
+            None => Ok(BTreeMap::new()),
         }
     }
 
@@ -236,10 +268,32 @@ impl Rule for Check {
 
     /// Runs once per file or once over the project, following the rule's scope.
     fn check(&self, ctx: &Context, options: &Options) -> Result<Vec<Diagnostic>, PluginError> {
-        match self.kind.as_ref() {
-            Kind::Cel(rule) => self.cel(rule, ctx, options),
-            Kind::Command(rule) => rule.check(&self.meta, ctx, &self.resolved(options, ctx)?),
+        let mut found = match &self.kinds.command {
+            Some(rule) => rule.check(&self.meta, ctx, &self.resolved(options, ctx)?)?,
+            None => Vec::new(),
+        };
+        // What the model is asked is read only by a rule that has CEL to run.
+        if self.kinds.cels().next().is_some() {
+            found.extend(self.cel(ctx, options)?);
         }
+        Ok(found)
+    }
+}
+
+impl Kinds {
+    /// The CEL block that judges the files of `language`.
+    fn cel_in(&self, language: &str) -> Option<&Arc<CelRule>> {
+        match self.languages.get(language) {
+            Some(own) => own.as_ref(),
+            None => self.default.as_ref(),
+        }
+    }
+
+    /// Every CEL block.
+    fn cels(&self) -> impl Iterator<Item = &Arc<CelRule>> {
+        self.default
+            .iter()
+            .chain(self.languages.values().filter_map(Option::as_ref))
     }
 }
 
@@ -264,4 +318,29 @@ pub(crate) fn revision(
         Some(attributes) => serde_json::to_vec(&(base, attributes)),
     }
     .map(hash::sha256)
+}
+
+/// The CEL block `check` of `rule` runs as: its own, or the one a model check
+/// stands on; `None` for a command, and for a model check nothing here runs
+/// (the subjects of the others stay with agent review).
+fn cel_rule(
+    comp: &Composition,
+    rule: &spec::Rule,
+    check: &spec::Check,
+) -> Result<Option<Arc<CelRule>>, Error> {
+    match &check.kind {
+        CheckKind::Cel(cel) => Ok(Some(Arc::new(CelRule::new(comp, rule, cel)?))),
+        CheckKind::Command(_) => Ok(None),
+        CheckKind::Model(model) => {
+            let Some(cel) = model.as_cel(rule.scope.subject) else {
+                return Ok(None);
+            };
+            if rule_manifest(rule).is_none()
+                || cel.selects(rule.scope.subject).map(Select::scope) != Some(RunScope::File)
+            {
+                return Ok(None);
+            }
+            Ok(Some(Arc::new(CelRule::new(comp, rule, &cel)?)))
+        }
+    }
 }

@@ -12,10 +12,10 @@ use lighthouse_model::ucm::Model;
 use std::time::Instant;
 
 use lighthouse_model::{Diagnostic, Safety};
-use lighthouse_spec::{FixScope, Output, Point, Program};
+use lighthouse_spec::{FixScope, Output, Point};
 
 use super::{
-    CommandFix, FixBinding,
+    CommandBlock, CommandFix, FixBinding,
     lower::Sources,
     model::{Class, choose_extent},
     node::Made,
@@ -26,17 +26,20 @@ use super::{
 use crate::{Outcome, Overlays};
 
 impl Proposer<'_> {
-    /// The program of `fix` for the files of `language`, or why the fix cannot
+    /// The block of `fix` for the files of `language`, or why the fix cannot
     /// be made in them.
-    pub(super) fn program_of<'f>(
+    pub(super) fn block_of<'f>(
         &self,
         language: &str,
         fix: &'f CommandFix,
-    ) -> Result<&'f Program, String> {
+    ) -> Result<&'f CommandBlock, String> {
         if let Some(gap) = self.overlay_gap(language) {
             return Err(gap);
         }
-        if let Some(missing) = fix
+        let block = fix
+            .of_language(language)
+            .ok_or_else(|| format!("the fix has no program for language `{language}`"))?;
+        if let Some(missing) = block
             .requires
             .iter()
             .find(|c| !self.engine.provides(language, **c))
@@ -45,9 +48,7 @@ impl Proposer<'_> {
                 "language `{language}` lacks the capability `{missing}` the fix needs"
             ));
         }
-        fix.programs
-            .of(language)
-            .ok_or_else(|| format!("the fix has no program for language `{language}`"))
+        Ok(block)
     }
 
     /// The proposal of the command `fix` for `finding`, or why there is none.
@@ -63,8 +64,9 @@ impl Proposer<'_> {
         let language = outcome
             .project
             .file(&finding.file)
-            .map_or("", |f| f.lang.as_str());
-        let program = self.program_of(language, fix).map_err(fail)?;
+            .map_or("", |f| f.analysis_language());
+        let block = self.block_of(language, fix).map_err(fail)?;
+        let program = &block.program;
         let text = sources.text(&finding.file).map_err(fail)?;
         let options = outcome
             .options
@@ -83,7 +85,7 @@ impl Proposer<'_> {
                 .map_or(&NO_FACTS, |f| &f.facts),
         };
         let changes = self.rewrite(&launch, &world)?;
-        let extents = if fix.scope == FixScope::Symbol {
+        let extents = if block.scope == FixScope::Symbol {
             vec![
                 choose_extent(&outcome.project, finding, text.as_str())
                     .map_err(|r| (Class::NoExtent, r))?,
@@ -93,7 +95,7 @@ impl Proposer<'_> {
         };
         let bounds = Bounds {
             who: "the command",
-            scope: fix.scope,
+            scope: block.scope,
             file: &finding.file,
             extents: &extents,
         };

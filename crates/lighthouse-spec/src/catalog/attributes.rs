@@ -38,8 +38,13 @@ pub(super) fn reads_of_rule(
 ) -> Result<Rule, Error> {
     let id = rule.id();
     let mut sources: Vec<String> = Vec::new();
-    let check = rule.cel_check();
-    if let Some(check) = &check {
+    // Every block of the rule reads: its own and what each language gives.
+    let mut selects = Vec::new();
+    let languages = rule.languages.values().filter_map(|l| l.check.as_ref());
+    for check in rule.check.iter().chain(languages) {
+        let Some(check) = rule.cel_of(check) else {
+            continue;
+        };
         sources.extend(check.expressions().map(|(_, source)| source.to_owned()));
         sources.extend(check.variables.iter().map(|v| v.expression.clone()));
         let message = parse_template(&check.message)
@@ -48,13 +53,17 @@ pub(super) fn reads_of_rule(
             TemplatePart::Hole(source) => Some(source),
             TemplatePart::Text(_) => None,
         }));
+        selects.push(check.selects(rule.scope.subject));
     }
-    if let Some(FixKind::Cel { edits, .. }) = rule.fix.as_ref().map(|f| &f.kind) {
-        sources.push(edits.clone());
+    for fix in rule.fixes() {
+        if let FixKind::Cel { edits, .. } = &fix.kind {
+            sources.push(edits.clone());
+        }
     }
-    let select = check
-        .as_ref()
-        .and_then(|check| check.selects(rule.scope.subject))
+    let select = selects
+        .first()
+        .copied()
+        .flatten()
         .or_else(|| Select::of(rule.scope.subject))
         .and_then(AttributeSubject::of);
     let found = reads(cel, id, sources.iter().map(String::as_str), fields)?;
@@ -63,7 +72,6 @@ pub(super) fn reads_of_rule(
         select,
         ..AttributeUse::default()
     };
-    drop(check);
     Ok(rule.with_attribute_use(uses))
 }
 

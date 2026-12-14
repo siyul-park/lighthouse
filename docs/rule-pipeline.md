@@ -28,6 +28,7 @@ says what exists today (see [Status](#status)).
 **Meaning version and check revision are the central axis.**
 
 - A judgment belongs to the meaning version it was made under. It holds while that version and its evidence are unchanged.
+- The check revision of a finding hashes the check and the fix that apply in its language (the language's block, else the rule's own) and the attributes read there: editing the `go` block of a rule leaves the check revision of a Rust finding as it was.
 - A new check revision (a better predicate, a retrained model, a narrower selector) never expires judgments, so a check improves without losing its history.
 - A new meaning version never silently inherits judgments.
   - Older judgments may be reused only as evidence.
@@ -69,7 +70,7 @@ verify):
 - **`type`** names where evaluation happens: `cel` (an expression), `command` (a process), `rpc` (a plugin process) or `model` (the bound classification model).
 - **Capabilities** in the manifest say how it behaves: `deterministic`, `abstains`, `cost`.
 
-**Fix.** A rule's `fix` is `cel`, `command`, `rpc` or `model`. A command is a [program](programs.md), the same shape as a command check. A `command` check or fix that differs by language leaves its `command` out and gives one program per language under `languages.<id>.check` and `languages.<id>.fix` (`core/formatted`: goimports and rustfmt); a file of a language with no program is not checked or fixed by it. A model fix is made by an agent that edits a scratch copy of the project (`[models] agent`) for the rules `[fix] rules` lists, within the scope `symbol` or `files`; with no agent bound the finding stays a review task carrying the brief. An agent's work is a guess, so it is kept only when the scope holds, the finding is gone, nothing of `warn` or `error` is new in the changed and referencing files and they are fully analyzed; `[fix] verify` programs must also pass over the fixed texts. A kept fix is written when `[fix] unsafe = true` or the run has `--unsafe-fixes`, and otherwise reported as a preview. Details: [models.md](models.md#fixes-by-a-model), [fixer-spec.md](fixer-spec.md).
+**Fix.** A rule's `fix` is `cel`, `command`, `rpc` or `model`. A command is a [program](programs.md), the same shape as a command check. A check or fix that differs by language gives a full block per language under `languages.<id>.check` and `languages.<id>.fix` (`core/formatted`: goimports and rustfmt), which replaces the rule's own for the files of that language, with no field taken from it; a file of a language with neither is not checked or fixed by it. A model fix is made by an agent that edits a scratch copy of the project (`[models] agent`) for the rules `[fix] rules` lists, within the scope `symbol` or `files`; with no agent bound the finding stays a review task carrying the brief. An agent's work is a guess, so it is kept only when the scope holds, the finding is gone, nothing of `warn` or `error` is new in the changed and referencing files and they are fully analyzed; `[fix] verify` programs must also pass over the fixed texts. A kept fix is written when `[fix] unsafe = true` or the run has `--unsafe-fixes`, and otherwise reported as a preview. Details: [models.md](models.md#fixes-by-a-model), [fixer-spec.md](fixer-spec.md).
 
 The engine keys every behaviour off capabilities, never off type, op or model names. There
 are no profiles or tiers beyond that.
@@ -94,10 +95,10 @@ That is the whole check for a rule the model should evaluate:
 
 - **Question:** the rule's `requirement`. An optional `prompt` replaces it when the requirement reads badly as a question.
 - **Shots:** the rule's examples.
-- **Candidates:** the subjects in the rule's `scope`. An optional `select` (CEL) narrows them. Only subjects of a file (a symbol, function, file, test, comment or event) can be judged: a model needs their source.
+- **Candidates:** the subjects in the rule's `scope`. An optional `where` (CEL over the selected value) narrows them; `select` names what the check looks at, as in a `cel` check. Only subjects of a file (a symbol, function, file, test, comment or event) can be judged: a model needs their source.
 - **Output:** fixed by the task, so there is nothing to configure: the probability that the subject fails (TypeSafe System One's `noul`). The host maps it to `fail` or `review` (the SARIF result kinds) with one band per (model, rule): at or above `upper` it is a `fail`, at or below `lower` a `pass`, otherwise it is left to the next binding. Until `eval` has calibrated a band, `upper` is 0.9 and nothing is cleared. The cache keeps the raw probability, so a new band never invalidates it. There is no reason.
 
-`type: model` is the same runtime as a `cel` check whose `where` is `false` and whose `abstain` is the `select`. A `cel` check that can prove part of a rule says so in the same place:
+`type: model` is the same runtime as a `cel` check whose `where` is `false` and whose `abstain` is the model check's `where`. A `cel` check that can prove part of a rule says so in the same place:
 
 ```yaml
 check:

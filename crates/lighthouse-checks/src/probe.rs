@@ -101,7 +101,8 @@ pub fn needs(
         if let Some(lighthouse_spec::FixKind::Cel { edits, .. }) =
             rule.fix.as_ref().map(|fix| &fix.kind)
         {
-            let fix = crate::fix::cel::CelFix::new(comp, rule, edits).map_err(|e| e.to_string())?;
+            let fix =
+                crate::fix::cel::CelFix::new(comp, rule, edits, None).map_err(|e| e.to_string())?;
             found.insert("fix".to_owned(), entry(&fix.reads()));
         }
         return Ok(Value::Object(found));

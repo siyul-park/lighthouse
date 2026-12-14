@@ -37,14 +37,13 @@ spec:
   requirement: >-
     A relative link, and the heading it points to, MUST exist.
   severity: warn
-  check:
-    type: command
-    files:
-      - "**/*.md"
-      - "**/*.markdown"
   languages:
     markdown:
       check:
+        type: command
+        files:
+          - "**/*.md"
+          - "**/*.markdown"
         command:
           - lychee
           - "--offline"

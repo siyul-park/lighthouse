@@ -53,7 +53,7 @@ impl Answer {
             .catalog
             .rules()
             .filter(|d| active.contains(d.id()))
-            .filter(|d| matches!(d.check.as_ref().map(|c| &c.kind), Some(CheckKind::Model(_))))
+            .filter(|d| d.checks().any(|c| matches!(c.kind, CheckKind::Model(_))))
             .map(|d| d.id().to_owned())
             .collect())
     }

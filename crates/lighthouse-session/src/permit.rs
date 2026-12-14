@@ -28,10 +28,9 @@ pub(crate) fn permitted(
     let (listed, unmatched) = selector.resolve(known);
     let fixable = |id: &String| {
         catalog.rule(id).is_some_and(|d| {
-            d.check.is_some()
-                && d.fix
-                    .as_ref()
-                    .is_none_or(|fix| matches!(fix.kind, FixKind::Model { .. }))
+            d.has_check()
+                && d.fixes()
+                    .all(|fix| matches!(fix.kind, FixKind::Model { .. }))
         })
     };
     Ok(Permitted {

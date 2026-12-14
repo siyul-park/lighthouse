@@ -262,12 +262,12 @@ fn brief_of(session: &Session, rule: &Rule, finding: &FindingRecord) -> Result<S
     };
     let target = Target {
         rule: &told,
-        instruction: match rule.fix.as_ref().map(|fix| &fix.kind) {
+        instruction: match rule.primary_fix().map(|fix| &fix.kind) {
             Some(FixKind::Model { prompt, .. }) => prompt.as_deref(),
             _ => None,
         },
         examples: brief::examples_for(&rule.examples),
-        scope: FixScope::of_fix(rule.fix.as_ref(), session.config.fix().scope),
+        scope: FixScope::of_fix(rule.primary_fix(), session.config.fix().scope),
         message: &finding.message,
         evidence: &finding.evidence,
         place: format!("{}:{}:{}", finding.path, finding.line(), finding.col()),

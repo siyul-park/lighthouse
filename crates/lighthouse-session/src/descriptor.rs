@@ -56,7 +56,7 @@ impl Fixing {
     /// `None` for a rule without a check.
     pub fn describe(&self, rule: &Rule, aim: Aim<'_>) -> Option<Descriptor> {
         let id = rule.id();
-        let (by, needs) = match &rule.check.as_ref()?.kind {
+        let (by, needs) = match &rule.primary_check()?.kind {
             CheckKind::Cel(_) => (CheckBy::Cel, Needs::Nothing),
             CheckKind::Command(_) => (CheckBy::Command, Needs::Program),
             CheckKind::Model(_) => (

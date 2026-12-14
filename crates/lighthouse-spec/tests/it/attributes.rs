@@ -531,7 +531,7 @@ fn attribute_revision_in() {
 fn a_model_check_reads_the_attributes_its_select_names() {
     let model = "  check:
     type: model
-    select: 'request.file.layout.blocks.size() > 1'
+    where: 'request.file.layout.blocks.size() > 1'
     prompt: Is it arranged?
   examples:
     - name: bad

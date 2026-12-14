@@ -181,9 +181,10 @@ paths are relative with `/`. A rule belongs to the pack its id names and to
 the section of that pack's file that lists it, so where the file lies carries no
 meaning. `scope` is `{subject, generated, tests, examples}` (`generated: true` makes generated code a subject, default false; `tests: exclude|include|only`, default `exclude`, set explicitly where a rule is about tests or covers them; `examples: exclude|include|only`, default `include`, is the same for the code that documentation shows: a rule that needs a whole unit or the project graph sets `exclude`). The host tells generated code apart once (see [Generated code](#generated-code)) and the engine leaves out the subjects the scope excludes before any check runs, so no expression guards against `generated` or `test`. A project overrides the scope for one rule with `rules."<id>".generated = true|false`; there is no project-wide switch. A `cel` check's `select` defaults to the scope's subject. `params` is a JSON
 Schema object (`type`, `default`, `description` per property, closed with
-`additionalProperties: false`); `languages.<id>` holds the `params` values of one language and,
-for a `command` check or fix, the [program](programs.md) that runs for its files (`check`, `fix`), in place of
-the rule's own, whose `command` may then be left out. `check` and `fix` choose a provider by `type`: `check` is
+`additionalProperties: false`); `languages.<id>` holds the `params` values of one language and the `check` and `fix`
+blocks that replace the rule's own for its files, as a whole: no field is taken from the rule's block, and the
+block may be of another `type` (a `cel` or `model` block selects the rule's `scope.subject`, since the meaning is
+shared). A rule with no `check` of its own gives one in every language it lists. `check` and `fix` choose a provider by `type`: `check` is
 `cel`, `command` or `model`; `fix` is `cel`, `command`, `model` or `rpc`, with the fields of its type
 next to `safety` and `requires`, and no others.
 

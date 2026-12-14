@@ -55,7 +55,7 @@ impl Abstain {
             return Ok(None);
         };
         let id = rule.id();
-        let rule_ref = rule.reference();
+        let rule_ref = rule.reference_with(check.prompt.clone());
         let base = (rule.uid(), check, &rule_ref);
         let revision = match rule.attribute_use().revision() {
             None => serde_json::to_vec(&base),

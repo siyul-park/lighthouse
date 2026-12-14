@@ -3,7 +3,7 @@
 
 use lighthouse_model::Options;
 use lighthouse_plugin::{Error, RuleManifest};
-use lighthouse_spec::{CheckKind, Rule};
+use lighthouse_spec::Rule;
 use serde_json::{Map, Value};
 
 /// Rule metadata of a checked rule; `None` while no program checks it. A
@@ -11,9 +11,7 @@ use serde_json::{Map, Value};
 /// it has a manifest too, but it is not automated: presets leave it off.
 /// Analyzers and capabilities belong to the check.
 pub(crate) fn rule_manifest(rule: &Rule) -> Option<RuleManifest> {
-    rule.check
-        .as_ref()
-        .filter(|c| c.kind.deterministic() || matches!(c.kind, CheckKind::Model(_)))?;
+    rule.has_check().then_some(())?;
     Some(RuleManifest {
         id: rule.id().to_owned(),
         uid: rule.uid().map(str::to_owned),

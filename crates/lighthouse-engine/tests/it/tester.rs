@@ -446,12 +446,11 @@ spec:
   scope: { subject: file }
   requirement: A file MUST satisfy the tool.
   severity: warn
-  check:
-    type: command
-    files: [\"**/*.txt\"]
   languages:
     notes:
       check:
+        type: command
+        files: [\"**/*.txt\"]
         command: [lighthouse-no-such-tool, \"{{ request.file.path }}\"]
         output: status
   examples:

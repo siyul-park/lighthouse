@@ -14,7 +14,7 @@ use cel::{
     Program,
     common::ast::{Expr, IdedExpr, LiteralValue},
 };
-use lighthouse_spec::{CelCheck, CheckKind, Env, FixKind, Rule, children};
+use lighthouse_spec::{CelCheck, Check, CheckKind, Env, FixKind, Rule, children};
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -71,9 +71,22 @@ enum Ordering {
 
 /// The tier of `rule`, read from its document alone.
 pub fn tier(env: &Env, rule: &Rule) -> Classified {
-    let Some(check) = rule.check.as_ref() else {
+    let mut checks = rule.checks();
+    let Some(first) = checks.next() else {
         return classified(Tier::T, "no-check");
     };
+    // The rule is as hard to reason about as its hardest block.
+    let mut hardest = block_tier(env, rule, first);
+    for check in checks {
+        let other = block_tier(env, rule, check);
+        if other.tier > hardest.tier {
+            hardest = other;
+        }
+    }
+    hardest
+}
+
+fn block_tier(env: &Env, rule: &Rule, check: &Check) -> Classified {
     let cel = match &check.kind {
         CheckKind::Cel(cel) => cel,
         CheckKind::Command(_) => return classified(Tier::T, "command"),
@@ -118,7 +131,7 @@ fn never(env: &Env, cel: &CelCheck) -> bool {
 
 /// The ordering the fix's edits call, if they call one.
 fn orders(env: &Env, rule: &Rule) -> Option<Ordering> {
-    let fix = rule.fix.as_ref()?;
+    let fix = rule.primary_fix()?;
     let FixKind::Cel { edits, .. } = &fix.kind else {
         return None;
     };

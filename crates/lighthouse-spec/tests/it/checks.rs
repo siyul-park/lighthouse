@@ -171,7 +171,7 @@ fn a_placeholder_the_binding_point_does_not_accept_is_refused_at_load() {
 
 #[test]
 fn model_check() {
-    let ok = check(json!({"type":"model","select":"object.kind == 'type'","prompt":"Is it so?"}));
+    let ok = check(json!({"type":"model","where":"object.kind == 'type'","prompt":"Is it so?"}));
     assert!(ok.is_ok());
     assert!(check(json!({"type":"model"})).is_ok());
     assert!(check(json!({"type":"model","shots":"examples"})).is_err());
@@ -185,8 +185,68 @@ fn rule_cel_check() {
         s
     });
 
-    assert!(own.cel_check().is_some());
-    assert!(unchecked.cel_check().is_none());
+    assert!(own.cel_check_in("go").is_some());
+    assert!(unchecked.cel_check_in("go").is_none());
+}
+
+#[test]
+fn rule_own_cel_check() {
+    let own = bundled("core/max-lines");
+    let formatted = bundled("core/formatted");
+
+    assert!(own.own_cel_check().is_some());
+    assert!(
+        formatted.own_cel_check().is_none(),
+        "it has no check of its own"
+    );
+}
+
+#[test]
+fn rule_spec_checks() {
+    assert_eq!(bundled("core/max-lines").checks().count(), 1);
+    assert_eq!(bundled("core/formatted").checks().count(), 4);
+}
+
+#[test]
+fn rule_spec_fixes() {
+    assert_eq!(bundled("core/formatted").fixes().count(), 4);
+    assert_eq!(bundled("core/max-lines").fixes().count(), 0);
+}
+
+#[test]
+fn rule_spec_primary_check() {
+    let formatted = bundled("core/formatted");
+
+    assert!(matches!(
+        formatted.primary_check().unwrap().kind,
+        CheckKind::Command(_)
+    ));
+}
+
+#[test]
+fn rule_spec_primary_fix() {
+    assert!(bundled("core/formatted").primary_fix().is_some());
+    assert!(bundled("core/max-lines").primary_fix().is_none());
+}
+
+#[test]
+fn rule_spec_fix_safety_in() {
+    use lighthouse_model::Safety;
+    let formatted = bundled("core/formatted");
+
+    assert_eq!(formatted.fix_safety_in(None, Some("go")), Safety::Safe);
+    assert_eq!(formatted.fix_safety_in(None, Some("yaml")), Safety::Unsafe);
+    assert_eq!(
+        formatted.fix_safety_in(Some(Safety::Unsafe), Some("go")),
+        Safety::Unsafe
+    );
+}
+
+#[test]
+fn rule_reference_with_tells_the_prompt_the_check_asks() {
+    let told = bundled("core/max-lines").reference_with(Some("Is it long?".to_owned()));
+
+    assert_eq!(told.prompt, "Is it long?");
 }
 
 #[test]

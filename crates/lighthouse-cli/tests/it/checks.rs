@@ -504,3 +504,71 @@ fn a_matrix_naming_a_missing_option_is_refused_when_the_rule_loads() {
             "`matrix` names `platforms`, which is not an option",
         ));
 }
+
+const CEL_SAYS_HELLO: &str = "  check:\n    type: cel\n    select: file\n    where: object.path.startsWith(\"bad\")\n    message: from cel\n";
+
+const COMMAND_SAYS_HELLO: &str = "type: command\n        command: [sh, -c, 'if grep -q hello \"$1\"; then echo \"$1:1: from command\"; exit 1; fi', sh, \"{{ request.file.path }}\"]\n";
+
+/// A rule of file subjects whose own `check` is `own` and whose `text`
+/// language gives `block`, with the sandbox off.
+fn overridden(own: &str, block: &str) -> TempDir {
+    let rule = rule(&format!(
+        "{own}  languages:\n    text:\n      check:\n        {block}"
+    ));
+    let dir = project(&rule);
+    write(
+        dir.path(),
+        "lighthouse.toml",
+        &lighthouse_test_support::project(
+            "plugins = []\n[sandbox]\nenabled = false\n[rules]\n\"local/probe\" = \"error\"\n",
+        ),
+    );
+    dir
+}
+
+fn reported(dir: &Path) -> String {
+    let out = lighthouse(dir).arg("check").output().unwrap();
+    String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+#[test]
+fn a_command_block_of_a_language_judges_its_files_in_place_of_a_cel_check() {
+    let dir = overridden(CEL_SAYS_HELLO, COMMAND_SAYS_HELLO);
+
+    let report = reported(dir.path());
+
+    assert!(
+        report.contains("a.txt:1:1: error local/probe: from command"),
+        "{report}"
+    );
+    assert!(!report.contains("from cel"), "{report}");
+    lighthouse(dir.path())
+        .args(["rule", "test", "local/probe"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(" 0 failure(s)"));
+}
+
+#[test]
+fn a_cel_block_of_a_language_judges_its_files_in_place_of_a_command_check() {
+    let own = "  check:\n    type: command\n    command: [sh, -c, 'echo \"$1:1: from command\"; exit 1', sh, \"{{ request.file.path }}\"]\n";
+    let block = "type: cel\n        select: file\n        where: object.path.startsWith(\"bad\")\n        message: from cel\n";
+    let dir = overridden(own, block);
+
+    let report = reported(dir.path());
+
+    assert!(
+        report.contains("bad.txt:1:1: error local/probe: from cel"),
+        "{report}"
+    );
+    assert!(
+        !report.contains("a.txt"),
+        "the command does not judge a text file: {report}"
+    );
+    assert!(!report.contains("from command"), "{report}");
+    lighthouse(dir.path())
+        .args(["rule", "test", "local/probe"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(" 0 failure(s)"));
+}

@@ -1,0 +1,229 @@
+//! `languages.<id>.check` and `.fix`: a full block that replaces the rule's
+//! own for the files of a language, whatever its `type`.
+
+use lighthouse_spec::{Catalog, CheckKind, FixKind};
+use lighthouse_test_support::catalog::*;
+
+fn loaded(files: Files) -> Result<Catalog, String> {
+    Catalog::from_files(files, &lighthouse_test_support::cel()).map_err(|e| e.to_string())
+}
+
+fn rejected(files: Files, needle: &str) {
+    let err = loaded(files).unwrap_err();
+    assert!(err.contains(needle), "{err} should mention {needle}");
+}
+
+const EXAMPLES: &str = "  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{ path: a.go, body: x }]
+    - name: good
+      language: go
+      kind: valid
+      files: [{ path: a.go, body: y }]
+";
+
+const FIXED_EXAMPLES: &str = "  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{ path: a.go, body: x }]
+      fixed: [{ path: a.go, body: y }]
+    - name: good
+      language: go
+      kind: valid
+      files: [{ path: a.go, body: y }]
+";
+
+const COMMAND: &str = "    type: command
+    command: [tool, '{{ request.files }}']
+    independent: true
+    files: ['**/*.go']
+";
+
+const CEL: &str = "    type: cel
+    select: file
+    where: 'true'
+    message: m
+";
+
+fn indented(block: &str, by: usize) -> String {
+    let pad = " ".repeat(by);
+    block.lines().map(|line| format!("{pad}{line}\n")).collect()
+}
+
+/// A rule whose own check is `own` (when there is one) and whose languages
+/// are `languages`, each a line of `languages:`.
+fn rule_of(own: Option<&str>, languages: &str) -> Files {
+    let own = own.map(|c| format!("  check:\n{c}")).unwrap_or_default();
+    rule_with(&format!("{own}  languages:\n{languages}{EXAMPLES}"))
+}
+
+#[test]
+fn an_override_replaces_the_default_whole_and_takes_nothing_from_it() {
+    let go = format!(
+        "    go:\n      check:\n        type: command\n        command: [other, '{{{{ request.file.path }}}}']\n{}",
+        "    rust: {}\n"
+    );
+    let catalog = loaded(rule_of(Some(COMMAND), &go)).unwrap();
+    let rule = catalog.rule("p/a").unwrap();
+
+    let CheckKind::Command(own) = &rule.check_in("go").unwrap().kind else {
+        panic!("a command check is expected");
+    };
+    assert_eq!(own.program.command[0], "other");
+    assert!(!own.program.independent, "`independent` is the default's");
+    assert!(own.files.is_empty(), "`files` is the default's");
+    let CheckKind::Command(default) = &rule.check_in("rust").unwrap().kind else {
+        panic!("a command check is expected");
+    };
+    assert_eq!(default.program.command[0], "tool");
+    assert!(default.program.independent);
+    assert_eq!(rule.check_in("yaml"), rule.check.as_ref());
+}
+
+#[test]
+fn a_language_the_rule_applies_to_needs_a_check_when_the_rule_has_none_of_its_own() {
+    let one = format!(
+        "    go:\n      check:\n{}    rust: {{}}\n",
+        indented(COMMAND, 4)
+    );
+
+    rejected(rule_of(None, &one), "`languages.rust` has no `check`");
+}
+
+#[test]
+fn a_rule_may_be_checked_by_its_languages_alone() {
+    let both = format!(
+        "    go:\n      check:\n{}    rust:\n      check:\n{}",
+        indented(COMMAND, 4),
+        indented(COMMAND, 4)
+    );
+    let catalog = loaded(rule_of(None, &both)).unwrap();
+    let rule = catalog.rule("p/a").unwrap();
+
+    assert!(rule.check.is_none());
+    assert!(rule.check_in("go").is_some() && rule.check_in("rust").is_some());
+    assert!(rule.check_in("yaml").is_none());
+    assert!(rule.has_check());
+}
+
+#[test]
+fn every_type_is_an_override_of_every_other() {
+    let cel_over_command = format!("    go:\n      check:\n{}", indented(CEL, 4));
+    let command_over_cel = format!("    go:\n      check:\n{}", indented(COMMAND, 4));
+    let model = "    type: model\n    prompt: Is it?\n";
+    let model_over_cel = format!("    go:\n      check:\n{}", indented(model, 4));
+
+    let one = loaded(rule_of(Some(COMMAND), &cel_over_command)).unwrap();
+    assert!(matches!(
+        one.rule("p/a").unwrap().check_in("go").unwrap().kind,
+        CheckKind::Cel(_)
+    ));
+    let two = loaded(rule_of(Some(CEL), &command_over_cel)).unwrap();
+    assert!(matches!(
+        two.rule("p/a").unwrap().check_in("go").unwrap().kind,
+        CheckKind::Command(_)
+    ));
+    let three = loaded(rule_of(Some(CEL), &model_over_cel)).unwrap();
+    assert!(matches!(
+        three.rule("p/a").unwrap().check_in("go").unwrap().kind,
+        CheckKind::Model(_)
+    ));
+}
+
+#[test]
+fn a_cel_override_selects_what_the_rule_is_about() {
+    let wrong = "    type: cel\n    select: symbol\n    where: 'true'\n    message: m\n";
+    let own = format!("    go:\n      check:\n{}", indented(wrong, 4));
+
+    rejected(
+        rule_of(Some(CEL), &own),
+        "`select` is the rule's `scope.subject`",
+    );
+    let same = "    type: cel\n    select: file\n    where: 'false'\n    message: m\n";
+    let own = format!("    go:\n      check:\n{}", indented(same, 4));
+    assert!(loaded(rule_of(Some(CEL), &own)).is_ok());
+}
+
+#[test]
+fn an_override_is_checked_as_a_block_of_its_type_is() {
+    let broken = "    type: cel\n    select: file\n    where: 'object.nothing +'\n    message: m\n";
+    let own = format!("    go:\n      check:\n{}", indented(broken, 4));
+    rejected(rule_of(Some(COMMAND), &own), "`languages.go.check`");
+
+    let no_program = "    type: command\n    command: []\n";
+    let own = format!("    go:\n      check:\n{}", indented(no_program, 4));
+    rejected(rule_of(Some(COMMAND), &own), "`command` needs a program");
+}
+
+#[test]
+fn a_command_block_without_a_command_is_refused_at_the_rule_too() {
+    rejected(
+        rule_of(Some("    type: command\n"), "    go: {}\n"),
+        "missing field `command`",
+    );
+}
+
+#[test]
+fn the_check_revision_of_a_language_follows_its_own_block_only() {
+    let with = |program: &str| {
+        let go = format!(
+            "    go:\n      check:\n        type: command\n        command: [{program}, '{{{{ request.files }}}}']\n    rust: {{}}\n"
+        );
+        loaded(rule_of(Some(COMMAND), &go)).unwrap()
+    };
+    let (one, two) = (with("one"), with("two"));
+    let revision =
+        |catalog: &Catalog, language| catalog.rule("p/a").unwrap().check_revision(Some(language));
+
+    assert_ne!(revision(&one, "go"), revision(&two, "go"));
+    assert_eq!(revision(&one, "rust"), revision(&two, "rust"));
+    assert_ne!(
+        one.rule("p/a").unwrap().check_revision(None),
+        two.rule("p/a").unwrap().check_revision(None),
+        "without a language, every block counts"
+    );
+}
+
+#[test]
+fn the_meaning_does_not_follow_how_a_language_is_checked() {
+    let with = |program: &str| {
+        let go = format!(
+            "    go:\n      check:\n        type: command\n        command: [{program}, '{{{{ request.files }}}}']\n"
+        );
+        loaded(rule_of(Some(COMMAND), &go)).unwrap()
+    };
+
+    assert_eq!(
+        with("one").rule("p/a").unwrap().meaning_version(),
+        with("two").rule("p/a").unwrap().meaning_version()
+    );
+}
+
+#[test]
+fn a_language_fix_replaces_the_rule_fix_and_keeps_the_type() {
+    let fix = |edits: &str| {
+        format!(
+            "  fix:\n    type: cel\n    safety: safe\n    edits: '[]'\n  languages:\n    go:\n      fix:\n        type: cel\n        safety: unsafe\n        edits: '{edits}'\n"
+        )
+    };
+    let check = format!("  check:\n{CEL}");
+    let files = rule_with(&format!("{check}{}{FIXED_EXAMPLES}", fix("[]")));
+    let catalog = loaded(files).unwrap();
+    let rule = catalog.rule("p/a").unwrap();
+
+    assert_eq!(
+        rule.fix_in("go").unwrap().safety,
+        lighthouse_model::Safety::Unsafe
+    );
+    assert_eq!(
+        rule.fix_in("rust").unwrap().safety,
+        lighthouse_model::Safety::Safe
+    );
+    assert!(matches!(
+        rule.fix_in("go").unwrap().kind,
+        FixKind::Cel { .. }
+    ));
+}

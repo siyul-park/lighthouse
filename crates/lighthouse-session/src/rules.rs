@@ -442,12 +442,12 @@ fn unserved(
 }
 
 fn status(rule: &Rule, registry: &Registry) -> Implementation {
-    if rule.check.is_some() && !rule.status.enforced() {
+    if rule.has_check() && !rule.status.enforced() {
         Implementation::NotEnforced
-    } else if registry.rule(rule.id()).is_some() && rule.check.is_some() == rule.automated() {
+    } else if registry.rule(rule.id()).is_some() && rule.has_check() == rule.automated() {
         // A model check has a rule too, but a model judges it: it stays `judged`.
         Implementation::Implemented
-    } else if rule.check.is_none() {
+    } else if !rule.has_check() {
         Implementation::Doc
     } else if !rule.automated() {
         Implementation::Judged

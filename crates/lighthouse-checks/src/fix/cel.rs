@@ -38,10 +38,20 @@ struct FileValues {
 }
 
 impl CelFix {
-    pub(crate) fn new(comp: &Composition, rule: &Rule, edits: &str) -> Result<Self, Error> {
+    /// The fix by `edits` for the files of `language`, which reads the
+    /// variables of the check that judges them (the rule's own when `None`).
+    pub(crate) fn new(
+        comp: &Composition,
+        rule: &Rule,
+        edits: &str,
+        language: Option<&str>,
+    ) -> Result<Self, Error> {
         let cel = comp.cel();
         let id = rule.id();
-        let check = rule.cel_check();
+        let check = match language {
+            Some(language) => rule.cel_check_in(language),
+            None => rule.own_cel_check(),
+        };
         let (variables, select) = check.as_ref().map_or((Vec::new(), None), |check| {
             (check.variables.clone(), check.selects(rule.scope.subject))
         });

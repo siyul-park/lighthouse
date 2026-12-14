@@ -166,13 +166,12 @@ impl<'a> RuleTester<'a> {
             }
             return tested;
         }
-        let model_only = model_only(rule);
         let registry = (self.registry)();
         for example in selected {
             // A candidate-only rule is not expected to emit a finding
             // without a bound model; its invalid example is checked by the
             // catalog's candidate-shape tests instead.
-            if model_only && example.kind == ExampleKind::Invalid {
+            if model_only(rule, &example.language) && example.kind == ExampleKind::Invalid {
                 continue;
             }
             if self.unrunnable(rule, example).is_some()
@@ -343,7 +342,9 @@ impl<'a> RuleTester<'a> {
         example: &Example,
         spent: &mut Spent,
     ) -> Result<Vec<Interference>, String> {
-        let fixing = rule.fix.as_ref().is_some_and(Fix::deterministic)
+        let fixing = rule
+            .fix_in(&example.language)
+            .is_some_and(Fix::deterministic)
             && example.kind == ExampleKind::Invalid
             && !example.fixed.is_empty();
         // A fix is judged by every rule of its engine, so the other rules
@@ -760,28 +761,24 @@ fn describe(found: &[(u32, &str)]) -> String {
     out.trim_end().to_owned()
 }
 
-/// Whether `rule` needs no example in `language`: its check is a command
-/// that names the files it is run for, or has no program for the language.
+/// Whether `rule` needs no example in `language`: its check there is a
+/// command that names the files it is run for, or it has no check for the
+/// language.
 fn exempt(rule: &Rule, language: &str) -> bool {
-    match rule.check.as_ref().map(|check| &check.kind) {
-        Some(CheckKind::Command(command)) => {
-            !command.files.is_empty() || command.programs(rule).of(language).is_none()
-        }
-        _ => false,
+    match rule.check_in(language).map(|check| &check.kind) {
+        Some(CheckKind::Command(command)) => !command.files.is_empty(),
+        Some(_) => false,
+        None => rule.has_check(),
     }
 }
 
 /// The program of `rule`'s command check for the language of `example`.
 fn program(rule: &Rule, example: &Example) -> Option<String> {
-    let Some(CheckKind::Command(command)) = rule.check.as_ref().map(|check| &check.kind) else {
+    let Some(CheckKind::Command(command)) = rule.check_in(&example.language).map(|c| &c.kind)
+    else {
         return None;
     };
-    command
-        .programs(rule)
-        .of(&example.language)?
-        .command
-        .first()
-        .cloned()
+    command.program.command.first().cloned()
 }
 
 /// A configuration that extends `projects` and sets nothing else.

@@ -4,7 +4,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::{Point, Program, Programs, RuleSpec, Subject, glob_set};
+use crate::{Point, Program, Subject, glob_set};
 
 /// An external program that checks files, by the process contract. Its
 /// `output` says what it prints (`lines`, `sarif` or `status`); with `lines`,
@@ -27,24 +27,10 @@ pub struct CommandCheck {
 }
 
 impl CommandCheck {
-    /// The programs of the check: its own and the ones `rule`'s languages
-    /// give.
-    pub fn programs(&self, rule: &RuleSpec) -> Programs {
-        let languages = rule
-            .languages
-            .iter()
-            .filter_map(|(id, l)| Some((id.clone(), l.check.clone()?)))
-            .collect();
-        Programs::new(&self.program, languages)
-    }
-
-    /// The first problem with the command, described. A check without a
-    /// `command` takes its programs from the languages it covers, which the
-    /// rule's validation looks for.
+    /// The first problem with the command, described.
     pub(crate) fn problem(&self, subject: Subject) -> Option<String> {
         self.program
             .problem_in(Point::Check, subject)
-            .filter(|_| !self.program.command.is_empty())
             .map(|why| format!("check: {why}"))
             .or_else(|| {
                 glob_set(&self.files)

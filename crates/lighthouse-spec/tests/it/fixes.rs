@@ -272,7 +272,11 @@ fn a_fix_is_part_of_the_rule_version_but_not_of_what_it_means() {
 
     assert_ne!(a.version(), b.version());
     assert_eq!(a.meaning_version(), b.meaning_version());
-    assert_eq!(a.check_revision(None), b.check_revision(None));
+    assert_ne!(
+        a.check_revision(None),
+        b.check_revision(None),
+        "how a finding is fixed is part of how the rule is run"
+    );
 }
 
 #[test]

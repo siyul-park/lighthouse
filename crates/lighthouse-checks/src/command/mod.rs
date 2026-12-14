@@ -10,6 +10,7 @@
 //! places itself in a file of the project is a finding and the rest is the
 //! program's chatter.
 
+mod arms;
 mod batch;
 pub mod sarif;
 
@@ -25,9 +26,11 @@ use lighthouse_plugin::{Context, Error as PluginError, PATHS, RuleManifest};
 use lighthouse_process::{Environment, Home, Job, Ran, context, copy_project, expand};
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
-    Batching, Cwd, GlobSet, Output, Point, Program, Programs, Stdin, Stream, file_fact, glob_set,
+    Batching, Cwd, Output, Point, Program, Stdin, Stream, file_fact,
     request::{FILE, FILES, RULE},
 };
+
+pub(crate) use arms::Arms;
 use serde_json::{Map, Value, json};
 use tempfile::TempDir;
 
@@ -40,8 +43,7 @@ const STATUS_SHOWN: usize = 400;
 
 /// A `command` check, compiled.
 pub(crate) struct CommandRule {
-    programs: Programs,
-    files: Option<GlobSet>,
+    arms: Arms,
     /// What the rule says when a line only names a file.
     title: String,
     /// The program belongs to the bundled catalog, so its findings may be
@@ -54,23 +56,13 @@ pub(crate) struct CommandRule {
 }
 
 impl CommandRule {
-    pub(crate) fn new(
-        spec: &lighthouse_spec::CommandCheck,
-        programs: Programs,
-        title: &str,
-        bundled: bool,
-    ) -> Result<Self, crate::Error> {
-        let files = (!spec.files.is_empty())
-            .then(|| glob_set(&spec.files))
-            .transpose()
-            .map_err(|e| crate::Error::invalid(title, e.to_string()))?;
-        Ok(Self {
-            programs,
-            files,
+    pub(crate) fn new(arms: Arms, title: &str, bundled: bool) -> Self {
+        Self {
+            arms,
             title: title.to_owned(),
             bundled,
             copy: Mutex::new(None),
-        })
+        }
     }
 
     pub(crate) fn check(
@@ -88,13 +80,15 @@ impl CommandRule {
             let Some((file, text)) = ctx.file else {
                 return Ok(Vec::new());
             };
-            let Some(program) = self.programs.of(&file.lang) else {
+            let language = file.analysis_language();
+            let Some(block) = self.arms.of(language) else {
                 return Ok(Vec::new());
             };
-            if !self.selects(&file.path) {
+            if !block.selects(&file.path) {
                 return Ok(Vec::new());
             }
-            if self.siblings(meta.scope, &file.lang) {
+            let program = &block.program;
+            if self.siblings(meta.scope, language) {
                 // What the file names may be any file of the project.
                 ctx.queries.pull(PATHS, "")?;
             }
@@ -238,23 +232,28 @@ impl CommandRule {
     /// that names no file runs once, for no file.
     fn assigned(&self, ctx: &Context) -> Vec<(&Program, Vec<PathBuf>)> {
         let mut by: BTreeMap<Option<&str>, Vec<PathBuf>> = BTreeMap::new();
-        for file in ctx.model.files().filter(|f| self.selects(&f.path)) {
-            let key = self
-                .programs
-                .is_language(&file.lang)
-                .then_some(file.lang.as_str());
-            if self.programs.of(&file.lang).is_some() {
+        for file in ctx.model.files() {
+            let language = file.analysis_language();
+            if self
+                .arms
+                .of(language)
+                .is_some_and(|b| b.selects(&file.path))
+            {
+                let key = self.arms.is_language(language).then_some(language);
                 by.entry(key).or_default().push(file.path.clone());
             }
         }
-        let own = self.programs.own();
-        if !own.command.is_empty() && own.batching() == Batching::Once {
+        let own = self.arms.own();
+        if own.is_some_and(|b| b.program.batching() == Batching::Once) {
             by.entry(None).or_default();
         }
         by.into_iter()
             .filter_map(|(key, files)| {
-                let program = key.map_or(Some(own), |language| self.programs.of(language))?;
-                Some((program, files))
+                let block = match key {
+                    Some(language) => self.arms.of(language),
+                    None => own,
+                }?;
+                Some((&block.program, files))
             })
             .collect()
     }
@@ -298,11 +297,6 @@ impl CommandRule {
         let dir = Arc::new(dir);
         *held = Some((digest, dir.clone()));
         Ok(Some(dir))
-    }
-
-    /// Whether the program is run for `path`.
-    fn selects(&self, path: &Path) -> bool {
-        self.files.as_ref().is_none_or(|files| files.is_match(path))
     }
 }
 

@@ -96,7 +96,7 @@ fn strict_options(rule: &Rule) -> Option<Options> {
 /// Whether the engine runs a rule for the rule: its check is a program.
 fn runs_as_rule(rule: &Rule) -> bool {
     matches!(
-        rule.check.as_ref().map(|check| &check.kind),
+        rule.primary_check().map(|check| &check.kind),
         Some(CheckKind::Cel(_) | CheckKind::Command(_))
     )
 }

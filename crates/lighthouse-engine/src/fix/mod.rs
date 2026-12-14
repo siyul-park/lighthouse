@@ -29,7 +29,7 @@ use std::{
 use lighthouse_model::{Fingerprint, Preview, Safety, ucm::Capability};
 use lighthouse_plugin::FixRule;
 use lighthouse_protocol::hash;
-use lighthouse_spec::{Catalog, FixKind, FixScope, Programs, Rule, Task};
+use lighthouse_spec::{Catalog, Fix, FixKind, FixScope, Program, Rule, Task};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -77,7 +77,9 @@ impl FixPlan {
     pub fn from_catalog(catalog: &Catalog) -> Self {
         let mut plan = Self::default();
         for rule in catalog.rules() {
-            let Some(fix) = &rule.fix else { continue };
+            let Some(fix) = rule.primary_fix() else {
+                continue;
+            };
             if matches!(fix.kind, FixKind::Model { .. }) {
                 continue;
             }
@@ -103,19 +105,12 @@ impl FixPlan {
             if matches!(fix.kind, FixKind::Cel { .. }) {
                 plan.scopes.insert(
                     rule.id().to_owned(),
-                    FixScope::of_fix(rule.fix.as_ref(), FixScope::Files),
+                    FixScope::of_fix(Some(fix), FixScope::Files),
                 );
             }
-            if let FixKind::Command(command) = &fix.kind {
-                plan.commands.insert(
-                    rule.id().to_owned(),
-                    CommandFix {
-                        programs: command.programs(rule),
-                        scope: FixScope::of_fix(rule.fix.as_ref(), FixScope::Files),
-                        requires: fix.requires.clone(),
-                        description: rule.title.clone(),
-                    },
-                );
+            if matches!(fix.kind, FixKind::Command(_)) {
+                plan.commands
+                    .insert(rule.id().to_owned(), CommandFix::of(rule, fix));
             }
         }
         plan
@@ -134,10 +129,9 @@ impl FixPlan {
     ) -> Self {
         for rule in catalog.rules() {
             let by_model = rule
-                .fix
-                .as_ref()
-                .is_none_or(|fix| matches!(fix.kind, FixKind::Model { .. }));
-            if rule.check.is_none() || !by_model || !permitted.contains(rule.id()) {
+                .fixes()
+                .all(|fix| matches!(fix.kind, FixKind::Model { .. }));
+            if !rule.has_check() || !by_model || !permitted.contains(rule.id()) {
                 continue;
             }
             self.insert(
@@ -240,13 +234,60 @@ impl FixPlan {
 /// finding, through the rewrite path it shares with an agent.
 #[derive(Debug, Clone)]
 pub(super) struct CommandFix {
-    programs: Programs,
+    /// The rule's own, which serves every language that gives none.
+    default: Option<CommandBlock>,
+    languages: BTreeMap<String, CommandBlock>,
+    /// How far the change of the rule's own fix may go, or of the first
+    /// language's when it has none.
+    scope: FixScope,
+    /// What the fix does, in the words of the rule's title.
+    description: String,
+}
+
+/// One command block of a fix: the program and what holds it.
+#[derive(Debug, Clone)]
+pub(super) struct CommandBlock {
+    program: Program,
     /// How far its change may go.
     scope: FixScope,
     /// What the language of the file must provide for the fix to be made.
     requires: Vec<Capability>,
-    /// What the fix does, in the words of the rule's title.
-    description: String,
+}
+
+impl CommandBlock {
+    fn new(fix: &Fix) -> Option<Self> {
+        let FixKind::Command(command) = &fix.kind else {
+            return None;
+        };
+        Some(Self {
+            program: command.program.clone(),
+            scope: FixScope::of_fix(Some(fix), FixScope::Files),
+            requires: fix.requires.clone(),
+        })
+    }
+}
+
+impl CommandFix {
+    /// The command fix of `rule`, whose `primary` fix is a command.
+    fn of(rule: &Rule, primary: &Fix) -> Self {
+        let languages = rule
+            .languages
+            .iter()
+            .filter_map(|(id, l)| Some((id.clone(), CommandBlock::new(l.fix.as_ref()?)?)))
+            .collect();
+        Self {
+            default: rule.fix.as_ref().and_then(CommandBlock::new),
+            languages,
+            scope: FixScope::of_fix(Some(primary), FixScope::Files),
+            description: rule.title.clone(),
+        }
+    }
+
+    /// The block that fixes the files of `language`: the one the language
+    /// gives, else the rule's own.
+    pub(super) fn of_language(&self, language: &str) -> Option<&CommandBlock> {
+        self.languages.get(language).or(self.default.as_ref())
+    }
 }
 
 /// How one rule's findings are fixed, as the catalog says.

@@ -396,14 +396,18 @@ impl<'e> Proposer<'e> {
         let language = outcome
             .project
             .file(&finding.file)
-            .map_or("", |f| f.lang.as_str());
-        let program = fix.programs.of(language);
+            .map_or("", |f| f.analysis_language());
+        let program = fix.of_language(language).map(|block| &block.program);
         if !program.is_some_and(is_filter) {
             return Ok(None);
         }
-        let program = self.program_of(language, fix)?;
+        let block = self.block_of(language, fix)?;
         sources.text(&finding.file)?;
-        Ok(Some(self.asked(outcome, finding, Some(program.clone()))))
+        Ok(Some(self.asked(
+            outcome,
+            finding,
+            Some(block.program.clone()),
+        )))
     }
 
     fn asked(&self, outcome: &Outcome, finding: &Diagnostic, program: Option<Program>) -> Ask {

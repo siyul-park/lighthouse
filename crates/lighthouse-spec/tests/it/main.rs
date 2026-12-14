@@ -12,6 +12,7 @@ mod fixes;
 mod harness_free;
 mod kinds;
 mod kinds_option;
+mod languages;
 mod layers;
 mod local;
 mod models;

@@ -1055,8 +1055,7 @@
           "type": "array"
         },
         "command": {
-          "default": [],
-          "description": "The program and its arguments, run without a shell. `{{ request.file.path }}`,\n`{{ request.files }}`, `{{ request.finding.line }}`, `{{ request.finding.symbol }}`, `{{ request.rule.id }}` and `{model}` fill whole\narguments where the binding point accepts them; they say how many\nfiles a run is given. A rule's `check` and `fix` may leave it out\nwhen each language it covers gives its own program under\n`languages.<id>`.",
+          "description": "The program and its arguments, run without a shell. `{{ request.file.path }}`,\n`{{ request.files }}`, `{{ request.finding.line }}`, `{{ request.finding.symbol }}`, `{{ request.rule.id }}` and `{model}` fill whole\narguments where the binding point accepts them; they say how many\nfiles a run is given.",
           "items": {
             "type": "string"
           },
@@ -1148,6 +1147,9 @@
           ]
         }
       },
+      "required": [
+        "command"
+      ],
       "type": "object"
     }
   },
