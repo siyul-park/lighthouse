@@ -257,3 +257,42 @@ fn the_fixes_of_a_rule_agree_on_safety_priority_and_scope() {
         );
     }
 }
+
+#[test]
+fn a_rule_with_a_command_in_any_language_is_in_the_recommended_project() {
+    let model = "      check:\n        type: model\n        prompt: Is it?\n";
+    let command = format!("      check:\n{}", indented(COMMAND, 4));
+    let languages = format!("    go:\n{model}    rust:\n{command}");
+    let catalog = loaded(rule_of(None, &languages)).unwrap();
+
+    let rules = lighthouse_spec::Config::parse_inline("extends = [\"p/recommended\"]")
+        .unwrap()
+        .resolve(std::path::Path::new("a.rs"), "rust", catalog.projects())
+        .unwrap();
+
+    assert!(
+        rules.contains_key("p/a"),
+        "{:?}",
+        rules.keys().collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn a_fixed_example_needs_a_fix_for_its_own_language() {
+    let examples = "  examples:
+    - name: bad
+      language: rust
+      kind: invalid
+      files: [{ path: a.rs, body: x }]
+      fixed: [{ path: a.rs, body: y }]
+    - name: good
+      language: rust
+      kind: valid
+      files: [{ path: a.rs, body: y }]
+";
+    let files = rule_with(&format!(
+        "  check:\n{CEL}  languages:\n    go:\n      fix:\n        type: cel\n        safety: safe\n        edits: '[remove(request.finding.span)]'\n    rust: {{}}\n{examples}"
+    ));
+
+    rejected(files, "needs an invalid example with `fixed`");
+}

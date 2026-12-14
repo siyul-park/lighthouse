@@ -9,7 +9,7 @@ use std::{
     sync::Arc,
 };
 
-use lighthouse_model::{Diagnostic, Options, RunScope};
+use lighthouse_model::{Diagnostic, Options, RunScope, ucm::Capability};
 
 use lighthouse_plugin::{Context, Error as PluginError, Reads, Rule, RuleManifest};
 use lighthouse_protocol::hash;
@@ -20,6 +20,7 @@ use crate::{
     Composition, Error,
     cel_rule::CelRule,
     command::{self, CommandRule},
+    fact::class_of,
     library,
     manifest::{rule_manifest, rule_options, validate_options},
 };
@@ -74,11 +75,7 @@ impl Check {
             }
             None => None,
         };
-        let kinds = Kinds {
-            default,
-            languages,
-            command,
-        };
+        let kinds = Kinds::of(default, languages, command);
         if kinds.cels().next().is_none() && kinds.command.is_none() {
             return Ok(None);
         }
@@ -217,6 +214,18 @@ impl Rule for Check {
         self.kinds.cels().any(|rule| rule.after_suppression())
     }
 
+    fn after_suppression_in(&self, language: &str) -> bool {
+        self.kinds
+            .cel_in(language)
+            .is_some_and(|rule| rule.after_suppression())
+    }
+
+    fn requires_in(&self, language: &str) -> &[Capability] {
+        self.rule
+            .check_in(language)
+            .map_or(&[], |check| check.requires.as_slice())
+    }
+
     fn batches(&self) -> bool {
         self.kinds
             .command
@@ -271,7 +280,9 @@ impl Rule for Check {
     /// Runs once per file or once over the project, following the rule's scope.
     fn check(&self, ctx: &Context, options: &Options) -> Result<Vec<Diagnostic>, PluginError> {
         let mut found = match &self.kinds.command {
-            Some(rule) => rule.check(&self.meta, ctx, &self.resolved(options, ctx)?)?,
+            Some(rule) => rule.check(&self.meta, ctx, &|language| {
+                rule_options(&self.rule, options, language)
+            })?,
             None => Vec::new(),
         };
         // What the model is asked is read only by a rule that has CEL to run.
@@ -283,6 +294,37 @@ impl Rule for Check {
 }
 
 impl Kinds {
+    /// The blocks of a rule as one: they read the facts of the graph under
+    /// one class, the class of what they read together, which is what the
+    /// rule registers.
+    fn of(
+        default: Option<CelRule>,
+        languages: BTreeMap<String, Option<CelRule>>,
+        command: Option<Arc<CommandRule>>,
+    ) -> Self {
+        let mut all: Option<Reads> = None;
+        for (_, reads) in default
+            .iter()
+            .chain(languages.values().filter_map(Option::as_ref))
+            .filter_map(CelRule::reads)
+        {
+            match &mut all {
+                Some(all) => all.merge(&reads),
+                None => all = Some(reads),
+            }
+        }
+        let class = all.as_ref().map(class_of);
+        let shared = |block: CelRule| Arc::new(block.classed(class.as_deref()));
+        Self {
+            default: default.map(shared),
+            languages: languages
+                .into_iter()
+                .map(|(language, block)| (language, block.map(shared)))
+                .collect(),
+            command,
+        }
+    }
+
     /// The CEL block that judges the files of `language`.
     fn cel_in(&self, language: &str) -> Option<&Arc<CelRule>> {
         match self.languages.get(language) {
@@ -330,9 +372,9 @@ fn cel_rule(
     rule: &spec::Rule,
     check: &spec::Check,
     block: &str,
-) -> Result<Option<Arc<CelRule>>, Error> {
+) -> Result<Option<CelRule>, Error> {
     match &check.kind {
-        CheckKind::Cel(cel) => Ok(Some(Arc::new(CelRule::new(comp, rule, cel, block)?))),
+        CheckKind::Cel(cel) => Ok(Some(CelRule::new(comp, rule, cel, block)?)),
         CheckKind::Command(_) => Ok(None),
         CheckKind::Model(model) => {
             let Some(cel) = model.as_cel(rule.scope.subject) else {
@@ -343,7 +385,7 @@ fn cel_rule(
             {
                 return Ok(None);
             }
-            Ok(Some(Arc::new(CelRule::new(comp, rule, &cel, block)?)))
+            Ok(Some(CelRule::new(comp, rule, &cel, block)?))
         }
     }
 }

@@ -343,11 +343,15 @@ impl<'a> RuleTester<'a> {
         example: &Example,
         spent: &mut Spent,
     ) -> Result<Vec<Interference>, String> {
-        let fixing = rule
-            .fix_in(&example.language)
-            .is_some_and(Fix::deterministic)
-            && example.kind == ExampleKind::Invalid
-            && !example.fixed.is_empty();
+        let fix = rule.fix_in(&example.language);
+        let wants_fix = example.kind == ExampleKind::Invalid && !example.fixed.is_empty();
+        if wants_fix && fix.is_none() {
+            return Err(format!(
+                "`fixed` expects a fix, and the rule has none for language `{}`",
+                example.language
+            ));
+        }
+        let fixing = fix.is_some_and(Fix::deterministic) && wants_fix;
         // A fix is judged by every rule of its engine, so the other rules
         // have an engine of their own there.
         let others = if example.kind == ExampleKind::Valid || fixing {

@@ -87,7 +87,8 @@ impl Provenance {
 /// What one language changes about a rule: the values of its params and the
 /// `check` and `fix` that replace the rule's own for its files. A block here
 /// stands whole in place of the rule's: nothing is taken from the rule's own,
-/// and it may be of another `type`.
+/// and a `check` may be of another `type` (a `fix` may not: see
+/// [`LanguageSpec::fix`]).
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LanguageSpec {

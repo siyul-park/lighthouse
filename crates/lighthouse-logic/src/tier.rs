@@ -14,7 +14,7 @@ use cel::{
     Program,
     common::ast::{Expr, IdedExpr, LiteralValue},
 };
-use lighthouse_spec::{CelCheck, Check, CheckKind, Env, FixKind, Rule, children};
+use lighthouse_spec::{CelCheck, Check, CheckKind, Env, Fix, FixKind, Rule, children};
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -129,10 +129,16 @@ fn never(env: &Env, cel: &CelCheck) -> bool {
     })
 }
 
-/// The ordering the fix's edits call, if they call one.
+/// The ordering the fixes' edits call, if they call one: the placement of
+/// any block over the ordering of another.
 fn orders(env: &Env, rule: &Rule) -> Option<Ordering> {
-    // `primary_fix()` stands for the rule as a whole: the tier is of the rule.
-    let fix = rule.primary_fix()?;
+    rule.fixes()
+        .filter_map(|fix| ordering_of(env, fix))
+        .max_by_key(|ordering| matches!(ordering, Ordering::Across))
+}
+
+/// The ordering the edits of one fix call, if they call one.
+fn ordering_of(env: &Env, fix: &Fix) -> Option<Ordering> {
     let FixKind::Cel { edits, .. } = &fix.kind else {
         return None;
     };

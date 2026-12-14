@@ -1029,3 +1029,52 @@ fn the_examples_of_a_language_pass_under_the_block_of_that_language_only() {
     assert!(failures_of_blocks(BLOCKS).is_empty());
     assert_eq!(failures_of_blocks(&swapped).len(), 2);
 }
+
+/// A rule about symbols: its own block reads `name`, and its `rust` block
+/// reads `kind`, which the facts of the symbols hold only for a rule that
+/// reads them.
+const READS: &str = "apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: demo/blocks
+spec:
+  title: Blocks
+  context: Each language is checked by its own block.
+  scope: { subject: symbol }
+  requirement: A function MUST NOT take parameters.
+  severity: warn
+  check:
+    type: cel
+    select: symbol
+    where: 'object.name == \"main\"'
+    message: m
+  languages:
+    markdown: {}
+    rust:
+      check:
+        type: cel
+        select: symbol
+        where: 'size(object.params) > 0'
+        message: has parameters
+  examples:
+    - name: rust-reads-its-params
+      language: rust
+      kind: invalid
+      files:
+        - path: src/lib.rs
+          body: 'fn a(x: i32) {}'
+      expect:
+        - line: 1
+    - name: no-function
+      language: rust
+      kind: valid
+      files:
+        - path: src/lib.rs
+          body: 'fn a() {}'
+";
+
+#[test]
+fn a_block_reads_the_facts_of_its_own_language_whatever_another_block_reads() {
+    let failures = failures_of_blocks(READS);
+    assert!(failures.is_empty(), "{failures:?}");
+}

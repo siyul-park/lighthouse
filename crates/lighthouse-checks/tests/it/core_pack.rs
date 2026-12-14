@@ -203,11 +203,15 @@ fn every_fix_names_a_registered_fixer_and_the_registry_holds_no_other() {
             .fixer(id)
             .unwrap_or_else(|| panic!("{id} has a fix but no registered fixer"));
         assert_eq!(&fixer.manifest().id, id);
-        assert_eq!(
-            fixer.manifest().requires,
-            fix.needs(&lighthouse_test_support::cel()),
-            "{id}"
-        );
+        let mut needs = Vec::new();
+        for fix in rule.fixes() {
+            for capability in fix.needs(&lighthouse_test_support::cel()) {
+                if !needs.contains(&capability) {
+                    needs.push(capability);
+                }
+            }
+        }
+        assert_eq!(fixer.manifest().requires, needs, "{id}");
     }
     let registered: std::collections::BTreeSet<_> =
         registry.fixers().map(|f| f.manifest().id.clone()).collect();

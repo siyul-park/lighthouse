@@ -876,7 +876,7 @@
     },
     "LanguageSpec": {
       "additionalProperties": false,
-      "description": "What one language changes about a rule: the values of its params and the\n`check` and `fix` that replace the rule's own for its files. A block here\nstands whole in place of the rule's: nothing is taken from the rule's own,\nand it may be of another `type`.",
+      "description": "What one language changes about a rule: the values of its params and the\n`check` and `fix` that replace the rule's own for its files. A block here\nstands whole in place of the rule's: nothing is taken from the rule's own,\nand a `check` may be of another `type` (a `fix` may not: see\n[`LanguageSpec::fix`]).",
       "properties": {
         "check": {
           "anyOf": [

@@ -481,6 +481,16 @@ pub trait Rule: Send + Sync {
     fn after_suppression(&self) -> bool {
         false
     }
+    /// [`Rule::after_suppression`] for the files of `language`, whose check
+    /// may be another block than the rule's own.
+    fn after_suppression_in(&self, _language: &str) -> bool {
+        self.after_suppression()
+    }
+    /// The capabilities the rule requires of the provider of `language`, the
+    /// ones of the block that judges its files.
+    fn requires_in(&self, _language: &str) -> &[Capability] {
+        &self.manifest().capabilities
+    }
     /// The sort of subject whose facts the rule's expressions read (`symbol`,
     /// `function` or `test`) and the fields they read of it; none for a rule
     /// that reads no fact of a subject.

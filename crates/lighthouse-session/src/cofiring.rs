@@ -136,10 +136,15 @@ pub(crate) fn overlap(a: &Rule, b: &Rule, language: Option<&str>) -> bool {
     }
 }
 
-/// What a rule selects: its check's `select`, else its scope's subject.
-pub(crate) fn sort(rule: &Rule) -> String {
-    // `primary_check()` stands for the rule as a whole: what it selects, not in a language.
-    match rule.primary_check().map(|c| &c.kind) {
+/// What a rule selects in `language` (in any, for the rule as a whole): its
+/// check's `select`, else its scope's subject.
+pub(crate) fn sort(rule: &Rule, language: Option<&str>) -> String {
+    // Without a language, `primary_check()` stands for the rule as a whole.
+    let check = match language {
+        Some(language) => rule.check_in(language),
+        None => rule.primary_check(),
+    };
+    match check.map(|c| &c.kind) {
         Some(CheckKind::Cel(check)) => check
             .selects(rule.scope.subject)
             .map_or_else(|| rule.scope.subject.to_string(), |s| s.name().to_owned()),
@@ -162,5 +167,5 @@ fn subject(finding: &Diagnostic) -> String {
 /// Whether two rules are about the same sort of subject and both apply to
 /// `language`.
 fn comparable(a: &Rule, b: &Rule, language: &str) -> bool {
-    sort(a) == sort(b) && overlap(a, b, Some(language))
+    sort(a, Some(language)) == sort(b, Some(language)) && overlap(a, b, Some(language))
 }

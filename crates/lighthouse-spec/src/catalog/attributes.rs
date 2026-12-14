@@ -140,10 +140,27 @@ pub(super) fn settle(packs: &mut [Pack], attributes: &mut [Attribute]) -> Result
         .flat_map(|p| &mut p.sections)
         .flat_map(|s| &mut s.rules)
     {
-        let mut settled = settle_use(rule.attribute_use(), (&by_id, attributes, &languages));
-        for (key, block) in &rule.attribute_use().blocks {
-            let block = settle_use(block, (&by_id, attributes, &languages));
-            settled.blocks.insert(key.clone(), block);
+        let context = (&by_id, attributes, &languages);
+        // What the rule means is what its blocks read together, each
+        // resolved against what that block selects.
+        let uses = rule.attribute_use();
+        let direct: BTreeMap<String, AttributeRef> = if uses.blocks.is_empty() {
+            refs(&uses.reads, uses.select, attributes)
+        } else {
+            uses.blocks
+                .values()
+                .flat_map(|block| refs(&block.reads, block.select, attributes))
+                .collect::<Vec<_>>()
+        }
+        .into_iter()
+        .map(|r| (r.id.clone(), r))
+        .collect();
+        let mut settled = settle_use(uses, direct.into_values().collect(), context);
+        for (key, block) in &uses.blocks {
+            let direct = refs(&block.reads, block.select, attributes);
+            settled
+                .blocks
+                .insert(key.clone(), settle_use(block, direct, context));
         }
         rule.set_attribute_use(settled);
     }
@@ -182,9 +199,9 @@ fn read_block(rule: &Rule, check: Option<&Check>, fix: Option<&Fix>) -> Result<R
 /// they read in their turn, and how each computes in every language.
 fn settle_use(
     uses: &AttributeUse,
-    (by_id, attributes, languages): (&BTreeMap<&str, &Attribute>, &[Attribute], &BTreeSet<&str>),
+    direct: Vec<AttributeRef>,
+    (by_id, _, languages): (&BTreeMap<&str, &Attribute>, &[Attribute], &BTreeSet<&str>),
 ) -> AttributeUse {
-    let direct = refs(&uses.reads, uses.select, attributes);
     let mut settled = uses.clone();
     settled.blocks.clear();
     settled.closures.clear();

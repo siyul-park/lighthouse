@@ -120,11 +120,10 @@ impl Engine {
                 .attribute_params(&input.file.path, &input.file.lang, &self.projects)?;
         let mut attributes = AttributeParams::new();
         let mut tasks = Vec::new();
-        for rule in run
-            .rules
-            .iter()
-            .filter(|r| r.manifest().scope == RunScope::File && r.after_suppression() == after)
-        {
+        for rule in run.rules.iter().filter(|r| {
+            r.manifest().scope == RunScope::File
+                && r.after_suppression_in(file.analysis_language()) == after
+        }) {
             let Some((options, level, applies)) =
                 self.judged(run.project, *rule, &resolved, file, &mut gathered)
             else {
@@ -163,10 +162,11 @@ impl Engine {
                 continue;
             };
             let Some(level) = config.level else { continue };
-            let missing = meta.capabilities.iter().find(|c| {
-                languages
+            let missing = languages.iter().find_map(|&l| {
+                let provider = self.provider(l).manifest();
+                rule.requires_in(&provider.id)
                     .iter()
-                    .any(|&l| !self.provider(l).manifest().capabilities.contains(c))
+                    .find(|c| !provider.capabilities.contains(c))
             });
             if let Some(missing) = missing {
                 gathered.notices.insert(format!(

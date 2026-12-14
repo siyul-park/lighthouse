@@ -80,7 +80,12 @@ impl Fixer {
                 FixKind::Command(_) | FixKind::Model { .. } | FixKind::Rpc { .. } => None,
             })
         };
-        let default = arm(rule.fix.as_ref(), None)?;
+        // A rule with no check of its own is checked only in the languages
+        // that give one, each of which has the fix compiled against it.
+        let default = match rule.check {
+            Some(_) => arm(rule.fix.as_ref(), None)?,
+            None => None,
+        };
         let mut languages = BTreeMap::new();
         for (id, spec) in &rule.languages {
             if spec.check.is_some() || spec.fix.is_some() {

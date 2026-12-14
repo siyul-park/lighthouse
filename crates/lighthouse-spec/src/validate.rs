@@ -237,10 +237,11 @@ fn fix(rule: &Rule, cel: &Env) -> Result<(), Error> {
             return Err(Error::invalid(id, format!("{place}: {reason}")));
         }
     }
-    let fixed = rule
-        .examples
-        .iter()
-        .any(|e| e.kind == ExampleKind::Invalid && !e.fixed.is_empty());
+    let fixed = rule.examples.iter().any(|e| {
+        e.kind == ExampleKind::Invalid
+            && !e.fixed.is_empty()
+            && rule.fix_in(&e.language).is_some_and(Fix::deterministic)
+    });
     if rule.fixes().any(Fix::deterministic) && !fixed {
         return Err(Error::invalid(
             id,
@@ -255,6 +256,12 @@ fn fix(rule: &Rule, cel: &Env) -> Result<(), Error> {
         }
         if example.kind != ExampleKind::Invalid {
             return Err(fail("only an invalid example has `fixed`"));
+        }
+        if rule.fix_in(&example.language).is_none() {
+            return Err(fail(&format!(
+                "`fixed` needs a fix for language `{}`",
+                example.language
+            )));
         }
         let mut seen = BTreeSet::new();
         for file in &example.fixed {

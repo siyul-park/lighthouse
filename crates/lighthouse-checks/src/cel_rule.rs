@@ -104,6 +104,15 @@ impl CelRule {
         })
     }
 
+    /// The block reading the facts of the graph under `class`, the class of
+    /// what every block of its rule reads together.
+    pub(crate) fn classed(mut self, class: Option<&str>) -> Self {
+        if let Some(class) = class {
+            class.clone_into(&mut self.class);
+        }
+        self
+    }
+
     /// The id and version of each library the expressions call: part of what
     /// a stored finding depends on.
     pub(crate) fn libraries(&self) -> &BTreeMap<String, String> {

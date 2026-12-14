@@ -98,7 +98,7 @@ impl CelFix {
         let fail = |message: String| PluginError::Failed(format!("{id}: fix: {message}"));
         let finding = request.finding;
         let project = request.project;
-        let language = project.file(&finding.file).map(|f| f.lang.as_str());
+        let language = project.file(&finding.file).map(|f| f.analysis_language());
         let options = rule_options(&self.rule, request.options, language)?;
         let indexes = Queried::new(request.queries);
         let over = Over {
@@ -181,7 +181,7 @@ impl CelFix {
         let language = request
             .project
             .file(request.file)
-            .map(|f| f.lang.as_str())
+            .map(|f| f.analysis_language())
             .unwrap_or_default();
         let options = rule_options(&self.rule, request.options, Some(language))?;
         let indexes = Queried::new(request.queries);

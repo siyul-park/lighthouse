@@ -530,7 +530,7 @@ pub fn gaps(session: &Session, rule: &Rule) -> Result<Vec<String>> {
         .catalog
         .rules()
         .filter(|d| d.id() != rule.id() && active.contains(d.id()))
-        .filter(|d| sort(d) == sort(rule) && overlap(rule, d, None))
+        .filter(|d| sort(d, None) == sort(rule, None) && overlap(rule, d, None))
         .filter(|d| lighthouse_logic::tier(session.comp.cel(), d).tier == Tier::T)
         .map(|d| d.id().to_owned())
         .collect();
