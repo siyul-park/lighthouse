@@ -23,12 +23,17 @@ spec:
     select: symbol
     variables:
     - name: spelled
-      expression: "!object.generated ? params.initialisms.filter(w, params.style == 'lowerCamel'
+      expression: "!object.generated ? params.initialisms.filter(w, params.style == 'snake'
+        ? regex.matches(object.name, '(^|[a-z0-9_])' + w + '([A-Z0-9_]|$)')
+        : params.style == 'lowerCamel'
         ? regex.matches(object.name, '[a-z0-9]' + w + '([A-Z0-9_]|$)')
         : regex.matches(object.name, '(^|[a-z0-9])' + w.substring(0, 1) + w.substring(1).lowerAscii()
           + '([A-Z0-9_]|$)')) : []"
     where: size(variables.spelled) > 0 && !object.conventional_method
-    message: "{{ object.name + (params.style == 'lowerCamel' ? ' uses the upper-case initialism '
+    message: "{{ object.name + (params.style == 'snake' ? ' uses the upper-case initialism '
+      + variables.spelled[0] + '; write it in lower case: ' + object.name.replace(variables.spelled[0],
+      variables.spelled[0].lowerAscii())
+      : params.style == 'lowerCamel' ? ' uses the upper-case initialism '
       + variables.spelled[0] + '; write it in lower camel case' : ' spells the initialism ' + variables.spelled[0]
       + ' in lower case; write it ' + variables.spelled[0]) }}"
     evidence:
@@ -44,9 +49,9 @@ spec:
     properties:
       style:
         type: string
-        enum: [upper, lowerCamel]
+        enum: [upper, lowerCamel, snake]
         default: upper
-        description: Whether initialisms must be uppercase or follow lowerCamelCase.
+        description: Whether initialisms must be uppercase, follow lowerCamelCase, or be all lower case in snake_case names.
       initialisms:
         type: array
         items:
@@ -100,7 +105,7 @@ spec:
         initialisms: []
     cel:
       params:
-        style: lowerCamel
+        style: snake
     typescript:
       params:
         style: lowerCamel
@@ -173,13 +178,12 @@ spec:
           check:
             type: cel
             select: symbol
-            variables:
-            - name: httpURL
-              expression: 'true'
             where: object.name == 'example'
             message: Example
-    expect: [{ line: 14 }]
-  - name: cel-lower-camel-initialism
+            evidence:
+              http_URL: object.name
+    expect: [{ line: 16 }]
+  - name: cel-snake-case-initialism
     language: cel
     kind: valid
     canonical: true
@@ -198,11 +202,10 @@ spec:
           check:
             type: cel
             select: symbol
-            variables:
-            - name: httpUrl
-              expression: 'true'
             where: object.name == 'example'
             message: Example
+            evidence:
+              http_url: object.name
 
   - name: rust-configured-initialism
     language: rust

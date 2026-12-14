@@ -1323,7 +1323,7 @@ Derived from: Lighthouse, coding-patterns#naming-49da70c5; Google TypeScript Sty
 | option | default | meaning |
 | --- | --- | --- |
 | `initialisms` | `["ACL","API","ASCII","CPU","CSS","DNS","EOF","GUID","HTML","HTTP","HTTPS","ID","IP","JSON","LHS","QPS","RAM","RHS","RPC","SLA","SMTP","SQL","SSH","TCP","TLS","TTL","UDP","UI","UID","UUID","URI","URL","UTF8","VM","XML","XMPP","XSRF","XSS"]`; rust: `[]` | Initialisms that must be written in capitals, as upper-case words. |
-| `style` | `"upper"`; cel: `"lowerCamel"`; typescript: `"lowerCamel"` | Whether initialisms must be uppercase or follow lowerCamelCase. |
+| `style` | `"upper"`; cel: `"snake"`; typescript: `"lowerCamel"` | Whether initialisms must be uppercase, follow lowerCamelCase, or be all lower case in snake_case names. |
 
 ```go invalid
 package sample
