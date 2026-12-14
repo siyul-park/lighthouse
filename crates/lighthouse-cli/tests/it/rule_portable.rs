@@ -192,8 +192,52 @@ spec:
       body: a
 ";
 
-#[test]
-fn a_project_that_extends_core_authoring_has_the_cel_of_its_rules_checked() {
+/// The same rule, its check given by the `text` language alone.
+const UNUSED_VARIABLE_OF_A_LANGUAGE: &str = "apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: local/short
+spec:
+  title: Notes stay short
+  context: Notes are read in one glance.
+  scope:
+    subject: file
+  requirement: A note MUST NOT exceed three lines.
+  severity: warn
+  languages:
+    text:
+      check:
+        type: cel
+        select: file
+        variables:
+          - name: limit
+            expression: '3'
+        where: object.lines > 3
+        message: too long
+  examples:
+  - name: long
+    language: text
+    kind: invalid
+    files:
+    - path: note.txt
+      body: |-
+        a
+        b
+        c
+        d
+    expect: [{ line: 1 }]
+  - name: short
+    language: text
+    kind: valid
+    canonical: true
+    files:
+    - path: note.txt
+      body: a
+";
+
+/// What `lighthouse check` reports over a project holding `rule`, with and
+/// without `core/authoring` extended.
+fn authored(rule: &str) -> (String, String) {
     let (yaml, toml) = (
         lighthouse_test_support::lang_yaml(),
         lighthouse_test_support::lang_toml(),
@@ -203,22 +247,36 @@ fn a_project_that_extends_core_authoring_has_the_cel_of_its_rules_checked() {
     for dir in [&with, &without] {
         lighthouse_test_support::installed(&dir.path().join(".home"), &yaml);
         lighthouse_test_support::installed(&dir.path().join(".home"), &toml);
-        write(dir.path(), ".lighthouse/rules/short.yaml", UNUSED_VARIABLE);
+        write(dir.path(), ".lighthouse/rules/short.yaml", rule);
     }
-
     let found = lighthouse(with.path()).arg("check").assert();
     let missed = lighthouse(without.path()).arg("check").assert();
+    (stdout(&found), stdout(&missed))
+}
 
-    let found = stdout(&found);
+#[test]
+fn a_project_that_extends_core_authoring_has_the_cel_of_its_rules_checked() {
+    let (found, missed) = authored(UNUSED_VARIABLE);
+
     assert!(
         found.contains("design/no-unused-symbol: limit is never used"),
         "{found}"
     );
-    let missed = stdout(&missed);
     assert!(
         !missed.contains("limit is never used"),
         "no CEL is checked unless the project asks for it: {missed}"
     );
+}
+
+#[test]
+fn the_cel_of_the_check_a_language_gives_is_checked_too() {
+    let (found, missed) = authored(UNUSED_VARIABLE_OF_A_LANGUAGE);
+
+    assert!(
+        found.contains("design/no-unused-symbol: limit is never used"),
+        "{found}"
+    );
+    assert!(!missed.contains("limit is never used"), "{missed}");
 }
 
 #[test]

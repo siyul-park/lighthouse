@@ -629,13 +629,17 @@ fn core_authoring_selects_the_regions_the_repository_had_before_it_shared_them()
 
     assert!(was.len() > 500, "the repository has regions: {}", was.len());
     assert!(
-        expressions.len() * 2 < before.injections().len(),
+        expressions.len() < before.injections().len(),
         "the entries are consolidated: {} of {}",
         expressions.len(),
         before.injections().len()
     );
-    assert_eq!(is.len(), was.len());
-    assert!(is == was, "the regions differ");
+    // What it adds is the `where` of the two model checks of the repository.
+    assert_eq!(is.len(), was.len() + 2);
+    assert!(
+        was.iter().all(|region| is.contains(region)),
+        "a region the repository had is lost"
+    );
 }
 
 #[test]

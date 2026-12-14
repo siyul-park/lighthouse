@@ -100,6 +100,74 @@ spec:
         identity:
           kind: $.documents[*].kind
           name: $.documents[*].metadata.name
+    - id: rule-model-variables
+      files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Rule" && @.spec.check.type == "model").spec.check.variables[*]'
+      language: cel
+      context:
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
+        variable:
+          value: $.expression
+          name: $.name
+    - id: rule-model-where
+      files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Rule" && @.spec.check.type == "model").spec.check.where'
+      language: cel
+      context:
+        declared: true
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
+    - id: rule-language-variables
+      files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Rule").spec.languages.*.check?(@.type == "cel" || @.type == "model").variables[*]'
+      language: cel
+      context:
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
+        variable:
+          value: $.expression
+          name: $.name
+    - id: rule-language-expressions
+      files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Rule").spec.languages.*.check?(@.type == "cel" || @.type == "model")[''where'',''abstain'']'
+      language: cel
+      context:
+        declared: true
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
+    - id: rule-language-keyed
+      files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Rule").spec.languages.*.check?(@.type == "cel")[''evidence'',''identity'',''at''].*'
+      language: cel
+      context:
+        declared: true
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
+    - id: rule-language-message
+      files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Rule").spec.languages.*.check?(@.type == "cel").message'
+      language: cel
+      syntax: template
+      context:
+        declared: true
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
+    - id: rule-language-fix
+      files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']
+      select: '$.documents[*]?(@.kind == "Rule").spec.languages.*.fix?(@.type == "cel").edits'
+      language: cel
+      context:
+        declared: true
+        identity:
+          kind: $.documents[*].kind
+          name: $.documents[*].metadata.name
     # The names a decision author declares that hold no CEL: each is a symbol,
     # so the naming rules read them like any other name.
     - id: params
