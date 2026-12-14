@@ -68,3 +68,55 @@ fn fixing_describe() {
             .brief
     );
 }
+
+const WITH_MODEL_BLOCK: &str = r#"apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: local/judged
+spec:
+  title: Judged
+  context: One language is judged by a model.
+  scope: { subject: file }
+  requirement: A note MUST NOT say hello.
+  severity: warn
+  check:
+    type: cel
+    select: file
+    where: 'object.path.endsWith(".txt")'
+    message: m
+  languages:
+    text:
+      check:
+        type: model
+        prompt: Does it say hello?
+  examples:
+    - name: bad
+      language: text
+      kind: invalid
+      files: [{ path: a.txt, body: hello }]
+      expect: [{ line: 1 }]
+    - name: good
+      language: text
+      kind: valid
+      files: [{ path: a.txt, body: bye }]
+"#;
+
+#[test]
+fn a_rule_with_a_model_block_does_not_run_where_no_classifier_is_bound() {
+    let dir = project_with("error", UNSANDBOXED);
+    crate::fixture::write(
+        dir.path(),
+        ".lighthouse/rules/judged.yaml",
+        WITH_MODEL_BLOCK,
+    );
+    let session = session(dir.path());
+    let rule = session.catalog.rule("local/judged").unwrap();
+
+    let described = Fixing::of(&session)
+        .unwrap()
+        .describe(rule, Aim::Rule("local/judged"))
+        .unwrap();
+
+    assert_eq!(described.check.by, CheckBy::Cel);
+    assert!(!described.check.runs);
+}

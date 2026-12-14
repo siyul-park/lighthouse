@@ -72,6 +72,13 @@ impl Fixing {
         let commands = rule
             .checks()
             .any(|check| matches!(check.kind, CheckKind::Command(_)));
+        let models = rule
+            .checks()
+            .any(|check| matches!(check.kind, CheckKind::Model(_)));
+        let classifier = Needs::Model {
+            rule: id.to_owned(),
+            task: Task::Classification,
+        };
         let available = Availability::new(self.sandboxed, &self.models);
         let fix = self.plan.get(id).map(|binding| {
             let why = available.of(&binding.needs).err();
@@ -91,7 +98,8 @@ impl Fixing {
             check: CheckInfo {
                 by,
                 runs: available.of(&needs).is_ok()
-                    && (!commands || available.of(&Needs::Program).is_ok()),
+                    && (!commands || available.of(&Needs::Program).is_ok())
+                    && (!models || available.of(&classifier).is_ok()),
             },
             fix,
             brief,
