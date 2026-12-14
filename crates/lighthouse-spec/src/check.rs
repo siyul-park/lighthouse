@@ -71,7 +71,7 @@ impl<'de> Deserialize<'de> for Check {
                 "prompt",
             ],
             Some("command") => &command,
-            Some("model") => &["over", "variables", "select", "prompt", "identity"],
+            Some("model") => &["select", "variables", "where", "prompt", "identity"],
             other => {
                 return Err(D::Error::custom(match other {
                     None => "a check needs a `type`: cel, command or model".to_owned(),
@@ -95,6 +95,14 @@ impl CheckKind {
     /// incomplete, and that of any other is skipped with a notice.
     pub fn deterministic(&self) -> bool {
         !matches!(self, Self::Model(_))
+    }
+
+    /// The program of a `command` check.
+    pub fn program(&self) -> Option<&crate::Program> {
+        match self {
+            Self::Command(command) => Some(&command.program),
+            _ => None,
+        }
     }
 
     /// The `type` as written in a rule file.

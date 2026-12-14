@@ -35,7 +35,7 @@ spec:
   severity: info
   check:
     type: model
-    select: >-
+    where: >-
       object.func != null && size(object.func.placement.file) > 0 && object.func.placement.file.misfiled && object.func.placement.file.uses >= 3
   provenance:
     wasDerivedFrom:

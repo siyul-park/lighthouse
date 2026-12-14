@@ -1,4 +1,4 @@
-//! The `select` of a model check picks the subjects a model is asked about.
+//! The `where` of a model check picks the subjects a model is asked about.
 //! Each select is run as the `where` of a cel check over a synthetic project:
 //! what it selects is what the model runtime would ask about. (The runtime
 //! itself is tested end to end in the CLI's `models` tests.)
@@ -24,7 +24,7 @@ fn reviewed(mut spec: Value) -> String {
     let check = spec["check"].as_object_mut().unwrap();
     check.remove("abstain");
     check.remove("at");
-    let name = match spec["check"]["select"].as_str() {
+    let name = match spec["check"]["where"].as_str() {
         Some("function") => "object.name",
         Some("module") => "object.path",
         _ => "object.name",
@@ -35,9 +35,9 @@ fn reviewed(mut spec: Value) -> String {
     format!("{}{}", LOCAL_HEAD, serde_json::to_string(&spec).unwrap())
 }
 
-/// The model rule `id` whose `select` is the `where` of a cel check.
+/// The model rule `id` whose `where` is the `where` of a cel check.
 fn selecting(spec: &Value, id: &str, subject: &str) -> String {
-    let select = spec["check"]["select"]
+    let select = spec["check"]["where"]
         .as_str()
         .unwrap_or_else(|| panic!("{id} has a select"));
     let name = if subject == "module" {
