@@ -269,7 +269,7 @@ impl Select {
 #[serde(deny_unknown_fields)]
 pub struct Variable {
     /// A snake_case identifier that no expression variable already uses.
-    #[schemars(regex(pattern = r"^[a-z][a-z0-9]*(_(?![0-9]+(_|$))[a-z0-9]+)*$"))]
+    #[schemars(regex(pattern = crate::name::SNAKE_CASE))]
     pub name: String,
     /// CEL.
     pub expression: String,

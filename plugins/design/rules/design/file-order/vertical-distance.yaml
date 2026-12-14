@@ -26,10 +26,10 @@ spec:
     # when it is not placed.
     - name: place
       expression: >-
-        cel.bind(at, request.file.layout.placed_ids.indexOf(object.id), at < 0 ? -1 : request.file.layout.places[at])
+        cel.bind(i, request.file.layout.placed_ids.indexOf(object.id), i < 0 ? -1 : request.file.layout.places[i])
     - name: previous_place
       expression: >-
-        cel.bind(at, request.file.layout.placed_ids.indexOf(object.gap.previous), at < 0 ? -1 : request.file.layout.places[at])
+        cel.bind(i, request.file.layout.placed_ids.indexOf(object.gap.previous), i < 0 ? -1 : request.file.layout.places[i])
     # Whether the declaration, and the one before it, are in the group `private`,
     # where the callers decide the order of the members, not their owners.
     - name: in_private
@@ -53,10 +53,10 @@ spec:
         : !variables.in_private
         ? object.gap.between.filter(b, (b.kind != 'method' || b.owner_key != object.owner_key)
             && !(request.file.layout.blocks == 'kind' && request.file.layout.groups.indexOf('method') >= 0
-              ? cel.bind(at, cel.bind(i, request.file.layout.placed_ids.indexOf(b.id), i < 0 ? -1 : request.file.layout.places[i]),
-                  variables.previous_place >= 0 && at >= variables.previous_place && at <= variables.place
+              ? cel.bind(p, cel.bind(i, request.file.layout.placed_ids.indexOf(b.id), i < 0 ? -1 : request.file.layout.places[i]),
+                  variables.previous_place >= 0 && p >= variables.previous_place && p <= variables.place
                   && variables.previous_place / 1000000 == request.file.layout.groups.indexOf('method')
-                  && variables.place / 1000000 == variables.previous_place / 1000000 && at / 1000000 == variables.previous_place / 1000000)
+                  && variables.place / 1000000 == variables.previous_place / 1000000 && p / 1000000 == variables.previous_place / 1000000)
               : false))
         : !variables.previous_in_private ? []
         : object.gap.between.filter(b, request.file.layout.private_ids.indexOf(b.id) >= 0

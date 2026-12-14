@@ -303,6 +303,11 @@ fn declare_name(
     let extent_end = position("extentEnd").unwrap_or(source.source_range[1] as usize);
     let (name_start, name_end) = match (position("nameStart"), position("nameEnd")) {
         (Some(start), Some(end)) => (start, end),
+        // Without explicit offsets the name is the mapping key before the
+        // value. When it is not (a comment between the key and the value, a
+        // flow mapping), the span is zero-width at the extent start: the
+        // symbol still exists, only its name span is not narrower than its
+        // extent.
         _ => key_before(&file.text, extent_start, &name).unwrap_or((extent_start, extent_start)),
     };
     let document = source_document(&source.context, &file.file.path, &source.node_pointer);

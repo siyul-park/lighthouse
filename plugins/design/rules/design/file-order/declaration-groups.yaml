@@ -100,7 +100,7 @@ spec:
         expression: >-
           request.file.layout.private_ids.map(p,
             cel.bind(callers, request.file.layout.private_members.filter(m, p in m.file_uses)
-                .sortBy(m, cel.bind(of, request.file.layout.private_ids.indexOf(m.id), request.file.layout.private_ranks.slice(of, of + 1)[0])),
+                .sortBy(m, cel.bind(i, request.file.layout.private_ids.indexOf(m.id), request.file.layout.private_ranks.slice(i, i + 1)[0])),
               size(callers) == 0 ? '' : callers.slice(size(callers) - 1, size(callers))[0].name))
       # Per module, the placed declarations that are misplaced: the fewest
       # that, moved, put the module in order, each as
@@ -152,8 +152,8 @@ spec:
         expression: >-
           cel.bind(slots, request.file.layout.slots,
             lists.range(size(slots)).map(i,
-              cel.bind(me, slots[i],
-                (slots.slice(0, i).filter(r, r[0] == me[0] && r[1] > me[1])
+              cel.bind(s, slots[i],
+                (slots.slice(0, i).filter(r, r[0] == s[0] && r[1] > s[1])
                   .map(r, {'id': r[2], 'name': r[3], 'line': r[4], 'place': r[1]}) + [{}])[0])))
       # The declarations moved above a blank variable (`var _ I = T`) with no
       # declaration to follow: they are reported once per blank variable, at

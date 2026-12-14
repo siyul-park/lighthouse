@@ -60,10 +60,10 @@ spec:
     # not placed.
     - name: place
       expression: >-
-        cel.bind(at, request.file.layout.placed_ids.indexOf(object.id), at < 0 ? -1 : request.file.layout.places[at])
+        cel.bind(i, request.file.layout.placed_ids.indexOf(object.id), i < 0 ? -1 : request.file.layout.places[i])
     - name: lead_place
       expression: >-
-        cel.bind(at, request.file.layout.placed_ids.indexOf(variables.lead.id), at < 0 ? -1 : request.file.layout.places[at])
+        cel.bind(i, request.file.layout.placed_ids.indexOf(variables.lead.id), i < 0 ? -1 : request.file.layout.places[i])
     # Whether the declaration, and its lead, are in the group `private`, where
     # the callers decide the order of the members, not their owners.
     - name: in_private

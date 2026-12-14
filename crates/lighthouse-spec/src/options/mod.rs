@@ -61,7 +61,7 @@ impl fmt::Display for OptionType {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct OptionsSchema {
     #[serde(default)]
-    #[schemars(extend("propertyNames" = {"pattern": "^[a-z][a-z0-9]*(_(?![0-9]+(_|$))[a-z0-9]+)*$"}))]
+    #[schemars(extend("propertyNames" = {"pattern": crate::name::SNAKE_CASE}))]
     pub properties: BTreeMap<String, OptionSchema>,
     #[serde(default)]
     pub additional_properties: bool,

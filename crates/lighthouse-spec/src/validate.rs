@@ -332,7 +332,7 @@ fn option_schema<'a>(
     }
     for (key, property) in &schema.properties {
         if let Some(problem) = crate::name::problem(key) {
-            return Err(Error::invalid(id, format!("option {problem}")));
+            return Err(Error::invalid(id, format!("params key {problem}")));
         }
         if property.reference.is_some() && property.target().is_none() {
             return Err(Error::invalid(

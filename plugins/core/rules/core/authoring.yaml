@@ -112,6 +112,9 @@ spec:
           name: $.documents[*].metadata.name
         declaration:
           kind: param
+          # Only an anchor: a region needs one string source, and the params
+          # object has none. The declaration is read from the key; the text of
+          # the description is not analysed as CEL for this declaration.
           value: $.description
     - id: attribute-fields
       files: ['**/rules/**/*.{yaml,yml}', '**/.lighthouse/**/*.{yaml,yml}']

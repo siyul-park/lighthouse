@@ -32,7 +32,7 @@ pub struct AttributeSpec {
     pub subject: AttributeSubject,
     /// The name nodes of the subject read it by: snake_case, and no field of
     /// the node or of its ancestors kinds.
-    #[schemars(regex(pattern = r"^[a-z][a-z0-9]*(_(?![0-9]+(_|$))[a-z0-9]+)*$"))]
+    #[schemars(regex(pattern = crate::name::SNAKE_CASE))]
     pub field: String,
     pub description: String,
     /// What a project may tune, as a rule's `params`.

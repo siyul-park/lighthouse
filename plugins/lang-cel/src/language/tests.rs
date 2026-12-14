@@ -260,7 +260,9 @@ const DOCUMENT: &str = "params:
     max_words:
       description: d
 field: owner_name
-expression: 7
+variables:
+  - name: owner_name
+    expression: 7
 where: params.max_words > size(variables.owner_name) && params.max_words > 0
 ";
 
@@ -286,7 +288,7 @@ fn declarations() -> Answer {
     let param = at("max_words:");
     let object_end = at("d\nfield") + 1;
     let field = at("owner_name");
-    let variable = at("owner_name");
+    let variable = at("- name: owner_name") + "- name: ".len();
     let embedded = EmbeddedFile {
         file: File {
             path: PathBuf::from("rules/example.yaml"),
