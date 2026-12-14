@@ -19,6 +19,7 @@ mod gitattributes;
 mod ignores;
 mod kinds;
 mod model_check;
+mod name;
 mod options;
 mod origin;
 mod pack;

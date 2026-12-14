@@ -268,7 +268,8 @@ impl Select {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Variable {
-    /// A lower-case identifier that no expression variable already uses.
+    /// A snake_case identifier that no expression variable already uses.
+    #[schemars(regex(pattern = r"^[a-z][a-z0-9]*(_(?![0-9]+(_|$))[a-z0-9]+)*$"))]
     pub name: String,
     /// CEL.
     pub expression: String,
@@ -278,12 +279,10 @@ impl Variable {
     /// What is wrong with the name or the expression, described.
     pub(crate) fn problem(&self, cel: &Env) -> Option<String> {
         let name = self.name.as_str();
-        let valid = !name.is_empty()
-            && name
-                .chars()
-                .all(|c| c.is_ascii_lowercase() || c == '_' || c.is_ascii_digit())
-            && !ROOTS.contains(&name);
-        if !valid {
+        if let Some(problem) = crate::name::problem(name) {
+            return Some(format!("check variables: {problem}"));
+        }
+        if ROOTS.contains(&name) {
             return Some(format!("check variables: `{name}` is not a usable name"));
         }
         compile_problem(cel, &format!("check variable `{name}`"), &self.expression)

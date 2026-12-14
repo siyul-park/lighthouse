@@ -246,6 +246,48 @@ fn options(kind: &str, default: &str, per_language: &str) -> String {
 }
 
 #[test]
+fn a_param_key_is_snake_case_words() {
+    let keyed = |key: &str| options("integer", "1", "").replace("max:", &format!("{key}:"));
+    for key in ["max_words", "utf8", "max"] {
+        Catalog::from_files(rule_with(&keyed(key)), &lighthouse_test_support::cel()).unwrap();
+    }
+    for key in ["maxWords", "Max", "step_1", "a__b", "_a"] {
+        let files = rule_with(&keyed(key));
+        let error = Catalog::from_files(files, &lighthouse_test_support::cel())
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains("p/a")
+                && error.contains(&format!("`{key}`"))
+                && error.contains("snake_case"),
+            "{key}: {error}"
+        );
+    }
+}
+
+#[test]
+fn a_variable_name_is_snake_case_words() {
+    let variables = |name: &str| {
+        format!(
+            "  check:\n    type: cel\n    select: file\n    variables:\n      - {{ name: {name}, expression: '1' }}\n    where: 'true'\n    message: m\n{EXAMPLE_PAIR}"
+        )
+    };
+    for name in ["owner_count", "utf8"] {
+        Catalog::from_files(rule_with(&variables(name)), &lighthouse_test_support::cel()).unwrap();
+    }
+    for name in ["ownerCount", "step_1", "a__b", "_a"] {
+        let error =
+            Catalog::from_files(rule_with(&variables(name)), &lighthouse_test_support::cel())
+                .unwrap_err()
+                .to_string();
+        assert!(
+            error.contains(&format!("`{name}`")) && error.contains("snake_case"),
+            "{name}: {error}"
+        );
+    }
+}
+
+#[test]
 fn option_values_match_their_type() {
     Catalog::from_files(
         rule_with(&options("integer", "1", "")),

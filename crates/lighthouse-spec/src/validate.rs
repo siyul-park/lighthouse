@@ -282,11 +282,8 @@ fn attribute_alone(attribute: &crate::Attribute, cel: &Env) -> Result<(), Error>
             attribute.subject.name()
         )));
     }
-    if !snake(&attribute.field) {
-        return Err(invalid(format!(
-            "field `{}` is not snake_case",
-            attribute.field
-        )));
+    if let Some(problem) = crate::name::problem(&attribute.field) {
+        return Err(invalid(format!("field {problem}")));
     }
     if crate::RESERVED_FIELDS.contains(&attribute.field.as_str()) {
         return Err(invalid(format!("field `{}` is reserved", attribute.field)));
@@ -309,17 +306,6 @@ fn attribute_alone(attribute: &crate::Attribute, cel: &Env) -> Result<(), Error>
         }
     }
     Ok(())
-}
-
-/// A snake_case name: lowercase letters, digits and single underscores, not
-/// ending in one.
-fn snake(name: &str) -> bool {
-    name.chars().next().is_some_and(|c| c.is_ascii_lowercase())
-        && name
-            .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
-        && !name.ends_with('_')
-        && !name.contains("__")
 }
 
 /// The params an attribute declares: the same rules as a rule's options.
@@ -345,6 +331,9 @@ fn option_schema<'a>(
         ));
     }
     for (key, property) in &schema.properties {
+        if let Some(problem) = crate::name::problem(key) {
+            return Err(Error::invalid(id, format!("option {problem}")));
+        }
         if property.reference.is_some() && property.target().is_none() {
             return Err(Error::invalid(
                 id,

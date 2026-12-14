@@ -32,6 +32,7 @@
         },
         "field": {
           "description": "The name nodes of the subject read it by: snake_case, and no field of\nthe node or of its ancestors kinds.",
+          "pattern": "^[a-z][a-z0-9]*(_(?![0-9]+(_|$))[a-z0-9]+)*$",
           "type": "string"
         },
         "languages": {
@@ -207,6 +208,9 @@
             "$ref": "#/$defs/OptionSchema"
           },
           "default": {},
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9]*(_(?![0-9]+(_|$))[a-z0-9]+)*$"
+          },
           "type": "object"
         }
       },
@@ -221,7 +225,8 @@
           "type": "string"
         },
         "name": {
-          "description": "A lower-case identifier that no expression variable already uses.",
+          "description": "A snake_case identifier that no expression variable already uses.",
+          "pattern": "^[a-z][a-z0-9]*(_(?![0-9]+(_|$))[a-z0-9]+)*$",
           "type": "string"
         }
       },

@@ -97,7 +97,15 @@ fn a_field_is_unique_over_the_hierarchy_snake_case_and_not_reserved() {
         let reserved = [symbol("a", "file", field)];
         assert!(catalog(&reserved, "").is_err(), "{field}");
     }
-    for field in ["Bad", "two__words", "trailing_", "9lives", "a-b"] {
+    for field in [
+        "Bad",
+        "two__words",
+        "trailing_",
+        "9lives",
+        "a-b",
+        "step_1",
+        "camelCase",
+    ] {
         let bad = [symbol("a", "file", field)];
         assert!(catalog(&bad, "").is_err(), "{field}");
     }
@@ -463,10 +471,11 @@ fn variable() {
     for variable in [
         "{ name: Bad, expression: '1' }",
         "{ name: object, expression: '1' }",
+        "{ name: f_2, expression: '1' }",
     ] {
         assert!(catalog(&[], &check(variable)).is_err(), "{variable}");
     }
-    let usable = "{ name: f_2, expression: '1' }";
+    let usable = "{ name: f2, expression: '1' }";
     assert!(catalog(&[], &check(usable)).is_ok());
 }
 
