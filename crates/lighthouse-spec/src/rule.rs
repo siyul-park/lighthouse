@@ -168,13 +168,14 @@ impl Rule {
         Self(Resource::new(metadata, spec), Arc::default())
     }
 
-    /// The rule as a model is told about it: its requirement, what the check
-    /// asks (the `prompt`, else the requirement) and its examples as shots.
+    /// The rule as a model is told about it, whatever the language: its
+    /// requirement, what its checks ask (the first `prompt` of its own check
+    /// or a language's, else the requirement) and its examples as shots.
     pub fn reference(&self) -> RuleRef {
-        let prompt = self.check.as_ref().and_then(|check| match &check.kind {
+        let prompt = self.checks().find_map(|check| match &check.kind {
             CheckKind::Cel(cel) => cel.prompt.clone(),
             CheckKind::Model(model) => model.prompt.clone(),
-            _ => None,
+            CheckKind::Command(_) => None,
         });
         self.reference_with(prompt)
     }

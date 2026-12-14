@@ -370,9 +370,12 @@ impl<'e> Proposer<'e> {
         if let Some(gap) = self.overlay_gap(language) {
             return Err(gap);
         }
+        let analysis = outcome
+            .project
+            .file(&finding.file)
+            .map_or("", |f| f.analysis_language());
         if let Some(missing) = fixer
-            .manifest()
-            .requires
+            .requires_in(analysis)
             .iter()
             .find(|c| !engine.provides(language, **c))
         {

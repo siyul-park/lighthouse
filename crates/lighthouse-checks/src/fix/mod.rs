@@ -12,7 +12,7 @@ use std::{collections::BTreeMap, sync::Arc};
 
 use lighthouse_model::{
     Safety,
-    ucm::{File, FixOutcome},
+    ucm::{Capability, File, FixOutcome},
 };
 use lighthouse_plugin::{Error as PluginError, FixRequest, FixerManifest, ValuesRequest};
 use lighthouse_spec::{Fix, FixKind, Rule};
@@ -43,6 +43,7 @@ struct Arms {
 struct Arm {
     fix: cel::CelFix,
     safety: Safety,
+    requires: Vec<Capability>,
 }
 
 impl Arms {
@@ -72,6 +73,7 @@ impl Fixer {
                 FixKind::Cel { edits, .. } => Some(Arm {
                     fix: cel::CelFix::new(comp, rule, edits, language)?,
                     safety: fix.safety,
+                    requires: fix.needs(comp.cel()),
                 }),
                 // The fix run itself serves a command and a model. Rpc is not
                 // supported yet: the rule keeps its fix, no fixer is built, and
@@ -140,6 +142,12 @@ impl lighthouse_plugin::Fixer for Fixer {
             },
             Err(reason) => FixOutcome::declined(reason),
         })
+    }
+
+    fn requires_in(&self, language: &str) -> &[Capability] {
+        self.arms
+            .of(language)
+            .map_or(&[], |arm| arm.requires.as_slice())
     }
 
     fn values(&self, request: &ValuesRequest) -> Result<serde_json::Value, PluginError> {

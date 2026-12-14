@@ -1004,7 +1004,12 @@ fn blocks_files(rule: &str) -> lighthouse_spec::Files {
 
 /// The failures of the examples of `rule`, a variant of [`BLOCKS`].
 fn failures_of_blocks(rule: &str) -> Vec<String> {
-    let files = blocks_files(rule);
+    failures_of_files(blocks_files(rule))
+}
+
+/// The failures of the examples of the rules of `files`, over the rust and
+/// markdown plugins.
+fn failures_of_files(files: lighthouse_spec::Files) -> Vec<String> {
     let catalog = Catalog::from_files(files.clone(), &lighthouse_test_support::cel()).unwrap();
     let config = lighthouse_spec::Config::parse_inline(&format!(
         "plugins = [{{ id = \"lang-rust\", path = {:?} }}, {{ id = \"lang-markdown\", path = {:?} }}]",
@@ -1076,5 +1081,79 @@ spec:
 #[test]
 fn a_block_reads_the_facts_of_its_own_language_whatever_another_block_reads() {
     let failures = failures_of_blocks(READS);
+    assert!(failures.is_empty(), "{failures:?}");
+}
+
+/// A rule whose own fix reads `custom`, which only `markdown` has a value
+/// for, and whose `rust` language replaces the fix alone.
+const FIX_ONLY: &str = "apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: demo/blocks
+spec:
+  title: Blocks
+  context: A fix-only override keeps the check of the rule.
+  scope: { subject: symbol }
+  requirement: A file MUST NOT exist.
+  severity: error
+  check:
+    type: cel
+    select: symbol
+    where: 'object.kind == \"function\"'
+    message: flagged
+  fix:
+    safety: unsafe
+    type: cel
+    edits: 'request.file.custom > 0 ? [remove(request.finding.span)] : []'
+  languages:
+    markdown: {}
+    rust:
+      fix:
+        safety: unsafe
+        type: cel
+        edits: '[remove(request.finding.span)]'
+  examples:
+    - name: rust-is-flagged-and-fixed
+      language: rust
+      kind: invalid
+      files:
+        - path: src/lib.rs
+          body: 'fn a() {}'
+      expect:
+        - line: 1
+      fixed:
+        - path: src/lib.rs
+          body: ''
+    - name: no-function-is-clean
+      language: rust
+      kind: valid
+      files:
+        - path: src/lib.rs
+          body: 'const A: i32 = 1;'
+";
+
+const CUSTOM: &str = "apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata:
+  name: demo/custom
+spec:
+  subject: file
+  field: custom
+  description: d
+  languages:
+    markdown:
+      value:
+        type: cel
+        expression: '1'
+";
+
+#[test]
+fn a_language_that_replaces_only_the_fix_keeps_the_check_without_the_attributes_of_the_fix_it_left()
+{
+    let mut files = blocks_files(FIX_ONLY);
+    files.insert("demo/custom.yaml".to_owned(), CUSTOM.to_owned());
+
+    let failures = failures_of_files(files);
+
     assert!(failures.is_empty(), "{failures:?}");
 }

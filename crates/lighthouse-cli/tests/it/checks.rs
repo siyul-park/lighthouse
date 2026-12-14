@@ -526,6 +526,19 @@ fn overridden(own: &str, block: &str) -> TempDir {
     dir
 }
 
+/// `lighthouse rule test` over the text examples of `local/probe`: it ran
+/// some, and none failed.
+fn passes_its_examples(dir: &Path) {
+    lighthouse(dir)
+        .args(["rule", "test", "local/probe", "--language", "text"])
+        .assert()
+        .success()
+        .stdout(
+            predicate::str::contains(" 0 failure(s)")
+                .and(predicate::str::contains(" 0 run(s)").not()),
+        );
+}
+
 fn reported(dir: &Path) -> String {
     let out = lighthouse(dir).arg("check").output().unwrap();
     String::from_utf8_lossy(&out.stdout).into_owned()
@@ -542,11 +555,7 @@ fn a_command_block_of_a_language_judges_its_files_in_place_of_a_cel_check() {
         "{report}"
     );
     assert!(!report.contains("from cel"), "{report}");
-    lighthouse(dir.path())
-        .args(["rule", "test", "local/probe"])
-        .assert()
-        .success()
-        .stdout(predicate::str::contains(" 0 failure(s)"));
+    passes_its_examples(dir.path());
 }
 
 #[test]
@@ -566,11 +575,7 @@ fn a_cel_block_of_a_language_judges_its_files_in_place_of_a_command_check() {
         "the command does not judge a text file: {report}"
     );
     assert!(!report.contains("from command"), "{report}");
-    lighthouse(dir.path())
-        .args(["rule", "test", "local/probe"])
-        .assert()
-        .success()
-        .stdout(predicate::str::contains(" 0 failure(s)"));
+    passes_its_examples(dir.path());
 }
 
 /// A rule of file subjects judged by `own`, whose `go` language requires a
@@ -623,8 +628,8 @@ fn a_block_that_reads_the_directives_does_not_defer_the_blocks_of_other_language
 
 #[test]
 fn a_variable_a_language_check_declares_serves_the_fix_the_rule_gives() {
-    let block = "type: cel\n        select: file\n        variables: [{ name: limit, expression: '1' }]\n        where: variables.limit > 0 && object.path.startsWith(\"bad\")\n        message: from cel\n";
-    let fix = "  fix:\n    safety: safe\n    type: cel\n    edits: 'variables.limit > 0 ? [remove(request.finding.span)] : []'\n";
+    let block = "type: cel\n        select: file\n        variables: [{ name: limit, expression: '1' }]\n        where: variables.limit > 0 && object.path.startsWith(\"bad\") && object.lines > 0\n        message: from cel\n";
+    let fix = "  fix:\n    safety: safe\n    type: cel\n    edits: 'variables.limit > 0 ? [remove({\"start\": {\"line\": 1, \"col\": 1}, \"end\": {\"line\": 1, \"col\": 6}})] : []'\n";
     let rule = rule(&format!(
         "{fix}  languages:\n    text:\n      check:\n        {block}"
     ))
@@ -634,11 +639,7 @@ fn a_variable_a_language_check_declares_serves_the_fix_the_rule_gives() {
     );
     let dir = project(&rule);
 
-    lighthouse(dir.path())
-        .args(["rule", "test", "local/probe"])
-        .assert()
-        .success()
-        .stdout(predicate::str::contains(" 0 failure(s)"));
+    passes_its_examples(dir.path());
 }
 
 #[test]

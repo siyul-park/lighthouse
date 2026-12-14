@@ -72,6 +72,12 @@ pub trait Fixer: Send + Sync {
     fn manifest(&self) -> &FixerManifest;
     fn fix(&self, request: &FixRequest) -> Result<FixOutcome, Error>;
 
+    /// What the fix of `language` requires of the provider of the file it
+    /// fixes: that of the block that serves the language, when blocks differ.
+    fn requires_in(&self, _language: &str) -> &[Capability] {
+        &self.manifest().requires
+    }
+
     /// What the fixes of one file share, which depends on the file and not on
     /// the finding: built once and handed to each as [`FixRequest::values`].
     /// `Null` when the fixer shares nothing.

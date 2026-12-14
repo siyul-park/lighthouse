@@ -6,8 +6,8 @@ use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
-    Catalog, Check, CheckKind, Env, Error, Example, ExampleKind, Fix, FixKind, OptionType, Program,
-    Rule, RuleStatus, Select,
+    Catalog, Check, CheckKind, Env, Error, Example, ExampleKind, Fix, FixKind, FixScope,
+    OptionType, Program, Rule, RuleStatus, Select,
     catalog::LOCAL_PACK,
     options::KINDS,
     sources::{SourceLine, has_keyword},
@@ -610,7 +610,13 @@ fn language_fix(rule: &Rule, fix: &Fix) -> Result<(), &'static str> {
     }
     // The fix plan holds these once for the rule, and the blocks write them
     // all the same.
-    let settings = |f: &Fix| (f.safety, f.priority, f.kind.declared_scope());
+    let settings = |f: &Fix| {
+        (
+            f.safety,
+            f.priority,
+            FixScope::of_fix(Some(f), FixScope::Files),
+        )
+    };
     if rule.fixes().any(|other| settings(other) != settings(fix)) {
         return Err("the fixes of a rule agree on `safety`, `priority` and `scope`");
     }

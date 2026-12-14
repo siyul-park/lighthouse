@@ -60,8 +60,14 @@ impl Check {
             None => None,
         };
         let mut languages = BTreeMap::new();
+        // A language that gives a check or a fix has the check that judges
+        // it compiled under its own key: what it reads is what its pair of
+        // blocks reads.
         for (language, spec) in &rule.languages {
-            if let Some(check) = &spec.check {
+            if spec.check.is_none() && spec.fix.is_none() {
+                continue;
+            }
+            if let Some(check) = rule.check_in(language) {
                 languages.insert(language.clone(), cel_rule(comp, rule, check, language)?);
             }
         }

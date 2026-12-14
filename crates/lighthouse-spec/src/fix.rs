@@ -133,15 +133,6 @@ impl Fix {
 }
 
 impl FixKind {
-    /// How far the change may go, as declared; `None` when it declares none.
-    pub fn declared_scope(&self) -> Option<FixScope> {
-        match self {
-            Self::Cel { scope, .. } | Self::Model { scope, .. } => *scope,
-            Self::Command(command) => command.scope,
-            Self::Rpc { .. } => None,
-        }
-    }
-
     /// The `type` as written in a rule file.
     pub fn name(&self) -> &'static str {
         match self {

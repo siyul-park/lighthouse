@@ -296,3 +296,27 @@ fn a_fixed_example_needs_a_fix_for_its_own_language() {
 
     rejected(files, "needs an invalid example with `fixed`");
 }
+
+#[test]
+fn fix_scopes_are_compared_as_they_resolve_not_as_they_are_declared() {
+    // The own fix declares none, which is `references`.
+    let same = with_go_fix(
+        "        safety: safe\n        scope: references\n        edits: '[remove(request.finding.span)]'\n",
+    );
+    loaded(same).unwrap();
+
+    let narrower = with_go_fix(
+        "        safety: safe\n        scope: file\n        edits: '[remove(request.finding.span)]'\n",
+    );
+    rejected(narrower, "agree on");
+}
+
+#[test]
+fn the_prompt_of_a_model_check_a_language_gives_is_the_prompt_of_the_rule_told_to_models() {
+    let model = "      check:\n        type: model\n        prompt: Is it a note?\n";
+    let catalog = loaded(rule_of(None, &format!("    go:\n{model}"))).unwrap();
+
+    let told = catalog.rule("p/a").unwrap().reference();
+
+    assert_eq!(told.prompt, "Is it a note?");
+}

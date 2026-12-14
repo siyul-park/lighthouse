@@ -136,6 +136,23 @@ pub(crate) fn overlap(a: &Rule, b: &Rule, language: Option<&str>) -> bool {
     }
 }
 
+/// Whether two rules select the same sort of subject in some language both
+/// apply to (in any, when neither names a language).
+pub(crate) fn share_a_sort(a: &Rule, b: &Rule) -> bool {
+    let languages: BTreeSet<&str> = a
+        .languages
+        .keys()
+        .chain(b.languages.keys())
+        .map(String::as_str)
+        .collect();
+    if languages.is_empty() {
+        return sort(a, None) == sort(b, None);
+    }
+    languages.into_iter().any(|language| {
+        overlap(a, b, Some(language)) && sort(a, Some(language)) == sort(b, Some(language))
+    })
+}
+
 /// What a rule selects in `language` (in any, for the rule as a whole): its
 /// check's `select`, else its scope's subject.
 pub(crate) fn sort(rule: &Rule, language: Option<&str>) -> String {

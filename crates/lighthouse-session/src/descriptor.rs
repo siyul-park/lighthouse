@@ -56,8 +56,8 @@ impl Fixing {
     /// `None` for a rule without a check.
     pub fn describe(&self, rule: &Rule, aim: Aim<'_>) -> Option<Descriptor> {
         let id = rule.id();
-        // No language is known here: `by` is the rule's own check, and a
-        // command in any block needs a program.
+        // No language is known here: `by` and what it needs are the rule's
+        // own check's; a command in any block needs a program as well.
         let (by, needs) = match &rule.primary_check()?.kind {
             CheckKind::Cel(_) => (CheckBy::Cel, Needs::Nothing),
             CheckKind::Command(_) => (CheckBy::Command, Needs::Program),
@@ -69,16 +69,9 @@ impl Fixing {
                 },
             ),
         };
-        let needs = match needs {
-            Needs::Nothing
-                if rule
-                    .checks()
-                    .any(|check| matches!(check.kind, CheckKind::Command(_))) =>
-            {
-                Needs::Program
-            }
-            needs => needs,
-        };
+        let commands = rule
+            .checks()
+            .any(|check| matches!(check.kind, CheckKind::Command(_)));
         let available = Availability::new(self.sandboxed, &self.models);
         let fix = self.plan.get(id).map(|binding| {
             let why = available.of(&binding.needs).err();
@@ -97,7 +90,8 @@ impl Fixing {
         Some(Descriptor {
             check: CheckInfo {
                 by,
-                runs: available.of(&needs).is_ok(),
+                runs: available.of(&needs).is_ok()
+                    && (!commands || available.of(&Needs::Program).is_ok()),
             },
             fix,
             brief,

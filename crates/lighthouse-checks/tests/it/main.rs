@@ -18,6 +18,7 @@ mod design_rules;
 mod directives;
 mod document_facts;
 mod edge_anchor;
+mod fix_requirements;
 mod fixes;
 mod func_facts;
 mod go;

@@ -8,7 +8,7 @@ use lighthouse_session::consistency::{
 };
 use serde_json::{Value, json};
 
-use crate::fixture::{LONG, project, session, write};
+use crate::fixture::{LONG, project, project_with, session, write};
 
 /// How many files the project has beyond the one its rule fails.
 const NOTES: usize = 25;
@@ -476,4 +476,51 @@ fn a_conflict_an_example_declares_is_told_as_a_record() {
     assert_eq!(told[0]["introduced"], false);
     assert_eq!(checked.verdict, Verdict::Interferes);
     assert_eq!(checked.code(), 0);
+}
+
+/// A rule about symbols that selects `select` in its own check and `symbol`
+/// in the check its `text` language gives (when `own` is `function`).
+fn selecting(name: &str, own: &str, language_block: bool) -> Value {
+    let check = |select: &str, condition: &str| {
+        json!({
+            "type": "cel", "select": select, "where": condition, "message": "m"
+        })
+    };
+    let mut spec = json!({
+        "title": "Symbols", "context": "Symbols are judged.",
+        "scope": { "subject": "symbol" },
+        "requirement": "A symbol MUST NOT be.",
+        "severity": "warn",
+        "check": check(own, "false"),
+        "languages": { "text": {} },
+        "examples": [
+            { "name": "bad", "language": "text", "kind": "invalid",
+              "files": [{ "path": "a.txt", "body": "a" }], "expect": [{ "line": 1 }] },
+            { "name": "good", "language": "text", "kind": "valid",
+              "files": [{ "path": "a.txt", "body": "a" }] }
+        ]
+    });
+    if language_block {
+        spec["languages"]["text"] = json!({ "check": {
+            "type": "cel", "where": "false", "message": "m"
+        }});
+    }
+    json!({ "apiVersion": "lighthouse/v1alpha1", "kind": "Rule", "metadata": { "name": name }, "spec": spec })
+}
+
+#[test]
+fn rules_are_compared_by_what_each_selects_in_a_language_they_share() {
+    let dir = project_with("warn", "\"local/peer\" = \"warn\"\n");
+    let peer = serde_json::to_string(&selecting("local/peer", "symbol", false)).unwrap();
+    write(dir.path(), ".lighthouse/rules/peer.yaml", &peer);
+    let (candidate, id) = consistency::overlay(
+        &session(dir.path()),
+        Target::Document(selecting("local/mixed", "function", true)),
+    )
+    .unwrap();
+    let rule = candidate.catalog.rule(&id).unwrap();
+
+    let told = consistency::gaps(&candidate, rule).unwrap();
+
+    assert_eq!(told, ["local/peer"]);
 }
