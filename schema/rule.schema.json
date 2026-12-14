@@ -887,7 +887,7 @@
               "type": "null"
             }
           ],
-          "description": "How the files of this language are checked, in place of the rule's\n`check`. A `cel` or `model` block selects what the rule's\n`scope.subject` is about, since the meaning is the rule's."
+          "description": "How the files of this language are checked, in place of the rule's\n`check`. A `cel` or `model` block selects what the rule's\n`scope.subject` is about, since the meaning is the rule's. A rule\njudged over the project takes only a `command` block here, beside a\n`command` check or none of its own."
         },
         "fix": {
           "anyOf": [
@@ -898,7 +898,7 @@
               "type": "null"
             }
           ],
-          "description": "How the findings in files of this language are fixed, in place of the\nrule's `fix`."
+          "description": "How the findings in files of this language are fixed, in place of the\nrule's `fix`. The fix blocks of a rule are all `cel` or all `command`\n(a `model` or `rpc` fix stays the rule's own) and agree on `safety`,\n`priority` and `scope`."
         },
         "params": {
           "additionalProperties": true,

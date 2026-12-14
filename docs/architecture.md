@@ -184,7 +184,7 @@ Schema object (`type`, `default`, `description` per property, closed with
 `additionalProperties: false`); `languages.<id>` holds the `params` values of one language and the `check` and `fix`
 blocks that replace the rule's own for its files, as a whole: no field is taken from the rule's block, and the
 block may be of another `type` (a `cel` or `model` block selects the rule's `scope.subject`, since the meaning is
-shared). A rule with no `check` of its own gives one in every language it lists. `check` and `fix` choose a provider by `type`: `check` is
+shared). A rule with no `check` of its own gives one in every language it lists. A rule judged over the project takes only `command` blocks of languages; `model` and `rpc` fixes stay the rule's own; the fix blocks of a rule agree on `safety`, `priority` and `scope`. `check` and `fix` choose a provider by `type`: `check` is
 `cel`, `command` or `model`; `fix` is `cel`, `command`, `model` or `rpc`, with the fields of its type
 next to `safety` and `requires`, and no others.
 
