@@ -414,3 +414,32 @@ fn applicability_admits_an_example_module_as_the_scope_says() {
     assert!(!scope(ExampleScope::Exclude).admits_module(&module, &[]));
     assert!(scope(ExampleScope::Only).admits_module(&module, &[]));
 }
+
+#[test]
+fn the_language_of_a_block_is_the_analysis_language_of_the_file_and_the_regions_it_admits() {
+    let host = File {
+        lang: "markdown".to_owned(),
+        facts: [
+            ("analysisLanguage".to_owned(), "go".to_owned()),
+            ("regions".to_owned(), "rust:code,python:example".to_owned()),
+        ]
+        .into(),
+        ..file("doc.md", false, false)
+    };
+    let own = File {
+        lang: "markdown".to_owned(),
+        ..file("doc.md", false, false)
+    };
+
+    let any = Applicability::default();
+    let code = Applicability {
+        examples: ExampleScope::Exclude,
+        ..Applicability::default()
+    };
+    let rust_only = Applicability::default().only(["rust".to_owned()]);
+
+    assert_eq!(any.judged_languages(&host), ["go", "rust", "python"]);
+    assert_eq!(code.judged_languages(&host), ["go", "rust"]);
+    assert_eq!(rust_only.judged_languages(&host), ["rust"]);
+    assert_eq!(any.judged_languages(&own), ["markdown"]);
+}

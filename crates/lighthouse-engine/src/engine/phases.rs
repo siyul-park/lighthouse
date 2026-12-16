@@ -473,28 +473,22 @@ impl Engine {
     }
 
     /// The first language the rule looks at in `file` whose provider lacks a
-    /// capability the rule requires, and the capability: the language of the
-    /// file itself, when the rule covers it, and that of each of its regions
-    /// the rule covers.
+    /// capability the rule requires, and the capability: the block language
+    /// of each subject the rule covers (see
+    /// [`Applicability::judged_languages`]).
     fn lacking(
         &self,
         rule: &dyn Rule,
         applies: &Applicability,
         file: &File,
     ) -> Option<(String, Capability)> {
-        let host = (applies.admits_language(&file.lang)
-            || applies.admits_language(file.analysis_language()))
-        .then_some(file.lang.as_str());
-        let regions = file
-            .regions()
-            .filter(|(language, example)| {
-                applies.admits_language(language) && applies.examples.admits(*example)
+        applies
+            .judged_languages(file)
+            .into_iter()
+            .find_map(|language| {
+                let unmet = self.gate(rule, language).err()?;
+                Some((language.to_owned(), Unmet::first_capability(&unmet)?))
             })
-            .map(|(language, _)| language);
-        host.into_iter().chain(regions).find_map(|language| {
-            let unmet = self.gate(rule, language).err()?;
-            Some((language.to_owned(), Unmet::first_capability(&unmet)?))
-        })
     }
 
     /// What code a rule may report on at a file: the rule's scope, unless

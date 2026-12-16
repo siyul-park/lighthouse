@@ -411,10 +411,10 @@ impl<'e> Proposer<'e> {
             .file(&finding.file)
             .map_or("", |f| f.analysis_language());
         if let Some(missing) =
-            self.lacking(&finding.rule_id, language, &fixer.requirements_in(analysis))
+            self.lacking(&finding.rule_id, analysis, &fixer.requirements_in(analysis))
         {
             return Err(format!(
-                "language `{language}` lacks the capability `{missing}` the fix needs"
+                "language `{analysis}` lacks the capability `{missing}` the fix needs"
             ));
         }
         sources.text(&finding.file)?;
