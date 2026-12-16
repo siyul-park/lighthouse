@@ -67,6 +67,18 @@ impl Requirements {
         })
     }
 
+    /// Only the capabilities among them: what a provider decides.
+    #[must_use]
+    pub fn capabilities_only(&self) -> Self {
+        Self(
+            self.0
+                .iter()
+                .filter(|r| matches!(r, Requirement::Capability(_)))
+                .cloned()
+                .collect(),
+        )
+    }
+
     /// These requirements without the capabilities: what holds wherever the
     /// language is.
     #[must_use]

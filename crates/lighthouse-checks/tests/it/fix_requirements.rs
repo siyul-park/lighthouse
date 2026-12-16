@@ -1,7 +1,7 @@
 //! What a fix requires of the provider of a file, by the language of the
 //! file: the block that serves the language decides, not the other blocks.
 
-use lighthouse_model::ucm::Capability;
+use lighthouse_model::ucm::{Capability, Requirements};
 use lighthouse_spec::Files;
 
 const RULE: &str = "apiVersion: lighthouse/v1alpha1
@@ -58,7 +58,16 @@ fn a_fixer_requires_what_the_fix_of_the_language_says_and_the_manifest_what_all_
     let registry = lighthouse_test_support::with_packs(files());
     let fixer = registry.fixer("demo/gated").unwrap();
 
-    assert_eq!(fixer.requires_in("go"), [Capability::CompleteReferences]);
-    assert!(fixer.requires_in("text").is_empty());
+    assert_eq!(
+        fixer
+            .requirements_in("go")
+            .capabilities()
+            .collect::<Vec<_>>(),
+        [Capability::CompleteReferences]
+    );
+    assert_eq!(
+        fixer.requirements_in("text").into_owned(),
+        Requirements::default()
+    );
     assert_eq!(fixer.manifest().requires, [Capability::CompleteReferences]);
 }

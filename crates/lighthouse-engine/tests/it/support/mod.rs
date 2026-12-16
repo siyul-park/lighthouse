@@ -4,7 +4,8 @@
 
 use std::{fs, sync::LazyLock};
 
-use lighthouse_engine::{Engine, FixBinding, FixPlan, FixedBy, Needs};
+use lighthouse_engine::{Engine, FixBinding, FixPlan, FixedBy};
+use lighthouse_model::ucm::Requirements;
 use lighthouse_model::{
     Diagnostic, Fingerprint, Incomplete, LineIndex, Options, Position, Safety, Severity, Span,
     ucm::{
@@ -450,7 +451,7 @@ pub fn plan(fixer: &str, cap: Safety) -> FixPlan {
                 requirement: String::new(),
                 context: String::new(),
             },
-            needs: Needs::Nothing,
+            requirements: Requirements::default(),
         },
     );
     plan

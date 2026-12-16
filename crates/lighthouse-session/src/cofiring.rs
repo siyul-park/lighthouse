@@ -9,7 +9,7 @@ use std::{
 };
 
 use lighthouse_model::Diagnostic;
-use lighthouse_spec::{Catalog, CheckKind, Rule};
+use lighthouse_spec::{Catalog, Rule};
 use serde::Serialize;
 
 /// The least share of `N`'s subjects that `S` also reports on (percent) for
@@ -161,12 +161,9 @@ pub(crate) fn sort(rule: &Rule, language: Option<&str>) -> String {
         Some(language) => rule.check_in(language),
         None => rule.primary_check(),
     };
-    match check.map(|c| &c.kind) {
-        Some(CheckKind::Cel(check)) => check
-            .selects(rule.scope.subject)
-            .map_or_else(|| rule.scope.subject.to_string(), |s| s.name().to_owned()),
-        _ => rule.scope.subject.to_string(),
-    }
+    check
+        .and_then(|c| c.kind.block().select(rule.scope.subject))
+        .map_or_else(|| rule.scope.subject.to_string(), |s| s.name().to_owned())
 }
 
 /// What a finding is about: the value its rule selected, as the rule

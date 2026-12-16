@@ -5,10 +5,10 @@
 
 use std::{collections::BTreeMap, path::Path};
 
-use lighthouse_engine::{Availability, FixPlan, Needs};
-use lighthouse_model::{Safety, Task};
+use lighthouse_engine::{Environment, FixBinding, FixPlan, Place};
+use lighthouse_model::Safety;
 use lighthouse_report::{Aim, Apply, CheckBy, CheckInfo, Descriptor, FixBy, FixInfo};
-use lighthouse_spec::{Catalog, CheckKind, Models, Rule};
+use lighthouse_spec::{Catalog, Models, Rule, Server};
 
 use crate::{Result, Session, active_rules, permit::permitted};
 
@@ -56,34 +56,22 @@ impl Fixing {
     /// `None` for a rule without a check.
     pub fn describe(&self, rule: &Rule, aim: Aim<'_>) -> Option<Descriptor> {
         let id = rule.id();
-        // No language is known here: `by` and what it needs are the rule's
-        // own check's; a command in any block needs a program as well.
-        let (by, needs) = match &rule.primary_check()?.kind {
-            CheckKind::Cel(_) => (CheckBy::Cel, Needs::Nothing),
-            CheckKind::Command(_) => (CheckBy::Command, Needs::Program),
-            CheckKind::Model(_) => (
-                CheckBy::Model,
-                Needs::Model {
-                    rule: id.to_owned(),
-                    task: Task::Classification,
-                },
-            ),
+        // No language is known here: `by` is the rule's own check's, and what
+        // runs needs what any of its blocks needs besides a provider's
+        // capabilities.
+        let by = CheckBy::named(rule.primary_check()?.kind.name())?;
+        let environment = Environment::new(self.sandboxed, &self.models, |_| None);
+        let place = Place {
+            rule: id,
+            language: None,
         };
-        let commands = rule
-            .checks()
-            .any(|check| matches!(check.kind, CheckKind::Command(_)));
-        let models = rule
-            .checks()
-            .any(|check| matches!(check.kind, CheckKind::Model(_)));
-        let classifier = Needs::Model {
-            rule: id.to_owned(),
-            task: Task::Classification,
-        };
-        let available = Availability::new(self.sandboxed, &self.models);
         let fix = self.plan.get(id).map(|binding| {
-            let why = available.of(&binding.needs).err();
+            let why = environment
+                .satisfies(&place, &binding.requirements)
+                .err()
+                .map(|unmet| unmet[0].reason);
             FixInfo {
-                by: fix_by(&binding.needs),
+                by: fix_by(binding),
                 safety: binding.cap,
                 runs: why.is_none(),
                 why,
@@ -97,9 +85,9 @@ impl Fixing {
         Some(Descriptor {
             check: CheckInfo {
                 by,
-                runs: available.of(&needs).is_ok()
-                    && (!commands || available.of(&Needs::Program).is_ok())
-                    && (!models || available.of(&classifier).is_ok()),
+                runs: environment
+                    .satisfies(&place, &rule.check_requirements(None, None))
+                    .is_ok(),
             },
             fix,
             brief,
@@ -107,13 +95,13 @@ impl Fixing {
     }
 }
 
-/// Who makes a fix that needs `needs`.
-pub(crate) fn fix_by(needs: &Needs) -> FixBy {
-    match needs {
-        Needs::Nothing => FixBy::Cel,
-        Needs::Program => FixBy::Command,
-        Needs::Model { .. } => FixBy::Model,
-        Needs::Unserved => FixBy::Rpc,
+/// Who makes the fix a binding names, in the words of the descriptor.
+pub(crate) fn fix_by(binding: &FixBinding) -> FixBy {
+    match binding.served_by() {
+        Server::Fixer => FixBy::Cel,
+        Server::Program => FixBy::Command,
+        Server::Agent => FixBy::Model,
+        Server::None => FixBy::Rpc,
     }
 }
 

@@ -3,7 +3,8 @@
 
 use std::fs;
 
-use lighthouse_engine::{Engine, FixBinding, FixPlan, FixRun, FixedBy, Needs};
+use lighthouse_engine::{Engine, FixBinding, FixPlan, FixRun, FixedBy};
+use lighthouse_model::ucm::{Requirement, Requirements};
 use lighthouse_model::{
     Diagnostic, Options, Safety,
     ucm::{EditOp, FixOutcome},
@@ -118,7 +119,7 @@ fn a_file_that_changed_since_it_was_read_is_skipped_and_its_fix_is_declined() {
                 requirement: String::new(),
                 context: String::new(),
             },
-            needs: Needs::Nothing,
+            requirements: Requirements::default(),
         },
     );
 
@@ -222,7 +223,7 @@ fn an_unsafe_fix_is_asked_for_once_while_the_code_stands() {
                 requirement: String::new(),
                 context: String::new(),
             },
-            needs: Needs::Nothing,
+            requirements: Requirements::default(),
         },
     );
 
@@ -312,7 +313,7 @@ fn a_change_to_one_file_asks_for_the_fixes_of_that_file_alone_and_an_undo_asks_f
                 requirement: String::new(),
                 context: String::new(),
             },
-            needs: Needs::Nothing,
+            requirements: Requirements::default(),
         },
     );
     let asked = || ASKED.load(Ordering::SeqCst);
@@ -341,7 +342,7 @@ fn an_unsupported_fix_declines_its_findings_with_its_reason() {
     unsupported.insert(
         "fake/todo",
         FixBinding {
-            needs: Needs::Unserved,
+            requirements: Requirements::default().with(Requirement::Unserved),
             ..unsupported.get("fake/todo").unwrap().clone()
         },
     );
@@ -426,7 +427,7 @@ fn a_proposal_whose_edits_overlap_each_other_is_declined() {
                 requirement: String::new(),
                 context: String::new(),
             },
-            needs: Needs::Nothing,
+            requirements: Requirements::default(),
         },
     );
 
@@ -529,7 +530,7 @@ fn fixes_that_undo_each_other_stop_the_run_and_name_their_rules() {
                 requirement: String::new(),
                 context: String::new(),
             },
-            needs: Needs::Nothing,
+            requirements: Requirements::default(),
         },
     );
 
@@ -600,7 +601,7 @@ fn a_fix_that_adds_a_warning_is_rolled_back_like_one_that_adds_an_error() {
                 requirement: String::new(),
                 context: String::new(),
             },
-            needs: Needs::Nothing,
+            requirements: Requirements::default(),
         },
     );
 
@@ -719,7 +720,7 @@ fn a_fix_cannot_reach_outside_the_project_or_into_a_symlink() {
                     requirement: String::new(),
                     context: String::new(),
                 },
-                needs: Needs::Nothing,
+                requirements: Requirements::default(),
             },
         );
 

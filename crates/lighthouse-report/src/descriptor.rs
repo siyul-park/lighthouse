@@ -164,6 +164,13 @@ pub enum CheckBy {
 }
 
 impl CheckBy {
+    /// The provider a check of the `type` `name` is decided by.
+    pub fn named(name: &str) -> Option<Self> {
+        [Self::Cel, Self::Command, Self::Model]
+            .into_iter()
+            .find(|by| by.as_str() == name)
+    }
+
     /// The word the descriptor calls the provider of a check by.
     pub fn as_str(self) -> &'static str {
         match self {

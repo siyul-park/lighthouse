@@ -5,8 +5,9 @@
 
 use std::{collections::BTreeSet, path::Path};
 
-use lighthouse_engine::{Engine, FixBinding, FixPlan, FixRun, FixedBy, Needs, unified_diff};
+use lighthouse_engine::{Engine, FixBinding, FixPlan, FixRun, FixedBy, unified_diff};
 use lighthouse_model::Task;
+use lighthouse_model::ucm::{Requirement, Requirements};
 use lighthouse_model::{
     Safety,
     ucm::{EditOp, FixOutcome},
@@ -110,7 +111,7 @@ fn fixed_by_growing(text: &str, replace: fn(&str) -> String) -> lighthouse_engin
                 requirement: String::new(),
                 context: String::new(),
             },
-            needs: Needs::Nothing,
+            requirements: Requirements::default(),
         },
     );
     engine.fix(&plan, &FixRun::default()).unwrap()
@@ -537,11 +538,8 @@ fn model_fixes_are_given_only_to_the_listed_rules_that_have_a_check_and_no_fix_o
     assert_eq!(documented.fixer, FixedBy::Model);
     assert_eq!(documented.cap, Safety::Unsafe);
     assert_eq!(
-        documented.needs,
-        Needs::Model {
-            rule: "design/exported-doc".to_owned(),
-            task: Task::Agent
-        }
+        documented.requirements,
+        Requirements::default().with(Requirement::Model(Task::Agent))
     );
     assert_eq!(documented.rule.id, "design/exported-doc");
     let groups = plan.get("design/declaration-groups").unwrap();

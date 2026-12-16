@@ -68,7 +68,7 @@ impl Engine {
             .collect();
         hasher.update(tools::state(&tools.into_iter().collect::<Vec<_>>()));
         for rule in selected {
-            hasher.update(self.environment(*rule));
+            hasher.update(self.rule_setting(*rule));
         }
         Some(Reporting {
             scope: format!("{scopes:?}"),

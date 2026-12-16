@@ -8,7 +8,7 @@
 use std::borrow::Cow;
 
 use lighthouse_model::{
-    Safety,
+    Safety, Task,
     ucm::{Capability, Requirement, Requirements},
 };
 
@@ -189,6 +189,12 @@ impl RuleSpec {
                 .unwrap_or_default(),
             None => union(self.fixes().map(|fix| fix.requirements(None))),
         }
+    }
+
+    /// Whether a block of the rule asks a model to classify.
+    pub fn asks_model(&self) -> bool {
+        self.check_requirements(None, None)
+            .contains(&Requirement::Model(Task::Classification))
     }
 
     /// The fix a rule has when the project lists it for a model and the rule

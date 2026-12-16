@@ -17,7 +17,10 @@ use std::{
 };
 
 use lighthouse_graph::{Durability, Graph, Input};
-use lighthouse_model::{Diagnostic, Fingerprint, Safety, ucm::Capability};
+use lighthouse_model::{
+    Diagnostic, Fingerprint, Safety,
+    ucm::{Capability, Requirements},
+};
 use lighthouse_plugin::FixRule;
 use lighthouse_protocol::hash;
 use lighthouse_spec::Program;
@@ -31,7 +34,7 @@ use super::{
     node::{Ask, FIX, FIXING, Fixed, Fixing, Made},
     program::is_filter,
 };
-use crate::{Engine, Error, Needs, Outcome, Overlays, engine::Scopes, tools};
+use crate::{Engine, Error, Outcome, Overlays, Place, engine::Scopes, tools};
 
 /// Why a fix by a model is left to review when the run asks no model.
 const NO_MODELS: &str =
@@ -190,10 +193,21 @@ impl<'e> Proposer<'e> {
             };
             // A fix that cannot run here is declined before it is asked for.
             // What the run may write of the rest is settled after the checks.
-            if let Err(why) = self.engine.availability().of(&binding.needs) {
+            let place = Place {
+                rule: &finding.rule_id,
+                language: None,
+            };
+            if let Err(unmet) = self
+                .engine
+                .environment()
+                .satisfies(&place, &binding.requirements)
+            {
                 decline(
                     finding,
-                    format!("left for review: {why}; `review show` gives the brief"),
+                    format!(
+                        "left for review: {}; `review show` gives the brief",
+                        unmet[0].reason
+                    ),
                 );
                 continue;
             }
@@ -292,10 +306,11 @@ impl<'e> Proposer<'e> {
                 cap: Safety::Unsafe,
                 languages: Vec::new(),
                 // A named command fixer needs what its fix needs.
-                needs: self
+                requirements: self
                     .plan
                     .get(fixer)
-                    .map_or(Needs::Nothing, |named| named.needs.clone()),
+                    .map(|named| named.requirements.clone())
+                    .unwrap_or_default(),
                 rule: FixRule {
                     id: rule.to_owned(),
                     requirement: String::new(),
@@ -304,6 +319,23 @@ impl<'e> Proposer<'e> {
             }),
             None => self.plan.get(rule).cloned(),
         }
+    }
+
+    /// The first capability `requirements` need of the provider of `language`
+    /// that it does not offer.
+    pub(super) fn lacking(
+        &self,
+        rule: &str,
+        language: &str,
+        requirements: &Requirements,
+    ) -> Option<Capability> {
+        self.engine.environment().lacking(
+            &Place {
+                rule,
+                language: Some(language),
+            },
+            requirements,
+        )
     }
 
     /// Why an edit of a file in `language` cannot be verified before it is
@@ -374,10 +406,8 @@ impl<'e> Proposer<'e> {
             .project
             .file(&finding.file)
             .map_or("", |f| f.analysis_language());
-        if let Some(missing) = fixer
-            .requires_in(analysis)
-            .iter()
-            .find(|c| !engine.provides(language, **c))
+        if let Some(missing) =
+            self.lacking(&finding.rule_id, language, &fixer.requirements_in(analysis))
         {
             return Err(format!(
                 "language `{language}` lacks the capability `{missing}` the fix needs"
@@ -404,7 +434,7 @@ impl<'e> Proposer<'e> {
         if !program.is_some_and(is_filter) {
             return Ok(None);
         }
-        let block = self.block_of(language, fix)?;
+        let block = self.block_of((&finding.rule_id, language), fix)?;
         sources.text(&finding.file)?;
         Ok(Some(self.asked(
             outcome,

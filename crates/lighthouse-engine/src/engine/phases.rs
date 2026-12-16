@@ -3,7 +3,7 @@
 
 use std::sync::OnceLock;
 
-use lighthouse_model::ucm::Capability;
+use lighthouse_model::ucm::{Capability, Unmet};
 
 use rayon::ThreadPool;
 
@@ -492,11 +492,27 @@ impl Engine {
             })
             .map(|(language, _)| language);
         host.into_iter().chain(regions).find_map(|language| {
-            rule.requires_in(language)
-                .iter()
-                .find(|capability| !self.provides(language, **capability))
-                .map(|capability| (language.to_owned(), *capability))
+            let place = Place {
+                rule: &rule.manifest().id,
+                language: Some(language),
+            };
+            self.environment()
+                .lacking(&place, &rule.requirements_in(language))
+                .map(|capability| (language.to_owned(), capability))
         })
+    }
+
+    /// Whether `rule` can judge the files of `language` here, else every
+    /// requirement of its that the provider does not meet. A run takes only
+    /// the provider's capabilities into account here: where no model is bound
+    /// or a program cannot run, the run says so when it comes to it.
+    pub fn gate(&self, rule: &dyn Rule, language: &str) -> Result<(), Vec<Unmet>> {
+        let place = Place {
+            rule: &rule.manifest().id,
+            language: Some(language),
+        };
+        self.environment()
+            .satisfies(&place, &rule.requirements_in(language).capabilities_only())
     }
 
     /// What code a rule may report on at a file: the rule's scope, unless

@@ -163,10 +163,13 @@ impl Engine {
             };
             let Some(level) = config.level else { continue };
             let missing = languages.iter().find_map(|&l| {
-                let provider = self.provider(l).manifest();
-                rule.requires_in(&provider.id)
-                    .iter()
-                    .find(|c| !provider.capabilities.contains(c))
+                let language = &self.provider(l).manifest().id;
+                let place = Place {
+                    rule: &meta.id,
+                    language: Some(language),
+                };
+                self.environment()
+                    .lacking(&place, &rule.requirements_in(language))
             });
             if let Some(missing) = missing {
                 gathered.notices.insert(format!(
@@ -196,7 +199,7 @@ impl Engine {
     ) -> Task<'s> {
         let meta = rule.manifest();
         let judged =
-            Judged::of(options, applies, self.environment(rule)).with_attributes(attributes);
+            Judged::of(options, applies, self.rule_setting(rule)).with_attributes(attributes);
         let node = meta.revision.is_some()
             && !self.documented.contains(&meta.id)
             && !(rule.reviews() && run.models.asks(&meta.id));
@@ -240,7 +243,7 @@ impl Engine {
     /// What the way `rule` judges depends on besides the code: the plugins,
     /// how the languages are configured, and the rule's own revision. The
     /// build is the `binary` version, which every node reads.
-    pub(super) fn environment(&self, rule: &dyn Rule) -> String {
+    pub(super) fn rule_setting(&self, rule: &dyn Rule) -> String {
         let mut hasher = Hasher::new();
         hasher.update(self.setting());
         hasher.update(rule.manifest().revision.as_deref().unwrap_or_default());

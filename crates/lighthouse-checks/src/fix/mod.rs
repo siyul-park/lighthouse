@@ -8,11 +8,11 @@ pub(crate) mod cel;
 mod edits;
 mod object;
 
-use std::{collections::BTreeMap, sync::Arc};
+use std::{borrow::Cow, collections::BTreeMap, sync::Arc};
 
 use lighthouse_model::{
     Safety,
-    ucm::{Capability, File, FixOutcome},
+    ucm::{File, FixOutcome, Requirements},
 };
 use lighthouse_plugin::{Error as PluginError, FixRequest, FixerManifest, ValuesRequest};
 use lighthouse_spec::{CelFix, Fix, FixKind, Rule};
@@ -43,7 +43,7 @@ struct Arms {
 struct Arm {
     fix: cel::EditsFixer,
     safety: Safety,
-    requires: Vec<Capability>,
+    requires: Requirements,
 }
 
 impl Arms {
@@ -73,7 +73,7 @@ impl Fixer {
                 FixKind::Cel(CelFix { edits, .. }) => Some(Arm {
                     fix: cel::EditsFixer::new(comp, rule, edits, language)?,
                     safety: fix.safety,
-                    requires: fix.requirements(Some(comp.cel())).capabilities().collect(),
+                    requires: fix.requirements(Some(comp.cel())),
                 }),
                 // The fix run itself serves a command and a model. Rpc is not
                 // supported yet: the rule keeps its fix, no fixer is built, and
@@ -144,10 +144,10 @@ impl lighthouse_plugin::Fixer for Fixer {
         })
     }
 
-    fn requires_in(&self, language: &str) -> &[Capability] {
+    fn requirements_in(&self, language: &str) -> Cow<'_, Requirements> {
         self.arms
             .of(language)
-            .map_or(&[], |arm| arm.requires.as_slice())
+            .map_or_else(Default::default, |arm| Cow::Borrowed(&arm.requires))
     }
 
     fn values(&self, request: &ValuesRequest) -> Result<serde_json::Value, PluginError> {

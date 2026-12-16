@@ -4,12 +4,13 @@
 //! `lighthouse rule test` runs.
 
 use std::{
+    borrow::Cow,
     collections::{BTreeMap, BTreeSet},
     path::PathBuf,
     sync::Arc,
 };
 
-use lighthouse_model::{Diagnostic, Options, RunScope, ucm::Capability};
+use lighthouse_model::{Diagnostic, Options, RunScope, ucm::Requirements};
 
 use lighthouse_plugin::{Context, Error as PluginError, Reads, Rule, RuleManifest};
 use lighthouse_protocol::hash;
@@ -227,10 +228,8 @@ impl Rule for Check {
             .is_some_and(|rule| rule.after_suppression())
     }
 
-    fn requires_in(&self, language: &str) -> &[Capability] {
-        self.rule
-            .check_in(language)
-            .map_or(&[], |check| check.requires.as_slice())
+    fn requirements_in(&self, language: &str) -> Cow<'_, Requirements> {
+        Cow::Owned(self.rule.check_requirements(Some(language), None))
     }
 
     fn batches(&self) -> bool {

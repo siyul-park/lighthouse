@@ -5,13 +5,12 @@
 
 use std::{collections::BTreeSet, fmt::Write};
 
-use lighthouse_model::Safety;
+use lighthouse_model::{Safety, ucm::Requirement};
 use lighthouse_plugin::FixRule;
 use lighthouse_spec::{Example, ExampleKind, FixScope};
 use serde_json::Value;
 
 use super::{FixPlan, FixedBy};
-use crate::Needs;
 
 /// How many examples of a rule the brief shows at most.
 pub const MAX_EXAMPLES: usize = 2;
@@ -96,7 +95,7 @@ pub struct Code {
 pub fn safe_fixes<'p>(plan: &'p FixPlan, language: Option<&str>) -> Vec<&'p str> {
     plan.bindings()
         .filter(|(_, b)| b.cap == Safety::Safe && matches!(b.fixer, FixedBy::Fixer(_)))
-        .filter(|(_, b)| b.needs != Needs::Unserved)
+        .filter(|(_, b)| !b.requirements.contains(&Requirement::Unserved))
         .filter(|(_, b)| language.is_none_or(|l| b.languages.iter().any(|x| x == l)))
         .map(|(rule, _)| rule)
         .collect()

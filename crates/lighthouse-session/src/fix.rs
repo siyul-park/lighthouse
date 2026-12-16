@@ -431,7 +431,7 @@ pub fn run(session: &Session, request: &Selection) -> Result<Fixed> {
 /// named itself.
 fn by(plan: &FixPlan, rule: &str, fixer: &FixedBy) -> String {
     let word = match plan.get(rule) {
-        Some(binding) if binding.fixer == *fixer => fix_by(&binding.needs),
+        Some(binding) if binding.fixer == *fixer => fix_by(binding),
         _ if *fixer == FixedBy::Model => FixBy::Model,
         _ => FixBy::Cel,
     };

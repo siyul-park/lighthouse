@@ -18,7 +18,7 @@ use std::{
     sync::{Mutex, PoisonError},
 };
 
-use lighthouse_spec::{Example, Fix, FixKind, FixScope, ModelFix};
+use lighthouse_spec::{Example, Fix, FixScope};
 
 use super::brief;
 use crate::{
@@ -122,10 +122,7 @@ impl AgentBrief {
     /// The fix by a model of a rule whose `fix` is `fix`, if any, with
     /// `cap` the widest scope the project allows.
     pub(super) fn of(fix: Option<&Fix>, examples: &[Example], cap: FixScope) -> Self {
-        let instruction = match fix.map(|f| &f.kind) {
-            Some(FixKind::Model(ModelFix { prompt, .. })) => prompt.clone(),
-            _ => None,
-        };
+        let instruction = fix.and_then(|f| f.kind.block().prompt()).map(str::to_owned);
         Self {
             instruction,
             examples: brief::examples_for(examples),

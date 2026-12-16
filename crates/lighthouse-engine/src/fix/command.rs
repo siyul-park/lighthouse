@@ -30,7 +30,7 @@ impl Proposer<'_> {
     /// be made in them.
     pub(super) fn block_of<'f>(
         &self,
-        language: &str,
+        (rule, language): (&str, &str),
         fix: &'f CommandRun,
     ) -> Result<&'f CommandBlock, String> {
         if let Some(gap) = self.overlay_gap(language) {
@@ -39,11 +39,7 @@ impl Proposer<'_> {
         let block = fix
             .of_language(language)
             .ok_or_else(|| format!("the fix has no program for language `{language}`"))?;
-        if let Some(missing) = block
-            .requires
-            .iter()
-            .find(|c| !self.engine.provides(language, **c))
-        {
+        if let Some(missing) = self.lacking(rule, language, &block.requires) {
             return Err(format!(
                 "language `{language}` lacks the capability `{missing}` the fix needs"
             ));
@@ -65,7 +61,9 @@ impl Proposer<'_> {
             .project
             .file(&finding.file)
             .map_or("", |f| f.analysis_language());
-        let block = self.block_of(language, fix).map_err(fail)?;
+        let block = self
+            .block_of((&finding.rule_id, language), fix)
+            .map_err(fail)?;
         let program = &block.program;
         let text = sources.text(&finding.file).map_err(fail)?;
         let options = outcome
