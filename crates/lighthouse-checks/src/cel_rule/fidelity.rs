@@ -252,6 +252,16 @@ fn place(cq: &Cq, options: &Value, satisfy: bool, shapes: &mut [Shape; 3]) {
         }
     }
     for cmp in &cq.cmps {
+        if let (Operand::Path(a), Operand::Path(b)) = (&cmp.left, &cmp.right) {
+            // A join: both sides draw from one pool, so they are sometimes
+            // equal and sometimes not.
+            for path in [a, b] {
+                locate(path, &lists, shapes)
+                    .values
+                    .extend([json!("p1"), json!("p2")]);
+            }
+            continue;
+        }
         let (Operand::Path(path), other) = (&cmp.left, &cmp.right) else {
             continue;
         };
@@ -408,6 +418,33 @@ fn the_query_of_every_translated_rule_agrees_with_its_cel() {
     eprintln!("translated {}: {translated:?}", translated.len());
     eprintln!("rejected {}: {rejected:#?}", rejected.len());
     assert!(!translated.is_empty() && compared > 0);
+}
+
+#[test]
+fn the_generator_draws_both_sides_of_a_join_equal_and_unequal() {
+    let comp = crate::compose(&lighthouse_test_support::libraries()).unwrap();
+    let check: lighthouse_spec::CelCheck =
+        serde_json::from_value(json!({"where": "object.a == request.file.b", "message": "m"}))
+            .unwrap();
+    let ucq = lighthouse_logic::translate(comp.cel(), &check, Select::Symbol).unwrap();
+    let mut dice = Dice(0x9E37_79B9_7F4A_7C15);
+    let (mut equal, mut unequal) = (0, 0);
+
+    for _ in 0..200 {
+        let [subject, file, _] = shapes(&ucq, &json!({}), None);
+        let (s, f) = (subject.make(&mut dice, false), file.make(&mut dice, false));
+        if s["a"] == f["b"] {
+            equal += 1;
+        } else {
+            unequal += 1;
+        }
+        assert_eq!(ucq.holds(&s, &f, &json!({})), s["a"] == f["b"]);
+    }
+
+    assert!(
+        equal > 20 && unequal > 20,
+        "{equal} equal, {unequal} unequal"
+    );
 }
 
 #[test]

@@ -34,7 +34,8 @@ pub struct Atom {
     pub list: Path,
 }
 
-/// `left op right`; at most one side is a path.
+/// `left op right`; both sides are paths only for `=` and `!=`, which join
+/// two values.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Cmp {
     pub left: Operand,

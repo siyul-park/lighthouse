@@ -363,11 +363,11 @@ fn a_module_selected_is_the_module_of_the_request() {
     let env = Env::standard().unwrap();
     let ucq = translate(
         &env,
-        &check(json!([]), "request.module.path == object.path"),
+        &check(json!([]), "request.module.path > object.path"),
         Select::Module,
     );
 
-    assert!(ucq.is_err(), "two fields: the query is no formula");
+    assert!(ucq.is_err(), "two fields are only joined by equality");
     let one = translate(
         &env,
         &check(json!([]), "request.module.path == 'm'"),
@@ -375,4 +375,49 @@ fn a_module_selected_is_the_module_of_the_request() {
     )
     .unwrap();
     assert!(one.holds(&json!({"path": "m"}), &json!(null), &json!({})));
+}
+
+#[test]
+fn two_fields_are_joined_by_equality_and_not_ordered() {
+    let same = query("symbol", json!([]), "object.a == request.file.b").unwrap();
+    let held = |a: Value, b: Value| same.holds(&json!({"a": a}), &json!({"b": b}), &json!({}));
+
+    assert!(held(json!(1), json!(1)));
+    assert!(!held(json!(1), json!(2)));
+    assert!(rejected("object.a < request.file.b").contains("ordering of two fields"));
+    assert!(rejected("object.a + 1 == request.file.b").contains("two fields"));
+}
+
+#[test]
+fn an_equality_and_an_inequality_of_one_pair_hold_of_no_subject() {
+    let both = query(
+        "symbol",
+        json!([]),
+        "object.a == request.file.b && object.a != request.file.b",
+    )
+    .unwrap();
+
+    for (a, b) in [(1, 1), (1, 2), (2, 1)] {
+        let held = both.holds(&json!({"a": a}), &json!({"b": b}), &json!({}));
+        assert!(!held, "{a} {b}: {both}");
+    }
+}
+
+#[test]
+fn an_equality_and_an_inequality_hold_together_across_different_bindings() {
+    let ucq = query(
+        "symbol",
+        json!([]),
+        "object.items.exists(x, x.k == object.key) && object.items.exists(y, y.k != object.key)",
+    )
+    .unwrap();
+
+    let held = |keys: &[i64]| {
+        let items: Vec<Value> = keys.iter().map(|k| json!({"k": k})).collect();
+        ucq.holds(&json!({"key": 1, "items": items}), &json!(null), &json!({}))
+    };
+
+    assert!(held(&[1, 2]), "one item is the key and another is not");
+    assert!(!held(&[1, 1]), "no item differs");
+    assert!(!held(&[2, 3]), "no item is the key");
 }

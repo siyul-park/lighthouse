@@ -710,10 +710,16 @@ fn size_of(e: &IdedExpr) -> Option<&IdedExpr> {
     }
 }
 
-/// `left op right` as a condition: a field is compared with a constant, and a
-/// comparison of two fields is outside the fragment.
+/// `left op right` as a condition: a field is compared with a constant, and
+/// two fields are compared only for equality.
 fn compare(mut left: Operand, mut op: Op, mut right: Operand) -> R<F> {
     match (&left, &right) {
+        // The equality join of two values: no order, no arithmetic.
+        (Operand::Path(a), Operand::Path(b))
+            if matches!(op, Op::Eq | Op::Ne) && a.offset == 0 && b.offset == 0 =>
+        {
+            return Ok(F::Cmp(Cmp { left, op, right }));
+        }
         (Operand::Path(_), Operand::Path(_)) => {
             return Err(Construct::TwoFields.into());
         }
