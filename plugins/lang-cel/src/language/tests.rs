@@ -452,3 +452,143 @@ fn run(source: Source) -> Answer {
     }
     answer
 }
+
+const LANGUAGES: &str = "go:
+  variables:
+    - name: limit
+      expression: 1
+  where: variables.limit > 0
+  edits: variables.limit
+rust:
+  variables:
+    - name: limit
+      expression: 2
+  where: variables.limit > 1
+";
+
+/// The rule whose `go` and `rust` checks both declare `limit`, and whose go
+/// fix reads it: each read resolves to the declaration of its own block.
+fn blocks() -> Answer {
+    let identity = json!({"kind": "Rule", "name": "example/check"});
+    let at = |text: &str| LANGUAGES.find(text).unwrap();
+    let region = |pointer: &str, text: &str, context: serde_json::Value, from: usize| {
+        let start = LANGUAGES[from..].find(text).unwrap() + from;
+        EmbeddedRegion {
+            id: format!("rule:{pointer}"),
+            injection_id: "rule".to_owned(),
+            node_pointer: pointer.to_owned(),
+            source_pointer: pointer.to_owned(),
+            provider: "cel".to_owned(),
+            syntax: None,
+            context,
+            text: text.to_owned(),
+            source_range: [start as u32, (start + text.len()) as u32],
+            text_map: None,
+        }
+    };
+    let variable = |from: usize| {
+        let at = LANGUAGES[from..].find("limit").unwrap() + from;
+        json!({
+            "identity": identity,
+            "variable": {"name": "limit", "nameStart": at, "nameEnd": at + 5},
+        })
+    };
+    let (go, rust) = (at("go:"), at("rust:"));
+    let declared = json!({"identity": identity, "declared": true});
+    let embedded = EmbeddedFile {
+        file: File {
+            path: PathBuf::from("rules/example.yaml"),
+            lang: "yaml".to_owned(),
+            generated: false,
+            test: false,
+            facts: Default::default(),
+        },
+        text: LANGUAGES.to_owned(),
+        regions: vec![
+            region(
+                "/spec/languages/go/check/variables/0/expression",
+                "1",
+                variable(go),
+                go,
+            ),
+            region(
+                "/spec/languages/go/check/where",
+                "variables.limit > 0",
+                declared.clone(),
+                go,
+            ),
+            region(
+                "/spec/languages/go/fix/edits",
+                "variables.limit",
+                declared.clone(),
+                at("edits"),
+            ),
+            region(
+                "/spec/languages/rust/check/variables/0/expression",
+                "2",
+                variable(rust),
+                rust,
+            ),
+            region(
+                "/spec/languages/rust/check/where",
+                "variables.limit > 1",
+                declared,
+                rust,
+            ),
+        ],
+    };
+    run(Source {
+        file: &embedded.file,
+        text: &embedded.text,
+        regions: &embedded.regions,
+    })
+}
+
+#[test]
+fn a_variable_is_read_in_the_block_that_declares_it() {
+    use lighthouse_model::ucm::{EdgeKind, SymbolKind, Target};
+    let indexed = blocks();
+
+    let limit = |language: &str| {
+        indexed
+            .fragments
+            .iter()
+            .flat_map(|fragment| &fragment.symbols)
+            .find(|symbol| {
+                symbol.name == "limit"
+                    && symbol.kind == SymbolKind::Var
+                    && symbol
+                        .id
+                        .as_str()
+                        .contains(&format!("languages/{language}/"))
+            })
+            .map(|symbol| symbol.id.as_str().to_owned())
+            .unwrap()
+    };
+    let readers = |id: &str| {
+        let mut from: Vec<String> = indexed
+            .fragments
+            .iter()
+            .flat_map(|fragment| &fragment.edges)
+            .filter(|edge| {
+                edge.kind == EdgeKind::References
+                    && matches!(&edge.to, Target::Path(path) if path == id)
+            })
+            .filter_map(|edge| match &edge.from {
+                lighthouse_model::ucm::Node::Symbol(from) => Some(from.as_str().to_owned()),
+                _ => None,
+            })
+            .collect();
+        from.sort();
+        from
+    };
+
+    let (go, rust) = (readers(&limit("go")), readers(&limit("rust")));
+    assert_eq!(go.len(), 2, "{go:?}");
+    assert!(
+        go.iter().all(|from| from.contains("languages/go/")),
+        "{go:?}"
+    );
+    assert_eq!(rust.len(), 1, "{rust:?}");
+    assert!(rust[0].contains("languages/rust/check"), "{rust:?}");
+}

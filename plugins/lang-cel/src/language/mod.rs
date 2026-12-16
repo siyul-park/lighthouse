@@ -89,7 +89,18 @@ fn index_embedded_sources(
     let mut external = function_catalog(libraries);
     for draft in &drafts {
         let mut fragment = draft.fragment.clone();
-        let mut analysis = Analysis::new(&draft.variables, libraries, &mut external);
+        let blocks: BTreeSet<String> = draft
+            .snippets
+            .iter()
+            .map(|snippet| snippet.scope.clone())
+            .chain(
+                draft
+                    .variables
+                    .iter()
+                    .map(|variable| variable.scope.clone()),
+            )
+            .collect();
+        let mut analysis = Analysis::new(&draft.variables, libraries, &mut external).blocks(blocks);
         declare_variables(&mut fragment, draft);
         index_snippets(&env, &mut analysis, &mut fragment, draft, output);
         output.fragments.push(fragment);
@@ -168,6 +179,7 @@ fn add_source(
         .or_else(|| metadata_string_opt(context, "name"))
         .unwrap_or_else(|| source_name(source));
     let document = source_document(context, &file.file.path, &source.node_pointer);
+    let scope = block_scope(&source.node_pointer);
     let is_variable = variable.is_some();
     let declared = metadata_bool(context, "declared") && !is_variable;
     let mapped = mapped_source(source, &draft.host);
@@ -177,7 +189,7 @@ fn add_source(
         lighthouse_model::ucm::SymbolKind::Function
     };
     let id = SymbolId::new(&draft.module, &[&document, &source.id], "expression", kind);
-    variable_decl(draft, source, &document, &name, &id);
+    variable_decl(draft, source, (&document, &scope), &name, &id);
     if let Some(template) = template {
         for (index, (start, end)) in template.into_iter().enumerate() {
             let id = SymbolId::new(
@@ -188,6 +200,7 @@ fn add_source(
             );
             draft.snippets.push(Snippet {
                 doc_id: document.clone(),
+                scope: scope.clone(),
                 id,
                 source: mapped.slice(start, end),
                 name: name.clone(),
@@ -198,6 +211,7 @@ fn add_source(
     } else {
         draft.snippets.push(Snippet {
             doc_id: document,
+            scope,
             id,
             source: mapped,
             name,
@@ -250,7 +264,7 @@ fn mapped_source(source: &EmbeddedRegion, host: &Arc<Host>) -> MappedText {
 fn variable_decl(
     draft: &mut FileDraft,
     source: &EmbeddedRegion,
-    document: &str,
+    (document, scope): (&str, &str),
     name: &str,
     id: &SymbolId,
 ) {
@@ -269,6 +283,7 @@ fn variable_decl(
     let extent_end = position("extentEnd", source.source_range[1]);
     draft.variables.push(VariableDecl {
         doc_id: document.to_owned(),
+        scope: scope.to_owned(),
         name: name.to_owned(),
         kind: lighthouse_model::ucm::SymbolKind::Var,
         id: id.clone(),
@@ -314,6 +329,7 @@ fn declare_name(
     let id = SymbolId::new(&draft.module, &[&document, &source.id], &name, kind);
     draft.variables.push(VariableDecl {
         doc_id: document,
+        scope: String::new(),
         name,
         kind,
         id,
@@ -331,6 +347,21 @@ fn key_before(text: &str, value_start: usize, name: &str) -> Option<(usize, usiz
     let before = before.strip_suffix(['"', '\'']).unwrap_or(before);
     let start = before.strip_suffix(name)?.len();
     Some((start, start + name.len()))
+}
+
+/// The block of a document that holds the expression at `pointer`: the
+/// pointer cut after its first `check`, `fix` or `value` segment, such as
+/// `/documents/0/spec/languages/go/check`; empty for an expression outside
+/// every block. The variables of a block are its own.
+fn block_scope(pointer: &str) -> String {
+    let mut end = 0;
+    for segment in pointer.split_inclusive('/') {
+        end += segment.len();
+        if matches!(segment.trim_end_matches('/'), "check" | "fix" | "value") {
+            return pointer[..end].trim_end_matches('/').to_owned();
+        }
+    }
+    String::new()
 }
 
 fn source_document(context: &serde_json::Value, path: &std::path::Path, pointer: &str) -> String {
@@ -436,8 +467,12 @@ fn index_snippets(
         }
         match env.compile(&snippet.source.text) {
             Ok(program) => {
-                let (summary, edges) =
-                    analysis.run(&program, &snippet.source, &snippet.id, &snippet.doc_id);
+                let (summary, edges) = analysis.run(
+                    &program,
+                    &snippet.source,
+                    &snippet.id,
+                    (&snippet.doc_id, &snippet.scope),
+                );
                 if snippet.summarized {
                     fragment.functions.push(summary);
                 }

@@ -25,7 +25,7 @@ fn edges_of(text: &str) -> Vec<Edge> {
     let mut external = BTreeMap::new();
     let from = SymbolId::new("cel", &["doc"], "expression", SymbolKind::Function);
     let (_, edges) =
-        Analysis::new(&[], &[], &mut external).run(&program, &mapped(text), &from, "doc");
+        Analysis::new(&[], &[], &mut external).run(&program, &mapped(text), &from, ("doc", ""));
     edges
 }
 

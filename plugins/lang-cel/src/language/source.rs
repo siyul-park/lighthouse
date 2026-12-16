@@ -71,6 +71,9 @@ impl Host {
 #[derive(Clone)]
 pub(super) struct VariableDecl {
     pub(super) doc_id: String,
+    /// The block of the document that declares it (see [`block_scope`]): a
+    /// value variable is read only in the block it is declared in.
+    pub(super) scope: String,
     pub(super) name: String,
     /// `Var` for a value variable, `Const` for a params key, `Field` for an
     /// attribute field.
@@ -100,6 +103,8 @@ impl VariableDecl {
 #[derive(Clone)]
 pub(super) struct Snippet {
     pub(super) doc_id: String,
+    /// The block of the document the expression is in.
+    pub(super) scope: String,
     pub(super) id: SymbolId,
     pub(super) source: MappedText,
     pub(super) name: String,

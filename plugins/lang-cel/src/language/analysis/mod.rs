@@ -1,7 +1,7 @@
 //! The references and calls of one CEL expression, as edges of the code model
 //! from the symbol that holds the expression, and the summary of its size.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use cel::common::ast::{CallExpr, ComprehensionExpr, EntryExpr, Expr, IdedEntryExpr, IdedExpr};
 use lighthouse_model::{
@@ -52,6 +52,8 @@ pub(super) struct Analysis<'a> {
     variables: &'a [VariableDecl],
     libraries: &'a [CelLibraryManifest],
     external: &'a mut BTreeMap<SymbolId, (Symbol, Place)>,
+    /// The blocks of the document that hold an expression or a variable.
+    blocks: BTreeSet<String>,
 }
 
 /// One expression to analyze: its program and text, the symbol that holds it,
@@ -61,6 +63,9 @@ struct Expression<'e> {
     mapped: &'e MappedText,
     from: &'e SymbolId,
     doc_id: &'e str,
+    /// The block that holds it, resolved: a fix reads the variables of the
+    /// check that judges its language.
+    scope: String,
 }
 
 /// The symbol a call resolves to.
@@ -82,7 +87,13 @@ impl<'a> Analysis<'a> {
             variables,
             libraries,
             external,
+            blocks: BTreeSet::new(),
         }
+    }
+
+    /// The same, knowing which blocks the document has.
+    pub(super) fn blocks(self, blocks: BTreeSet<String>) -> Self {
+        Self { blocks, ..self }
     }
 
     pub(super) fn run(
@@ -90,12 +101,13 @@ impl<'a> Analysis<'a> {
         program: &cel::Program,
         mapped: &MappedText,
         from: &SymbolId,
-        doc_id: &str,
+        (doc_id, scope): (&str, &str),
     ) -> (FunctionSummary, Vec<Edge>) {
+        let scope = self.effective(scope);
         let mut summary = Metrics::of(program.expression()).summary(
             from.clone(),
             token_count(&mapped.text),
-            self.forwards_to(program, from, doc_id),
+            self.forwards_to(program, from, (doc_id, &scope)),
         );
         summary.signature.results[0].text = metrics::result_type(program.expression()).to_owned();
         let at = Expression {
@@ -103,14 +115,37 @@ impl<'a> Analysis<'a> {
             mapped,
             from,
             doc_id,
+            scope,
         };
         let mut edges = Vec::new();
         self.walk(&at, program.expression(), &HashSet::new(), &mut edges);
         (summary, edges)
     }
 
+    /// The block whose variables an expression in `scope` reads: its own, and
+    /// for a fix the check of its language, else the rule's own check, as
+    /// `check_in` chooses.
+    fn effective(&self, scope: &str) -> String {
+        let Some(base) = scope.strip_suffix("/fix") else {
+            return scope.to_owned();
+        };
+        let own = format!("{base}/check");
+        if self.blocks.contains(&own) {
+            return own;
+        }
+        let spec = base
+            .rsplit_once("/languages/")
+            .map_or(base, |(spec, _)| spec);
+        format!("{spec}/check")
+    }
+
     /// The variable a variable only repeats, if it does.
-    fn forwards_to(&self, program: &cel::Program, from: &SymbolId, doc_id: &str) -> Option<Target> {
+    fn forwards_to(
+        &self,
+        program: &cel::Program,
+        from: &SymbolId,
+        (doc_id, scope): (&str, &str),
+    ) -> Option<Target> {
         self.variables
             .iter()
             .find(|variable| variable.id == *from && variable.doc_id == doc_id)?;
@@ -119,16 +154,25 @@ impl<'a> Analysis<'a> {
             Expr::Ident(name) => name.as_str(),
             _ => root_read(expression, VARIABLES)?,
         };
-        let target = self.declared(name, doc_id, SymbolKind::Var)?;
+        let target = self.declared(name, (doc_id, scope), SymbolKind::Var)?;
         (target != *from).then(|| Target::Path(target.as_str().to_owned()))
     }
 
-    /// The name of `kind` the document declares: a variable, or a param.
-    fn declared(&self, name: &str, doc_id: &str, kind: SymbolKind) -> Option<SymbolId> {
+    /// The name of `kind` the document declares: a variable of the block the
+    /// read is in (any block, for a read outside every block), or a param.
+    fn declared(
+        &self,
+        name: &str,
+        (doc_id, scope): (&str, &str),
+        kind: SymbolKind,
+    ) -> Option<SymbolId> {
         self.variables
             .iter()
             .find(|variable| {
-                variable.doc_id == doc_id && variable.kind == kind && variable.name == name
+                variable.doc_id == doc_id
+                    && variable.kind == kind
+                    && variable.name == name
+                    && (kind != SymbolKind::Var || scope.is_empty() || variable.scope == scope)
             })
             .map(|variable| variable.id.clone())
     }
@@ -167,7 +211,7 @@ impl<'a> Analysis<'a> {
         if name.starts_with('@') || bound.contains(name) {
             return;
         }
-        let (id, resolution) = match self.declared(name, at.doc_id, SymbolKind::Var) {
+        let (id, resolution) = match self.declared(name, (at.doc_id, &at.scope), SymbolKind::Var) {
             Some(id) => (id, Resolution::Syntactic),
             None if CONTEXT_VARIABLES.contains(&name) => return,
             None => (unresolved(name, SymbolKind::Var), Resolution::Heuristic),
@@ -270,7 +314,7 @@ impl<'a> Analysis<'a> {
         let Expr::Select(select) = &expr.expr else {
             return;
         };
-        if let Some(id) = self.declared_read(expr, bound, at.doc_id) {
+        if let Some(id) = self.declared_read(expr, bound, (at.doc_id, &at.scope)) {
             edges.push(edge(
                 EdgeKind::References,
                 at.from,
@@ -300,12 +344,12 @@ impl<'a> Analysis<'a> {
         &self,
         expr: &IdedExpr,
         bound: &HashSet<String>,
-        doc_id: &str,
+        at: (&str, &str),
     ) -> Option<SymbolId> {
         [(VARIABLES, SymbolKind::Var), (PARAMS, SymbolKind::Const)]
             .into_iter()
             .filter(|(root, _)| !bound.contains(*root))
-            .find_map(|(root, kind)| self.declared(root_read(expr, root)?, doc_id, kind))
+            .find_map(|(root, kind)| self.declared(root_read(expr, root)?, at, kind))
     }
 
     fn walk_entries(
