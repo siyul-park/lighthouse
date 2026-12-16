@@ -225,13 +225,8 @@ pub(super) fn judge(example: &Example, hits: &[Hit]) -> Result<Vec<Interference>
 
 /// Whether the rule's check of `language` never reports without a model.
 pub(super) fn model_only(rule: &Rule, language: &str) -> bool {
-    use lighthouse_spec::CheckKind;
-    rule.check_in(language).is_some_and(|check| {
-        matches!(
-            &check.kind,
-            CheckKind::Cel(cel) if cel.abstain.is_some() && cel.condition.trim() == "false"
-        )
-    })
+    rule.check_in(language)
+        .is_some_and(|check| check.kind.block().model_only())
 }
 
 /// The 1-based lines of `after` that differ from `before`; a removal counts the

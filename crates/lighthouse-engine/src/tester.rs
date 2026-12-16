@@ -11,14 +11,19 @@ use std::{
 use rayon::prelude::*;
 use tempfile::TempDir;
 
-use lighthouse_model::{Document, Format};
+use lighthouse_model::{
+    Document, Format,
+    ucm::{Requirement, Requirements},
+};
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{
-    AttributeParams, Catalog, CheckKind, Config, Example, ExampleKind, Files, Fix, Rule,
+    AttributeParams, Catalog, Config, Example, ExampleKind, Files, Fix, Models, Rule,
 };
 use serde_json::{Map, Value};
 
-use crate::{Conflicts, Engine, FixPlan, FixRun, ModelOptions, Orders, Run, unified_diff};
+use crate::{
+    Conflicts, Engine, Environment, FixPlan, FixRun, ModelOptions, Orders, Place, Run, unified_diff,
+};
 
 mod cross;
 mod witness;
@@ -278,11 +283,25 @@ impl<'a> RuleTester<'a> {
     /// Why the example cannot run here, when it cannot: its command is not
     /// installed.
     fn unrunnable(&self, rule: &Rule, example: &Example) -> Option<String> {
-        let program = program(rule, example)?;
-        if !program.contains('/') && !on_path(&program) {
-            return Some(format!("`{program}` is not installed"));
-        }
-        None
+        // Only a program of the check of the example's language is looked up:
+        // the sandbox and the models are the project's to decide, not the
+        // machine's.
+        let program = rule
+            .check_requirements(Some(&example.language), None)
+            .program()?
+            .to_owned();
+        let place = Place {
+            rule: rule.id(),
+            language: None,
+        };
+        Environment::new(false, &Models::default(), |_| None)
+            .installed()
+            .satisfies(
+                &place,
+                &Requirements::default().with(Requirement::Program(program.clone())),
+            )
+            .err()
+            .map(|_| format!("`{program}` is not installed"))
     }
 
     /// Whether the rule applies to the language under test, always when
@@ -766,37 +785,19 @@ fn describe(found: &[(u32, &str)]) -> String {
     out.trim_end().to_owned()
 }
 
-/// Whether `rule` needs no example in `language`: its check there is a
-/// command that names the files it is run for, or it has no check for the
-/// language.
+/// Whether `rule` needs no example in `language`: its check there names the
+/// files it is run for, or it has no check for the language.
 fn exempt(rule: &Rule, language: &str) -> bool {
-    match rule.check_in(language).map(|check| &check.kind) {
-        Some(CheckKind::Command(command)) => !command.files.is_empty(),
-        Some(_) => false,
+    match rule.check_in(language) {
+        Some(check) => check.kind.block().names_files(),
         None => rule.has_check(),
     }
-}
-
-/// The program of `rule`'s command check for the language of `example`.
-fn program(rule: &Rule, example: &Example) -> Option<String> {
-    let Some(CheckKind::Command(command)) = rule.check_in(&example.language).map(|c| &c.kind)
-    else {
-        return None;
-    };
-    command.program.command.first().cloned()
 }
 
 /// A configuration that extends `projects` and sets nothing else.
 fn extending(projects: &[String]) -> Result<Config, String> {
     let list = toml::Value::try_from(projects).map_err(|e| e.to_string())?;
     Config::parse_inline(&format!("extends = {list}")).map_err(|e| e.to_string())
-}
-
-fn on_path(program: &str) -> bool {
-    std::env::var_os("PATH").is_some_and(|path| {
-        std::env::split_paths(&path)
-            .any(|dir| fs::metadata(dir.join(program)).is_ok_and(|meta| meta.is_file()))
-    })
 }
 
 #[cfg(test)]
