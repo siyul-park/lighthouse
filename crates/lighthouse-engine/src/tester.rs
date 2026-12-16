@@ -176,7 +176,8 @@ impl<'a> RuleTester<'a> {
             // A candidate-only rule is not expected to emit a finding
             // without a bound model; its invalid example is checked by the
             // catalog's candidate-shape tests instead.
-            if model_only(rule, &example.language) && example.kind == ExampleKind::Invalid {
+            if example.kind == ExampleKind::Invalid && self.model_only_for(&registry, rule, example)
+            {
                 continue;
             }
             if self.unrunnable(rule, example).is_some()
@@ -201,6 +202,21 @@ impl<'a> RuleTester<'a> {
             }
         }
         tested
+    }
+
+    /// Whether the check of every file of `example` is one only a model
+    /// makes. The block of a file is chosen by its own language, which is the
+    /// provider that claims it, whatever language the example is written for.
+    fn model_only_for(&self, registry: &Registry, rule: &Rule, example: &Example) -> bool {
+        let mut languages: Vec<&str> = example
+            .files
+            .iter()
+            .map(|file| claimed_by(registry, &file.path).unwrap_or(&example.language))
+            .collect();
+        if languages.is_empty() {
+            languages.push(&example.language);
+        }
+        languages.iter().all(|language| model_only(rule, language))
     }
 
     /// The examples of `rule` that cannot run here, one line each: the
@@ -866,4 +882,18 @@ mod tests {
             .unwrap();
         assert_eq!(set, params);
     }
+}
+
+/// The language of the provider that claims the file at `path`: the first of
+/// the registry's providers, by priority, whose globs match it.
+fn claimed_by<'r>(registry: &'r Registry, path: &str) -> Option<&'r str> {
+    registry.languages().iter().find_map(|language| {
+        let manifest = language.provider.manifest();
+        let claims = manifest
+            .globs
+            .iter()
+            .filter_map(|glob| globset::Glob::new(glob).ok())
+            .any(|glob| glob.compile_matcher().is_match(path));
+        claims.then_some(manifest.id.as_str())
+    })
 }
