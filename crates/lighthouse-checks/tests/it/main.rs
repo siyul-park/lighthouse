@@ -45,7 +45,6 @@ mod rules;
 mod rust;
 mod split_attributes;
 mod stability;
-mod step_attributes;
 mod support;
 mod testing_rules;
 mod tiers;

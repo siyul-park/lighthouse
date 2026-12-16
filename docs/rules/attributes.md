@@ -52,7 +52,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 | field | type | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `abstraction_mix` | native | `{"type":"object"}` | all | steps | docs/rules/attributes.md | 1 | host |
 | `built` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `callees` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `callers` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -115,7 +114,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `role` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `span` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `split` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `steps_level` | native | `{"type":"object"}` | all | steps | docs/rules/attributes.md | 1 | host |
 | `style_mix` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `test` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `test_role` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -127,7 +125,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `visibility` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `words` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 
-- `abstraction_mix`: the levels of abstraction the steps of the body mix
 - `built`: what the declaration builds, when it is a constructor
 - `callees`: the symbols this one calls
 - `callers`: the symbols that call this one
@@ -190,7 +187,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `role`: the role the declaration plays among its siblings
 - `span`: the file and the start and end of the declaration
 - `split`: how the methods of the type split across files
-- `steps_level`: the level of abstraction of each step
 - `style_mix`: whether the declaration mixes test styles
 - `test`: whether the declaration is part of a test
 - `test_role`: `test-helper`, `fixture`, or empty

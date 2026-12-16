@@ -47,8 +47,6 @@ symbol.unit v1 {"type":"object"}
 symbol.reach v1 {"type":"object"}
 symbol.tests v1 {"items":{"type":"object"},"type":"array"}
 symbol.touched_by_tests v1 {"type":"boolean"}
-symbol.abstraction_mix v1 {"type":"object"}
-symbol.steps_level v1 {"type":"object"}
 symbol.built v1 {"type":"string"}
 symbol.configures v1 {"type":"string"}
 symbol.constructor_named v1 {"type":"boolean"}

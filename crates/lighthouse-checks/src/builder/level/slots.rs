@@ -3,12 +3,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use lighthouse_model::ucm::{Model, Step, SymbolId};
+use lighthouse_model::{
+    Span,
+    ucm::{EdgeKind, Model, Node, Resolution, Step, SymbolId, Target},
+};
 
 use globset::GlobSet;
 
 use super::{LevelOptions, Slot, groups::Groups};
-use crate::builder::steps::resolved_calls;
 
 /// The slots of every function that has steps, and the variable of each
 /// external symbol by language and name (numbered after the groups).
@@ -81,4 +83,16 @@ fn slot(options: &LevelOptions, step: &Step, named: BTreeSet<usize>) -> Slot {
     } else {
         Slot::Neutral
     }
+}
+
+/// The resolved calls of a function to a project function, by site.
+fn resolved_calls<'a>(project: &'a dyn Model, id: &SymbolId) -> Vec<(&'a Span, &'a SymbolId)> {
+    project
+        .edges_from(id)
+        .filter(|e| e.kind == EdgeKind::Calls && e.resolution != Resolution::Heuristic)
+        .filter_map(|e| match (&e.to, e.site.as_ref()) {
+            (Target::Resolved(Node::Symbol(to)), Some(site)) => Some((site, to)),
+            _ => None,
+        })
+        .collect()
 }

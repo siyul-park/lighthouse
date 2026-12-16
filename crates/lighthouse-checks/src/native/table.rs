@@ -1,7 +1,6 @@
 //! The natives the host observes, one row for each field of each subject the
 //! builder makes: the registry the rules' reads are checked against.
 
-use lighthouse_model::ucm::Capability;
 use lighthouse_spec::{AttributeSubject, Languages, Native, Observer};
 use serde_json::Value;
 
@@ -326,22 +325,6 @@ pub(super) const HOST: &[HostNative] = &[
         "whether a test reaches the declaration",
         DEFINED,
     ),
-    row(
-        AttributeSubject::Symbol,
-        "abstraction_mix",
-        r#"{"type":"object"}"#,
-        "the levels of abstraction the steps of the body mix",
-        DEFINED,
-    )
-    .needing(Capability::Steps),
-    row(
-        AttributeSubject::Symbol,
-        "steps_level",
-        r#"{"type":"object"}"#,
-        "the level of abstraction of each step",
-        DEFINED,
-    )
-    .needing(Capability::Steps),
     row(
         AttributeSubject::Symbol,
         "built",
@@ -1164,17 +1147,7 @@ pub(super) struct HostNative {
     /// The JSON Schema of the value, as JSON text.
     schema: &'static str,
     version: u32,
-    /// What the provider must be able to do for the value to exist.
-    capability: Option<Capability>,
     citation: &'static str,
-}
-
-impl HostNative {
-    /// The row, for a value that exists only where the provider has `capability`.
-    const fn needing(mut self, capability: Capability) -> Self {
-        self.capability = Some(capability);
-        self
-    }
 }
 
 /// The table as natives.
@@ -1186,7 +1159,7 @@ pub(super) fn natives() -> Vec<Native> {
             description: row.description.to_owned(),
             schema: serde_json::from_str::<Value>(row.schema).unwrap_or(Value::Null),
             version: row.version,
-            capability: row.capability,
+            capability: None,
             languages: Languages::All,
             citation: row.citation.to_owned(),
             by: Observer::Host,
@@ -1207,7 +1180,6 @@ const fn row(
         description,
         schema,
         version: 1,
-        capability: None,
         citation,
     }
 }
