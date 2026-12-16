@@ -85,6 +85,9 @@ struct Translator {
     /// What `request.file` reads from: the file, or the subject when the
     /// check selects files, where the two are one value.
     file: Root,
+    /// What `request.module` reads from: the module, or the subject when the
+    /// check selects modules.
+    module: Root,
     next: Cell<usize>,
     steps: Cell<usize>,
 }
@@ -111,6 +114,9 @@ impl<'a> Translator {
         }
         if is_request_file(e) {
             return Ok(Operand::Path(Path::of(self.file)));
+        }
+        if is_request_module(e) {
+            return Ok(Operand::Path(Path::of(self.module)));
         }
         match &e.expr {
             Expr::Literal(value) => Ok(Operand::Const(Const::try_from(value)?)),
@@ -268,6 +274,7 @@ impl<'a> Translator {
                 }
                 _ => self.truth(e, scope),
             },
+            Expr::Select(select) if select.test => self.present(select, scope),
             Expr::Select(_) => self.truth(e, scope),
             Expr::Call(call) => self.call(
                 call.func_name.as_str(),
@@ -286,6 +293,25 @@ impl<'a> Translator {
             },
             _ => Err(Construct::Expression.into()),
         }
+    }
+
+    /// `has(operand.field)`: the value is there. A read of what is not there
+    /// is no verdict, so `has` of a field of it is false either way.
+    fn present(&self, select: &'a cel::common::ast::SelectExpr, scope: &Scope<'a>) -> R<F> {
+        let path = if select.field == "module"
+            && matches!(&select.operand.expr, Expr::Ident(n) if n == REQUEST)
+        {
+            Path::of(self.module)
+        } else {
+            match self.term(&select.operand, scope)? {
+                Operand::Path(mut path) if path.offset == 0 => {
+                    path.fields.push(select.field.clone());
+                    path
+                }
+                _ => return Err(Construct::Has.into()),
+            }
+        };
+        Ok(F::Present(path))
     }
 
     /// A boolean field or option, as a comparison with `true`.
@@ -350,6 +376,8 @@ impl<'a> Translator {
             })),
             F::Empty(path) => Ok(F::Filled(path)),
             F::Filled(path) => Ok(F::Empty(path)),
+            F::Present(path) => Ok(F::Absent(path)),
+            F::Absent(path) => Ok(F::Present(path)),
             F::Has { list, cond, .. } if matches!(*cond, F::Lit(true)) => Ok(F::Empty(list)),
             F::Has { .. } => Err(Construct::NegatedExists.into()),
             F::And(parts) => Ok(F::Or(
@@ -562,6 +590,11 @@ pub fn translate(env: &Env, check: &CelCheck, select: Select) -> R<Ucq> {
         } else {
             Root::File
         },
+        module: if select == Select::Module {
+            Root::Subject
+        } else {
+            Root::Module
+        },
         next: Cell::new(0),
         steps: Cell::new(0),
     };
@@ -627,6 +660,13 @@ fn read_variable(e: &IdedExpr) -> Option<&str> {
         }
         _ => None,
     }
+}
+
+/// Whether the expression is `request.module`.
+fn is_request_module(e: &IdedExpr) -> bool {
+    matches!(&e.expr, Expr::Select(select)
+        if !select.test && select.field == "module"
+            && matches!(&select.operand.expr, Expr::Ident(n) if n == REQUEST))
 }
 
 /// Whether the expression is `request.file`.

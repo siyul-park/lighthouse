@@ -27,6 +27,10 @@ pub(super) enum F {
     Empty(Path),
     /// The container has some element.
     Filled(Path),
+    /// The value is there: `has(path)`.
+    Present(Path),
+    /// The value is not there: `!has(path)`.
+    Absent(Path),
     And(Vec<F>),
     Or(Vec<F>),
 }
@@ -47,6 +51,14 @@ impl F {
             }]),
             Self::Filled(path) => Ok(vec![Cq {
                 filled: vec![path.clone()],
+                ..Cq::default()
+            }]),
+            Self::Present(path) => Ok(vec![Cq {
+                present: vec![path.clone()],
+                ..Cq::default()
+            }]),
+            Self::Absent(path) => Ok(vec![Cq {
+                absent: vec![path.clone()],
                 ..Cq::default()
             }]),
             Self::Has { binder, list, cond } => Ok(cond
@@ -80,8 +92,12 @@ impl F {
                         .iter()
                         .flat_map(|a| next.iter().map(move |b| merged(a, b)))
                         .map(|cq| {
-                            let literals =
-                                cq.atoms.len() + cq.cmps.len() + cq.empties.len() + cq.filled.len();
+                            let literals = cq.atoms.len()
+                                + cq.cmps.len()
+                                + cq.empties.len()
+                                + cq.filled.len()
+                                + cq.present.len()
+                                + cq.absent.len();
                             if literals > MAX_LITERALS {
                                 return Err(Construct::Conjunction.into());
                             }
@@ -108,5 +124,7 @@ fn merged(a: &Cq, b: &Cq) -> Cq {
         cmps: [a.cmps.clone(), b.cmps.clone()].concat(),
         empties: [a.empties.clone(), b.empties.clone()].concat(),
         filled: [a.filled.clone(), b.filled.clone()].concat(),
+        present: [a.present.clone(), b.present.clone()].concat(),
+        absent: [a.absent.clone(), b.absent.clone()].concat(),
     }
 }

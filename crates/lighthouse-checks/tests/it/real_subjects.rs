@@ -41,6 +41,11 @@ struct Node {
 }
 
 impl Node {
+    /// Whether the query reads anything of the value.
+    fn touched(&self) -> bool {
+        !self.fields.is_empty() || self.members.is_some() || self.read || self.sized
+    }
+
     fn at(&mut self, fields: &[String]) -> &mut Node {
         fields
             .iter()
@@ -106,14 +111,14 @@ impl Node {
 fn locate<'n>(
     path: &lighthouse_logic::Path,
     lists: &BTreeMap<usize, &lighthouse_logic::Path>,
-    subject: &'n mut Node,
-    file: &'n mut Node,
+    nodes: &'n mut [Node; 3],
 ) -> &'n mut Node {
     match path.root {
-        Root::Subject => subject.at(&path.fields),
-        Root::File => file.at(&path.fields),
+        Root::Subject => nodes[0].at(&path.fields),
+        Root::File => nodes[1].at(&path.fields),
+        Root::Module => nodes[2].at(&path.fields),
         Root::Binder(id) => {
-            let list = locate(lists[&id], lists, subject, file);
+            let list = locate(lists[&id], lists, nodes);
             list.members
                 .get_or_insert_with(Default::default)
                 .at(&path.fields)
@@ -121,9 +126,10 @@ fn locate<'n>(
     }
 }
 
-/// The attributes the query reads of the subject and of its file.
-fn reads(ucq: &Ucq) -> (Node, Node) {
-    let (mut subject, mut file) = (Node::default(), Node::default());
+/// The attributes the query reads of the subject, of its file and of its
+/// module.
+fn reads(ucq: &Ucq) -> [Node; 3] {
+    let mut nodes: [Node; 3] = Default::default();
     let lists: BTreeMap<usize, &lighthouse_logic::Path> = ucq
         .cqs
         .iter()
@@ -132,23 +138,26 @@ fn reads(ucq: &Ucq) -> (Node, Node) {
         .collect();
     for cq in &ucq.cqs {
         for atom in &cq.atoms {
-            let list = locate(&atom.list, &lists, &mut subject, &mut file);
+            let list = locate(&atom.list, &lists, &mut nodes);
             list.members.get_or_insert_with(Default::default);
         }
         for (paths, _) in [(&cq.empties, ()), (&cq.filled, ())] {
             for path in paths {
-                locate(path, &lists, &mut subject, &mut file).sized = true;
+                locate(path, &lists, &mut nodes).sized = true;
             }
+        }
+        for path in cq.present.iter().chain(&cq.absent) {
+            locate(path, &lists, &mut nodes).read = true;
         }
         for cmp in &cq.cmps {
             for side in [&cmp.left, &cmp.right] {
                 if let Operand::Path(path) = side {
-                    locate(path, &lists, &mut subject, &mut file).read = true;
+                    locate(path, &lists, &mut nodes).read = true;
                 }
             }
         }
     }
-    (subject, file)
+    nodes
 }
 
 /// A translated rule and the probe that hands out its subjects.
@@ -158,6 +167,7 @@ struct Probed<'a> {
     probe: String,
     subject: Node,
     file: Node,
+    module: Node,
     /// Whether the rule reports elsewhere than at its subject.
     at: bool,
     /// The options a tightened run sets: those the query compares with a
@@ -206,7 +216,7 @@ fn probed(bundled: &Catalog) -> Vec<Probed<'_>> {
             rule.id(),
             select.name()
         );
-        let (subject, file) = reads(&ucq);
+        let [subject, file, module] = reads(&ucq);
         let defaults = rule.resolve_options(&Map::new(), None).unwrap_or_default();
         let mut tight = Map::new();
         let mut threshold = false;
@@ -241,6 +251,7 @@ fn probed(bundled: &Catalog) -> Vec<Probed<'_>> {
             probe: format!("local/probe-{}", rule.id().replace('/', "-")),
             subject,
             file,
+            module,
             at: check.at.is_some(),
             tight,
             threshold,
@@ -262,6 +273,10 @@ fn probe_text(p: &Probed, name: &str) -> String {
     let mut message = format!("'s': {}", p.subject.render("object", 0));
     if select.scope() == lighthouse_model::RunScope::File {
         message.push_str(&format!(", 'f': {}", p.file.render("request.file", 0)));
+    }
+    if p.module.touched() {
+        let module = p.module.render("request.module", 0);
+        message.push_str(&format!(", 'm': (has(request.module) ? {module} : null)"));
     }
     if p.rule.params.is_some() {
         message.push_str(", 'o': params");
@@ -356,10 +371,14 @@ fn compare(p: &Probed, run: &Run, tally: &mut Tally, what: &str) {
                 if let Some(file) = both.get_mut("f") {
                     p.file.expand(file);
                 }
+                if let Some(module) = both.get_mut("m") {
+                    p.module.expand(module);
+                }
                 let file = both.get("f").unwrap_or(&Value::Null);
+                let module = both.get("m").unwrap_or(&Value::Null);
                 let options = both.get("o").cloned().unwrap_or_else(|| json!({}));
                 p.ucq
-                    .holds(&both["s"], file, &options)
+                    .holds_in(&both["s"], (file, module), &options)
                     .then(|| place(p.at, d))
             }),
     );

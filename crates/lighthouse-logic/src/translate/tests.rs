@@ -313,3 +313,66 @@ fn a_key_that_is_not_text_is_not_in_a_map() {
         json!({"keys": {"a": 1}})
     ));
 }
+
+#[test]
+fn the_module_of_the_request_is_a_root_that_may_be_missing() {
+    let ucq = query(
+        "symbol",
+        json!([]),
+        "has(request.module) && request.module.test_of == '' && object.n > 1",
+    )
+    .unwrap();
+    let held =
+        |subject: Value, module: Value| ucq.holds_in(&subject, (&json!(null), &module), &json!({}));
+
+    assert_eq!(ucq.cqs.len(), 1);
+    assert!(held(json!({"n": 2}), json!({"test_of": ""})));
+    assert!(!held(json!({"n": 2}), json!({"test_of": "m"})));
+    assert!(!held(json!({"n": 2}), json!(null)), "no module, no verdict");
+    assert!(ucq.to_string().contains("present(Module)"), "{ucq}");
+}
+
+#[test]
+fn a_module_that_is_not_there_is_what_not_has_asks_for() {
+    let ucq = query(
+        "symbol",
+        json!([]),
+        "!has(request.module) || request.module.test_of != ''",
+    )
+    .unwrap();
+    let held = |module: Value| ucq.holds_in(&json!({}), (&json!(null), &module), &json!({}));
+
+    assert!(held(json!(null)));
+    assert!(held(json!({"test_of": "m"})));
+    assert!(!held(json!({"test_of": ""})));
+}
+
+#[test]
+fn has_of_a_field_asks_whether_the_key_is_there_and_not_its_value() {
+    let ucq = query("symbol", json!([]), "has(object.parent)").unwrap();
+    let none = query("symbol", json!([]), "!has(object.parent)").unwrap();
+
+    assert!(holds(&ucq, json!({"parent": null}), json!({})));
+    assert!(!holds(&ucq, json!({}), json!({})));
+    assert!(holds(&none, json!({}), json!({})));
+    assert!(!holds(&none, json!({"parent": 1}), json!({})));
+}
+
+#[test]
+fn a_module_selected_is_the_module_of_the_request() {
+    let env = Env::standard().unwrap();
+    let ucq = translate(
+        &env,
+        &check(json!([]), "request.module.path == object.path"),
+        Select::Module,
+    );
+
+    assert!(ucq.is_err(), "two fields: the query is no formula");
+    let one = translate(
+        &env,
+        &check(json!([]), "request.module.path == 'm'"),
+        Select::Module,
+    )
+    .unwrap();
+    assert!(one.holds(&json!({"path": "m"}), &json!(null), &json!({})));
+}

@@ -11,6 +11,8 @@ use crate::ir::{Cmp, Const, Cq, Op, Operand, Path, Root, Ucq};
 struct Natives<'v> {
     subject: &'v Value,
     file: &'v Value,
+    /// The module of the subject; null when it has none.
+    module: &'v Value,
     options: &'v Value,
 }
 
@@ -26,9 +28,21 @@ impl Ucq {
     /// the query is then true where the CEL errors. That is on the error side
     /// only, which a run reports as incomplete.
     pub fn holds(&self, subject: &Value, file: &Value, options: &Value) -> bool {
+        self.holds_in(subject, (file, &Value::Null), options)
+    }
+
+    /// [`holds`](Self::holds) for a subject in `module`, which is null when
+    /// the subject has none: `(file, module)`.
+    pub fn holds_in(
+        &self,
+        subject: &Value,
+        (file, module): (&Value, &Value),
+        options: &Value,
+    ) -> bool {
         let natives = Natives {
             subject,
             file,
+            module,
             options,
         };
         let mut members: Members = vec![None; self.binders];
@@ -44,6 +58,14 @@ fn join<'a>(cq: &Cq, at: usize, natives: &Natives<'a>, members: &mut Members<'a>
         return cq.empties.iter().all(|p| sized(p) == Some(0))
             && cq.filled.iter().all(|p| sized(p).is_some_and(|n| n > 0))
             && cq
+                .present
+                .iter()
+                .all(|p| there(p, natives, members) == Some(true))
+            && cq
+                .absent
+                .iter()
+                .all(|p| there(p, natives, members) == Some(false))
+            && cq
                 .cmps
                 .iter()
                 .all(|c| compares(c, natives, members) == Some(true));
@@ -55,6 +77,23 @@ fn join<'a>(cq: &Cq, at: usize, natives: &Natives<'a>, members: &mut Members<'a>
         members[atom.binder] = Some(item);
         join(cq, at + 1, natives, members)
     })
+}
+
+/// Whether the value of `path` is there: `None` when what it is a field of is
+/// not, which is no verdict.
+fn there(path: &Path, natives: &Natives, members: &Members) -> Option<bool> {
+    let Some((last, parent)) = path.fields.split_last() else {
+        return Some(reach(path, natives, members).is_some());
+    };
+    let parent = Path {
+        root: path.root,
+        fields: parent.to_vec(),
+        offset: 0,
+    };
+    match reach(&parent, natives, members)?.as_ref() {
+        Value::Object(map) => Some(map.contains_key(last)),
+        _ => None,
+    }
 }
 
 /// The size of a list, a map or a text; `None` when there is none to measure.
@@ -148,6 +187,8 @@ fn reach<'a>(path: &Path, natives: &Natives<'a>, members: &Members<'a>) -> Optio
     let root = match path.root {
         Root::Subject => Cow::Borrowed(natives.subject),
         Root::File => Cow::Borrowed(natives.file),
+        Root::Module if natives.module.is_null() => return None,
+        Root::Module => Cow::Borrowed(natives.module),
         Root::Binder(id) => members.get(id)?.as_ref()?.clone(),
     };
     path.fields
