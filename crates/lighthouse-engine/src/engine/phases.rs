@@ -23,18 +23,14 @@ enum Skipped {
 
 /// Runs `op` on the worker threads the independent steps of a run share. A
 /// worker gets the stack the main thread has, as the expressions of a check
-/// recurse deeply. If such workers cannot start, workers with the default
-/// stack do, and failing that `op` runs on the global pool.
+/// recurse deeply. If such workers cannot start, `op` runs on the global pool,
+/// which the process gave the same stack with `configure_pool`.
 pub(crate) fn in_pool<R: Send>(op: impl FnOnce() -> R + Send) -> R {
-    const STACK: usize = 8 << 20;
     static POOL: OnceLock<Option<ThreadPool>> = OnceLock::new();
     let pool = POOL.get_or_init(|| {
-        let named =
-            || rayon::ThreadPoolBuilder::new().thread_name(|n| format!("lighthouse-worker-{n}"));
-        named()
-            .stack_size(STACK)
+        lighthouse_graph::worker_pool()
+            .thread_name(|n| format!("lighthouse-worker-{n}"))
             .build()
-            .or_else(|_| named().build())
             .ok()
     });
     match pool {

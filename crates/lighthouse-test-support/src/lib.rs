@@ -6,26 +6,11 @@ pub mod catalog;
 /// The registry of the bundled CEL libraries, built the way the composition
 /// root of the tool builds it.
 pub fn libraries() -> Registry {
-    deep_stack();
     let mut registry = Registry::default();
     registry
         .register(&lang_cel::Cel::new())
         .expect("the bundled CEL library registers");
     registry
-}
-
-/// Gives the global pool the stack the engine's own workers have. The queries
-/// of a run fan out onto the pool of the thread that runs them, which for a
-/// test that calls the engine directly is the global one, and a debug build
-/// recurses deeper through the expressions of a rule than the default stack.
-fn deep_stack() {
-    const STACK: usize = 8 << 20;
-    static ONCE: std::sync::Once = std::sync::Once::new();
-    ONCE.call_once(|| {
-        let _ = rayon::ThreadPoolBuilder::new()
-            .stack_size(STACK)
-            .build_global();
-    });
 }
 
 /// The composition of the bundled CEL libraries, built the way every entry

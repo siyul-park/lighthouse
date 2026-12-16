@@ -36,10 +36,6 @@ pub use witness::{
     Unit, Verdict, Visibility, Witness, enumerate,
 };
 
-/// Stack of a worker that checks rules: the engine under an example
-/// recurses deeply.
-const WORKER_STACK: usize = 8 << 20;
-
 /// The prefix of the ids of the rules an example plants: local rules.
 const PLANTED: &str = "local/";
 
@@ -127,8 +123,7 @@ impl<'a> RuleTester<'a> {
     /// order.
     pub fn check_all(&self) -> Vec<String> {
         let rules: Vec<&Rule> = self.catalog.rules().filter(|d| d.automated()).collect();
-        let pool = rayon::ThreadPoolBuilder::new()
-            .stack_size(WORKER_STACK)
+        let pool = lighthouse_graph::worker_pool()
             .thread_name(|n| format!("lighthouse-check-{n}"))
             .build();
         let failures: Vec<Vec<String>> = match pool {

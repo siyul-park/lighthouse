@@ -14,9 +14,6 @@ use rayon::prelude::*;
 
 use crate::{Result, Session, contradictions, rules::Analysis};
 
-/// Stack of a worker: the engine under an example recurses deeply.
-const WORKER_STACK: usize = 8 << 20;
-
 /// What running the examples found, in the order of the units.
 #[derive(Default)]
 pub(crate) struct Found {
@@ -94,9 +91,8 @@ pub(crate) fn run(
     let done: Vec<Unit> = if jobs <= 1 {
         units.iter().map(|(l, t, d)| unit(l, t, d)).collect()
     } else {
-        let pool = rayon::ThreadPoolBuilder::new()
+        let pool = lighthouse_graph::worker_pool()
             .num_threads(jobs)
-            .stack_size(WORKER_STACK)
             .thread_name(|n| format!("lighthouse-example-{n}"))
             .build()
             .map_err(|e| format!("cannot start the workers: {e}"))?;

@@ -18,6 +18,7 @@ use server::Lighthouse;
 pub fn serve() -> Result<(), Box<dyn Error + Send + Sync>> {
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
+        .thread_stack_size(lighthouse_graph::WORKER_STACK)
         .build()?;
     runtime.block_on(async {
         let running = Lighthouse::default().serve(stdio()).await?;
