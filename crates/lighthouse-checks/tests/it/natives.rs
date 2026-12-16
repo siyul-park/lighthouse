@@ -4,6 +4,14 @@
 
 use std::collections::BTreeSet;
 
+/// The natives the host builds: the others are stated by the providers.
+fn host() -> Vec<lighthouse_spec::Native> {
+    natives()
+        .into_iter()
+        .filter(|n| n.by == lighthouse_spec::Observer::Host)
+        .collect()
+}
+
 fn natives() -> Vec<lighthouse_spec::Native> {
     lighthouse_test_support::cel().natives().to_vec()
 }
@@ -56,4 +64,178 @@ fn the_natives_are_the_ones_approved() {
         })
         .collect();
     insta::assert_snapshot!(rows.join("\n"));
+}
+
+/// What one rule of each subject reports of the natives of the fixture: the
+/// rule has one evidence key per native of its subject.
+mod fixture {
+    use std::collections::BTreeMap;
+
+    use lighthouse_checks::Checks;
+    use lighthouse_spec::Catalog;
+    use serde_json::{Value, json};
+
+    use crate::support::{Subject, World};
+
+    const EXAMPLES: &str = "  examples:
+    - name: bad
+      language: text
+      kind: invalid
+      files: [{ path: a.txt, body: x }]
+      expect: [{ line: 1 }]
+    - name: good
+      language: text
+      kind: valid
+      files: [{ path: a.txt, body: x }]
+";
+
+    /// The subjects a rule can select, with what its scope names.
+    const SELECTS: [(&str, &str); 10] = [
+        ("symbol", "file"),
+        ("function", "file"),
+        ("test", "test"),
+        ("file", "file"),
+        ("module", "module"),
+        ("comment", "file"),
+        ("directive", "file"),
+        ("edge", "edge"),
+        ("event", "file"),
+        ("rule", "rule"),
+    ];
+
+    fn rule(select: &str, scope: &str, fields: &[String]) -> String {
+        // The directives of a file are read of the file, by a rule that judges
+        // them.
+        let mut evidence: String = fields
+            .iter()
+            .filter(|f| !(select == "file" && *f == "directives"))
+            .map(|f| format!("      {f}: \"has(object.{f}) ? object.{f} : null\"\n"))
+            .collect();
+        if select == "directive" {
+            evidence.push_str("      file_directives: request.file.directives\n");
+        }
+        if select == "test" {
+            evidence.push_str("      owned_of_test: object.owned\n");
+        }
+        format!(
+            "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/{select}\nspec:\n  title: Natives of {select}\n  context: A check.\n  scope: {{ subject: {scope}, tests: include }}\n  requirement: A check MUST hold.\n  severity: warn\n  check:\n    type: cel\n    select: {select}\n    where: 'true'\n    message: found\n    evidence:\n{evidence}{EXAMPLES}"
+        )
+    }
+
+    /// `{ "<subject>.<field>": value }` as the rules of the subjects report
+    /// them over `world`: the first value that is not null.
+    pub fn values(world: &World) -> BTreeMap<String, Value> {
+        let natives = crate::natives::host();
+        let files: BTreeMap<String, String> = SELECTS
+            .iter()
+            .map(|(select, scope)| {
+                let fields: Vec<String> = natives
+                    .iter()
+                    .filter(|n| n.subject.name() == *select)
+                    .map(|n| n.field.clone())
+                    .collect();
+                (format!("{select}.yaml"), rule(select, scope, &fields))
+            })
+            .collect();
+        let catalog = Catalog::from_local(files, &lighthouse_test_support::cel()).unwrap();
+        let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &catalog).unwrap();
+        let checks =
+            Checks::new(&lighthouse_test_support::composition(), "local", &catalog).unwrap();
+        let subject = Subject {
+            plugin: &checks,
+            id: "local",
+        };
+        let ids: Vec<String> = SELECTS.iter().map(|(s, _)| format!("local/{s}")).collect();
+        let rules: Vec<(&Subject, &str)> = ids.iter().map(|id| (&subject, id.as_str())).collect();
+        let run = world
+            .try_run(&catalog, &rules, json!({}))
+            .unwrap_or_else(|e| panic!("{e}"));
+        let mut found: BTreeMap<String, Value> = BTreeMap::new();
+        for diagnostic in &run.diagnostics {
+            let Some(select) = diagnostic.rule_id.strip_prefix("local/") else {
+                continue;
+            };
+            for (field, value) in diagnostic.evidence.as_object().into_iter().flatten() {
+                let key = match field.as_str() {
+                    "file_directives" => "file.directives".to_owned(),
+                    "owned_of_test" => "symbol.owned".to_owned(),
+                    _ => format!("{select}.{field}"),
+                };
+                let slot = found.entry(key).or_insert(Value::Null);
+                if slot.is_null() {
+                    *slot = value.clone();
+                }
+            }
+        }
+        found
+    }
+}
+
+/// A project with a module, its test module, a type with a method, an
+/// interface it implements, functions that call each other, a test, an
+/// import, a comment and a directive.
+fn world() -> crate::support::World {
+    use lighthouse_model::ucm::{EdgeKind, SymbolKind};
+
+    let mut w = crate::support::World::default();
+    w.module("m", Some("m"), None);
+    w.module("m[test]", Some("m[test]"), Some("m"));
+    let store = w.symbol("m", "Store", SymbolKind::Type, "m/a.ucm");
+    let sink = w.symbol("m", "Sink", SymbolKind::Interface, "m/a.ucm");
+    let put = w.member(&store, "Put", SymbolKind::Method, "m/a.ucm");
+    let run = w.func("m", "Run", "m/a.ucm");
+    let helper = w.func("m", "helper", "m/b.ucm");
+    w.private(&helper);
+    w.edge(EdgeKind::Calls, &run, &helper);
+    w.edge(EdgeKind::Calls, &run, &put);
+    w.edge(EdgeKind::Implements, &store, &sink);
+    let test = w.symbol("m[test]", "TestRun", SymbolKind::Test, "m/a_test.ucm");
+    w.edge(EdgeKind::Calls, &test, &run);
+    w.test_case(&test, &[&run]);
+    let wrapper = w.func("m", "wrapper", "m/b.ucm");
+    w.forward(&wrapper, &run);
+    w.summaries
+        .iter_mut()
+        .find(|s| s.symbol == run.id)
+        .unwrap()
+        .events
+        .push(lighthouse_model::ucm::Event {
+            kind: lighthouse_model::ucm::EventKind::Panic,
+            span: crate::support::at(5),
+            detail: Some("boom".to_owned()),
+        });
+    w.module("m/sub", Some("m/sub"), None);
+    let deep = w.func("m/sub", "deep", "m/sub/c.ucm");
+    w.edge(EdgeKind::Calls, &deep, &helper);
+    w.edge(EdgeKind::Calls, &run, &deep);
+    w.import("m", "fmt");
+    w.raw.insert(
+        "rules/shout.yaml".to_owned(),
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/shout\nspec:\n  title: Shout\n".to_owned(),
+    );
+    w.comment("m/a.ucm", 1, "// run does things");
+    w.comment(
+        "m/a.ucm",
+        2,
+        "// lighthouse-disable-next-line local/event -- shown",
+    );
+    w
+}
+
+#[test]
+fn every_host_native_is_asserted() {
+    let values = fixture::values(&world());
+    let missing: Vec<String> = host()
+        .iter()
+        .map(|n| format!("{}.{}", n.subject.name(), n.field))
+        .filter(|key| values.get(key).is_none_or(serde_json::Value::is_null))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "not asserted by the fixture: {missing:#?}"
+    );
+    insta::assert_snapshot!(
+        "native_values",
+        serde_json::to_string_pretty(&values).unwrap()
+    );
 }

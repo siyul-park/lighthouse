@@ -123,6 +123,8 @@ pub struct World {
     pub naming: Option<Value>,
     /// The params the project sets for attributes: `{ "<id>": { "<param>": .. } }`.
     pub attributes: Option<Value>,
+    /// Files of the project that are no code, by path.
+    pub raw: BTreeMap<String, String>,
 }
 
 /// An import edge of module `from` to module `to` that comes from `file`,
@@ -541,6 +543,11 @@ impl World {
             let target = dir.path().join(path);
             fs::create_dir_all(target.parent().unwrap()).unwrap();
             fs::write(target, serde_json::to_string(&fragment).unwrap()).unwrap();
+        }
+        for (path, text) in &self.raw {
+            let target = dir.path().join(path);
+            fs::create_dir_all(target.parent().unwrap()).unwrap();
+            fs::write(target, text).unwrap();
         }
         let mut level = toml::Table::new();
         level.insert("level".to_owned(), "warn".into());
