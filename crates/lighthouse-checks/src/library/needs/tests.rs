@@ -222,7 +222,11 @@ fn the_module_of_the_request_is_read_as_a_node_of_its_own() {
     );
 
     assert!(needs.request_module() && !needs.request_file());
-    assert!(needs.field("imports") && needs.field("name"));
+    assert!(needs.module_field("imports") && needs.field("name"));
+    assert!(
+        !needs.field("imports") && !needs.module_field("name"),
+        "what is read of the module is asked of the module, and of the object of the object"
+    );
 }
 
 #[test]

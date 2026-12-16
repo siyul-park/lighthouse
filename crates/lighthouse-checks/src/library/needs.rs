@@ -11,7 +11,7 @@ use cel::{
 };
 use lighthouse_plugin::{Level, Reads};
 use lighthouse_spec::{
-    AttributeSubject, Env, Languages, Origin, Origins, PARAMS, TemplatePart, rooted_in,
+    Anchor, AttributeSubject, Env, Languages, Origin, Origins, PARAMS, TemplatePart, rooted_in,
 };
 
 /// How many hops from the node of a check a read may reach: the depth
@@ -33,6 +33,9 @@ pub(crate) struct Needs {
     /// What is read of a value whose hop is not known (what a variable holds):
     /// asked for at every level.
     unknown: Level,
+    /// What is read of `request.module`: asked for the module value, never
+    /// of the nodes the check selects.
+    module: Level,
     /// Whether some expression reads `request.file`.
     request_file: bool,
     /// Whether some expression reads `request.module`.
@@ -216,6 +219,11 @@ impl Needs {
         self.request_module
     }
 
+    /// Whether some expression reads the field `name` of `request.module`.
+    pub(crate) fn module_field(&self, name: &str) -> bool {
+        self.module.dynamic || self.module.fields.contains(name)
+    }
+
     /// Whether the source explicitly reads `request.file.directives`.
     pub(crate) fn reads_file_directives(&self) -> bool {
         self.file_directives
@@ -303,6 +311,14 @@ impl Needs {
 
     /// The field `name` of the model, read from `operand`.
     fn insert(&mut self, name: &str, operand: &IdedExpr) {
+        if self
+            .origins
+            .path(operand)
+            .is_some_and(|path| path.anchor == Anchor::RequestModule && path.via.is_empty())
+        {
+            self.module.fields.insert(name.to_owned());
+            return;
+        }
         match self.hop(operand) {
             Some(hop) => {
                 self.level(hop).fields.insert(name.to_owned());

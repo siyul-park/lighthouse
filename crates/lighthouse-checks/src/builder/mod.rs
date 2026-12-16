@@ -331,14 +331,16 @@ impl<'a> Builder<'a> {
         module: &lighthouse_model::ucm::Module,
         declared: &crate::modules::Declared,
     ) -> Value {
-        self.module_value(base::module(module, declared), &module.path)
+        self.module_value(base::module(module, declared), &module.path, &|name| {
+            self.needs.field(name)
+        })
     }
 
     /// The module at `path`, as the project says of it; `None` when it
     /// declares no symbol.
     pub(crate) fn module_at(&self, path: &str) -> Option<Value> {
         let value = self.indexes.module(path)?.json();
-        Some(self.module_value(value, path))
+        Some(self.module_value(value, path, &|name| self.needs.module_field(name)))
     }
 
     /// The module at `path` as `request.module` holds it for the judgments
@@ -357,8 +359,8 @@ impl<'a> Builder<'a> {
 
     /// `value`, what the module at `path` is of itself, with the attributes
     /// its check asks for.
-    fn module_value(&self, mut value: Value, path: &str) -> Value {
-        if self.needs.field("symbols") {
+    fn module_value(&self, mut value: Value, path: &str, wanted: &dyn Fn(&str) -> bool) -> Value {
+        if wanted("symbols") {
             let mut symbols: Vec<&Symbol> = self
                 .project
                 .symbols()
@@ -368,16 +370,16 @@ impl<'a> Builder<'a> {
             value["symbols"] =
                 Value::Array(symbols.into_iter().map(|s| self.related(s, 1)).collect());
         }
-        if self.needs.field("types") {
+        if wanted("types") {
             value["types"] = self.module_types(path);
         }
-        if self.needs.field("parent") {
+        if wanted("parent") {
             value["parent"] = self.module_parent(path);
         }
-        if self.needs.field("imports") {
+        if wanted("imports") {
             value["imports"] = json!(self.indexes.imports(path));
         }
-        if self.needs.field("tests") {
+        if wanted("tests") {
             value["tests"] = json!(self.indexes.tests(path));
         }
         value
