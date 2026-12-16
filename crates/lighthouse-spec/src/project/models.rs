@@ -6,7 +6,9 @@ use std::{collections::BTreeMap, sync::Arc};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::{ModelProvider, ProviderSpec, Rules, Task};
+use lighthouse_model::Task;
+
+use super::{ModelProvider, ProviderSpec, Rules};
 
 /// Requests a run may send to models that cost, unless the project says.
 pub(super) const DEFAULT_BUDGET: usize = 200;

@@ -8,8 +8,9 @@ use std::{
 };
 
 use lighthouse_model::ModelRef;
+use lighthouse_model::Task;
 use lighthouse_plugin::{Registry, TestNaming};
-use lighthouse_spec::{Config, ModelProvider, Models, Projects, Task, glob_set};
+use lighthouse_spec::{Config, ModelProvider, Models, Projects, glob_set};
 
 use super::{Error, Language};
 

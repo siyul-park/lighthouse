@@ -1,11 +1,11 @@
 //! What a project says about models: references, providers, bindings and the
 //! evaluation policy; and the `model` check as the `cel` check it is.
 
-use lighthouse_model::{Safety, Severity};
+use lighthouse_model::{Safety, Severity, Task};
 use lighthouse_process::Policy;
 use lighthouse_spec::{
     CommandProtocol, Config, Evaluation, Fix, FixKind, FixPolicy, FixScope, ModelCheck,
-    ModelProvider, Models, Output, Point, Projects, Routing, Select, Subject, Task,
+    ModelProvider, Models, Output, Point, Projects, Routing, Select, Subject,
 };
 
 const PROJECT: &str = r#"

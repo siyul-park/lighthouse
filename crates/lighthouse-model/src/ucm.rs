@@ -18,6 +18,7 @@ mod merge;
 mod methods;
 mod model;
 mod qualify;
+mod requirement;
 mod slice;
 mod table;
 mod view;
@@ -40,6 +41,7 @@ pub use model::{Boxed, Model};
 
 use crate::{Document, Span};
 use merge::{dedup_edges, resolve_all, settle, sites_of, sorted_union};
+pub use requirement::{Requirement, Requirements, Unmet};
 pub use slice::{Edges, Incoming, Resolved, Reverse, Sites, Slice, Tie, collisions, declared};
 pub use table::{Declarations, Entry, Table};
 pub use view::{Held, View};

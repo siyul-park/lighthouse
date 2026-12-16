@@ -180,6 +180,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                               "const": "provider unavailable",
                               "description": "Nothing serves the kind of fix the rule names.",
                               "type": "string"
+                            },
+                            {
+                              "const": "missing capability",
+                              "description": "The language provider of the file lacks a capability the block needs.",
+                              "type": "string"
                             }
                           ]
                         },
@@ -333,6 +338,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                             {
                               "const": "provider unavailable",
                               "description": "Nothing serves the kind of fix the rule names.",
+                              "type": "string"
+                            },
+                            {
+                              "const": "missing capability",
+                              "description": "The language provider of the file lacks a capability the block needs.",
                               "type": "string"
                             }
                           ]
@@ -536,6 +546,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                               "const": "provider unavailable",
                               "description": "Nothing serves the kind of fix the rule names.",
                               "type": "string"
+                            },
+                            {
+                              "const": "missing capability",
+                              "description": "The language provider of the file lacks a capability the block needs.",
+                              "type": "string"
                             }
                           ]
                         },
@@ -689,6 +704,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                             {
                               "const": "provider unavailable",
                               "description": "Nothing serves the kind of fix the rule names.",
+                              "type": "string"
+                            },
+                            {
+                              "const": "missing capability",
+                              "description": "The language provider of the file lacks a capability the block needs.",
                               "type": "string"
                             }
                           ]

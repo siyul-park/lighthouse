@@ -6,9 +6,9 @@
 use std::{collections::BTreeMap, path::Path};
 
 use lighthouse_engine::{Availability, FixPlan, Needs};
-use lighthouse_model::Safety;
+use lighthouse_model::{Safety, Task};
 use lighthouse_report::{Aim, Apply, CheckBy, CheckInfo, Descriptor, FixBy, FixInfo};
-use lighthouse_spec::{Catalog, CheckKind, Models, Rule, Task};
+use lighthouse_spec::{Catalog, CheckKind, Models, Rule};
 
 use crate::{Result, Session, active_rules, permit::permitted};
 

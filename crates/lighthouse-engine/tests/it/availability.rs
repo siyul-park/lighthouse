@@ -2,8 +2,8 @@
 //! plugin and a model.
 
 use lighthouse_engine::{Availability, Needs};
-use lighthouse_model::Unavailable;
-use lighthouse_spec::{Config, Models, Task};
+use lighthouse_model::{Task, Unavailable};
+use lighthouse_spec::{Config, Models};
 
 use crate::support::*;
 

@@ -29,6 +29,9 @@ pub enum Unavailable {
     /// Nothing serves the kind of fix the rule names.
     #[serde(rename = "provider unavailable")]
     NoProvider,
+    /// The language provider of the file lacks a capability the block needs.
+    #[serde(rename = "missing capability")]
+    NoCapability,
 }
 
 vocabulary!(Unavailable, "reason" {
@@ -37,6 +40,7 @@ vocabulary!(Unavailable, "reason" {
     NoBudget => "no budget",
     BudgetSpent => "budget spent",
     NoProvider => "provider unavailable",
+    NoCapability => "missing capability",
 });
 
 /// The fix proposed for one finding, computed without writing anything: what

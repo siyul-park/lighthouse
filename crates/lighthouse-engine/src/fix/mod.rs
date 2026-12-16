@@ -26,10 +26,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use lighthouse_model::{Fingerprint, Preview, Safety, ucm::Capability};
+use lighthouse_model::{Fingerprint, Preview, Safety, Task, ucm::Capability};
 use lighthouse_plugin::FixRule;
 use lighthouse_protocol::hash;
-use lighthouse_spec::{Catalog, Fix, FixKind, FixScope, Program, Rule, Task};
+use lighthouse_spec::{Catalog, Fix, FixKind, FixScope, Program, Rule};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 

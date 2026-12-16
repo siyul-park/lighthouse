@@ -3,9 +3,9 @@
 //! descriptor that tells a person beforehand. What a project and a machine
 //! allow is the same for a rule, a command, a plugin and a model.
 
-use lighthouse_model::{ModelRef, Unavailable};
+use lighthouse_model::{ModelRef, Task, Unavailable};
 use lighthouse_process::sandbox_available;
-use lighthouse_spec::{ModelProvider, Models, Task};
+use lighthouse_spec::{ModelProvider, Models};
 
 use super::Engine;
 

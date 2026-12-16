@@ -6,6 +6,7 @@
 use std::{collections::BTreeSet, path::Path};
 
 use lighthouse_engine::{Engine, FixBinding, FixPlan, FixRun, FixedBy, Needs, unified_diff};
+use lighthouse_model::Task;
 use lighthouse_model::{
     Safety,
     ucm::{EditOp, FixOutcome},
@@ -15,7 +16,7 @@ use lighthouse_plugin::{
     PluginManifest, Registry, Rule,
 };
 use lighthouse_spec::Config;
-use lighthouse_spec::{FixScope, Task};
+use lighthouse_spec::FixScope;
 
 use crate::support::*;
 
