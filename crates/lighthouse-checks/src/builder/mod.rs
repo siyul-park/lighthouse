@@ -52,7 +52,7 @@ mod style;
 mod unit;
 mod widths;
 
-use forward::{forwarded, reaches};
+use forward::reaches;
 
 /// The fields of a node that are where it is and what it says.
 const POSITIONAL: [&str; 6] = ["line", "col", "pos", "end_line", "documented", "doc"];
@@ -460,15 +460,6 @@ impl<'a> Builder<'a> {
         summary: Summary<'_>,
         needs: &Needs,
     ) {
-        let project = self.project;
-        if needs.field("forwards_only") || needs.field("forward_target") {
-            let target = summary.get().and_then(|_| forwarded(project, symbol));
-            map.insert("forwards_only".to_owned(), json!(target.is_some()));
-            map.insert(
-                "forward_target".to_owned(),
-                json!(target.map_or("", |t| t.as_str())),
-            );
-        }
         if needs.field("owned") && symbol.kind == SymbolKind::Test {
             map.insert("owned".to_owned(), self.owned(symbol));
         }
@@ -619,11 +610,8 @@ impl<'a> Builder<'a> {
         // with an edit of its comment: the rules that read neither of it do not
         // depend on either, and the node is built from its shape alone.
         let placed = POSITIONAL.iter().any(|name| needs.field(name));
-        let mut value = base::symbol_with(self.project, symbol, placed);
         // A related node holds what the rule reads of it, and its id.
-        if let Some(map) = value.as_object_mut() {
-            map.retain(|name, _| name == "id" || needs.field(name));
-        }
+        let mut value = base::symbol_with(self.project, symbol, placed, &|name| needs.field(name));
         let mut fields = self.fields(symbol, summary, needs);
         if needs.field("func") {
             let mut func = base::function(self.project, symbol).unwrap_or(Value::Null);

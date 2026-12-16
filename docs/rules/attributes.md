@@ -72,8 +72,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `file_stem` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `file_test` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `file_uses` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `forward_target` | native | `{"type":"string"}` | all |  | Fowler, Refactoring, Middle Man | 1 | host |
-| `forwards_only` | native | `{"type":"boolean"}` | all |  | Fowler, Refactoring, Middle Man | 1 | host |
 | `func` | native | `{"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}` | all |  | docs/rules/attributes.md | 2 | host |
 | `gap` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `generated` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -141,8 +139,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `file_stem`: the stem of the declaring file, as its provider states it
 - `file_test`: whether the declaring file is a test file
 - `file_uses`: the symbols of its own file it uses
-- `forward_target`: the symbol the body only forwards to, empty otherwise
-- `forwards_only`: whether the body only forwards to another call
 - `func`: the function view of the declaration: its function attributes with the symbol's
 - `gap`: the declarations between this one and the one before
 - `generated`: whether the declaring file is generated

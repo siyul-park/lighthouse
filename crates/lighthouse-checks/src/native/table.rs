@@ -398,20 +398,6 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::Symbol,
-        "forward_target",
-        r#"{"type":"string"}"#,
-        "the symbol the body only forwards to, empty otherwise",
-        "Fowler, Refactoring, Middle Man",
-    ),
-    row(
-        AttributeSubject::Symbol,
-        "forwards_only",
-        r#"{"type":"boolean"}"#,
-        "whether the body only forwards to another call",
-        "Fowler, Refactoring, Middle Man",
-    ),
-    row(
-        AttributeSubject::Symbol,
         "gap",
         r#"{"type":"object"}"#,
         "the declarations between this one and the one before",

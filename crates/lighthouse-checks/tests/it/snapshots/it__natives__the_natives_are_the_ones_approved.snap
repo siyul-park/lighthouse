@@ -55,8 +55,6 @@ symbol.file_uses v1 {"items":{"type":"object"},"type":"array"}
 symbol.local_callers v1 {"items":{"type":"object"},"type":"array"}
 symbol.load_after v1 {"items":{"type":"object"},"type":"array"}
 symbol.load_before v1 {"items":{"type":"object"},"type":"array"}
-symbol.forward_target v1 {"type":"string"}
-symbol.forwards_only v1 {"type":"boolean"}
 symbol.gap v1 {"type":"object"}
 symbol.homonyms v1 {"items":{"type":"object"},"type":"array"}
 symbol.module_imports v1 {"items":{"type":"string"},"type":"array"}

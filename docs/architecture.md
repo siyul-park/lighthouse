@@ -405,7 +405,7 @@ command check is global too, and a rule that reports at another symbol):
 | `unit` | `design/complexity` |
 | `homonyms` | `design/consistent-terms` |
 | `parent` | `design/no-conjoined-modules` |
-| `forwards_only`, `forward_target`, `implementers` | `design/no-redundant-symbol` |
+| `implementers` | `design/no-redundant-symbol` |
 | `param_structs` | `design/signature-size` |
 | `types` | `design/single-responsibility` |
 | `local_callers` | `design/top-down-order` |

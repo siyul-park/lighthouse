@@ -26,18 +26,19 @@ pub fn call_cycles(project: &dyn Model) -> BTreeMap<String, Vec<String>> {
     ids.sort();
     let at =
         |id: &lighthouse_model::ucm::SymbolId| u32::try_from(ids.binary_search(&id).ok()?).ok();
-    let mut edges = Vec::new();
     let mut found = BTreeMap::new();
-    for (from, id) in (0u32..).zip(&ids) {
-        // `callees` leaves the symbol itself out: a call of itself is its own edge.
-        let itself = project.edges_from(id).any(|e| {
-            e.kind == EdgeKind::Calls
-                && e.resolution != Resolution::Heuristic
-                && matches!(&e.to, Target::Resolved(Node::Symbol(to)) if to == *id)
-        });
-        if itself {
-            found.insert(id.as_str().to_owned(), vec![id.as_str().to_owned()]);
+    // `callees` leaves the symbol itself out: a call of itself is its own edge.
+    for edge in project.edges() {
+        if let (EdgeKind::Calls, Node::Symbol(from), Target::Resolved(Node::Symbol(to))) =
+            (edge.kind, &edge.from, &edge.to)
+            && from == to
+            && edge.resolution != Resolution::Heuristic
+        {
+            found.insert(from.as_str().to_owned(), vec![from.as_str().to_owned()]);
         }
+    }
+    let mut edges = Vec::new();
+    for (from, id) in (0u32..).zip(&ids) {
         edges.extend(
             project
                 .callees(id)
