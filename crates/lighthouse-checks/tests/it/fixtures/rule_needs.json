@@ -169,10 +169,13 @@
   "design/top-down-order": {
     "check": {
       "read": {
-        "class": "f40ea3b5dadd2761",
+        "class": "211e96e49812f45e",
         "reads": {
           "dynamic": false,
           "fields": [
+            "call_cycle",
+            "callers",
+            "file",
             "func",
             "id",
             "implementation",
@@ -180,25 +183,28 @@
             "language",
             "level",
             "line",
-            "local_callers",
             "name",
             "placement",
             "pos",
+            "references",
             "shared_after_last_caller",
-            "symbols"
+            "symbols",
+            "visibility"
           ],
           "related": [
             {
               "attributes": [],
               "dynamic": false,
               "fields": [
+                "file",
                 "id",
                 "implementation",
                 "kind",
                 "line",
                 "name",
                 "pos",
-                "shared_after_last_caller"
+                "shared_after_last_caller",
+                "test"
               ]
             }
           ]
@@ -207,28 +213,36 @@
       "sort": "symbol"
     },
     "fix": {
-      "class": "3e95bea9e8985b7c",
+      "class": "73a412fbad808bb7",
       "reads": {
         "dynamic": false,
         "fields": [
+          "call_cycle",
+          "callers",
+          "file",
           "func",
           "id",
           "kind",
           "language",
-          "local_callers",
+          "name",
           "pos",
+          "references",
           "shared_after_last_caller",
-          "symbols"
+          "symbols",
+          "visibility"
         ],
         "related": [
           {
             "attributes": [],
             "dynamic": false,
             "fields": [
+              "file",
               "id",
               "kind",
+              "name",
               "pos",
-              "shared_after_last_caller"
+              "shared_after_last_caller",
+              "test"
             ]
           }
         ]

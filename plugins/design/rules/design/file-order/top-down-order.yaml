@@ -43,8 +43,21 @@ spec:
     type: cel
     select: symbol
     variables:
+    # The production callers of a private function in source order, when every
+    # one of them lives in its file, it is never used as a value, and no call
+    # leads back to it; empty when the order cannot be judged with confidence.
+    # A package variable that calls it is a table of handlers, and the statements
+    # a module runs when it loads call it where it has to be defined already.
     - name: local
-      expression: "object.func != null ? object.local_callers : []"
+      expression: >-
+        object.func == null || object.visibility != 'private' || object.name in ['main', 'init']
+          || size(object.references) > 0 || object.kind == 'test' ? [] :
+        cel.bind(callers, object.callers.filter(c, !c.test),
+          size(callers) == 0
+            || callers.exists(c, c.kind == 'var' || c.name == '<module>')
+            || !callers.all(c, c.file == object.file)
+            || callers.exists(c, c.id in object.call_cycle)
+          ? [] : callers.sortBy(c, c.pos))
     # The types of the file that hold this one, but not those in a cycle of
     # holding with it: inside a cycle there is no order to keep.
     - name: held_by

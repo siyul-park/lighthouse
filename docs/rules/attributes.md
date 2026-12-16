@@ -84,7 +84,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `load_after` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `load_before` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `local_callers` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `members` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `metrics` | native | `{"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"depth":{"type":"integer"},"dispatcher":{"type":"boolean"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"flat_dispatch":{"type":"boolean"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}` | all |  | McCabe 1976, A complexity measure; Campbell 2018, Cognitive Complexity (SonarSource) | 2 | host |
 | `module` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -151,7 +150,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `line`: the first line of the declaration
 - `load_after`: the declarations of its file that must load before it
 - `load_before`: the declarations of its file that must load after it
-- `local_callers`: the callers of the same file
 - `members`: the members of a type
 - `metrics`: size and complexity measures of the body, with `measured` telling whether an analyzer made them
 - `module`: the module the declaration belongs to

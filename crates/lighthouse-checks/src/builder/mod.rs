@@ -1,7 +1,7 @@
 //! The values a check's expressions see, with the attributes the code model gives
 //! them. The base fields of every value are cheap and always there; the attributes
-//! behind the library functions and the derived fields (`forwards_only`,
-//! `receiver_affinity`, `local_callers`, ...) are computed once per run of a
+//! behind the library functions and the derived fields (`receiver_affinity`,
+//! `owned`, ...) are computed once per run of a
 //! check over a file, and only when an expression asks for them.
 
 use std::{
@@ -34,7 +34,6 @@ pub(crate) mod cohesion;
 pub(crate) mod effective;
 mod file_fields;
 mod file_uses;
-mod forward;
 mod gap;
 pub(crate) mod homonyms;
 pub mod implementations;
@@ -51,8 +50,6 @@ pub(crate) mod split;
 mod style;
 mod unit;
 mod widths;
-
-use forward::reaches;
 
 /// The fields of a node that are where it is and what it says.
 const POSITIONAL: [&str; 6] = ["line", "col", "pos", "end_line", "documented", "doc"];
@@ -749,47 +746,6 @@ impl<'a> Builder<'a> {
             "flat_dispatch": measures.flat_dispatch,
             "measured": found.is_some(),
         })
-    }
-
-    /// The production callers of a private function in source order, when every
-    /// one of them lives in the function's file, it is never used as a value,
-    /// and no call leads back to it. Empty when the order cannot be judged
-    /// with confidence.
-    fn local_callers(&self, callee: &Symbol) -> Value {
-        let project = self.project;
-        let entry = matches!(callee.name.as_str(), "main" | "init");
-        if callee.visibility != Visibility::Private
-            || entry
-            || !project.references(&callee.id).is_empty()
-            || callee.kind == SymbolKind::Test
-        {
-            return json!([]);
-        }
-        let mut callers: Vec<&Symbol> = project
-            .callers(&callee.id)
-            .iter()
-            .filter(|id| !project.in_test(id))
-            .filter_map(|id| project.symbol(id))
-            .collect();
-        // A package variable that calls it is a table of handlers: the order
-        // of its entries says nothing about who the helper belongs to. The
-        // statements a module runs when it loads call it where it has to be
-        // defined already.
-        if callers.is_empty()
-            || callers
-                .iter()
-                .any(|s| s.kind == SymbolKind::Var || s.name == MODULE_BODY)
-            || !callers.iter().all(|s| s.file == callee.file)
-            || reaches(
-                project,
-                &callee.id,
-                &callers.iter().map(|s| &s.id).collect::<Vec<_>>(),
-            )
-        {
-            return json!([]);
-        }
-        callers.sort_by_key(|s| (base::span_of(self.project, &s.id).start, &s.id));
-        Value::Array(callers.into_iter().map(|s| self.related(s, 1)).collect())
     }
 
     fn file_module(&self, file: &lighthouse_model::ucm::File) -> Option<String> {

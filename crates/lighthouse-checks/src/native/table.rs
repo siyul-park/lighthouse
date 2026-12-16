@@ -377,13 +377,6 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::Symbol,
-        "local_callers",
-        r#"{"type":"array","items":{"type":"object"}}"#,
-        "the callers of the same file",
-        DEFINED,
-    ),
-    row(
-        AttributeSubject::Symbol,
         "load_after",
         r#"{"type":"array","items":{"type":"object"}}"#,
         "the declarations of its file that must load before it",

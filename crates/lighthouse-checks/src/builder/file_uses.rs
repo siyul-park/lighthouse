@@ -12,9 +12,6 @@ use crate::library::Needs;
 impl Builder<'_> {
     /// The attributes of what `symbol` is tied to, each when `needs` asks for it.
     pub(super) fn tie_fields(&self, map: &mut Map<String, Value>, symbol: &Symbol, needs: &Needs) {
-        if needs.field("local_callers") {
-            map.insert("local_callers".to_owned(), self.local_callers(symbol));
-        }
         if needs.field("load_after") {
             map.insert("load_after".to_owned(), self.load_after(symbol));
         }
