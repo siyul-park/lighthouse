@@ -585,7 +585,7 @@ pub(super) const HOST: &[HostNative] = &[
         DEFINED,
     ),
     row(
-        AttributeSubject::Test,
+        AttributeSubject::Symbol,
         "owned",
         r#"{"type":"object"}"#,
         "the symbol the test belongs to by its name",

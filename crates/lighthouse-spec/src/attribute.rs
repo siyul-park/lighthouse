@@ -109,6 +109,22 @@ impl AttributeSubject {
         }
     }
 
+    /// The subject of the nodes a check that selects `select` judges.
+    pub fn node_of(select: Select) -> Self {
+        match select {
+            Select::Symbol => Self::Symbol,
+            Select::Function => Self::Function,
+            Select::Test => Self::Test,
+            Select::File => Self::File,
+            Select::Comment => Self::Comment,
+            Select::Directive => Self::Directive,
+            Select::Edge => Self::Edge,
+            Select::Module => Self::Module,
+            Select::Event => Self::Event,
+            Select::Rule => Self::Rule,
+        }
+    }
+
     /// The sort of the attributes of its nodes when they are symbols: `symbol`,
     /// `function` or `test`.
     pub fn sort(self) -> Option<&'static str> {

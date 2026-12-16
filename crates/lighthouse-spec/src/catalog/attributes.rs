@@ -24,6 +24,16 @@ impl Reading {
         self.selects.extend(other.selects.iter().copied());
     }
 
+    /// The kind of node the block selects.
+    fn node(&self, rule: &Rule) -> Option<AttributeSubject> {
+        self.selects
+            .first()
+            .copied()
+            .flatten()
+            .or_else(|| Select::of(rule.scope.subject))
+            .map(AttributeSubject::node_of)
+    }
+
     /// The kind of node the block selects, when attributes can be its field.
     fn select(&self, rule: &Rule) -> Option<AttributeSubject> {
         self.selects
@@ -86,6 +96,7 @@ pub(super) fn reads_of_rule(
         Ok(AttributeUse {
             reads: found.into_iter().collect(),
             select: reading.select(&rule),
+            node: reading.node(&rule),
             ..AttributeUse::default()
         })
     };
@@ -114,6 +125,7 @@ pub(super) fn settle(
     }
     fields(attributes)?;
     clashes(attributes, natives)?;
+    declared(packs, attributes, natives)?;
     let own: Vec<BTreeMap<String, Vec<AttributeRef>>> = attributes
         .iter()
         .map(|a| {
@@ -399,4 +411,68 @@ fn clashes(attributes: &[Attribute], natives: &[crate::Native]) -> Result<(), Er
         }
     }
     Ok(())
+}
+
+/// Every field a rule or an attribute reads of a node is a field of it: a
+/// native, or an attribute. What is read of a list's member or of a bound
+/// name is no read of a node of known kind, nor is what is read of a field's
+/// value.
+fn declared(
+    packs: &[Pack],
+    attributes: &[Attribute],
+    natives: &[crate::Native],
+) -> Result<(), Error> {
+    if natives.is_empty() {
+        return Ok(());
+    }
+    let defined = |subject: AttributeSubject, field: &str| {
+        natives
+            .iter()
+            .any(|n| n.field == field && n.subject.covers(subject))
+            || attributes
+                .iter()
+                .any(|a| a.field == field && a.subject.covers(subject))
+    };
+    let mut problems = BTreeSet::new();
+    let mut check = |id: &str, reads: &[FieldRead], node: Option<AttributeSubject>| {
+        for read in reads {
+            let subject = match read.anchor {
+                Anchor::Object => node,
+                Anchor::RequestFile => Some(AttributeSubject::File),
+                Anchor::Other => None,
+            };
+            if let Some(subject) = subject.filter(|s| !defined(*s, &read.field)) {
+                problems.insert(format!(
+                    "{id}: reads `{}`, which no native or attribute defines for `{}`",
+                    read.field,
+                    subject.name()
+                ));
+            }
+        }
+    };
+    for rule in packs
+        .iter()
+        .flat_map(|p| &p.sections)
+        .flat_map(|s| &s.rules)
+    {
+        let uses = rule.attribute_use();
+        if uses.blocks.is_empty() {
+            check(rule.id(), &uses.reads, uses.node);
+        }
+        for block in uses.blocks.values() {
+            check(rule.id(), &block.reads, block.node);
+        }
+    }
+    for attribute in attributes {
+        for (_, reads) in attribute.read_fields() {
+            check(attribute.id(), reads, Some(attribute.subject));
+        }
+    }
+    if problems.is_empty() {
+        return Ok(());
+    }
+    Err(Error::invalid(
+        "attributes",
+        &problems.into_iter().collect::<Vec<_>>().join("; "),
+    ))
 }

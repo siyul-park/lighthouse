@@ -309,7 +309,8 @@ fn catalog_attribute() {
 #[test]
 fn a_paramless_attribute_is_no_part_of_the_meaning_of_its_reader() {
     let read = catalog(&[file_attribute("l", "layout", "{}", "")], READS_LAYOUT).unwrap();
-    let plain = catalog(&[], READS_LAYOUT).unwrap();
+    let own_check = READS_LAYOUT.replace("request.file.layout.blocks.size()", "request.file.lines");
+    let plain = catalog(&[], &own_check).unwrap();
     let (reader, own) = (read.rule("p/a").unwrap(), plain.rule("p/a").unwrap());
 
     assert_eq!(reader.meaning_version(), own.meaning_version());
@@ -769,7 +770,7 @@ fn the_check_revision_of_a_language_ignores_the_attributes_only_another_block_re
 }
 
 /// A symbol rule whose own check selects `function` and whose `go` check
-/// selects `symbol`, both reading `object.foo`.
+/// selects `symbol`, which reads no function attribute.
 const SELECTS_BY_BLOCK: &str = "  check:
     type: cel
     select: function
@@ -779,7 +780,7 @@ const SELECTS_BY_BLOCK: &str = "  check:
     go:
       check:
         type: cel
-        where: 'object.foo > 0'
+        where: 'object.line > 0'
         message: m
     rust: {}
   examples:
@@ -814,11 +815,50 @@ fn each_block_binds_the_attributes_it_reads_to_what_it_selects() {
     assert_eq!(uses.in_block("rust").closure_in("rust"), ["p/foo"]);
     assert!(
         uses.in_block("go").closure_in("go").is_empty(),
-        "a function attribute is no field of a symbol"
+        "the go block selects symbols, which have no function attribute"
     );
     assert_eq!(
         uses.closure(),
         ["p/foo"],
         "the rule means what its blocks read"
     );
+}
+
+#[test]
+fn a_read_of_a_field_nothing_defines_is_a_load_error_for_a_rule_and_an_attribute() {
+    let known = [file_attribute("a", "alpha", "object.lines > 1", "")];
+    assert!(catalog(&known, "").is_ok());
+
+    let unknown = [file_attribute("a", "alpha", "object.nosuch > 1", "")];
+    let error = catalog(&unknown, "").unwrap_err().to_string();
+    assert!(
+        error.contains("p/a: reads `nosuch`, which no native or attribute defines for `file`"),
+        "{error}"
+    );
+
+    let rule = READS_LAYOUT.replace("request.file.layout.blocks.size()", "request.file.nosuch");
+    let error = catalog(&[], &rule).unwrap_err().to_string();
+    assert!(
+        error.contains("reads `nosuch`, which no native or attribute defines for `file`"),
+        "{error}"
+    );
+}
+
+#[test]
+fn every_kind_a_check_selects_has_a_subject_that_names_its_nodes() {
+    use lighthouse_spec::Select;
+    for (select, subject) in [
+        (Select::Symbol, AttributeSubject::Symbol),
+        (Select::Function, AttributeSubject::Function),
+        (Select::Test, AttributeSubject::Test),
+        (Select::File, AttributeSubject::File),
+        (Select::Comment, AttributeSubject::Comment),
+        (Select::Directive, AttributeSubject::Directive),
+        (Select::Edge, AttributeSubject::Edge),
+        (Select::Module, AttributeSubject::Module),
+        (Select::Event, AttributeSubject::Event),
+        (Select::Rule, AttributeSubject::Rule),
+    ] {
+        assert_eq!(AttributeSubject::node_of(select), subject);
+    }
 }

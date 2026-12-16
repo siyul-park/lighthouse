@@ -16,6 +16,8 @@ pub struct AttributeUse {
     /// The kind of node the rule selects, when it is one an attribute can
     /// be a field of.
     pub(crate) select: Option<AttributeSubject>,
+    /// The kind of node the rule selects, whichever it is.
+    pub(crate) node: Option<AttributeSubject>,
     /// The attributes the expressions read, with what a reader needs to inject
     /// each.
     pub(crate) refs: Vec<AttributeRef>,
