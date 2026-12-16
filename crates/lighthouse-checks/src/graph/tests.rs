@@ -614,7 +614,13 @@ fn a_new_process_reads_the_indexes_from_the_store_and_runs_no_aggregate() {
 fn a_revert_of_a_comment_edit_runs_no_attribute_and_no_index() {
     let specs = vec![spec("m0", &["x"]), spec("m1", &["y"])];
     let mut graph = primed(
-        Graph::in_memory(Options::default().data(analyzers())).unwrap(),
+        // Verify mode reruns a green node in a period, which this test would
+        // count as an attribute or an index that ran.
+        Graph::in_memory(Options {
+            verify: 0,
+            ..Options::default().data(analyzers())
+        })
+        .unwrap(),
         &specs,
     );
     let text = |graph: &mut Graph, text: &str| {

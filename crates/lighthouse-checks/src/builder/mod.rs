@@ -42,11 +42,11 @@ pub(crate) mod owned;
 mod ownership;
 pub(crate) mod parent;
 pub(crate) mod placement;
-#[cfg(test)]
-mod related_tests;
 mod role;
 pub(crate) mod split;
 mod style;
+#[cfg(test)]
+mod tests;
 mod unit;
 mod widths;
 

@@ -29,7 +29,9 @@ impl Reading {
         self.holes.extend(other.holes.iter().cloned());
     }
 
-    /// The kind of node the block selects.
+    /// The kind of node the block selects. Of the reading that merges the blocks
+    /// of a rule it is the first block's: nothing reads it there, as D3 and
+    /// settling run for each block.
     fn node(&self, rule: &Rule) -> Option<AttributeSubject> {
         self.selects
             .first()

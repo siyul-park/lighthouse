@@ -53,6 +53,8 @@ spec:
       expression: variables.private_uses.map(p, p[1]).flatten().distinct().sortBy(x, x)
     - name: first_user
       expression: "size(variables.private_uses) > 0 ? variables.private_uses[0][0] : ''"
+    # The predicate is kept here, and not as `size(variables.private_symbols) > 0`,
+    # so that the rule stays in the formal tier: variables are outside it.
     where: >-
       has(request.module) && request.module.test_of == ''
       && request.file.symbols.exists(s, s.uses.exists(u,
