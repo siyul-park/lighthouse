@@ -44,6 +44,8 @@ pub(crate) mod owned;
 mod ownership;
 pub(crate) mod parent;
 pub(crate) mod placement;
+#[cfg(test)]
+mod related_tests;
 mod role;
 pub(crate) mod split;
 mod style;
@@ -97,6 +99,10 @@ pub(crate) struct Builder<'a> {
     /// How many holding graphs were built: one per file, which a test holds.
     #[cfg(test)]
     holding_builds: std::cell::Cell<usize>,
+    /// How many related nodes were built: one per node and hop, which a test
+    /// holds.
+    #[cfg(test)]
+    related_builds: std::cell::Cell<usize>,
     /// What the nodes related to the node of the check need, by hop: the
     /// first is for the nodes one hop away.
     hops: Vec<Needs>,
@@ -170,6 +176,8 @@ impl<'a> Builder<'a> {
             holdings: RefCell::default(),
             #[cfg(test)]
             holding_builds: std::cell::Cell::default(),
+            #[cfg(test)]
+            related_builds: std::cell::Cell::default(),
             hops: (1..=needs.hops()).map(|hop| needs.at(hop)).collect(),
             nothing: needs.at(needs.hops() + 1),
             attributes: None,
@@ -599,6 +607,8 @@ impl<'a> Builder<'a> {
         if let Some(found) = self.related.borrow().get(&key) {
             return found.clone();
         }
+        #[cfg(test)]
+        self.related_builds.set(self.related_builds.get() + 1);
         let value = self.build_related(symbol, hop);
         self.related.borrow_mut().insert(key, value.clone());
         value
