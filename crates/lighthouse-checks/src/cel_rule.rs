@@ -66,7 +66,7 @@ impl CelRule {
             .as_ref()
             .map(|i| Identity::compile(cel, id, i))
             .transpose()?;
-        let abstain = Abstain::new(cel, rule, check, (select, uses))?;
+        let abstain = Abstain::new(cel, rule, check, (select, uses), block)?;
         let expressions = check
             .expressions()
             .map(|(what, source)| compile(cel, id, &what, source))

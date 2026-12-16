@@ -178,16 +178,13 @@ impl Rule {
         let prompt = self
             .check_in(language)
             .and_then(|check| check.kind.block().prompt().map(str::to_owned));
-        self.told(prompt, language)
+        self.reference_for(prompt, language)
     }
 
-    /// The rule as a model is told about it when the check asks `prompt`,
-    /// with the examples of every language.
-    pub fn reference_with(&self, prompt: Option<String>) -> RuleRef {
-        self.told(prompt, "")
-    }
-
-    fn told(&self, prompt: Option<String>, language: &str) -> RuleRef {
+    /// The rule as a model is told about it when the check of `language` (the
+    /// empty one is the rule's own) asks `prompt`: the examples are the ones
+    /// of that language.
+    pub fn reference_for(&self, prompt: Option<String>, language: &str) -> RuleRef {
         let shots = |kind: ExampleKind| -> Vec<lighthouse_protocol::Example> {
             self.examples
                 .iter()

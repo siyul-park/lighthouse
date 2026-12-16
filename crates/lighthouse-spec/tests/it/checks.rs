@@ -231,7 +231,7 @@ fn rule_spec_primary_fix() {
 
 #[test]
 fn rule_reference_with_tells_the_prompt_the_check_asks() {
-    let told = bundled("core/max-lines").reference_with(Some("Is it long?".to_owned()));
+    let told = bundled("core/max-lines").reference_for(Some("Is it long?".to_owned()), "");
 
     assert_eq!(told.prompt, "Is it long?");
 }
