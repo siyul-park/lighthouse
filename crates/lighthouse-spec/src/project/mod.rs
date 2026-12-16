@@ -65,6 +65,9 @@ pub const FILE_NAMES: [&str; 4] = [
     "lighthouse.json",
 ];
 
+/// The ids of the sets of projects made so far.
+static NEXT: AtomicU64 = AtomicU64::new(1);
+
 impl PluginRef {
     /// A listed plugin with no explicit path and no timeout override.
     pub fn new(id: impl Into<String>) -> Self {
@@ -113,7 +116,6 @@ impl Projects {
     /// The projects the documents describe. Their `plugins` and `languages`
     /// are not used: only a project that is run has those.
     pub fn new(documents: impl IntoIterator<Item = Resource<ProjectSpec>>) -> Result<Self, Error> {
-        static NEXT: AtomicU64 = AtomicU64::new(1);
         let mut by_name = BTreeMap::new();
         for project in documents {
             let name = project.metadata.name.clone();
@@ -122,6 +124,20 @@ impl Projects {
                 .is_some()
             {
                 return Err(Error::DuplicateProject(name));
+            }
+        }
+        Ok(Self {
+            id: NEXT.fetch_add(1, Ordering::Relaxed),
+            by_name,
+        })
+    }
+
+    /// The projects of both, as one set: those of `other` are added to these.
+    pub fn with(&self, other: &Self) -> Result<Self, Error> {
+        let mut by_name = self.by_name.clone();
+        for (name, config) in &other.by_name {
+            if by_name.insert(name.clone(), config.clone()).is_some() {
+                return Err(Error::DuplicateProject(name.clone()));
             }
         }
         Ok(Self {

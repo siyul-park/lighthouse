@@ -268,3 +268,39 @@ fn a_native_two_plugins_declare_with_different_schemas_names_both() {
         "{message}"
     );
 }
+
+#[test]
+fn a_local_rule_reads_a_native_of_a_plugin_that_a_local_project_lists() {
+    isolate();
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "lighthouse.toml",
+        &lighthouse_test_support::project("extends = [\"shared\"]\n"),
+    );
+    write(
+        dir.path(),
+        ".lighthouse/rules/shared.yaml",
+        "apiVersion: lighthouse/v1alpha1\nkind: Project\nmetadata: {name: shared}\nspec:\n  plugins: [{id: lang-x, path: plugins/lang-x}]\n",
+    );
+    write(
+        dir.path(),
+        "plugins/lang-x/lighthouse-plugin.toml",
+        NATIVE_MANIFEST,
+    );
+    write(dir.path(), "plugins/lang-x/rules/x/pack.yaml", PACK);
+    write(
+        dir.path(),
+        "plugins/lang-x/rules/x/s/a.yaml",
+        &reading(RULE, "name: x/a", "marker_count"),
+    );
+    write(
+        dir.path(),
+        ".lighthouse/rules/c.yaml",
+        &reading(RULE, "name: local/c", "marker_count"),
+    );
+
+    let session = session(dir.path());
+
+    assert!(session.catalog.rule("local/c").is_some());
+}

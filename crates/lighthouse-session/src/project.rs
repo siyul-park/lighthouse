@@ -143,17 +143,21 @@ impl Session {
         }
         let files = local_files(&root)?;
         // A local rule may read a native of a plugin the configuration lists,
-        // which the registry holds only once the plugins are known: here it
-        // is read for what it extends, and compiled for good below.
+        // which the registry holds only once the plugins are known: the local
+        // layer is read here for the projects it holds, which `extends` may
+        // name, without the check of what its rules read, and compiled for
+        // good below.
         let local = files
             .clone()
-            .and_then(|files| Catalog::from_local(files, comp.cel()).ok());
+            .map(|files| Catalog::from_local(files, comp.cel()))
+            .transpose()?;
         lap("local rules");
         let search = lighthouse_rpc::search_dirs(&root);
-        let early = local
-            .as_ref()
-            .and_then(|local| layered(comp.bundled().ok()?, Some(local)).ok());
-        let mut config = inheriting(&own, early.as_ref().unwrap_or(comp.bundled()?));
+        let projects = match &local {
+            Some(local) => comp.bundled()?.projects().with(local.projects())?,
+            None => comp.bundled()?.projects().clone(),
+        };
+        let mut config = own.inheriting(&projects).unwrap_or_else(|_| own.clone());
         // The plugins an extended project lists are plugins of this one, and
         // the catalogs they ship may hold projects that list more: go on
         // until the listing no longer grows.
