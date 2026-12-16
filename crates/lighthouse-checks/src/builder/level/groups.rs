@@ -9,7 +9,7 @@ use lighthouse_model::{
     ucm::{Model, SymbolId, SymbolKind},
 };
 
-use crate::builder::height::implementations;
+use crate::builder::implementations::implementations;
 
 /// What a step weighs in total, split over its callees; the least common
 /// multiple of 1 to 12, so the split is exact up to 12 callees.
