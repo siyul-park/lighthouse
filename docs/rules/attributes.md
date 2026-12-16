@@ -62,7 +62,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `configures` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `constructor_named` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `conventional_method` | cel |  | python, typescript |  |  |  | design/conventional-method |
-| `data_only` | native | `{"type":"boolean"}` | all |  | Fowler, Refactoring, Data Class | 1 | host |
+| `data_only` | cel |  | all |  |  |  | design/data-only |
 | `declaration` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `doc` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `documented` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -133,7 +133,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `configures`: what the declaration configures, when it is a setter or option
 - `constructor_named`: whether the name reads as a constructor
 - `conventional_method`: Whether the symbol is a method whose name a language's standard protocol dictates (`String`, `Error`, `MarshalJSON`, `toJSON`, `__init__`), which a rule about names or documentation leaves as the protocol has it. Params: `methods = ["String","Error","Unwrap"]`.
-- `data_only`: whether the type holds data and no behavior
+- `data_only`: A type that declares no method (Fowler, "Data Class").
 - `declaration`: whether the declaration states a signature without a body
 - `doc`: the doc comment text
 - `documented`: whether the declaration has a doc comment

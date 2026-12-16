@@ -384,11 +384,10 @@
   "testing/no-missing-owner": {
     "check": {
       "read": {
-        "class": "3aa3a8ca37c45e04",
+        "class": "74b65665a24680c0",
         "reads": {
           "dynamic": false,
           "fields": [
-            "data_only",
             "exempt_methods",
             "func",
             "id",

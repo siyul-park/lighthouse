@@ -1,0 +1,10 @@
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: design/data-only }
+spec:
+  subject: symbol
+  field: data_only
+  description: A type that declares no method (Fowler, "Data Class").
+  value:
+    type: cel
+    expression: object.kind == 'type' && !object.members.exists(m, m.kind == 'method')

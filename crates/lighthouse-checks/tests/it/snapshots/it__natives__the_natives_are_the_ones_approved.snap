@@ -51,7 +51,6 @@ symbol.configures v1 {"type":"string"}
 symbol.constructor_named v1 {"type":"boolean"}
 symbol.param_structs v1 {"items":{"type":"object"},"type":"array"}
 symbol.role v1 {"type":"string"}
-symbol.data_only v1 {"type":"boolean"}
 symbol.envy v2 {"additionalProperties":false,"properties":{"count":{"type":"integer"},"entry":{"type":"boolean"},"member_names":{"items":{"type":"string"},"type":"array"},"others":{"items":{"type":"string"},"type":"array"},"same_module":{"type":"boolean"},"target":{"type":"string"},"target_name":{"type":"string"}},"type":"object"}
 symbol.file_users v1 {"items":{"type":"object"},"type":"array"}
 symbol.file_uses v1 {"items":{"type":"object"},"type":"array"}

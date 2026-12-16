@@ -494,9 +494,6 @@ impl<'a> Builder<'a> {
                 json!(touched_by_tests(project, symbol)),
             );
         }
-        if needs.field("data_only") {
-            map.insert("data_only".to_owned(), json!(data_only(project, symbol)));
-        }
         if needs.field("module_tested") {
             map.insert(
                 "module_tested".to_owned(),
@@ -986,15 +983,4 @@ fn touched_by_tests(project: &dyn Model, symbol: &Symbol) -> bool {
             .any(|user| project.in_test(user))
     };
     used_by_tests(&symbol.id) || project.members(&symbol.id).iter().any(used_by_tests)
-}
-
-/// A type that declares no method: it is specified by the code that builds and
-/// reads it.
-fn data_only(project: &dyn Model, symbol: &Symbol) -> bool {
-    symbol.kind == SymbolKind::Type
-        && !project.members(&symbol.id).iter().any(|id| {
-            project
-                .symbol(id)
-                .is_some_and(|m| m.kind == SymbolKind::Method)
-        })
 }

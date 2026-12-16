@@ -369,13 +369,6 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::Symbol,
-        "data_only",
-        r#"{"type":"boolean"}"#,
-        "whether the type holds data and no behavior",
-        "Fowler, Refactoring, Data Class",
-    ),
-    row(
-        AttributeSubject::Symbol,
         "envy",
         r#"{"type":"object","properties":{"target":{"type":"string"},"target_name":{"type":"string"},"count":{"type":"integer"},"member_names":{"type":"array","items":{"type":"string"}},"others":{"type":"array","items":{"type":"string"}},"same_module":{"type":"boolean"},"entry":{"type":"boolean"}},"additionalProperties":false}"#,
         "the other type the method uses more than its own",

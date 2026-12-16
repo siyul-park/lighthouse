@@ -58,6 +58,16 @@ impl Catalog {
         Self::from_files(load::read_dir(dir)?, cel)
     }
 
+    /// The catalog root `dir` as one layer with the bundled catalog, as
+    /// [`Catalog::embedded_with`] does for a plugin: a pack of the root may
+    /// read what the bundled packs define, and a file of the root replaces the
+    /// bundled file of its path (the root is that bundled pack's own source).
+    pub fn load_over_embedded(dir: &Path, cel: &Env) -> Result<Self, Error> {
+        let mut files = load::embedded();
+        files.extend(load::read_dir(dir)?);
+        Self::from_files(files, cel)
+    }
+
     /// The catalog compiled into the binary, validated against `cel`: the
     /// packs of the bundled plugins only.
     pub fn embedded(cel: &Env) -> Result<Self, Error> {

@@ -533,3 +533,24 @@ fn embedded_with_adds_the_packs_of_a_plugin_to_the_bundled_ones() {
     let error = Catalog::embedded_with(&lighthouse_test_support::cel(), clash).unwrap_err();
     assert!(error.to_string().contains("core/pack.yaml"), "{error}");
 }
+
+#[test]
+fn a_root_loaded_over_the_embedded_catalog_replaces_its_own_files_and_adds_its_packs() {
+    let dir = tempfile::tempdir().unwrap();
+    for (path, text) in base() {
+        let path = dir.path().join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+    let core = dir.path().join("core/pack.yaml");
+    std::fs::create_dir_all(core.parent().unwrap()).unwrap();
+    std::fs::write(
+        core,
+        include_str!("../../../../plugins/core/rules/core/pack.yaml"),
+    )
+    .unwrap();
+
+    let catalog = Catalog::load_over_embedded(dir.path(), &lighthouse_test_support::cel()).unwrap();
+
+    assert!(catalog.rule("p/a").is_some() && catalog.rule("design/top-down-order").is_some());
+}
