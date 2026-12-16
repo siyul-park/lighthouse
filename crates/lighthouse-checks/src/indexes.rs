@@ -15,6 +15,7 @@ use lighthouse_plugin::{Error, Queries, Workspace};
 
 use crate::{
     builder::{
+        call_cycle::call_cycles,
         cohesion::types,
         effective::{Takers, takers},
         homonyms::names,
@@ -42,6 +43,7 @@ pub const PARENTS: &str = "parents";
 pub const SPLIT: &str = "split";
 pub const PLACEMENT: &str = "placement";
 pub const TESTED: &str = "tested";
+pub const CALL_CYCLES: &str = "call_cycles";
 pub const CREDITED: &str = "credited";
 
 /// What attributes read of the whole project, one entry at a time.
@@ -64,6 +66,8 @@ pub trait Indexes {
     fn split(&self, id: &SymbolId) -> Option<Data>;
     /// Where a free function belongs, by module, owner and file.
     fn placement(&self, id: &SymbolId) -> Option<Data>;
+    /// The symbols on a cycle of calls with `id`.
+    fn call_cycle(&self, id: &SymbolId) -> Vec<String>;
     /// Whether some test module tests `module` or one that holds it.
     fn tested(&self, module: &str) -> bool;
     /// The tests of `modules` by the part of their names after `prefix`.
@@ -90,6 +94,7 @@ pub struct Computed<'a> {
     splits: OnceLock<BTreeMap<SymbolId, Data>>,
     placements: OnceLock<BTreeMap<SymbolId, Data>>,
     tested: OnceLock<BTreeSet<String>>,
+    call_cycles: OnceLock<BTreeMap<String, Vec<String>>>,
     credited: Mutex<BTreeMap<String, Arc<Credited>>>,
 }
 
@@ -107,6 +112,7 @@ impl<'a> Computed<'a> {
             splits: OnceLock::new(),
             placements: OnceLock::new(),
             tested: OnceLock::new(),
+            call_cycles: OnceLock::new(),
             credited: Mutex::default(),
         }
     }
@@ -161,6 +167,11 @@ impl Indexes for Computed<'_> {
             .placements
             .get_or_init(|| placements(self.model, self, self.ws));
         index.get(id).cloned()
+    }
+
+    fn call_cycle(&self, id: &SymbolId) -> Vec<String> {
+        let index = self.call_cycles.get_or_init(|| call_cycles(self.model));
+        index.get(id.as_str()).cloned().unwrap_or_default()
     }
 
     fn tested(&self, module: &str) -> bool {
@@ -219,6 +230,7 @@ impl Computed<'_> {
             OWNED => Arc::new(self.owned(&id)),
             SPLIT => Arc::new(self.split(&id)),
             PLACEMENT => Arc::new(self.placement(&id)),
+            CALL_CYCLES => Arc::new(self.call_cycle(&id)),
             _ => return None,
         })
     }
@@ -330,6 +342,10 @@ impl Indexes for Queried<'_> {
 
     fn placement(&self, id: &SymbolId) -> Option<Data> {
         self.pull(PLACEMENT, id.as_str())
+    }
+
+    fn call_cycle(&self, id: &SymbolId) -> Vec<String> {
+        self.pull(CALL_CYCLES, id.as_str())
     }
 
     fn tested(&self, module: &str) -> bool {

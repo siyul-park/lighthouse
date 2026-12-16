@@ -71,6 +71,8 @@ symbol.placement v2 {"additionalProperties":false,"properties":{"file":{"additio
 symbol.receiver_affinity v2 {"additionalProperties":false,"properties":{"callers":{"items":{"type":"string"},"type":"array"},"owner":{"type":"string"},"owner_name":{"type":"string"},"takes_owner_param":{"type":"boolean"},"uses_owner":{"type":"boolean"}},"type":"object"}
 symbol.split v2 {"additionalProperties":false,"properties":{"home":{"type":"string"},"home_methods":{"type":"integer"},"methods":{"type":"integer"},"share":{"type":"number"}},"type":"object"}
 symbol.style_mix v1 {"type":"boolean"}
+symbol.call_cycle v1 {"items":{"type":"string"},"type":"array"}
+function.forwards_to v1 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}
 function.statements v1 {"type":"integer"}
 function.top_level v1 {"type":"integer"}
 function.max_nesting v1 {"type":"integer"}

@@ -512,6 +512,20 @@ pub(super) const HOST: &[HostNative] = &[
         DEFINED,
     ),
     row(
+        AttributeSubject::Symbol,
+        "call_cycle",
+        r#"{"type":"array","items":{"type":"string"}}"#,
+        "the ids of the symbols in its strongly connected component of the project call graph, ascending, when there are two or more or it calls itself; empty otherwise",
+        "Tarjan 1972, Depth-first search and linear graph algorithms; LLVM CallGraphSCCPass (mutual recursion as a call-graph SCC)",
+    ),
+    row(
+        AttributeSubject::Function,
+        "forwards_to",
+        r##"{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}"##,
+        "the symbol the body only forwards its work to (one call whose result it returns, or one read for a variable), as the provider resolves it; null when there is none",
+        "Fowler, Refactoring, Middle Man and Inline Function; the forwards_to of the provider's function summary (ucm/function.rs)",
+    ),
+    row(
         AttributeSubject::Function,
         "statements",
         r#"{"type":"integer"}"#,

@@ -53,6 +53,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | field | type | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `built` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `call_cycle` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | Tarjan 1972, Depth-first search and linear graph algorithms; LLVM CallGraphSCCPass (mutual recursion as a call-graph SCC) | 1 | host |
 | `callees` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `callers` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `col` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -125,6 +126,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `words` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 
 - `built`: what the declaration builds, when it is a constructor
+- `call_cycle`: the ids of the symbols in its strongly connected component of the project call graph, ascending, when there are two or more or it calls itself; empty otherwise
 - `callees`: the symbols this one calls
 - `callers`: the symbols that call this one
 - `col`: the first column of the declaration
@@ -201,6 +203,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | field | type | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `branches` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `forwards_to` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | Fowler, Refactoring, Middle Man and Inline Function; the forwards_to of the provider's function summary (ucm/function.rs) | 1 | host |
 | `manual_assertions` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `max_nesting` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `statements` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -208,6 +211,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `top_level` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 
 - `branches`: the number of branches of the control flow
+- `forwards_to`: the symbol the body only forwards its work to (one call whose result it returns, or one read for a variable), as the provider resolves it; null when there is none
 - `manual_assertions`: the assertions written by hand in a test body
 - `max_nesting`: the deepest nesting of the body
 - `statements`: the number of statements

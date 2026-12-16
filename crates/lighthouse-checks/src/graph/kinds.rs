@@ -27,6 +27,7 @@ use crate::{
 use crate::{
     builder::{
         Over,
+        call_cycle::call_cycles,
         cohesion::types,
         comment_subject,
         effective::{Takers, takers},
@@ -39,8 +40,8 @@ use crate::{
         subjects, tested,
     },
     indexes::{
-        CREDITED, IMPORTS, Indexes, NAMES, OWNED, PARENTS, PLACEMENT, Queried, SPLIT, TAKERS,
-        TESTED, TYPES, USERS, credit_of,
+        CALL_CYCLES, CREDITED, IMPORTS, Indexes, NAMES, OWNED, PARENTS, PLACEMENT, Queried, SPLIT,
+        TAKERS, TESTED, TYPES, USERS, credit_of,
     },
     metrics::{MEASURES, Measures},
     naming::{Credited, credited},
@@ -75,6 +76,7 @@ pub enum Aggregate {
     Owned(BTreeMap<SymbolId, Vec<SymbolId>>),
     Names(BTreeMap<String, Vec<SymbolId>>),
     Imports(BTreeMap<String, Vec<String>>),
+    CallCycles(BTreeMap<String, Vec<String>>),
     Types(BTreeMap<String, Vec<Data>>),
     Parents(Uses),
     Splits(BTreeMap<SymbolId, Data>),
@@ -101,6 +103,7 @@ pub enum Sort {
     Owned,
     Names,
     Imports,
+    CallCycles,
     Types,
     Parents,
     Splits,
@@ -116,6 +119,7 @@ impl Sort {
             OWNED => Self::Owned,
             NAMES => Self::Names,
             IMPORTS => Self::Imports,
+            CALL_CYCLES => Self::CallCycles,
             TYPES => Self::Types,
             PARENTS => Self::Parents,
             SPLIT => Self::Splits,
@@ -270,6 +274,7 @@ fn aggregate(graph: &Graph, sort: &Sort) -> Result<Aggregate, Error> {
         Sort::Owned => Aggregate::Owned(owned(model, &workspace(graph)?)),
         Sort::Names => Aggregate::Names(names(model)),
         Sort::Imports => Aggregate::Imports(imports(model)),
+        Sort::CallCycles => Aggregate::CallCycles(call_cycles(model)),
         Sort::Types => Aggregate::Types(types(model)),
         Sort::Parents => Aggregate::Parents(parents(model)),
         Sort::Splits => Aggregate::Splits(splits(model)),
@@ -318,7 +323,9 @@ fn index(graph: &Graph, (name, key): &(String, String)) -> Result<Entry, Error> 
         (NAMES, Aggregate::Names(map)) => {
             Entry::Ids(map.get(key.as_str()).cloned().unwrap_or_default())
         }
-        (IMPORTS, Aggregate::Imports(map)) => strings(map),
+        (IMPORTS, Aggregate::Imports(map)) | (CALL_CYCLES, Aggregate::CallCycles(map)) => {
+            strings(map)
+        }
         (TYPES, Aggregate::Types(map)) => {
             Entry::Natives(map.get(key.as_str()).cloned().unwrap_or_default())
         }

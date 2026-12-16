@@ -29,6 +29,7 @@ use crate::{
 };
 
 mod api;
+pub(crate) mod call_cycle;
 pub(crate) mod cohesion;
 pub(crate) mod effective;
 mod file_fields;
@@ -493,6 +494,9 @@ impl<'a> Builder<'a> {
         if needs.field("file_users") {
             map.insert("file_users".to_owned(), self.file_users(symbol));
         }
+        if needs.field("call_cycle") {
+            map.insert("call_cycle".to_owned(), self.call_cycle(symbol));
+        }
         if needs.field("touched_by_tests") {
             map.insert(
                 "touched_by_tests".to_owned(),
@@ -566,6 +570,20 @@ impl<'a> Builder<'a> {
         }
         if needs.field("owner") {
             map.insert("owner".to_owned(), self.owner(symbol, hop + 1));
+        }
+        if needs.field("forwards_to")
+            && let Some(summary) = project.function(&symbol.id)
+        {
+            let target = match &summary.forwards_to {
+                Some(lighthouse_model::ucm::Target::Resolved(
+                    lighthouse_model::ucm::Node::Symbol(id),
+                )) => project.symbol(id),
+                _ => None,
+            };
+            map.insert(
+                "forwards_to".to_owned(),
+                target.map_or(Value::Null, |s| self.related(s, hop + 1)),
+            );
         }
         if needs.field("prev") || needs.field("next") {
             let (prev, next) = self.siblings(symbol, hop + 1);
