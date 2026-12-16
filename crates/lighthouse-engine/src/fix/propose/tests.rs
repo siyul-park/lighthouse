@@ -13,11 +13,11 @@ fn a_fix_is_gated_by_the_host_language_for_the_overlay_and_the_analysis_language
         generated: false,
         test: false,
         attributes: BTreeMap::new(),
+        ..Default::default()
     };
     assert_eq!(gate_languages(Some(&file)), ("markdown", "markdown"));
 
-    file.attributes
-        .insert("analysisLanguage".to_owned(), "rust".into());
+    file.analysis_language = Some("rust".to_owned());
     assert_eq!(gate_languages(Some(&file)), ("markdown", "rust"));
     assert_eq!(gate_languages(None), ("", ""));
 }

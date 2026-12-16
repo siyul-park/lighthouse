@@ -120,6 +120,7 @@ fn file(path: &str, language: &str) -> File {
         generated: false,
         test: false,
         attributes: Default::default(),
+        ..Default::default()
     }
 }
 

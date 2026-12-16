@@ -374,6 +374,8 @@ fn embedded_wire(source: &Source<'_>) -> wire::EmbeddedFile {
         hash: hash::sha256(source.text),
         text: source.text.to_owned(),
         test: source.file.test,
+        analysis_language: source.file.analysis_language.clone(),
+        ordered: source.file.ordered,
         attributes: source.file.attributes.clone(),
         regions: source.regions.to_vec(),
     }

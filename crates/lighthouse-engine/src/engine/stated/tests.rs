@@ -12,6 +12,7 @@ fn fragment(path: &str) -> Fragment {
             generated: false,
             test: false,
             attributes: Default::default(),
+            ..Default::default()
         }],
         ..Fragment::default()
     }

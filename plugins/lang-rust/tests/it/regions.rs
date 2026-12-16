@@ -199,6 +199,8 @@ fn fences(dir: &Path, bodies: &[(&str, Value)]) -> Answer {
         hash: String::new(),
         text: host,
         test: false,
+        analysis_language: None,
+        ordered: false,
         attributes: Default::default(),
         regions: sources,
     };

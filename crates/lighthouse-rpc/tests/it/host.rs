@@ -389,14 +389,6 @@ fn a_plugin_manifest_declares_the_natives_it_provides_and_refuses_a_bad_one() {
         "subject = \"file\"\nfield = \"Blocks\"\ndescription = \"d\"\nversion = 1\ncitation = \"c\"\nschema = { type = \"array\" }\n",
     );
     assert!(matches!(bad, Err(Error::Manifest { .. })));
-
-    let marker = write(
-        "subject = \"file\"\nfield = \"ordered\"\ndescription = \"d\"\nversion = 1\ncitation = \"c\"\nschema = { type = \"boolean\" }\n",
-    );
-    assert!(
-        matches!(&marker, Err(Error::Manifest { message, .. }) if message.contains("reserved")),
-        "{marker:?}"
-    );
 }
 
 #[test]

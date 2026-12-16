@@ -13,7 +13,7 @@ use tempfile::TempDir;
 
 use lighthouse_model::{
     Document, Format,
-    ucm::{Model as _, Requirement, Requirements},
+    ucm::{Requirement, Requirements},
 };
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{
@@ -809,6 +809,17 @@ fn model_only_in(engine: &Engine, rule: &Rule, example: &Example) -> bool {
     let Ok(project) = engine.project() else {
         return false;
     };
+    analysis_languages(&project, example)
+        .iter()
+        .all(|language| model_only(rule, language))
+}
+
+/// The languages the files of `example` were analyzed as, the language of the
+/// example when it has none.
+fn analysis_languages<'a>(
+    project: &'a dyn lighthouse_model::ucm::Model,
+    example: &'a Example,
+) -> Vec<&'a str> {
     let mut languages: Vec<&str> = example
         .files
         .iter()
@@ -821,7 +832,7 @@ fn model_only_in(engine: &Engine, rule: &Rule, example: &Example) -> bool {
     if languages.is_empty() {
         languages.push(&example.language);
     }
-    languages.iter().all(|language| model_only(rule, language))
+    languages
 }
 
 /// A configuration that extends `projects` and sets nothing else.
@@ -876,6 +887,24 @@ mod tests {
 
         let text = fs::read_to_string(dir.path().join(VERSION_FILE)).unwrap();
         assert_eq!(text, "3.9\n");
+    }
+
+    #[test]
+    fn a_markdown_file_with_a_go_fence_is_analyzed_as_go() {
+        let doc = lighthouse_model::ucm::File {
+            path: "doc.md".into(),
+            lang: "markdown".to_owned(),
+            analysis_language: Some("go".to_owned()),
+            ..Default::default()
+        };
+        let project = lighthouse_model::ucm::Project::merge([lighthouse_model::ucm::Fragment {
+            files: vec![doc],
+            ..Default::default()
+        }]);
+        let mut own = example(vec![ExampleFile::inline("doc.md", "```go\n```\n")]);
+        own.language = "markdown".to_owned();
+
+        assert_eq!(analysis_languages(&project, &own), ["go"]);
     }
 
     #[test]

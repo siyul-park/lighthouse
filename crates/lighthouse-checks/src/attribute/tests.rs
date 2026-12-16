@@ -24,6 +24,7 @@ fn fragment() -> Fragment {
             generated: false,
             test: false,
             attributes: Default::default(),
+            ..Default::default()
         }],
         symbols: vec![Symbol::new(
             id,

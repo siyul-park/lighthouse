@@ -43,6 +43,7 @@ fn fragment(module: &str, name: &str, callee: Option<&str>) -> Fragment {
             generated: false,
             test: false,
             attributes: Default::default(),
+            ..Default::default()
         }],
         symbols: vec![symbol],
         places: vec![Place::new(id.clone(), at())],

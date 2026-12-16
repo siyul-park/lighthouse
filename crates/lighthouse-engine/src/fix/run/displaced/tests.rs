@@ -47,6 +47,7 @@ fn project(symbols: Vec<Symbol>, tests: &[&str]) -> Project {
             generated: false,
             test: true,
             attributes: Default::default(),
+            ..Default::default()
         }],
         modules: vec![Module {
             path: "m".to_owned(),

@@ -34,6 +34,7 @@ fn fragment(module: &str, name: &str, test: bool) -> Fragment {
             generated: false,
             test,
             attributes: Default::default(),
+            ..Default::default()
         }],
         symbols: vec![symbol],
         places: vec![Place::new(id.clone(), Span { start: at, end: at })],

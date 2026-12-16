@@ -91,6 +91,7 @@ mod tests {
                 generated: false,
                 test: false,
                 attributes: Default::default(),
+                ..Default::default()
             }],
             places: if symbols {
                 vec![Place::new(function.id.clone(), span(5, 6))]

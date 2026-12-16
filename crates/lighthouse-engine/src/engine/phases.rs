@@ -139,6 +139,7 @@ impl Engine {
             generated: self.generated.names(rel) || attributes.is_generated(rel),
             test: self.languages[language].tests.is_match(rel),
             attributes: Default::default(),
+            ..Default::default()
         };
         Some(Ok(Input {
             file,

@@ -86,6 +86,7 @@ fn case(text: &str, symbols: &[(&str, u32, u32)], edges: Vec<Edge>) -> Case {
             generated: false,
             test: false,
             attributes: Default::default(),
+            ..Default::default()
         }],
         symbols: declared.iter().map(|(symbol, _)| symbol.clone()).collect(),
         places: declared.into_iter().map(|(_, place)| place).collect(),

@@ -8,7 +8,8 @@ use lighthouse_model::{
     Document, Position, Span, TestScope,
     ucm::{
         Applicability, Comment, Edge, EdgeKind, File, Fragment, FunctionSummary, Module, Node,
-        Project, Resolution, Symbol, SymbolId, SymbolKind, Target, TestCase, TestStyle, Visibility,
+        Project, Region, Resolution, Symbol, SymbolId, SymbolKind, Target, TestCase, TestStyle,
+        Visibility,
     },
 };
 
@@ -47,11 +48,11 @@ fn file_analysis_language_defaults_to_host_and_honors_embedded_override() {
         generated: false,
         test: false,
         attributes: BTreeMap::new(),
+        ..Default::default()
     };
     assert_eq!(file.analysis_language(), "yaml");
 
-    file.attributes
-        .insert("analysisLanguage".to_owned(), "cel".into());
+    file.analysis_language = Some("cel".to_owned());
     assert_eq!(file.analysis_language(), "cel");
 }
 
@@ -63,6 +64,7 @@ fn files_in_lists_the_files_directly_in_a_directory() {
         generated: false,
         test: false,
         attributes: BTreeMap::new(),
+        ..Default::default()
     };
     let project = Project::merge([Fragment {
         files: vec![
@@ -223,6 +225,7 @@ fn a_module_edge_remembers_the_file_of_the_first_fragment_that_has_it() {
             generated: false,
             test: false,
             attributes: Default::default(),
+            ..Default::default()
         }],
         edges,
         ..Fragment::default()
@@ -268,6 +271,7 @@ fn an_import_at_several_sites_is_one_edge_with_the_site_of_the_first_file_in_pat
             generated: false,
             test: false,
             attributes: Default::default(),
+            ..Default::default()
         }],
         edges,
         ..Fragment::default()
@@ -293,6 +297,7 @@ fn project_indexes_answer_by_file_symbol_and_call_graph() {
         generated: false,
         test: true,
         attributes: Default::default(),
+        ..Default::default()
     };
     let fragment = Fragment {
         files: vec![test_file],
@@ -691,6 +696,7 @@ fn file_of(symbol: &Symbol) -> File {
         generated: false,
         test: false,
         attributes: Default::default(),
+        ..Default::default()
     }
 }
 
@@ -721,13 +727,15 @@ fn project_with_documents_keeps_them_in_file_order_and_project_documents_lists_t
     assert_eq!(names, ["p/a", "p/z", "p/b"]);
 }
 
-/// `go:example,yaml:code` as the list of regions a host states.
-fn regions_of(text: &str) -> serde_json::Value {
+/// `go:example,yaml:code` as the regions a host states.
+fn regions_of(text: &str) -> Vec<Region> {
     text.split(',')
         .filter_map(|region| region.split_once(':'))
-        .map(|(language, kind)| serde_json::json!({ "language": language, "example": kind == "example" }))
-        .collect::<Vec<_>>()
-        .into()
+        .map(|(language, kind)| Region {
+            language: language.to_owned(),
+            example: kind == "example",
+        })
+        .collect()
 }
 
 fn host(attributes: &[(&str, &str)]) -> Fragment {
@@ -737,17 +745,17 @@ fn host(attributes: &[(&str, &str)]) -> Fragment {
             lang: "markdown".to_owned(),
             generated: false,
             test: false,
+            regions: attributes
+                .iter()
+                .find(|(key, _)| *key == "regions")
+                .map(|(_, value)| regions_of(value))
+                .unwrap_or_default(),
             attributes: attributes
                 .iter()
-                .map(|(key, value)| {
-                    let value = if *key == "regions" {
-                        regions_of(value)
-                    } else {
-                        (*value).into()
-                    };
-                    ((*key).to_owned(), value)
-                })
+                .filter(|(key, _)| *key != "regions")
+                .map(|(key, value)| ((*key).to_owned(), (*value).into()))
                 .collect(),
+            ..Default::default()
         }],
         ..Fragment::default()
     }
@@ -855,18 +863,8 @@ fn file_is_example_when_every_region_of_it_is_example_code() {
         lang: "markdown".to_owned(),
         generated: false,
         test: false,
-        attributes: regions
-            .map(|r| {
-                let listed: Vec<serde_json::Value> = r
-                    .split(',')
-                    .filter_map(|region| region.split_once(':'))
-                    .map(|(language, kind)| {
-                        serde_json::json!({ "language": language, "example": kind == "example" })
-                    })
-                    .collect();
-                BTreeMap::from([("regions".to_owned(), listed.into())])
-            })
-            .unwrap_or_default(),
+        regions: regions.map(regions_of).unwrap_or_default(),
+        ..Default::default()
     };
 
     assert!(file(Some("go:example,yaml:example")).is_example());
@@ -884,17 +882,12 @@ fn file_is_syntactic_when_the_provider_states_it_and_no_rule_judges_it() {
         lang: "go".to_owned(),
         generated: false,
         test: true,
-        attributes: attributes
+        stem: attributes
             .iter()
-            .map(|(k, v)| {
-                let value = if *v == "true" {
-                    true.into()
-                } else {
-                    (*v).into()
-                };
-                ((*k).to_owned(), value)
-            })
-            .collect(),
+            .find(|(k, _)| *k == "stem")
+            .map(|(_, v)| (*v).to_owned()),
+        syntactic: attributes.iter().any(|(k, _)| *k == "syntactic"),
+        ..Default::default()
     };
     let built = file(&[("stem", "foo_test")]);
     let excluded = file(&[("stem", "foo_test"), ("syntactic", "true")]);
@@ -921,6 +914,7 @@ fn the_attributes_of_a_file_survive_a_format_that_does_not_describe_itself() {
         generated: false,
         test: false,
         attributes: BTreeMap::new(),
+        ..Default::default()
     };
     file.attributes.insert(
         "blocks".to_owned(),
@@ -941,6 +935,7 @@ fn a_file_attribute_is_text_on_a_command_line() {
         generated: false,
         test: false,
         attributes: BTreeMap::new(),
+        ..Default::default()
     };
     file.attributes.insert("edition".to_owned(), "2021".into());
     file.attributes.insert("ordered".to_owned(), true.into());

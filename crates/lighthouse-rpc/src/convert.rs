@@ -175,17 +175,17 @@ fn unit_of(
             notices.push(format!("{}: fragment dropped, {why}", path.display()));
             continue;
         }
-        let mut attributes = fragment.file.attributes.clone();
-        if let Some(stem) = &fragment.file.stem {
-            attributes.insert("stem".to_owned(), stem.clone().into());
-        }
-        if fragment.file.syntactic {
-            attributes.insert(core::SYNTACTIC.to_owned(), true.into());
-        }
+        let (attributes, stem, syntactic) = (
+            fragment.file.attributes.clone(),
+            fragment.file.stem.clone(),
+            fragment.file.syntactic,
+        );
         methods(&fragment, &mut out.methods)?;
         let mut converted = fragment_of(fragment)?;
         converted.files = vec![core::File {
             attributes,
+            stem,
+            syntactic,
             ..(*file).clone()
         }];
         accepted.insert(path);

@@ -26,9 +26,9 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     Declarations, Edge, Edges, File, Fragment, FunctionSummary, Held, Implemented, Incoming,
-    Markers, Methods, Model, ORDERED, Place, Project, REGIONS, Resolved, Settled, Sites, Slice,
-    Symbol, SymbolId, Table, TestCase, View, ambiguity, collisions, declared,
-    merge::duplicate_notice, methods,
+    Markers, Methods, Model, Place, Project, Region, Resolved, Settled, Sites, Slice, Symbol,
+    SymbolId, Table, TestCase, View, ambiguity, collisions, declared, merge::duplicate_notice,
+    methods,
 };
 
 /// The id of the unit that holds the regions selected in the project's files.
@@ -156,10 +156,13 @@ impl Stamping<'_> {
                 continue;
             };
             let attributes = std::mem::take(&mut file.attributes);
+            let (stem, syntactic) = (file.stem.take(), file.syntactic);
             let added = file.generated;
             file.clone_from(&now.file);
             file.generated |= added;
             file.attributes = attributes;
+            file.stem = stem;
+            file.syntactic = syntactic;
         }
         Ok(())
     }
@@ -172,7 +175,7 @@ impl Stamping<'_> {
             .is_some_and(|ordered| *ordered);
         if ordered {
             for file in &mut fragment.files {
-                file.attributes.insert(ORDERED.to_owned(), true.into());
+                file.ordered = true;
             }
         }
         Ok(())
@@ -187,12 +190,9 @@ impl Stamping<'_> {
                 continue;
             }
             if let Some(language) = self.host.analysis_language().filter(|_| !native) {
-                file.attributes
-                    .insert("analysisLanguage".to_owned(), language.into());
+                file.analysis_language = Some(language.to_owned());
             }
-            if let Some(regions) = self.host.regions() {
-                file.attributes.insert(REGIONS.to_owned(), regions);
-            }
+            file.regions = self.host.regions();
         }
     }
 
@@ -209,9 +209,7 @@ impl Stamping<'_> {
             fragment.tests.clear();
         }
         for file in &mut fragment.files {
-            if let Some(regions) = self.host.regions() {
-                file.attributes.insert(REGIONS.to_owned(), regions);
-            }
+            file.regions = self.host.regions();
         }
     }
 }
@@ -267,15 +265,17 @@ impl Host {
         Ok(())
     }
 
-    /// The attribute that lists the regions of the file, see `File::regions`.
-    fn regions(&self) -> Option<serde_json::Value> {
+    /// The regions of the file, see `File::regions`.
+    fn regions(&self) -> Vec<Region> {
         let mut views: Vec<&(String, bool)> = self.views.iter().collect();
         views.sort();
-        let listed: Vec<serde_json::Value> = views
-            .iter()
-            .map(|(language, example)| serde_json::json!({ "language": language, "example": example }))
-            .collect();
-        (!listed.is_empty()).then(|| listed.into())
+        views
+            .into_iter()
+            .map(|(language, example)| Region {
+                language: language.clone(),
+                example: *example,
+            })
+            .collect()
     }
 
     /// The language a file with no code model of its own is analyzed as: the

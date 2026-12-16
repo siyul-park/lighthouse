@@ -230,8 +230,10 @@ EmbeddedRegion = TypedDict(
 EmbeddedFile = TypedDict(
     "EmbeddedFile",
     {
+        "analysis_language": str | None,
         "attributes": dict[str, Any],
         "hash": Required[str],
+        "ordered": bool,
         "path": Required[str],
         "regions": Required[list[EmbeddedRegion]],
         "test": bool,

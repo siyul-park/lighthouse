@@ -238,14 +238,20 @@ type EmbeddedRegion struct {
 
 // EmbeddedFile: One physical host document and regions selected for destination-provider analysis.
 type EmbeddedFile struct {
-	// What the host states of the file, by name: its `analysisLanguage`,
-	// `ordered` (a boolean), and `regions`.
+	// The language of the file's code when it is no code of the language of
+	// the file itself; the language of the file otherwise.
+	AnalysisLanguage string `json:"analysis_language,omitempty"`
+	// What the provider of the file says of it besides that, by name, as the
+	// natives its manifest declares (`[[spec.attributes]]`).
 	Attributes map[string]json.RawMessage `json:"attributes,omitempty"`
 	Hash       string                     `json:"hash"`
-	Path       string                     `json:"path"`
-	Regions    []EmbeddedRegion           `json:"regions"`
-	Test       bool                       `json:"test"`
-	Text       string                     `json:"text"`
+	// The language of the file evaluates its declarations in the order they
+	// are written.
+	Ordered bool             `json:"ordered,omitempty"`
+	Path    string           `json:"path"`
+	Regions []EmbeddedRegion `json:"regions"`
+	Test    bool             `json:"test"`
+	Text    string           `json:"text"`
 }
 
 // UnitRef: A unit to index: its files, or the regions selected in the host files.

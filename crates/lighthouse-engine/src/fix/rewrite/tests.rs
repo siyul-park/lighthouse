@@ -326,6 +326,7 @@ fn world_run() -> Outcome {
                     generated: false,
                     test: false,
                     attributes: Default::default(),
+                    ..Default::default()
                 })
                 .collect(),
             symbols,

@@ -61,6 +61,7 @@ fn ring(size: usize) -> Fragment {
             generated: false,
             test: false,
             attributes: Default::default(),
+            ..Default::default()
         }],
         symbols,
         places,

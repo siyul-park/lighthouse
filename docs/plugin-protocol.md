@@ -228,7 +228,9 @@ Result `{ units, notices, incomplete, timings? }`: `notices` and `incomplete` ar
   the crate that holds each file, the Go provider the `blocks` and `inline_bodies` of a file. `stem` is the
   name of the file without the extension and without what its language reads as no part of the name (Go's
   build constraint suffixes), and `syntactic` says the provider read the file from its source alone.
-  The names `stem`, `syntactic`, `ordered` and `regions` are the host's, and a manifest may not declare them.
+  What the host states of a file is typed on the file, not among its `attributes`: `ordered`, `regions` and
+  `analysis_language` (and the `stem` and `syntactic` a provider states on `FileInfo`), so `attributes` holds the
+  natives of the manifests alone.
   A rule can read the natives of the plugins the project lists: their manifests join the registry when the
   project loads, for the rules of the packs they ship and for the project's own rules alike, and a native read
   without its plugin fails to load. The manifests of `lang-go` and `lang-rust` are compiled in, because the
@@ -755,9 +757,9 @@ cannot map is an `incomplete` entry; the answer is a fragment of the host file a
 
 The engine tells each host file which languages its regions are in and whether an
 injection marks them as example code (the reserved `context.example: true`): the
-files it returns carry the attribute `regions` (`[{language, example}]`), the modules a
+files it returns carry the typed field `regions` (`[{language, example}]`), the modules a
 region provider returns say their `language` and whether they are examples, and the
-file's `analysisLanguage` is the one language of its code that is not example code. An
+file's `analysis_language` is the one language of its code that is not example code. An
 edge from example code to project code is a reference with a site and no caller, so an
 example never keeps a symbol alive, owns a test or breaks a layer. A rule's
 `languages` and `scope.examples` decide which regions it sees.

@@ -410,6 +410,7 @@ impl World {
                     generated: *generated,
                     test: path.ends_with("_test.ucm") || path.ends_with("_pytest.pyu"),
                     attributes: Default::default(),
+                    ..Default::default()
                 };
                 let own = |s: &Symbol| s.file.to_string_lossy() == path.as_str();
                 let ids: Vec<&SymbolId> = self

@@ -52,6 +52,7 @@ impl Fixture {
                 generated: false,
                 test: p.ends_with("_test.go"),
                 attributes: Default::default(),
+                ..Default::default()
             })
             .collect();
         let texts: Vec<String> = paths

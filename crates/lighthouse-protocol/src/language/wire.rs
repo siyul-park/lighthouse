@@ -432,8 +432,16 @@ pub struct EmbeddedFile {
     pub text: String,
     #[serde(default)]
     pub test: bool,
-    /// What the host states of the file, by name: its `analysisLanguage`,
-    /// `ordered` (a boolean), and `regions`.
+    /// The language of the file's code when it is no code of the language of
+    /// the file itself; the language of the file otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub analysis_language: Option<String>,
+    /// The language of the file evaluates its declarations in the order they
+    /// are written.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ordered: bool,
+    /// What the provider of the file says of it besides that, by name, as the
+    /// natives its manifest declares (`[[spec.attributes]]`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub attributes: BTreeMap<String, serde_json::Value>,
     pub regions: Vec<EmbeddedRegion>,

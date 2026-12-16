@@ -176,6 +176,8 @@ fn regions_that_are_documents_are_read_and_the_others_are_a_notice() {
             hash: String::new(),
             text: String::new(),
             test: false,
+            analysis_language: None,
+            ordered: false,
             attributes: BTreeMap::new(),
             regions: vec![region("/children/0", "x=1"), region("/children/1", "x!")],
         }],

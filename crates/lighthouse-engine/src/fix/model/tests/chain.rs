@@ -76,6 +76,7 @@ fn project_calling(result: &str, calls: bool) -> Project {
         generated: false,
         test: false,
         attributes: Default::default(),
+        ..Default::default()
     };
     let calls_f = Edge {
         kind: EdgeKind::Calls,
@@ -148,6 +149,7 @@ fn with_module_level_use(without_f: bool) -> Project {
         generated: false,
         test: false,
         attributes: Default::default(),
+        ..Default::default()
     };
     let uses = Edge {
         kind: EdgeKind::Imports,
@@ -296,6 +298,7 @@ fn indexed() -> Outcome {
         generated: false,
         test: false,
         attributes: Default::default(),
+        ..Default::default()
     };
     Outcome {
         project: Project::merge([Fragment {

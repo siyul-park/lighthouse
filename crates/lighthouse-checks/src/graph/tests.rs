@@ -154,6 +154,7 @@ impl Spec {
                 generated: false,
                 test: false,
                 attributes: Default::default(),
+                ..Default::default()
             }],
             modules: vec![Module {
                 path: self.module.clone(),

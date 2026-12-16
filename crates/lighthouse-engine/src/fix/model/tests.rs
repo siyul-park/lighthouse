@@ -69,6 +69,7 @@ fn project(declared: Vec<(Symbol, Place)>) -> Project {
             generated: false,
             test: false,
             attributes: Default::default(),
+            ..Default::default()
         }],
         symbols,
         places,

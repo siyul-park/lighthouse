@@ -20,6 +20,7 @@ fn commented(text: &str) -> Fragment {
             generated: false,
             test: false,
             attributes: Default::default(),
+            ..Default::default()
         }],
         comments: vec![Comment {
             file: "a.go".into(),

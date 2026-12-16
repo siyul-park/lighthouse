@@ -11,15 +11,6 @@ use serde_json::Value;
 
 use crate::AttributeSubject;
 
-/// What the host states of a file beside what a provider does: no provider
-/// declares a native of these names.
-const HOST_MARKERS: [&str; 4] = [
-    lighthouse_model::ucm::REGIONS,
-    lighthouse_model::ucm::ORDERED,
-    lighthouse_model::ucm::SYNTACTIC,
-    "stem",
-];
-
 /// One native: a field of the nodes of `subject`, with its value's shape.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Native {
@@ -155,12 +146,6 @@ impl NativeSpec {
                 let name = format!("{plugin}: attributes.{}.{}", a.subject.name(), a.field);
                 if let Some(problem) = crate::name::problem(&a.field) {
                     return Err(format!("{name}: {problem}"));
-                }
-                if a.subject == AttributeSubject::File && HOST_MARKERS.contains(&a.field.as_str()) {
-                    return Err(format!(
-                        "{name}: `{}` is a value the host states of a file, reserved for it",
-                        a.field
-                    ));
                 }
                 if !a.subject.supported() {
                     return Err(format!(

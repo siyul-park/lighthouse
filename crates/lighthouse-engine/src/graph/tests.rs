@@ -97,6 +97,7 @@ impl Spec {
                 generated: false,
                 test: self.test,
                 attributes: Default::default(),
+                ..Default::default()
             }],
             modules: vec![Module {
                 path: self.module.clone(),

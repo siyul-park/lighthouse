@@ -33,6 +33,7 @@ fn file() -> File {
         generated: false,
         test: false,
         attributes: Default::default(),
+        ..Default::default()
     }
 }
 

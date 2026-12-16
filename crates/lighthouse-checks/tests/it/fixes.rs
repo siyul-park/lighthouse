@@ -80,6 +80,7 @@ fn declared(names: &[&str], extents: bool) -> Project {
             generated: false,
             test: false,
             attributes: Default::default(),
+            ..Default::default()
         }],
         modules: vec![lighthouse_model::ucm::Module {
             path: "m".to_owned(),

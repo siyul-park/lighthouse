@@ -28,6 +28,7 @@ fn project() -> Project {
         generated: false,
         test: false,
         attributes: Default::default(),
+        ..Default::default()
     };
     file.attributes
         .insert("blocks".to_owned(), serde_json::json!([]));

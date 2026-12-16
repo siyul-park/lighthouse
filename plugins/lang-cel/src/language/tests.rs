@@ -50,6 +50,7 @@ fn undeclared_source_expressions_keep_edges_without_becoming_functions() {
         generated: false,
         test: false,
         attributes: Default::default(),
+        ..Default::default()
     };
     let embedded = EmbeddedFile {
         file,
@@ -102,6 +103,7 @@ fn indexes_embedded_cel_at_original_host_coordinates() {
         generated: false,
         test: false,
         attributes: Default::default(),
+        ..Default::default()
     };
     let embedded = EmbeddedFile {
         file,
@@ -204,6 +206,7 @@ fn a_value_variable_is_a_variable_symbol_with_a_function_summary() {
         generated: false,
         test: false,
         attributes: Default::default(),
+        ..Default::default()
     };
     let embedded = EmbeddedFile {
         file,
@@ -296,6 +299,7 @@ fn declarations() -> Answer {
             generated: false,
             test: false,
             attributes: Default::default(),
+            ..Default::default()
         },
         text: DOCUMENT.to_owned(),
         regions: vec![
@@ -502,6 +506,7 @@ fn blocks() -> Answer {
             generated: false,
             test: false,
             attributes: Default::default(),
+            ..Default::default()
         },
         text: LANGUAGES.to_owned(),
         regions: vec![

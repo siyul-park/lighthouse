@@ -2,7 +2,7 @@
 //! declaration is never put above a binding its code needs as the file loads,
 //! nor a binding below the code that needs it.
 
-use lighthouse_model::ucm::{ORDERED, When};
+use lighthouse_model::ucm::When;
 
 use super::*;
 
@@ -30,9 +30,7 @@ fn ordered(uses: &[(&str, &str, EdgeKind, When)]) -> Case {
         edges: case.project.edges.clone(),
         ..Fragment::default()
     };
-    fragment.files[0]
-        .attributes
-        .insert(ORDERED.to_owned(), true.into());
+    fragment.files[0].ordered = true;
     case.project = Project::merge([fragment]);
     case
 }

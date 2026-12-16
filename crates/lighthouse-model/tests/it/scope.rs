@@ -2,8 +2,8 @@ use lighthouse_model::ucm::Model;
 use lighthouse_model::{
     ExampleScope, Position, Span, TestScope,
     ucm::{
-        Applicability, Edge, EdgeKind, File, Fragment, Module, Node, Project, Resolution, Symbol,
-        SymbolId, SymbolKind, Target, Visibility,
+        Applicability, Edge, EdgeKind, File, Fragment, Module, Node, Project, Region, Resolution,
+        Symbol, SymbolId, SymbolKind, Target, Visibility,
     },
 };
 
@@ -14,6 +14,7 @@ fn file(path: &str, generated: bool, test: bool) -> File {
         generated,
         test,
         attributes: Default::default(),
+        ..Default::default()
     }
 }
 
@@ -238,7 +239,7 @@ fn applicability_admits_only_its_languages() {
         ..file("a.yaml", false, false)
     };
     let cel = File {
-        attributes: [("analysisLanguage".to_owned(), "cel".into())].into(),
+        analysis_language: Some("cel".to_owned()),
         ..yaml.clone()
     };
     let project = Project::merge([Fragment {
@@ -266,7 +267,7 @@ fn applicability_admits_only_its_languages() {
     let host_toml_with_embedded_cel = File {
         path: "config.toml".into(),
         lang: "toml".to_owned(),
-        attributes: [("analysisLanguage".to_owned(), "cel".into())].into(),
+        analysis_language: Some("cel".to_owned()),
         ..file("config.toml", false, false)
     };
     let toml_only = Applicability::default().only(["toml".to_owned()]);
@@ -305,11 +306,10 @@ fn with_example() -> (Project, Symbol, Symbol) {
             file("a.go", false, false),
             File {
                 lang: "markdown".to_owned(),
-                attributes: [(
-                    "regions".to_owned(),
-                    serde_json::json!([{ "language": "go", "example": true }]),
-                )]
-                .into(),
+                regions: vec![Region {
+                    language: "go".to_owned(),
+                    example: true,
+                }],
                 ..file("doc.md", false, false)
             },
         ],
@@ -423,17 +423,17 @@ fn applicability_admits_an_example_module_as_the_scope_says() {
 fn the_language_of_a_block_is_the_analysis_language_of_the_file_and_the_regions_it_admits() {
     let host = File {
         lang: "markdown".to_owned(),
-        attributes: [
-            ("analysisLanguage".to_owned(), "go".into()),
-            (
-                "regions".to_owned(),
-                serde_json::json!([
-                    { "language": "rust", "example": false },
-                    { "language": "python", "example": true },
-                ]),
-            ),
-        ]
-        .into(),
+        analysis_language: Some("go".to_owned()),
+        regions: vec![
+            Region {
+                language: "rust".to_owned(),
+                example: false,
+            },
+            Region {
+                language: "python".to_owned(),
+                example: true,
+            },
+        ],
         ..file("doc.md", false, false)
     };
     let own = File {

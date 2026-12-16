@@ -136,6 +136,7 @@ pub(super) fn file(path: &str) -> File {
         generated: false,
         test: false,
         attributes: Default::default(),
+        ..Default::default()
     }
 }
 

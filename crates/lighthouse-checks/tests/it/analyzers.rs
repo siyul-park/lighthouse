@@ -56,6 +56,7 @@ fn file(path: &str, test: bool) -> File {
         generated: false,
         test,
         attributes: Default::default(),
+        ..Default::default()
     }
 }
 

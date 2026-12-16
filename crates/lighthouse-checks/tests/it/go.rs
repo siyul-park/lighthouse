@@ -50,6 +50,7 @@ fn measure(plugin: &Path, metric: &str, source: &str) -> BTreeMap<String, u32> {
         generated: false,
         test: false,
         attributes: Default::default(),
+        ..Default::default()
     };
     let ws = Workspace::new(dir.path().canonicalize().unwrap());
     let no_imports = std::collections::BTreeMap::new();
