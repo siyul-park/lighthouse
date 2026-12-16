@@ -315,7 +315,10 @@ fn attributes_markdown() {
 
     assert!(page.contains("## symbol"));
     assert!(
-        page.contains("| `name_key` | native | `{\"type\":\"string\"}` |  | Unicode TR15; v2 | the name folded (host) |"),
+        page.contains(
+            "| `name_key` | native | `{\"type\":\"string\"}` | all |  | Unicode TR15 | 2 | host |"
+        ),
         "{page}"
     );
+    assert!(page.contains("- `name_key`: the name folded"));
 }

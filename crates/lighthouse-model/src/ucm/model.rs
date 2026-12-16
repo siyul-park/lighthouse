@@ -1,4 +1,4 @@
-//! What a rule or a fact asks of the code model, as a trait: the merged
+//! What a rule or an attribute asks of the code model, as a trait: the merged
 //! [`Project`] answers from its indexes, and a model kept as queries of a
 //! graph answers from the parts it pulls, so that what is read is recorded.
 

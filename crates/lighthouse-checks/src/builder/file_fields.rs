@@ -14,25 +14,30 @@ const TEST_SUFFIX: &str = "_test";
 
 impl Builder<'_> {
     /// The attributes of a file that a provider states or that name another file:
-    /// `blocks`, `inline_bodies` and `pair`, each when a check reads it.
+    /// `blocks`, `inline_bodies`, `edition` and `pair`, each when a check reads it.
     pub(super) fn file_fields(&self, value: &mut Value, file: &File) {
         for name in ["blocks", "inline_bodies"] {
             if self.needs.field(name) {
                 value[name] = self.provider_list(file, name);
             }
         }
+        if self.needs.field("edition")
+            && let Some(edition) = file.attributes.get("edition")
+        {
+            value["edition"] = edition.clone();
+        }
         if self.needs.field("pair") {
             value["pair"] = self.pair(file);
         }
     }
 
-    /// A list a provider states in the file attribute `name` as JSON (the
-    /// `const` and `var` declarations as `blocks`, the functions with a body
-    /// on one line as `inline_bodies`); empty when it states none.
+    /// A list a provider states in the file attribute `name` (the `const` and
+    /// `var` declarations as `blocks`, the functions with a body on one line
+    /// as `inline_bodies`); empty when it states none.
     pub(super) fn provider_list(&self, file: &File, name: &str) -> Value {
-        file.facts
+        file.attributes
             .get(name)
-            .and_then(|text| serde_json::from_str(text).ok())
+            .cloned()
             .unwrap_or_else(|| json!([]))
     }
 

@@ -13,7 +13,7 @@ use tempfile::TempDir;
 
 use lighthouse_model::{
     Document, Format,
-    ucm::{Requirement, Requirements},
+    ucm::{Model as _, Requirement, Requirements},
 };
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{
@@ -176,10 +176,6 @@ impl<'a> RuleTester<'a> {
             // A candidate-only rule is not expected to emit a finding
             // without a bound model; its invalid example is checked by the
             // catalog's candidate-shape tests instead.
-            if example.kind == ExampleKind::Invalid && self.model_only_for(&registry, rule, example)
-            {
-                continue;
-            }
             if self.unrunnable(rule, example).is_some()
                 || self.not_applicable_for(rule, example).is_some()
                 || !self.lacking(&registry, example).is_empty()
@@ -202,21 +198,6 @@ impl<'a> RuleTester<'a> {
             }
         }
         tested
-    }
-
-    /// Whether the check of every file of `example` is one only a model
-    /// makes. The block of a file is chosen by its own language, which is the
-    /// provider that claims it, whatever language the example is written for.
-    fn model_only_for(&self, registry: &Registry, rule: &Rule, example: &Example) -> bool {
-        let mut languages: Vec<&str> = example
-            .files
-            .iter()
-            .map(|file| claimed_by(registry, &file.path).unwrap_or(&example.language))
-            .collect();
-        if languages.is_empty() {
-            languages.push(&example.language);
-        }
-        languages.iter().all(|language| model_only(rule, language))
     }
 
     /// The examples of `rule` that cannot run here, one line each: the
@@ -398,21 +379,7 @@ impl<'a> RuleTester<'a> {
         let (registry, own) = self.built(example)?;
         let catalog = own.as_ref().unwrap_or(self.catalog);
         let shared: &[&Rule] = if fixing { &[] } else { &others };
-        let mut configured: Vec<(&Rule, Option<&Map<String, Value>>)> =
-            vec![(rule, Some(&example.params))];
-        configured.extend(shared.iter().map(|other| (*other, None)));
-        configured.extend(
-            own.iter()
-                .flat_map(Catalog::rules)
-                .filter(|d| d.id().starts_with(PLANTED))
-                .map(|d| (d, None)),
-        );
-        let config = rules_config(
-            &registry,
-            &configured,
-            &self.extends(&example.language),
-            &example.attributes,
-        )?;
+        let config = self.configuration(&registry, own.as_ref(), (rule, shared), example)?;
         // A valid example is checked once for its own rule and the others,
         // and the findings are told apart by their rule.
         let mut rules = vec![rule.id().to_owned()];
@@ -457,6 +424,10 @@ impl<'a> RuleTester<'a> {
                 judge(example, &hits?)
             }
             ExampleKind::Valid => Err(format!("expected no diagnostics, got {}", describe(&found))),
+            // A check only a model makes finds nothing without one.
+            ExampleKind::Invalid if found.is_empty() && model_only_in(&engine, rule, example) => {
+                Ok(Vec::new())
+            }
             ExampleKind::Invalid => {
                 compare(example, &found)?;
                 if !fixing {
@@ -474,6 +445,32 @@ impl<'a> RuleTester<'a> {
                 judge(example, &introduced(example, dir.path(), &before, after))
             }
         }
+    }
+
+    /// The configuration an example runs under: the rule with the params the
+    /// example sets, the rules that share its engine, and the rules it plants.
+    fn configuration(
+        &self,
+        registry: &Registry,
+        own: Option<&Catalog>,
+        (rule, shared): (&Rule, &[&Rule]),
+        example: &Example,
+    ) -> Result<Config, String> {
+        let mut configured: Vec<(&Rule, Option<&Map<String, Value>>)> =
+            vec![(rule, Some(&example.params))];
+        configured.extend(shared.iter().map(|other| (*other, None)));
+        configured.extend(
+            own.iter()
+                .flat_map(|catalog| catalog.rules())
+                .filter(|d| d.id().starts_with(PLANTED))
+                .map(|d| (d, None)),
+        );
+        rules_config(
+            registry,
+            &configured,
+            &self.extends(&example.language),
+            &example.attributes,
+        )
     }
 
     /// The registry an example runs with, and the catalog it plants when it
@@ -810,18 +807,26 @@ fn exempt(rule: &Rule, language: &str) -> bool {
     }
 }
 
-/// The language of the provider that claims the file at `path`: the first of
-/// the registry's providers, by priority, whose globs match it.
-fn claimed_by<'r>(registry: &'r Registry, path: &str) -> Option<&'r str> {
-    registry.languages().iter().find_map(|language| {
-        let manifest = language.provider.manifest();
-        let claims = manifest
-            .globs
-            .iter()
-            .filter_map(|glob| globset::Glob::new(glob).ok())
-            .any(|glob| glob.compile_matcher().is_match(path));
-        claims.then_some(manifest.id.as_str())
-    })
+/// Whether the check of every file of `example` is one only a model makes:
+/// the block of a file is chosen by the language the run analyzed it as,
+/// which an injection may make another than its provider's.
+fn model_only_in(engine: &Engine, rule: &Rule, example: &Example) -> bool {
+    let Ok(project) = engine.project() else {
+        return false;
+    };
+    let mut languages: Vec<&str> = example
+        .files
+        .iter()
+        .map(|file| {
+            project
+                .file(Path::new(&file.path))
+                .map_or(example.language.as_str(), |file| file.analysis_language())
+        })
+        .collect();
+    if languages.is_empty() {
+        languages.push(&example.language);
+    }
+    languages.iter().all(|language| model_only(rule, language))
 }
 
 /// A configuration that extends `projects` and sets nothing else.

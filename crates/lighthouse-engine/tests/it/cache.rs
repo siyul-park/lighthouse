@@ -60,7 +60,8 @@ impl LanguageProvider for Files {
                                 let mut file = source.file.clone();
                                 let bulk = self.5.load(Ordering::SeqCst);
                                 if bulk > 0 {
-                                    file.facts.insert("bulk".to_owned(), noise(&file, bulk));
+                                    file.attributes
+                                        .insert("bulk".to_owned(), noise(&file, bulk).into());
                                 }
                                 Fragment {
                                     files: vec![file],
@@ -151,7 +152,7 @@ pub(crate) struct Counted {
     mute: Arc<AtomicBool>,
     /// Whether the provider says of every file that it cannot be loaded.
     gapped: Arc<AtomicBool>,
-    /// The bytes of a fact the provider gives every file, which the model
+    /// The bytes of an attribute the provider gives every file, which the model
     /// carries and no rule reads.
     bulk: Arc<AtomicUsize>,
     /// Whether the rules take a while to run.

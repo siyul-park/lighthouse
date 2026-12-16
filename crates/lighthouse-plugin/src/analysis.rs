@@ -49,8 +49,8 @@ impl AnalyzerContext<'_> {
         let value = file
             .and_then(|key| self.analyses.get(analyzer, &key))
             .or_else(|| self.analyses.get(analyzer, ""))
-            .ok_or_else(|| crate::Error::MissingFact(analyzer.to_owned()))?;
-        T::deserialize(value).map_err(|e| crate::Error::BadFact {
+            .ok_or_else(|| crate::Error::MissingAnalysis(analyzer.to_owned()))?;
+        T::deserialize(value).map_err(|e| crate::Error::BadAnalysis {
             analyzer: analyzer.to_owned(),
             message: e.to_string(),
         })

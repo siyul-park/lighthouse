@@ -45,15 +45,15 @@ impl<'a> FindingAttributes<'a> {
             attributes.insert("language".to_owned(), json!(file.lang));
         }
         match diagnostic.symbol.as_deref().and_then(SymbolId::parse) {
-            Some(id) => attributes.extend(self.symbol_facts(&id, &diagnostic.file)),
+            Some(id) => attributes.extend(self.symbol_attributes(&id, &diagnostic.file)),
             None => {
-                attributes.insert("file".to_owned(), self.file_facts(&diagnostic.file));
+                attributes.insert("file".to_owned(), self.file_attributes(&diagnostic.file));
             }
         }
         Value::Object(attributes)
     }
 
-    fn file_facts(&self, file: &Path) -> Value {
+    fn file_attributes(&self, file: &Path) -> Value {
         let symbols: Vec<_> = self.project.symbols_in(file).collect();
         let functions = symbols
             .iter()
@@ -78,7 +78,7 @@ impl<'a> FindingAttributes<'a> {
         })
     }
 
-    fn symbol_facts(&self, id: &SymbolId, file: &Path) -> Map<String, Value> {
+    fn symbol_attributes(&self, id: &SymbolId, file: &Path) -> Map<String, Value> {
         let mut attributes = Map::new();
         if let Some(symbol) = self.project.symbol(id) {
             attributes.insert("kind".to_owned(), json!(symbol.kind));

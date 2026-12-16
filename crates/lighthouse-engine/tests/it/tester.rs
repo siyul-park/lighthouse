@@ -1036,7 +1036,7 @@ fn the_examples_of_a_language_pass_under_the_block_of_that_language_only() {
 }
 
 /// A rule about symbols: its own block reads `name`, and its `rust` block
-/// reads `kind`, which the facts of the symbols hold only for a rule that
+/// reads `kind`, which the attributes of the symbols hold only for a rule that
 /// reads them.
 const READS: &str = "apiVersion: lighthouse/v1alpha1
 kind: Rule
@@ -1079,7 +1079,7 @@ spec:
 ";
 
 #[test]
-fn a_block_reads_the_facts_of_its_own_language_whatever_another_block_reads() {
+fn a_block_reads_the_attributes_of_its_own_language_whatever_another_block_reads() {
     let failures = failures_of_blocks(READS);
     assert!(failures.is_empty(), "{failures:?}");
 }

@@ -198,6 +198,6 @@ fn analyzer_context_analysis() {
     assert_eq!(ctx.analysis::<u32>("a/count").unwrap(), 3);
     assert!(matches!(
         ctx.analysis::<u32>("a/missing"),
-        Err(Error::MissingFact(_))
+        Err(Error::MissingAnalysis(_))
     ));
 }

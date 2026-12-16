@@ -131,7 +131,7 @@ const ORDERS: &str = "## Orders\n\n\
      (`object.prev`, `object.next`, `request.file.symbols`) by a rank, and its fix puts the nodes \
      in the order of that rank with `reorder` or `move`. Rules that share an order \
      share the rank: they read it from an attribute, a value of the file that \
-     one document computes once and every rule reads like a fact. \
+     one document computes once and every rule reads like a native. \
      `design/layout` is the attribute of the declaration layout:\n\n\
      ```yaml\n\
      # design/file-order/layout.yaml\n\

@@ -775,7 +775,7 @@ fn a_providers_phases_are_listed_under_its_index_line_and_summed_over_its_calls(
 }
 
 #[test]
-fn outcome_states_report_scope_rules_that_ran_and_subject_facts() {
+fn outcome_states_report_scope_rules_that_ran_and_subject_attributes() {
     let dir = project(&[("a/x.txt", b"1"), ("b/y.txt", b"2")]);
     let engine = engine(&dir, ALL).unwrap();
 

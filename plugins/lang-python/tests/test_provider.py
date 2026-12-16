@@ -24,7 +24,7 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(Provider("lang-python", "0").manifest(), [language()])
 
 
-class FactTests(unittest.TestCase):
+class AttributeTests(unittest.TestCase):
     def test_symbols_have_owners_kinds_and_visibility(self):
         result = index(
             {

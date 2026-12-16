@@ -2,222 +2,410 @@
 
 # Attributes
 
-A rule reads a field of a node, or of `request.file`; it is defined by a native, which the host or a provider observes, or by an attribute, which a pack computes in CEL. A field nothing defines is refused when the rule loads. A symbol's fields are those of functions and tests, and a function's those of tests. The version of a native moves whenever its shape or extraction does, and is part of the revision of every check that reads it.
+A rule reads a field of a node, or of `request.file`; it is defined by a native, which the host or a provider observes, or by an attribute, which a pack computes in CEL. A field nothing defines is refused when the rule loads. A function has the fields of a symbol, and a test those of a function. The version of a native moves whenever its shape or extraction does, and is part of the revision of every check that reads it.
 
 ## file
 
-| field | type | value schema | capability | citation | description |
-| --- | --- | --- | --- | --- | --- |
-| `blocks` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the const and var declarations a provider states (host) |
-| `comments` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the comments of the file (host) |
-| `directives` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the suppression directives of the file, judged after the rules (host) |
-| `functions` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the number of functions and methods (host) |
-| `generated` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether the file is generated (host) |
-| `inline_bodies` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the functions with a body on one line a provider states (host) |
-| `language` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the language the file is analyzed as (host) |
-| `layout` | cel |  |  |  | The layout of the declarations a file-order rule places: the declarations in file order, the owner block, block rank and group place of each, and the private members that follow their users. The group order, the hook names and the block layout are the params; the lists named `owners_of`, `block_ranks`, `displays` and `places` are aligned with `placed_ids`. (design/layout) |
-| `line_widths` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the width of each line (host) |
-| `lines` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the number of lines (host) |
-| `module` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the module of the file (host) |
-| `module_known` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether the project has a module for the file (host) |
-| `module_test_of` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the module the file's module tests, empty otherwise (host) |
-| `pair` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | the source file a test file is named after (host) |
-| `path` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the path of the file (host) |
-| `private_reach` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | the private symbols the file reaches in other files (host) |
-| `symbols` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the symbols declared in the file, in order (host) |
-| `test` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether the file is a test file (host) |
+| field | type | value schema | languages | capability | citation | version | defined by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `blocks` | native | `{"items":{"properties":{"keyword":{"type":"string"},"line":{"type":"integer"},"specs":{"items":{"properties":{"keys":{"items":{"type":"string"},"type":"array"},"line":{"type":"integer"},"names":{"items":{"type":"string"},"type":"array"},"public":{"type":"boolean"}},"required":["names","line","public","keys"],"type":"object"},"type":"array"}},"required":["keyword","line","specs"],"type":"object"},"type":"array"}` | go |  | The Go Programming Language Specification, Constant declarations and Variable declarations | 1 | lang-go |
+| `comments` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `directives` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `edition` | native | `{"type":"string"}` | rust |  | The Cargo Book, the edition field of the package manifest | 1 | lang-rust |
+| `functions` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `generated` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `inline_bodies` | native | `{"items":{"properties":{"close":{"type":"object"},"line":{"type":"integer"},"open":{"type":"object"},"plain":{"type":"boolean"},"statements":{"items":{"type":"string"},"type":"array"}},"required":["line","open","close","statements","plain"],"type":"object"},"type":"array"}` | go |  | The Go Programming Language Specification, Function declarations | 1 | lang-go |
+| `language` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `layout` | cel |  | rust |  |  |  | design/layout |
+| `line_widths` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `lines` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `module` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `module_known` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `module_test_of` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `pair` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `path` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `private_reach` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `symbols` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `test` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+
+- `blocks`: The top-level const and var declarations of the file: each block with its keyword, line, and specs (names, line, whether public, and the named types that tie it to its siblings).
+- `comments`: the comments of the file
+- `directives`: the suppression directives of the file, judged after the rules
+- `edition`: The edition of the crate that contains the file, as Cargo resolves it.
+- `functions`: the number of functions and methods
+- `generated`: whether the file is generated
+- `inline_bodies`: The functions of the file whose non-empty body sits between braces of one line: the declaration line, the positions after the opening and of the closing brace, the statements as written, and whether no comment sits in the body.
+- `language`: the language the file is analyzed as
+- `layout`: The layout of the declarations a file-order rule places: the declarations in file order, the owner block, block rank and group place of each, and the private members that follow their users. The group order, the hook names and the block layout are the params; the lists named `owners_of`, `block_ranks`, `displays` and `places` are aligned with `placed_ids`. Params: `blocks = "type", groups = ["public-type","private-type","public-const","private-const","var","init","public-function","method","private-function"], hooks = ["Clone","String","GoString","Error","Unwrap","MarshalJSON","UnmarshalJSON","MarshalText","UnmarshalText","MarshalBinary","UnmarshalBinary"]`.
+- `line_widths`: the width of each line
+- `lines`: the number of lines
+- `module`: the module of the file
+- `module_known`: whether the project has a module for the file
+- `module_test_of`: the module the file's module tests, empty otherwise
+- `pair`: the source file a test file is named after
+- `path`: the path of the file
+- `private_reach`: the private symbols the file reaches in other files
+- `symbols`: the symbols declared in the file, in order
+- `test`: whether the file is a test file
 
 ## symbol
 
-| field | type | value schema | capability | citation | description |
-| --- | --- | --- | --- | --- | --- |
-| `abstraction_mix` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | the levels of abstraction the steps of the body mix (host) |
-| `built` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | what the declaration builds, when it is a constructor (host) |
-| `callees` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the symbols this one calls (host) |
-| `callers` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the symbols that call this one (host) |
-| `col` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the first column of the declaration (host) |
-| `configures` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | what the declaration configures, when it is a setter or option (host) |
-| `constructor_named` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether the name reads as a constructor (host) |
-| `conventional_method` | cel |  |  |  | Whether the symbol is a method whose name a language's standard protocol dictates (`String`, `Error`, `MarshalJSON`, `toJSON`, `__init__`), which a rule about names or documentation leaves as the protocol has it. (design/conventional-method) |
-| `data_only` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether the type holds data and no behavior (host) |
-| `declaration` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether the declaration states a signature without a body (host) |
-| `doc` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the doc comment text (host) |
-| `documented` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether the declaration has a doc comment (host) |
-| `end_line` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the last line of the declaration (host) |
-| `envy` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | the other type the method uses more than its own (host) |
-| `file` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the path of the declaring file (host) |
-| `file_stem` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the stem of the declaring file, as its provider states it (host) |
-| `file_test` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether the declaring file is a test file (host) |
-| `file_users` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the symbols of other files that use it (host) |
-| `file_uses` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the symbols of its own file it uses (host) |
-| `forward_target` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the symbol the body only forwards to, empty otherwise (host) |
-| `forwards_only` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether the body only forwards to another call (host) |
-| `func` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | the function view of the declaration: its function attributes with the symbol's (host) |
-| `gap` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | the declarations between this one and the one before (host) |
-| `generated` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether the declaring file is generated (host) |
-| `hold_cycle` | native | `{"items":{"type":"string"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the types of the cycle of holders this type is in (host) |
-| `holders` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the types that hold this type (host) |
-| `homonyms` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the declarations of the same name in other modules (host) |
-| `id` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the id of the declaration, `<module>::<name>#<kind>` (host) |
-| `implementation` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether the method implements one a trait or interface declares (host) |
-| `implementers` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the types that implement an interface (host) |
-| `kind` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the kind of declaration, such as function, struct or interface (host) |
-| `language` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the language the declaration is analyzed as (host) |
-| `line` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the first line of the declaration (host) |
-| `load_after` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the declarations of its file that must load before it (host) |
-| `load_before` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the declarations of its file that must load after it (host) |
-| `local_callers` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the callers of the same file (host) |
-| `members` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the members of a type (host) |
-| `metrics` | native | `{"type":"object"}` |  | McCabe 1976, A complexity measure; Campbell 2018, Cognitive Complexity (SonarSource); v1 | size and complexity measures of the body, with `measured` telling whether an analyzer made them (host) |
-| `module` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the module the declaration belongs to (host) |
-| `module_forms` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the spellings of the module name, each with its key (host) |
-| `module_imports` | native | `{"items":{"type":"string"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the modules the declaring module imports (host) |
-| `module_tested` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether the declaring module has a test (host) |
-| `name` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the declared name (host) |
-| `name_key` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the name folded for comparison across naming styles (host) |
-| `next` | native | `{"type":["object","null"]}` |  | docs/rule-pipeline.md; v1 | the sibling declared after this one in its file (host) |
-| `owned` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | the symbol the test belongs to by its name (host) |
-| `owner` | native | `{"type":["object","null"]}` |  | docs/rule-pipeline.md; v1 | the declaration that owns this one, null without one (host) |
-| `owner_home` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | the file the owner is declared in (host) |
-| `owner_key` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the key of the owner's name, empty without an owner (host) |
-| `owner_kind` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the kind of the owning declaration, empty without one (host) |
-| `owner_visibility` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the visibility of the owning declaration, empty without one (host) |
-| `param_structs` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the parameters that are structs with their fields (host) |
-| `params` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the parameters of a function, each as a typed symbol (host) |
-| `placement` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | where the declaration belongs by its dependencies (host) |
-| `pos` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the line and column as one orderable number (host) |
-| `prev` | native | `{"type":["object","null"]}` |  | docs/rule-pipeline.md; v1 | the sibling declared before this one in its file (host) |
-| `reach` | native | `{"type":"object"}` |  | Martin 2003, Agile Software Development, stability metrics (Ca, Ce); v1 | the afferent and efferent coupling of the declaration (host) |
-| `receiver_affinity` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | how much the method uses its receiver against its other inputs (host) |
-| `references` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the symbols that reference this one (host) |
-| `results` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the results of a function, each as a typed symbol (host) |
-| `role` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the role the declaration plays among its siblings (host) |
-| `span` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | the file and the start and end of the declaration (host) |
-| `split` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | how the methods of the type split across files (host) |
-| `steps_level` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | the level of abstraction of each step (host) |
-| `style_mix` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether the declaration mixes test styles (host) |
-| `test` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether the declaration is part of a test (host) |
-| `test_role` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | `test-helper`, `fixture`, or empty (host) |
-| `tests` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the tests that exercise the declaration (host) |
-| `touched_by_tests` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether a test reaches the declaration (host) |
-| `type` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | the declared type of a field, parameter or variable (host) |
-| `unit` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | the measures of the declaration with the helpers only it calls (host) |
-| `uses` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the symbols this one uses (host) |
-| `visibility` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | `public` or `private` (host) |
-| `words` | native | `{"items":{"type":"string"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the words of the name (host) |
+| field | type | value schema | languages | capability | citation | version | defined by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `abstraction_mix` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `built` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `callees` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `callers` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `col` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `configures` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `constructor_named` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `conventional_method` | cel |  | python, typescript |  |  |  | design/conventional-method |
+| `data_only` | native | `{"type":"boolean"}` | all |  | Fowler, Refactoring, Data Class | 1 | host |
+| `declaration` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `doc` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `documented` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `end_line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `envy` | native | `{"type":"object"}` | all |  | Lanza and Marinescu 2006, Object-Oriented Metrics in Practice (ATFD, FDP) | 1 | host |
+| `file` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `file_stem` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `file_test` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `file_users` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `file_uses` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `forward_target` | native | `{"type":"string"}` | all |  | Fowler, Refactoring, Middle Man | 1 | host |
+| `forwards_only` | native | `{"type":"boolean"}` | all |  | Fowler, Refactoring, Middle Man | 1 | host |
+| `func` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `gap` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `generated` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `hold_cycle` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | Tarjan 1972, Depth-first search and linear graph algorithms (strongly connected components) | 1 | host |
+| `holders` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `homonyms` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `id` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `implementation` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `implementers` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `kind` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `language` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `load_after` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `load_before` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `local_callers` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `members` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `metrics` | native | `{"type":"object"}` | all |  | McCabe 1976, A complexity measure; Campbell 2018, Cognitive Complexity (SonarSource) | 1 | host |
+| `module` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `module_forms` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `module_imports` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `module_tested` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `name` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `name_key` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `next` | native | `{"type":["object","null"]}` | all |  | docs/rules/attributes.md | 1 | host |
+| `owned` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `owner` | native | `{"type":["object","null"]}` | all |  | docs/rules/attributes.md | 1 | host |
+| `owner_home` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `owner_key` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `owner_kind` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `owner_visibility` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `param_structs` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `params` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `placement` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `pos` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `prev` | native | `{"type":["object","null"]}` | all |  | docs/rules/attributes.md | 1 | host |
+| `reach` | native | `{"type":"object"}` | all |  | Martin 2003, Agile Software Development, stability metrics (Ca, Ce) | 1 | host |
+| `receiver_affinity` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `references` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `results` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `role` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `span` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `split` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `steps_level` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `style_mix` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `test` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `test_role` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `tests` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `touched_by_tests` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `type` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `unit` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `uses` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `visibility` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `words` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+
+- `abstraction_mix`: the levels of abstraction the steps of the body mix
+- `built`: what the declaration builds, when it is a constructor
+- `callees`: the symbols this one calls
+- `callers`: the symbols that call this one
+- `col`: the first column of the declaration
+- `configures`: what the declaration configures, when it is a setter or option
+- `constructor_named`: whether the name reads as a constructor
+- `conventional_method`: Whether the symbol is a method whose name a language's standard protocol dictates (`String`, `Error`, `MarshalJSON`, `toJSON`, `__init__`), which a rule about names or documentation leaves as the protocol has it. Params: `methods = ["String","Error","Unwrap"]`.
+- `data_only`: whether the type holds data and no behavior
+- `declaration`: whether the declaration states a signature without a body
+- `doc`: the doc comment text
+- `documented`: whether the declaration has a doc comment
+- `end_line`: the last line of the declaration
+- `envy`: the other type the method uses more than its own
+- `file`: the path of the declaring file
+- `file_stem`: the stem of the declaring file, as its provider states it
+- `file_test`: whether the declaring file is a test file
+- `file_users`: the symbols of other files that use it
+- `file_uses`: the symbols of its own file it uses
+- `forward_target`: the symbol the body only forwards to, empty otherwise
+- `forwards_only`: whether the body only forwards to another call
+- `func`: the function view of the declaration: its function attributes with the symbol's
+- `gap`: the declarations between this one and the one before
+- `generated`: whether the declaring file is generated
+- `hold_cycle`: the types of the cycle of holders this type is in
+- `holders`: the types that hold this type
+- `homonyms`: the declarations of the same name in other modules
+- `id`: the id of the declaration, `<module>::<name>#<kind>`
+- `implementation`: whether the method implements one a trait or interface declares
+- `implementers`: the types that implement an interface
+- `kind`: the kind of declaration, such as function, struct or interface
+- `language`: the language the declaration is analyzed as
+- `line`: the first line of the declaration
+- `load_after`: the declarations of its file that must load before it
+- `load_before`: the declarations of its file that must load after it
+- `local_callers`: the callers of the same file
+- `members`: the members of a type
+- `metrics`: size and complexity measures of the body, with `measured` telling whether an analyzer made them
+- `module`: the module the declaration belongs to
+- `module_forms`: the spellings of the module name, each with its key
+- `module_imports`: the modules the declaring module imports
+- `module_tested`: whether the declaring module has a test
+- `name`: the declared name
+- `name_key`: the name folded for comparison across naming styles
+- `next`: the sibling declared after this one in its file
+- `owned`: the symbol the test belongs to by its name
+- `owner`: the declaration that owns this one, null without one
+- `owner_home`: the file the owner is declared in
+- `owner_key`: the key of the owner's name, empty without an owner
+- `owner_kind`: the kind of the owning declaration, empty without one
+- `owner_visibility`: the visibility of the owning declaration, empty without one
+- `param_structs`: the parameters that are structs with their fields
+- `params`: the parameters of a function, each as a typed symbol
+- `placement`: where the declaration belongs by its dependencies
+- `pos`: the line and column as one orderable number
+- `prev`: the sibling declared before this one in its file
+- `reach`: the afferent and efferent coupling of the declaration
+- `receiver_affinity`: how much the method uses its receiver against its other inputs
+- `references`: the symbols that reference this one
+- `results`: the results of a function, each as a typed symbol
+- `role`: the role the declaration plays among its siblings
+- `span`: the file and the start and end of the declaration
+- `split`: how the methods of the type split across files
+- `steps_level`: the level of abstraction of each step
+- `style_mix`: whether the declaration mixes test styles
+- `test`: whether the declaration is part of a test
+- `test_role`: `test-helper`, `fixture`, or empty
+- `tests`: the tests that exercise the declaration
+- `touched_by_tests`: whether a test reaches the declaration
+- `type`: the declared type of a field, parameter or variable
+- `unit`: the measures of the declaration with the helpers only it calls
+- `uses`: the symbols this one uses
+- `visibility`: `public` or `private`
+- `words`: the words of the name
 
 ## function
 
-| field | type | value schema | capability | citation | description |
-| --- | --- | --- | --- | --- | --- |
-| `branches` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the number of branches of the control flow (host) |
-| `manual_assertions` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the assertions written by hand in a test body (host) |
-| `max_nesting` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the deepest nesting of the body (host) |
-| `statements` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the number of statements (host) |
-| `tokens` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the number of tokens of the body (host) |
-| `top_level` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the statements at the top level of the body (host) |
+| field | type | value schema | languages | capability | citation | version | defined by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `branches` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `manual_assertions` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `max_nesting` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `statements` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `tokens` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `top_level` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+
+- `branches`: the number of branches of the control flow
+- `manual_assertions`: the assertions written by hand in a test body
+- `max_nesting`: the deepest nesting of the body
+- `statements`: the number of statements
+- `tokens`: the number of tokens of the body
+- `top_level`: the statements at the top level of the body
 
 ## test
 
-| field | type | value schema | capability | citation | description |
-| --- | --- | --- | --- | --- | --- |
-| `nesting` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the nesting depth of the test case (host) |
-| `style` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | `table` or `scenario` (host) |
-| `target_count` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the number of targets the test names (host) |
-| `targets` | native | `{"items":{"type":"string"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the targets the test names (host) |
+| field | type | value schema | languages | capability | citation | version | defined by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `nesting` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `style` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `target_count` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `targets` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+
+- `nesting`: the nesting depth of the test case
+- `style`: `table` or `scenario`
+- `target_count`: the number of targets the test names
+- `targets`: the targets the test names
 
 ## comment
 
-| field | type | value schema | capability | citation | description |
-| --- | --- | --- | --- | --- | --- |
-| `attached` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether it is attached to a declaration (host) |
-| `banner` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether it is a banner (host) |
-| `before` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the text before it on its line (host) |
-| `blank` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | the span of the blank lines before it (host) |
-| `col` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the first column (host) |
-| `directive` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether it is a suppression directive (host) |
-| `end_line` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the last line (host) |
-| `file` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the path of the file (host) |
-| `gap` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the lines to the previous comment (host) |
-| `generated` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether the file is generated (host) |
-| `line` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the first line (host) |
-| `next` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the id of the declaration after it (host) |
-| `next_name` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the name of the declaration after it (host) |
-| `span` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | the file and the start and end (host) |
-| `standalone` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether nothing precedes it on its line (host) |
-| `text` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the text (host) |
-| `top` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether it starts on the first line (host) |
+| field | type | value schema | languages | capability | citation | version | defined by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `attached` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `banner` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `before` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `blank` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `col` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `directive` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `end_line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `file` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `gap` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `generated` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `next` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `next_name` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `span` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `standalone` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `text` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `top` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+
+- `attached`: whether it is attached to a declaration
+- `banner`: whether it is a banner
+- `before`: the text before it on its line
+- `blank`: the span of the blank lines before it
+- `col`: the first column
+- `directive`: whether it is a suppression directive
+- `end_line`: the last line
+- `file`: the path of the file
+- `gap`: the lines to the previous comment
+- `generated`: whether the file is generated
+- `line`: the first line
+- `next`: the id of the declaration after it
+- `next_name`: the name of the declaration after it
+- `span`: the file and the start and end
+- `standalone`: whether nothing precedes it on its line
+- `text`: the text
+- `top`: whether it starts on the first line
 
 ## directive
 
-| field | type | value schema | capability | citation | description |
-| --- | --- | --- | --- | --- | --- |
-| `closes` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether it closes a range (host) |
-| `extent` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | the whole directive (host) |
-| `form` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the form of the directive (host) |
-| `line` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the line it is on (host) |
-| `marker` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the marker word, such as `lighthouse-allow` (host) |
-| `place` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | where a finding about it is reported (host) |
-| `range` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether it opens a range (host) |
-| `reason` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the reason given (host) |
-| `rule` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the rule the claim names (host) |
-| `rule_extent` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | the span a fix removes for one rule (host) |
-| `rules` | native | `{"items":{"type":"string"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | every rule the directive names (host) |
-| `settled` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether the engine has judged it (host) |
-| `snippet` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | what identifies it between runs (host) |
-| `used` | native | `{"type":"boolean"}` |  | docs/rule-pipeline.md; v1 | whether a finding was suppressed by it (host) |
+| field | type | value schema | languages | capability | citation | version | defined by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `closes` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `extent` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `form` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `marker` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `place` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `range` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `reason` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `rule` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `rule_extent` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `rules` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `settled` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `snippet` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `used` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+
+- `closes`: whether it closes a range
+- `extent`: the whole directive
+- `form`: the form of the directive
+- `line`: the line it is on
+- `marker`: the marker word, such as `lighthouse-allow`
+- `place`: where a finding about it is reported
+- `range`: whether it opens a range
+- `reason`: the reason given
+- `rule`: the rule the claim names
+- `rule_extent`: the span a fix removes for one rule
+- `rules`: every rule the directive names
+- `settled`: whether the engine has judged it
+- `snippet`: what identifies it between runs
+- `used`: whether a finding was suppressed by it
 
 ## module
 
-| field | type | value schema | capability | citation | description |
-| --- | --- | --- | --- | --- | --- |
-| `children` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the number of child modules (host) |
-| `cycle` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | the dependency cycle the module is in (host) |
-| `declares` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the number of declarations (host) |
-| `dependents` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the number of modules that depend on it (host) |
-| `files` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the number of files (host) |
-| `language` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the language of the module (host) |
-| `lines` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the number of lines (host) |
-| `name` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the name of the module (host) |
-| `parent` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | how the parent module uses it (host) |
-| `path` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the path of the module (host) |
-| `stability` | native | `{"type":"object"}` |  | Martin 2003, Agile Software Development, stability metrics (Ca, Ce); v1 | the coupling and stability measures of the module (host) |
-| `symbols` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the symbols of the module (host) |
-| `test_of` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the module this one tests, empty otherwise (host) |
-| `types` | native | `{"type":"object"}` |  | docs/rule-pipeline.md; v1 | the types of the module (host) |
+| field | type | value schema | languages | capability | citation | version | defined by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `children` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `cycle` | native | `{"type":"object"}` | all |  | Tarjan 1972, Depth-first search and linear graph algorithms (strongly connected components) | 1 | host |
+| `declares` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `dependents` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `files` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `language` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `lines` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `name` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `parent` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `path` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `stability` | native | `{"type":"object"}` | all |  | Martin 2003, Agile Software Development, stability metrics (Ca, Ce) | 1 | host |
+| `symbols` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `test_of` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `types` | native | `{"type":"object"}` | all |  | Hitz and Montazeri 1995, Measuring coupling and cohesion in object-oriented systems (LCOM4) | 1 | host |
+
+- `children`: the number of child modules
+- `cycle`: the dependency cycle the module is in
+- `declares`: the number of declarations
+- `dependents`: the number of modules that depend on it
+- `files`: the number of files
+- `language`: the language of the module
+- `lines`: the number of lines
+- `name`: the name of the module
+- `parent`: how the parent module uses it
+- `path`: the path of the module
+- `stability`: the coupling and stability measures of the module
+- `symbols`: the symbols of the module
+- `test_of`: the module this one tests, empty otherwise
+- `types`: the types of the module
 
 ## edge
 
-| field | type | value schema | capability | citation | description |
-| --- | --- | --- | --- | --- | --- |
-| `from` | native | `{"type":["object","null"]}` |  | docs/rule-pipeline.md; v1 | the node the edge starts at (host) |
-| `kind` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the kind of the edge (host) |
-| `resolution` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | how the target was resolved (host) |
-| `to` | native | `{"type":["object","null"]}` |  | docs/rule-pipeline.md; v1 | the node the edge reaches (host) |
+| field | type | value schema | languages | capability | citation | version | defined by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `from` | native | `{"type":["object","null"]}` | all |  | docs/rules/attributes.md | 1 | host |
+| `kind` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `resolution` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `to` | native | `{"type":["object","null"]}` | all |  | docs/rules/attributes.md | 1 | host |
+
+- `from`: the node the edge starts at
+- `kind`: the kind of the edge
+- `resolution`: how the target was resolved
+- `to`: the node the edge reaches
 
 ## event
 
-| field | type | value schema | capability | citation | description |
-| --- | --- | --- | --- | --- | --- |
-| `col` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the first column (host) |
-| `detail` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | what the event says (host) |
-| `end_col` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the last column (host) |
-| `end_line` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the last line (host) |
-| `func` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the function it happens in (host) |
-| `kind` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the kind of event (host) |
-| `line` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the first line (host) |
+| field | type | value schema | languages | capability | citation | version | defined by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `col` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `detail` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `end_col` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `end_line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `func` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `kind` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+
+- `col`: the first column
+- `detail`: what the event says
+- `end_col`: the last column
+- `end_line`: the last line
+- `func`: the function it happens in
+- `kind`: the kind of event
+- `line`: the first line
 
 ## rule
 
-| field | type | value schema | capability | citation | description |
-| --- | --- | --- | --- | --- | --- |
-| `candidates` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the conflicts its examples declare (host) |
-| `conflicts` | native | `{"items":{"type":"object"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | what the rule is proven to contradict (host) |
-| `file` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the file the document is written in (host) |
-| `kind` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the kind of document (host) |
-| `labels` | native | `{"items":{"type":"string"},"type":"array"}` |  | docs/rule-pipeline.md; v1 | the labels of the document (host) |
-| `line` | native | `{"type":"integer"}` |  | docs/rule-pipeline.md; v1 | the line it starts at (host) |
-| `name` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the id of the rule (host) |
-| `pack` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the pack the name puts it in (host) |
-| `uid` | native | `{"type":"string"}` |  | docs/rule-pipeline.md; v1 | the stable id of the document (host) |
+| field | type | value schema | languages | capability | citation | version | defined by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `candidates` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `conflicts` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `file` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `kind` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `labels` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `name` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `pack` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `uid` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 
+- `candidates`: the conflicts its examples declare
+- `conflicts`: what the rule is proven to contradict
+- `file`: the file the document is written in
+- `kind`: the kind of document
+- `labels`: the labels of the document
+- `line`: the line it starts at
+- `name`: the id of the rule
+- `pack`: the pack the name puts it in
+- `uid`: the stable id of the document
+
+## Columns
+
+- **type**: `native` is observed by the host or a provider; `cel` is computed by a pack.
+- **value schema**: the JSON Schema of a native's value.
+- **languages**: the languages a native is observed in, or every one; the languages that compute a `cel` attribute differently, with their params.
+- **capability**: what the provider must be able to do for the value to exist.
+- **citation**: where the meaning of the value comes from.
+- **version**: moves whenever the shape or extraction of a native does.
+- **defined by**: `host`, the plugin that declares it in its manifest, or the id of the attribute.

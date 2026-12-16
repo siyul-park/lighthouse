@@ -23,9 +23,9 @@ pub enum Error {
     #[error("invalid options for `{rule}`: {message}")]
     Options { rule: String, message: String },
     #[error("missing analysis from `{0}`")]
-    MissingFact(String),
+    MissingAnalysis(String),
     #[error("analysis from `{analyzer}` has an unexpected shape: {message}")]
-    BadFact { analyzer: String, message: String },
+    BadAnalysis { analyzer: String, message: String },
     #[error("`{0}` brings another way to pull the analyses than the one registered")]
     Pulling(String),
     #[error("{0}")]
