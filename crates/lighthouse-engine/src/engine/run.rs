@@ -266,7 +266,7 @@ impl Engine {
         Ok(kept)
     }
 
-    /// Orders the findings, gives each its identity and the facts and options
+    /// Orders the findings, gives each its identity and the attributes and options
     /// it was judged with, and puts them in the run.
     fn identify(
         &self,
@@ -276,15 +276,15 @@ impl Engine {
     ) -> Result<(), Error> {
         in_order(&mut found);
         let ordinal = Diagnostic::disambiguate(&mut found, |d| model.discriminator(d));
-        let facts = FindingFacts::new(model, scene.analyses, scene.inputs);
-        run.facts = found
+        let attributes = FindingAttributes::new(model, scene.analyses, scene.inputs);
+        run.attributes = found
             .iter()
             .map(|d| {
-                let mut facts = facts.of(d);
+                let mut attributes = attributes.of(d);
                 if ordinal.contains(&d.fingerprint) {
-                    facts["ordinal"] = Value::Bool(true);
+                    attributes["ordinal"] = Value::Bool(true);
                 }
-                (d.fingerprint.clone(), facts)
+                (d.fingerprint.clone(), attributes)
             })
             .collect();
         run.options = self.options_of(&found, scene.stated)?;

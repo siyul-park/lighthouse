@@ -425,7 +425,7 @@ has one yet.
 ## Memory: findings, judgments and the feedback loop
 
 Memory has two parts with different owners. **Sightings** (what `check` saw, when, with
-which facts) stay on one machine, in `.lighthouse/lighthouse.db` (SQLite, the
+which attributes) stay on one machine, in `.lighthouse/lighthouse.db` (SQLite, the
 `lighthouse-store` crate). **Rules** (judgments and suppressions on findings) are shared
 through a committed file, `.lighthouse/judgments.jsonl`, and the database holds a copy of
 them that it rebuilds from the file. See [Shared rules](#shared-rules).
@@ -446,15 +446,15 @@ the log).
 
 The store is artifact-neutral: a finding's artifact is a path string and its locator is
 JSON (`{"span": {...}}` for text, a JSON pointer or region id for other artifacts), and
-evidence, facts and params are JSON, so nothing in it is specific to code.
+evidence, attributes and params are JSON, so nothing in it is specific to code.
 
 ### Findings
 
 `findings` has one row per fingerprint: rule, last severity and authored severity, path, locator,
 owner symbol, `first_seen`, `resolved_at`, `inactive_at`, how often it came
-back (`reopened`), and the last sighting: message, evidence, facts, the params the rule
+back (`reopened`), and the last sighting: message, evidence, attributes, the params the rule
 ran with, the Lighthouse and catalog versions, the meaning version of the rule and a digest of the evidence. The
-facts are what the analysis knew about the subject: language; for a symbol its kind,
+attributes are what the analysis knew about the subject: language; for a symbol its kind,
 visibility, owner, callers (split into same-module and other-module), callees, function
 summary and the measures analyzers took (cognitive, cyclomatic, fan-in and fan-out,
 size); for any other finding the file's size and the measures taken of the file. They are
@@ -463,7 +463,7 @@ kept per finding so a judgment can snapshot them without re-analyzing.
 `sightings` has one narrow row per fingerprint: `last_seen`, and the commit and whether the
 tracked files were dirty at that sighting. It is apart from `findings` because a run that
 saw a finding again rewrites only this small row, not the finding with its evidence and
-facts. `meta` keeps the digest of the last recorded run and its time. A run whose digest
+attributes. `meta` keeps the digest of the last recorded run and its time. A run whose digest
 equals it (the same findings, scope, rules that ran and are enabled, and what it could
 not check) reads and writes no finding: it moves the sightings of the findings that run
 saw. A schema change clears both with the rest of the cache.
@@ -493,7 +493,7 @@ one. Line numbers are not part of it, so edits above a finding do not change its
 identity. When findings of one rule in one file still share a fingerprint, the engine
 tells them apart by the finding's symbol, or the symbol that encloses or precedes it,
 and only the ones that still collide get an ordinal. Identities that rest on an ordinal
-are marked in the facts (`ordinal`), and `review resolve` warns about them: the ordinal
+are marked in the attributes (`ordinal`), and `review resolve` warns about them: the ordinal
 moves when an identical finding appears before it. A finding that stops colliding goes
 back to its undistinguished fingerprint.
 
@@ -522,7 +522,7 @@ definition), `catalogVersion`, the Lighthouse version, the judgment, a free-text
 `wasAttributedTo` (`{type: Person | SoftwareAgent, id}`), `generatedAtTime`, language,
 scope, a digest of the evidence, a **snapshot** frozen at judgment time, and the commit.
 The snapshot is one JSON object, versioned (`"v": 2`): message, path, locator, symbol,
-evidence, facts, params, severity, `authored` (the severity the rule authored), when
+evidence, attributes, params, severity, `authored` (the severity the rule authored), when
 the finding was seen (`seenAt`), the commit and dirtiness at that sighting and the
 Lighthouse version. The snapshot is the single owner of the frozen evidence.
 

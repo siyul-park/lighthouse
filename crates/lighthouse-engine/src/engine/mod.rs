@@ -13,7 +13,7 @@ use crate::{
     cache::{Cache, Error as CacheError},
     directives,
     documents::Documents,
-    facts::FindingFacts,
+    finding_attributes::FindingAttributes,
     generated::Generated,
     timings::Timings,
 };
@@ -126,7 +126,7 @@ pub struct Run {
     pub ran: Vec<String>,
     /// What the analysis knew about each finding's subject (language, symbol
     /// shape, function summary, measures), by fingerprint.
-    pub facts: BTreeMap<Fingerprint, Value>,
+    pub attributes: BTreeMap<Fingerprint, Value>,
     /// The options the configuration set for each finding's rule, by
     /// fingerprint; options left to the rule's defaults are absent.
     pub options: BTreeMap<Fingerprint, Options>,

@@ -450,8 +450,8 @@ impl<'e> Proposer<'e> {
     fn asked(&self, outcome: &Outcome, finding: &Diagnostic, program: Option<Program>) -> Ask {
         Ask {
             finding: finding.clone(),
-            facts: outcome
-                .facts
+            attributes: outcome
+                .attributes
                 .get(&finding.fingerprint)
                 .cloned()
                 .unwrap_or_default(),

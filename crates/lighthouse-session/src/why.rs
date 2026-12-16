@@ -78,7 +78,7 @@ pub fn precedence(session: Option<&Session>, finding: &FindingRecord) -> Result<
     let (path, language) = if judged_over_project {
         (Path::new(""), "")
     } else {
-        let language = finding.facts.get("language").and_then(Value::as_str);
+        let language = finding.attributes.get("language").and_then(Value::as_str);
         (Path::new(&finding.path), language.unwrap_or_default())
     };
     let rules = session

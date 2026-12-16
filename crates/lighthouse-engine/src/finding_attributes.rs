@@ -9,7 +9,7 @@ use crate::engine::Input;
 
 /// What the analysis knew about the subject of each finding, frozen into the
 /// finding's record so a later review can snapshot it without re-analysis.
-pub(crate) struct FindingFacts<'a> {
+pub(crate) struct FindingAttributes<'a> {
     project: &'a dyn Model,
     /// Measured attributes (a map by symbol id, or a single value for a file) by
     /// the file key they were computed for; the empty key holds
@@ -18,7 +18,7 @@ pub(crate) struct FindingFacts<'a> {
     lines: BTreeMap<&'a Path, usize>,
 }
 
-impl<'a> FindingFacts<'a> {
+impl<'a> FindingAttributes<'a> {
     pub(crate) fn new(project: &'a dyn Model, analyses: &'a Analyses, inputs: &'a [Input]) -> Self {
         let mut measured: BTreeMap<&str, Vec<(&str, &Value)>> = BTreeMap::new();
         for (analyzer, key, value) in analyses.iter() {
@@ -40,17 +40,17 @@ impl<'a> FindingFacts<'a> {
     /// summary and the measures analyzers took of it; for any other finding,
     /// the file's size and the measures taken of the file.
     pub(crate) fn of(&self, diagnostic: &Diagnostic) -> Value {
-        let mut facts = Map::new();
+        let mut attributes = Map::new();
         if let Some(file) = self.project.file(&diagnostic.file) {
-            facts.insert("language".to_owned(), json!(file.lang));
+            attributes.insert("language".to_owned(), json!(file.lang));
         }
         match diagnostic.symbol.as_deref().and_then(SymbolId::parse) {
-            Some(id) => facts.extend(self.symbol_facts(&id, &diagnostic.file)),
+            Some(id) => attributes.extend(self.symbol_facts(&id, &diagnostic.file)),
             None => {
-                facts.insert("file".to_owned(), self.file_facts(&diagnostic.file));
+                attributes.insert("file".to_owned(), self.file_facts(&diagnostic.file));
             }
         }
-        Value::Object(facts)
+        Value::Object(attributes)
     }
 
     fn file_facts(&self, file: &Path) -> Value {
@@ -79,23 +79,23 @@ impl<'a> FindingFacts<'a> {
     }
 
     fn symbol_facts(&self, id: &SymbolId, file: &Path) -> Map<String, Value> {
-        let mut facts = Map::new();
+        let mut attributes = Map::new();
         if let Some(symbol) = self.project.symbol(id) {
-            facts.insert("kind".to_owned(), json!(symbol.kind));
-            facts.insert("visibility".to_owned(), json!(symbol.visibility));
-            facts.insert("owner".to_owned(), json!(symbol.owner));
+            attributes.insert("kind".to_owned(), json!(symbol.kind));
+            attributes.insert("visibility".to_owned(), json!(symbol.visibility));
+            attributes.insert("owner".to_owned(), json!(symbol.owner));
         }
         let callers = self.project.callers(id);
         let same_module = callers.iter().filter(|c| c.module() == id.module()).count();
-        facts.insert("callers".to_owned(), json!(callers.len()));
-        facts.insert("callers_same_module".to_owned(), json!(same_module));
-        facts.insert(
+        attributes.insert("callers".to_owned(), json!(callers.len()));
+        attributes.insert("callers_same_module".to_owned(), json!(same_module));
+        attributes.insert(
             "callers_other_module".to_owned(),
             json!(callers.len() - same_module),
         );
-        facts.insert("callees".to_owned(), json!(self.project.callees(id).len()));
+        attributes.insert("callees".to_owned(), json!(self.project.callees(id).len()));
         if let Some(summary) = self.project.function(id) {
-            facts.insert(
+            attributes.insert(
                 "function".to_owned(),
                 json!({
                     "statements": summary.statements,
@@ -107,8 +107,8 @@ impl<'a> FindingFacts<'a> {
                 }),
             );
         }
-        facts.insert("measures".to_owned(), self.measures(id, file));
-        facts
+        attributes.insert("measures".to_owned(), self.measures(id, file));
+        attributes
     }
 
     fn measures(&self, id: &SymbolId, file: &Path) -> Value {

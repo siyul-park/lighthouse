@@ -109,7 +109,7 @@ fn ask(model: &str, key: &str, text: &str) -> SystemOneRequest {
             language: "go".to_owned(),
             file: "a.go".to_owned(),
             text: text.to_owned(),
-            facts: Value::Null,
+            attributes: Value::Null,
             neighbors: Vec::new(),
         },
         model: model.to_owned(),

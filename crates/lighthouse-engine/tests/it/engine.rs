@@ -705,7 +705,7 @@ fn engine_check_gives_the_same_outcome_on_every_run_however_the_rules_interleave
         let again = engine.check(&[], &[]).unwrap();
 
         assert_eq!(again.diagnostics, first.diagnostics);
-        assert_eq!(again.facts, first.facts);
+        assert_eq!(again.attributes, first.attributes);
         assert_eq!(again.options, first.options);
         assert_eq!(again.notices, first.notices);
         assert_eq!(again.incomplete, first.incomplete);
@@ -784,8 +784,8 @@ fn outcome_states_report_scope_rules_that_ran_and_subject_facts() {
         .unwrap();
     assert_eq!(by_path.reported, [PathBuf::from("b")]);
     assert_eq!(by_path.ran, ["fake/each"]);
-    let facts = &by_path.facts[&by_path.diagnostics[0].fingerprint];
-    assert_eq!(facts["language"], "any");
+    let attributes = &by_path.attributes[&by_path.diagnostics[0].fingerprint];
+    assert_eq!(attributes["language"], "any");
 
     let whole = engine.check(&[], &[]).unwrap();
     assert_eq!(whole.reported, [PathBuf::new()]);

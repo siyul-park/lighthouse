@@ -306,7 +306,7 @@ impl Checked {
     pub fn briefing(&self, limit: Option<usize>) -> Briefing<'_> {
         Briefing {
             catalog: Some(&*self.catalog),
-            facts: Some(&self.run.facts),
+            attributes: Some(&self.run.attributes),
             notes: Some(&self.remembered.notes),
             judged: Some(&self.remembered.judged),
             suppressed: self.remembered.suppressed,

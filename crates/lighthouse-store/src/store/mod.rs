@@ -231,7 +231,7 @@ impl Store {
 
     /// Appends a judgment, and the suppression that goes with it, to the
     /// judgment log, then to the cache. The finding is read inside the
-    /// transaction that records the judgment, and its evidence and the facts
+    /// transaction that records the judgment, and its evidence and the attributes
     /// of its last sighting are frozen as the feature snapshot. `versions`
     /// supplies the versions of the finding's rule. A suppression belongs
     /// to a `fail`, and when `expect_seen` is set the finding must not have
@@ -515,7 +515,7 @@ fn observation(observed: &Observed, run: &Run) -> String {
     for value in [
         &observed.locator,
         &observed.evidence,
-        &observed.facts,
+        &observed.attributes,
         &observed.params,
     ] {
         // Hashing never fails: the writer is the hasher.
@@ -555,11 +555,11 @@ fn upsert(
     };
     tx.prepare_cached(
         "INSERT INTO findings (fingerprint, rule, rule_uid, severity, authored_severity, path, locator, symbol, \
-             first_seen, last_message, last_evidence, last_facts, last_params, \
+             first_seen, last_message, last_evidence, last_attributes, last_params, \
              lighthouse_version, catalog_version, meaning_version, \
              check_revision, model_version, rule_hash, evidence_digest, observation) \
          VALUES (:fingerprint, :rule, :rule_uid, :severity, :authored, :path, :locator, :symbol, :now, \
-             :message, :evidence, :facts, :params, :version, :catalog, \
+             :message, :evidence, :attributes, :params, :version, :catalog, \
              :meaning_version, :check_revision, :model_version, :rule_hash, :digest, :observation) \
          ON CONFLICT (fingerprint) DO UPDATE SET \
              rule = excluded.rule, \
@@ -569,7 +569,7 @@ fn upsert(
              symbol = excluded.symbol, \
              reopened = reopened + (resolved_at IS NOT NULL), resolved_at = NULL, \
              inactive_at = NULL, last_message = excluded.last_message, \
-             last_evidence = excluded.last_evidence, last_facts = excluded.last_facts, \
+             last_evidence = excluded.last_evidence, last_attributes = excluded.last_attributes, \
              last_params = excluded.last_params, \
              lighthouse_version = excluded.lighthouse_version, \
              catalog_version = excluded.catalog_version, meaning_version = excluded.meaning_version, \
@@ -590,7 +590,7 @@ fn upsert(
             ":now": now,
             ":message": observed.message,
             ":evidence": observed.evidence.to_string(),
-            ":facts": observed.facts.to_string(),
+            ":attributes": observed.attributes.to_string(),
             ":params": observed.params.to_string(),
             ":version": run.lighthouse_version,
             ":catalog": run.catalog_version,

@@ -8,7 +8,7 @@
 //! file or the program moves, and a query that starts a program says so, as
 //! the check of a command does.
 //!
-//! What the node is asked is its key: the finding with the facts and the
+//! What the node is asked is its key: the finding with the attributes and the
 //! options it was judged with, and for a command the program. How the fix of
 //! the rule is made is the input `fixing`, set by the host each round: it
 //! moves exactly the nodes of the rule.
@@ -90,7 +90,7 @@ pub(super) struct Fixing {
 pub(super) struct Ask {
     pub(super) finding: Diagnostic,
     /// What the analysis knew about the finding's subject.
-    pub(super) facts: Value,
+    pub(super) attributes: Value,
     /// The options the finding's rule ran with.
     pub(super) options: Options,
     /// The program of a fix by a command, for the language of the file.
@@ -238,7 +238,7 @@ fn proposed(
         .map_err(|e| format!("{e}"))?;
     let request = FixRequest {
         finding,
-        facts: &ask.facts,
+        attributes: &ask.attributes,
         rule: &rule,
         options: &ask.options,
         project: view,

@@ -20,7 +20,7 @@ pub fn observed(fingerprint: &str, rule: &str, path: &str) -> Observed {
         symbol: Some(format!("m::{fingerprint}#function")),
         message: format!("message of {fingerprint}"),
         evidence: json!({ "fan_out": 14 }),
-        facts: json!({ "language": "go", "callers": 2 }),
+        attributes: json!({ "language": "go", "callers": 2 }),
         params: json!({ "max": 3 }),
         meaning_version: Some("sem1".to_owned()),
         check_revision: None,

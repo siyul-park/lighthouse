@@ -35,11 +35,11 @@ fn record_inserts_refreshes_and_reopens_findings() {
     assert_eq!(first.state, State::Open);
 
     finding.message = "newer".to_owned();
-    finding.facts = json!({ "language": "go", "callers": 9 });
+    finding.attributes = json!({ "language": "go", "callers": 9 });
     store.record(&run(vec![finding.clone()])).unwrap();
     let second = store.finding("f1").unwrap();
     assert_eq!(second.message, "newer");
-    assert_eq!(second.facts["callers"], 9);
+    assert_eq!(second.attributes["callers"], 9);
     assert_eq!(second.first_seen, first.first_seen);
     assert!(second.last_seen >= first.last_seen);
 
@@ -203,7 +203,7 @@ fn resolve_freezes_the_finding_as_it_was_last_seen() {
     assert_eq!(snapshot["v"], 2);
     assert_eq!(snapshot["evidence"]["fan_out"], 14);
     assert_eq!(event.evidence()["fan_out"], 14);
-    assert_eq!(snapshot["facts"]["callers"], 2);
+    assert_eq!(snapshot["attributes"]["callers"], 2);
     assert_eq!(snapshot["params"]["max"], 3);
     assert_eq!(snapshot["severity"], "info");
     assert_eq!(snapshot["authored"], "info");
@@ -213,13 +213,13 @@ fn resolve_freezes_the_finding_as_it_was_last_seen() {
     assert_eq!(snapshot["lighthouseVersion"], "0.1.0");
 
     let mut changed = observed("f1", "design/a", "a.go");
-    changed.facts = json!({ "language": "go", "callers": 50 });
+    changed.attributes = json!({ "language": "go", "callers": 50 });
     store.record(&run(vec![changed])).unwrap();
     judge(&mut store, "f1", Judgment::Pass);
     let history = store.history("f1").unwrap();
     assert_eq!(history.len(), 2);
-    assert_eq!(history[0].spec.snapshot["facts"]["callers"], 2);
-    assert_eq!(history[1].spec.snapshot["facts"]["callers"], 50);
+    assert_eq!(history[0].spec.snapshot["attributes"]["callers"], 2);
+    assert_eq!(history[1].spec.snapshot["attributes"]["callers"], 50);
 }
 
 #[test]

@@ -24,7 +24,7 @@ struct Body {
     incomplete: Vec<Incomplete>,
     reported: Vec<PathBuf>,
     ran: Vec<String>,
-    facts: Vec<(Fingerprint, Value)>,
+    attributes: Vec<(Fingerprint, Value)>,
     options: Vec<(Fingerprint, Options)>,
     active: Vec<String>,
     #[serde(with = "lighthouse_model::kept")]
@@ -98,7 +98,7 @@ impl Engine {
         run.incomplete = kept.incomplete;
         run.reported = kept.reported;
         run.ran = kept.ran;
-        run.facts = kept.facts.into_iter().collect::<BTreeMap<_, _>>();
+        run.attributes = kept.attributes.into_iter().collect::<BTreeMap<_, _>>();
         run.options = kept.options.into_iter().collect::<BTreeMap<_, _>>();
         run.active = kept.active;
         run.reviews = kept.reviews;
@@ -121,7 +121,7 @@ impl Engine {
             incomplete: run.incomplete.clone(),
             reported: run.reported.clone(),
             ran: run.ran.clone(),
-            facts: run.facts.clone().into_iter().collect(),
+            attributes: run.attributes.clone().into_iter().collect(),
             options: run.options.clone().into_iter().collect(),
             active: run.active.clone(),
             reviews: run.reviews.clone(),

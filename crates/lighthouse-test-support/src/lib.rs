@@ -36,7 +36,7 @@ pub fn registry() -> Registry {
 }
 
 /// The bundled plugins with those of the packs written in `files`, a catalog
-/// of plugin packs: one registry pulls its facts one way, so every pack is
+/// of plugin packs: one registry pulls its attributes one way, so every pack is
 /// made over the bundled catalog with them.
 pub fn with_packs(files: lighthouse_spec::Files) -> Registry {
     let catalog = Catalog::embedded_with(shared().cel(), files).expect("the packs load");

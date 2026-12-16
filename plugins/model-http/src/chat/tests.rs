@@ -28,7 +28,7 @@ fn request(ids: &[&str]) -> SystemOneRequest {
             language: "go".to_owned(),
             file: "a.go".to_owned(),
             text: "func f() {}".to_owned(),
-            facts: Value::Null,
+            attributes: Value::Null,
             neighbors: Vec::new(),
         },
         model: "qwen/qwen3-coder:free".to_owned(),

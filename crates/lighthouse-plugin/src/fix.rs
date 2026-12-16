@@ -30,7 +30,7 @@ pub struct FixerManifest {
 pub struct FixRequest<'a> {
     pub finding: &'a Diagnostic,
     /// What the analysis knew about the finding's subject.
-    pub facts: &'a Value,
+    pub attributes: &'a Value,
     pub rule: &'a FixRule,
     /// The options the finding's rule ran with.
     pub options: &'a Options,

@@ -206,7 +206,7 @@ pub fn subject(file: &str, text: &str) -> Subject {
             language: "rust".to_owned(),
             file: file.to_owned(),
             text: text.to_owned(),
-            facts: Value::Null,
+            attributes: Value::Null,
             neighbors: Vec::new(),
         },
     }

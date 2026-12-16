@@ -6,7 +6,7 @@ mod directives;
 mod documents;
 mod engine;
 mod error;
-mod facts;
+mod finding_attributes;
 mod fix;
 mod generated;
 mod graph;

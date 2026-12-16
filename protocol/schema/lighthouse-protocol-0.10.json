@@ -1671,7 +1671,7 @@
     "State": {
       "description": "The part of a subject a model reads: TypeSafe System One's `state`.",
       "properties": {
-        "facts": true,
+        "attributes": true,
         "file": {
           "description": "Project-relative, `/`-separated.",
           "type": "string"
@@ -1694,7 +1694,7 @@
         "language",
         "file",
         "text",
-        "facts",
+        "attributes",
         "neighbors"
       ],
       "type": "object"

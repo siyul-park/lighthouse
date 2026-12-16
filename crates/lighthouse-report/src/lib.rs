@@ -36,7 +36,7 @@ pub enum Format {
 /// with a `summary:` line of counts whenever there is anything to report. An
 /// incomplete analysis is stated in every format: text prints `incomplete`
 /// lines and SARIF marks its invocation as unsuccessful with a tool
-/// notification per entry. The briefing carries the catalog, subject facts and
+/// notification per entry. The briefing carries the catalog, subject attributes and
 /// suppressed count the agent formats draw on; they always end with a summary,
 /// a clean run included, so that silence cannot be mistaken for success. The
 /// other formats ignore what does not concern them.

@@ -92,6 +92,9 @@
           "items": {
             "description": "A finding as stored: its latest sighting, its history and its standing.",
             "properties": {
+              "attributes": {
+                "description": "What the analysis knew about the subject: language, symbol shape,\nmeasures. Frozen into a judgment's feature snapshot."
+              },
               "authoredSeverity": {
                 "description": "The severity its rule authored: what decides whether a judgment may\nhide the finding. For a rule without a rule, the severity it\nreported.",
                 "oneOf": [
@@ -132,9 +135,6 @@
                 ]
               },
               "evidence": true,
-              "facts": {
-                "description": "What the analysis knew about the subject: language, symbol shape,\nmeasures. Frozen into a judgment's feature snapshot."
-              },
               "fingerprint": {
                 "type": "string"
               },
@@ -331,7 +331,7 @@
               "symbol",
               "message",
               "evidence",
-              "facts",
+              "attributes",
               "params",
               "meaningVersion",
               "firstSeen",

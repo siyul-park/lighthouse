@@ -46,6 +46,9 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "description": "A finding as `review show` gives it: the record, how its fix runs, and the\nbrief for whoever fixes it by hand or with an agent of their own when its\nfix is absent, `unsafe` or not running (the `Finding` kind).",
     "properties": {
+      "attributes": {
+        "description": "What the analysis knew about the subject: language, symbol shape,\nmeasures. Frozen into a judgment's feature snapshot."
+      },
       "authoredSeverity": {
         "description": "The severity its rule authored: what decides whether a judgment may\nhide the finding. For a rule without a rule, the severity it\nreported.",
         "oneOf": [
@@ -93,9 +96,6 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         ]
       },
       "evidence": true,
-      "facts": {
-        "description": "What the analysis knew about the subject: language, symbol shape,\nmeasures. Frozen into a judgment's feature snapshot."
-      },
       "fingerprint": {
         "type": "string"
       },
@@ -690,7 +690,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       "symbol",
       "message",
       "evidence",
-      "facts",
+      "attributes",
       "params",
       "meaningVersion",
       "firstSeen",

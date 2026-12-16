@@ -186,7 +186,7 @@ fn run(
     })?;
     fixer.fix(&FixRequest {
         finding,
-        facts: &natives,
+        attributes: &natives,
         rule: &rule,
         options: &options,
         project,

@@ -87,7 +87,7 @@ pub struct Observed {
     pub evidence: Value,
     /// What the analysis knew about the subject: language, symbol shape,
     /// measures. Frozen into a judgment's feature snapshot.
-    pub facts: Value,
+    pub attributes: Value,
     /// The params the rule ran with, defaults included.
     pub params: Value,
     /// Hash of what the rule's rule means; judgments expire when it moves.
@@ -107,10 +107,10 @@ pub struct Observed {
 }
 
 impl Observed {
-    /// The record of a diagnostic, with the facts the analysis gathered for
+    /// The record of a diagnostic, with the attributes the analysis gathered for
     /// it. The rule's uid, params and versions start unknown; set them
     /// directly.
-    pub fn from_diagnostic(diagnostic: &Diagnostic, facts: Value) -> Self {
+    pub fn from_diagnostic(diagnostic: &Diagnostic, attributes: Value) -> Self {
         Self {
             fingerprint: diagnostic.fingerprint.as_str().to_owned(),
             rule: diagnostic.rule_id.clone(),
@@ -122,7 +122,7 @@ impl Observed {
             symbol: diagnostic.symbol.clone(),
             message: diagnostic.message.clone(),
             evidence: diagnostic.evidence.clone(),
-            facts,
+            attributes,
             params: json!({}),
             meaning_version: None,
             check_revision: None,

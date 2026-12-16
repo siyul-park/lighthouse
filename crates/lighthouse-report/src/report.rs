@@ -32,9 +32,9 @@ pub struct Briefing<'a> {
     /// told by its severity alone, so every frontend that counts reviews
     /// passes it.
     pub catalog: Option<&'a Catalog>,
-    /// Subject facts by fingerprint; the `language`, `kind` and `visibility`
+    /// Subject attributes by fingerprint; the `language`, `kind` and `visibility`
     /// entries pick the expected structure.
-    pub facts: Option<&'a BTreeMap<Fingerprint, Value>>,
+    pub attributes: Option<&'a BTreeMap<Fingerprint, Value>>,
     /// Why a finding is reported although a judgment was recorded on it, by
     /// fingerprint.
     pub notes: Option<&'a BTreeMap<Fingerprint, String>>,
@@ -332,7 +332,10 @@ fn entries(diagnostics: &[Diagnostic], briefing: &Briefing<'_>) -> Vec<Entry> {
                     .collect(),
                 note: note_of(d, briefing),
                 fingerprint: d.fingerprint.as_str().to_owned(),
-                facts: briefing.facts.and_then(|f| f.get(&d.fingerprint)).cloned(),
+                subject: briefing
+                    .attributes
+                    .and_then(|f| f.get(&d.fingerprint))
+                    .cloned(),
             }
         })
         .collect()
@@ -448,10 +451,10 @@ fn finding<'a>(diagnostic: &'a Diagnostic, briefing: &Briefing, width: usize) ->
     let rule = briefing
         .catalog
         .and_then(|catalog| catalog.rule(&diagnostic.rule_id));
-    let facts = briefing
-        .facts
-        .and_then(|facts| facts.get(&diagnostic.fingerprint));
-    let key = ExampleKey::new(facts);
+    let attributes = briefing
+        .attributes
+        .and_then(|attributes| attributes.get(&diagnostic.fingerprint));
+    let key = ExampleKey::new(attributes);
     let fingerprint = diagnostic.fingerprint.as_str();
     Finding {
         kind: if diagnostic.review.is_some() {

@@ -274,7 +274,7 @@ keys behaviour off these capabilities, never off names.
 holds provider configuration and is omitted when empty. HTTP clients remove it before sending the
 System One body to the API.
 
-- `state` is `{language, file, text, facts, neighbors}`: the subject's source by extent, the facts
+- `state` is `{language, file, text, attributes, neighbors}`: the subject's source by extent, the attributes
   the check computed, and a few callers and callees.
 - `questions` is keyed by rule id; each is `{type: "noul", instructions: {requirement, prompt},
   criteria: {true: {meaning, examples}, false: {meaning, examples}}}`. `true` means the subject

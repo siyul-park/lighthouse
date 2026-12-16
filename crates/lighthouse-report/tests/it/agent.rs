@@ -55,7 +55,7 @@ fn unknown_rule() -> Diagnostic {
     )
 }
 
-fn facts(findings: &[Diagnostic]) -> BTreeMap<Fingerprint, Value> {
+fn attributes(findings: &[Diagnostic]) -> BTreeMap<Fingerprint, Value> {
     let languages = ["go", "rust", "text"];
     findings
         .iter()
@@ -127,12 +127,13 @@ fn mixed(count: usize) -> Vec<Diagnostic> {
         .collect()
 }
 
-fn go_facts(findings: &[Diagnostic]) -> BTreeMap<Fingerprint, Value> {
+fn go_attributes(findings: &[Diagnostic]) -> BTreeMap<Fingerprint, Value> {
     findings
         .iter()
         .map(|d| {
-            let facts = json!({ "language": "go", "kind": "function", "visibility": "public" });
-            (d.fingerprint.clone(), facts)
+            let attributes =
+                json!({ "language": "go", "kind": "function", "visibility": "public" });
+            (d.fingerprint.clone(), attributes)
         })
         .collect()
 }
@@ -148,10 +149,10 @@ fn gap() -> Vec<Incomplete> {
 #[test]
 fn full_agent_text_gives_each_finding_everything_needed_to_act() {
     let findings = [coupling(), helper(), unknown_rule()];
-    let facts = facts(&findings);
+    let attributes = attributes(&findings);
     let briefing = Briefing {
         catalog: Some(lighthouse_test_support::bundled()),
-        facts: Some(&facts),
+        attributes: Some(&attributes),
         suppressed: 2,
         allowed: 1,
         detail: Detail::Full,
@@ -163,10 +164,10 @@ fn full_agent_text_gives_each_finding_everything_needed_to_act() {
 #[test]
 fn full_agent_json_is_one_object_of_tagged_records() {
     let findings = [coupling(), helper(), unknown_rule()];
-    let facts = facts(&findings);
+    let attributes = attributes(&findings);
     let briefing = Briefing {
         catalog: Some(lighthouse_test_support::bundled()),
-        facts: Some(&facts),
+        attributes: Some(&attributes),
         suppressed: 2,
         allowed: 1,
         detail: Detail::Full,
@@ -247,10 +248,10 @@ fn agent_formats_state_a_clean_run() {
 #[test]
 fn agent_excerpts_stay_bounded() {
     let findings = [coupling()];
-    let facts = facts(&findings);
+    let attributes = attributes(&findings);
     let briefing = Briefing {
         catalog: Some(lighthouse_test_support::bundled()),
-        facts: Some(&facts),
+        attributes: Some(&attributes),
         ..Briefing::default()
     };
     let out = crate::agent_json(&findings, &[], &briefing);
@@ -261,12 +262,12 @@ fn agent_excerpts_stay_bounded() {
 }
 
 fn briefed<'a>(
-    facts: &'a BTreeMap<Fingerprint, Value>,
+    attributes: &'a BTreeMap<Fingerprint, Value>,
     extra: impl FnOnce(Briefing<'a>) -> Briefing<'a>,
 ) -> Briefing<'a> {
     extra(Briefing {
         catalog: Some(lighthouse_test_support::bundled()),
-        facts: Some(facts),
+        attributes: Some(attributes),
         ..Briefing::default()
     })
 }
@@ -280,8 +281,8 @@ fn records_of(out: &str) -> Vec<Value> {
 #[test]
 fn full_limit_keeps_the_most_severe_findings_and_counts_the_rest() {
     let findings = [helper(), coupling(), unknown_rule()];
-    let facts = facts(&findings);
-    let briefing = briefed(&facts, |b| Briefing {
+    let attributes = attributes(&findings);
+    let briefing = briefed(&attributes, |b| Briefing {
         limit: Some(2),
         detail: Detail::Full,
         ..b
@@ -318,8 +319,8 @@ fn full_limit_keeps_the_most_severe_findings_and_counts_the_rest() {
 #[test]
 fn limit_counts_findings_and_keeps_errors_then_the_larger_groups() {
     let findings = [helper(), coupling(), unknown_rule()];
-    let facts = facts(&findings);
-    let briefing = briefed(&facts, |b| Briefing {
+    let attributes = attributes(&findings);
+    let briefing = briefed(&attributes, |b| Briefing {
         limit: Some(2),
         ..b
     });
@@ -373,12 +374,12 @@ fn a_limit_inside_a_group_cuts_it_and_leaves_no_group_out() {
 #[test]
 fn notes_say_why_a_finding_is_reported() {
     let findings = [unknown_rule()];
-    let facts = facts(&findings);
+    let attributes = attributes(&findings);
     let notes = BTreeMap::from([(
         findings[0].fingerprint.clone(),
         "judgment expired: rule changed".to_owned(),
     )]);
-    let briefing = briefed(&facts, |b| Briefing {
+    let briefing = briefed(&attributes, |b| Briefing {
         notes: Some(&notes),
         ..b
     });
@@ -411,8 +412,8 @@ fn evidence_leaves_out_the_owner_symbol_and_cuts_long_values() {
         "fan_in": 2,
     });
     let findings = [d];
-    let facts = facts(&findings);
-    let briefing = briefed(&facts, |b| Briefing {
+    let attributes = attributes(&findings);
+    let briefing = briefed(&attributes, |b| Briefing {
         detail: Detail::Full,
         ..b
     });
@@ -424,7 +425,11 @@ fn evidence_leaves_out_the_owner_symbol_and_cuts_long_values() {
     let text = render(Format::Agent, &findings, &[], &briefing);
     assert!(!text.contains("symbol=jit"), "{text}");
 
-    let compact = records_of(&crate::agent_json(&findings, &[], &briefed(&facts, |b| b)));
+    let compact = records_of(&crate::agent_json(
+        &findings,
+        &[],
+        &briefed(&attributes, |b| b),
+    ));
     let shared = &compact[0]["groups"][0]["evidence"];
     assert_eq!(shared["fan_in"], 2);
     assert!(shared["callees"].as_str().unwrap().len() < 140);
@@ -487,13 +492,13 @@ fn expected_basis(catalog: &Catalog, kind: &str) -> Option<(String, String)> {
     d.rule_id = "p/a".to_owned();
     d.file = "x.go".into();
     let findings = [d];
-    let facts = BTreeMap::from([(
+    let attributes = BTreeMap::from([(
         findings[0].fingerprint.clone(),
         json!({ "language": "go", "kind": kind, "visibility": "private" }),
     )]);
     let briefing = Briefing {
         catalog: Some(catalog),
-        facts: Some(&facts),
+        attributes: Some(&attributes),
         detail: Detail::Full,
         ..Briefing::default()
     };
@@ -631,15 +636,15 @@ fn compact_agent_text_groups_findings_by_rule() {
     let mut findings = vec![coupling(), helper(), unknown_rule()];
     findings.extend([exported(1, "bar/bar.go"), exported(2, "bar/bar.go")]);
     findings[4].evidence = json!({ "symbol": "pkg::Func2#function", "receiver": "T" });
-    let mut facts = go_facts(&findings);
-    facts.extend(self::facts(&findings[..3]));
+    let mut attributes = go_attributes(&findings);
+    attributes.extend(self::attributes(&findings[..3]));
     let notes = BTreeMap::from([(
         findings[4].fingerprint.clone(),
         "judgment expired: rule changed".to_owned(),
     )]);
     let briefing = Briefing {
         catalog: Some(lighthouse_test_support::bundled()),
-        facts: Some(&facts),
+        attributes: Some(&attributes),
         notes: Some(&notes),
         suppressed: 2,
         allowed: 1,
@@ -653,15 +658,15 @@ fn compact_agent_json_groups_findings_by_rule() {
     let mut findings = vec![coupling(), helper(), unknown_rule()];
     findings.extend([exported(1, "bar/bar.go"), exported(2, "bar/bar.go")]);
     findings[4].evidence = json!({ "symbol": "pkg::Func2#function", "receiver": "T" });
-    let mut facts = go_facts(&findings);
-    facts.extend(self::facts(&findings[..3]));
+    let mut attributes = go_attributes(&findings);
+    attributes.extend(self::attributes(&findings[..3]));
     let notes = BTreeMap::from([(
         findings[4].fingerprint.clone(),
         "judgment expired: rule changed".to_owned(),
     )]);
     let briefing = Briefing {
         catalog: Some(lighthouse_test_support::bundled()),
-        facts: Some(&facts),
+        attributes: Some(&attributes),
         notes: Some(&notes),
         suppressed: 2,
         allowed: 1,
@@ -676,8 +681,8 @@ fn compact_agent_json_groups_findings_by_rule() {
 fn each_further_identical_finding_adds_one_short_line_and_one_entry() {
     let render_n = |n: usize| {
         let findings = flagged(n);
-        let facts = go_facts(&findings);
-        let briefing = briefed(&facts, |b| b);
+        let attributes = go_attributes(&findings);
+        let briefing = briefed(&attributes, |b| b);
         let text = render(Format::Agent, &findings, &[], &briefing);
         let json = records_of(&crate::agent_json(&findings, &[], &briefing));
         (text, json)
@@ -714,9 +719,9 @@ fn each_further_identical_finding_adds_one_short_line_and_one_entry() {
 #[test]
 fn compact_output_is_at_most_forty_percent_of_the_full_output() {
     let findings = mixed(50);
-    let facts = go_facts(&findings);
+    let attributes = go_attributes(&findings);
     let bytes = |json: bool, detail: Detail| {
-        let briefing = briefed(&facts, |b| Briefing { detail, ..b });
+        let briefing = briefed(&attributes, |b| Briefing { detail, ..b });
         if json {
             crate::agent_json(&findings, &[], &briefing).len()
         } else {

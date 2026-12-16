@@ -140,7 +140,7 @@ pub(super) fn event_of(
         "locator": finding.locator,
         "symbol": finding.symbol,
         "evidence": finding.evidence,
-        "facts": finding.facts,
+        "attributes": finding.attributes,
         "params": finding.params,
         "severity": finding.severity,
         "authored": finding.authored_severity,
@@ -164,7 +164,7 @@ pub(super) fn event_of(
         was_attributed_to: review.attribution.clone(),
         generated_at_time,
         language: finding
-            .facts
+            .attributes
             .get("language")
             .and_then(Value::as_str)
             .map(str::to_owned),
@@ -267,7 +267,7 @@ pub(super) fn finding_record(row: &Row, standings: &Standings) -> rusqlite::Resu
             symbol: row.get("symbol")?,
             message: row.get("last_message")?,
             evidence: json_column(row, "last_evidence")?,
-            facts: json_column(row, "last_facts")?,
+            attributes: json_column(row, "last_attributes")?,
             params: json_column(row, "last_params")?,
             meaning_version: subject.meaning_version,
             check_revision: row.get("check_revision")?,

@@ -74,14 +74,14 @@ pub struct Entry {
     pub message: String,
     pub symbol: Option<String>,
     pub evidence: Value,
-    /// More evidence-like facts, shared by a group when they agree.
+    /// More evidence-like attributes, shared by a group when they agree.
     pub attributes: Map<String, Value>,
     /// Why the finding is reported although a judgment was recorded on it.
     pub note: Option<String>,
     pub fingerprint: String,
-    /// Subject facts: `language`, `kind` and `visibility` pick the expected
+    /// Subject attributes: `language`, `kind` and `visibility` pick the expected
     /// structure.
-    pub facts: Option<Value>,
+    pub subject: Option<Value>,
 }
 
 /// What shapes the groups.
@@ -232,7 +232,7 @@ impl Group {
         let mut expecteds: Vec<(Option<String>, String)> = Vec::new();
         if let Some(rule) = rule {
             for (entry, _) in &rows {
-                let subject = ExampleKey::new(entry.facts.as_ref());
+                let subject = ExampleKey::new(entry.subject.as_ref());
                 let language = subject.language.map(str::to_owned);
                 if expecteds.iter().any(|(l, _)| *l == language) {
                     continue;

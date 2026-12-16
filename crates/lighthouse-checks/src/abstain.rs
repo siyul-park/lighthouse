@@ -164,7 +164,7 @@ impl Abstain {
                     .unwrap_or_default(),
                 file: slashed(&diagnostic.file),
                 text,
-                facts: candidate.native.clone(),
+                attributes: candidate.native.clone(),
                 neighbors: symbol.map_or_else(Vec::new, |s| neighbors(ctx, source, s)),
             },
         }

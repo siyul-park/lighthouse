@@ -22,7 +22,7 @@ fn label(key: &str, judgment: Judgment, source: Source) -> Sample {
 }
 
 fn subject() -> Subject {
-    serde_json::from_value(json!({"key": "k", "kind": "function", "id": "a", "state": {"language": "rust", "file": "a.rs", "text": "fn a() {}", "facts": null, "neighbors": []}}))
+    serde_json::from_value(json!({"key": "k", "kind": "function", "id": "a", "state": {"language": "rust", "file": "a.rs", "text": "fn a() {}", "attributes": null, "neighbors": []}}))
         .expect("a subject")
 }
 
