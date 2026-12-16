@@ -3,13 +3,18 @@
 //! model check's `where`: the subjects it picks are put to the models the rule
 //! is bound to.
 
-use std::collections::BTreeMap;
+use std::{borrow::Cow, collections::BTreeMap};
 
+use lighthouse_model::{
+    Task,
+    ucm::{Capability, Requirement, Requirements},
+};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    CelCheck, Env, Select, Subject,
+    Block, CelCheck, CheckBlock, Env, Program, Select, Subject,
+    block::capabilities,
     check::{Identity, Variable},
     expression::compile_problem,
 };
@@ -58,16 +63,73 @@ impl ModelCheck {
             prompt: self.prompt.clone(),
         })
     }
+}
+
+impl Block for ModelCheck {
+    fn name(&self) -> &'static str {
+        "model"
+    }
+
+    fn requirements(&self, declared: &[Capability], _cel: Option<&Env>) -> Requirements {
+        capabilities(declared).with(Requirement::Model(Task::Classification))
+    }
+
+    /// A model does not give the same answer every time.
+    fn deterministic(&self) -> bool {
+        false
+    }
+
+    fn sources(&self) -> Vec<&str> {
+        self.variables
+            .iter()
+            .map(|v| v.expression.as_str())
+            .chain(self.condition.as_deref())
+            .collect()
+    }
+
+    fn prompt(&self) -> Option<&str> {
+        self.prompt.as_deref()
+    }
+
+    fn program(&self) -> Option<&Program> {
+        None
+    }
+}
+
+impl CheckBlock for ModelCheck {
+    fn select(&self, subject: Subject) -> Option<Select> {
+        self.select.or_else(|| Select::of(subject))
+    }
+
+    fn as_cel(&self, subject: Subject) -> Option<Cow<'_, CelCheck>> {
+        ModelCheck::as_cel(self, subject).map(Cow::Owned)
+    }
+
+    fn names_files(&self) -> bool {
+        false
+    }
+
+    fn model_only(&self) -> bool {
+        true
+    }
+
+    fn judges_project(&self) -> bool {
+        false
+    }
+
+    fn runs_in_process(&self) -> bool {
+        false
+    }
 
     /// The first problem with the check for a rule about `subject`.
-    pub(crate) fn problem(&self, cel: &Env, subject: Subject) -> Option<String> {
+    fn problem(&self, cel: &Env, subject: Subject) -> Option<String> {
         // A rule about a project has nothing to select by default and stays
         // with agent review; its `where` must still compile.
-        let Some(check) = self.as_cel(subject) else {
+        let Some(check) = ModelCheck::as_cel(self, subject) else {
             return compile_problem(cel, "check where", self.condition.as_deref()?);
         };
         check
-            .problem(cel)
+            .expression_problem(cel)
             .map(|p| p.replacen("check abstain", "check where", 1))
     }
 }

@@ -4,6 +4,7 @@
 
 mod attribute;
 mod attribute_use;
+mod block;
 mod catalog;
 mod check;
 mod command;
@@ -39,6 +40,7 @@ pub use attribute::{
     CelValue, RESERVED_FIELDS,
 };
 pub use attribute_use::{AttributeRef, AttributeUse};
+pub use block::{Block, CheckBlock, FixBlock, Server};
 pub use catalog::load::{Files, load_local, local_dir, local_files};
 pub use catalog::{Catalog, LOCAL_PACK};
 pub use check::{At, CelCheck, Check, CheckKind, Identity, Select, Variable};

@@ -2,15 +2,20 @@
 //! provider kind is selected by `type`; each compiles into the single `Rule`
 //! interface. Further kinds join the same union.
 
-use std::collections::BTreeMap;
+use std::{borrow::Cow, collections::BTreeMap};
 
-use lighthouse_model::{RunScope, ucm::Capability};
+use lighthouse_model::{
+    RunScope,
+    ucm::{Capability, Requirements},
+};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::{
-    CommandCheck, Env, ModelCheck, Subject, command,
+    Block, CheckBlock, CommandCheck, Env, ModelCheck, Program, Subject,
+    block::capabilities,
+    command,
     expression::{ROOTS, compile_problem, template_problem},
     union::{refuse_strays, stray_field},
 };
@@ -86,62 +91,6 @@ impl<'de> Deserialize<'de> for Check {
         }
         let Written { requires, kind } = serde_json::from_value(value).map_err(D::Error::custom)?;
         Ok(Self { requires, kind })
-    }
-}
-
-impl CheckKind {
-    /// Whether the same input always gives the same findings. Only a model is
-    /// not; an execution error of a deterministic check leaves the analysis
-    /// incomplete, and that of any other is skipped with a notice.
-    pub fn deterministic(&self) -> bool {
-        !matches!(self, Self::Model(_))
-    }
-
-    /// The program of a `command` check.
-    pub fn program(&self) -> Option<&crate::Program> {
-        match self {
-            Self::Command(command) => Some(&command.program),
-            _ => None,
-        }
-    }
-
-    /// The `type` as written in a rule file.
-    pub fn name(&self) -> &'static str {
-        match self {
-            Self::Cel(_) => "cel",
-            Self::Command(_) => "command",
-            Self::Model(_) => "model",
-        }
-    }
-
-    /// What is wrong with the provider this names, for a rule about `subject`.
-    pub(crate) fn problem(&self, cel: &Env, subject: Subject) -> Option<String> {
-        match self {
-            Self::Cel(check) => check.problem(cel).or_else(|| {
-                let Some(select) = check.selects(subject) else {
-                    return Some(format!("a `{subject}` rule needs a `select`"));
-                };
-                if select.scope() != subject.run_scope() {
-                    return Some(format!(
-                        "selects `{}`, which a `{subject}` rule cannot run over",
-                        select.name()
-                    ));
-                }
-                // A model cannot be asked about a subject outside a file; a
-                // module is left to agent review, which lists its subjects.
-                (check.abstain.is_some()
-                    && select.scope() != RunScope::File
-                    && select != Select::Module)
-                    .then(|| {
-                        format!(
-                            "a model cannot judge `{}`: it needs the source of a subject in a file",
-                            select.name()
-                        )
-                    })
-            }),
-            Self::Command(command) => command.problem(subject),
-            Self::Model(model) => model.problem(cel, subject),
-        }
     }
 }
 
@@ -366,7 +315,7 @@ impl CelCheck {
     }
 
     /// The first expression that does not compile, described.
-    pub(crate) fn problem(&self, cel: &Env) -> Option<String> {
+    pub(crate) fn expression_problem(&self, cel: &Env) -> Option<String> {
         if let Some(problem) = variables_problem(cel, &self.variables) {
             return Some(problem);
         }
@@ -387,6 +336,85 @@ impl CelCheck {
             .as_deref()
             .is_some_and(|p| p.trim().is_empty())
             .then(|| "check: `prompt` is empty".to_owned())
+    }
+}
+
+impl Block for CelCheck {
+    fn name(&self) -> &'static str {
+        "cel"
+    }
+
+    fn requirements(&self, declared: &[Capability], _cel: Option<&Env>) -> Requirements {
+        capabilities(declared)
+    }
+
+    fn deterministic(&self) -> bool {
+        true
+    }
+
+    fn sources(&self) -> Vec<&str> {
+        self.expressions()
+            .map(|(_, source)| source)
+            .chain(self.variables.iter().map(|v| v.expression.as_str()))
+            .collect()
+    }
+
+    fn prompt(&self) -> Option<&str> {
+        self.prompt.as_deref()
+    }
+
+    fn program(&self) -> Option<&Program> {
+        None
+    }
+}
+
+impl CheckBlock for CelCheck {
+    fn select(&self, subject: Subject) -> Option<Select> {
+        self.selects(subject)
+    }
+
+    fn as_cel(&self, _subject: Subject) -> Option<Cow<'_, CelCheck>> {
+        Some(Cow::Borrowed(self))
+    }
+
+    fn names_files(&self) -> bool {
+        false
+    }
+
+    /// A check that is unsure of everything puts every subject to a model.
+    fn model_only(&self) -> bool {
+        self.abstain.is_some() && self.condition.trim() == "false"
+    }
+
+    fn judges_project(&self) -> bool {
+        false
+    }
+
+    fn runs_in_process(&self) -> bool {
+        true
+    }
+
+    fn problem(&self, cel: &Env, subject: Subject) -> Option<String> {
+        self.expression_problem(cel).or_else(|| {
+            let Some(select) = self.selects(subject) else {
+                return Some(format!("a `{subject}` rule needs a `select`"));
+            };
+            if select.scope() != subject.run_scope() {
+                return Some(format!(
+                    "selects `{}`, which a `{subject}` rule cannot run over",
+                    select.name()
+                ));
+            }
+            // A model cannot be asked about a subject outside a file; a
+            // module is left to agent review, which lists its subjects.
+            (self.abstain.is_some() && select.scope() != RunScope::File && select != Select::Module)
+                .then(|| {
+                    format!(
+                        "a model cannot judge `{}`: it needs the source of a subject in a file",
+                        select.name()
+                    )
+                })
+        })
     }
 }
 

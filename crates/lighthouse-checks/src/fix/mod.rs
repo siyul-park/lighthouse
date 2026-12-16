@@ -73,7 +73,7 @@ impl Fixer {
                 FixKind::Cel(CelFix { edits, .. }) => Some(Arm {
                     fix: cel::EditsFixer::new(comp, rule, edits, language)?,
                     safety: fix.safety,
-                    requires: fix.needs(comp.cel()),
+                    requires: fix.requirements(Some(comp.cel())).capabilities().collect(),
                 }),
                 // The fix run itself serves a command and a model. Rpc is not
                 // supported yet: the rule keeps its fix, no fixer is built, and
@@ -100,7 +100,7 @@ impl Fixer {
         }
         let mut requires = Vec::new();
         for fix in rule.fixes() {
-            for capability in fix.needs(comp.cel()) {
+            for capability in fix.requirements(Some(comp.cel())).capabilities() {
                 if !requires.contains(&capability) {
                     requires.push(capability);
                 }

@@ -502,7 +502,7 @@ fn canonical(rule: &Rule) -> Result<(), Error> {
 fn check(rule: &Rule, cel: &Env) -> Result<(), Error> {
     let id = rule.id();
     if let Some(check) = &rule.check
-        && let Some(reason) = check.kind.problem(cel, rule.scope.subject)
+        && let Some(reason) = check.kind.block().problem(cel, rule.scope.subject)
     {
         return Err(Error::invalid(id, reason));
     }
@@ -571,7 +571,7 @@ fn languages(rule: &Rule, cel: &Env) -> Result<(), Error> {
 /// What is wrong with the `check` block a language gives for `rule`.
 fn language_check(rule: &Rule, cel: &Env, check: &Check) -> Result<(), String> {
     let subject = rule.scope.subject;
-    if let Some(why) = check.kind.problem(cel, subject) {
+    if let Some(why) = check.kind.block().problem(cel, subject) {
         return Err(why.strip_prefix("check: ").unwrap_or(&why).to_owned());
     }
     let selects = match &check.kind {
@@ -610,13 +610,7 @@ fn language_fix(rule: &Rule, fix: &Fix) -> Result<(), &'static str> {
     }
     // The fix plan holds these once for the rule, and the blocks write them
     // all the same.
-    let settings = |f: &Fix| {
-        (
-            f.safety,
-            f.priority,
-            FixScope::of_fix(Some(f), FixScope::Files),
-        )
-    };
+    let settings = |f: &Fix| (f.safety, f.priority, f.scope(FixScope::Files));
     if rule.fixes().any(|other| settings(other) != settings(fix)) {
         return Err("the fixes of a rule agree on `safety`, `priority` and `scope`");
     }

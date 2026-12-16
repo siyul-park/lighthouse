@@ -129,7 +129,7 @@ impl AgentBrief {
         Self {
             instruction,
             examples: brief::examples_for(examples),
-            scope: FixScope::of_fix(fix, cap),
+            scope: fix.map_or(cap, |fix| fix.scope(cap)),
         }
     }
 }

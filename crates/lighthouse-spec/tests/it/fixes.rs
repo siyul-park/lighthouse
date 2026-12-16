@@ -43,6 +43,13 @@ const MOVE: &str = "  fix:
        replace(request.finding.span, '// ' + request.rule.id)]
 ";
 
+/// What the fix needs of the provider of its files, in the order of the vocabulary.
+fn capabilities(fix: &Fix) -> Vec<Capability> {
+    fix.requirements(Some(&lighthouse_test_support::cel()))
+        .capabilities()
+        .collect()
+}
+
 #[test]
 fn a_cel_fix_loads_and_its_requirements_follow_from_its_constructors() {
     let catalog = Catalog::from_files(fixable(MOVE), &lighthouse_test_support::cel()).unwrap();
@@ -51,8 +58,8 @@ fn a_cel_fix_loads_and_its_requirements_follow_from_its_constructors() {
 
     assert_eq!(fix.safety, Safety::Safe);
     assert_eq!(
-        fix.needs(&lighthouse_test_support::cel()),
-        [Capability::CompleteReferences, Capability::Extent]
+        capabilities(fix),
+        [Capability::Extent, Capability::CompleteReferences]
     );
     assert!(matches!(&fix.kind, FixKind::Cel(CelFix { edits, .. }) if edits.contains("move(")));
 }
@@ -81,7 +88,7 @@ fn a_removal_of_a_span_needs_no_extent() {
 
     let fix = catalog.rule("p/a").unwrap().fix.as_ref().unwrap();
 
-    assert!(fix.needs(&lighthouse_test_support::cel()).is_empty());
+    assert!(capabilities(fix).is_empty());
 }
 
 #[test]
@@ -92,11 +99,7 @@ fn removing_or_replacing_a_declaration_needs_its_extent() {
 
         let fix = catalog.rule("p/a").unwrap().fix.as_ref().unwrap();
 
-        assert_eq!(
-            fix.needs(&lighthouse_test_support::cel()),
-            [Capability::Extent],
-            "{edits}"
-        );
+        assert_eq!(capabilities(fix), [Capability::Extent], "{edits}");
     }
 }
 

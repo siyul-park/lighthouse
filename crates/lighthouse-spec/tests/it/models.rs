@@ -5,7 +5,7 @@ use lighthouse_model::{Safety, Severity, Task};
 use lighthouse_process::Policy;
 use lighthouse_spec::{
     CelFix, CommandProtocol, Config, Evaluation, Fix, FixKind, FixPolicy, FixScope, ModelCheck,
-    ModelFix, ModelProvider, Models, Output, Point, Projects, Routing, Select, Subject,
+    ModelFix, ModelProvider, Models, Output, Point, Projects, Routing, RpcFix, Select, Subject,
 };
 
 const PROJECT: &str = r#"
@@ -593,7 +593,7 @@ fn a_share_to_explore_outside_zero_and_one_is_a_configuration_error() {
 }
 
 #[test]
-fn fix_scope_of_fix_is_the_projects_cap_unless_the_rule_declares_a_narrower_scope() {
+fn the_scope_of_a_fix_is_the_projects_cap_unless_the_rule_declares_a_narrower_scope() {
     let model = |scope| Fix {
         safety: Safety::Unsafe,
         requires: Vec::new(),
@@ -604,24 +604,24 @@ fn fix_scope_of_fix_is_the_projects_cap_unless_the_rule_declares_a_narrower_scop
         }),
     };
 
-    assert_eq!(FixScope::of_fix(None, FixScope::Files), FixScope::Files);
-    assert_eq!(FixScope::of_fix(None, FixScope::Symbol), FixScope::Symbol);
+    let rpc = Fix {
+        safety: Safety::Unsafe,
+        requires: Vec::new(),
+        priority: 0,
+        kind: FixKind::Rpc(RpcFix::default()),
+    };
+    assert_eq!(rpc.scope(FixScope::Files), FixScope::Files);
+    assert_eq!(rpc.scope(FixScope::Symbol), FixScope::Symbol);
     assert_eq!(
-        FixScope::of_fix(Some(&model(Some(FixScope::Files))), FixScope::Files),
+        model(Some(FixScope::Files)).scope(FixScope::Files),
         FixScope::Files
     );
     assert_eq!(
-        FixScope::of_fix(Some(&model(Some(FixScope::Files))), FixScope::Symbol),
+        model(Some(FixScope::Files)).scope(FixScope::Symbol),
         FixScope::Symbol
     );
-    assert_eq!(
-        FixScope::of_fix(Some(&model(None)), FixScope::Files),
-        FixScope::References
-    );
-    assert_eq!(
-        FixScope::of_fix(Some(&model(None)), FixScope::File),
-        FixScope::File
-    );
+    assert_eq!(model(None).scope(FixScope::Files), FixScope::References);
+    assert_eq!(model(None).scope(FixScope::File), FixScope::File);
     let cel = |scope| Fix {
         safety: Safety::Unsafe,
         requires: Vec::new(),
@@ -631,16 +631,13 @@ fn fix_scope_of_fix_is_the_projects_cap_unless_the_rule_declares_a_narrower_scop
             scope,
         }),
     };
+    assert_eq!(cel(None).scope(FixScope::Files), FixScope::References);
     assert_eq!(
-        FixScope::of_fix(Some(&cel(None)), FixScope::Files),
-        FixScope::References
-    );
-    assert_eq!(
-        FixScope::of_fix(Some(&cel(Some(FixScope::Files))), FixScope::Files),
+        cel(Some(FixScope::Files)).scope(FixScope::Files),
         FixScope::Files
     );
     assert_eq!(
-        FixScope::of_fix(Some(&model(Some(FixScope::Symbol))), FixScope::Files),
+        model(Some(FixScope::Symbol)).scope(FixScope::Files),
         FixScope::Symbol
     );
 }

@@ -103,10 +103,8 @@ impl FixPlan {
                 hash::sha256(serde_json::to_string(rule).unwrap_or_default()),
             );
             if matches!(fix.kind, FixKind::Cel(_)) {
-                plan.scopes.insert(
-                    rule.id().to_owned(),
-                    FixScope::of_fix(Some(fix), FixScope::Files),
-                );
+                plan.scopes
+                    .insert(rule.id().to_owned(), fix.scope(FixScope::Files));
             }
             if matches!(fix.kind, FixKind::Command(_)) {
                 plan.commands
@@ -274,7 +272,7 @@ impl CommandRun {
         Self {
             default: rule.fix.as_ref().and_then(CommandBlock::new),
             languages,
-            scope: FixScope::of_fix(Some(primary), FixScope::Files),
+            scope: primary.scope(FixScope::Files),
             description: rule.title.clone(),
         }
     }

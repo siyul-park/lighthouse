@@ -205,7 +205,10 @@ fn every_fix_names_a_registered_fixer_and_the_registry_holds_no_other() {
         assert_eq!(&fixer.manifest().id, id);
         let mut needs = Vec::new();
         for fix in rule.fixes() {
-            for capability in fix.needs(&lighthouse_test_support::cel()) {
+            for capability in fix
+                .requirements(Some(&lighthouse_test_support::cel()))
+                .capabilities()
+            {
                 if !needs.contains(&capability) {
                     needs.push(capability);
                 }
