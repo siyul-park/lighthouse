@@ -49,6 +49,15 @@ impl Reading {
     }
 }
 
+/// What a value read through natives is: a node of a subject, an object whose
+/// fields its schema lists (with the name of that value), or something whose
+/// fields nothing declares.
+enum Shape<'a> {
+    Node(AttributeSubject),
+    Fields(&'a Value, String),
+    Unknown,
+}
+
 /// The fields the blocks of `attribute` read, `fields` being those of the
 /// attributes of the layer.
 pub(super) fn reads_of_attribute(
@@ -101,6 +110,7 @@ pub(super) fn reads_of_rule(
         let mut found: BTreeSet<FieldRead> = found;
         found.extend(holes.iter().map(|field| FieldRead {
             anchor: Anchor::RequestFile,
+            via: Vec::new(),
             field: field.clone(),
         }));
         Ok(AttributeUse {
@@ -356,9 +366,11 @@ fn refs(
 fn names(read: &FieldRead, select: Option<AttributeSubject>, attribute: &Attribute) -> bool {
     attribute.field == read.field
         && match read.anchor {
+            // A node reached from another one, or of a list the file holds: no
+            // file among them.
+            _ if !read.via.is_empty() => attribute.subject != AttributeSubject::File,
             Anchor::Object => select.is_some_and(|s| attribute.subject.covers(s)),
             Anchor::RequestFile => attribute.subject == AttributeSubject::File,
-            // A node of a list the file holds: no file among them.
             Anchor::Other => attribute.subject != AttributeSubject::File,
         }
 }
@@ -486,18 +498,33 @@ fn declared(
     let mut problems = BTreeSet::new();
     let mut check = |id: &str, reads: &[FieldRead], node: Option<AttributeSubject>| {
         for read in reads {
-            let subject = match read.anchor {
+            let Some(start) = (match read.anchor {
                 Anchor::Object => node,
                 Anchor::RequestFile => Some(AttributeSubject::File),
                 Anchor::Other => None,
+            }) else {
+                continue;
             };
-            if let Some(subject) = subject.filter(|s| !defined(*s, &read.field)) {
-                problems.insert(format!(
-                    "{id}: reads `{}`, which no native or attribute defines for `{}`",
+            let problem = match walk(start, &read.via, natives) {
+                Shape::Node(subject) if !defined(subject, &read.field) => Some(format!(
+                    "reads `{}`, which no native or attribute defines for `{}`",
                     read.field,
                     subject.name()
-                ));
-            }
+                )),
+                Shape::Fields(schema, label)
+                    if schema.get("additionalProperties") != Some(&Value::Bool(true))
+                        && !schema["properties"]
+                            .as_object()
+                            .is_some_and(|p| p.contains_key(&read.field)) =>
+                {
+                    Some(format!(
+                        "field `{}` of `{label}` is not declared",
+                        read.field
+                    ))
+                }
+                _ => None,
+            };
+            problems.extend(problem.map(|problem| format!("{id}: {problem}")));
         }
     };
     let mut unwritten = BTreeSet::new();
@@ -547,6 +574,53 @@ fn declared(
     ))
 }
 
+/// The shape of the value `start` has after the natives `via`, one read of the
+/// one before (a list of nodes stands for any one of them).
+fn walk<'a>(start: AttributeSubject, via: &[String], natives: &'a [crate::Native]) -> Shape<'a> {
+    via.iter()
+        .fold(Shape::Node(start), |shape, name| match shape {
+            Shape::Node(subject) => natives
+                .iter()
+                .find(|n| n.field == *name && n.subject.covers(subject))
+                .map_or(Shape::Unknown, |n| {
+                    shape_of(&n.schema, format!("{}.{name}", subject.name()))
+                }),
+            Shape::Fields(schema, label) => schema["properties"]
+                .get(name)
+                .map_or(Shape::Unknown, |property| {
+                    shape_of(property, format!("{label}.{name}"))
+                }),
+            Shape::Unknown => Shape::Unknown,
+        })
+}
+
+/// What a value of `schema` is: the node of a `$ref` to the schema of a
+/// subject, an object with `properties`, and for a list or a value that may be
+/// null the shape of its items or of what it is when it is not null.
+fn shape_of(schema: &Value, label: String) -> Shape<'_> {
+    if let Some(reference) = schema.get("$ref").and_then(Value::as_str) {
+        return reference
+            .strip_prefix("#/$defs/")
+            .and_then(AttributeSubject::from_name)
+            .map_or(Shape::Unknown, Shape::Node);
+    }
+    if let Some(alternatives) = schema.get("oneOf").and_then(Value::as_array) {
+        return alternatives
+            .iter()
+            .find(|a| a.get("type").and_then(Value::as_str) != Some("null"))
+            .map_or(Shape::Unknown, |a| shape_of(a, label));
+    }
+    if schema.get("type").and_then(Value::as_str) == Some("array") {
+        return schema
+            .get("items")
+            .map_or(Shape::Unknown, |items| shape_of(items, label));
+    }
+    if schema.get("properties").is_some() {
+        return Shape::Fields(schema, label);
+    }
+    Shape::Unknown
+}
+
 /// The natives a block reads, directly and through the attributes of its
 /// `closure`.
 fn read_natives<'a>(
@@ -558,16 +632,18 @@ fn read_natives<'a>(
     let mut found: Vec<&crate::Native> = Vec::new();
     let mut add = |reads: &[FieldRead], node: Option<AttributeSubject>| {
         for read in reads {
-            let subject = match read.anchor {
+            let start = match read.anchor {
                 Anchor::Object => node,
                 Anchor::RequestFile => Some(AttributeSubject::File),
                 Anchor::Other => None,
             };
-            if let Some(native) = subject.and_then(|s| {
-                natives
-                    .iter()
-                    .find(|n| n.field == read.field && n.subject.covers(s))
-            }) && !found.contains(&native)
+            let Some(Shape::Node(subject)) = start.map(|s| walk(s, &read.via, natives)) else {
+                continue;
+            };
+            if let Some(native) = natives
+                .iter()
+                .find(|n| n.field == read.field && n.subject.covers(subject))
+                && !found.contains(&native)
             {
                 found.push(native);
             }

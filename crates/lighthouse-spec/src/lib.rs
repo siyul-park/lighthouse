@@ -52,7 +52,7 @@ pub use env::{Env, base};
 pub use error::Error;
 pub use example::{Example, ExampleFile, ExampleKind, Expect};
 pub use expression::{
-    Anchor, Call, FieldRead, OBJECT, PARAMS, REQUEST, REQUEST_FIELDS, ROOTS, RootReads,
+    Anchor, Call, FieldRead, OBJECT, PARAMS, REQUEST, REQUEST_FIELDS, ROOTS, ReadPath, RootReads,
     TemplatePart, VARIABLES, children, field_reads, free_variables, identifiers, is_empty_list,
     parse_template, program_calls, program_identifiers, root_reads, variable_reads,
 };

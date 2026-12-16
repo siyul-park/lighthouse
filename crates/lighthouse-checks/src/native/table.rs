@@ -188,10 +188,11 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Symbol,
         "span",
-        r#"{"type":"object"}"#,
+        r#"{"type":"object","properties":{"file":{"type":"string"},"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "the file and the start and end of the declaration",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "words",
@@ -202,10 +203,11 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Symbol,
         "type",
-        r#"{"type":"object"}"#,
+        r#"{"type":"object","properties":{"index":{"type":"integer"},"known":{"type":"boolean"},"text":{"type":"string"},"symbol":{"type":"string"},"exported":{"type":"boolean"}},"additionalProperties":false}"#,
         "the declared type of a field, parameter or variable",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "params",
@@ -223,87 +225,99 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Symbol,
         "callers",
-        r#"{"type":"array","items":{"type":"object"}}"#,
+        r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
         "the symbols that call this one",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "callees",
-        r#"{"type":"array","items":{"type":"object"}}"#,
+        r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
         "the symbols this one calls",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "references",
-        r#"{"type":"array","items":{"type":"object"}}"#,
+        r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
         "the symbols that reference this one",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "uses",
-        r#"{"type":"array","items":{"type":"object"}}"#,
+        r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
         "the symbols this one uses",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "members",
-        r#"{"type":"array","items":{"type":"object"}}"#,
+        r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
         "the members of a type",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "implementers",
-        r#"{"type":"array","items":{"type":"object"}}"#,
+        r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
         "the types that implement an interface",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "owner",
-        r#"{"type":["object","null"]}"#,
+        r##"{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}"##,
         "the declaration that owns this one, null without one",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "prev",
-        r#"{"type":["object","null"]}"#,
+        r##"{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}"##,
         "the sibling declared before this one in its file",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "next",
-        r#"{"type":["object","null"]}"#,
+        r##"{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}"##,
         "the sibling declared after this one in its file",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "func",
-        r#"{"type":"object"}"#,
+        r##"{"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}"##,
         "the function view of the declaration: its function attributes with the symbol's",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "metrics",
-        r#"{"type":"object"}"#,
+        r#"{"type":"object","properties":{"lines":{"type":"integer"},"statements":{"type":"integer"},"cyclomatic":{"type":"integer"},"cognitive":{"type":"integer"},"depth":{"type":"integer"},"params":{"type":"integer"},"results":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"dispatcher":{"type":"boolean"},"flat_dispatch":{"type":"boolean"},"measured":{"type":"boolean"}},"additionalProperties":false}"#,
         "size and complexity measures of the body, with `measured` telling whether an analyzer made them",
         "McCabe 1976, A complexity measure; Campbell 2018, Cognitive Complexity (SonarSource)",
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "unit",
-        r#"{"type":"object"}"#,
+        r#"{"type":["object","null"],"properties":{"lines":{"type":"integer"},"statements":{"type":"integer"},"cyclomatic":{"type":"integer"},"cognitive":{"type":"integer"},"helpers":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"additionalProperties":false}},"caller":{"type":["object","null"],"properties":{"id":{"type":"string"},"name":{"type":"string"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "the measures of the declaration with the helpers only it calls",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "tests",
@@ -363,10 +377,11 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Symbol,
         "envy",
-        r#"{"type":"object"}"#,
+        r#"{"type":"object","properties":{"target":{"type":"string"},"target_name":{"type":"string"},"count":{"type":"integer"},"member_names":{"type":"array","items":{"type":"string"}},"others":{"type":"array","items":{"type":"string"}},"same_module":{"type":"boolean"},"entry":{"type":"boolean"}},"additionalProperties":false}"#,
         "the other type the method uses more than its own",
         "Lanza and Marinescu 2006, Object-Oriented Metrics in Practice (ATFD, FDP)",
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "file_users",
@@ -468,24 +483,27 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Symbol,
         "placement",
-        r#"{"type":"object"}"#,
+        r#"{"type":"object","properties":{"level":{"type":"string"},"move":{"type":"boolean"},"file":{"type":"object","properties":{"misfiled":{"type":"boolean"},"uses":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "where the declaration belongs by its dependencies",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "receiver_affinity",
-        r#"{"type":"object"}"#,
+        r#"{"type":"object","properties":{"owner":{"type":"string"},"owner_name":{"type":"string"},"callers":{"type":"array","items":{"type":"string"}},"takes_owner_param":{"type":"boolean"},"uses_owner":{"type":"boolean"}},"additionalProperties":false}"#,
         "how much the method uses its receiver against its other inputs",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "split",
-        r#"{"type":"object"}"#,
+        r#"{"type":"object","properties":{"share":{"type":"number"},"home":{"type":"string"},"home_methods":{"type":"integer"},"methods":{"type":"integer"}},"additionalProperties":false}"#,
         "how the methods of the type split across files",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "style_mix",
@@ -566,10 +584,11 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Symbol,
         "owned",
-        r#"{"type":"object"}"#,
+        r##"{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}"##,
         "the symbol the test belongs to by its name",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::File,
         "path",
@@ -615,17 +634,19 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::File,
         "symbols",
-        r#"{"type":"array","items":{"type":"object"}}"#,
+        r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
         "the symbols declared in the file, in order",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::File,
         "comments",
-        r#"{"type":"array","items":{"type":"object"}}"#,
+        r##"{"type":"array","items":{"$ref":"#/$defs/comment"}}"##,
         "the comments of the file",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::File,
         "line_widths",
@@ -643,10 +664,11 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::File,
         "pair",
-        r#"{"type":"object"}"#,
+        r#"{"type":["object","null"],"properties":{"base":{"type":"string"},"expected":{"type":"string"},"found":{"type":"string"},"sourced":{"type":"boolean"}},"additionalProperties":false}"#,
         "the source file a test file is named after",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::File,
         "private_reach",
@@ -741,24 +763,27 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Module,
         "symbols",
-        r#"{"type":"array","items":{"type":"object"}}"#,
+        r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
         "the symbols of the module",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Module,
         "types",
-        r#"{"type":"object"}"#,
+        r#"{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"methods":{"type":"integer"},"public_methods":{"type":"integer"},"lcom4":{"type":"integer"},"groups":{"type":"array","items":{"type":"array","items":{"type":"string"}}}},"additionalProperties":false}}"#,
         "the types of the module",
         "Hitz and Montazeri 1995, Measuring coupling and cohesion in object-oriented systems (LCOM4)",
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Module,
         "parent",
-        r#"{"type":"object"}"#,
+        r##"{"type":["object","null"],"properties":{"path":{"type":"string"},"sole_user":{"type":"boolean"},"reaches":{"type":"array","items":{"$ref":"#/$defs/symbol"}},"called":{"type":"boolean"}},"additionalProperties":false}"##,
         "how the parent module uses it",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Edge,
         "kind",
@@ -881,10 +906,11 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Comment,
         "blank",
-        r#"{"type":"object"}"#,
+        r#"{"type":"object","properties":{"file":{"type":"string"},"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "the span of the blank lines before it",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Comment,
         "next",
@@ -902,10 +928,11 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Comment,
         "span",
-        r#"{"type":"object"}"#,
+        r#"{"type":"object","properties":{"file":{"type":"string"},"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "the file and the start and end",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Event,
         "kind",
@@ -1007,17 +1034,19 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Rule,
         "conflicts",
-        r#"{"type":"array","items":{"type":"object"}}"#,
+        r#"{"type":"array","items":{"type":"object","properties":{"with":{"type":"array","items":{"type":"string"}},"kind":{"type":"string"},"basis":{"type":"string"},"witness":{"type":"object"},"resolved":{"type":"boolean"},"names":{"type":"array","items":{"type":"string"}},"uids":{"type":"array","items":{"type":"string"}}},"additionalProperties":false}}"#,
         "what the rule is proven to contradict",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Rule,
         "candidates",
-        r#"{"type":"array","items":{"type":"object"}}"#,
+        r#"{"type":"array","items":{"type":"object","properties":{"with":{"type":"array","items":{"type":"string"}},"kind":{"type":"string"},"basis":{"type":"string"},"witness":{"type":"object"},"resolved":{"type":"boolean"}},"additionalProperties":false}}"#,
         "the conflicts its examples declare",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Directive,
         "rule",
@@ -1098,24 +1127,27 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Directive,
         "place",
-        r#"{"type":"object"}"#,
+        r#"{"type":"object","properties":{"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "where a finding about it is reported",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Directive,
         "extent",
-        r#"{"type":"object"}"#,
+        r#"{"type":"object","properties":{"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "the whole directive",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Directive,
         "rule_extent",
-        r#"{"type":"object"}"#,
+        r#"{"type":"object","properties":{"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "the span a fix removes for one rule",
         DEFINED,
-    ),
+    )
+    .revised(2),
 ];
 
 /// One row of the table.
@@ -1127,6 +1159,14 @@ pub(super) struct HostNative {
     schema: &'static str,
     version: u32,
     citation: &'static str,
+}
+
+impl HostNative {
+    /// The row at `version`: its schema changed.
+    const fn revised(mut self, version: u32) -> Self {
+        self.version = version;
+        self
+    }
 }
 
 /// The table as natives.

@@ -362,6 +362,7 @@ fn field_reads() {
     let reads = |source: &str| lighthouse_spec::field_reads(&cel.compile(source).unwrap(), &fields);
     let read = |anchor, field: &str| lighthouse_spec::FieldRead {
         anchor,
+        via: Vec::new(),
         field: field.to_owned(),
     };
     use lighthouse_spec::Anchor::{Object, Other, RequestFile};
@@ -861,4 +862,18 @@ fn every_kind_a_check_selects_has_a_subject_that_names_its_nodes() {
     ] {
         assert_eq!(AttributeSubject::node_of(select), subject);
     }
+}
+
+#[test]
+fn a_subject_is_found_by_the_name_it_is_spelled_with() {
+    use lighthouse_spec::AttributeSubject;
+
+    for subject in [
+        AttributeSubject::Symbol,
+        AttributeSubject::File,
+        AttributeSubject::Rule,
+    ] {
+        assert_eq!(AttributeSubject::from_name(subject.name()), Some(subject));
+    }
+    assert_eq!(AttributeSubject::from_name("nosuch"), None);
 }

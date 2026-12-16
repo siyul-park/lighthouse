@@ -69,7 +69,9 @@ impl Absent {
             .iter()
             .any(|(field, languages)| field == key && !languages.includes(language))
             && reads.iter().any(|read| {
-                read.field == key && matches!(read.anchor, Anchor::Object | Anchor::RequestFile)
+                read.field == key
+                    && read.via.is_empty()
+                    && matches!(read.anchor, Anchor::Object | Anchor::RequestFile)
             });
         let attribute = self.attributes.contains(key) && reads.iter().any(|read| read.field == key);
         (native || attribute).then(|| key.to_owned())

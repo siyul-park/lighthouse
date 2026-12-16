@@ -16,8 +16,10 @@ fn a_native_has_a_description_a_citation_a_schema_and_a_version() {
         assert!(!native.citation.trim().is_empty(), "{name}: citation");
         assert!(native.version >= 1, "{name}: version");
         assert!(
-            native.schema.get("type").is_some(),
-            "{name}: its schema states a type"
+            ["type", "$ref", "oneOf"]
+                .iter()
+                .any(|key| native.schema.get(key).is_some()),
+            "{name}: its schema states a type, a reference or alternatives"
         );
         assert!(
             native

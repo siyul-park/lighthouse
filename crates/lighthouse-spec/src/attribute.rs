@@ -95,6 +95,25 @@ impl AttributeSubject {
         }
     }
 
+    /// The subject spelled `name`, as `name` gives it.
+    pub fn from_name(name: &str) -> Option<Self> {
+        [
+            Self::File,
+            Self::Symbol,
+            Self::Function,
+            Self::Test,
+            Self::Comment,
+            Self::Directive,
+            Self::Module,
+            Self::Project,
+            Self::Edge,
+            Self::Event,
+            Self::Rule,
+        ]
+        .into_iter()
+        .find(|subject| subject.name() == name)
+    }
+
     /// The subject whose nodes a check that selects `select` judges, when
     /// attributes can be a field of them.
     pub fn of(select: Select) -> Option<Self> {

@@ -9,7 +9,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | field | type | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `blocks` | native | `{"items":{"properties":{"keyword":{"type":"string"},"line":{"type":"integer"},"specs":{"items":{"properties":{"keys":{"items":{"type":"string"},"type":"array"},"line":{"type":"integer"},"names":{"items":{"type":"string"},"type":"array"},"public":{"type":"boolean"}},"required":["names","line","public","keys"],"type":"object"},"type":"array"}},"required":["keyword","line","specs"],"type":"object"},"type":"array"}` | go |  | The Go Programming Language Specification, Constant declarations and Variable declarations | 1 | lang-go |
-| `comments` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `comments` | native | `{"items":{"$ref":"#/$defs/comment"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `directives` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `edition` | native | `{"type":"string"}` | rust |  | The Cargo Book, the edition field of the package manifest | 1 | lang-rust |
 | `functions` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -22,10 +22,10 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `module` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `module_known` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `module_test_of` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `pair` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `pair` | native | `{"additionalProperties":false,"properties":{"base":{"type":"string"},"expected":{"type":"string"},"found":{"type":"string"},"sourced":{"type":"boolean"}},"type":["object","null"]}` | all |  | docs/rules/attributes.md | 2 | host |
 | `path` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `private_reach` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `symbols` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `symbols` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `test` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 
 - `blocks`: The top-level const and var declarations of the file: each block with its keyword, line, and specs (names, line, whether public, and the named types that tie it to its siblings).
@@ -53,8 +53,8 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | field | type | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `built` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `callees` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `callers` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `callees` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
+| `callers` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `col` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `configures` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `constructor_named` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -64,7 +64,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `doc` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `documented` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `end_line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `envy` | native | `{"type":"object"}` | all |  | Lanza and Marinescu 2006, Object-Oriented Metrics in Practice (ATFD, FDP) | 1 | host |
+| `envy` | native | `{"additionalProperties":false,"properties":{"count":{"type":"integer"},"entry":{"type":"boolean"},"member_names":{"items":{"type":"string"},"type":"array"},"others":{"items":{"type":"string"},"type":"array"},"same_module":{"type":"boolean"},"target":{"type":"string"},"target_name":{"type":"string"}},"type":"object"}` | all |  | Lanza and Marinescu 2006, Object-Oriented Metrics in Practice (ATFD, FDP) | 2 | host |
 | `file` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `file_stem` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `file_test` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -72,7 +72,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `file_uses` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `forward_target` | native | `{"type":"string"}` | all |  | Fowler, Refactoring, Middle Man | 1 | host |
 | `forwards_only` | native | `{"type":"boolean"}` | all |  | Fowler, Refactoring, Middle Man | 1 | host |
-| `func` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `func` | native | `{"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}` | all |  | docs/rules/attributes.md | 2 | host |
 | `gap` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `generated` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `hold_cycle` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | Tarjan 1972, Depth-first search and linear graph algorithms (strongly connected components) | 1 | host |
@@ -80,47 +80,47 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `homonyms` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `id` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `implementation` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `implementers` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `implementers` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `kind` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `language` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `load_after` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `load_before` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `local_callers` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `members` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `metrics` | native | `{"type":"object"}` | all |  | McCabe 1976, A complexity measure; Campbell 2018, Cognitive Complexity (SonarSource) | 1 | host |
+| `members` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
+| `metrics` | native | `{"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"depth":{"type":"integer"},"dispatcher":{"type":"boolean"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"flat_dispatch":{"type":"boolean"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}` | all |  | McCabe 1976, A complexity measure; Campbell 2018, Cognitive Complexity (SonarSource) | 2 | host |
 | `module` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `module_forms` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `module_imports` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `module_tested` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `name` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `name_key` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `next` | native | `{"type":["object","null"]}` | all |  | docs/rules/attributes.md | 1 | host |
-| `owned` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `owner` | native | `{"type":["object","null"]}` | all |  | docs/rules/attributes.md | 1 | host |
+| `next` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | docs/rules/attributes.md | 2 | host |
+| `owned` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | docs/rules/attributes.md | 2 | host |
+| `owner` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | docs/rules/attributes.md | 2 | host |
 | `owner_home` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `owner_key` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `owner_kind` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `owner_visibility` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `param_structs` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `params` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `placement` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `placement` | native | `{"additionalProperties":false,"properties":{"file":{"additionalProperties":false,"properties":{"misfiled":{"type":"boolean"},"uses":{"type":"integer"}},"type":"object"},"level":{"type":"string"},"move":{"type":"boolean"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `pos` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `prev` | native | `{"type":["object","null"]}` | all |  | docs/rules/attributes.md | 1 | host |
-| `receiver_affinity` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `references` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `prev` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | docs/rules/attributes.md | 2 | host |
+| `receiver_affinity` | native | `{"additionalProperties":false,"properties":{"callers":{"items":{"type":"string"},"type":"array"},"owner":{"type":"string"},"owner_name":{"type":"string"},"takes_owner_param":{"type":"boolean"},"uses_owner":{"type":"boolean"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
+| `references` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `results` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `role` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `span` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `split` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `span` | native | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
+| `split` | native | `{"additionalProperties":false,"properties":{"home":{"type":"string"},"home_methods":{"type":"integer"},"methods":{"type":"integer"},"share":{"type":"number"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `style_mix` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `test` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `test_role` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `tests` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `touched_by_tests` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `type` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `unit` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `uses` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `type` | native | `{"additionalProperties":false,"properties":{"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
+| `unit` | native | `{"additionalProperties":false,"properties":{"caller":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":["object","null"]},"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"helpers":{"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":"object"},"type":"array"},"lines":{"type":"integer"},"statements":{"type":"integer"}},"type":["object","null"]}` | all |  | docs/rules/attributes.md | 2 | host |
+| `uses` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `visibility` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `words` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 
@@ -235,7 +235,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `attached` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `banner` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `before` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `blank` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `blank` | native | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `col` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `directive` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `end_line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -245,7 +245,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `next` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `next_name` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `span` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `span` | native | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `standalone` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `text` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `top` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -273,15 +273,15 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | field | type | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `closes` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `extent` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `extent` | native | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `form` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `marker` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `place` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `place` | native | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `range` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `reason` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `rule` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `rule_extent` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `rule_extent` | native | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `rules` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `settled` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `snippet` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -313,11 +313,11 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `language` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `lines` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `name` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `parent` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `parent` | native | `{"additionalProperties":false,"properties":{"called":{"type":"boolean"},"path":{"type":"string"},"reaches":{"items":{"$ref":"#/$defs/symbol"},"type":"array"},"sole_user":{"type":"boolean"}},"type":["object","null"]}` | all |  | docs/rules/attributes.md | 2 | host |
 | `path` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `symbols` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `symbols` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `test_of` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `types` | native | `{"type":"object"}` | all |  | Hitz and Montazeri 1995, Measuring coupling and cohesion in object-oriented systems (LCOM4) | 1 | host |
+| `types` | native | `{"items":{"additionalProperties":false,"properties":{"file":{"type":"string"},"groups":{"items":{"items":{"type":"string"},"type":"array"},"type":"array"},"id":{"type":"string"},"lcom4":{"type":"integer"},"line":{"type":"integer"},"methods":{"type":"integer"},"name":{"type":"string"},"public_methods":{"type":"integer"}},"type":"object"},"type":"array"}` | all |  | Hitz and Montazeri 1995, Measuring coupling and cohesion in object-oriented systems (LCOM4) | 2 | host |
 
 - `children`: the number of child modules
 - `declares`: the number of declarations
@@ -370,8 +370,8 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 | field | type | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `candidates` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `conflicts` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `candidates` | native | `{"items":{"additionalProperties":false,"properties":{"basis":{"type":"string"},"kind":{"type":"string"},"resolved":{"type":"boolean"},"with":{"items":{"type":"string"},"type":"array"},"witness":{"type":"object"}},"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
+| `conflicts` | native | `{"items":{"additionalProperties":false,"properties":{"basis":{"type":"string"},"kind":{"type":"string"},"names":{"items":{"type":"string"},"type":"array"},"resolved":{"type":"boolean"},"uids":{"items":{"type":"string"},"type":"array"},"with":{"items":{"type":"string"},"type":"array"},"witness":{"type":"object"}},"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `file` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `kind` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `labels` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |

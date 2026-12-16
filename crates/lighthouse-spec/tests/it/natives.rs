@@ -251,3 +251,88 @@ fn a_command_line_that_names_an_attribute_of_the_file_reads_a_native_that_is_tex
         "a native whose value is no text"
     );
 }
+
+/// What loading a local rule that selects a symbol and judges it with `condition`
+/// says, over the bundled packs.
+fn symbol_rule(condition: &str) -> Result<(), String> {
+    use lighthouse_spec::Catalog;
+    use lighthouse_test_support::catalog::rule_with;
+
+    let check = format!(
+        "  check:
+    type: cel
+    select: symbol
+    where: \"{condition}\"
+    message: m
+  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{{ path: a.go, body: 'package a' }}]
+      expect: [{{ line: 1 }}]
+    - name: good
+      language: go
+      kind: valid
+      files: [{{ path: a.go, body: 'package a' }}]
+"
+    );
+    let files = rule_with(&check)
+        .into_iter()
+        .filter(|(path, _)| !path.ends_with("pack.yaml"))
+        .map(|(path, body)| {
+            (
+                path.replace("p/", "").to_owned(),
+                body.replace("p/a", "local/a"),
+            )
+        })
+        .collect();
+    let layer =
+        Catalog::from_local(files, &lighthouse_test_support::cel()).map_err(|e| e.to_string())?;
+    Catalog::overlay(lighthouse_test_support::bundled(), &layer)
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+#[test]
+fn a_field_an_object_native_does_not_list_is_not_declared() {
+    symbol_rule("object.metrics.lines > 1").unwrap();
+    let error = symbol_rule("object.metrics.typo > 1").unwrap_err();
+    assert!(
+        error.contains("field `typo` of `symbol.metrics` is not declared"),
+        "{error}"
+    );
+}
+
+#[test]
+fn a_field_of_a_related_node_is_one_of_its_subject_at_any_depth() {
+    symbol_rule("object.callers.exists(c, c.name == 'x')").unwrap();
+    symbol_rule("object.callers.exists(c, c.callers.exists(d, d.name == 'x'))").unwrap();
+    let one = symbol_rule("object.callers.exists(c, c.typo == 1)").unwrap_err();
+    assert!(
+        one.contains("reads `typo`, which no native or attribute defines for `symbol`"),
+        "{one}"
+    );
+    let two =
+        symbol_rule("object.callers.exists(c, c.callers.exists(d, d.typo == 1))").unwrap_err();
+    assert!(two.contains("reads `typo`"), "{two}");
+}
+
+#[test]
+fn a_field_of_a_node_reached_through_an_owner_a_filter_or_an_index_is_checked() {
+    symbol_rule("object.owner != null && object.owner.members.exists(m, m.name == 'x')").unwrap();
+    let owner = symbol_rule("object.owner != null && object.owner.typo == 1").unwrap_err();
+    assert!(owner.contains("reads `typo`"), "{owner}");
+    let filter =
+        symbol_rule("object.members.filter(m, m.kind == 'x').exists(m, m.typo == 1)").unwrap_err();
+    assert!(filter.contains("reads `typo`"), "{filter}");
+    let index = symbol_rule("object.callers[0].typo == 1").unwrap_err();
+    assert!(index.contains("reads `typo`"), "{index}");
+}
+
+#[test]
+fn what_is_not_known_to_be_a_node_is_not_checked() {
+    // A map literal, the value of a map, and what a mapped list holds have no
+    // schema: a read of them is data.
+    symbol_rule("{'a': 1}.blocks > 0").unwrap();
+    symbol_rule("object.callers.map(c, {'a': c.name}).exists(e, e.a == 'x')").unwrap();
+}
