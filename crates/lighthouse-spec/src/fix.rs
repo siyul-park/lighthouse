@@ -4,13 +4,17 @@
 //! model) and every type compiles into a provider of the one `Fixer`
 //! interface.
 
-use lighthouse_model::{Safety, Severity, ucm::Capability};
+use lighthouse_model::{
+    Safety, Severity, Task,
+    ucm::{Capability, Requirement, Requirements},
+};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::{
-    Env, Point, Program, Programs, RuleSpec,
+    Block, Env, FixBlock, Point, Program, RuleSpec, Server,
+    block::capabilities,
     expression::compile_problem,
     union::{refuse_strays, stray_field},
 };
@@ -92,18 +96,9 @@ impl<'de> Deserialize<'de> for Fix {
 }
 
 impl Fix {
-    /// The capabilities the fix needs: the ones it says and, for a CEL fix, the
-    /// ones its edits imply, read in `cel`.
-    pub fn needs(&self, cel: &Env) -> Vec<Capability> {
-        match &self.kind {
-            FixKind::Cel { edits, .. } => with_derived(cel, self.requires.clone(), edits),
-            _ => self.requires.clone(),
-        }
-    }
-
     /// What is wrong with the fix of `rule`, for the catalog to refuse.
     pub(crate) fn problem(&self, cel: &Env, rule: &RuleSpec) -> Option<String> {
-        if rule.check.is_none() {
+        if !rule.has_check() {
             return Some("a rule without a check has no findings to fix".to_owned());
         }
         if self.safety == Safety::Safe && rule.severity != Some(Severity::Error) {
@@ -111,24 +106,7 @@ impl Fix {
                 "`safe` is reserved for rules that author `error`; use `unsafe`".to_owned(),
             );
         }
-        match &self.kind {
-            FixKind::Cel { edits, .. } => compile_problem(cel, "fix edits", edits),
-            FixKind::Command(command) => command.problem(),
-            FixKind::Model { .. } if self.safety == Safety::Safe => {
-                Some("a fix by a model is never `safe`; use `unsafe`".to_owned())
-            }
-            FixKind::Model { .. } => None,
-            // Kept, and declined when a fix is asked for; see `FixPlan`.
-            FixKind::Rpc { .. } => None,
-        }
-    }
-}
-
-impl Fix {
-    /// Whether the fix is made without a model, so that the same finding
-    /// always gets the same proposal.
-    pub fn deterministic(&self) -> bool {
-        !matches!(self.kind, FixKind::Model { .. })
+        self.kind.block().problem(cel, self.safety)
     }
 }
 
@@ -136,38 +114,50 @@ impl Fix {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "kebab-case")]
 pub enum FixKind {
-    /// One CEL expression that returns a list of edits, built with `remove`,
-    /// `add`, `replace`, `move`, `rename` and `reorder`. It sees `finding`,
-    /// `node` (the finding's symbol), `file`, `options` and the check's
-    /// `variables`. An empty list proposes no edit.
-    Cel {
-        edits: String,
-        /// How far the edits may go; see [`FixScope`]. Default: `references`.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        scope: Option<FixScope>,
-    },
+    /// One CEL expression that returns a list of edits.
+    Cel(CelFix),
     /// An external program on a scratch copy of the files.
-    Command(Box<CommandSpec>),
+    Command(Box<CommandFix>),
     /// An agent that edits fixes the finding, and the checks accept the
     /// result or not. The project lists the rules this applies to
     /// (`[fix] rules`); a listed rule without a fix of its own has
     /// this one with the defaults.
-    Model {
-        /// What the agent is told besides the rule's requirement, such
-        /// as how this rule is usually fixed.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        prompt: Option<String>,
-        /// How far the agent's change may go. Undeclared, the rule limits
-        /// nothing and the project's `[fix] scope` decides; declared, it
-        /// narrows that scope and the project never widens it.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        scope: Option<FixScope>,
-    },
+    Model(ModelFix),
     /// A language plugin's fix method. Reserved: not yet supported.
-    Rpc {
-        #[serde(default, skip_serializing_if = "Map::is_empty")]
-        params: Map<String, Value>,
-    },
+    Rpc(RpcFix),
+}
+
+/// One CEL expression that returns a list of edits, built with `remove`,
+/// `add`, `replace`, `move`, `rename` and `reorder`. It sees `finding`,
+/// `node` (the finding's symbol), `file`, `options` and the check's
+/// `variables`. An empty list proposes no edit.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct CelFix {
+    pub edits: String,
+    /// How far the edits may go; see [`FixScope`]. Default: `references`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope: Option<FixScope>,
+}
+
+/// An agent that edits fixes the finding.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct ModelFix {
+    /// What the agent is told besides the rule's requirement, such
+    /// as how this rule is usually fixed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt: Option<String>,
+    /// How far the agent's change may go. Undeclared, the rule limits
+    /// nothing and the project's `[fix] scope` decides; declared, it
+    /// narrows that scope and the project never widens it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope: Option<FixScope>,
+}
+
+/// A language plugin's fix method.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct RpcFix {
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    pub params: Map<String, Value>,
 }
 
 /// An external program that fixes a finding, by the process contract. Its
@@ -178,7 +168,7 @@ pub enum FixKind {
 /// reason; a code outside `success`, a signal or a timeout is an error that
 /// applies nothing. stdout carries only the result; stderr is for people.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct CommandSpec {
+pub struct CommandFix {
     #[serde(flatten)]
     pub program: Program,
     /// How far the program's change may go. Default: `file`, the file of the
@@ -187,29 +177,198 @@ pub struct CommandSpec {
     pub scope: Option<FixScope>,
 }
 
-impl CommandSpec {
-    /// The programs of the fix: its own and the ones `rule`'s languages
-    /// give.
-    pub fn programs(&self, rule: &RuleSpec) -> Programs {
-        let languages = rule
-            .languages
-            .iter()
-            .filter_map(|(id, l)| Some((id.clone(), l.fix.clone()?)))
-            .collect();
-        Programs::new(&self.program, languages)
+impl Block for CelFix {
+    fn name(&self) -> &'static str {
+        "cel"
+    }
+
+    fn requirements(&self, declared: &[Capability], cel: Option<&Env>) -> Requirements {
+        let all = match cel {
+            Some(cel) => with_derived(cel, declared.to_vec(), &self.edits),
+            None => declared.to_vec(),
+        };
+        capabilities(&all)
+    }
+
+    fn deterministic(&self) -> bool {
+        true
+    }
+
+    fn sources(&self) -> Vec<&str> {
+        vec![self.edits.as_str()]
+    }
+
+    fn prompt(&self) -> Option<&str> {
+        None
+    }
+
+    fn program(&self) -> Option<&Program> {
+        None
+    }
+}
+
+impl FixBlock for CelFix {
+    fn scope(&self, cap: FixScope) -> FixScope {
+        self.scope.unwrap_or(FixScope::References).min(cap)
+    }
+
+    fn served_by(&self) -> Server {
+        Server::Fixer
+    }
+
+    fn per_language(&self) -> bool {
+        true
+    }
+
+    fn problem(&self, cel: &Env, _safety: Safety) -> Option<String> {
+        compile_problem(cel, "fix edits", &self.edits)
+    }
+}
+
+impl Block for CommandFix {
+    fn name(&self) -> &'static str {
+        "command"
+    }
+
+    fn requirements(&self, declared: &[Capability], _cel: Option<&Env>) -> Requirements {
+        let program = self.program.command.first().cloned().unwrap_or_default();
+        capabilities(declared).with(Requirement::Program(program))
+    }
+
+    fn deterministic(&self) -> bool {
+        true
+    }
+
+    fn sources(&self) -> Vec<&str> {
+        Vec::new()
+    }
+
+    fn prompt(&self) -> Option<&str> {
+        None
+    }
+
+    fn program(&self) -> Option<&Program> {
+        Some(&self.program)
+    }
+}
+
+impl FixBlock for CommandFix {
+    fn scope(&self, cap: FixScope) -> FixScope {
+        self.scope.unwrap_or(FixScope::File).min(cap)
+    }
+
+    fn served_by(&self) -> Server {
+        Server::Program
+    }
+
+    fn per_language(&self) -> bool {
+        true
     }
 
     /// Why the command cannot run as written.
-    fn problem(&self) -> Option<String> {
+    fn problem(&self, _cel: &Env, _safety: Safety) -> Option<String> {
         let own = self.program.problem(Point::Fix);
-        own.filter(|_| !self.program.command.is_empty())
-            .or_else(|| {
-                let filter = self.program.output(Point::Fix) == crate::Output::Stdout;
-                let wide = self.scope.is_some_and(|scope| scope != FixScope::File);
-                (filter && wide).then(|| {
-                    "`output: stdout` is the new text of one file: its `scope` is `file`".to_owned()
-                })
+        own.or_else(|| {
+            let filter = self.program.output(Point::Fix) == crate::Output::Stdout;
+            let wide = self.scope.is_some_and(|scope| scope != FixScope::File);
+            (filter && wide).then(|| {
+                "`output: stdout` is the new text of one file: its `scope` is `file`".to_owned()
             })
+        })
+    }
+}
+
+impl Block for ModelFix {
+    fn name(&self) -> &'static str {
+        "model"
+    }
+
+    fn requirements(&self, declared: &[Capability], _cel: Option<&Env>) -> Requirements {
+        capabilities(declared).with(Requirement::Model(Task::Agent))
+    }
+
+    /// A model does not give the same answer every time.
+    fn deterministic(&self) -> bool {
+        false
+    }
+
+    fn sources(&self) -> Vec<&str> {
+        Vec::new()
+    }
+
+    fn prompt(&self) -> Option<&str> {
+        self.prompt.as_deref()
+    }
+
+    fn program(&self) -> Option<&Program> {
+        None
+    }
+}
+
+impl FixBlock for ModelFix {
+    fn scope(&self, cap: FixScope) -> FixScope {
+        self.scope.unwrap_or(FixScope::References).min(cap)
+    }
+
+    fn served_by(&self) -> Server {
+        Server::Agent
+    }
+
+    /// The fix by a model is the rule's own: one agent for the rule.
+    fn per_language(&self) -> bool {
+        false
+    }
+
+    fn problem(&self, _cel: &Env, safety: Safety) -> Option<String> {
+        (safety == Safety::Safe)
+            .then(|| "a fix by a model is never `safe`; use `unsafe`".to_owned())
+    }
+}
+
+impl Block for RpcFix {
+    fn name(&self) -> &'static str {
+        "rpc"
+    }
+
+    fn requirements(&self, declared: &[Capability], _cel: Option<&Env>) -> Requirements {
+        capabilities(declared).with(Requirement::Unserved)
+    }
+
+    fn deterministic(&self) -> bool {
+        true
+    }
+
+    fn sources(&self) -> Vec<&str> {
+        Vec::new()
+    }
+
+    fn prompt(&self) -> Option<&str> {
+        None
+    }
+
+    fn program(&self) -> Option<&Program> {
+        None
+    }
+}
+
+impl FixBlock for RpcFix {
+    /// Nothing narrows it: the project's cap stands.
+    fn scope(&self, cap: FixScope) -> FixScope {
+        cap
+    }
+
+    fn served_by(&self) -> Server {
+        Server::None
+    }
+
+    /// The one that stands for a plugin's is the rule's own.
+    fn per_language(&self) -> bool {
+        false
+    }
+
+    /// Kept, and declined when a fix is asked for; see `FixPlan`.
+    fn problem(&self, _cel: &Env, _safety: Safety) -> Option<String> {
+        None
     }
 }
 
@@ -237,23 +396,6 @@ pub enum FixScope {
     /// Any file the analysis indexes in the run's scope, for a change that
     /// is not about references, such as the consistency of a doc and a spec.
     Files,
-}
-
-impl FixScope {
-    /// The scope of the fix of a rule whose `fix` is `fix`: the narrower
-    /// of the `cap` of the project and what the rule declares, which for
-    /// a command is its `scope`, else `file`, and for CEL and a model its
-    /// `scope`, else `references`. Nobody widens. The project's cap is for
-    /// fixes by a model: callers ask for the others with the widest cap.
-    pub fn of_fix(fix: Option<&Fix>, cap: Self) -> Self {
-        match fix.map(|f| &f.kind) {
-            Some(FixKind::Model { scope, .. } | FixKind::Cel { scope, .. }) => {
-                scope.unwrap_or(Self::References).min(cap)
-            }
-            Some(FixKind::Command(command)) => command.scope.unwrap_or(Self::File).min(cap),
-            _ => cap,
-        }
-    }
 }
 
 impl std::fmt::Display for FixScope {

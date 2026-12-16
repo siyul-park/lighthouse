@@ -10,7 +10,7 @@ use lighthouse_engine::{
 use lighthouse_model::{AgentKind, Attribution, Severity};
 use lighthouse_plugin::FixRule;
 use lighthouse_report::{Aim, Detail, FixInfo};
-use lighthouse_spec::{Catalog, FixKind, FixScope, Rule};
+use lighthouse_spec::{Catalog, Rule};
 use lighthouse_store::{Filter, State, Store, Versions};
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -260,14 +260,16 @@ fn brief_of(session: &Session, rule: &Rule, finding: &FindingRecord) -> Result<S
         requirement: rule.requirement.clone(),
         context: rule.context.clone(),
     };
+    // `primary_fix()` stands for the rule as a whole: the review is of the rule, not of a language.
     let target = Target {
         rule: &told,
-        instruction: match rule.fix.as_ref().map(|fix| &fix.kind) {
-            Some(FixKind::Model { prompt, .. }) => prompt.as_deref(),
-            _ => None,
-        },
+        instruction: rule.primary_fix().and_then(|fix| fix.kind.block().prompt()),
         examples: brief::examples_for(&rule.examples),
-        scope: FixScope::of_fix(rule.fix.as_ref(), session.config.fix().scope),
+        scope: rule
+            .primary_fix()
+            .map_or(session.config.fix().scope, |fix| {
+                fix.scope(session.config.fix().scope)
+            }),
         message: &finding.message,
         evidence: &finding.evidence,
         place: format!("{}:{}:{}", finding.path, finding.line(), finding.col()),

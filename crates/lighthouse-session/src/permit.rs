@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use lighthouse_spec::{Catalog, Config, FixKind, Rule};
+use lighthouse_spec::{Catalog, Config, Rule, Server};
 
 use crate::{Result, Selector};
 
@@ -28,10 +28,9 @@ pub(crate) fn permitted(
     let (listed, unmatched) = selector.resolve(known);
     let fixable = |id: &String| {
         catalog.rule(id).is_some_and(|d| {
-            d.check.is_some()
-                && d.fix
-                    .as_ref()
-                    .is_none_or(|fix| matches!(fix.kind, FixKind::Model { .. }))
+            d.has_check()
+                && d.fixes()
+                    .all(|fix| fix.kind.block().served_by() == Server::Agent)
         })
     };
     Ok(Permitted {

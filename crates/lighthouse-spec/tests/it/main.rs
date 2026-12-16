@@ -1,6 +1,8 @@
 //! The rule catalog, its checks, fixes and documents, one binary.
 
+mod architecture;
 mod attributes;
+mod blocks;
 mod catalog;
 mod checks;
 mod clean_code;
@@ -12,6 +14,7 @@ mod fixes;
 mod harness_free;
 mod kinds;
 mod kinds_option;
+mod languages;
 mod layers;
 mod local;
 mod models;

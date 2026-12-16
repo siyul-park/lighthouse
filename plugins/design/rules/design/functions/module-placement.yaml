@@ -43,7 +43,7 @@ spec:
   severity: info
   check:
     type: model
-    select: >-
+    where: >-
       object.func != null && object.func.placement.move && object.func.placement.level != 'owner'
   provenance:
     wasDerivedFrom:

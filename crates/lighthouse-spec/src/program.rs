@@ -103,50 +103,6 @@ pub enum Batching {
     Once,
 }
 
-/// The programs a rule binds at one point: its own, and the ones of the
-/// languages that give their own.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Programs {
-    own: Program,
-    languages: BTreeMap<String, Program>,
-}
-
-impl Programs {
-    pub(crate) fn new(own: &Program, languages: BTreeMap<String, Program>) -> Self {
-        Self {
-            own: own.clone(),
-            languages,
-        }
-    }
-
-    /// The program for the files of `language`: the one the language gives,
-    /// else the rule's own; `None` where neither has a command.
-    pub fn of(&self, language: &str) -> Option<&Program> {
-        self.languages
-            .get(language)
-            .or_else(|| (!self.own.command.is_empty()).then_some(&self.own))
-    }
-
-    /// Whether `language` gives a program of its own.
-    pub fn is_language(&self, language: &str) -> bool {
-        self.languages.contains_key(language)
-    }
-
-    /// The rule's own program, which has no command when every language
-    /// gives its own.
-    pub fn own(&self) -> &Program {
-        &self.own
-    }
-
-    /// Every program, the rule's own first when it has a command.
-    pub fn all(&self) -> impl Iterator<Item = &Program> {
-        (!self.own.command.is_empty())
-            .then_some(&self.own)
-            .into_iter()
-            .chain(self.languages.values())
-    }
-}
-
 /// A program as the files write it. Where a program is a table of its own
 /// (a `check` or a `fix`), its fields stand beside the others.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -155,10 +111,7 @@ pub struct Program {
     /// The program and its arguments, run without a shell. `{{ request.file.path }}`,
     /// `{{ request.files }}`, `{{ request.finding.line }}`, `{{ request.finding.symbol }}`, `{{ request.rule.id }}` and `{model}` fill whole
     /// arguments where the binding point accepts them; they say how many
-    /// files a run is given. A rule's `check` and `fix` may leave it out
-    /// when each language it covers gives its own program under
-    /// `languages.<id>`.
-    #[serde(default)]
+    /// files a run is given.
     pub command: Vec<String>,
     /// The command that tells many files at once, for a check whose `command`
     /// takes the text of one file on stdin (`stdin: file`): a run over `{{ request.files }}`

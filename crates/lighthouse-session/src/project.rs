@@ -15,7 +15,7 @@ use lighthouse_engine::{CommandModels, Conflicts, Engine, Orders};
 use lighthouse_model::Format;
 use lighthouse_plugin::{ModelClient, Registry};
 use lighthouse_rpc::{CommandModel, PluginCatalog, Registered, StartOptions, Started};
-use lighthouse_spec::{Catalog, CheckKind, Files, FixKind, ProjectFiles, load_local, local_files};
+use lighthouse_spec::{Catalog, Files, ProjectFiles, load_local, local_files};
 use lighthouse_spec::{Config, FILE_NAME, LOCAL_PACK, Layers, Surface};
 
 use crate::{Result, environment, permit::permitted};
@@ -552,18 +552,10 @@ pub(crate) fn program_files(config: &Config, local: Option<&Catalog>, root: &Pat
         }
     }
     for rule in local.iter().flat_map(|local| local.rules()) {
-        let checks = rule.check.as_ref().and_then(|check| match &check.kind {
-            CheckKind::Command(command) => Some(command.programs(rule)),
-            _ => None,
-        });
-        let fixes = rule.fix.as_ref().and_then(|fix| match &fix.kind {
-            FixKind::Command(command) => Some(command.programs(rule)),
-            _ => None,
-        });
-        for programs in [checks, fixes] {
-            for program in programs.iter().flat_map(|p| p.all()) {
-                argv.push(program.command.clone());
-            }
+        let checks = rule.checks().filter_map(|check| check.kind.program());
+        let fixes = rule.fixes().filter_map(|fix| fix.kind.program());
+        for program in checks.chain(fixes) {
+            argv.push(program.command.clone());
         }
     }
     let root = root.canonicalize().ok();

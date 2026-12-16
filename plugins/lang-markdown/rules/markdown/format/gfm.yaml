@@ -29,18 +29,13 @@ spec:
   requirement: >-
     A Markdown file MUST pass markdownlint-cli2.
   severity: warn
-  check:
-    type: command
-    files:
-      - "**/*.md"
-      - "**/*.markdown"
-  fix:
-    type: command
-    safety: unsafe
-    priority: -100
   languages:
     markdown:
       check:
+        type: command
+        files:
+          - "**/*.md"
+          - "**/*.markdown"
         command:
           - markdownlint-cli2
           - "{{ request.file.path }}"
@@ -48,6 +43,9 @@ spec:
         success: [0]
         independent: true
       fix:
+        type: command
+        safety: unsafe
+        priority: -100
         command:
           - markdownlint-cli2
           - "--fix"

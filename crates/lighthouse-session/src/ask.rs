@@ -10,7 +10,7 @@ use std::{
 use lighthouse_engine::Overlays;
 use lighthouse_model::{Diagnostic, Incomplete, Severity, slashed};
 use lighthouse_report::{Detail, FixInfo, Gap};
-use lighthouse_spec::{Catalog, CheckKind};
+use lighthouse_spec::Catalog;
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::Value;
@@ -53,7 +53,7 @@ impl Answer {
             .catalog
             .rules()
             .filter(|d| active.contains(d.id()))
-            .filter(|d| matches!(d.check.as_ref().map(|c| &c.kind), Some(CheckKind::Model(_))))
+            .filter(|d| d.asks_model())
             .map(|d| d.id().to_owned())
             .collect())
     }

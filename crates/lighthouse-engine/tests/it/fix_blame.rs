@@ -3,7 +3,8 @@
 
 use std::{fs, path::Path};
 
-use lighthouse_engine::{Engine, FixBinding, FixReport, FixRun, FixedBy, Needs};
+use lighthouse_engine::{Engine, FixBinding, FixReport, FixRun, FixedBy};
+use lighthouse_model::ucm::Requirements;
 use lighthouse_model::{
     Diagnostic, Fingerprint, LineIndex, Options, Safety, Severity, Span,
     ucm::{EditOp, FixOutcome},
@@ -13,6 +14,7 @@ use lighthouse_plugin::{
     Plugin, PluginManifest, Registry, Rule, RuleManifest,
 };
 use lighthouse_spec::Config;
+use lighthouse_spec::Server;
 
 use crate::support::*;
 
@@ -241,7 +243,8 @@ fn haunting(
                     requirement: String::new(),
                     context: String::new(),
                 },
-                needs: Needs::Nothing,
+                requirements: Requirements::default(),
+                server: Server::Fixer,
             },
         );
     }

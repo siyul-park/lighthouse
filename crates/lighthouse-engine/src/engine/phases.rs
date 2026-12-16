@@ -3,8 +3,7 @@
 
 use std::sync::OnceLock;
 
-use lighthouse_model::ucm::Capability;
-use lighthouse_plugin::RuleManifest;
+use lighthouse_model::ucm::{Capability, Unmet};
 
 use rayon::ThreadPool;
 
@@ -460,7 +459,7 @@ impl Engine {
         if applies.excludes_by(file, || stated.has_test_code(&file.path)) {
             return None;
         }
-        if let Some((language, missing)) = self.lacking(meta, &applies, file) {
+        if let Some((language, missing)) = self.lacking(rule, &applies, file) {
             gathered.notices.insert(format!(
                 "{}: skipped for language `{language}`, missing capability {missing}",
                 meta.id
@@ -479,7 +478,7 @@ impl Engine {
     /// the rule covers.
     fn lacking(
         &self,
-        meta: &RuleManifest,
+        rule: &dyn Rule,
         applies: &Applicability,
         file: &File,
     ) -> Option<(String, Capability)> {
@@ -493,10 +492,8 @@ impl Engine {
             })
             .map(|(language, _)| language);
         host.into_iter().chain(regions).find_map(|language| {
-            meta.capabilities
-                .iter()
-                .find(|capability| !self.provides(language, **capability))
-                .map(|capability| (language.to_owned(), *capability))
+            let unmet = self.gate(rule, language).err()?;
+            Some((language.to_owned(), Unmet::first_capability(&unmet)?))
         })
     }
 

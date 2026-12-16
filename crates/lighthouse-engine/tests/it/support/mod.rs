@@ -4,12 +4,12 @@
 
 use std::{fs, sync::LazyLock};
 
-use lighthouse_engine::{Engine, FixBinding, FixPlan, FixedBy, Needs};
+use lighthouse_engine::{Engine, FixBinding, FixPlan, FixedBy};
 use lighthouse_model::{
     Diagnostic, Fingerprint, Incomplete, LineIndex, Options, Position, Safety, Severity, Span,
     ucm::{
-        Capability, Edge, EdgeKind, EditOp, File, FixOutcome, Fragment, Node, Place, Resolution,
-        Symbol, SymbolId, SymbolKind, Target, Visibility,
+        Capability, Edge, EdgeKind, EditOp, File, FixOutcome, Fragment, Node, Place, Requirements,
+        Resolution, Symbol, SymbolId, SymbolKind, Target, Visibility,
     },
 };
 use lighthouse_model::{RunScope, ucm::Applicability};
@@ -19,6 +19,7 @@ use lighthouse_plugin::{
     Workspace,
 };
 use lighthouse_spec::Config;
+use lighthouse_spec::Server;
 use tempfile::TempDir;
 
 /// The language manifest of the toy language: it analyzes overlays.
@@ -178,6 +179,12 @@ impl Word {
             },
             word,
         }
+    }
+    /// The rule, needing `capability` of the provider of the files it judges.
+    #[must_use]
+    pub fn requiring(mut self, capability: lighthouse_model::ucm::Capability) -> Self {
+        self.manifest.capabilities.push(capability);
+        self
     }
 }
 
@@ -450,7 +457,8 @@ pub fn plan(fixer: &str, cap: Safety) -> FixPlan {
                 requirement: String::new(),
                 context: String::new(),
             },
-            needs: Needs::Nothing,
+            requirements: Requirements::default(),
+            server: Server::Fixer,
         },
     );
     plan

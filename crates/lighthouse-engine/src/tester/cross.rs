@@ -46,7 +46,8 @@ impl RuleTester<'_> {
                     && d.severity.is_some()
                     && d.applies_to(&example.language)
                     && d.scope.examples != ExampleScope::Exclude
-                    && !model_only(d)
+                    && d.check_in(&example.language).is_some()
+                    && !model_only(d, &example.language)
                     && self.unrunnable(d, example).is_none()
             })
             .collect()
@@ -222,15 +223,10 @@ pub(super) fn judge(example: &Example, hits: &[Hit]) -> Result<Vec<Interference>
     }
 }
 
-/// Whether the rule's check never reports without a model.
-pub(super) fn model_only(rule: &Rule) -> bool {
-    use lighthouse_spec::CheckKind;
-    rule.check.as_ref().is_some_and(|check| {
-        matches!(
-            &check.kind,
-            CheckKind::Cel(cel) if cel.abstain.is_some() && cel.condition.trim() == "false"
-        )
-    })
+/// Whether the rule's check of `language` never reports without a model.
+pub(super) fn model_only(rule: &Rule, language: &str) -> bool {
+    rule.check_in(language)
+        .is_some_and(|check| check.kind.block().model_only())
 }
 
 /// The 1-based lines of `after` that differ from `before`; a removal counts the

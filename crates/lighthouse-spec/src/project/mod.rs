@@ -40,7 +40,7 @@ pub use lighthouse_model::{Format, Metadata, Resource};
 pub use lighthouse_process::Policy;
 use lighthouse_protocol::Selector;
 pub use models::{Evaluation, Models, Routing};
-pub use provider::{CommandProtocol, ModelProvider, ProviderSpec, RESERVED_PROVIDERS, Task};
+pub use provider::{CommandProtocol, ModelProvider, ProviderSpec, RESERVED_PROVIDERS};
 use resolved::Resolved;
 use rules::Place;
 pub use rules::{AttributeSetting, Level, RuleConfig, RuleSetting, Rules, Stage, Step, Trace};

@@ -1,9 +1,7 @@
-//! The programs a rule binds per language: `core/format/formatted` gives
-//! one check and one fix for Go and another for Rust.
+//! The programs a rule binds per language: `core/formatted` gives one check
+//! and one fix for Go and another for Rust, each a full block of its own.
 
-use lighthouse_spec::{
-    CheckKind, CommandCheck, CommandSpec, FixKind, Point, Program, Programs, Rule, Stream,
-};
+use lighthouse_spec::{CheckKind, FixKind, Point, Program, Rule, Stream};
 
 fn formatted() -> &'static Rule {
     lighthouse_test_support::bundled()
@@ -11,64 +9,54 @@ fn formatted() -> &'static Rule {
         .unwrap()
 }
 
-fn check_programs() -> Programs {
-    let rule = formatted();
-    let CheckKind::Command(check) = &rule.check.as_ref().unwrap().kind else {
-        panic!("a command check is expected");
-    };
-    let check: &CommandCheck = check;
-    check.programs(rule.spec())
+fn check_program(rule: &Rule, language: &str) -> Option<Program> {
+    match &rule.check_in(language)?.kind {
+        CheckKind::Command(check) => Some(check.program.clone()),
+        _ => None,
+    }
 }
 
-fn fix_programs() -> Programs {
-    let rule = formatted();
-    let FixKind::Command(fix) = &rule.fix.as_ref().unwrap().kind else {
-        panic!("a command fix is expected");
-    };
-    let fix: &CommandSpec = fix;
-    fix.programs(rule.spec())
+fn fix_program(rule: &Rule, language: &str) -> Option<Program> {
+    match &rule.fix_in(language)?.kind {
+        FixKind::Command(fix) => Some(fix.program.clone()),
+        _ => None,
+    }
 }
 
 #[test]
 fn a_check_takes_the_program_of_the_language() {
-    let programs = check_programs();
-    assert_eq!(programs.of("go").unwrap().command[0], "goimports");
-    assert_eq!(programs.of("rust").unwrap().command[0], "rustfmt");
+    let rule = formatted();
+    assert_eq!(check_program(rule, "go").unwrap().command[0], "goimports");
+    assert_eq!(check_program(rule, "rust").unwrap().command[0], "rustfmt");
 }
 
 #[test]
 fn a_fix_takes_the_program_of_the_language() {
-    let programs = fix_programs();
-    assert_eq!(programs.of("go").unwrap().command[0], "goimports");
-    assert_eq!(programs.of("rust").unwrap().command[0], "rustfmt");
+    let rule = formatted();
+    assert_eq!(fix_program(rule, "go").unwrap().command[0], "goimports");
+    assert_eq!(fix_program(rule, "rust").unwrap().command[0], "rustfmt");
 }
 
 #[test]
-fn a_language_without_a_program_has_none_when_the_rule_has_no_command() {
-    let programs = check_programs();
-    assert!(programs.of("yaml").is_none());
-    assert!(programs.is_language("go"));
-    assert!(!programs.is_language("yaml"));
+fn a_language_without_a_block_has_none_when_the_rule_has_no_check_of_its_own() {
+    let rule = formatted();
+    assert!(rule.check.is_none() && rule.fix.is_none());
+    assert!(rule.check_in("yaml").is_none());
+    assert!(rule.fix_in("yaml").is_none());
 }
 
 #[test]
-fn the_own_program_of_a_rule_with_languages_has_no_command() {
-    assert!(check_programs().own().command.is_empty());
-}
-
-#[test]
-fn all_lists_the_program_of_every_language() {
-    let names: Vec<_> = check_programs()
-        .all()
+fn checks_lists_the_block_of_every_language() {
+    let names: Vec<_> = formatted()
+        .checks()
+        .filter_map(|check| check.kind.program())
         .map(|program| program.command[0].clone())
         .collect();
     assert_eq!(names, ["goimports", "ruff", "rustfmt", "prettier"]);
 }
 
 fn parsed(table: &str) -> Program {
-    let mut program: Program = serde_norway::from_str(table).unwrap();
-    program.command = vec!["go".to_owned()];
-    program
+    serde_norway::from_str(&format!("command: [go]\n{table}")).unwrap()
 }
 
 #[test]

@@ -1,11 +1,11 @@
 //! What a project says about models: references, providers, bindings and the
 //! evaluation policy; and the `model` check as the `cel` check it is.
 
-use lighthouse_model::{Safety, Severity};
+use lighthouse_model::{Safety, Severity, Task};
 use lighthouse_process::Policy;
 use lighthouse_spec::{
-    CommandProtocol, Config, Evaluation, Fix, FixKind, FixPolicy, FixScope, ModelCheck,
-    ModelProvider, Models, Output, Point, Projects, Routing, Select, Subject, Task,
+    CelFix, CommandProtocol, Config, Evaluation, Fix, FixKind, FixPolicy, FixScope, ModelCheck,
+    ModelFix, ModelProvider, Models, Output, Point, Projects, Routing, RpcFix, Select, Subject,
 };
 
 const PROJECT: &str = r#"
@@ -496,7 +496,7 @@ fn a_candidate_rule_is_enabled_beside_the_projects() {
 #[test]
 fn a_model_check_is_a_cel_check_that_never_fails_and_reviews_what_it_selects() {
     let check = ModelCheck {
-        select: Some("object.name.startsWith(\"x\")".to_owned()),
+        condition: Some("object.name.startsWith(\"x\")".to_owned()),
         prompt: Some("Is it x?".to_owned()),
         ..ModelCheck::default()
     };
@@ -593,54 +593,51 @@ fn a_share_to_explore_outside_zero_and_one_is_a_configuration_error() {
 }
 
 #[test]
-fn fix_scope_of_fix_is_the_projects_cap_unless_the_rule_declares_a_narrower_scope() {
+fn the_scope_of_a_fix_is_the_projects_cap_unless_the_rule_declares_a_narrower_scope() {
     let model = |scope| Fix {
         safety: Safety::Unsafe,
         requires: Vec::new(),
         priority: 0,
-        kind: FixKind::Model {
+        kind: FixKind::Model(ModelFix {
             prompt: None,
             scope,
-        },
+        }),
     };
 
-    assert_eq!(FixScope::of_fix(None, FixScope::Files), FixScope::Files);
-    assert_eq!(FixScope::of_fix(None, FixScope::Symbol), FixScope::Symbol);
+    let rpc = Fix {
+        safety: Safety::Unsafe,
+        requires: Vec::new(),
+        priority: 0,
+        kind: FixKind::Rpc(RpcFix::default()),
+    };
+    assert_eq!(rpc.scope(FixScope::Files), FixScope::Files);
+    assert_eq!(rpc.scope(FixScope::Symbol), FixScope::Symbol);
     assert_eq!(
-        FixScope::of_fix(Some(&model(Some(FixScope::Files))), FixScope::Files),
+        model(Some(FixScope::Files)).scope(FixScope::Files),
         FixScope::Files
     );
     assert_eq!(
-        FixScope::of_fix(Some(&model(Some(FixScope::Files))), FixScope::Symbol),
+        model(Some(FixScope::Files)).scope(FixScope::Symbol),
         FixScope::Symbol
     );
-    assert_eq!(
-        FixScope::of_fix(Some(&model(None)), FixScope::Files),
-        FixScope::References
-    );
-    assert_eq!(
-        FixScope::of_fix(Some(&model(None)), FixScope::File),
-        FixScope::File
-    );
+    assert_eq!(model(None).scope(FixScope::Files), FixScope::References);
+    assert_eq!(model(None).scope(FixScope::File), FixScope::File);
     let cel = |scope| Fix {
         safety: Safety::Unsafe,
         requires: Vec::new(),
         priority: 0,
-        kind: FixKind::Cel {
+        kind: FixKind::Cel(CelFix {
             edits: "[]".to_owned(),
             scope,
-        },
+        }),
     };
+    assert_eq!(cel(None).scope(FixScope::Files), FixScope::References);
     assert_eq!(
-        FixScope::of_fix(Some(&cel(None)), FixScope::Files),
-        FixScope::References
-    );
-    assert_eq!(
-        FixScope::of_fix(Some(&cel(Some(FixScope::Files))), FixScope::Files),
+        cel(Some(FixScope::Files)).scope(FixScope::Files),
         FixScope::Files
     );
     assert_eq!(
-        FixScope::of_fix(Some(&model(Some(FixScope::Symbol))), FixScope::Files),
+        model(Some(FixScope::Symbol)).scope(FixScope::Files),
         FixScope::Symbol
     );
 }
@@ -730,4 +727,25 @@ fn a_variable_in_a_header_or_an_environment_must_be_a_name() {
     let name =
         invalid("protocol = \"openai\"\nurl = \"http://x\"\nheaders = { \"A b\" = \"c\" }\n");
     assert!(name.contains("not a header"), "{name}");
+}
+
+#[test]
+fn classifiers() {
+    let binding = binding();
+
+    let named: Vec<_> = binding.classifiers("design/prefer-method").collect();
+    let project: Vec<_> = binding.classifiers("design/other").collect();
+
+    assert_eq!(
+        named,
+        [
+            &["script/sonnet".to_owned()][..],
+            &["openrouter/qwen/qwen3-coder:free".to_owned()][..]
+        ],
+        "the rule's own route, then the project's"
+    );
+    assert_eq!(
+        project,
+        [&["openrouter/qwen/qwen3-coder:free".to_owned()][..]]
+    );
 }

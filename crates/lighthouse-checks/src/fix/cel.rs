@@ -21,7 +21,7 @@ use crate::{
 };
 
 /// The edits and the variables of a check, compiled.
-pub(crate) struct CelFix {
+pub(crate) struct EditsFixer {
     edits: Program,
     variables: Variables,
     /// The node the edits or a variable read as `object`, when they do.
@@ -37,11 +37,21 @@ struct FileValues {
     variables: Vec<(String, Var)>,
 }
 
-impl CelFix {
-    pub(crate) fn new(comp: &Composition, rule: &Rule, edits: &str) -> Result<Self, Error> {
+impl EditsFixer {
+    /// The fix by `edits` for the files of `language`, which reads the
+    /// variables of the check that judges them (the rule's own when `None`).
+    pub(crate) fn new(
+        comp: &Composition,
+        rule: &Rule,
+        edits: &str,
+        language: Option<&str>,
+    ) -> Result<Self, Error> {
         let cel = comp.cel();
         let id = rule.id();
-        let check = rule.cel_check();
+        let check = match language {
+            Some(language) => rule.cel_check_in(language),
+            None => rule.own_cel_check(),
+        };
         let (variables, select) = check.as_ref().map_or((Vec::new(), None), |check| {
             (check.variables.clone(), check.selects(rule.scope.subject))
         });
@@ -52,7 +62,9 @@ impl CelFix {
             &variables,
             &[&edits],
             Role::Fix,
-            rule.attribute_use().fields(),
+            rule.attribute_use()
+                .in_block(language.unwrap_or_default())
+                .fields(),
         )?;
         let object = variables
             .reads_object
@@ -67,7 +79,11 @@ impl CelFix {
             variables,
             object,
             rule: rule.clone(),
-            attributes: rule.attribute_use().refs().to_vec(),
+            attributes: rule
+                .attribute_use()
+                .in_block(language.unwrap_or_default())
+                .refs()
+                .to_vec(),
         })
     }
 
@@ -82,7 +98,7 @@ impl CelFix {
         let fail = |message: String| PluginError::Failed(format!("{id}: fix: {message}"));
         let finding = request.finding;
         let project = request.project;
-        let language = project.file(&finding.file).map(|f| f.lang.as_str());
+        let language = project.file(&finding.file).map(|f| f.analysis_language());
         let options = rule_options(&self.rule, request.options, language)?;
         let indexes = Queried::new(request.queries);
         let over = Over {
@@ -165,7 +181,7 @@ impl CelFix {
         let language = request
             .project
             .file(request.file)
-            .map(|f| f.lang.as_str())
+            .map(|f| f.analysis_language())
             .unwrap_or_default();
         let options = rule_options(&self.rule, request.options, Some(language))?;
         let indexes = Queried::new(request.queries);
@@ -216,7 +232,7 @@ impl CelFix {
     }
 }
 
-/// The values of [`CelFix::values`] as the CEL runtime reads them.
+/// The values of [`EditsFixer::values`] as the CEL runtime reads them.
 fn file_values(values: &Value) -> FileValues {
     let file = values.get("file").filter(|f| !f.is_null()).map(cel_fact);
     let variables = values

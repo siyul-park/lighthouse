@@ -331,7 +331,7 @@ fn every_agent_a_rule_binds_is_a_binding_to_check() {
 
     let edits: Vec<_> = bound
         .bindings()
-        .filter(|(task, _)| *task == lighthouse_spec::Task::Agent)
+        .filter(|(task, _)| *task == lighthouse_model::Task::Agent)
         .map(|(_, reference)| reference)
         .collect();
 

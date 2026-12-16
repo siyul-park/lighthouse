@@ -10,7 +10,7 @@
 use std::{collections::BTreeMap, sync::Arc};
 
 use lighthouse_graph::{Durability, Error as GraphError, Graph};
-use lighthouse_model::ucm::Applicability;
+use lighthouse_model::ucm::{Applicability, Unmet};
 use lighthouse_plugin::{
     BATCH, COMMAND, FINDINGS, Findings, Judged, Judging, Key, Runtime, TOOL, judge, run_batches,
     set_judged,
@@ -120,11 +120,10 @@ impl Engine {
                 .attribute_params(&input.file.path, &input.file.lang, &self.projects)?;
         let mut attributes = AttributeParams::new();
         let mut tasks = Vec::new();
-        for rule in run
-            .rules
-            .iter()
-            .filter(|r| r.manifest().scope == RunScope::File && r.after_suppression() == after)
-        {
+        for rule in run.rules.iter().filter(|r| {
+            r.manifest().scope == RunScope::File
+                && r.after_suppression_in(file.analysis_language()) == after
+        }) {
             let Some((options, level, applies)) =
                 self.judged(run.project, *rule, &resolved, file, &mut gathered)
             else {
@@ -163,10 +162,10 @@ impl Engine {
                 continue;
             };
             let Some(level) = config.level else { continue };
-            let missing = meta.capabilities.iter().find(|c| {
-                languages
-                    .iter()
-                    .any(|&l| !self.provider(l).manifest().capabilities.contains(c))
+            let missing = languages.iter().find_map(|&l| {
+                let language = &self.provider(l).manifest().id;
+                let unmet = self.gate(*rule, language).err()?;
+                Unmet::first_capability(&unmet)
             });
             if let Some(missing) = missing {
                 gathered.notices.insert(format!(
@@ -196,7 +195,7 @@ impl Engine {
     ) -> Task<'s> {
         let meta = rule.manifest();
         let judged =
-            Judged::of(options, applies, self.environment(rule)).with_attributes(attributes);
+            Judged::of(options, applies, self.rule_setting(rule)).with_attributes(attributes);
         let node = meta.revision.is_some()
             && !self.documented.contains(&meta.id)
             && !(rule.reviews() && run.models.asks(&meta.id));
@@ -240,7 +239,7 @@ impl Engine {
     /// What the way `rule` judges depends on besides the code: the plugins,
     /// how the languages are configured, and the rule's own revision. The
     /// build is the `binary` version, which every node reads.
-    pub(super) fn environment(&self, rule: &dyn Rule) -> String {
+    pub(super) fn rule_setting(&self, rule: &dyn Rule) -> String {
         let mut hasher = Hasher::new();
         hasher.update(self.setting());
         hasher.update(rule.manifest().revision.as_deref().unwrap_or_default());

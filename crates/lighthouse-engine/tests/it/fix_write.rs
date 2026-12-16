@@ -2,7 +2,8 @@
 
 use std::fs;
 
-use lighthouse_engine::{Engine, FixBinding, FixPlan, FixRun, FixedBy, Needs};
+use lighthouse_engine::{Engine, FixBinding, FixPlan, FixRun, FixedBy};
+use lighthouse_model::ucm::Requirements;
 use lighthouse_model::{
     Safety,
     ucm::{EditOp, FixOutcome},
@@ -13,6 +14,7 @@ use lighthouse_plugin::{
 };
 use lighthouse_spec::Config;
 use lighthouse_spec::FixScope;
+use lighthouse_spec::Server;
 
 use crate::support::*;
 
@@ -106,7 +108,8 @@ fn pair(dir: &tempfile::TempDir, extra: &str) -> (Engine, FixPlan) {
                 requirement: String::new(),
                 context: String::new(),
             },
-            needs: Needs::Nothing,
+            requirements: Requirements::default(),
+            server: Server::Fixer,
         },
     );
     (
@@ -260,7 +263,8 @@ fn a_write_that_fails_midway_puts_the_written_files_back() {
                 requirement: String::new(),
                 context: String::new(),
             },
-            needs: Needs::Nothing,
+            requirements: Requirements::default(),
+            server: Server::Fixer,
         },
     );
 
@@ -339,7 +343,8 @@ fn a_file_whose_provider_does_not_analyze_overlays_is_not_fixed() {
                 requirement: String::new(),
                 context: String::new(),
             },
-            needs: Needs::Nothing,
+            requirements: Requirements::default(),
+            server: Server::Fixer,
         },
     );
 

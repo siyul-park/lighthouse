@@ -536,10 +536,10 @@ fn the_check_revision_includes_libraries_used_by_fixes_and_cel_bind() {
             safety: lighthouse_model::Safety::Unsafe,
             requires: Vec::new(),
             priority: 0,
-            kind: lighthouse_spec::FixKind::Cel {
+            kind: lighthouse_spec::FixKind::Cel(lighthouse_spec::CelFix {
                 edits: "glob.matches(object.name, 'foo') ? [] : []".to_owned(),
                 scope: None,
-            },
+            }),
         });
         spec
     });

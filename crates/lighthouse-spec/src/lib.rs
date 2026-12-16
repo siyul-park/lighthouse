@@ -4,6 +4,7 @@
 
 mod attribute;
 mod attribute_use;
+mod block;
 mod catalog;
 mod check;
 mod command;
@@ -39,6 +40,7 @@ pub use attribute::{
     CelValue, RESERVED_FIELDS,
 };
 pub use attribute_use::{AttributeRef, AttributeUse};
+pub use block::{Block, CheckBlock, FixBlock, Server};
 pub use catalog::load::{Files, load_local, local_dir, local_files};
 pub use catalog::{Catalog, LOCAL_PACK};
 pub use check::{At, CelCheck, Check, CheckKind, Identity, Select, Variable};
@@ -53,7 +55,7 @@ pub use expression::{
     parse_template, program_calls, program_identifiers, root_reads, variable_reads,
 };
 pub use files::{Listing, ProjectFiles};
-pub use fix::{CommandSpec, Fix, FixKind, FixScope};
+pub use fix::{CelFix, CommandFix, Fix, FixKind, FixScope, ModelFix, RpcFix};
 pub use generated::markers as generated_markers;
 pub use gitattributes::GitAttributes;
 pub use ignores::matcher as ignore_matcher;
@@ -67,15 +69,15 @@ pub use origin::{Origin, Origins, is_root, is_subject, rooted_in};
 pub use pack::{Pack, Section};
 pub(crate) use pack::{PackSpec, SectionSpec};
 pub use program::{
-    Batching, Cwd, DEFAULT_TIMEOUT, LONG_TIMEOUT, Output, Point, Program, ProgramSpec, Programs,
-    Sandbox, Sarif, SarifColumns, Stdin, Stream, file_fact, request,
+    Batching, Cwd, DEFAULT_TIMEOUT, LONG_TIMEOUT, Output, Point, Program, ProgramSpec, Sandbox,
+    Sarif, SarifColumns, Stdin, Stream, file_fact, request,
 };
 pub use project::{
     BUNDLED, CommandProtocol, Config, Entry, EnvironmentRule, EnvironmentSpec, Evaluation,
     EventsSpec, FILE_NAME, FILE_NAMES, FixEnvironment, FixPolicy, FixSpec, GlobSet, InjectionSpec,
     Layer, Layers, Level, ModelProvider, Models, OverrideSpec, PluginRef, ProjectSpec, Projects,
     RESERVED_PROVIDERS, Routing, RuleConfig, RuleSetting, Rules, SandboxSpec, SignalsSpec, Stage,
-    Step, Surface, Task, TestNamingSpec, Trace, glob_set,
+    Step, Surface, TestNamingSpec, Trace, glob_set,
 };
 pub use rule::RuleStatus;
 pub use rule::{LanguageSpec, Provenance, Rule, RuleSpec, authored_severity};

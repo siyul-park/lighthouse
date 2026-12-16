@@ -18,7 +18,7 @@ use std::{
     sync::{Mutex, PoisonError},
 };
 
-use lighthouse_spec::{Example, Fix, FixKind, FixScope};
+use lighthouse_spec::{Example, Fix, FixScope};
 
 use super::brief;
 use crate::{
@@ -39,7 +39,7 @@ pub(super) const MAX_FINDINGS: usize = 20;
 /// is bound to (`[models] agent`, or its own `agent`) and counts what happens.
 pub(super) struct ModelFixer<'e> {
     route: Route<'e>,
-    fixes: &'e BTreeMap<String, ModelFix>,
+    fixes: &'e BTreeMap<String, AgentBrief>,
     pub(super) account: Account,
     /// What the agents said, for the notes of the run.
     said: Mutex<Vec<String>>,
@@ -52,7 +52,7 @@ pub(super) struct ModelFixer<'e> {
 impl<'e> ModelFixer<'e> {
     /// The fixer of the model fixes of `fixes`; `None` when the run has none
     /// or no agent to ask.
-    pub(super) fn new(engine: &'e Engine, fixes: &'e BTreeMap<String, ModelFix>) -> Option<Self> {
+    pub(super) fn new(engine: &'e Engine, fixes: &'e BTreeMap<String, AgentBrief>) -> Option<Self> {
         if fixes.is_empty() {
             return None;
         }
@@ -108,7 +108,7 @@ impl<'e> ModelFixer<'e> {
 /// What a rule tells the agent besides its requirement, and how far the
 /// agent may go.
 #[derive(Debug, Clone)]
-pub(super) struct ModelFix {
+pub(super) struct AgentBrief {
     /// The `prompt` of the fix.
     instruction: Option<String>,
     /// Examples that show a fix, as the brief shows them.
@@ -118,18 +118,15 @@ pub(super) struct ModelFix {
     scope: FixScope,
 }
 
-impl ModelFix {
+impl AgentBrief {
     /// The fix by a model of a rule whose `fix` is `fix`, if any, with
     /// `cap` the widest scope the project allows.
     pub(super) fn of(fix: Option<&Fix>, examples: &[Example], cap: FixScope) -> Self {
-        let instruction = match fix.map(|f| &f.kind) {
-            Some(FixKind::Model { prompt, .. }) => prompt.clone(),
-            _ => None,
-        };
+        let instruction = fix.and_then(|f| f.kind.block().prompt()).map(str::to_owned);
         Self {
             instruction,
             examples: brief::examples_for(examples),
-            scope: FixScope::of_fix(fix, cap),
+            scope: fix.map_or(cap, |fix| fix.scope(cap)),
         }
     }
 }

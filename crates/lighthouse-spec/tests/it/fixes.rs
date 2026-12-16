@@ -1,7 +1,9 @@
 //! The `fix:` block of a rule: what a catalog accepts and what it refuses.
 
 use lighthouse_model::{Safety, Severity, ucm::Capability};
-use lighthouse_spec::{Catalog, CommandSpec, Fix, FixKind, FixScope, Point, RuleSpec, request};
+use lighthouse_spec::{
+    Catalog, CelFix, CommandFix, Fix, FixKind, FixScope, ModelFix, Point, RuleSpec, request,
+};
 use lighthouse_test_support::catalog::*;
 
 fn rejected(files: Files, needle: &str) {
@@ -41,6 +43,13 @@ const MOVE: &str = "  fix:
        replace(request.finding.span, '// ' + request.rule.id)]
 ";
 
+/// What the fix needs of the provider of its files, in the order of the vocabulary.
+fn capabilities(fix: &Fix) -> Vec<Capability> {
+    fix.requirements(Some(&lighthouse_test_support::cel()))
+        .capabilities()
+        .collect()
+}
+
 #[test]
 fn a_cel_fix_loads_and_its_requirements_follow_from_its_constructors() {
     let catalog = Catalog::from_files(fixable(MOVE), &lighthouse_test_support::cel()).unwrap();
@@ -49,10 +58,10 @@ fn a_cel_fix_loads_and_its_requirements_follow_from_its_constructors() {
 
     assert_eq!(fix.safety, Safety::Safe);
     assert_eq!(
-        fix.needs(&lighthouse_test_support::cel()),
-        [Capability::CompleteReferences, Capability::Extent]
+        capabilities(fix),
+        [Capability::Extent, Capability::CompleteReferences]
     );
-    assert!(matches!(&fix.kind, FixKind::Cel { edits, .. } if edits.contains("move(")));
+    assert!(matches!(&fix.kind, FixKind::Cel(CelFix { edits, .. }) if edits.contains("move(")));
 }
 
 #[test]
@@ -64,10 +73,10 @@ fn a_cel_fix_may_declare_how_far_its_edits_go() {
 
     assert!(matches!(
         &fix.kind,
-        FixKind::Cel {
+        FixKind::Cel(CelFix {
             scope: Some(FixScope::Files),
             ..
-        }
+        })
     ));
 }
 
@@ -79,7 +88,7 @@ fn a_removal_of_a_span_needs_no_extent() {
 
     let fix = catalog.rule("p/a").unwrap().fix.as_ref().unwrap();
 
-    assert!(fix.needs(&lighthouse_test_support::cel()).is_empty());
+    assert!(capabilities(fix).is_empty());
 }
 
 #[test]
@@ -90,11 +99,7 @@ fn removing_or_replacing_a_declaration_needs_its_extent() {
 
         let fix = catalog.rule("p/a").unwrap().fix.as_ref().unwrap();
 
-        assert_eq!(
-            fix.needs(&lighthouse_test_support::cel()),
-            [Capability::Extent],
-            "{edits}"
-        );
+        assert_eq!(capabilities(fix), [Capability::Extent], "{edits}");
     }
 }
 
@@ -119,7 +124,7 @@ fn the_rpc_type_is_kept_without_failing_the_pack() {
     let catalog = Catalog::from_files(fixable(rpc), &lighthouse_test_support::cel()).unwrap();
 
     let fix = catalog.rule("p/a").unwrap().fix.as_ref().unwrap();
-    assert!(matches!(fix.kind, FixKind::Rpc { .. }));
+    assert!(matches!(fix.kind, FixKind::Rpc(_)));
 }
 
 #[test]
@@ -204,7 +209,7 @@ fn a_command_needs_a_program_and_a_usable_timeout() {
     let FixKind::Command(command) = &fix.kind else {
         panic!("command expected");
     };
-    let command: &CommandSpec = command;
+    let command: &CommandFix = command;
     assert_eq!(command.program.command.len(), 3);
     assert_eq!(
         command.program.timeout(Point::Fix),
@@ -272,7 +277,11 @@ fn a_fix_is_part_of_the_rule_version_but_not_of_what_it_means() {
 
     assert_ne!(a.version(), b.version());
     assert_eq!(a.meaning_version(), b.meaning_version());
-    assert_eq!(a.check_revision(None), b.check_revision(None));
+    assert_ne!(
+        a.check_revision(None),
+        b.check_revision(None),
+        "how a finding is fixed is part of how the rule is run"
+    );
 }
 
 #[test]
@@ -348,7 +357,7 @@ fn the_safety_a_project_gives_a_rule_replaces_every_other_in_the_last_place() {
 fn the_bundled_rules_a_model_may_fix_declare_how_far_it_may_go_or_take_references() {
     let bundled = lighthouse_test_support::bundled();
     let scope_of = |id: &str| match &bundled.rule(id).unwrap().fix.as_ref().unwrap().kind {
-        FixKind::Model { scope, .. } => *scope,
+        FixKind::Model(ModelFix { scope, .. }) => *scope,
         other => panic!("{id}: a model fix expected, found {other:?}"),
     };
     for id in [

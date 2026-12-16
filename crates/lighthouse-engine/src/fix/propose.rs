@@ -17,10 +17,13 @@ use std::{
 };
 
 use lighthouse_graph::{Durability, Graph, Input};
-use lighthouse_model::{Diagnostic, Fingerprint, Safety, ucm::Capability};
+use lighthouse_model::{
+    Diagnostic, Fingerprint, Safety,
+    ucm::{Capability, Requirements, Unmet},
+};
 use lighthouse_plugin::FixRule;
 use lighthouse_protocol::hash;
-use lighthouse_spec::Program;
+use lighthouse_spec::{Program, Server};
 use serde::{Deserialize, Serialize};
 
 use super::{
@@ -31,7 +34,7 @@ use super::{
     node::{Ask, FIX, FIXING, Fixed, Fixing, Made},
     program::is_filter,
 };
-use crate::{Engine, Error, Needs, Outcome, Overlays, engine::Scopes, tools};
+use crate::{Engine, Error, Outcome, Overlays, Place, engine::Scopes, tools};
 
 /// Why a fix by a model is left to review when the run asks no model.
 const NO_MODELS: &str =
@@ -190,7 +193,15 @@ impl<'e> Proposer<'e> {
             };
             // A fix that cannot run here is declined before it is asked for.
             // What the run may write of the rest is settled after the checks.
-            if let Err(why) = self.engine.availability().of(&binding.needs) {
+            let place = Place {
+                rule: &finding.rule_id,
+                language: None,
+            };
+            if let Some(why) = self
+                .engine
+                .environment()
+                .why_not(&place, &binding.requirements)
+            {
                 decline(
                     finding,
                     format!("left for review: {why}; `review show` gives the brief"),
@@ -292,10 +303,15 @@ impl<'e> Proposer<'e> {
                 cap: Safety::Unsafe,
                 languages: Vec::new(),
                 // A named command fixer needs what its fix needs.
-                needs: self
+                requirements: self
                     .plan
                     .get(fixer)
-                    .map_or(Needs::Nothing, |named| named.needs.clone()),
+                    .map(|named| named.requirements.clone())
+                    .unwrap_or_default(),
+                server: self
+                    .plan
+                    .get(fixer)
+                    .map_or(Server::Fixer, |named| named.server),
                 rule: FixRule {
                     id: rule.to_owned(),
                     requirement: String::new(),
@@ -304,6 +320,26 @@ impl<'e> Proposer<'e> {
             }),
             None => self.plan.get(rule).cloned(),
         }
+    }
+
+    /// The first capability `requirements` need of the provider of `language`
+    /// that it does not offer.
+    pub(super) fn lacking(
+        &self,
+        rule: &str,
+        language: &str,
+        requirements: &Requirements,
+    ) -> Option<Capability> {
+        let place = Place {
+            rule,
+            language: Some(language),
+        };
+        let unmet = self
+            .engine
+            .environment()
+            .gated(&place, requirements)
+            .err()?;
+        Unmet::first_capability(&unmet)
     }
 
     /// Why an edit of a file in `language` cannot be verified before it is
@@ -370,11 +406,12 @@ impl<'e> Proposer<'e> {
         if let Some(gap) = self.overlay_gap(language) {
             return Err(gap);
         }
-        if let Some(missing) = fixer
-            .manifest()
-            .requires
-            .iter()
-            .find(|c| !engine.provides(language, **c))
+        let analysis = outcome
+            .project
+            .file(&finding.file)
+            .map_or("", |f| f.analysis_language());
+        if let Some(missing) =
+            self.lacking(&finding.rule_id, language, &fixer.requirements_in(analysis))
         {
             return Err(format!(
                 "language `{language}` lacks the capability `{missing}` the fix needs"
@@ -390,20 +427,24 @@ impl<'e> Proposer<'e> {
         &self,
         outcome: &Outcome,
         finding: &Diagnostic,
-        fix: &super::CommandFix,
+        fix: &super::CommandRun,
         sources: &Sources,
     ) -> Result<Option<Ask>, String> {
         let language = outcome
             .project
             .file(&finding.file)
-            .map_or("", |f| f.lang.as_str());
-        let program = fix.programs.of(language);
+            .map_or("", |f| f.analysis_language());
+        let program = fix.of_language(language).map(|block| &block.program);
         if !program.is_some_and(is_filter) {
             return Ok(None);
         }
-        let program = self.program_of(language, fix)?;
+        let block = self.block_of((&finding.rule_id, language), fix)?;
         sources.text(&finding.file)?;
-        Ok(Some(self.asked(outcome, finding, Some(program.clone()))))
+        Ok(Some(self.asked(
+            outcome,
+            finding,
+            Some(block.program.clone()),
+        )))
     }
 
     fn asked(&self, outcome: &Outcome, finding: &Diagnostic, program: Option<Program>) -> Ask {

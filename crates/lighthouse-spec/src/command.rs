@@ -1,10 +1,16 @@
 //! The `command` check: a program (see [`crate::Program`]) whose result is
 //! findings, and the files it is run for.
 
+use std::borrow::Cow;
+
+use lighthouse_model::ucm::{Capability, Requirement, Requirements};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::{Point, Program, Programs, RuleSpec, Subject, glob_set};
+use crate::{
+    Block, CelCheck, CheckBlock, Env, Point, Program, Select, Subject, block::capabilities,
+    glob_set,
+};
 
 /// An external program that checks files, by the process contract. Its
 /// `output` says what it prints (`lines`, `sarif` or `status`); with `lines`,
@@ -26,25 +32,62 @@ pub struct CommandCheck {
     pub files: Vec<String>,
 }
 
-impl CommandCheck {
-    /// The programs of the check: its own and the ones `rule`'s languages
-    /// give.
-    pub fn programs(&self, rule: &RuleSpec) -> Programs {
-        let languages = rule
-            .languages
-            .iter()
-            .filter_map(|(id, l)| Some((id.clone(), l.check.clone()?)))
-            .collect();
-        Programs::new(&self.program, languages)
+impl Block for CommandCheck {
+    fn name(&self) -> &'static str {
+        "command"
     }
 
-    /// The first problem with the command, described. A check without a
-    /// `command` takes its programs from the languages it covers, which the
-    /// rule's validation looks for.
-    pub(crate) fn problem(&self, subject: Subject) -> Option<String> {
+    fn requirements(&self, declared: &[Capability], _cel: Option<&Env>) -> Requirements {
+        let program = self.program.command.first().cloned().unwrap_or_default();
+        capabilities(declared).with(Requirement::Program(program))
+    }
+
+    fn deterministic(&self) -> bool {
+        true
+    }
+
+    fn sources(&self) -> Vec<&str> {
+        Vec::new()
+    }
+
+    fn prompt(&self) -> Option<&str> {
+        None
+    }
+
+    fn program(&self) -> Option<&Program> {
+        Some(&self.program)
+    }
+}
+
+impl CheckBlock for CommandCheck {
+    fn select(&self, _subject: Subject) -> Option<Select> {
+        None
+    }
+
+    fn as_cel(&self, _subject: Subject) -> Option<Cow<'_, CelCheck>> {
+        None
+    }
+
+    fn names_files(&self) -> bool {
+        !self.files.is_empty()
+    }
+
+    fn model_only(&self) -> bool {
+        false
+    }
+
+    fn judges_project(&self) -> bool {
+        true
+    }
+
+    fn runs_in_process(&self) -> bool {
+        true
+    }
+
+    /// The first problem with the command, described.
+    fn problem(&self, _cel: &Env, subject: Subject) -> Option<String> {
         self.program
             .problem_in(Point::Check, subject)
-            .filter(|_| !self.program.command.is_empty())
             .map(|why| format!("check: {why}"))
             .or_else(|| {
                 glob_set(&self.files)

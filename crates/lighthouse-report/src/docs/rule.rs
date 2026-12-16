@@ -77,13 +77,13 @@ pub fn rule_markdown(rule: &Rule, density: Density) -> String {
 /// A rule enforced by review or not at all, with nothing beyond its
 /// requirement.
 pub(super) fn is_row(rule: &Rule) -> bool {
-    rule.check.as_ref().is_none_or(|c| !c.kind.deterministic())
+    !rule.automated()
         && rule.status.is_default()
         && rule.supersedes.is_empty()
         && rule.consequences.is_none()
         && rule.params.as_ref().is_none_or(|o| o.properties.is_empty())
         && rule.examples.is_empty()
-        && rule.fix.is_none()
+        && rule.fixes().next().is_none()
         && rule.provenance.is_empty()
 }
 
@@ -114,9 +114,9 @@ fn row(rule: &Rule) -> String {
             String::new(),
         )
     };
+    // `primary_fix()` stands for the rule as a whole: the page is of the rule.
     let fix = rule
-        .fix
-        .as_ref()
+        .primary_fix()
         .map_or_else(String::new, |_| rule.fix_safety(None).to_string());
     format!(
         "| {id} | {} | {} | {fix} | {requirement} |\n",
@@ -129,7 +129,7 @@ fn entry(rule: &Rule, level_of_title: usize, sources: Option<&str>) -> String {
     let mut out = String::new();
     let _ = writeln!(out, "{} {}\n", "#".repeat(level_of_title), rule.title);
     let mut meta = format!("`{}` · {} · {}", rule.id(), rule.scope.subject, level(rule));
-    if rule.fix.is_some() {
+    if rule.primary_fix().is_some() {
         let _ = write!(meta, " · fix: {}", rule.fix_safety(None));
     }
     if !rule.languages.is_empty() {
@@ -333,7 +333,7 @@ fn with_newline(text: &str) -> String {
 /// The authored severity and the kind of check: `warn · cel`; `doc` for a
 /// rule without a check.
 fn level(rule: &Rule) -> String {
-    match (&rule.check, rule.severity) {
+    match (rule.primary_check(), rule.severity) {
         (Some(check), Some(severity)) => format!("{severity} · {}", check.kind.name()),
         _ => "doc".to_owned(),
     }

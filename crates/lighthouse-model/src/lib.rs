@@ -19,6 +19,7 @@ mod review;
 mod schema;
 mod scope;
 mod signal;
+mod task;
 mod text;
 mod time;
 mod usage;
@@ -49,6 +50,7 @@ pub use review::{AgentKind, Attribution, Judged, Judgment, Label, Role};
 pub use schema::{SCHEMA_URL_BASE, Schema, header, schema, schema_file};
 pub use scope::{ExampleScope, RunScope, TestScope};
 pub use signal::{SignalClass, SignalStatus};
+pub use task::Task;
 pub use text::{
     ColumnUnit, LineIndex, Position, Span, byte_position, eol_of, slashed, squash, utf16_position,
 };

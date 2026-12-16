@@ -4,7 +4,7 @@
 
 use lighthouse_model::{
     Diagnostic, Options,
-    ucm::{Capability, FixOutcome, Model},
+    ucm::{Capability, FixOutcome, Model, Requirements},
 };
 use std::{path::Path, sync::Arc};
 
@@ -71,6 +71,13 @@ pub struct FixRule {
 pub trait Fixer: Send + Sync {
     fn manifest(&self) -> &FixerManifest;
     fn fix(&self, request: &FixRequest) -> Result<FixOutcome, Error>;
+
+    /// What the fix of `language` requires of the place it runs in: that of
+    /// the block that serves the language, when blocks differ. By default the
+    /// capabilities its manifest declares.
+    fn requirements_in(&self, _language: &str) -> std::borrow::Cow<'_, Requirements> {
+        std::borrow::Cow::Owned(Requirements::of_capabilities(&self.manifest().requires))
+    }
 
     /// What the fixes of one file share, which depends on the file and not on
     /// the finding: built once and handed to each as [`FixRequest::values`].

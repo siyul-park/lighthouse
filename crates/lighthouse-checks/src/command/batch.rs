@@ -48,8 +48,8 @@ impl CommandRule {
     pub(crate) fn batched(&self, scope: RunScope) -> bool {
         self.bundled
             && scope == RunScope::File
-            && self.programs.all().next().is_some()
-            && self.programs.all().all(|p| {
+            && self.arms.programs().next().is_some()
+            && self.arms.programs().all(|p| {
                 p.env.is_empty()
                     && p.matrix.is_none()
                     && (!p.batch.is_empty()
@@ -63,18 +63,16 @@ impl CommandRule {
     /// (what it names too).
     pub(crate) fn cacheable(&self, scope: RunScope) -> bool {
         scope == RunScope::File
-            && self.programs.all().next().is_some()
-            && self.programs.all().all(|p| p.env.is_empty())
-            && (self.bundled || self.programs.all().all(|p| p.independent || p.follows))
+            && self.arms.programs().next().is_some()
+            && self.arms.programs().all(|p| p.env.is_empty())
+            && (self.bundled || self.arms.programs().all(|p| p.independent || p.follows))
     }
 
     /// Whether the findings for a file of `language` also depend on which
     /// files the project has: the program is cacheable but not `independent`,
     /// so it may read what the file names.
     pub(super) fn siblings(&self, scope: RunScope, language: &str) -> bool {
-        self.cacheable(scope)
-            && self.programs.of(language).is_some()
-            && !self.alone(scope, language)
+        self.cacheable(scope) && self.arms.of(language).is_some() && !self.alone(scope, language)
     }
 
     /// Whether the findings for a file of `language` are what the program
@@ -83,7 +81,7 @@ impl CommandRule {
     /// changes them.
     fn alone(&self, scope: RunScope, language: &str) -> bool {
         self.cacheable(scope)
-            && self.programs.of(language).is_some_and(|program| {
+            && self.arms.program_of(language).is_some_and(|program| {
                 program.independent || (self.bundled && program.stdin == Stdin::File)
             })
     }
@@ -91,8 +89,8 @@ impl CommandRule {
     /// The programs the findings come from, by name.
     pub(crate) fn tools(&self) -> Vec<String> {
         let names: BTreeSet<&String> = self
-            .programs
-            .all()
+            .arms
+            .programs()
             .filter_map(|p| p.command.first())
             .collect();
         names.into_iter().cloned().collect()
@@ -135,15 +133,13 @@ impl CommandRule {
     pub(super) fn answers(&self, check: Check, files: &[PathBuf]) -> Result<Findings, PluginError> {
         let (meta, ctx, _) = check;
         let mut by: BTreeMap<Option<&str>, Vec<PathBuf>> = BTreeMap::new();
-        for path in files.iter().filter(|path| self.selects(path)) {
+        for path in files {
             let Some(file) = ctx.model.file(path) else {
                 continue;
             };
-            if self.programs.of(&file.lang).is_some() {
-                let key = self
-                    .programs
-                    .is_language(&file.lang)
-                    .then_some(file.lang.as_str());
+            let language = file.analysis_language();
+            if self.arms.of(language).is_some_and(|b| b.selects(path)) {
+                let key = self.arms.is_language(language).then_some(language);
                 by.entry(key).or_default().push(path.clone());
             }
         }
@@ -153,8 +149,11 @@ impl CommandRule {
             .map_or_else(|| ctx.workspace.root.clone(), |dir| dir.path().to_owned());
         let mut answers = Findings::new();
         for (key, files) in by {
-            let Some(program) = key.map_or(Some(self.programs.own()), |l| self.programs.of(l))
-            else {
+            let program = match key {
+                Some(language) => self.arms.program_of(language),
+                None => self.arms.own().map(|block| &block.program),
+            };
+            let Some(program) = program else {
                 continue;
             };
             let Ok(mut runs) = self.invocations(program, check, &root) else {

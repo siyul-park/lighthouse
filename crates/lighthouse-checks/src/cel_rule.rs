@@ -38,7 +38,16 @@ struct Anchor {
 impl CelRule {
     /// Compiles `check` for `rule`. The rule's scope has been checked
     /// against what the check selects when the catalog was validated.
-    pub(crate) fn new(comp: &Composition, rule: &Rule, check: &CelCheck) -> Result<Self, Error> {
+    ///
+    /// `block` is the language whose block it is, `""` for the rule's own:
+    /// the attributes it reads are the ones that block reads.
+    pub(crate) fn new(
+        comp: &Composition,
+        rule: &Rule,
+        check: &CelCheck,
+        block: &str,
+    ) -> Result<Self, Error> {
+        let uses = rule.attribute_use().in_block(block);
         let cel = comp.cel();
         let id = rule.id();
         let select = check
@@ -57,7 +66,7 @@ impl CelRule {
             .as_ref()
             .map(|i| Identity::compile(cel, id, i))
             .transpose()?;
-        let abstain = Abstain::new(cel, rule, check, select)?;
+        let abstain = Abstain::new(cel, rule, check, (select, uses))?;
         let expressions = check
             .expressions()
             .map(|(what, source)| compile(cel, id, &what, source))
@@ -72,7 +81,7 @@ impl CelRule {
             &check.variables,
             &roots,
             Role::Check,
-            rule.attribute_use().fields(),
+            uses.fields(),
         )?;
         let needs = &variables.needs;
         if needs.reads_file_directives() && select != Select::Directive {
@@ -82,7 +91,7 @@ impl CelRule {
             ));
         }
         Ok(Self {
-            attributes: rule.attribute_use().refs().to_vec(),
+            attributes: uses.refs().to_vec(),
             select,
             class: class_of(&needs.reads()),
             abstain,
@@ -93,6 +102,15 @@ impl CelRule {
             at,
             identity,
         })
+    }
+
+    /// The block reading the facts of the graph under `class`, the class of
+    /// what every block of its rule reads together.
+    pub(crate) fn classed(mut self, class: Option<&str>) -> Self {
+        if let Some(class) = class {
+            class.clone_into(&mut self.class);
+        }
+        self
     }
 
     /// The id and version of each library the expressions call: part of what

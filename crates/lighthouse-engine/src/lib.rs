@@ -17,8 +17,8 @@ mod tools;
 pub mod cache;
 
 pub use engine::{
-    Availability, CommandModels, Conflicts, Contradicted, Contradictions, EXIT_INCOMPLETE, Engine,
-    FailOn, Found, Gaps, ModelOptions, Needs, Nogood, NogoodKind, Orders, Outcome, Overlays, Run,
+    CommandModels, Conflicts, Contradicted, Contradictions, EXIT_INCOMPLETE, Engine, Environment,
+    FailOn, Found, Gaps, ModelOptions, Nogood, NogoodKind, Orders, Outcome, Overlays, Place, Run,
     active,
 };
 pub use error::Error;

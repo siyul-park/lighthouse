@@ -10,6 +10,7 @@
 //! places itself in a file of the project is a finding and the rest is the
 //! program's chatter.
 
+mod arms;
 mod batch;
 pub mod sarif;
 
@@ -25,9 +26,11 @@ use lighthouse_plugin::{Context, Error as PluginError, PATHS, RuleManifest};
 use lighthouse_process::{Environment, Home, Job, Ran, context, copy_project, expand};
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
-    Batching, Cwd, GlobSet, Output, Point, Program, Programs, Stdin, Stream, file_fact, glob_set,
+    Batching, Cwd, Output, Point, Program, Stdin, Stream, file_fact,
     request::{FILE, FILES, RULE},
 };
+
+pub(crate) use arms::Arms;
 use serde_json::{Map, Value, json};
 use tempfile::TempDir;
 
@@ -40,8 +43,7 @@ const STATUS_SHOWN: usize = 400;
 
 /// A `command` check, compiled.
 pub(crate) struct CommandRule {
-    programs: Programs,
-    files: Option<GlobSet>,
+    arms: Arms,
     /// What the rule says when a line only names a file.
     title: String,
     /// The program belongs to the bundled catalog, so its findings may be
@@ -53,67 +55,73 @@ pub(crate) struct CommandRule {
     copy: Mutex<Option<(String, Arc<TempDir>)>>,
 }
 
+/// The options of a language over the rule's own (`None`: the rule's).
+pub(crate) type OptionsIn<'a> =
+    dyn Fn(Option<&str>) -> Result<Map<String, Value>, PluginError> + 'a;
+
 impl CommandRule {
-    pub(crate) fn new(
-        spec: &lighthouse_spec::CommandCheck,
-        programs: Programs,
-        title: &str,
-        bundled: bool,
-    ) -> Result<Self, crate::Error> {
-        let files = (!spec.files.is_empty())
-            .then(|| glob_set(&spec.files))
-            .transpose()
-            .map_err(|e| crate::Error::invalid(title, e.to_string()))?;
-        Ok(Self {
-            programs,
-            files,
+    pub(crate) fn new(arms: Arms, title: &str, bundled: bool) -> Self {
+        Self {
+            arms,
             title: title.to_owned(),
             bundled,
             copy: Mutex::new(None),
-        })
+        }
     }
 
+    /// The findings of the rule over the file in `ctx`, or over the project;
+    /// `options_in` gives the options of a language over the rule's own.
     pub(crate) fn check(
         &self,
         meta: &RuleManifest,
         ctx: &Context,
-        options: &Map<String, Value>,
+        options_in: &OptionsIn,
     ) -> Result<Vec<Diagnostic>, PluginError> {
-        let held = self.root_for(ctx, ctx.file.map(|(file, _)| file.path.as_path()))?;
-        let root = held
-            .as_ref()
-            .map_or_else(|| ctx.workspace.root.clone(), |dir| dir.path().to_owned());
-        let runs = |program| self.invocations(program, (meta, ctx, options), &root);
         if meta.scope == RunScope::File {
             let Some((file, text)) = ctx.file else {
                 return Ok(Vec::new());
             };
-            let Some(program) = self.programs.of(&file.lang) else {
+            let language = file.analysis_language();
+            let Some(block) = self.arms.of(language) else {
                 return Ok(Vec::new());
             };
-            if !self.selects(&file.path) {
+            if !block.selects(&file.path) {
                 return Ok(Vec::new());
             }
-            if self.siblings(meta.scope, &file.lang) {
+            let options = options_in(Some(language))?;
+            let held = self.root_for(ctx, Some(file.path.as_path()))?;
+            let root = Self::root_of(ctx, &held);
+            let program = &block.program;
+            if self.siblings(meta.scope, language) {
                 // What the file names may be any file of the project.
                 ctx.queries.pull(PATHS, "")?;
             }
-            if let Some(found) = self.answered((meta, ctx, options), &file.path)? {
+            if let Some(found) = self.answered((meta, ctx, &options), &file.path)? {
                 return Ok(found);
             }
             let mut found = Vec::new();
-            for run in runs(program)? {
+            for run in self.invocations(program, (meta, ctx, &options), &root)? {
                 found.extend(run.in_item(run.one(&file.path, Some(text.get())))?);
             }
             return Ok(found);
         }
+        let held = self.root_for(ctx, None)?;
+        let root = Self::root_of(ctx, &held);
         let mut found = Vec::new();
-        for (program, files) in self.assigned(ctx) {
-            for run in runs(program)? {
+        for (language, program, files) in self.assigned(ctx) {
+            let options = options_in(language.as_deref())?;
+            for run in self.invocations(program, (meta, ctx, &options), &root)? {
                 found.extend(run.in_item(self.over(&run, program, &files, ctx))?);
             }
         }
         Ok(found)
+    }
+
+    /// The directory the programs run in: the copy of the project, if any,
+    /// else the project.
+    fn root_of(ctx: &Context, held: &Option<Arc<TempDir>>) -> PathBuf {
+        held.as_ref()
+            .map_or_else(|| ctx.workspace.root.clone(), |dir| dir.path().to_owned())
     }
 
     /// The findings of one run of `program` over `files`, as many files per
@@ -236,25 +244,30 @@ impl CommandRule {
     /// Each program that runs over the project, with the files it is run for:
     /// the files it selects, whose language it is the program of. A program
     /// that names no file runs once, for no file.
-    fn assigned(&self, ctx: &Context) -> Vec<(&Program, Vec<PathBuf>)> {
+    fn assigned(&self, ctx: &Context) -> Vec<(Option<String>, &Program, Vec<PathBuf>)> {
         let mut by: BTreeMap<Option<&str>, Vec<PathBuf>> = BTreeMap::new();
-        for file in ctx.model.files().filter(|f| self.selects(&f.path)) {
-            let key = self
-                .programs
-                .is_language(&file.lang)
-                .then_some(file.lang.as_str());
-            if self.programs.of(&file.lang).is_some() {
+        for file in ctx.model.files() {
+            let language = file.analysis_language();
+            if self
+                .arms
+                .of(language)
+                .is_some_and(|b| b.selects(&file.path))
+            {
+                let key = self.arms.is_language(language).then_some(language);
                 by.entry(key).or_default().push(file.path.clone());
             }
         }
-        let own = self.programs.own();
-        if !own.command.is_empty() && own.batching() == Batching::Once {
+        let own = self.arms.own();
+        if own.is_some_and(|b| b.program.batching() == Batching::Once) {
             by.entry(None).or_default();
         }
         by.into_iter()
             .filter_map(|(key, files)| {
-                let program = key.map_or(Some(own), |language| self.programs.of(language))?;
-                Some((program, files))
+                let block = match key {
+                    Some(language) => self.arms.of(language),
+                    None => own,
+                }?;
+                Some((key.map(str::to_owned), &block.program, files))
             })
             .collect()
     }
@@ -298,11 +311,6 @@ impl CommandRule {
         let dir = Arc::new(dir);
         *held = Some((digest, dir.clone()));
         Ok(Some(dir))
-    }
-
-    /// Whether the program is run for `path`.
-    fn selects(&self, path: &Path) -> bool {
-        self.files.as_ref().is_none_or(|files| files.is_match(path))
     }
 }
 

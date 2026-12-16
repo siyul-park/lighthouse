@@ -7,9 +7,33 @@ use lighthouse_model::graph::Graph;
 use serde_json::{Map, Value};
 
 use crate::{
-    Anchor, Attribute, AttributeRef, AttributeSubject, AttributeUse, Env, Error, FieldRead,
-    FixKind, Pack, Rule, Select, TemplatePart, field_reads, parse_template,
+    Anchor, Attribute, AttributeRef, AttributeSubject, AttributeUse, Check, Env, Error, FieldRead,
+    Fix, Pack, Rule, Select, TemplatePart, field_reads, parse_template,
 };
+
+/// The expressions a block reads, and what its checks select.
+#[derive(Default)]
+struct Reading {
+    sources: Vec<String>,
+    selects: Vec<Option<Select>>,
+}
+
+impl Reading {
+    fn add(&mut self, other: &Self) {
+        self.sources.extend(other.sources.iter().cloned());
+        self.selects.extend(other.selects.iter().copied());
+    }
+
+    /// The kind of node the block selects, when attributes can be its field.
+    fn select(&self, rule: &Rule) -> Option<AttributeSubject> {
+        self.selects
+            .first()
+            .copied()
+            .flatten()
+            .or_else(|| Select::of(rule.scope.subject))
+            .and_then(AttributeSubject::of)
+    }
+}
 
 /// The fields the blocks of `attribute` read, `fields` being those of the
 /// attributes of the layer.
@@ -30,40 +54,48 @@ pub(super) fn reads_of_attribute(
 }
 
 /// `rule` with what its expressions read of nodes, `fields` being those
-/// of the attributes of the layer.
+/// of the attributes of the layer: in all of its blocks together (what it
+/// means), and in each block that judges a language on its own.
 pub(super) fn reads_of_rule(
     cel: &Env,
     rule: Rule,
     fields: &BTreeSet<String>,
 ) -> Result<Rule, Error> {
     let id = rule.id();
-    let mut sources: Vec<String> = Vec::new();
-    let check = rule.cel_check();
-    if let Some(check) = &check {
-        sources.extend(check.expressions().map(|(_, source)| source.to_owned()));
-        sources.extend(check.variables.iter().map(|v| v.expression.clone()));
-        let message = parse_template(&check.message)
-            .map_err(|e| Error::invalid(id, format!("message: {e}")))?;
-        sources.extend(message.into_iter().filter_map(|part| match part {
-            TemplatePart::Hole(source) => Some(source),
-            TemplatePart::Text(_) => None,
-        }));
+    // The block of the rule's own, and of each language that gives a check
+    // or a fix: the effective pair the files of that language are run by.
+    let mut pairs = vec![(String::new(), rule.check.as_ref(), rule.fix.as_ref())];
+    for (language, spec) in &rule.languages {
+        if spec.check.is_some() || spec.fix.is_some() {
+            pairs.push((
+                language.clone(),
+                rule.check_in(language),
+                rule.fix_in(language),
+            ));
+        }
     }
-    if let Some(FixKind::Cel { edits, .. }) = rule.fix.as_ref().map(|f| &f.kind) {
-        sources.push(edits.clone());
+    let mut union = Reading::default();
+    let mut blocks = BTreeMap::new();
+    for (key, check, fix) in &pairs {
+        let block = read_block(&rule, check.as_ref().copied(), fix.as_ref().copied())?;
+        union.add(&block);
+        blocks.insert(key.clone(), block);
     }
-    let select = check
-        .as_ref()
-        .and_then(|check| check.selects(rule.scope.subject))
-        .or_else(|| Select::of(rule.scope.subject))
-        .and_then(AttributeSubject::of);
-    let found = reads(cel, id, sources.iter().map(String::as_str), fields)?;
-    let uses = AttributeUse {
-        reads: found.into_iter().collect(),
-        select,
-        ..AttributeUse::default()
+    let uses_of = |reading: &Reading| -> Result<AttributeUse, Error> {
+        let found = reads(cel, id, reading.sources.iter().map(String::as_str), fields)?;
+        Ok(AttributeUse {
+            reads: found.into_iter().collect(),
+            select: reading.select(&rule),
+            ..AttributeUse::default()
+        })
     };
-    drop(check);
+    let mut uses = uses_of(&union)?;
+    // A rule whose blocks are all its own has the one block.
+    if pairs.len() > 1 {
+        for (key, block) in &blocks {
+            uses.blocks.insert(key.clone(), uses_of(block)?);
+        }
+    }
     Ok(rule.with_attribute_use(uses))
 }
 
@@ -108,44 +140,105 @@ pub(super) fn settle(packs: &mut [Pack], attributes: &mut [Attribute]) -> Result
         .flat_map(|p| &mut p.sections)
         .flat_map(|s| &mut s.rules)
     {
+        let context = (&by_id, attributes, &languages);
+        // What the rule means is what its blocks read together, each
+        // resolved against what that block selects.
         let uses = rule.attribute_use();
-        let direct = refs(&uses.reads, uses.select, attributes);
-        let mut settled = uses.clone();
-        settled.closures.clear();
-        settled.revisions.clear();
-        settled.closure = closure(&direct, |id| {
-            by_id[id].linked().into_iter().map(str::to_owned).collect()
-        });
-        if settled.closure.is_empty() {
-            settled.meaning = None;
-            settled.revision = None;
+        let direct: BTreeMap<String, AttributeRef> = if uses.blocks.is_empty() {
+            refs(&uses.reads, uses.select, attributes)
         } else {
-            let content = |ids: &[String], f: &dyn Fn(&Attribute) -> Value| -> Value {
-                Value::Object(
-                    ids.iter()
-                        .map(|id| (id.clone(), f(by_id[id.as_str()])))
-                        .collect::<Map<_, _>>(),
-                )
-            };
-            settled.meaning = Some(content(&settled.closure, &Attribute::meaning_content));
-            settled.revision = Some(content(&settled.closure, &Attribute::revision_content));
-            for language in &languages {
-                let reached = closure(&direct, |id| {
-                    by_id[id]
-                        .refs_in(language)
-                        .iter()
-                        .map(|r| r.id.clone())
-                        .collect()
-                });
-                let revision = content(&reached, &|a| a.revision_in(language));
-                settled.closures.insert((*language).to_owned(), reached);
-                settled.revisions.insert((*language).to_owned(), revision);
-            }
+            uses.blocks
+                .values()
+                .flat_map(|block| refs(&block.reads, block.select, attributes))
+                .collect::<Vec<_>>()
         }
-        settled.refs = direct;
+        .into_iter()
+        .map(|r| (r.id.clone(), r))
+        .collect();
+        let mut settled = settle_use(uses, direct.into_values().collect(), context);
+        for (key, block) in &uses.blocks {
+            let direct = refs(&block.reads, block.select, attributes);
+            settled
+                .blocks
+                .insert(key.clone(), settle_use(block, direct, context));
+        }
         rule.set_attribute_use(settled);
     }
     Ok(())
+}
+
+fn read_block(rule: &Rule, check: Option<&Check>, fix: Option<&Fix>) -> Result<Reading, Error> {
+    let mut reading = Reading::default();
+    if let Some(check) = check.and_then(|check| rule.cel_of(check)) {
+        let source = |s: &str| s.to_owned();
+        reading.sources.extend(
+            check
+                .expressions()
+                .map(|(_, expression)| source(expression)),
+        );
+        reading
+            .sources
+            .extend(check.variables.iter().map(|v| v.expression.clone()));
+        let message = parse_template(&check.message)
+            .map_err(|e| Error::invalid(rule.id(), format!("message: {e}")))?;
+        reading
+            .sources
+            .extend(message.into_iter().filter_map(|part| match part {
+                TemplatePart::Hole(source) => Some(source),
+                TemplatePart::Text(_) => None,
+            }));
+        reading.selects.push(check.selects(rule.scope.subject));
+    }
+    if let Some(fix) = fix {
+        reading
+            .sources
+            .extend(fix.kind.block().sources().into_iter().map(str::to_owned));
+    }
+    Ok(reading)
+}
+
+/// `uses` with the attributes it reads settled: the ones read directly, those
+/// they read in their turn, and how each computes in every language.
+fn settle_use(
+    uses: &AttributeUse,
+    direct: Vec<AttributeRef>,
+    (by_id, _, languages): (&BTreeMap<&str, &Attribute>, &[Attribute], &BTreeSet<&str>),
+) -> AttributeUse {
+    let mut settled = uses.clone();
+    settled.blocks.clear();
+    settled.closures.clear();
+    settled.revisions.clear();
+    settled.closure = closure(&direct, |id| {
+        by_id[id].linked().into_iter().map(str::to_owned).collect()
+    });
+    if settled.closure.is_empty() {
+        settled.meaning = None;
+        settled.revision = None;
+    } else {
+        let content = |ids: &[String], f: &dyn Fn(&Attribute) -> Value| -> Value {
+            Value::Object(
+                ids.iter()
+                    .map(|id| (id.clone(), f(by_id[id.as_str()])))
+                    .collect::<Map<_, _>>(),
+            )
+        };
+        settled.meaning = Some(content(&settled.closure, &Attribute::meaning_content));
+        settled.revision = Some(content(&settled.closure, &Attribute::revision_content));
+        for language in languages {
+            let reached = closure(&direct, |id| {
+                by_id[id]
+                    .refs_in(language)
+                    .iter()
+                    .map(|r| r.id.clone())
+                    .collect()
+            });
+            let revision = content(&reached, &|a| a.revision_in(language));
+            settled.closures.insert((*language).to_owned(), reached);
+            settled.revisions.insert((*language).to_owned(), revision);
+        }
+    }
+    settled.refs = direct;
+    settled
 }
 
 /// The fields `sources` of `id` read of nodes, an expression that does not

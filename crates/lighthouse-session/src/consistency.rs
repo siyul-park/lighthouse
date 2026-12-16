@@ -21,7 +21,7 @@ use crate::{
     CheckRequest, Result, Session, active_rules,
     authoring::{complete, layer, local_name},
     check::check_owning,
-    cofiring::{Cofire, likely_implied_by, overlap, sort},
+    cofiring::{Cofire, likely_implied_by, share_a_sort},
     rules::{RuleTest, test_catalog},
 };
 
@@ -530,7 +530,7 @@ pub fn gaps(session: &Session, rule: &Rule) -> Result<Vec<String>> {
         .catalog
         .rules()
         .filter(|d| d.id() != rule.id() && active.contains(d.id()))
-        .filter(|d| sort(d) == sort(rule) && overlap(rule, d, None))
+        .filter(|d| share_a_sort(rule, d))
         .filter(|d| lighthouse_logic::tier(session.comp.cel(), d).tier == Tier::T)
         .map(|d| d.id().to_owned())
         .collect();

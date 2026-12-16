@@ -49,15 +49,15 @@ impl Abstain {
         cel: &Env,
         rule: &Rule,
         check: &CelCheck,
-        select: Select,
+        (select, uses): (Select, &lighthouse_spec::AttributeUse),
     ) -> Result<Option<Self>, Error> {
         let Some(source) = &check.abstain else {
             return Ok(None);
         };
         let id = rule.id();
-        let rule_ref = rule.reference();
+        let rule_ref = rule.reference_with(check.prompt.clone());
         let base = (rule.uid(), check, &rule_ref);
-        let revision = match rule.attribute_use().revision() {
+        let revision = match uses.revision() {
             None => serde_json::to_vec(&base),
             Some(attributes) => serde_json::to_vec(&(base, attributes)),
         }

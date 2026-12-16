@@ -504,3 +504,157 @@ fn a_matrix_naming_a_missing_option_is_refused_when_the_rule_loads() {
             "`matrix` names `platforms`, which is not an option",
         ));
 }
+
+const CEL_SAYS_HELLO: &str = "  check:\n    type: cel\n    select: file\n    where: object.path.startsWith(\"bad\")\n    message: from cel\n";
+
+const COMMAND_SAYS_HELLO: &str = "type: command\n        command: [sh, -c, 'if grep -q hello \"$1\"; then echo \"$1:1: from command\"; exit 1; fi', sh, \"{{ request.file.path }}\"]\n";
+
+/// A rule of file subjects whose own `check` is `own` and whose `text`
+/// language gives `block`, with the sandbox off.
+fn overridden(own: &str, block: &str) -> TempDir {
+    let rule = rule(&format!(
+        "{own}  languages:\n    text:\n      check:\n        {block}"
+    ));
+    let dir = project(&rule);
+    write(
+        dir.path(),
+        "lighthouse.toml",
+        &lighthouse_test_support::project(
+            "plugins = []\n[sandbox]\nenabled = false\n[rules]\n\"local/probe\" = \"error\"\n",
+        ),
+    );
+    dir
+}
+
+/// `lighthouse rule test` over the text examples of `local/probe`: it ran
+/// some, and none failed.
+fn passes_its_examples(dir: &Path) {
+    lighthouse(dir)
+        .args(["rule", "test", "local/probe", "--language", "text"])
+        .assert()
+        .success()
+        .stdout(
+            predicate::str::contains(" 0 failure(s)")
+                .and(predicate::str::contains(" 0 run(s)").not()),
+        );
+}
+
+fn reported(dir: &Path) -> String {
+    let out = lighthouse(dir).arg("check").output().unwrap();
+    String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+#[test]
+fn a_command_block_of_a_language_judges_its_files_in_place_of_a_cel_check() {
+    let dir = overridden(CEL_SAYS_HELLO, COMMAND_SAYS_HELLO);
+
+    let report = reported(dir.path());
+
+    assert!(
+        report.contains("a.txt:1:1: error local/probe: from command"),
+        "{report}"
+    );
+    assert!(!report.contains("from cel"), "{report}");
+    passes_its_examples(dir.path());
+}
+
+#[test]
+fn a_cel_block_of_a_language_judges_its_files_in_place_of_a_command_check() {
+    let own = "  check:\n    type: command\n    command: [sh, -c, 'echo \"$1:1: from command\"; exit 1', sh, \"{{ request.file.path }}\"]\n";
+    let block = "type: cel\n        select: file\n        where: object.path.startsWith(\"bad\")\n        message: from cel\n";
+    let dir = overridden(own, block);
+
+    let report = reported(dir.path());
+
+    assert!(
+        report.contains("bad.txt:1:1: error local/probe: from cel"),
+        "{report}"
+    );
+    assert!(
+        !report.contains("a.txt"),
+        "the command does not judge a text file: {report}"
+    );
+    assert!(!report.contains("from command"), "{report}");
+    passes_its_examples(dir.path());
+}
+
+/// A rule of file subjects judged by `own`, whose `go` language requires a
+/// capability the text provider lacks and whose `text` language gives `block`
+/// (none when empty).
+fn gated(own: &str, block: &str) -> TempDir {
+    let go = "      check:\n        type: command\n        command: [sh, -c, 'exit 0']\n        requires: [complete-references]\n";
+    let text = if block.is_empty() {
+        "    text: {}\n".to_owned()
+    } else {
+        format!("    text:\n      check:\n        {block}")
+    };
+    let rule = rule(&format!("{own}  languages:\n    go:\n{go}{text}"));
+    let dir = project(&rule);
+    write(
+        dir.path(),
+        "lighthouse.toml",
+        &lighthouse_test_support::project(
+            "plugins = []\n[sandbox]\nenabled = false\n[rules]\n\"local/probe\" = \"error\"\n",
+        ),
+    );
+    dir
+}
+
+#[test]
+fn a_capability_a_language_block_requires_is_not_required_of_the_files_of_another_language() {
+    let dir = gated(CEL_SAYS_HELLO, "");
+
+    let report = reported(dir.path());
+
+    assert!(
+        report.contains("bad.txt:1:1: error local/probe: from cel"),
+        "{report}"
+    );
+    assert!(!report.contains("missing capability"), "{report}");
+}
+
+#[test]
+fn a_block_that_reads_the_directives_does_not_defer_the_blocks_of_other_languages() {
+    let own = "  check:\n    type: cel\n    select: directive\n    where: 'false'\n    message: from directive\n";
+    let dir = gated(own, COMMAND_SAYS_HELLO);
+
+    let report = reported(dir.path());
+
+    assert!(
+        report.contains("a.txt:1:1: error local/probe: from command"),
+        "a file without a directive is judged by the block of its language: {report}"
+    );
+}
+
+#[test]
+fn a_variable_a_language_check_declares_serves_the_fix_the_rule_gives() {
+    let block = "type: cel\n        select: file\n        variables: [{ name: limit, expression: '1' }]\n        where: variables.limit > 0 && object.path.startsWith(\"bad\") && object.lines > 0\n        message: from cel\n";
+    let fix = "  fix:\n    safety: safe\n    type: cel\n    edits: 'variables.limit > 0 ? [remove({\"start\": {\"line\": 1, \"col\": 1}, \"end\": {\"line\": 1, \"col\": 6}})] : []'\n";
+    let rule = rule(&format!(
+        "{fix}  languages:\n    text:\n      check:\n        {block}"
+    ))
+    .replace(
+        "      expect: [{ line: 1 }]",
+        "      expect: [{ line: 1 }]\n      fixed: [{ path: bad.txt, body: '' }]",
+    );
+    let dir = project(&rule);
+
+    passes_its_examples(dir.path());
+}
+
+#[test]
+fn a_command_over_the_project_runs_over_the_params_of_its_own_language() {
+    let params = "  params:\n    properties:\n      platforms:\n        type: array\n        items: { type: object, properties: { GOOS: { type: string } } }\n        default: []\n        description: The platforms to run for.\n    additionalProperties: false\n";
+    let text = "  languages:\n    text:\n      params: { platforms: [{ GOOS: linux }] }\n      check:\n        type: command\n        command: [sh, -c, 'echo \"a.txt:1: $GOOS\"; exit 1']\n        files: [\"a.txt\"]\n        matrix: platforms\n";
+    let rule = rule(&format!("{params}{text}"))
+        .replace("subject: file", "subject: project")
+        .replace(
+            "      expect: [{ line: 1 }]",
+            "      params: { platforms: [{ GOOS: linux }] }\n      expect: [{ line: 1 }]",
+        );
+    let dir = project(&rule);
+
+    let report = reported(dir.path());
+
+    assert!(report.contains("GOOS=linux: linux"), "{report}");
+}

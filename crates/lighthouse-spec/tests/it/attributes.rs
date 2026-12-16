@@ -531,7 +531,7 @@ fn attribute_revision_in() {
 fn a_model_check_reads_the_attributes_its_select_names() {
     let model = "  check:
     type: model
-    select: 'request.file.layout.blocks.size() > 1'
+    where: 'request.file.layout.blocks.size() > 1'
     prompt: Is it arranged?
   examples:
     - name: bad
@@ -681,5 +681,114 @@ fn the_revision_of_a_rule_in_one_language_ignores_the_blocks_of_others() {
         two.rule("p/a").unwrap().check_revision(None),
         three.rule("p/a").unwrap().check_revision(None),
         "without a language, every block counts"
+    );
+}
+
+/// A rule that reads nothing of its own, whose `go` check reads `layout`.
+const GO_READS_LAYOUT: &str = "  check:
+    type: cel
+    select: file
+    where: 'true'
+    message: m
+  languages:
+    go:
+      check:
+        type: cel
+        select: file
+        where: 'request.file.layout > 0'
+        message: m
+    rust: {}
+  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{ path: a.go, body: 'package a' }]
+      expect: [{ line: 1 }]
+    - name: good
+      language: rust
+      kind: valid
+      files: [{ path: a.rs, body: 'fn a() {}' }]
+";
+
+fn go_layout(expression: &str) -> Catalog {
+    let spec = format!(
+        "  subject: file\n  field: layout\n  description: d\n  languages:\n    go:\n      value:\n        type: cel\n        expression: '{expression}'\n"
+    );
+    let files = [("p/l.yaml".to_owned(), attribute("p/l", &spec))];
+    catalog(&files, GO_READS_LAYOUT).unwrap()
+}
+
+#[test]
+fn a_block_reads_the_attributes_of_its_own_check_only() {
+    let catalog = go_layout("1");
+    let uses = catalog.rule("p/a").unwrap().attribute_use();
+
+    assert_eq!(uses.in_block("go").closure_in("go"), ["p/l"]);
+    assert!(uses.in_block("rust").closure_in("rust").is_empty());
+    assert_eq!(uses.closure(), ["p/l"], "the rule as a whole reads it");
+}
+
+#[test]
+fn the_check_revision_of_a_language_ignores_the_attributes_only_another_block_reads() {
+    let (one, two) = (go_layout("1"), go_layout("2"));
+    let revision =
+        |catalog: &Catalog, language| catalog.rule("p/a").unwrap().check_revision(Some(language));
+
+    assert_eq!(revision(&one, "rust"), revision(&two, "rust"));
+    assert_ne!(revision(&one, "go"), revision(&two, "go"));
+}
+
+/// A symbol rule whose own check selects `function` and whose `go` check
+/// selects `symbol`, both reading `object.foo`.
+const SELECTS_BY_BLOCK: &str = "  check:
+    type: cel
+    select: function
+    where: 'object.foo > 0'
+    message: m
+  languages:
+    go:
+      check:
+        type: cel
+        where: 'object.foo > 0'
+        message: m
+    rust: {}
+  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{ path: a.go, body: 'package a' }]
+      expect: [{ line: 1 }]
+    - name: good
+      language: rust
+      kind: valid
+      files: [{ path: a.rs, body: 'fn a() {}' }]
+";
+
+#[test]
+fn each_block_binds_the_attributes_it_reads_to_what_it_selects() {
+    let attribute = (
+        "p/foo.yaml".to_owned(),
+        attribute(
+            "p/foo",
+            "  subject: function\n  field: foo\n  description: d\n  value:\n    type: cel\n    expression: '1'\n",
+        ),
+    );
+    let mut files = rule_with(SELECTS_BY_BLOCK);
+    for text in files.values_mut() {
+        *text = text.replace("subject: file", "subject: symbol");
+    }
+    files.insert(attribute.0, attribute.1);
+    let catalog = Catalog::from_files(files, &lighthouse_test_support::cel()).unwrap();
+    let uses = catalog.rule("p/a").unwrap().attribute_use();
+
+    assert_eq!(uses.in_block("rust").closure_in("rust"), ["p/foo"]);
+    assert!(
+        uses.in_block("go").closure_in("go").is_empty(),
+        "a function attribute is no field of a symbol"
+    );
+    assert_eq!(
+        uses.closure(),
+        ["p/foo"],
+        "the rule means what its blocks read"
     );
 }

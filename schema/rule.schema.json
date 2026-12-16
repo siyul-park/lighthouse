@@ -59,6 +59,29 @@
         }
       ]
     },
+    "CelFix": {
+      "description": "One CEL expression that returns a list of edits, built with `remove`,\n`add`, `replace`, `move`, `rename` and `reorder`. It sees `finding`,\n`node` (the finding's symbol), `file`, `options` and the check's\n`variables`. An empty list proposes no edit.",
+      "properties": {
+        "edits": {
+          "type": "string"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FixScope"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How far the edits may go; see [`FixScope`]. Default: `references`."
+        }
+      },
+      "required": [
+        "edits"
+      ],
+      "type": "object"
+    },
     "Check": {
       "description": "How a rule is checked, mirroring [`crate::Fix`]: one provider selected by\n`type`, with the fields every provider shares. Which other fields a check\nmay have depends on its `type`; any other is refused.",
       "oneOf": [
@@ -191,17 +214,6 @@
               ],
               "description": "What makes a finding the same one from run to run, as for a `cel` check."
             },
-            "over": {
-              "anyOf": [
-                {
-                  "$ref": "#/$defs/Select"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "What the check ranges over. Default: what the rule's\n`scope.subject` is about. Only subjects of a file can be judged."
-            },
             "prompt": {
               "description": "What the model is told. Default: the rule's requirement.",
               "type": [
@@ -217,22 +229,33 @@
               "type": "array"
             },
             "select": {
-              "description": "CEL over the ranged value that picks the subjects worth asking about;\naim for recall. Default: every subject that matches the rule's scope.",
-              "type": [
-                "string",
-                "null"
-              ]
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Select"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What the check looks at, as a `cel` check's `select` does. Default:\nwhat the rule's `scope.subject` is about. Only subjects of a file can\nbe judged."
             },
             "type": {
               "const": "model",
               "type": "string"
             },
             "variables": {
-              "description": "Named intermediate values for `select`, evaluated in order.",
+              "description": "Named intermediate values for `where`, evaluated in order.",
               "items": {
                 "$ref": "#/$defs/Variable"
               },
               "type": "array"
+            },
+            "where": {
+              "description": "CEL over the selected value that picks the subjects worth asking\nabout; aim for recall. Default: every subject that matches the rule's\nscope.",
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "required": [
@@ -263,8 +286,7 @@
           "type": "array"
         },
         "command": {
-          "default": [],
-          "description": "The program and its arguments, run without a shell. `{{ request.file.path }}`,\n`{{ request.files }}`, `{{ request.finding.line }}`, `{{ request.finding.symbol }}`, `{{ request.rule.id }}` and `{model}` fill whole\narguments where the binding point accepts them; they say how many\nfiles a run is given. A rule's `check` and `fix` may leave it out\nwhen each language it covers gives its own program under\n`languages.<id>`.",
+          "description": "The program and its arguments, run without a shell. `{{ request.file.path }}`,\n`{{ request.files }}`, `{{ request.finding.line }}`, `{{ request.finding.symbol }}`, `{{ request.rule.id }}` and `{model}` fill whole\narguments where the binding point accepts them; they say how many\nfiles a run is given.",
           "items": {
             "type": "string"
           },
@@ -363,9 +385,12 @@
           ]
         }
       },
+      "required": [
+        "command"
+      ],
       "type": "object"
     },
-    "CommandSpec": {
+    "CommandFix": {
       "description": "An external program that fixes a finding, by the process contract. Its\n`output` says what the result is: `files`, the files it changed in a\nscratch copy of the project (a repository of one commit, so tools that need\none find their root), or `stdout`, the new text of `{{ request.file.path }}`, which needs no\ncopy. A result with no change declines the finding, with stderr as the\nreason; a code outside `success`, a signal or a timeout is an error that\napplies nothing. stdout carries only the result; stderr is for people.",
       "properties": {
         "batch": {
@@ -376,8 +401,7 @@
           "type": "array"
         },
         "command": {
-          "default": [],
-          "description": "The program and its arguments, run without a shell. `{{ request.file.path }}`,\n`{{ request.files }}`, `{{ request.finding.line }}`, `{{ request.finding.symbol }}`, `{{ request.rule.id }}` and `{model}` fill whole\narguments where the binding point accepts them; they say how many\nfiles a run is given. A rule's `check` and `fix` may leave it out\nwhen each language it covers gives its own program under\n`languages.<id>`.",
+          "description": "The program and its arguments, run without a shell. `{{ request.file.path }}`,\n`{{ request.files }}`, `{{ request.finding.line }}`, `{{ request.finding.symbol }}`, `{{ request.rule.id }}` and `{model}` fill whole\narguments where the binding point accepts them; they say how many\nfiles a run is given.",
           "items": {
             "type": "string"
           },
@@ -480,6 +504,9 @@
           ]
         }
       },
+      "required": [
+        "command"
+      ],
       "type": "object"
     },
     "Cwd": {
@@ -641,12 +668,9 @@
       "description": "How a rule's findings are fixed and how far the fix can be relied on.\nWhich fields a fix may have depends on its `type`; any other is refused.",
       "oneOf": [
         {
-          "additionalProperties": false,
-          "description": "One CEL expression that returns a list of edits, built with `remove`,\n`add`, `replace`, `move`, `rename` and `reorder`. It sees `finding`,\n`node` (the finding's symbol), `file`, `options` and the check's\n`variables`. An empty list proposes no edit.",
+          "$ref": "#/$defs/CelFix",
+          "description": "One CEL expression that returns a list of edits.",
           "properties": {
-            "edits": {
-              "type": "string"
-            },
             "priority": {
               "description": "Which fix wins when several of one round overlap: higher first.\nTies go by the order of the findings. Default: `0`. A fix that only\nrestates what others decided, such as a formatter's, is negative, so\nthat fixes of content win and formatting follows them.",
               "format": "int32",
@@ -663,17 +687,6 @@
               "$ref": "#/$defs/Safety",
               "description": "Caps what the fixer may claim: a `safe` proposal under an `unsafe`\nrule is downgraded. `safe` is reserved for rules that author `error`."
             },
-            "scope": {
-              "anyOf": [
-                {
-                  "$ref": "#/$defs/FixScope"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "How far the edits may go; see [`FixScope`]. Default: `references`."
-            },
             "type": {
               "const": "cel",
               "type": "string"
@@ -681,13 +694,13 @@
           },
           "required": [
             "type",
-            "edits",
             "safety"
           ],
-          "type": "object"
+          "type": "object",
+          "unevaluatedProperties": false
         },
         {
-          "$ref": "#/$defs/CommandSpec",
+          "$ref": "#/$defs/CommandFix",
           "description": "An external program on a scratch copy of the files.",
           "properties": {
             "priority": {
@@ -719,20 +732,13 @@
           "unevaluatedProperties": false
         },
         {
-          "additionalProperties": false,
+          "$ref": "#/$defs/ModelFix",
           "description": "An agent that edits fixes the finding, and the checks accept the\nresult or not. The project lists the rules this applies to\n(`[fix] rules`); a listed rule without a fix of its own has\nthis one with the defaults.",
           "properties": {
             "priority": {
               "description": "Which fix wins when several of one round overlap: higher first.\nTies go by the order of the findings. Default: `0`. A fix that only\nrestates what others decided, such as a formatter's, is negative, so\nthat fixes of content win and formatting follows them.",
               "format": "int32",
               "type": "integer"
-            },
-            "prompt": {
-              "description": "What the agent is told besides the rule's requirement, such\nas how this rule is usually fixed.",
-              "type": [
-                "string",
-                "null"
-              ]
             },
             "requires": {
               "description": "Provider capabilities the fix needs, besides those its edits imply\n([`Fix::needs`]); without them it is declined.",
@@ -745,17 +751,6 @@
               "$ref": "#/$defs/Safety",
               "description": "Caps what the fixer may claim: a `safe` proposal under an `unsafe`\nrule is downgraded. `safe` is reserved for rules that author `error`."
             },
-            "scope": {
-              "anyOf": [
-                {
-                  "$ref": "#/$defs/FixScope"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "How far the agent's change may go. Undeclared, the rule limits\nnothing and the project's `[fix] scope` decides; declared, it\nnarrows that scope and the project never widens it."
-            },
             "type": {
               "const": "model",
               "type": "string"
@@ -765,16 +760,13 @@
             "type",
             "safety"
           ],
-          "type": "object"
+          "type": "object",
+          "unevaluatedProperties": false
         },
         {
-          "additionalProperties": false,
+          "$ref": "#/$defs/RpcFix",
           "description": "A language plugin's fix method. Reserved: not yet supported.",
           "properties": {
-            "params": {
-              "additionalProperties": true,
-              "type": "object"
-            },
             "priority": {
               "description": "Which fix wins when several of one round overlap: higher first.\nTies go by the order of the findings. Default: `0`. A fix that only\nrestates what others decided, such as a formatter's, is negative, so\nthat fixes of content win and formatting follows them.",
               "format": "int32",
@@ -800,7 +792,8 @@
             "type",
             "safety"
           ],
-          "type": "object"
+          "type": "object",
+          "unevaluatedProperties": false
         }
       ],
       "properties": {
@@ -872,29 +865,29 @@
     },
     "LanguageSpec": {
       "additionalProperties": false,
-      "description": "What one language changes about a rule: the values of its params and\nthe programs that check and fix its files.",
+      "description": "What one language changes about a rule: the values of its params and the\n`check` and `fix` that replace the rule's own for its files. A block here\nstands whole in place of the rule's: nothing is taken from the rule's own,\nand a `check` may be of another `type` (a `fix` may not: see\n[`LanguageSpec::fix`]).",
       "properties": {
         "check": {
           "anyOf": [
             {
-              "$ref": "#/$defs/program"
+              "$ref": "#/$defs/Check"
             },
             {
               "type": "null"
             }
           ],
-          "description": "The program that checks the files of this language, in place of the\nrule's own `command` check, which it needs to be."
+          "description": "How the files of this language are checked, in place of the rule's\n`check`. A `cel` or `model` block selects what the rule's\n`scope.subject` is about, since the meaning is the rule's. A rule\njudged over the project takes only a `command` block here, beside a\n`command` check or none of its own."
         },
         "fix": {
           "anyOf": [
             {
-              "$ref": "#/$defs/program"
+              "$ref": "#/$defs/Fix"
             },
             {
               "type": "null"
             }
           ],
-          "description": "The program that fixes the findings in files of this language, in\nplace of the rule's own `command` fix, which it needs to be."
+          "description": "How the findings in files of this language are fixed, in place of the\nrule's `fix`. The fix blocks of a rule are all `cel` or all `command`\n(a `model` or `rpc` fix stays the rule's own) and agree on `safety`,\n`priority` and `scope`."
         },
         "params": {
           "additionalProperties": true,
@@ -937,6 +930,30 @@
       "required": [
         "name"
       ],
+      "type": "object"
+    },
+    "ModelFix": {
+      "description": "An agent that edits fixes the finding.",
+      "properties": {
+        "prompt": {
+          "description": "What the agent is told besides the rule's requirement, such\nas how this rule is usually fixed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FixScope"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How far the agent's change may go. Undeclared, the rule limits\nnothing and the project's `[fix] scope` decides; declared, it\nnarrows that scope and the project never widens it."
+        }
+      },
       "type": "object"
     },
     "OptionSchema": {
@@ -1009,6 +1026,16 @@
       },
       "type": "object"
     },
+    "RpcFix": {
+      "description": "A language plugin's fix method.",
+      "properties": {
+        "params": {
+          "additionalProperties": true,
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
     "RuleSpec": {
       "additionalProperties": false,
       "description": "A design decision, the way an architecture rule record states one:\nwhat was decided and why, its status, and how it is enforced. The engine\ncompiles `check` into the rule that enforces it. A rule without a\n`check` is documentation only.",
@@ -1055,7 +1082,7 @@
           "additionalProperties": {
             "$ref": "#/$defs/LanguageSpec"
           },
-          "description": "The languages the rule applies to, by language id, with what each\nchanges: option values and the programs of a command. Absent or empty,\nit applies to every language; otherwise to exactly these, and `{}` lists\na language that changes nothing.",
+          "description": "The languages the rule applies to, by language id, with what each\nchanges: option values and the `check` and `fix` that replace the\nrule's own. Absent or empty, it applies to every language; otherwise to\nexactly these, and `{}` lists a language that changes nothing.",
           "type": "object"
         },
         "params": {
@@ -1450,112 +1477,6 @@
           "type": "object"
         }
       ]
-    },
-    "program": {
-      "description": "A program as the files write it. Where a program is a table of its own\n(a `check` or a `fix`), its fields stand beside the others.",
-      "properties": {
-        "batch": {
-          "description": "The command that tells many files at once, for a check whose `command`\ntakes the text of one file on stdin (`stdin: file`): a run over `{{ request.files }}`\nthat names the files it finds something in. A bundled check uses it\nfor the files of a run that have no stored findings, and `command` for\nthe one file an edit changed. Only bundled, and only with `independent`\nfindings. What it names outside the files it was given is left out, and a\nfile it names is run alone with `command`: only the files it does not\nname are answered from it.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "command": {
-          "default": [],
-          "description": "The program and its arguments, run without a shell. `{{ request.file.path }}`,\n`{{ request.files }}`, `{{ request.finding.line }}`, `{{ request.finding.symbol }}`, `{{ request.rule.id }}` and `{model}` fill whole\narguments where the binding point accepts them; they say how many\nfiles a run is given. A rule's `check` and `fix` may leave it out\nwhen each language it covers gives its own program under\n`languages.<id>`.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "cwd": {
-          "$ref": "#/$defs/Cwd",
-          "description": "Where it runs: the project's root, or the directory of `{{ request.file.path }}`, which\na tool that looks for its configuration from where it runs needs\n(`rustfmt` on stdin). `file` needs `stdin: file` or `{{ request.file.path }}` in `command`,\nor a check of a rule whose scope subject is `file`: a run has one\nfile. `{{ request.file.path }}` is then the file's name from that directory, and a\nrelative path the program prints is relative to it. A directory not on\ndisk runs at the root."
-        },
-        "env": {
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "Variables the program is given besides the one allowlist. A value may\nhold `${NAME}`, the user's variable `NAME`, which is never written\ninto a command line, a note, a log or a cache key; a variable that is\nnot set fails the run, naming it.",
-          "type": "object"
-        },
-        "follows": {
-          "description": "The program reads what a file names besides the file (the file a link\npoints to, the modules a `mod` declares), as `lychee` does. A bundled\ncheck keeps the findings of a file while the project's files, the text\nof its files of the same language, the program and its configuration\nare as they were. A check that is neither `independent` nor `follows`\nis run every time, unless it is bundled with Lighthouse.",
-          "type": "boolean"
-        },
-        "independent": {
-          "description": "What the program finds in a file depends on that file and the\nprogram's configuration alone, as `gofmt -l` and `markdownlint-cli2`\ndo; not so for a program that follows what a file names, as `rustfmt`\nfollows `mod` and `lychee` follows links. A run over several files\n(`{{ request.files }}`) then finds in each what a run over it alone finds, which\nlets a check run one program for the files of a batch and tell each\nfile its findings. A bundled check that is `independent` keeps the\nfindings of a file for as long as the file, the program and its\nconfiguration are as they were.",
-          "type": "boolean"
-        },
-        "matrix": {
-          "description": "The name of an option of the rule, a list of objects that map\nvariable names to strings, as `strategy.matrix.include` of GitHub\nActions does. The program runs once for each item, with the item added\nto its `env` (a name `env` has is refused), and each finding's message\nstarts with the item's `KEY=value` pairs. An empty list runs nothing,\nand finds nothing. Only for a check.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "output": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Output"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What it prints, which decides the result. Default: `lines` for a\ncheck, `files` for a fix, `status` for a `[fix] verify` program."
-        },
-        "sandbox": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Sandbox"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What it may reach besides the project's `[sandbox]`."
-        },
-        "sarif": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Sarif"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "How a SARIF log is read; only with `output: sarif`."
-        },
-        "stdin": {
-          "$ref": "#/$defs/Stdin",
-          "description": "What it reads on stdin: nothing, or the text of `{{ request.file.path }}`."
-        },
-        "stream": {
-          "$ref": "#/$defs/Stream",
-          "description": "Which stream holds the program's findings: `stdout`, or `stderr`, where\n`go vet` and `gcassert` print theirs. Only with `output: lines` at a\ncheck. Under `stderr`, a line that places itself in a file of the\nproject is a finding and any other line is the program's chatter."
-        },
-        "success": {
-          "description": "The exit codes that mean the program ran; any other code, a signal or\na timeout is an error. Default: `[0, 1]` for `lines` and `sarif`\n(linters exit 1 with findings), `[0]` otherwise.",
-          "items": {
-            "format": "int32",
-            "type": "integer"
-          },
-          "type": [
-            "array",
-            "null"
-          ]
-        },
-        "timeout": {
-          "description": "How long it may run, such as `30s` or `2m`. Default: `2m`; `10m` for\nan agent and for a `[fix] verify` program.",
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "type": "object"
     }
   },
   "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/rule.schema.json",

@@ -5,10 +5,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use crate::{
-    AttributeUse, Catalog, Check, CheckKind, Error, Example, ExampleKind, Fix, OptionsSchema,
-    Program, Scope,
-};
+use crate::{AttributeUse, Catalog, Check, Error, Example, ExampleKind, Fix, OptionsSchema, Scope};
 use lighthouse_protocol::{RuleRef, hash};
 
 /// A design decision, the way an architecture rule record states one:
@@ -46,9 +43,9 @@ pub struct RuleSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub params: Option<OptionsSchema>,
     /// The languages the rule applies to, by language id, with what each
-    /// changes: option values and the programs of a command. Absent or empty,
-    /// it applies to every language; otherwise to exactly these, and `{}` lists
-    /// a language that changes nothing.
+    /// changes: option values and the `check` and `fix` that replace the
+    /// rule's own. Absent or empty, it applies to every language; otherwise to
+    /// exactly these, and `{}` lists a language that changes nothing.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub languages: BTreeMap<String, LanguageSpec>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -85,22 +82,30 @@ impl Provenance {
     }
 }
 
-/// What one language changes about a rule: the values of its params and
-/// the programs that check and fix its files.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+/// What one language changes about a rule: the values of its params and the
+/// `check` and `fix` that replace the rule's own for its files. A block here
+/// stands whole in place of the rule's: nothing is taken from the rule's own,
+/// and a `check` may be of another `type` (a `fix` may not: see
+/// [`LanguageSpec::fix`]).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LanguageSpec {
     /// Values of the rule's params that replace their defaults here.
     #[serde(default, skip_serializing_if = "Map::is_empty")]
     pub params: Map<String, Value>,
-    /// The program that checks the files of this language, in place of the
-    /// rule's own `command` check, which it needs to be.
+    /// How the files of this language are checked, in place of the rule's
+    /// `check`. A `cel` or `model` block selects what the rule's
+    /// `scope.subject` is about, since the meaning is the rule's. A rule
+    /// judged over the project takes only a `command` block here, beside a
+    /// `command` check or none of its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub check: Option<Program>,
-    /// The program that fixes the findings in files of this language, in
-    /// place of the rule's own `command` fix, which it needs to be.
+    pub check: Option<Check>,
+    /// How the findings in files of this language are fixed, in place of the
+    /// rule's `fix`. The fix blocks of a rule are all `cel` or all `command`
+    /// (a `model` or `rpc` fix stays the rule's own) and agree on `safety`,
+    /// `priority` and `scope`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fix: Option<Program>,
+    pub fix: Option<Fix>,
 }
 
 /// Where a rule stands in its life, as an architecture rule record
@@ -161,14 +166,18 @@ impl Rule {
         Self(Resource::new(metadata, spec), Arc::default())
     }
 
-    /// The rule as a model is told about it: its requirement, what the check
-    /// asks (the `prompt`, else the requirement) and its examples as shots.
+    /// The rule as a model is told about it, whatever the language: its
+    /// requirement, what its checks ask (the first `prompt` of its own check
+    /// or a language's, else the requirement) and its examples as shots.
     pub fn reference(&self) -> RuleRef {
-        let prompt = self.check.as_ref().and_then(|check| match &check.kind {
-            CheckKind::Cel(cel) => cel.prompt.clone(),
-            CheckKind::Model(model) => model.prompt.clone(),
-            _ => None,
-        });
+        let prompt = self
+            .checks()
+            .find_map(|check| check.kind.block().prompt().map(str::to_owned));
+        self.reference_with(prompt)
+    }
+
+    /// The rule as a model is told about it when the check asks `prompt`.
+    pub fn reference_with(&self, prompt: Option<String>) -> RuleRef {
         let shots = |kind: ExampleKind| -> Vec<lighthouse_protocol::Example> {
             self.examples
                 .iter()
@@ -305,34 +314,57 @@ impl Rule {
         hash::short(&self.meaning_content().to_string(), 8)
     }
 
-    /// Identifies how the rule is checked: the hash of its `check` and, of
-    /// the attributes it reads, the blocks that compute them in `language`
-    /// (every block when there is none). It is recorded with findings for
-    /// evaluation and never expires a judgment.
+    /// Identifies how the rule is checked in `language`: the hash of the
+    /// effective `check` and `fix` there and, of the attributes it reads, the
+    /// blocks that compute them there (every block when there is no language).
+    /// It is recorded with findings for evaluation and never expires a
+    /// judgment.
     pub fn check_revision(&self, language: Option<&str>) -> String {
         let attributes = match language {
-            Some(language) => self.1.revision_in(language),
+            Some(language) => self.1.in_block(language).revision_in(language),
             None => self.1.revision(),
         };
-        match attributes {
-            None => hash::short(&json!(self.check).to_string(), 8),
-            Some(attributes) => hash::short(
-                &json!({ "check": self.check, "attributes": attributes }).to_string(),
-                8,
-            ),
+        let (check, fix) = match language {
+            Some(language) => (self.check_in(language), self.fix_in(language)),
+            None => (self.check.as_ref(), self.fix.as_ref()),
+        };
+        // Without a language, the blocks of every language are part of it.
+        let given: BTreeMap<&String, Value> = match language {
+            Some(_) => BTreeMap::new(),
+            None => self
+                .languages
+                .iter()
+                .filter(|(_, l)| l.check.is_some() || l.fix.is_some())
+                .map(|(id, l)| (id, json!({ "check": l.check, "fix": l.fix })))
+                .collect(),
+        };
+        let mut content = json!({ "check": check, "fix": fix });
+        if !given.is_empty() {
+            content["languages"] = json!(given);
         }
+        if let Some(attributes) = attributes {
+            content["attributes"] = attributes.clone();
+        }
+        hash::short(&content.to_string(), 8)
     }
 
-    /// The CEL check that judges the rule: its own, or the one a model
-    /// check stands on.
-    pub fn cel_check(&self) -> Option<std::borrow::Cow<'_, crate::CelCheck>> {
-        match &self.check.as_ref()?.kind {
-            CheckKind::Cel(check) => Some(std::borrow::Cow::Borrowed(check)),
-            CheckKind::Model(model) => model
-                .as_cel(self.scope.subject)
-                .map(std::borrow::Cow::Owned),
-            _ => None,
-        }
+    /// The CEL check that judges the files of `language`: the effective
+    /// check's own, or the one a model check stands on.
+    pub fn cel_check_in(&self, language: &str) -> Option<std::borrow::Cow<'_, crate::CelCheck>> {
+        self.cel_of(self.check_in(language)?)
+    }
+
+    /// The CEL check of the rule's own `check`, which the languages that give
+    /// none are judged by: its own, or the one a model check stands on.
+    pub fn own_cel_check(&self) -> Option<std::borrow::Cow<'_, crate::CelCheck>> {
+        self.cel_of(self.check.as_ref()?)
+    }
+
+    pub(crate) fn cel_of<'a>(
+        &self,
+        check: &'a Check,
+    ) -> Option<std::borrow::Cow<'a, crate::CelCheck>> {
+        check.kind.block().as_cel(self.scope.subject)
     }
 
     /// The attributes the rule reads, directly or through others.
@@ -389,6 +421,57 @@ impl PartialEq for Rule {
 }
 
 impl RuleSpec {
+    /// How the files of `language` are checked: the block the language gives,
+    /// which replaces the rule's `check` whole, else the rule's own.
+    pub fn check_in(&self, language: &str) -> Option<&Check> {
+        self.languages
+            .get(language)
+            .and_then(|l| l.check.as_ref())
+            .or(self.check.as_ref())
+    }
+
+    /// How the findings in files of `language` are fixed: the block the
+    /// language gives, which replaces the rule's `fix` whole, else the rule's
+    /// own.
+    pub fn fix_in(&self, language: &str) -> Option<&Fix> {
+        self.languages
+            .get(language)
+            .and_then(|l| l.fix.as_ref())
+            .or(self.fix.as_ref())
+    }
+
+    /// Every `check` block of the rule: its own, then the languages'.
+    pub fn checks(&self) -> impl Iterator<Item = &Check> {
+        self.check
+            .iter()
+            .chain(self.languages.values().filter_map(|l| l.check.as_ref()))
+    }
+
+    /// Every `fix` block of the rule: its own, then the languages'.
+    pub fn fixes(&self) -> impl Iterator<Item = &Fix> {
+        self.fix
+            .iter()
+            .chain(self.languages.values().filter_map(|l| l.fix.as_ref()))
+    }
+
+    /// The block that stands for the rule's check where one is told of the
+    /// rule as a whole: its own, else the first a language gives.
+    pub fn primary_check(&self) -> Option<&Check> {
+        self.checks().next()
+    }
+
+    /// The block that stands for the rule's fix where one is told of the rule
+    /// as a whole: its own, else the first a language gives. The blocks of a
+    /// rule agree on `safety`, `priority` and `scope`, so any of them says.
+    pub fn primary_fix(&self) -> Option<&Fix> {
+        self.fixes().next()
+    }
+
+    /// Whether any language, or the rule, has a check.
+    pub fn has_check(&self) -> bool {
+        self.checks().next().is_some()
+    }
+
     /// The widest safety a fix of this rule can have, whoever makes the
     /// fix: the one place that says. A fix is `safe` only when a program makes
     /// it and the rule authors `error`, and then as far as its `safety`
@@ -398,7 +481,7 @@ impl RuleSpec {
     /// applied last and replaces all of that, as ruff's `extend-safe-fixes`
     /// does.
     pub fn fix_safety(&self, configured: Option<Safety>) -> Safety {
-        configured.unwrap_or_else(|| match &self.fix {
+        configured.unwrap_or_else(|| match self.primary_fix() {
             Some(fix) if fix.deterministic() && self.severity == Some(Severity::Error) => {
                 fix.safety
             }
@@ -409,12 +492,12 @@ impl RuleSpec {
     /// Whether a program decides the rule's findings, as opposed to agent
     /// review (`judged`) or nothing (documentation).
     pub fn automated(&self) -> bool {
-        self.check.as_ref().is_some_and(|c| c.kind.deterministic())
+        self.has_check() && self.checks().all(|c| c.kind.deterministic())
     }
 
     /// Whether the rule is enforced: accepted, and it has a check.
     pub fn enforced(&self) -> bool {
-        self.status.enforced() && self.check.is_some()
+        self.status.enforced() && self.has_check()
     }
 }
 

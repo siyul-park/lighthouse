@@ -446,12 +446,11 @@ spec:
   scope: { subject: file }
   requirement: A file MUST satisfy the tool.
   severity: warn
-  check:
-    type: command
-    files: [\"**/*.txt\"]
   languages:
     notes:
       check:
+        type: command
+        files: [\"**/*.txt\"]
         command: [lighthouse-no-such-tool, \"{{ request.file.path }}\"]
         output: status
   examples:
@@ -949,5 +948,212 @@ fn rule_tester_not_applicable_follows_the_block_of_the_example_language() {
 
     assert_eq!(absent, 3, "a control: the default block reads `fake/size`");
     assert_eq!(none, 0);
+    assert!(failures.is_empty(), "{failures:?}");
+}
+
+/// A rule whose `markdown` block flags every file and whose `rust` block
+/// flags none, with an example of each language that holds only under its
+/// own block.
+const BLOCKS: &str = "apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: demo/blocks
+spec:
+  title: Blocks
+  context: Each language is checked by its own block.
+  scope: { subject: file }
+  requirement: A markdown file MUST NOT exist.
+  severity: warn
+  languages:
+    markdown:
+      check:
+        type: cel
+        select: file
+        where: 'true'
+        message: flagged
+    rust:
+      check:
+        type: cel
+        select: file
+        where: 'false'
+        message: never
+  examples:
+    - name: markdown-is-flagged
+      language: markdown
+      kind: invalid
+      files:
+        - path: a.md
+          body: text
+      expect:
+        - line: 1
+    - name: rust-is-not
+      language: rust
+      kind: valid
+      files:
+        - path: a.rs
+          body: fn a() {}
+";
+
+fn blocks_files(rule: &str) -> lighthouse_spec::Files {
+    let pack = "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata:\n  name: demo\nspec:\n  title: Demo\n  intro: x\n  sections:\n    - name: s\n      title: S\n      intro: x\n      rules: [blocks]\n";
+    [("demo/pack.yaml", pack), ("demo/s/blocks.yaml", rule)]
+        .into_iter()
+        .map(|(k, v)| (k.to_owned(), v.to_owned()))
+        .collect()
+}
+
+/// The failures of the examples of `rule`, a variant of [`BLOCKS`].
+fn failures_of_blocks(rule: &str) -> Vec<String> {
+    failures_of_files(blocks_files(rule))
+}
+
+/// The failures of the examples of the rules of `files`, over the rust and
+/// markdown plugins.
+fn failures_of_files(files: lighthouse_spec::Files) -> Vec<String> {
+    let catalog = Catalog::from_files(files.clone(), &lighthouse_test_support::cel()).unwrap();
+    let config = lighthouse_spec::Config::parse_inline(&format!(
+        "plugins = [{{ id = \"lang-rust\", path = {:?} }}, {{ id = \"lang-markdown\", path = {:?} }}]",
+        lighthouse_test_support::lang_rust().to_str().unwrap(),
+        lighthouse_test_support::lang_markdown().to_str().unwrap(),
+    ))
+    .unwrap();
+    let registry = lighthouse_test_support::pooled(
+        || lighthouse_test_support::with_packs(files.clone()),
+        &config,
+    );
+    RuleTester::new(&registry, &catalog).check_all()
+}
+
+#[test]
+fn the_examples_of_a_language_pass_under_the_block_of_that_language_only() {
+    let swapped = BLOCKS
+        .replace("where: 'true'", "where: 'x'")
+        .replace("where: 'false'", "where: 'true'")
+        .replace("where: 'x'", "where: 'false'");
+
+    assert!(failures_of_blocks(BLOCKS).is_empty());
+    assert_eq!(failures_of_blocks(&swapped).len(), 2);
+}
+
+/// A rule about symbols: its own block reads `name`, and its `rust` block
+/// reads `kind`, which the facts of the symbols hold only for a rule that
+/// reads them.
+const READS: &str = "apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: demo/blocks
+spec:
+  title: Blocks
+  context: Each language is checked by its own block.
+  scope: { subject: symbol }
+  requirement: A function MUST NOT take parameters.
+  severity: warn
+  check:
+    type: cel
+    select: symbol
+    where: 'object.name == \"main\"'
+    message: m
+  languages:
+    markdown: {}
+    rust:
+      check:
+        type: cel
+        select: symbol
+        where: 'size(object.params) > 0'
+        message: has parameters
+  examples:
+    - name: rust-reads-its-params
+      language: rust
+      kind: invalid
+      files:
+        - path: src/lib.rs
+          body: 'fn a(x: i32) {}'
+      expect:
+        - line: 1
+    - name: no-function
+      language: rust
+      kind: valid
+      files:
+        - path: src/lib.rs
+          body: 'fn a() {}'
+";
+
+#[test]
+fn a_block_reads_the_facts_of_its_own_language_whatever_another_block_reads() {
+    let failures = failures_of_blocks(READS);
+    assert!(failures.is_empty(), "{failures:?}");
+}
+
+/// A rule whose own fix reads `custom`, which only `markdown` has a value
+/// for, and whose `rust` language replaces the fix alone.
+const FIX_ONLY: &str = "apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: demo/blocks
+spec:
+  title: Blocks
+  context: A fix-only override keeps the check of the rule.
+  scope: { subject: symbol }
+  requirement: A file MUST NOT exist.
+  severity: error
+  check:
+    type: cel
+    select: symbol
+    where: 'object.kind == \"function\"'
+    message: flagged
+  fix:
+    safety: unsafe
+    type: cel
+    edits: 'request.file.custom > 0 ? [remove(request.finding.span)] : []'
+  languages:
+    markdown: {}
+    rust:
+      fix:
+        safety: unsafe
+        type: cel
+        edits: '[remove(request.finding.span)]'
+  examples:
+    - name: rust-is-flagged-and-fixed
+      language: rust
+      kind: invalid
+      files:
+        - path: src/lib.rs
+          body: 'fn a() {}'
+      expect:
+        - line: 1
+      fixed:
+        - path: src/lib.rs
+          body: ''
+    - name: no-function-is-clean
+      language: rust
+      kind: valid
+      files:
+        - path: src/lib.rs
+          body: 'const A: i32 = 1;'
+";
+
+const CUSTOM: &str = "apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata:
+  name: demo/custom
+spec:
+  subject: file
+  field: custom
+  description: d
+  languages:
+    markdown:
+      value:
+        type: cel
+        expression: '1'
+";
+
+#[test]
+fn a_language_that_replaces_only_the_fix_keeps_the_check_without_the_attributes_of_the_fix_it_left()
+{
+    let mut files = blocks_files(FIX_ONLY);
+    files.insert("demo/custom.yaml".to_owned(), CUSTOM.to_owned());
+
+    let failures = failures_of_files(files);
+
     assert!(failures.is_empty(), "{failures:?}");
 }

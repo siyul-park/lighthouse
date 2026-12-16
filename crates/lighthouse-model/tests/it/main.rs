@@ -15,6 +15,7 @@ mod markers;
 mod methods;
 mod model_ref;
 mod project;
+mod requirement;
 mod resource;
 mod review;
 mod schema;

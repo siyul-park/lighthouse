@@ -29,6 +29,10 @@ pub struct AttributeUse {
     /// How the attributes compute in each language: the blocks that compute
     /// them there, by language (`""`: the attributes' own blocks).
     pub(crate) revisions: BTreeMap<String, Value>,
+    /// What each block that judges a language on its own reads (`""`: the
+    /// rule's own), settled alike; empty when the rule has only its own.
+    /// This value, the union, is what the rule means.
+    pub(crate) blocks: BTreeMap<String, AttributeUse>,
 }
 
 /// One attribute a rule reads.
@@ -40,6 +44,15 @@ pub struct AttributeRef {
 }
 
 impl AttributeUse {
+    /// What the block that judges the files of `language` reads: the one the
+    /// language gives, else the rule's own.
+    pub fn in_block(&self, language: &str) -> &Self {
+        self.blocks
+            .get(language)
+            .or_else(|| self.blocks.get(""))
+            .unwrap_or(self)
+    }
+
     /// The attributes read directly, with their fields and subjects.
     pub fn refs(&self) -> &[AttributeRef] {
         &self.refs

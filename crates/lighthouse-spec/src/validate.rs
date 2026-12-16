@@ -1,12 +1,13 @@
 //! The rules a catalog holds its rules to, beyond what each kind says of
 //! itself: ids, uids, supersession, options, examples, sources.
 
+use lighthouse_model::RunScope;
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
-    Catalog, CheckKind, Env, Error, Example, ExampleKind, FixKind, OptionType, Point, Rule,
-    RuleStatus,
+    Catalog, Check, Env, Error, Example, ExampleKind, Fix, FixScope, OptionType, Program, Rule,
+    RuleStatus, Select,
     catalog::LOCAL_PACK,
     options::KINDS,
     sources::{SourceLine, has_keyword},
@@ -75,14 +76,14 @@ pub(crate) fn rule(rule: &Rule, cel: &Env) -> Result<(), Error> {
             "the requirement needs MUST, SHOULD or MAY",
         ));
     }
-    match (&rule.check, rule.severity) {
-        (None, Some(_)) => {
+    match (rule.has_check(), rule.severity) {
+        (false, Some(_)) => {
             return Err(Error::invalid(
                 id,
                 "a rule without a `check` is documentation and has no `severity`",
             ));
         }
-        (Some(_), None) => {
+        (true, None) => {
             return Err(Error::invalid(
                 id,
                 "a rule with a `check` needs a `severity`: error, warn or info",
@@ -98,7 +99,7 @@ pub(crate) fn rule(rule: &Rule, cel: &Env) -> Result<(), Error> {
     canonical(rule)?;
     check(rule, cel)?;
     fix(rule, cel)?;
-    programs(rule)
+    languages(rule, cel)
 }
 
 pub(crate) fn relative(path: &str) -> bool {
@@ -222,29 +223,45 @@ fn supersession_cycle<'c>(catalog: &'c Catalog, start: &'c str) -> Option<Vec<&'
 
 fn fix(rule: &Rule, cel: &Env) -> Result<(), Error> {
     let id = rule.id();
-    if let Some(fix) = &rule.fix {
+    let given = rule
+        .languages
+        .iter()
+        .filter_map(|(language, l)| Some((format!("languages.{language}.fix"), l.fix.as_ref()?)));
+    let blocks = rule
+        .fix
+        .iter()
+        .map(|fix| ("fix".to_owned(), fix))
+        .chain(given);
+    for (place, fix) in blocks {
         if let Some(reason) = fix.problem(cel, rule) {
-            return Err(Error::invalid(id, format!("fix: {reason}")));
+            return Err(Error::invalid(id, format!("{place}: {reason}")));
         }
-        let fixed = rule
-            .examples
-            .iter()
-            .any(|e| e.kind == ExampleKind::Invalid && !e.fixed.is_empty());
-        if fix.deterministic() && !fixed {
-            return Err(Error::invalid(
-                id,
-                "a fixable rule needs an invalid example with `fixed`",
-            ));
-        }
+    }
+    let fixed = rule.examples.iter().any(|e| {
+        e.kind == ExampleKind::Invalid
+            && !e.fixed.is_empty()
+            && rule.fix_in(&e.language).is_some_and(Fix::deterministic)
+    });
+    if rule.fixes().any(Fix::deterministic) && !fixed {
+        return Err(Error::invalid(
+            id,
+            "a fixable rule needs an invalid example with `fixed`",
+        ));
     }
     for example in rule.examples.iter().filter(|e| !e.fixed.is_empty()) {
         let fail =
             |reason: &str| Error::invalid(id, format!("example `{}`: {reason}", example.name));
-        if rule.fix.is_none() {
+        if rule.fixes().next().is_none() {
             return Err(fail("`fixed` needs a `fix` on the rule"));
         }
         if example.kind != ExampleKind::Invalid {
             return Err(fail("only an invalid example has `fixed`"));
+        }
+        if rule.fix_in(&example.language).is_none() {
+            return Err(fail(&format!(
+                "`fixed` needs a fix for language `{}`",
+                example.language
+            )));
         }
         let mut seen = BTreeSet::new();
         for file in &example.fixed {
@@ -484,10 +501,9 @@ fn canonical(rule: &Rule) -> Result<(), Error> {
 
 fn check(rule: &Rule, cel: &Env) -> Result<(), Error> {
     let id = rule.id();
-    let Some(check) = &rule.check else {
-        return Ok(());
-    };
-    if let Some(reason) = check.kind.problem(cel, rule.scope.subject) {
+    if let Some(check) = &rule.check
+        && let Some(reason) = check.kind.block().problem(cel, rule.scope.subject)
+    {
         return Err(Error::invalid(id, reason));
     }
     let has = |kind| rule.examples.iter().any(|e| e.kind == kind);
@@ -500,71 +516,99 @@ fn check(rule: &Rule, cel: &Env) -> Result<(), Error> {
     Ok(())
 }
 
-/// A `command` check or fix has a program for the languages it covers: its
-/// own `command`, or one in each `languages.<id>` that has none of its own to
-/// replace, and the ones the languages give run at the point they are bound.
-fn programs(rule: &Rule) -> Result<(), Error> {
+/// What a language gives holds to what a block of its type holds to at the
+/// rule, and to what the rule says: the same `scope.subject`, so the same
+/// meaning; a program that matches the options the rule has; and a check in
+/// every language the rule applies to when the rule has none of its own.
+fn languages(rule: &Rule, cel: &Env) -> Result<(), Error> {
     let id = rule.id();
-    let check = match rule.check.as_ref().map(|c| &c.kind) {
-        Some(CheckKind::Command(command)) => Some(&command.program),
-        _ => None,
-    };
-    let fix = match rule.fix.as_ref().map(|f| &f.kind) {
-        Some(FixKind::Command(command)) => Some(&command.program),
-        _ => None,
-    };
-    let owned = [("check", check, Point::Check), ("fix", fix, Point::Fix)];
     let empty = crate::OptionsSchema::default();
     let options = rule.params.as_ref().unwrap_or(&empty);
-    for (what, program, point) in owned {
-        if let Some(why) = program.and_then(|p| p.matrix_option_problem(options)) {
-            return Err(Error::invalid(id, format!("{what}: {why}")));
+    let matrix = |place: String, program: Option<&Program>| match program
+        .and_then(|p| p.matrix_option_problem(options))
+    {
+        Some(why) => Err(Error::invalid(id, format!("{place}: {why}"))),
+        None => Ok(()),
+    };
+    matrix(
+        "check".to_owned(),
+        rule.check.as_ref().and_then(|c| c.kind.program()),
+    )?;
+    matrix(
+        "fix".to_owned(),
+        rule.fix.as_ref().and_then(|f| f.kind.program()),
+    )?;
+    for (language, spec) in &rule.languages {
+        let fail = |what: &str, why: &str| {
+            Error::invalid(id, format!("`languages.{language}.{what}`: {why}"))
+        };
+        match &spec.check {
+            Some(check) => {
+                language_check(rule, cel, check).map_err(|why| fail("check", &why))?;
+                matrix(
+                    format!("`languages.{language}.check`"),
+                    check.kind.program(),
+                )?;
+            }
+            None if rule.check.is_none() && rule.checks().next().is_some() => {
+                return Err(Error::invalid(
+                    id,
+                    format!(
+                        "`languages.{language}` has no `check`, and the rule has none of its own"
+                    ),
+                ));
+            }
+            None => {}
         }
-        let given = rule.languages.values().any(|l| match point {
-            Point::Check => l.check.is_some(),
-            _ => l.fix.is_some(),
-        });
-        match program {
-            Some(own) if own.command.is_empty() && !given => {
-                return Err(Error::invalid(
-                    id,
-                    format!("{what}: `command` needs a program, or one in `languages.<id>.{what}`"),
-                ));
-            }
-            None if given => {
-                return Err(Error::invalid(
-                    id,
-                    format!("`languages.<id>.{what}` needs a rule whose `{what}` is a `command`"),
-                ));
-            }
-            _ => {}
+        if let Some(fix) = &spec.fix {
+            language_fix(rule, fix).map_err(|why| fail("fix", why))?;
+            matrix(format!("`languages.{language}.fix`"), fix.kind.program())?;
         }
     }
-    for (language, spec) in &rule.languages {
-        let given = [
-            ("check", &spec.check, Point::Check),
-            ("fix", &spec.fix, Point::Fix),
-        ];
-        for (what, program, point) in given {
-            let matrix = program
-                .as_ref()
-                .and_then(|p| p.matrix_option_problem(options));
-            if let Some(why) = matrix {
-                return Err(Error::invalid(
-                    id,
-                    format!("`languages.{language}.{what}`: {why}"),
-                ));
-            }
-            if let Some(why) = program
-                .as_ref()
-                .and_then(|p| p.problem_in(point, rule.scope.subject))
-            {
-                return Err(Error::invalid(
-                    id,
-                    format!("`languages.{language}.{what}`: {why}"),
-                ));
-            }
-        }
+    Ok(())
+}
+
+/// What is wrong with the `check` block a language gives for `rule`.
+fn language_check(rule: &Rule, cel: &Env, check: &Check) -> Result<(), String> {
+    let subject = rule.scope.subject;
+    if let Some(why) = check.kind.block().problem(cel, subject) {
+        return Err(why.strip_prefix("check: ").unwrap_or(&why).to_owned());
+    }
+    let selects = check.kind.block().select(subject);
+    if selects.is_some_and(|select| Some(select) != Select::of(subject)) {
+        return Err(format!(
+            "`select` is the rule's `scope.subject` (`{subject}`) or absent"
+        ));
+    }
+    let own_command = rule
+        .check
+        .as_ref()
+        .is_none_or(|c| c.kind.block().judges_project());
+    let command = check.kind.block().judges_project();
+    if subject.run_scope() == RunScope::Project && !(command && own_command) {
+        return Err(
+            "a rule judged over the project gives only `command` blocks, \
+                    and only when its own check is a command"
+                .to_owned(),
+        );
+    }
+    Ok(())
+}
+
+/// What is wrong with the `fix` block a language gives for `rule`.
+fn language_fix(rule: &Rule, fix: &Fix) -> Result<(), &'static str> {
+    let kinds: BTreeSet<&str> = rule.fixes().map(|f| f.kind.name()).collect();
+    if kinds.len() > 1 || !fix.kind.block().per_language() {
+        return Err(
+            "the fixes of a rule are all `cel` or all `command`; a fix by a model, \
+                    and the one that stands for a plugin's, are the rule's own",
+        );
+    }
+    // The fix plan holds these once for the rule, and the blocks write them
+    // all the same.
+    let settings = |f: &Fix| (f.safety, f.priority, f.scope(FixScope::Files));
+    if rule.fixes().any(|other| settings(other) != settings(fix)) {
+        return Err("the fixes of a rule agree on `safety`, `priority` and `scope`");
     }
     Ok(())
 }

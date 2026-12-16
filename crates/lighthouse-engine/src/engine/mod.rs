@@ -35,10 +35,10 @@ use lighthouse_spec::{
 use rayon::prelude::*;
 use serde_json::Value;
 
-mod availability;
 mod client;
 mod config;
 mod conflicts;
+mod environment;
 mod index;
 mod injections;
 mod judging;
@@ -53,13 +53,13 @@ mod scopes;
 mod stated;
 mod text;
 
-pub use availability::{Availability, Needs};
 pub use client::CommandModels;
 pub use config::active;
 use config::{constructors, io_error, load_languages, test_naming, validate_config};
 pub use conflicts::{
     Conflicts, Contradicted, Contradictions, Found, Gaps, Nogood, NogoodKind, Orders,
 };
+pub use environment::{Environment, Place};
 use models::RunModels;
 pub(crate) use phases::in_pool;
 pub(crate) use route::{Member, Refusal, Route, Usage};

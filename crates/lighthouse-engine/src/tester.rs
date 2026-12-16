@@ -11,14 +11,19 @@ use std::{
 use rayon::prelude::*;
 use tempfile::TempDir;
 
-use lighthouse_model::{Document, Format};
+use lighthouse_model::{
+    Document, Format,
+    ucm::{Requirement, Requirements},
+};
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{
-    AttributeParams, Catalog, CheckKind, Config, Example, ExampleKind, Files, Fix, Rule,
+    AttributeParams, Catalog, Config, Example, ExampleKind, Files, Fix, Models, Rule,
 };
 use serde_json::{Map, Value};
 
-use crate::{Conflicts, Engine, FixPlan, FixRun, ModelOptions, Orders, Run, unified_diff};
+use crate::{
+    Conflicts, Engine, Environment, FixPlan, FixRun, ModelOptions, Orders, Place, Run, unified_diff,
+};
 
 mod cross;
 mod witness;
@@ -166,13 +171,12 @@ impl<'a> RuleTester<'a> {
             }
             return tested;
         }
-        let model_only = model_only(rule);
         let registry = (self.registry)();
         for example in selected {
             // A candidate-only rule is not expected to emit a finding
             // without a bound model; its invalid example is checked by the
             // catalog's candidate-shape tests instead.
-            if model_only && example.kind == ExampleKind::Invalid {
+            if model_only(rule, &example.language) && example.kind == ExampleKind::Invalid {
                 continue;
             }
             if self.unrunnable(rule, example).is_some()
@@ -238,6 +242,7 @@ impl<'a> RuleTester<'a> {
     /// has no value for its language.
     fn not_applicable_for(&self, rule: &Rule, example: &Example) -> Option<String> {
         rule.attribute_use()
+            .in_block(&example.language)
             .closure_in(&example.language)
             .iter()
             .filter_map(|id| self.catalog.attribute(id))
@@ -278,11 +283,25 @@ impl<'a> RuleTester<'a> {
     /// Why the example cannot run here, when it cannot: its command is not
     /// installed.
     fn unrunnable(&self, rule: &Rule, example: &Example) -> Option<String> {
-        let program = program(rule, example)?;
-        if !program.contains('/') && !on_path(&program) {
-            return Some(format!("`{program}` is not installed"));
-        }
-        None
+        // Only a program of the check of the example's language is looked up:
+        // the sandbox and the models are the project's to decide, not the
+        // machine's.
+        let program = rule
+            .check_requirements(Some(&example.language), None)
+            .program()?
+            .to_owned();
+        let place = Place {
+            rule: rule.id(),
+            language: None,
+        };
+        Environment::new(false, &Models::default(), |_| None)
+            .installed()
+            .satisfies(
+                &place,
+                &Requirements::default().with(Requirement::Program(program.clone())),
+            )
+            .err()
+            .map(|_| format!("`{program}` is not installed"))
     }
 
     /// Whether the rule applies to the language under test, always when
@@ -343,9 +362,15 @@ impl<'a> RuleTester<'a> {
         example: &Example,
         spent: &mut Spent,
     ) -> Result<Vec<Interference>, String> {
-        let fixing = rule.fix.as_ref().is_some_and(Fix::deterministic)
-            && example.kind == ExampleKind::Invalid
-            && !example.fixed.is_empty();
+        let fix = rule.fix_in(&example.language);
+        let wants_fix = example.kind == ExampleKind::Invalid && !example.fixed.is_empty();
+        if wants_fix && fix.is_none() {
+            return Err(format!(
+                "`fixed` expects a fix, and the rule has none for language `{}`",
+                example.language
+            ));
+        }
+        let fixing = fix.is_some_and(Fix::deterministic) && wants_fix;
         // A fix is judged by every rule of its engine, so the other rules
         // have an engine of their own there.
         let others = if example.kind == ExampleKind::Valid || fixing {
@@ -760,41 +785,19 @@ fn describe(found: &[(u32, &str)]) -> String {
     out.trim_end().to_owned()
 }
 
-/// Whether `rule` needs no example in `language`: its check is a command
-/// that names the files it is run for, or has no program for the language.
+/// Whether `rule` needs no example in `language`: its check there names the
+/// files it is run for, or it has no check for the language.
 fn exempt(rule: &Rule, language: &str) -> bool {
-    match rule.check.as_ref().map(|check| &check.kind) {
-        Some(CheckKind::Command(command)) => {
-            !command.files.is_empty() || command.programs(rule).of(language).is_none()
-        }
-        _ => false,
+    match rule.check_in(language) {
+        Some(check) => check.kind.block().names_files(),
+        None => rule.has_check(),
     }
-}
-
-/// The program of `rule`'s command check for the language of `example`.
-fn program(rule: &Rule, example: &Example) -> Option<String> {
-    let Some(CheckKind::Command(command)) = rule.check.as_ref().map(|check| &check.kind) else {
-        return None;
-    };
-    command
-        .programs(rule)
-        .of(&example.language)?
-        .command
-        .first()
-        .cloned()
 }
 
 /// A configuration that extends `projects` and sets nothing else.
 fn extending(projects: &[String]) -> Result<Config, String> {
     let list = toml::Value::try_from(projects).map_err(|e| e.to_string())?;
     Config::parse_inline(&format!("extends = {list}")).map_err(|e| e.to_string())
-}
-
-fn on_path(program: &str) -> bool {
-    std::env::var_os("PATH").is_some_and(|path| {
-        std::env::split_paths(&path)
-            .any(|dir| fs::metadata(dir.join(program)).is_ok_and(|meta| meta.is_file()))
-    })
 }
 
 #[cfg(test)]

@@ -2,7 +2,8 @@
 
 use std::{collections::BTreeSet, fs, path::Path};
 
-use lighthouse_engine::{Engine, FixPlan, FixRun, Needs};
+use lighthouse_engine::{Engine, FixPlan, FixRun};
+use lighthouse_model::ucm::Requirements;
 use lighthouse_model::{
     Safety,
     ucm::{EditOp, FixOutcome},
@@ -55,8 +56,11 @@ fn a_fix_that_cannot_be_proposed_has_no_preview() {
 #[test]
 fn fix_plan_needs_a_program_only_for_fixers_that_run_one() {
     let plan = FixPlan::from_catalog(lighthouse_test_support::bundled());
-    let needs = |rule: &str| plan.get(rule).map(|binding| binding.needs.clone());
-    assert_eq!(needs("design/declaration-groups"), Some(Needs::Nothing));
+    let needs = |rule: &str| plan.get(rule).map(|binding| binding.requirements.clone());
+    assert_eq!(
+        needs("design/declaration-groups"),
+        Some(Requirements::default())
+    );
     assert_eq!(needs("nope/nope"), None);
 }
 

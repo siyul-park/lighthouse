@@ -26,19 +26,19 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use lighthouse_model::{Fingerprint, Preview, Safety, ucm::Capability};
+use lighthouse_model::{Fingerprint, Preview, Safety, ucm::Requirements};
 use lighthouse_plugin::FixRule;
 use lighthouse_protocol::hash;
-use lighthouse_spec::{Catalog, FixKind, FixScope, Programs, Rule, Task};
+use lighthouse_spec::{Catalog, Fix, FixScope, Program, Rule, Server};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 pub use edits::unified_diff;
-use model::ModelFix;
+use model::AgentBrief;
 pub use model::{BatchTrace, ModelCounts, ToolCounts};
 pub(crate) use run::fix;
 
-use crate::{FixTimings, Needs, Outcome};
+use crate::{FixTimings, Outcome};
 
 /// The most apply-and-recheck rounds a run takes. A run ends sooner: at a
 /// fixpoint, where no fix is left to apply; when files come back to a text
@@ -54,9 +54,9 @@ pub struct FixPlan {
     bindings: BTreeMap<String, FixBinding>,
     /// What the rules whose fix is by a model add to the brief, and how far
     /// they may go.
-    models: BTreeMap<String, ModelFix>,
+    models: BTreeMap<String, AgentBrief>,
     /// The rules whose fix is a command the run runs itself.
-    commands: BTreeMap<String, CommandFix>,
+    commands: BTreeMap<String, CommandRun>,
     /// How far the edits of the fixes by CEL may go, by rule.
     scopes: BTreeMap<String, FixScope>,
     /// The priority of the fix of the rules that set one: the higher goes
@@ -77,8 +77,10 @@ impl FixPlan {
     pub fn from_catalog(catalog: &Catalog) -> Self {
         let mut plan = Self::default();
         for rule in catalog.rules() {
-            let Some(fix) = &rule.fix else { continue };
-            if matches!(fix.kind, FixKind::Model { .. }) {
+            let Some(fix) = rule.primary_fix() else {
+                continue;
+            };
+            if fix.kind.block().served_by() == Server::Agent {
                 continue;
             }
             plan.insert(
@@ -87,11 +89,8 @@ impl FixPlan {
                     fixer: FixedBy::Fixer(rule.id().to_owned()),
                     cap: rule.fix_safety(None),
                     languages: languages_of(rule),
-                    needs: match fix.kind {
-                        FixKind::Command(_) => Needs::Program,
-                        FixKind::Rpc { .. } => Needs::Unserved,
-                        _ => Needs::Nothing,
-                    },
+                    server: fix.kind.block().served_by(),
+                    requirements: rule.fix_requirements(None, None),
                     rule: rule_of(rule),
                 },
             );
@@ -100,22 +99,13 @@ impl FixPlan {
                 rule.id().to_owned(),
                 hash::sha256(serde_json::to_string(rule).unwrap_or_default()),
             );
-            if matches!(fix.kind, FixKind::Cel { .. }) {
-                plan.scopes.insert(
-                    rule.id().to_owned(),
-                    FixScope::of_fix(rule.fix.as_ref(), FixScope::Files),
-                );
+            if fix.kind.block().served_by() == Server::Fixer {
+                plan.scopes
+                    .insert(rule.id().to_owned(), fix.scope(FixScope::Files));
             }
-            if let FixKind::Command(command) = &fix.kind {
-                plan.commands.insert(
-                    rule.id().to_owned(),
-                    CommandFix {
-                        programs: command.programs(rule),
-                        scope: FixScope::of_fix(rule.fix.as_ref(), FixScope::Files),
-                        requires: fix.requires.clone(),
-                        description: rule.title.clone(),
-                    },
-                );
+            if fix.kind.block().served_by() == Server::Program {
+                plan.commands
+                    .insert(rule.id().to_owned(), CommandRun::of(rule, fix));
             }
         }
         plan
@@ -134,10 +124,9 @@ impl FixPlan {
     ) -> Self {
         for rule in catalog.rules() {
             let by_model = rule
-                .fix
-                .as_ref()
-                .is_none_or(|fix| matches!(fix.kind, FixKind::Model { .. }));
-            if rule.check.is_none() || !by_model || !permitted.contains(rule.id()) {
+                .fixes()
+                .all(|fix| fix.kind.block().served_by() == Server::Agent);
+            if !rule.has_check() || !by_model || !permitted.contains(rule.id()) {
                 continue;
             }
             self.insert(
@@ -146,16 +135,20 @@ impl FixPlan {
                     fixer: FixedBy::Model,
                     cap: rule.fix_safety(None),
                     languages: Vec::new(),
-                    needs: Needs::Model {
-                        rule: rule.id().to_owned(),
-                        task: Task::Agent,
-                    },
+                    server: Server::Agent,
+                    requirements: rule
+                        .primary_fix()
+                        .map_or_else(
+                            || rule.fix_by_model().requirements(None),
+                            |fix| fix.requirements(None),
+                        )
+                        .without_capabilities(),
                     rule: rule_of(rule),
                 },
             );
             self.models.insert(
                 rule.id().to_owned(),
-                ModelFix::of(rule.fix.as_ref(), &rule.examples, cap),
+                AgentBrief::of(rule.fix.as_ref(), &rule.examples, cap),
             );
             self.prioritize(rule.id(), rule.fix.as_ref().map_or(0, |f| f.priority));
         }
@@ -216,7 +209,7 @@ impl FixPlan {
     }
 
     /// The command the run itself runs to fix `rule`, if its fix is one.
-    pub(super) fn command(&self, rule: &str) -> Option<&CommandFix> {
+    pub(super) fn command(&self, rule: &str) -> Option<&CommandRun> {
         self.commands.get(rule)
     }
 
@@ -239,14 +232,55 @@ impl FixPlan {
 /// The fix by a command of a rule: the program the fix run itself runs for a
 /// finding, through the rewrite path it shares with an agent.
 #[derive(Debug, Clone)]
-pub(super) struct CommandFix {
-    programs: Programs,
-    /// How far its change may go.
+pub(super) struct CommandRun {
+    /// The rule's own, which serves every language that gives none.
+    default: Option<CommandBlock>,
+    languages: BTreeMap<String, CommandBlock>,
+    /// How far the change may go: the blocks of a rule agree.
     scope: FixScope,
-    /// What the language of the file must provide for the fix to be made.
-    requires: Vec<Capability>,
     /// What the fix does, in the words of the rule's title.
     description: String,
+}
+
+/// One command block of a fix: the program and what holds it.
+#[derive(Debug, Clone)]
+pub(super) struct CommandBlock {
+    program: Program,
+    /// What the language of the file must provide for the fix to be made.
+    requires: Requirements,
+}
+
+impl CommandBlock {
+    fn new(fix: &Fix) -> Option<Self> {
+        let program = fix.kind.block().program()?;
+        Some(Self {
+            program: program.clone(),
+            requires: fix.requirements(None),
+        })
+    }
+}
+
+impl CommandRun {
+    /// The command fix of `rule`, whose `primary` fix is a command.
+    fn of(rule: &Rule, primary: &Fix) -> Self {
+        let languages = rule
+            .languages
+            .iter()
+            .filter_map(|(id, l)| Some((id.clone(), CommandBlock::new(l.fix.as_ref()?)?)))
+            .collect();
+        Self {
+            default: rule.fix.as_ref().and_then(CommandBlock::new),
+            languages,
+            scope: primary.scope(FixScope::Files),
+            description: rule.title.clone(),
+        }
+    }
+
+    /// The block that fixes the files of `language`: the one the language
+    /// gives, else the rule's own.
+    pub(super) fn of_language(&self, language: &str) -> Option<&CommandBlock> {
+        self.languages.get(language).or(self.default.as_ref())
+    }
 }
 
 /// How one rule's findings are fixed, as the catalog says.
@@ -261,9 +295,12 @@ pub struct FixBinding {
     /// The languages of the examples of the rule: where its fix is known
     /// to apply.
     pub languages: Vec<String>,
-    /// What the fix needs to run: when [`Availability`] says it cannot, the
-    /// rule's findings are declined with the reason.
-    pub needs: Needs,
+    /// What the fix needs to run wherever the file is: when the
+    /// [`Environment`](crate::Environment) cannot meet it, the rule's findings
+    /// are declined with the reason.
+    pub requirements: Requirements,
+    /// Who serves it: the fix block's own answer, never derived again.
+    pub server: Server,
     pub rule: FixRule,
 }
 
