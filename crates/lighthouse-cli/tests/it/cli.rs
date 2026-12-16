@@ -279,6 +279,15 @@ fn rule_list_and_explain() {
         .args(["rule", "show", "core/nope"])
         .assert()
         .code(2);
+    let out = lighthouse(dir.path())
+        .args(["rule", "show", "design/declaration-groups"])
+        .output()
+        .unwrap();
+    assert!(
+        String::from_utf8(out.stdout)
+            .unwrap()
+            .contains("May not apply: reads `file.blocks`, not available in rust")
+    );
 }
 
 #[test]

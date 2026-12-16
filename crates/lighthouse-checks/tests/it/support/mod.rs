@@ -9,8 +9,9 @@ use lighthouse_engine::{Engine, Planted, RuleTester};
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        Comment, Edge, EdgeKind, File, Flow, Fragment, FunctionSummary, Module, Node, Place,
-        Resolution, Step, Symbol, SymbolId, SymbolKind, Target, TestCase, TestStyle, Visibility,
+        Capability, Comment, Edge, EdgeKind, File, Flow, Fragment, FunctionSummary, Module, Node,
+        Place, Resolution, Step, Symbol, SymbolId, SymbolKind, Target, TestCase, TestStyle,
+        Visibility,
     },
 };
 use lighthouse_plugin::{
@@ -69,6 +70,7 @@ impl Plugin for Fixture {
     // when a test asks for them: rules apply to the languages they list.
     fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
         let go = LanguageManifest {
+            capabilities: vec![Capability::Steps, Capability::Overlays],
             conventions: Conventions {
                 test_globs: vec!["**/*_test.ucm".to_owned()],
                 constructor_prefixes: ["New", "new", "MustNew", "mustNew"]
@@ -79,6 +81,7 @@ impl Plugin for Fixture {
             ..LanguageManifest::new("go", vec!["**/*.ucm".to_owned()])
         };
         let python = LanguageManifest {
+            capabilities: vec![Capability::Steps],
             conventions: Conventions {
                 test_globs: vec!["**/*_pytest.pyu".to_owned()],
                 test_naming: TestNaming {
@@ -590,6 +593,19 @@ impl World {
         Engine::new(registry, config, catalog, dir.path()).unwrap()
     }
 
+    /// The run of the `rules` over the world, whatever it left notices about.
+    pub fn run_with_notices(
+        &self,
+        catalog: &Catalog,
+        rules: &[(&Subject, &str)],
+        options: Value,
+    ) -> lighthouse_engine::Run {
+        let dir = tempfile::tempdir().unwrap();
+        let engine = self.engine(catalog, rules, options, &dir);
+        let ids: Vec<String> = rules.iter().map(|(_, rule)| (*rule).to_owned()).collect();
+        engine.check(&[], &ids).unwrap()
+    }
+
     /// Runs the `rules` (each of a `subject`) over the world, with `options`
     /// for each, and gives the whole run.
     pub fn try_run(
@@ -598,10 +614,7 @@ impl World {
         rules: &[(&Subject, &str)],
         options: Value,
     ) -> Result<lighthouse_engine::Run, String> {
-        let dir = tempfile::tempdir().unwrap();
-        let engine = self.engine(catalog, rules, options, &dir);
-        let ids: Vec<String> = rules.iter().map(|(_, rule)| (*rule).to_owned()).collect();
-        let outcome = engine.check(&[], &ids).unwrap();
+        let outcome = self.run_with_notices(catalog, rules, options);
         if !outcome.notices.is_empty() {
             return Err(format!("{:?}", outcome.notices));
         }

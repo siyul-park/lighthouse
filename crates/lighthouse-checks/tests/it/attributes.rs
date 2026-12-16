@@ -203,9 +203,27 @@ fn a_fix_reading_an_attribute_the_language_has_no_value_for_proposes_nothing() {
     let without = fixed(rust_only);
     let with = fixed(everywhere);
 
-    assert!(without.finished.diagnostics.is_empty());
-    assert!(without.applied.is_empty() && without.declined.is_empty());
-    assert_eq!(with.declined.len(), 3, "a control: the fix is asked for");
+    assert_eq!(
+        without.finished.diagnostics.len(),
+        3,
+        "the check reads no attribute: it applies"
+    );
+    assert!(without.applied.is_empty());
+    assert_eq!(
+        without
+            .declined
+            .iter()
+            .map(|d| d.reason.as_str())
+            .collect::<Vec<_>>(),
+        ["the fix proposes no edit"; 3],
+        "the fix reads what the language has not: not applicable"
+    );
+    assert!(
+        with.declined
+            .iter()
+            .all(|d| d.reason != "the fix proposes no edit"),
+        "a control: the fix proposes its edit"
+    );
 }
 
 #[test]
@@ -214,9 +232,12 @@ fn a_language_without_a_block_leaves_the_readers_not_applicable() {
         "  languages:\n    rust:\n      value:\n        type: cel\n        expression: '1'\n";
     let (catalog, checks) = layer(&[&size(only_rust)], &[("probe", READS)]);
 
+    let found = messages(&catalog, &checks, &world());
+
     assert_eq!(
-        messages(&catalog, &checks, &world()).unwrap(),
-        Vec::<String>::new()
+        found,
+        Err("{\"local/probe: not applicable to go subjects, which have no `size`\"}".to_owned()),
+        "no finding and no failure: the run only says what it did not apply to"
     );
 }
 
@@ -244,7 +265,10 @@ fn an_attribute_reading_one_that_has_no_value_in_the_language_has_none_either() 
     let absent = messages(&catalog, &checks, &world());
 
     assert_eq!(valued.unwrap().len(), 3, "a control: size has a value");
-    assert_eq!(absent, Ok(Vec::new()));
+    assert_eq!(
+        absent,
+        Err("{\"local/probe: not applicable to go subjects, which have no `twice`\"}".to_owned())
+    );
 }
 
 #[test]

@@ -248,6 +248,32 @@ impl Catalog {
         Ok(self)
     }
 
+    /// What the rule reads that a subject of `language` has not: the natives
+    /// not observed in the language and the attributes with no block for it,
+    /// as `<subject>.<field>` and `<id>`. The rule may not apply to such a
+    /// subject, where it reads one; nothing says it does, a read may be
+    /// guarded.
+    pub fn may_not_apply(&self, rule: &Rule, language: &str) -> Vec<String> {
+        let uses = rule.attribute_use().in_block(language);
+        let natives = uses.natives().iter().filter_map(|(label, _)| {
+            self.natives
+                .iter()
+                .find(|n| format!("{}.{}", n.subject.name(), n.field) == *label)
+                .filter(|n| !n.languages.includes(language))
+                .map(|_| label.clone())
+        });
+        let attributes = uses
+            .closure_in(language)
+            .iter()
+            .filter_map(|id| self.attribute(id))
+            .filter(|a| {
+                let blocks = a.blocks();
+                !blocks.contains("") && !blocks.contains(language)
+            })
+            .map(|a| a.id().to_owned());
+        natives.chain(attributes).collect()
+    }
+
     /// Every attribute, in the order its layer lists them.
     pub fn attributes(&self) -> &[Attribute] {
         &self.attributes

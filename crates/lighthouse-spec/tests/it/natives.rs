@@ -182,3 +182,30 @@ fn a_rule_needs_what_its_provider_must_do_for_the_natives_it_reads_to_exist() {
     assert_eq!(needs("lines"), (true, true, true));
     assert_eq!(needs("path"), (false, false, false));
 }
+
+#[test]
+fn a_catalog_says_what_a_rule_reads_that_a_language_has_not() {
+    use lighthouse_spec::Catalog;
+    use lighthouse_test_support::catalog::rule_with;
+
+    let check = "  check:
+    type: cel
+    where: 'size(request.file.blocks) > 1'
+    message: m
+  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{ path: a.go, body: 'package a' }]
+      expect: [{ line: 1 }]
+    - name: good
+      language: go
+      kind: valid
+      files: [{ path: a.go, body: 'package a' }]
+";
+    let catalog = Catalog::from_files(rule_with(check), &lighthouse_test_support::cel()).unwrap();
+    let rule = catalog.rule("p/a").unwrap();
+
+    assert_eq!(catalog.may_not_apply(rule, "rust"), ["file.blocks"]);
+    assert!(catalog.may_not_apply(rule, "go").is_empty());
+}

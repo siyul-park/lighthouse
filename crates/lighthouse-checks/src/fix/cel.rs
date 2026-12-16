@@ -4,7 +4,7 @@
 use cel::Program;
 use lighthouse_plugin::{Error as PluginError, FixRequest, Text, ValuesRequest};
 use lighthouse_spec::{AttributeRef, Rule, Select};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use super::{
     edits::{self, Lowered, Place},
@@ -111,11 +111,7 @@ impl EditsFixer {
             file: file_value,
             variables: found,
         } = file_values(request.values);
-        // An attribute with no value for the language leaves the fix nothing
-        // to read: it proposes no edits.
-        let Some(read) = attribute::read(request.queries, &self.attributes, &finding.file)? else {
-            return Ok(Ok(Vec::new()));
-        };
+        let read = attribute::read(request.queries, &self.attributes, &finding.file)?;
         let object = self
             .object
             .map(|object| {
@@ -157,10 +153,26 @@ impl EditsFixer {
         let node = NodeScope::new(&file, object.as_deref());
         let mut scope = self.variables.library.new_inner_scope();
         scope.set_variable_resolver(&node);
-        let returned = self
-            .edits
-            .execute(&scope)
-            .map_err(|e| fail(node.failure().map_or_else(|| e.to_string(), str::to_owned)))?;
+        let returned = match self.edits.execute(&scope) {
+            Ok(returned) => returned,
+            // What the fix reads is not available for the language of the
+            // file: it proposes no edits there.
+            Err(e)
+                if node.unavailable().is_some()
+                    || self
+                        .variables
+                        .absent
+                        .field(&e, language.unwrap_or_default())
+                        .is_some() =>
+            {
+                return Ok(Ok(Vec::new()));
+            }
+            Err(e) => {
+                return Err(fail(
+                    node.failure().map_or_else(|| e.to_string(), str::to_owned),
+                ));
+            }
+        };
         let Value::Array(list) = to_json(&returned) else {
             return Err(fail("`edits` is not a list".to_owned()));
         };
@@ -199,10 +211,7 @@ impl EditsFixer {
             .map(|f| builder.file(f, &Text::given(request.text)));
         let file = match file {
             Some(mut file) => {
-                let Some(read) = attribute::read(request.queries, &self.attributes, request.file)?
-                else {
-                    return Ok(json!({ "file": null, "variables": {} }));
-                };
+                let read = attribute::read(request.queries, &self.attributes, request.file)?;
                 attribute::inject_file(&mut file, &read);
                 Some(file)
             }
@@ -222,9 +231,15 @@ impl EditsFixer {
             held,
             self.variables.shared.clone(),
         );
-        let variables = scope
-            .held_values()
-            .map_err(|message| PluginError::Failed(format!("{id}: fix: {message}")))?;
+        // A variable that reads what the language of the file has not is not
+        // held: the fix is not applicable where it is read.
+        let variables = match scope.held_values() {
+            Ok(variables) => variables,
+            Err(_) if scope.unavailable().is_some() => Map::new(),
+            Err(message) => {
+                return Err(PluginError::Failed(format!("{id}: fix: {message}")));
+            }
+        };
         if let Some(error) = builder.failure() {
             return Err(error);
         }

@@ -87,6 +87,8 @@ pub(crate) struct Request {
     file: OnceLock<Var>,
     rule: Var,
     language: Var,
+    /// The language of the run, as text.
+    lang: String,
     finding: Option<Var>,
 }
 
@@ -97,6 +99,7 @@ impl Request {
             file: OnceLock::new(),
             rule: cel_var(&json!({ "id": id, "severity": severity })),
             language: cel_var(&Value::String(language.to_owned())),
+            lang: language.to_owned(),
             finding: None,
         }
     }
@@ -105,6 +108,11 @@ impl Request {
     pub(crate) fn about(mut self, finding: Var) -> Self {
         self.finding = Some(finding);
         self
+    }
+
+    /// The language of the run.
+    pub(crate) fn language(&self) -> &str {
+        &self.lang
     }
 
     /// Holds the file of the run, once.
@@ -143,6 +151,7 @@ impl Val for Request {
             file: self.file.clone(),
             rule: self.rule.clone(),
             language: self.language.clone(),
+            lang: self.lang.clone(),
             finding: self.finding.clone(),
         })
     }

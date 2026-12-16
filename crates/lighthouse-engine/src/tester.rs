@@ -177,7 +177,6 @@ impl<'a> RuleTester<'a> {
             // without a bound model; its invalid example is checked by the
             // catalog's candidate-shape tests instead.
             if self.unrunnable(rule, example).is_some()
-                || self.not_applicable_for(rule, example).is_some()
                 || !self.lacking(&registry, example).is_empty()
             {
                 continue;
@@ -208,9 +207,9 @@ impl<'a> RuleTester<'a> {
         self.unrun(rule, Self::unrunnable)
     }
 
-    /// The examples of `rule` that are not run because an attribute it
-    /// reads has no value for their language, one line each: what reads it is
-    /// not applicable there. Not failures, not skips.
+    /// The examples of `rule` in a language that lacks an attribute it reads,
+    /// one line each: what reads it is not applicable to the subjects of that
+    /// language. They are run all the same, for a read may be guarded.
     pub fn not_applicable(&self, rule: &Rule) -> Vec<String> {
         self.unrun(rule, Self::not_applicable_for)
     }
@@ -235,22 +234,20 @@ impl<'a> RuleTester<'a> {
             .collect()
     }
 
-    /// Why `example` is not applicable: the attribute `rule` reads that
-    /// has no value for its language.
+    /// What `rule` reads that the language of `example` has not.
     fn not_applicable_for(&self, rule: &Rule, example: &Example) -> Option<String> {
-        rule.attribute_use()
-            .in_block(&example.language)
-            .closure_in(&example.language)
-            .iter()
-            .filter_map(|id| self.catalog.attribute(id))
-            .find(|attribute| attribute.value_in(&example.language).is_none())
-            .map(|attribute| {
-                format!(
-                    "not applicable: attribute `{}` has no value for `{}`",
-                    attribute.id(),
-                    example.language
-                )
-            })
+        let absent = self.catalog.may_not_apply(rule, &example.language);
+        (!absent.is_empty()).then(|| {
+            format!(
+                "may not apply: reads {}, not available in `{}`",
+                absent
+                    .iter()
+                    .map(|a| format!("`{a}`"))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                example.language
+            )
+        })
     }
 
     /// The plugins that examples of `rule` need and the registry lacks,
@@ -265,9 +262,7 @@ impl<'a> RuleTester<'a> {
         }
         let registry = (self.registry)();
         for example in rule.examples.iter().filter(|e| self.selects(e)) {
-            if self.unrunnable(rule, example).is_some()
-                || self.not_applicable_for(rule, example).is_some()
-            {
+            if self.unrunnable(rule, example).is_some() {
                 continue;
             }
             for plugin in self.lacking(&registry, example) {

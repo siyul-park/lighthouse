@@ -1,7 +1,11 @@
 //! A `cel` check: a `where` expression that is true for a violation of the
 //! selected values, a message and evidence.
 
-use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
+use std::{
+    cell::RefCell,
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 use cel::Program;
 use lighthouse_model::{
@@ -164,9 +168,7 @@ impl CelRule {
         options: &Map<String, Value>,
         focus: Option<&str>,
     ) -> Result<Vec<Diagnostic>, PluginError> {
-        let Some(attributes) = self.attribute_values(ctx)? else {
-            return Ok(Vec::new());
-        };
+        let attributes = self.attribute_values(ctx)?;
         let indexes = Queried::new(ctx.queries);
         let builder = Builder::new(ctx, &indexes, &self.variables.needs)?;
         let reviewing = self.reviews() && ctx.models.asks(&meta.id);
@@ -179,6 +181,7 @@ impl CelRule {
             queries: ctx.queries,
             focus,
             candidates: RefCell::default(),
+            skipped: RefCell::default(),
             shared: FileScope::new(
                 &self.variables,
                 cel_var(&Value::Object(options.clone())),
@@ -201,18 +204,18 @@ impl CelRule {
             return Err(error);
         }
         let mut found = found?;
+        run.tell_skipped(ctx);
         if let Some(abstain) = self.abstain.as_ref().filter(|_| reviewing) {
             found.extend(abstain.settle(ctx, run.candidates.take()));
         }
         Ok(found)
     }
 
-    /// The values of the attributes the rule reads in the focused file; none
-    /// when one of them has no value for the file's language, where the rule
-    /// is not applicable.
-    fn attribute_values(&self, ctx: &Context) -> Result<Option<Values>, PluginError> {
+    /// The values of the attributes the rule reads in the focused file: the
+    /// ones a node has not, for its language has none, are left out of it.
+    fn attribute_values(&self, ctx: &Context) -> Result<Values, PluginError> {
         let Some((file, _)) = ctx.file.filter(|_| !self.attributes.is_empty()) else {
-            return Ok(Some(Vec::new()));
+            return Ok(Vec::new());
         };
         attribute::read(ctx.queries, &self.attributes, &file.path)
     }
@@ -235,6 +238,8 @@ struct Evaluation<'a> {
     candidates: RefCell<Vec<Candidate>>,
     /// What the judgments of the file read in place.
     shared: FileScope<'a>,
+    /// The attributes that subjects the rule did not apply to have not.
+    skipped: RefCell<BTreeSet<String>>,
 }
 
 /// A CEL check with every expression compiled.

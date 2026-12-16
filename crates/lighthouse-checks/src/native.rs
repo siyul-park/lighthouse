@@ -285,6 +285,16 @@ pub(crate) fn host() -> Vec<lighthouse_spec::Native> {
     natives
 }
 
+/// Whether the natives of the host and of the shipped plugins include the
+/// field `field` of `subject` for the subjects of `language`: a value that is
+/// not has none, which is not the same as an empty one.
+pub(crate) fn offered(subject: AttributeSubject, field: &str, language: &str) -> bool {
+    static REGISTRY: OnceLock<Vec<lighthouse_spec::Native>> = OnceLock::new();
+    REGISTRY.get_or_init(host).iter().any(|native| {
+        native.field == field && native.subject == subject && native.languages.includes(language)
+    })
+}
+
 fn shipped() -> Vec<lighthouse_spec::Native> {
     SHIPPED
         .iter()

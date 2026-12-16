@@ -2,6 +2,7 @@
 //! operations over synthetic projects, the bundled packs, the metrics and the
 //! bundled registry against real language providers.
 
+mod absence;
 mod analyzers;
 mod annotations;
 mod attribute_fields;

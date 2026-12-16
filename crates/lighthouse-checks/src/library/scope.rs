@@ -30,6 +30,8 @@ pub(crate) struct NodeScope<'a> {
     /// Why a variable of this node could not be found: another node's failure
     /// is not this one's.
     failed: OnceLock<String>,
+    /// The attribute a variable of this node read that the node has not.
+    unavailable: OnceLock<String>,
 }
 
 impl<'a> NodeScope<'a> {
@@ -44,7 +46,18 @@ impl<'a> NodeScope<'a> {
                 .map(|_| OnceLock::new())
                 .collect(),
             failed: OnceLock::new(),
+            unavailable: OnceLock::new(),
         }
+    }
+
+    /// The attribute that a variable of the node or of its file read and the
+    /// subject's language does not have, if one did: what read it is not
+    /// applicable to the subject.
+    pub(crate) fn unavailable(&self) -> Option<&str> {
+        self.unavailable
+            .get()
+            .map(String::as_str)
+            .or_else(|| self.file.unavailable())
     }
 
     /// Why a variable could not be found for the node or for its file, if one
@@ -65,7 +78,18 @@ impl<'a> NodeScope<'a> {
             .filter(|at| variables.used[*at] && !self.file.held[*at]);
         match at {
             Some(at) => self.own[at]
-                .get_or_init(|| compute(variables, at, self, &self.failed))
+                .get_or_init(|| {
+                    compute(
+                        variables,
+                        at,
+                        self,
+                        (
+                            &self.failed,
+                            &self.unavailable,
+                            self.file.request.language(),
+                        ),
+                    )
+                })
                 .as_ref()
                 .map(|value| value.as_ref())
                 .ok_or_else(|| ExecutionError::undeclared_reference(name)),
@@ -109,6 +133,7 @@ pub(crate) struct FileScope<'a> {
     /// `failed` says why.
     cells: Vec<OnceLock<Option<Var>>>,
     failed: OnceLock<String>,
+    unavailable: OnceLock<String>,
 }
 
 impl<'a> FileScope<'a> {
@@ -126,6 +151,7 @@ impl<'a> FileScope<'a> {
             held,
             cells: variables.values.iter().map(|_| OnceLock::new()).collect(),
             failed: OnceLock::new(),
+            unavailable: OnceLock::new(),
         }
     }
 
@@ -162,7 +188,14 @@ impl<'a> FileScope<'a> {
             .filter(|at| self.held[*at] && self.variables.used[*at])
             .ok_or_else(|| ExecutionError::no_such_key(name))?;
         self.cells[at]
-            .get_or_init(|| compute(self.variables, at, self, &self.failed))
+            .get_or_init(|| {
+                compute(
+                    self.variables,
+                    at,
+                    self,
+                    (&self.failed, &self.unavailable, self.request.language()),
+                )
+            })
             .as_ref()
             .map(|value| value.as_ref())
             .ok_or_else(|| ExecutionError::undeclared_reference(name))
@@ -196,6 +229,12 @@ impl<'a> FileScope<'a> {
     pub(crate) fn failure(&self) -> Option<&str> {
         self.failed.get().map(String::as_str)
     }
+
+    /// The attribute a variable of the file read that its language does not
+    /// have, if one did.
+    pub(crate) fn unavailable(&self) -> Option<&str> {
+        self.unavailable.get().map(String::as_str)
+    }
 }
 
 impl VariableResolver for FileScope<'_> {
@@ -221,19 +260,25 @@ impl Fields for FileVariables<'_, '_> {
 
 /// The value of variable number `at`, read through `resolver` as the
 /// expressions of a judgment read it; `None` when it could not be found, and
-/// `failed` says why.
+/// `failed` says why, or `unavailable` that it read an attribute the
+/// language of the subject (`language`) does not have.
 fn compute(
     variables: &Variables,
     at: usize,
     resolver: &dyn VariableResolver,
-    failed: &OnceLock<String>,
+    (failed, unavailable, language): (&OnceLock<String>, &OnceLock<String>, &str),
 ) -> Option<Var> {
     let (name, program) = &variables.values[at];
     let mut scope = variables.library.new_inner_scope();
     scope.set_variable_resolver(resolver);
     let value = program
         .execute(&scope)
-        .map_err(|e| format!("variable `{name}`: {e}"))
+        .map_err(|e| {
+            if let Some(field) = variables.absent.field(&e, language) {
+                let _ = unavailable.set(field);
+            }
+            format!("variable `{name}`: {e}")
+        })
         .and_then(|value| {
             Var::try_from(value).map_err(|_| format!("variable `{name}`: the value cannot be held"))
         });

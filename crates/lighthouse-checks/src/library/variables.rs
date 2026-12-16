@@ -8,7 +8,7 @@ use std::{
 use cel::{Context, Program};
 use lighthouse_spec::{OBJECT, REQUEST, VARIABLES, Variable};
 
-use super::{Needs, check_calls, libraries_called};
+use super::{Absent, Needs, check_calls, libraries_called};
 use crate::{Composition, Error, eval::compile_shared};
 
 /// What a block of CEL is: it decides what `request` has for it.
@@ -56,6 +56,8 @@ pub(crate) struct Variables {
     pub(crate) needs: Needs,
     /// The libraries (id and version) whose functions the programs call.
     pub(crate) libraries: BTreeMap<String, String>,
+    /// What a read may find missing because of the language of its subject.
+    pub(crate) absent: Absent,
 }
 
 impl Variables {
@@ -120,6 +122,7 @@ pub(crate) fn variables(
     let used = reached(&values, roots);
     let reached = read_by(roots, &values, &used);
     let object = reached.iter().any(|program| reads_object(program));
+    let absent = Absent::new(cel.natives(), attributes.clone());
     let needs = Needs::reading_attributed(reached, attributes);
     let libraries = libraries_called(comp, read.iter().copied());
     Ok(Variables {
@@ -131,6 +134,7 @@ pub(crate) fn variables(
         reads_object: object,
         needs,
         libraries,
+        absent,
     })
 }
 

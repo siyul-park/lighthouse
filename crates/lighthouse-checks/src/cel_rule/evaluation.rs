@@ -52,6 +52,18 @@ impl Evaluation<'_> {
         cel_var(&value)
     }
 
+    /// Tells the run what the check did not apply to, once: the subjects of a
+    /// language that has not an attribute the check reads.
+    pub(super) fn tell_skipped(&self, ctx: &Context) {
+        let language = self.shared.request().language();
+        for field in self.skipped.take() {
+            ctx.notices.push(format!(
+                "{}: not applicable to {language} subjects, which have no `{field}`",
+                self.meta.id
+            ));
+        }
+    }
+
     /// The symbols of `file` that are subjects of the rule's scope.
     fn check_symbols(&self, ctx: &Context, file: &File) -> Result<Vec<Diagnostic>, PluginError> {
         let project = ctx.model;
@@ -260,21 +272,44 @@ impl Evaluation<'_> {
         })
     }
 
-    /// [`Evaluation::judge_at`] in the variables of the subject judged.
+    /// [`Evaluation::judge_at`] in the variables of the subject judged. A
+    /// subject whose language has not an attribute that the check reads is
+    /// not applicable: no finding, and no failure.
     fn judge_in(
         &self,
         judged: &NodeScope<'_>,
         place: impl FnOnce() -> Option<Anchor>,
         key: &str,
     ) -> Result<Option<Diagnostic>, PluginError> {
-        let rule = self.rule;
-        let mut frame = Frame::new(&self.meta.id, &rule.variables.library);
+        let language = self.shared.request().language();
+        let mut frame = Frame::new(&self.meta.id, &self.rule.variables.library)
+            .absent_in(&self.rule.variables.absent, language);
         frame.share(judged);
+        match self.judge_frame(&frame, place, key) {
+            Err(_)
+                if let Some(field) = frame
+                    .unavailable()
+                    .or_else(|| judged.unavailable().map(str::to_owned)) =>
+            {
+                self.skipped.borrow_mut().insert(field);
+                Ok(None)
+            }
+            judged => judged,
+        }
+    }
+
+    fn judge_frame(
+        &self,
+        frame: &Frame,
+        place: impl FnOnce() -> Option<Anchor>,
+        key: &str,
+    ) -> Result<Option<Diagnostic>, PluginError> {
+        let rule = self.rule;
         let found = frame.truth(&rule.condition)?;
         let abstain = rule.abstain.as_ref().filter(|_| self.reviewing);
         match (abstain, found) {
             (None, false) => return Ok(None),
-            (Some(abstain), false) if !abstain.asks(&frame)? => return Ok(None),
+            (Some(abstain), false) if !abstain.asks(frame)? => return Ok(None),
             _ => {}
         }
         let Some(place) = place() else {
@@ -292,7 +327,7 @@ impl Evaluation<'_> {
         // Like the message, the place of a subject only suspected may name what
         // the subject does not have: it is then the default.
         let selected = place.file.to_string_lossy().into_owned();
-        let place = match self.place(&frame, place.clone()) {
+        let place = match self.place(frame, place.clone()) {
             Err(error) if found => return Err(error),
             placed => placed.unwrap_or(place),
         };
@@ -323,7 +358,7 @@ impl Evaluation<'_> {
         diagnostic.subject = Some(subject);
         diagnostic.evidence = evidence;
         if let Some(abstain) = abstain {
-            let native = abstain.attribute_of(&frame)?;
+            let native = abstain.attribute_of(frame)?;
             self.candidates.borrow_mut().push(Candidate {
                 diagnostic: diagnostic.clone(),
                 native,

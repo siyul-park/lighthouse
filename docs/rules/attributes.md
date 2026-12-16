@@ -404,7 +404,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 - **type**: `native` is observed by the host or a provider; `cel` is computed by a pack.
 - **value schema**: the JSON Schema of a native's value.
-- **languages**: the languages a native is observed in, or every one; the languages that compute a `cel` attribute differently, with their params.
+- **languages**: the languages a native is observed in, or every one; the languages that compute a `cel` attribute differently, with their params. A native is absent on the subjects of any other language, and so is a `cel` attribute with no `value` for the language; a rule that reads an absent attribute is not applicable to the subject.
 - **capability**: what the provider must be able to do for the value to exist.
 - **citation**: where the meaning of the value comes from.
 - **version**: moves whenever the shape or extraction of a native does.

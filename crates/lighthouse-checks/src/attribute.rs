@@ -223,16 +223,32 @@ impl Block {
         class_of(&self.reads)
     }
 
-    /// The value of the node `node`, or why there is none.
-    fn value(&self, file: &FileScope<'_>, node: &dyn Val) -> Result<Value, String> {
+    /// The value of the node `node`, none when it reads an attribute the
+    /// node has not (so it has none either), or why there is none.
+    fn value(&self, file: &FileScope<'_>, node: &dyn Val) -> Result<Option<Value>, String> {
         let node = NodeScope::new(file, Some(node));
         let mut scope = self.variables.library.new_inner_scope();
         scope.set_variable_resolver(&node);
         let value = self.expression.execute(&scope);
+        if node.unavailable().is_some() {
+            return Ok(None);
+        }
         if let Some(message) = node.failure() {
             return Err(message.to_owned());
         }
-        value.map(|v| to_json(&v)).map_err(|e| e.to_string())
+        match value {
+            Ok(value) => Ok(Some(to_json(&value))),
+            Err(e)
+                if self
+                    .variables
+                    .absent
+                    .field(&e, file.request().language())
+                    .is_some() =>
+            {
+                Ok(None)
+            }
+            Err(e) => Err(e.to_string()),
+        }
     }
 }
 
@@ -283,10 +299,9 @@ impl From<Error> for Stop {
 
 /// What a walk over the attributes a block reads found.
 enum Found {
-    /// The values of each, in order.
+    /// The values of each, in order; one the language has no block for has
+    /// none.
     Values(Values),
-    /// One has no value in the language: nor has the block.
-    Absent,
     /// One failed: so does the block.
     Failed(String),
 }
@@ -319,17 +334,17 @@ pub(crate) fn pull(
         .map_err(|_| lighthouse_plugin::Error::Failed(format!("`{KIND}` has an unexpected value")))
 }
 
-/// The values of the attributes `reads` in `file`; none when one of them has no
-/// value for the file's language, where the reader is not applicable. An
-/// attribute that failed makes the read incomplete.
+/// The values of the attributes `reads` in `file`. One that has no value for
+/// the file's language, or for a node, is left out of what it is a field of:
+/// what reads it there is not applicable. An attribute that failed makes the
+/// read incomplete.
 pub(crate) fn read(
     queries: &dyn Queries,
     reads: &[AttributeRef],
     file: &Path,
-) -> Result<Option<Values>, lighthouse_plugin::Error> {
+) -> Result<Values, lighthouse_plugin::Error> {
     match walk(reads, |read| pull(queries, &read.id, file))? {
-        Found::Values(values) => Ok(Some(values)),
-        Found::Absent => Ok(None),
+        Found::Values(values) => Ok(values),
         Found::Failed(error) => Err(lighthouse_plugin::Error::Incomplete(format!(
             "execution error: {error}"
         ))),
@@ -382,7 +397,7 @@ pub(crate) fn pulled(graph: &Graph, id: &str, file: &str) -> Result<Arc<Evaluate
 }
 
 /// The values of the attributes `reads`, each as `pull` gives it, up to the
-/// first that has none or failed.
+/// first that failed.
 fn walk<E>(
     reads: &[AttributeRef],
     mut pull: impl FnMut(&AttributeRef) -> Result<Arc<Evaluated>, E>,
@@ -391,9 +406,10 @@ fn walk<E>(
     for read in reads {
         let values = pull(read)?;
         match values.as_ref() {
-            Evaluated::NotApplicable => return Ok(Found::Absent),
             Evaluated::Failed(error) => return Ok(Found::Failed(error.clone())),
-            Evaluated::Valued(_) => found.push((read.field.clone(), read.subject, values)),
+            Evaluated::NotApplicable | Evaluated::Valued(_) => {
+                found.push((read.field.clone(), read.subject, values));
+            }
         }
     }
     Ok(Found::Values(found))
@@ -486,8 +502,6 @@ fn run(
         pulled(graph, &dep.id, file)
     })? {
         Found::Values(deps) => deps,
-        // What it reads has no value in this language: nor has it.
-        Found::Absent => return Ok(Evaluated::NotApplicable),
         Found::Failed(error) => return Err(Stop::Failed(error)),
     };
     let pull = Pull::new(graph);
@@ -521,9 +535,10 @@ fn run(
         if started.elapsed() > limit {
             return Err(late());
         }
-        let result = block.value(&common, node).map_err(Stop::Failed)?;
-        *nodes += 1;
-        values.insert(key, Data::from(&result));
+        if let Some(result) = block.value(&common, node).map_err(Stop::Failed)? {
+            *nodes += 1;
+            values.insert(key, Data::from(&result));
+        }
         if started.elapsed() > limit {
             return Err(late());
         }

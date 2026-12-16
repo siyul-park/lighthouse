@@ -7,7 +7,9 @@ use lighthouse_model::ucm::File;
 use serde_json::{Value, json};
 
 use super::Builder;
-use crate::base;
+use lighthouse_spec::AttributeSubject;
+
+use crate::{base, native};
 
 /// The stem suffix of a test file, after which comes the source file's stem.
 const TEST_SUFFIX: &str = "_test";
@@ -17,8 +19,10 @@ impl Builder<'_> {
     /// `blocks`, `inline_bodies`, `edition` and `pair`, each when a check reads it.
     pub(super) fn file_fields(&self, value: &mut Value, file: &File) {
         for name in ["blocks", "inline_bodies"] {
-            if self.needs.field(name) {
-                value[name] = self.provider_list(file, name);
+            if self.needs.field(name)
+                && let Some(list) = self.provider_list(file, name)
+            {
+                value[name] = list;
             }
         }
         if self.needs.field("edition")
@@ -33,12 +37,13 @@ impl Builder<'_> {
 
     /// A list a provider states in the file attribute `name` (the `const` and
     /// `var` declarations as `blocks`, the functions with a body on one line
-    /// as `inline_bodies`); empty when it states none.
-    pub(super) fn provider_list(&self, file: &File, name: &str) -> Value {
-        file.attributes
-            .get(name)
-            .cloned()
-            .unwrap_or_else(|| json!([]))
+    /// as `inline_bodies`): empty when it states none for a language that has
+    /// the attribute, and none for a language that has not.
+    pub(super) fn provider_list(&self, file: &File, name: &str) -> Option<Value> {
+        file.attributes.get(name).cloned().or_else(|| {
+            native::offered(AttributeSubject::File, name, file.analysis_language())
+                .then(|| json!([]))
+        })
     }
 
     /// `{ base, expected, found, sourced }` for a test file named `<base>_test.<ext>`:

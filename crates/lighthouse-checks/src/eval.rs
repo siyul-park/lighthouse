@@ -1,7 +1,7 @@
 //! Evaluating the CEL of a check: compiled programs, message templates, and
 //! the frame in which one selected value is judged.
 
-use std::sync::Arc;
+use std::{cell::RefCell, sync::Arc};
 
 use cel::{
     Context, Program,
@@ -13,7 +13,7 @@ use serde_json::{Map, Value};
 
 use lighthouse_spec::{Env, TemplatePart};
 
-use crate::Error;
+use crate::{Error, library::Absent};
 
 /// A piece of a message template.
 #[derive(Debug)]
@@ -71,6 +71,11 @@ impl Template {
 pub(crate) struct Frame<'a> {
     rule: &'a str,
     context: Context<'a, 'a>,
+    /// What the expressions may find missing because of the language of the
+    /// subject, and that language.
+    absence: Option<(&'a Absent, &'a str)>,
+    /// The attribute an expression read that the subject's language has not.
+    unavailable: RefCell<Option<String>>,
 }
 
 impl<'a> Frame<'a> {
@@ -78,7 +83,23 @@ impl<'a> Frame<'a> {
         Self {
             rule,
             context: base.new_inner_scope(),
+            absence: None,
+            unavailable: RefCell::new(None),
         }
+    }
+
+    /// Lets the frame tell an attribute that the language of its subject
+    /// has not from a failure.
+    #[must_use]
+    pub(crate) fn absent_in(mut self, absent: &'a Absent, language: &'a str) -> Self {
+        self.absence = Some((absent, language));
+        self
+    }
+
+    /// The attribute an expression read that the subject's language has not,
+    /// if one did: the judgment is not applicable to the subject.
+    pub(crate) fn unavailable(&self) -> Option<String> {
+        self.unavailable.borrow().clone()
     }
 
     /// Lets the frame read `shared` as variables, without a copy.
@@ -87,7 +108,14 @@ impl<'a> Frame<'a> {
     }
 
     pub(crate) fn run(&self, program: &Program) -> Result<cel::Value, PluginError> {
-        program.execute(&self.context).map_err(|e| self.fail(e))
+        program.execute(&self.context).map_err(|e| {
+            if let Some((absent, language)) = self.absence
+                && let Some(field) = absent.field(&e, language)
+            {
+                self.unavailable.borrow_mut().get_or_insert(field);
+            }
+            self.fail(e)
+        })
     }
 
     pub(crate) fn truth(&self, program: &Program) -> Result<bool, PluginError> {
