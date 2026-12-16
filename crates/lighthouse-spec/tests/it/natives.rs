@@ -40,3 +40,49 @@ fn a_set_of_languages_includes_only_its_members_and_all_includes_every_one() {
     assert!(only.includes("go") && !only.includes("rust"));
     assert!(Languages::All.includes("rust"));
 }
+
+#[test]
+fn the_version_of_a_native_a_rule_reads_moves_its_check_revision_and_not_its_meaning() {
+    use lighthouse_spec::Catalog;
+    use lighthouse_test_support::catalog::rule_with;
+
+    let check = "  check:
+    type: cel
+    where: 'request.file.lines > 1'
+    message: m
+  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{ path: a.go, body: 'package a' }]
+      expect: [{ line: 1 }]
+    - name: good
+      language: go
+      kind: valid
+      files: [{ path: a.go, body: 'package a' }]
+";
+    let env = lighthouse_test_support::cel();
+    let bumped = |name: &str| {
+        let natives = env
+            .natives()
+            .iter()
+            .cloned()
+            .map(|mut n| {
+                n.version += u32::from(n.subject == AttributeSubject::File && n.field == name);
+                n
+            })
+            .collect();
+        let env = env.clone().with_natives(natives);
+        Catalog::from_files(rule_with(check), &env).unwrap()
+    };
+    let (before, read, other) = (bumped("none"), bumped("lines"), bumped("path"));
+    let (before, read, other) = (
+        before.rule("p/a").unwrap(),
+        read.rule("p/a").unwrap(),
+        other.rule("p/a").unwrap(),
+    );
+
+    assert_ne!(before.check_revision(None), read.check_revision(None));
+    assert_eq!(before.check_revision(None), other.check_revision(None));
+    assert_eq!(before.meaning_version(), read.meaning_version());
+}

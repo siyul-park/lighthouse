@@ -353,6 +353,10 @@ impl Rule {
             Some(language) => self.1.in_block(language).revision_in(language),
             None => self.1.revision(),
         };
+        let natives = match language {
+            Some(language) => self.1.in_block(language).natives(),
+            None => self.1.natives(),
+        };
         let (check, fix) = match language {
             Some(language) => (self.check_in(language), self.fix_in(language)),
             None => (self.check.as_ref(), self.fix.as_ref()),
@@ -373,6 +377,9 @@ impl Rule {
         }
         if let Some(attributes) = attributes {
             content["attributes"] = attributes.clone();
+        }
+        if !natives.is_empty() {
+            content["natives"] = json!(natives);
         }
         hash::short(&content.to_string(), 8)
     }

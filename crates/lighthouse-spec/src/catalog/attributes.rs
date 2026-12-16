@@ -175,10 +175,21 @@ pub(super) fn settle(
         let mut settled = settle_use(uses, direct.into_values().collect(), context);
         for (key, block) in &uses.blocks {
             let direct = refs(&block.reads, block.select, attributes);
+            let mut one = settle_use(block, direct, context);
+            one.natives = native_versions(block, &one.closure, &by_id, natives);
+            settled.blocks.insert(key.clone(), one);
+        }
+        settled.natives = if uses.blocks.is_empty() {
+            native_versions(uses, &settled.closure, &by_id, natives)
+        } else {
             settled
                 .blocks
-                .insert(key.clone(), settle_use(block, direct, context));
-        }
+                .values()
+                .flat_map(|b| b.natives.iter().cloned())
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect()
+        };
         rule.set_attribute_use(settled);
     }
     Ok(())
@@ -475,4 +486,41 @@ fn declared(
         "attributes",
         &problems.into_iter().collect::<Vec<_>>().join("; "),
     ))
+}
+
+/// The natives a block reads, directly and through the attributes of its
+/// `closure`, with their versions.
+fn native_versions(
+    block: &AttributeUse,
+    closure: &[String],
+    by_id: &BTreeMap<&str, &Attribute>,
+    natives: &[crate::Native],
+) -> Vec<(String, u32)> {
+    let mut found = BTreeSet::new();
+    let mut add = |reads: &[FieldRead], node: Option<AttributeSubject>| {
+        for read in reads {
+            let subject = match read.anchor {
+                Anchor::Object => node,
+                Anchor::RequestFile => Some(AttributeSubject::File),
+                Anchor::Other => None,
+            };
+            if let Some(native) = subject.and_then(|s| {
+                natives
+                    .iter()
+                    .find(|n| n.field == read.field && n.subject.covers(s))
+            }) {
+                found.insert((
+                    format!("{}.{}", native.subject.name(), native.field),
+                    native.version,
+                ));
+            }
+        }
+    };
+    add(&block.reads, block.node);
+    for attribute in closure.iter().filter_map(|id| by_id.get(id.as_str())) {
+        for (_, reads) in attribute.read_fields() {
+            add(reads, Some(attribute.subject));
+        }
+    }
+    found.into_iter().collect()
 }

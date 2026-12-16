@@ -31,6 +31,9 @@ pub struct AttributeUse {
     /// How the attributes compute in each language: the blocks that compute
     /// them there, by language (`""`: the attributes' own blocks).
     pub(crate) revisions: BTreeMap<String, Value>,
+    /// The natives the reads name, directly or through the attributes they
+    /// read, as `<subject>.<field>` with the version of each.
+    pub(crate) natives: Vec<(String, u32)>,
     /// What each block that judges a language on its own reads (`""`: the
     /// rule's own), settled alike; empty when the rule has only its own.
     /// This value, the union, is what the rule means.
@@ -83,6 +86,11 @@ impl AttributeUse {
     /// What the attributes mean, none when there are none.
     pub fn meaning(&self) -> Option<&Value> {
         self.meaning.as_ref()
+    }
+
+    /// The natives read, with their versions.
+    pub fn natives(&self) -> &[(String, u32)] {
+        &self.natives
     }
 
     /// How the attributes compute in every language, none when there are none.
