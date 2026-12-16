@@ -34,7 +34,6 @@ pub(crate) mod cohesion;
 pub(crate) mod effective;
 mod file_fields;
 mod file_uses;
-mod gap;
 pub(crate) mod homonyms;
 pub mod implementations;
 pub(crate) mod imports;
@@ -478,9 +477,6 @@ impl<'a> Builder<'a> {
                 "module_tested".to_owned(),
                 json!(self.indexes.tested(symbol.id.module())),
             );
-        }
-        if needs.field("gap") {
-            map.insert("gap".to_owned(), self.gap(symbol));
         }
     }
 

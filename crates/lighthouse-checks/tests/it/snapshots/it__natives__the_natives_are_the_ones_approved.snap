@@ -54,7 +54,6 @@ symbol.envy v2 {"additionalProperties":false,"properties":{"count":{"type":"inte
 symbol.file_uses v1 {"items":{"type":"object"},"type":"array"}
 symbol.load_after v1 {"items":{"type":"object"},"type":"array"}
 symbol.load_before v1 {"items":{"type":"object"},"type":"array"}
-symbol.gap v1 {"type":"object"}
 symbol.homonyms v1 {"items":{"type":"object"},"type":"array"}
 symbol.module_imports v1 {"items":{"type":"string"},"type":"array"}
 symbol.module_tested v1 {"type":"boolean"}

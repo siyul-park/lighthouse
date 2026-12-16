@@ -22,6 +22,21 @@ spec:
     type: cel
     select: function
     variables:
+    # The method of the same owner before this one among the declarations of its
+    # module in the file (null for the first, and for what is no method), and the
+    # declarations strictly between the two.
+    - name: gap
+      expression: >-
+        object.kind != 'method' || object.owner_key == '' ? {'previous': null, 'between': []} :
+        cel.bind(peers, request.file.symbols.filter(s, s.declaration && s.module == object.module
+            && (s.file_test ? s.test_role == 'fixture' : !s.test)),
+        cel.bind(ids, peers.map(s, s.id),
+        cel.bind(at, ids.indexOf(object.id),
+        cel.bind(before, at < 0 ? [] : peers.slice(0, at)
+            .filter(s, s.kind == 'method' && s.owner_key == object.owner_key),
+          size(before) == 0 ? {'previous': null, 'between': []}
+          : cel.bind(prev, before[size(before) - 1],
+              {'previous': prev.id, 'between': peers.slice(ids.indexOf(prev.id) + 1, at)})))))
     # The place of the declaration and of the one before it in the layout, -1
     # when it is not placed.
     - name: place
@@ -29,13 +44,13 @@ spec:
         cel.bind(i, request.file.layout.placed_ids.indexOf(object.id), i < 0 ? -1 : request.file.layout.places[i])
     - name: previous_place
       expression: >-
-        cel.bind(i, request.file.layout.placed_ids.indexOf(object.gap.previous), i < 0 ? -1 : request.file.layout.places[i])
+        cel.bind(i, request.file.layout.placed_ids.indexOf(variables.gap.previous), i < 0 ? -1 : request.file.layout.places[i])
     # Whether the declaration, and the one before it, are in the group `private`,
     # where the callers decide the order of the members, not their owners.
     - name: in_private
       expression: request.file.layout.private_ids.indexOf(object.id) >= 0
     - name: previous_in_private
-      expression: request.file.layout.private_ids.indexOf(object.gap.previous) >= 0
+      expression: request.file.layout.private_ids.indexOf(variables.gap.previous) >= 0
     # What lies between the declaration and the one before it and keeps them
     # apart. Under `blocks: kind` a type's methods are spread over the rank
     # segments of the layout, and what the layout puts between them belongs there;
@@ -46,12 +61,12 @@ spec:
     # What the declaration before this one reaches through the file's uses.
     - name: previous_reach
       expression: >-
-        graph.reach(request.file.layout.placed_uses, [request.file.layout.placed_ids.indexOf(object.gap.previous)], 8)
+        graph.reach(request.file.layout.placed_uses, [request.file.layout.placed_ids.indexOf(variables.gap.previous)], 8)
     - name: separators
       expression: >-
-        object.kind != 'method' || object.gap.previous == null ? []
+        object.kind != 'method' || variables.gap.previous == null ? []
         : !variables.in_private
-        ? object.gap.between.filter(b, (b.kind != 'method' || b.owner_key != object.owner_key)
+        ? variables.gap.between.filter(b, (b.kind != 'method' || b.owner_key != object.owner_key)
             && !(request.file.layout.blocks == 'kind' && request.file.layout.groups.indexOf('method') >= 0
               ? cel.bind(p, cel.bind(i, request.file.layout.placed_ids.indexOf(b.id), i < 0 ? -1 : request.file.layout.places[i]),
                   variables.previous_place >= 0 && p >= variables.previous_place && p <= variables.place
@@ -59,7 +74,7 @@ spec:
                   && variables.place / 1000000 == variables.previous_place / 1000000 && p / 1000000 == variables.previous_place / 1000000)
               : false))
         : !variables.previous_in_private ? []
-        : object.gap.between.filter(b, request.file.layout.private_ids.indexOf(b.id) >= 0
+        : variables.gap.between.filter(b, request.file.layout.private_ids.indexOf(b.id) >= 0
             && !(request.file.layout.placed_ids.indexOf(b.id) in variables.previous_reach)
             && !(request.file.layout.placed_ids.indexOf(object.id) in graph.reach(request.file.layout.placed_uses, [request.file.layout.placed_ids.indexOf(b.id)], 8)))
     - name: separated
@@ -70,7 +85,7 @@ spec:
       + '); keep an owner’s methods together' + (variables.in_private ? ', or move ' + variables.separators[0].name
       + ' after the code that uses it' : '') }}"
     evidence:
-      symbols: "[object.gap.previous, variables.separators[0].id, object.id]"
+      symbols: "[variables.gap.previous, variables.separators[0].id, object.id]"
       distance: size(variables.separators)
       users: "request.file.layout.placed.filter(s, variables.separators[0].id in s.file_uses).map(s, s.id)"
     identity:
@@ -78,7 +93,7 @@ spec:
   fix:
     safety: unsafe
     type: cel
-    edits: "[move(object, after(object.gap.previous))]"
+    edits: "[move(object, after(variables.gap.previous))]"
   provenance:
     wasDerivedFrom:
     - Martin, Clean Code (2008), G10 Vertical Separation

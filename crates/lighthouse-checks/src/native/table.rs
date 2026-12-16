@@ -391,13 +391,6 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::Symbol,
-        "gap",
-        r#"{"type":"object"}"#,
-        "the declarations between this one and the one before",
-        DEFINED,
-    ),
-    row(
-        AttributeSubject::Symbol,
         "homonyms",
         r#"{"type":"array","items":{"type":"object"}}"#,
         "the declarations of the same name in other modules",

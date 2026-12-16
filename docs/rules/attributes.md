@@ -73,7 +73,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `file_test` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `file_uses` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `func` | native | `{"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}` | all |  | docs/rules/attributes.md | 2 | host |
-| `gap` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `generated` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `homonyms` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `id` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -139,7 +138,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `file_test`: whether the declaring file is a test file
 - `file_uses`: the symbols of its own file it uses
 - `func`: the function view of the declaration: its function attributes with the symbol's
-- `gap`: the declarations between this one and the one before
 - `generated`: whether the declaring file is generated
 - `homonyms`: the declarations of the same name in other modules
 - `id`: the id of the declaration, `<module>::<name>#<kind>`

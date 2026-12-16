@@ -1,5 +1,4 @@
-//! The attributes that let a cel check read what a native rule read once: `gap`
-//! of a method, and the function attribute of a symbol (`symbol.func`).
+//! The function attribute of a symbol (`symbol.func`) and what the rules built on it read.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -10,11 +9,6 @@ use lighthouse_spec::Catalog;
 use serde_json::{Value, json};
 
 const CLOSE: &str = "design/vertical-distance";
-
-/// the cel check of a function that the `gap` kind of `design/vertical-distance`
-/// stands for.
-const CONTIGUITY_AS_CEL: &str =
-    "object.gap.between.exists(b, b.kind != 'method' || b.owner_key != object.owner_key)";
 
 const EXAMPLES: &str = "  examples:
     - name: bad
@@ -109,62 +103,6 @@ fn crowded() -> World {
 }
 
 #[test]
-fn gap_stands_for_the_layout_separator() {
-    let w = crowded();
-    let options = json!({});
-    let expected = contiguity(&w, &options);
-    assert!(!expected.is_empty(), "the world has separated methods");
-    assert_eq!(
-        flagged(&w, "function", CONTIGUITY_AS_CEL, &options),
-        expected
-    );
-}
-
-#[test]
-fn gap_stands_for_the_layout_separator_on_adjacent_methods() {
-    let mut w = World::default();
-    let a = w.symbol("m", "A", SymbolKind::Type, "m/a.ucm");
-    let b = w.symbol("m", "B", SymbolKind::Type, "m/a.ucm");
-    w.member(&a, "One", SymbolKind::Method, "m/a.ucm");
-    w.member(&a, "Two", SymbolKind::Method, "m/a.ucm");
-    w.member(&b, "One", SymbolKind::Method, "m/a.ucm");
-    let options = json!({});
-    assert!(contiguity(&w, &options).is_empty());
-    assert!(flagged(&w, "function", CONTIGUITY_AS_CEL, &options).is_empty());
-}
-
-#[test]
-fn gap_is_empty_for_the_first_method_of_an_owner_and_for_a_free_function() {
-    let mut w = World::default();
-    let a = w.symbol("m", "A", SymbolKind::Type, "m/a.ucm");
-    let free = w.func("m", "Free", "m/a.ucm");
-    let one = w.member(&a, "One", SymbolKind::Method, "m/a.ucm");
-    let options = json!({});
-    let empty = "object.gap.previous == null && object.gap.between.size() == 0";
-    let found = flagged(&w, "function", empty, &options);
-    let lines: BTreeSet<u32> = found.iter().map(|(_, line)| *line).collect();
-    assert_eq!(lines, BTreeSet::from([w.line_of(&free), w.line_of(&one)]));
-}
-
-#[test]
-fn gap_names_the_previous_method_and_what_lies_between() {
-    let mut w = World::default();
-    let a = w.symbol("m", "A", SymbolKind::Type, "m/a.ucm");
-    let one = w.member(&a, "One", SymbolKind::Method, "m/a.ucm");
-    w.func("m", "Free", "m/a.ucm");
-    let two = w.member(&a, "Two", SymbolKind::Method, "m/a.ucm");
-    let condition = format!(
-        "object.gap.previous == '{}' && object.gap.between.map(b, b.name) == ['Free']",
-        one.id.as_str()
-    );
-    let found = flagged(&w, "function", &condition, &json!({}));
-    assert_eq!(
-        found,
-        BTreeSet::from([("m/a.ucm".to_owned(), w.line_of(&two))])
-    );
-}
-
-#[test]
 fn symbol_func_is_the_function_attribute_of_a_function_and_null_of_a_type() {
     let mut w = World::default();
     let ty = w.symbol("m", "Thing", SymbolKind::Type, "m/a.ucm");
@@ -190,17 +128,6 @@ fn symbol_func_is_the_function_attribute_of_a_function_and_null_of_a_type() {
 }
 
 #[test]
-fn symbol_func_reads_the_same_attributes_as_a_function_select() {
-    let w = crowded();
-    let options = json!({});
-    let by_symbol = "object.func != null && object.func.gap.between.exists(b, b.kind != 'method' || b.owner_key != object.func.owner_key)";
-    assert_eq!(
-        flagged(&w, "symbol", by_symbol, &options),
-        flagged(&w, "function", CONTIGUITY_AS_CEL, &options)
-    );
-}
-
-#[test]
 fn a_must_constructor_builds_what_its_new_form_builds() {
     let mut w = World::default();
     let server = w.symbol("m", "Server", SymbolKind::Type, "m/a.ucm");
@@ -222,4 +149,23 @@ fn a_must_constructor_builds_what_its_new_form_builds() {
         BTreeSet::from([w.line_of(&must), w.line_of(&lower)])
     );
     let _ = server;
+}
+
+#[test]
+fn methods_of_an_owner_with_another_declaration_between_them_are_flagged() {
+    let w = crowded();
+
+    assert!(!contiguity(&w, &json!({})).is_empty());
+}
+
+#[test]
+fn adjacent_methods_of_an_owner_are_not_flagged() {
+    let mut w = World::default();
+    let a = w.symbol("m", "A", SymbolKind::Type, "m/a.ucm");
+    let b = w.symbol("m", "B", SymbolKind::Type, "m/a.ucm");
+    w.member(&a, "One", SymbolKind::Method, "m/a.ucm");
+    w.member(&a, "Two", SymbolKind::Method, "m/a.ucm");
+    w.member(&b, "One", SymbolKind::Method, "m/a.ucm");
+
+    assert!(contiguity(&w, &json!({})).is_empty());
 }

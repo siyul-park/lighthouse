@@ -252,25 +252,35 @@
   "design/vertical-distance": {
     "check": {
       "read": {
-        "class": "099b9eaf78a27c68",
+        "class": "03158026888e1b5c",
         "reads": {
           "dynamic": false,
           "fields": [
             "between",
-            "gap",
             "id",
             "kind",
+            "module",
             "name",
             "owner_key",
-            "previous"
+            "previous",
+            "symbols"
           ],
           "related": [
             {
               "attributes": [],
               "dynamic": false,
               "fields": [
+                "between",
+                "declaration",
+                "file_test",
                 "id",
-                "name"
+                "kind",
+                "module",
+                "name",
+                "owner_key",
+                "previous",
+                "test",
+                "test_role"
               ]
             }
           ]
@@ -279,14 +289,34 @@
       "sort": "function"
     },
     "fix": {
-      "class": "6e65dfe7907bb2e3",
+      "class": "3fd5a32158b601c7",
       "reads": {
         "dynamic": false,
         "fields": [
-          "gap",
-          "previous"
+          "id",
+          "kind",
+          "module",
+          "owner_key",
+          "previous",
+          "symbols"
         ],
-        "related": []
+        "related": [
+          {
+            "attributes": [],
+            "dynamic": false,
+            "fields": [
+              "declaration",
+              "file_test",
+              "id",
+              "kind",
+              "module",
+              "owner_key",
+              "previous",
+              "test",
+              "test_role"
+            ]
+          }
+        ]
       }
     }
   },
