@@ -96,7 +96,7 @@ impl Spec {
                 lang: self.lang.to_owned(),
                 generated: false,
                 test: self.test,
-                facts: Default::default(),
+                attributes: Default::default(),
             }],
             modules: vec![Module {
                 path: self.module.clone(),

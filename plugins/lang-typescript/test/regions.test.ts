@@ -48,7 +48,7 @@ function markdown(fences: { info?: string; body: string }[]): EmbeddedFile {
     });
     text += "```\n\n";
   });
-  return { path: "README.md", hash: "x", text, test: false, facts: {}, regions: sources };
+  return { path: "README.md", hash: "x", text, test: false, attributes: {}, regions: sources };
 }
 
 /** The TypeScript files of the project, as the host lists them. */
@@ -173,7 +173,7 @@ describe("fences of a host file", () => {
       hash: "x",
       text,
       test: false,
-      facts: {},
+      attributes: {},
       regions: [
         {
           id: "f",

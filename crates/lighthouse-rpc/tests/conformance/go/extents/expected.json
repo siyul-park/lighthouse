@@ -390,9 +390,114 @@
         }
       ],
       "file": {
-        "facts": {
-          "blocks": "[{\"keyword\":\"const\",\"line\":6,\"specs\":[{\"names\":[\"Limit\"],\"line\":6,\"public\":true,\"keys\":[]}]},{\"keyword\":\"var\",\"line\":10,\"specs\":[{\"names\":[\"plain\"],\"line\":10,\"public\":false,\"keys\":[]}]},{\"keyword\":\"const\",\"line\":13,\"specs\":[{\"names\":[\"Fast\"],\"line\":15,\"public\":true,\"keys\":[]},{\"names\":[\"Slow\"],\"line\":16,\"public\":true,\"keys\":[]}]},{\"keyword\":\"var\",\"line\":19,\"specs\":[{\"names\":[\"left\",\"right\"],\"line\":20,\"public\":false,\"keys\":[]},{\"names\":[\"only\"],\"line\":21,\"public\":false,\"keys\":[]}]},{\"keyword\":\"var\",\"line\":43,\"specs\":[{\"names\":[\"kept\",\"_\"],\"line\":43,\"public\":false,\"keys\":[]}]}]",
-          "inline_bodies": "[{\"line\":45,\"open\":{\"col\":20,\"line\":45},\"close\":{\"col\":34,\"line\":45},\"statements\":[\"return plain\"],\"plain\":true}]"
+        "attributes": {
+          "blocks": [
+            {
+              "keyword": "const",
+              "line": 6,
+              "specs": [
+                {
+                  "keys": [],
+                  "line": 6,
+                  "names": [
+                    "Limit"
+                  ],
+                  "public": true
+                }
+              ]
+            },
+            {
+              "keyword": "var",
+              "line": 10,
+              "specs": [
+                {
+                  "keys": [],
+                  "line": 10,
+                  "names": [
+                    "plain"
+                  ],
+                  "public": false
+                }
+              ]
+            },
+            {
+              "keyword": "const",
+              "line": 13,
+              "specs": [
+                {
+                  "keys": [],
+                  "line": 15,
+                  "names": [
+                    "Fast"
+                  ],
+                  "public": true
+                },
+                {
+                  "keys": [],
+                  "line": 16,
+                  "names": [
+                    "Slow"
+                  ],
+                  "public": true
+                }
+              ]
+            },
+            {
+              "keyword": "var",
+              "line": 19,
+              "specs": [
+                {
+                  "keys": [],
+                  "line": 20,
+                  "names": [
+                    "left",
+                    "right"
+                  ],
+                  "public": false
+                },
+                {
+                  "keys": [],
+                  "line": 21,
+                  "names": [
+                    "only"
+                  ],
+                  "public": false
+                }
+              ]
+            },
+            {
+              "keyword": "var",
+              "line": 43,
+              "specs": [
+                {
+                  "keys": [],
+                  "line": 43,
+                  "names": [
+                    "kept",
+                    "_"
+                  ],
+                  "public": false
+                }
+              ]
+            }
+          ],
+          "inline_bodies": [
+            {
+              "close": {
+                "col": 34,
+                "line": 45
+              },
+              "line": 45,
+              "open": {
+                "col": 20,
+                "line": 45
+              },
+              "plain": true,
+              "statements": [
+                "return plain"
+              ]
+            }
+          ]
         },
         "path": "extents.go"
       },

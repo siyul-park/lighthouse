@@ -406,7 +406,7 @@ impl World {
                     lang: if python { "python" } else { "go" }.to_owned(),
                     generated: *generated,
                     test: path.ends_with("_test.ucm") || path.ends_with("_pytest.pyu"),
-                    facts: Default::default(),
+                    attributes: Default::default(),
                 };
                 let own = |s: &Symbol| s.file.to_string_lossy() == path.as_str();
                 let ids: Vec<&SymbolId> = self

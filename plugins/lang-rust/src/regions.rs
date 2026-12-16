@@ -167,7 +167,10 @@ fn state_editions(
             }
         };
         if let Some(edition) = edition {
-            fragment.file.facts.insert("edition".to_owned(), edition);
+            fragment
+                .file
+                .attributes
+                .insert("edition".to_owned(), edition.into());
         }
     }
 }

@@ -13,7 +13,7 @@ fn file(path: &str, generated: bool, test: bool) -> File {
         lang: "go".to_owned(),
         generated,
         test,
-        facts: Default::default(),
+        attributes: Default::default(),
     }
 }
 
@@ -238,7 +238,7 @@ fn applicability_admits_only_its_languages() {
         ..file("a.yaml", false, false)
     };
     let cel = File {
-        facts: [("analysisLanguage".to_owned(), "cel".to_owned())].into(),
+        attributes: [("analysisLanguage".to_owned(), "cel".into())].into(),
         ..yaml.clone()
     };
     let project = Project::merge([Fragment {
@@ -266,7 +266,7 @@ fn applicability_admits_only_its_languages() {
     let host_toml_with_embedded_cel = File {
         path: "config.toml".into(),
         lang: "toml".to_owned(),
-        facts: [("analysisLanguage".to_owned(), "cel".to_owned())].into(),
+        attributes: [("analysisLanguage".to_owned(), "cel".into())].into(),
         ..file("config.toml", false, false)
     };
     let toml_only = Applicability::default().only(["toml".to_owned()]);
@@ -305,7 +305,11 @@ fn with_example() -> (Project, Symbol, Symbol) {
             file("a.go", false, false),
             File {
                 lang: "markdown".to_owned(),
-                facts: [("regions".to_owned(), "go:example".to_owned())].into(),
+                attributes: [(
+                    "regions".to_owned(),
+                    serde_json::json!([{ "language": "go", "example": true }]),
+                )]
+                .into(),
                 ..file("doc.md", false, false)
             },
         ],
@@ -419,9 +423,15 @@ fn applicability_admits_an_example_module_as_the_scope_says() {
 fn the_language_of_a_block_is_the_analysis_language_of_the_file_and_the_regions_it_admits() {
     let host = File {
         lang: "markdown".to_owned(),
-        facts: [
-            ("analysisLanguage".to_owned(), "go".to_owned()),
-            ("regions".to_owned(), "rust:code,python:example".to_owned()),
+        attributes: [
+            ("analysisLanguage".to_owned(), "go".into()),
+            (
+                "regions".to_owned(),
+                serde_json::json!([
+                    { "language": "rust", "example": false },
+                    { "language": "python", "example": true },
+                ]),
+            ),
         ]
         .into(),
         ..file("doc.md", false, false)

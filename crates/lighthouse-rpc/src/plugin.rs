@@ -15,6 +15,7 @@ use lighthouse_plugin::{
 use lighthouse_process::Policy;
 use lighthouse_protocol as wire;
 use lighthouse_protocol::hash;
+use lighthouse_spec::NativeSpec;
 use serde_json::Value;
 
 use crate::{agent::Agent, client::Client, convert, kept::Kept, manifest::Found, model::Remote};
@@ -35,6 +36,8 @@ pub struct RpcPlugin {
     manifest: PluginManifest,
     ignores: Vec<String>,
     generated: GeneratedSpec,
+    /// The values its manifest declares of files.
+    attributes: Vec<NativeSpec>,
     languages: Vec<wire::LanguageManifest>,
     models: Vec<lighthouse_plugin::Model>,
     client: Arc<Client>,
@@ -134,6 +137,7 @@ impl RpcPlugin {
         Ok(Self {
             ignores: found.resource.spec.ignores.clone(),
             generated: found.resource.spec.generated.clone(),
+            attributes: found.resource.spec.attributes.clone(),
             manifest: PluginManifest {
                 id: result.server_info.name,
                 version: result.server_info.version,
@@ -208,6 +212,7 @@ impl Plugin for RpcPlugin {
                     manifest: convert::language_manifest(language),
                     client: Arc::clone(&self.client),
                     digest: self.digest.clone(),
+                    attributes: self.attributes.clone(),
                 }) as Box<dyn LanguageProvider>
             })
             .collect()
@@ -220,6 +225,7 @@ struct Provider {
     manifest: LanguageManifest,
     client: Arc<Client>,
     digest: String,
+    attributes: Vec<NativeSpec>,
 }
 
 impl LanguageProvider for Provider {
@@ -251,7 +257,7 @@ impl Provider {
             .client
             .call::<_, wire::IndexResult>(wire::INDEX, request)
             .and_then(|result| {
-                convert::indexed(result, units, &required_asts).map_err(|e| {
+                convert::indexed(result, units, &required_asts, &self.attributes).map_err(|e| {
                     format!(
                         "plugin `{}` sent a malformed result: {e}",
                         self.client.plugin()
@@ -368,7 +374,7 @@ fn embedded_wire(source: &Source<'_>) -> wire::EmbeddedFile {
         hash: hash::sha256(source.text),
         text: source.text.to_owned(),
         test: source.file.test,
-        facts: source.file.facts.clone(),
+        attributes: source.file.attributes.clone(),
         regions: source.regions.to_vec(),
     }
 }

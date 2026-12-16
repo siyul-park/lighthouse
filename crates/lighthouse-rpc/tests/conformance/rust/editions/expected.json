@@ -13,7 +13,7 @@
         }
       ],
       "file": {
-        "facts": {
+        "attributes": {
           "edition": "2024"
         },
         "path": "explicit/src/lib.rs"
@@ -80,7 +80,7 @@
         }
       ],
       "file": {
-        "facts": {
+        "attributes": {
           "edition": "2021"
         },
         "path": "inherits/src/lib.rs"
@@ -147,7 +147,7 @@
         }
       ],
       "file": {
-        "facts": {
+        "attributes": {
           "edition": "2015"
         },
         "path": "unset/src/lib.rs"

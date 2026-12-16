@@ -2047,6 +2047,7 @@ version = "0.1.0"
 dependencies = [
  "lighthouse-graph",
  "lighthouse-protocol",
+ "postcard",
  "regex",
  "schemars",
  "serde",
@@ -2114,6 +2115,7 @@ version = "0.1.0"
 dependencies = [
  "cel",
  "globset",
+ "jsonschema",
  "lighthouse-engine",
  "lighthouse-model",
  "lighthouse-plugin",
@@ -2169,6 +2171,7 @@ dependencies = [
  "ignore",
  "include_dir",
  "insta",
+ "jsonschema",
  "lighthouse-graph",
  "lighthouse-model",
  "lighthouse-process",

@@ -70,7 +70,7 @@ pub(crate) fn node(project: &dyn Model, s: &Symbol) -> Value {
 pub(crate) fn file_stem(project: &dyn Model, file: &Path) -> String {
     project
         .file(file)
-        .and_then(|f| f.facts.get("stem").cloned())
+        .and_then(|f| f.attribute_text("stem"))
         .or_else(|| {
             file.file_stem()
                 .map(|stem| stem.to_string_lossy().into_owned())

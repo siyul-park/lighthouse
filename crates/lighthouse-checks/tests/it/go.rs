@@ -49,7 +49,7 @@ fn measure(plugin: &Path, metric: &str, source: &str) -> BTreeMap<String, u32> {
         lang: "go".to_owned(),
         generated: false,
         test: false,
-        facts: Default::default(),
+        attributes: Default::default(),
     };
     let ws = Workspace::new(dir.path().canonicalize().unwrap());
     let no_imports = std::collections::BTreeMap::new();

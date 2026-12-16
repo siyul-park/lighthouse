@@ -75,7 +75,7 @@ fn project_calling(result: &str, calls: bool) -> Project {
         lang: "go".to_owned(),
         generated: false,
         test: false,
-        facts: Default::default(),
+        attributes: Default::default(),
     };
     let calls_f = Edge {
         kind: EdgeKind::Calls,
@@ -147,7 +147,7 @@ fn with_module_level_use(without_f: bool) -> Project {
         lang: "go".to_owned(),
         generated: false,
         test: false,
-        facts: Default::default(),
+        attributes: Default::default(),
     };
     let uses = Edge {
         kind: EdgeKind::Imports,
@@ -295,7 +295,7 @@ fn indexed() -> Outcome {
         lang: "go".to_owned(),
         generated: false,
         test: false,
-        facts: Default::default(),
+        attributes: Default::default(),
     };
     Outcome {
         project: Project::merge([Fragment {

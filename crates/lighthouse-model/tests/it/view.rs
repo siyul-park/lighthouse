@@ -33,7 +33,7 @@ fn fragment(module: &str, name: &str, test: bool) -> Fragment {
             lang: "go".to_owned(),
             generated: false,
             test,
-            facts: Default::default(),
+            attributes: Default::default(),
         }],
         symbols: vec![symbol],
         places: vec![Place::new(id.clone(), Span { start: at, end: at })],

@@ -155,16 +155,16 @@ impl Stamping<'_> {
             let Some(now) = self.graph.input(&HOST, &key(&file.path))? else {
                 continue;
             };
-            let facts = std::mem::take(&mut file.facts);
+            let attributes = std::mem::take(&mut file.attributes);
             let added = file.generated;
             file.clone_from(&now.file);
             file.generated |= added;
-            file.facts = facts;
+            file.attributes = attributes;
         }
         Ok(())
     }
 
-    /// The fact of a language that evaluates its declarations in order.
+    /// The attribute of a language that evaluates its declarations in order.
     fn ordered(&self, fragment: &mut Fragment, language: &str) -> Result<(), Error> {
         let ordered = self
             .graph
@@ -172,7 +172,7 @@ impl Stamping<'_> {
             .is_some_and(|ordered| *ordered);
         if ordered {
             for file in &mut fragment.files {
-                file.facts.insert(ORDERED.to_owned(), String::new());
+                file.attributes.insert(ORDERED.to_owned(), true.into());
             }
         }
         Ok(())
@@ -187,11 +187,11 @@ impl Stamping<'_> {
                 continue;
             }
             if let Some(language) = self.host.analysis_language().filter(|_| !native) {
-                file.facts
-                    .insert("analysisLanguage".to_owned(), language.to_owned());
+                file.attributes
+                    .insert("analysisLanguage".to_owned(), language.into());
             }
             if let Some(regions) = self.host.regions() {
-                file.facts.insert(REGIONS.to_owned(), regions);
+                file.attributes.insert(REGIONS.to_owned(), regions);
             }
         }
     }
@@ -210,7 +210,7 @@ impl Stamping<'_> {
         }
         for file in &mut fragment.files {
             if let Some(regions) = self.host.regions() {
-                file.facts.insert(REGIONS.to_owned(), regions);
+                file.attributes.insert(REGIONS.to_owned(), regions);
             }
         }
     }
@@ -267,17 +267,15 @@ impl Host {
         Ok(())
     }
 
-    /// The fact that lists the regions of the file, see `File::regions`.
-    fn regions(&self) -> Option<String> {
+    /// The attribute that lists the regions of the file, see `File::regions`.
+    fn regions(&self) -> Option<serde_json::Value> {
         let mut views: Vec<&(String, bool)> = self.views.iter().collect();
         views.sort();
-        let listed: Vec<String> = views
+        let listed: Vec<serde_json::Value> = views
             .iter()
-            .map(|(language, example)| {
-                format!("{language}:{}", if *example { "example" } else { "code" })
-            })
+            .map(|(language, example)| serde_json::json!({ "language": language, "example": example }))
             .collect();
-        (!listed.is_empty()).then(|| listed.join(","))
+        (!listed.is_empty()).then(|| listed.into())
     }
 
     /// The language a file with no code model of its own is analyzed as: the

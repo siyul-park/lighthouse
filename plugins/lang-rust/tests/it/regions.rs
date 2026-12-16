@@ -199,7 +199,7 @@ fn fences(dir: &Path, bodies: &[(&str, Value)]) -> Answer {
         hash: String::new(),
         text: host,
         test: false,
-        facts: Default::default(),
+        attributes: Default::default(),
         regions: sources,
     };
     let root = dir.canonicalize().unwrap();
@@ -281,13 +281,13 @@ fn the_edition_a_fence_asks_for_is_the_fact_of_its_file() {
         ],
     );
 
-    assert_eq!(fragment(&asked).file.facts["edition"], "2018");
+    assert_eq!(fragment(&asked).file.attributes["edition"], "2018");
     assert_eq!(
-        fragment(&plain).file.facts["edition"],
+        fragment(&plain).file.attributes["edition"],
         "2015",
         "the crate sets none, and Cargo's default is the file's"
     );
-    assert!(!fragment(&split).file.facts.contains_key("edition"));
+    assert!(!fragment(&split).file.attributes.contains_key("edition"));
     assert!(
         split
             .notices

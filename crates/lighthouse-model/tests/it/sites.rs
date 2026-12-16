@@ -48,7 +48,7 @@ fn fragment(file: &str, symbols: Vec<Symbol>, edges: Vec<Edge>) -> Fragment {
             lang: "x".to_owned(),
             generated: false,
             test: false,
-            facts: Default::default(),
+            attributes: Default::default(),
         }],
         symbols,
         edges,

@@ -138,7 +138,7 @@ impl Engine {
             lang: self.provider(language).manifest().id.clone(),
             generated: self.generated.names(rel) || attributes.is_generated(rel),
             test: self.languages[language].tests.is_match(rel),
-            facts: Default::default(),
+            attributes: Default::default(),
         };
         Some(Ok(Input {
             file,

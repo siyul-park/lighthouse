@@ -10,9 +10,6 @@ import (
 	"strings"
 )
 
-// stemFact is the name of the file fact that states a file's stem.
-const stemFact = "stem"
-
 // platformsText lists the GOOS and GOARCH names go/build treats as build
 // constraints in a file name.
 //
@@ -21,15 +18,15 @@ var platformsText string
 
 var knownOS, knownArch = platforms()
 
-// stemFacts states the stem of the file at rel when it differs from the
-// file's name: every other file's stem is its name.
-func (r *run) stemFacts(rel string) map[string]string {
+// stemOf states the stem of the file at rel when it differs from the file's
+// name: every other file's stem is its name, and the stem is empty.
+func (r *run) stemOf(rel string) string {
 	name := path.Base(rel)
 	stem := r.variantStem(rel)
 	if stem == strings.TrimSuffix(name, ".go") {
-		return nil
+		return ""
 	}
-	return map[string]string{stemFact: stem}
+	return stem
 }
 
 // variantStem is the stem of a Go file: its name without the build constraint

@@ -100,8 +100,6 @@ file.private_reach v1 {"type":"object"}
 file.module v1 {"type":"string"}
 file.module_known v1 {"type":"boolean"}
 file.module_test_of v1 {"type":"string"}
-file.blocks v1 {"items":{"type":"object"},"type":"array"}
-file.inline_bodies v1 {"items":{"type":"object"},"type":"array"}
 module.path v1 {"type":"string"}
 module.name v1 {"type":"string"}
 module.language v1 {"type":"string"}
@@ -167,3 +165,6 @@ directive.snippet v1 {"type":"string"}
 directive.place v1 {"type":"object"}
 directive.extent v1 {"type":"object"}
 directive.rule_extent v1 {"type":"object"}
+file.blocks v1 {"items":{"properties":{"keyword":{"type":"string"},"line":{"type":"integer"},"specs":{"items":{"properties":{"keys":{"items":{"type":"string"},"type":"array"},"line":{"type":"integer"},"names":{"items":{"type":"string"},"type":"array"},"public":{"type":"boolean"}},"required":["names","line","public","keys"],"type":"object"},"type":"array"}},"required":["keyword","line","specs"],"type":"object"},"type":"array"}
+file.inline_bodies v1 {"items":{"properties":{"close":{"type":"object"},"line":{"type":"integer"},"open":{"type":"object"},"plain":{"type":"boolean"},"statements":{"items":{"type":"string"},"type":"array"}},"required":["line","open","close","statements","plain"],"type":"object"},"type":"array"}
+file.edition v1 {"type":"string"}

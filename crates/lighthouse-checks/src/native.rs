@@ -33,6 +33,18 @@ pub const TEST: &str = "test";
 /// the engine judges after the rules, so they are made for each run.
 pub const COMMENT: &str = "comment";
 
+/// The manifests of the language plugins this repository ships.
+const SHIPPED: [(&str, &str); 2] = [
+    (
+        "lang-go",
+        include_str!("../../../plugins/lang-go/lighthouse-plugin.toml"),
+    ),
+    (
+        "lang-rust",
+        include_str!("../../../plugins/lang-rust/lighthouse-plugin.toml"),
+    ),
+];
+
 /// What a held attribute without a tree reads as.
 const NOTHING: CelNull = CelNull;
 
@@ -203,6 +215,26 @@ impl From<Var> for Subject {
     }
 }
 
+/// What of a plugin's manifest declares natives.
+#[derive(Deserialize)]
+struct Declared {
+    spec: DeclaredSpec,
+}
+
+#[derive(Deserialize)]
+struct DeclaredSpec {
+    #[serde(default)]
+    attributes: Vec<lighthouse_spec::NativeSpec>,
+    #[serde(default)]
+    provides: DeclaredProvides,
+}
+
+#[derive(Default, Deserialize)]
+struct DeclaredProvides {
+    #[serde(default)]
+    languages: Vec<String>,
+}
+
 /// The sort of the attributes of the subjects a check that selects `select` judges,
 /// when they are symbols.
 pub(crate) fn sort_of(select: Select) -> Option<&'static str> {
@@ -226,7 +258,7 @@ pub fn attribute_key(sort: &str, class: &str, file: &str) -> String {
     subject_key(sort, &format!("{class}\0{file}"))
 }
 
-/// The sort, the class and the file a [`fact_key`] names.
+/// The sort, the class and the file a [`attribute_key`] names.
 pub fn attribute_of(key: &str) -> (&str, &str, &str) {
     let mut parts = key.splitn(3, '\0');
     (
@@ -244,7 +276,30 @@ pub fn class_of(reads: &Reads) -> String {
     blake3::hash(&bytes).to_hex()[..16].to_owned()
 }
 
-/// The natives the host observes.
+/// The natives of the host and of the language plugins that ship with it: the
+/// manifests of those plugins declare theirs, which are known here without
+/// starting a provider.
 pub(crate) fn host() -> Vec<lighthouse_spec::Native> {
-    table::natives()
+    let mut natives = table::natives();
+    natives.extend(shipped());
+    natives
 }
+
+fn shipped() -> Vec<lighthouse_spec::Native> {
+    SHIPPED
+        .iter()
+        .flat_map(|(plugin, text)| {
+            let declared: Declared =
+                toml::from_str(text).unwrap_or_else(|e| panic!("{plugin}: manifest: {e}"));
+            lighthouse_spec::NativeSpec::natives(
+                &declared.spec.attributes,
+                plugin,
+                &declared.spec.provides.languages,
+            )
+            .unwrap_or_else(|e| panic!("{e}"))
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests;

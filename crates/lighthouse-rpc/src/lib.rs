@@ -3,6 +3,7 @@
 //! engine.
 
 mod agent;
+mod attributes;
 mod client;
 mod command;
 mod convert;

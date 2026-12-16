@@ -325,7 +325,7 @@ fn world_run() -> Outcome {
                     lang: "go".to_owned(),
                     generated: false,
                     test: false,
-                    facts: Default::default(),
+                    attributes: Default::default(),
                 })
                 .collect(),
             symbols,

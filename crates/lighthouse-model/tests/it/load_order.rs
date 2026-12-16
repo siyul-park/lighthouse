@@ -58,10 +58,10 @@ fn project(ordered: bool, symbols: Vec<(Symbol, Place)>, edges: Vec<Edge>) -> Pr
         lang: "python".to_owned(),
         generated: false,
         test: false,
-        facts: Default::default(),
+        attributes: Default::default(),
     };
     if ordered {
-        file.facts.insert(ORDERED.to_owned(), String::new());
+        file.attributes.insert(ORDERED.to_owned(), true.into());
     }
     Project::merge([Fragment {
         files: vec![file],

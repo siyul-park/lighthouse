@@ -119,7 +119,7 @@ fn file(path: &str, language: &str) -> File {
         lang: language.to_owned(),
         generated: false,
         test: false,
-        facts: Default::default(),
+        attributes: Default::default(),
     }
 }
 

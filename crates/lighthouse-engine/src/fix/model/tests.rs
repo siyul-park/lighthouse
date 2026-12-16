@@ -68,7 +68,7 @@ fn project(declared: Vec<(Symbol, Place)>) -> Project {
             lang: "go".to_owned(),
             generated: false,
             test: false,
-            facts: Default::default(),
+            attributes: Default::default(),
         }],
         symbols,
         places,

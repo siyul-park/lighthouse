@@ -132,7 +132,7 @@
         }
       ],
       "file": {
-        "facts": {
+        "attributes": {
           "edition": "2024"
         },
         "path": "src/lib.rs"
@@ -638,7 +638,7 @@
         }
       ],
       "file": {
-        "facts": {
+        "attributes": {
           "edition": "2024"
         },
         "path": "src/more.rs"
@@ -746,7 +746,7 @@
         }
       ],
       "file": {
-        "facts": {
+        "attributes": {
           "edition": "2024"
         },
         "path": "tests/common/mod.rs"
@@ -1180,7 +1180,7 @@
         }
       ],
       "file": {
-        "facts": {
+        "attributes": {
           "edition": "2024"
         },
         "path": "tests/integration.rs"
@@ -1933,7 +1933,7 @@
         }
       ],
       "file": {
-        "facts": {
+        "attributes": {
           "edition": "2024"
         },
         "path": "tests/other.rs"

@@ -266,8 +266,101 @@
         }
       ],
       "file": {
-        "facts": {
-          "blocks": "[{\"keyword\":\"var\",\"line\":18,\"specs\":[{\"names\":[\"x\"],\"line\":18,\"public\":false,\"keys\":[\"example.com/blank.T\"]}]},{\"keyword\":\"var\",\"line\":21,\"specs\":[{\"names\":[\"_\"],\"line\":21,\"public\":false,\"keys\":[\"example.com/blank.I\",\"example.com/blank.T\"]}]},{\"keyword\":\"var\",\"line\":23,\"specs\":[{\"names\":[\"_\"],\"line\":23,\"public\":false,\"keys\":[\"example.com/blank.I\",\"example.com/blank.T\"]}]},{\"keyword\":\"var\",\"line\":25,\"specs\":[{\"names\":[\"_\"],\"line\":26,\"public\":false,\"keys\":[\"example.com/blank.A\",\"example.com/blank.T\"]},{\"names\":[\"_\"],\"line\":27,\"public\":false,\"keys\":[\"example.com/blank.B\",\"example.com/blank.T\"]}]},{\"keyword\":\"const\",\"line\":30,\"specs\":[{\"names\":[\"_\"],\"line\":30,\"public\":false,\"keys\":[]}]}]"
+        "attributes": {
+          "blocks": [
+            {
+              "keyword": "var",
+              "line": 18,
+              "specs": [
+                {
+                  "keys": [
+                    "example.com/blank.T"
+                  ],
+                  "line": 18,
+                  "names": [
+                    "x"
+                  ],
+                  "public": false
+                }
+              ]
+            },
+            {
+              "keyword": "var",
+              "line": 21,
+              "specs": [
+                {
+                  "keys": [
+                    "example.com/blank.I",
+                    "example.com/blank.T"
+                  ],
+                  "line": 21,
+                  "names": [
+                    "_"
+                  ],
+                  "public": false
+                }
+              ]
+            },
+            {
+              "keyword": "var",
+              "line": 23,
+              "specs": [
+                {
+                  "keys": [
+                    "example.com/blank.I",
+                    "example.com/blank.T"
+                  ],
+                  "line": 23,
+                  "names": [
+                    "_"
+                  ],
+                  "public": false
+                }
+              ]
+            },
+            {
+              "keyword": "var",
+              "line": 25,
+              "specs": [
+                {
+                  "keys": [
+                    "example.com/blank.A",
+                    "example.com/blank.T"
+                  ],
+                  "line": 26,
+                  "names": [
+                    "_"
+                  ],
+                  "public": false
+                },
+                {
+                  "keys": [
+                    "example.com/blank.B",
+                    "example.com/blank.T"
+                  ],
+                  "line": 27,
+                  "names": [
+                    "_"
+                  ],
+                  "public": false
+                }
+              ]
+            },
+            {
+              "keyword": "const",
+              "line": 30,
+              "specs": [
+                {
+                  "keys": [],
+                  "line": 30,
+                  "names": [
+                    "_"
+                  ],
+                  "public": false
+                }
+              ]
+            }
+          ]
         },
         "path": "blank.go"
       },

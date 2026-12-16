@@ -8,9 +8,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// methodFacts are the method-set facts of the symbols and methods of a module,
+// methodSets are the method sets of the symbols and methods of a module,
 // by symbol id.
-type methodFacts struct {
+type methodSets struct {
 	provides, requires map[string][]string
 	edges              map[string]bool
 	pending            map[string]sdk.Pending
@@ -18,11 +18,11 @@ type methodFacts struct {
 }
 
 func TestProviderMethodKeys(t *testing.T) {
-	module := func(files map[string]string) methodFacts {
+	module := func(files map[string]string) methodSets {
 		root := t.TempDir()
 		files["go.mod"] = testModule
 		writeTree(t, root, files)
-		return factsOf(t, root)
+		return setsOf(t, root)
 	}
 
 	t.Run("an alias is the type it stands for", func(t *testing.T) {
@@ -94,7 +94,7 @@ func TestProviderPendingMethods(t *testing.T) {
 		"q/q.go": "package q\n\ntype Runner interface {\n\tRun()\n\tStop()\n}\n",
 	})
 
-	got := factsOf(t, root, "p")
+	got := setsOf(t, root, "p")
 
 	t.Run("a method no interface in view settles is pending, with the types that carry it", func(t *testing.T) {
 		require.False(t, got.implementation["p::Base::Run#method"])
@@ -106,9 +106,9 @@ func TestProviderPendingMethods(t *testing.T) {
 	})
 }
 
-func factsOf(t *testing.T, root string, ids ...string) methodFacts {
+func setsOf(t *testing.T, root string, ids ...string) methodSets {
 	t.Helper()
-	facts := methodFacts{
+	sets := methodSets{
 		provides: map[string][]string{}, requires: map[string][]string{}, edges: map[string]bool{},
 		pending: map[string]sdk.Pending{}, implementation: map[string]bool{},
 	}
@@ -131,15 +131,15 @@ func factsOf(t *testing.T, root string, ids ...string) methodFacts {
 	for _, unit := range result.Units {
 		for _, fragment := range unit.Fragments {
 			for _, s := range fragment.Symbols {
-				facts.provides[s.ID], facts.requires[s.ID], facts.edges[s.ID] = s.Provides, s.Requires, s.Edges
+				sets.provides[s.ID], sets.requires[s.ID], sets.edges[s.ID] = s.Provides, s.Requires, s.Edges
 			}
 			for _, f := range fragment.Functions {
 				if f.Pending != nil {
-					facts.pending[f.Symbol] = *f.Pending
+					sets.pending[f.Symbol] = *f.Pending
 				}
-				facts.implementation[f.Symbol] = f.Implementation
+				sets.implementation[f.Symbol] = f.Implementation
 			}
 		}
 	}
-	return facts
+	return sets
 }

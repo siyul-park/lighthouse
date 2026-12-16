@@ -425,7 +425,7 @@ fn repository_regions(injections: &[InjectionSpec], asts: &[Source], root: &Path
                 lang: String::new(),
                 generated: false,
                 test: false,
-                facts: BTreeMap::new(),
+                attributes: BTreeMap::new(),
             },
             text: crate::engine::Text::held(std::fs::read_to_string(root.join(&ast.path)).unwrap()),
             sha256: String::new(),
@@ -525,7 +525,7 @@ fn repository_asts(files: &[PathBuf], globs: &[String], root: &Path) -> Vec<Sour
                     lang: manifest.id.clone(),
                     generated: false,
                     test: false,
-                    facts: BTreeMap::new(),
+                    attributes: BTreeMap::new(),
                 };
                 (file, std::fs::read_to_string(root.join(path)).unwrap())
             })
@@ -678,7 +678,7 @@ fn the_regions_of_a_unit_are_kept_under_its_answer_and_not_selected_again() {
             lang: String::new(),
             generated: false,
             test: false,
-            facts: BTreeMap::new(),
+            attributes: BTreeMap::new(),
         },
         text: crate::engine::Text::held("code: x\n".to_owned()),
         sha256: String::new(),

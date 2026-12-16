@@ -31,8 +31,8 @@ fn ordered(uses: &[(&str, &str, EdgeKind, When)]) -> Case {
         ..Fragment::default()
     };
     fragment.files[0]
-        .facts
-        .insert(ORDERED.to_owned(), String::new());
+        .attributes
+        .insert(ORDERED.to_owned(), true.into());
     case.project = Project::merge([fragment]);
     case
 }

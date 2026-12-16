@@ -255,7 +255,7 @@ pub(super) fn settle(all: &mut Fragment) -> Option<String> {
     all.files.dedup_by(|later, kept| {
         let same = later.path == kept.path;
         if same {
-            kept.facts.append(&mut later.facts);
+            kept.attributes.append(&mut later.attributes);
         }
         same
     });

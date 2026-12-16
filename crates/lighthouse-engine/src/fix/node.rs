@@ -33,7 +33,7 @@ use super::{
     edits::{TextEdit, apply, keeps_declarations, self_overlap},
     lower::{Lowerer, Sources},
     model::choose_extent,
-    program::{self, Launch, NO_FACTS},
+    program::{self, Launch, NO_ATTRIBUTES},
     rewrite::{Bounds, Change, Changes, Standing, accept},
 };
 
@@ -288,7 +288,9 @@ fn commanded(
         finding,
         text: text.as_str(),
         options: &ask.options,
-        facts: view.file(&finding.file).map_or(&NO_FACTS, |f| &f.facts),
+        attributes: view
+            .file(&finding.file)
+            .map_or(&NO_ATTRIBUTES, |f| &f.attributes),
     };
     let changes = program::filter(&launch, runtime.workspace()).map_err(|(_, why)| why)?;
     let extents = if fixing.scope == FixScope::Symbol {

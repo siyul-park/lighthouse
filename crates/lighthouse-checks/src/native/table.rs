@@ -1,12 +1,13 @@
 //! The natives the host observes, one row for each field of each subject the
 //! builder makes: the registry the rules' reads are checked against.
 
+use lighthouse_model::ucm::Capability;
 use lighthouse_spec::{AttributeSubject, Languages, Native, Observer};
 use serde_json::Value;
 
 /// The meaning of a field with no standard behind it: this repository's own
 /// definition.
-const DEFINED: &str = "docs/rule-pipeline.md";
+const DEFINED: &str = "docs/rules/attributes.md";
 
 /// Every native of the host.
 pub(super) const HOST: &[HostNative] = &[
@@ -379,14 +380,14 @@ pub(super) const HOST: &[HostNative] = &[
         "data_only",
         r#"{"type":"boolean"}"#,
         "whether the type holds data and no behavior",
-        DEFINED,
+        "Fowler, Refactoring, Data Class",
     ),
     row(
         AttributeSubject::Symbol,
         "envy",
         r#"{"type":"object"}"#,
         "the other type the method uses more than its own",
-        DEFINED,
+        "Lanza and Marinescu 2006, Object-Oriented Metrics in Practice (ATFD, FDP)",
     ),
     row(
         AttributeSubject::Symbol,
@@ -428,14 +429,14 @@ pub(super) const HOST: &[HostNative] = &[
         "forward_target",
         r#"{"type":"string"}"#,
         "the symbol the body only forwards to, empty otherwise",
-        DEFINED,
+        "Fowler, Refactoring, Middle Man",
     ),
     row(
         AttributeSubject::Symbol,
         "forwards_only",
         r#"{"type":"boolean"}"#,
         "whether the body only forwards to another call",
-        DEFINED,
+        "Fowler, Refactoring, Middle Man",
     ),
     row(
         AttributeSubject::Symbol,
@@ -456,7 +457,7 @@ pub(super) const HOST: &[HostNative] = &[
         "hold_cycle",
         r#"{"type":"array","items":{"type":"string"}}"#,
         "the types of the cycle of holders this type is in",
-        DEFINED,
+        "Tarjan 1972, Depth-first search and linear graph algorithms (strongly connected components)",
     ),
     row(
         AttributeSubject::Symbol,
@@ -697,20 +698,6 @@ pub(super) const HOST: &[HostNative] = &[
         DEFINED,
     ),
     row(
-        AttributeSubject::File,
-        "blocks",
-        r#"{"type":"array","items":{"type":"object"}}"#,
-        "the const and var declarations a provider states",
-        DEFINED,
-    ),
-    row(
-        AttributeSubject::File,
-        "inline_bodies",
-        r#"{"type":"array","items":{"type":"object"}}"#,
-        "the functions with a body on one line a provider states",
-        DEFINED,
-    ),
-    row(
         AttributeSubject::Module,
         "path",
         r#"{"type":"string"}"#,
@@ -785,14 +772,14 @@ pub(super) const HOST: &[HostNative] = &[
         "types",
         r#"{"type":"object"}"#,
         "the types of the module",
-        DEFINED,
+        "Hitz and Montazeri 1995, Measuring coupling and cohesion in object-oriented systems (LCOM4)",
     ),
     row(
         AttributeSubject::Module,
         "cycle",
         r#"{"type":"object"}"#,
         "the dependency cycle the module is in",
-        DEFINED,
+        "Tarjan 1972, Depth-first search and linear graph algorithms (strongly connected components)",
     ),
     row(
         AttributeSubject::Module,
@@ -1175,6 +1162,8 @@ pub(super) struct HostNative {
     /// The JSON Schema of the value, as JSON text.
     schema: &'static str,
     version: u32,
+    /// What the provider must be able to do for the value to exist.
+    capability: Option<Capability>,
     citation: &'static str,
 }
 
@@ -1187,7 +1176,7 @@ pub(super) fn natives() -> Vec<Native> {
             description: row.description.to_owned(),
             schema: serde_json::from_str::<Value>(row.schema).unwrap_or(Value::Null),
             version: row.version,
-            capability: None,
+            capability: row.capability,
             languages: Languages::All,
             citation: row.citation.to_owned(),
             by: Observer::Host,
@@ -1208,6 +1197,7 @@ const fn row(
         description,
         schema,
         version: 1,
+        capability: None,
         citation,
     }
 }

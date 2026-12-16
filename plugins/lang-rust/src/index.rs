@@ -693,7 +693,9 @@ pub fn fragment(idx: &Index, file: usize) -> (Fragment, MacroStats) {
         frag: Fragment {
             file: FileInfo {
                 path: src.rel.clone(),
-                facts: Default::default(),
+                stem: None,
+                syntactic: false,
+                attributes: Default::default(),
             },
             ..Fragment::default()
         },

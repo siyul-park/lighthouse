@@ -502,8 +502,39 @@
         }
       ],
       "file": {
-        "facts": {
-          "inline_bodies": "[{\"line\":18,\"open\":{\"col\":25,\"line\":18},\"close\":{\"col\":35,\"line\":18},\"statements\":[\"return n\"],\"plain\":true},{\"line\":91,\"open\":{\"col\":27,\"line\":91},\"close\":{\"col\":45,\"line\":91},\"statements\":[\"return p.a + p.b\"],\"plain\":true}]"
+        "attributes": {
+          "inline_bodies": [
+            {
+              "close": {
+                "col": 35,
+                "line": 18
+              },
+              "line": 18,
+              "open": {
+                "col": 25,
+                "line": 18
+              },
+              "plain": true,
+              "statements": [
+                "return n"
+              ]
+            },
+            {
+              "close": {
+                "col": 45,
+                "line": 91
+              },
+              "line": 91,
+              "open": {
+                "col": 27,
+                "line": 91
+              },
+              "plain": true,
+              "statements": [
+                "return p.a + p.b"
+              ]
+            }
+          ]
         },
         "path": "steps.go"
       },

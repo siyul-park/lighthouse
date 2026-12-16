@@ -19,7 +19,9 @@ use super::{
     lower::Sources,
     model::{Class, choose_extent},
     node::Made,
-    program::{Failure, Launch, NO_FACTS, edits_of, filter, filtered, is_filter, run, unchanged},
+    program::{
+        Failure, Launch, NO_ATTRIBUTES, edits_of, filter, filtered, is_filter, run, unchanged,
+    },
     propose::{Proposal, Proposer},
     rewrite::{Bounds, Changes, Scratch, World, accept, collect},
 };
@@ -77,10 +79,10 @@ impl Proposer<'_> {
             finding,
             text: text.as_str(),
             options: &options,
-            facts: outcome
+            attributes: outcome
                 .project
                 .file(&finding.file)
-                .map_or(&NO_FACTS, |f| &f.facts),
+                .map_or(&NO_ATTRIBUTES, |f| &f.attributes),
         };
         let changes = self.rewrite(&launch, &world)?;
         let extents = if fix.scope == FixScope::Symbol {

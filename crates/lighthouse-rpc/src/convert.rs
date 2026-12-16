@@ -8,6 +8,9 @@ use std::{
 use lighthouse_model::{Incomplete, Position, Span, ucm as core};
 use lighthouse_plugin::{Fragments, Indexed, LanguageManifest, Source, Unit};
 use lighthouse_protocol as wire;
+use lighthouse_spec::NativeSpec;
+
+use crate::attributes::Attributes;
 
 /// `fn $name` converting a wire enum to the core enum of the same variants.
 macro_rules! variants {
@@ -64,7 +67,9 @@ pub(crate) fn indexed(
     result: wire::IndexResult,
     units: &[Unit],
     required_asts: &BTreeSet<PathBuf>,
+    declared: &[NativeSpec],
 ) -> Result<Indexed, String> {
+    let checks = Attributes::of(declared)?;
     let mut incomplete: BTreeSet<Incomplete> =
         result.incomplete.into_iter().map(incomplete_of).collect();
     let mut out = Indexed {
@@ -91,7 +96,7 @@ pub(crate) fn indexed(
             ));
             continue;
         }
-        let fragments = unit_of(unit, asked, required_asts)?;
+        let fragments = unit_of(unit, asked, required_asts, &checks)?;
         out.units.push(fragments);
     }
     for unit in units.iter().filter(|unit| !answered.contains(unit.id)) {
@@ -118,6 +123,7 @@ fn unit_of(
     result: wire::UnitResult,
     asked: &Unit,
     required_asts: &BTreeSet<PathBuf>,
+    checks: &Attributes,
 ) -> Result<Fragments, String> {
     let requested: BTreeMap<PathBuf, &core::File> = asked
         .files
@@ -164,15 +170,22 @@ fn unit_of(
             ));
             continue;
         }
-        if let Err(why) = belongs(&fragment) {
+        if let Err(why) = belongs(&fragment).and_then(|()| checks.check(&fragment.file.attributes))
+        {
             notices.push(format!("{}: fragment dropped, {why}", path.display()));
             continue;
         }
-        let facts = fragment.file.facts.clone();
+        let mut attributes = fragment.file.attributes.clone();
+        if let Some(stem) = &fragment.file.stem {
+            attributes.insert("stem".to_owned(), stem.clone().into());
+        }
+        if fragment.file.syntactic {
+            attributes.insert(core::SYNTACTIC.to_owned(), true.into());
+        }
         methods(&fragment, &mut out.methods)?;
         let mut converted = fragment_of(fragment)?;
         converted.files = vec![core::File {
-            facts,
+            attributes,
             ..(*file).clone()
         }];
         accepted.insert(path);

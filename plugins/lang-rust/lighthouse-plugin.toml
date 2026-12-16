@@ -13,5 +13,16 @@ ignores = ["target/"]
 versionFiles = ["rust-toolchain", "rust-toolchain.toml"]
 catalog = "rules"
 
+[spec.provides]
+languages = ["rust"]
+
 [spec.runtime]
 command = "./lang-rust"
+
+[[spec.attributes]]
+subject = "file"
+field = "edition"
+description = "The edition of the crate that contains the file, as Cargo resolves it."
+version = 1
+citation = "The Cargo Book, the edition field of the package manifest"
+schema = { type = "string" }

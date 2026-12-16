@@ -32,7 +32,7 @@ fn file() -> File {
         lang: "text".to_owned(),
         generated: false,
         test: false,
-        facts: Default::default(),
+        attributes: Default::default(),
     }
 }
 

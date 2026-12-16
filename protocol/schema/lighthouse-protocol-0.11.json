@@ -373,10 +373,9 @@
     "EmbeddedFile": {
       "description": "One physical host document and regions selected for destination-provider analysis.",
       "properties": {
-        "facts": {
-          "additionalProperties": {
-            "type": "string"
-          },
+        "attributes": {
+          "additionalProperties": true,
+          "description": "What the host states of the file, by name: its `analysisLanguage`,\n`ordered` (a boolean), and `regions`.",
           "type": "object"
         },
         "hash": {
@@ -548,15 +547,24 @@
     "FileInfo": {
       "description": "Identity and classification of an indexed file.",
       "properties": {
-        "facts": {
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "What the provider says of the file besides that, by name, for a\nprogram to name as `{{ request.file.<name> }}`: the `edition` of a Rust file's\ncrate.",
+        "attributes": {
+          "additionalProperties": true,
+          "description": "What the provider says of the file besides that, by name, as the\nnatives its manifest declares (`[[spec.attributes]]`): the `edition`\nof a Rust file's crate, the `blocks` of a Go file. A program names one\nas `{{ request.file.<name> }}`.",
           "type": "object"
         },
         "path": {
           "type": "string"
+        },
+        "stem": {
+          "description": "The stem of the file: its name without the extension and what its\nlanguage reads as no part of the name (Go's build constraint\nsuffixes). Absent when it is the file's own.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "syntactic": {
+          "description": "The provider read the file from its source alone, as it does a test\nfile the build context excludes: its tests count for what their names\nsay, and no rule judges it.",
+          "type": "boolean"
         }
       },
       "required": [

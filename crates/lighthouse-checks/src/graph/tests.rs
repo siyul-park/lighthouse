@@ -153,7 +153,7 @@ impl Spec {
                 lang: self.lang.to_owned(),
                 generated: false,
                 test: false,
-                facts: Default::default(),
+                attributes: Default::default(),
             }],
             modules: vec![Module {
                 path: self.module.clone(),

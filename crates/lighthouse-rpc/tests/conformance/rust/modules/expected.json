@@ -227,7 +227,7 @@
         }
       ],
       "file": {
-        "facts": {
+        "attributes": {
           "edition": "2024"
         },
         "path": "src/lib.rs"
@@ -543,7 +543,7 @@
         }
       ],
       "file": {
-        "facts": {
+        "attributes": {
           "edition": "2024"
         },
         "path": "src/other/platform.rs"
@@ -634,7 +634,7 @@
         }
       ],
       "file": {
-        "facts": {
+        "attributes": {
           "edition": "2024"
         },
         "path": "src/other/special.rs"
@@ -777,7 +777,7 @@
         }
       ],
       "file": {
-        "facts": {
+        "attributes": {
           "edition": "2024"
         },
         "path": "src/shapes/mod.rs"
@@ -1009,7 +1009,7 @@
         }
       ],
       "file": {
-        "facts": {
+        "attributes": {
           "edition": "2024"
         },
         "path": "src/shapes/square.rs"
@@ -1145,7 +1145,7 @@
         }
       ],
       "file": {
-        "facts": {
+        "attributes": {
           "edition": "2024"
         },
         "path": "src/util.rs"
@@ -1251,7 +1251,7 @@
         }
       ],
       "file": {
-        "facts": {
+        "attributes": {
           "edition": "2024"
         },
         "path": "src/util/hidden.rs"

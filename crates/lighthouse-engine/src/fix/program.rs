@@ -25,7 +25,7 @@ use super::{
 const SAID_SHOWN: usize = 400;
 
 /// What a file with no provider attributes has.
-pub(super) static NO_FACTS: BTreeMap<String, String> = BTreeMap::new();
+pub(super) static NO_ATTRIBUTES: BTreeMap<String, serde_json::Value> = BTreeMap::new();
 
 /// Why a finding gets no fix by a command, and how that is counted.
 pub(super) type Failure = (Class, String);
@@ -40,7 +40,7 @@ pub(super) struct Launch<'a> {
     /// The options the finding's rule ran with.
     pub(super) options: &'a serde_json::Map<String, serde_json::Value>,
     /// What the provider says of the finding's file, for `{{ request.file.<attribute> }}`.
-    pub(super) facts: &'a BTreeMap<String, String>,
+    pub(super) attributes: &'a BTreeMap<String, serde_json::Value>,
 }
 
 /// Whether the program reads the file on stdin and prints its new text.
@@ -99,7 +99,7 @@ pub(super) fn run(
         .command
         .iter()
         .filter_map(|arg| file_attribute(arg))
-        .find(|attribute| !launch.facts.contains_key(*attribute))
+        .find(|attribute| !launch.attributes.contains_key(*attribute))
     {
         return Err(fail(format!(
             "`{}` has no `{attribute}` attribute: the provider of its language states none",
@@ -118,8 +118,12 @@ pub(super) fn run(
         LINE => Some(vec![finding.span.start.line.to_string()]),
         SYMBOL => Some(vec![finding.symbol.clone().unwrap_or_default()]),
         RULE => Some(vec![finding.rule_id.clone()]),
-        _ => file_attribute(arg)
-            .and_then(|attribute| launch.facts.get(attribute).map(|v| vec![v.clone()])),
+        _ => file_attribute(arg).and_then(|attribute| {
+            launch
+                .attributes
+                .get(attribute)
+                .map(|v| vec![lighthouse_model::ucm::text_of(v)])
+        }),
     })
     .map_err(fail)?;
     let rule = json!({

@@ -49,7 +49,7 @@ fn undeclared_source_expressions_keep_edges_without_becoming_functions() {
         lang: "yaml".to_owned(),
         generated: false,
         test: false,
-        facts: Default::default(),
+        attributes: Default::default(),
     };
     let embedded = EmbeddedFile {
         file,
@@ -101,7 +101,7 @@ fn indexes_embedded_cel_at_original_host_coordinates() {
         lang: "yaml".to_owned(),
         generated: false,
         test: false,
-        facts: Default::default(),
+        attributes: Default::default(),
     };
     let embedded = EmbeddedFile {
         file,
@@ -203,7 +203,7 @@ fn a_value_variable_is_a_variable_symbol_with_a_function_summary() {
         lang: "yaml".to_owned(),
         generated: false,
         test: false,
-        facts: Default::default(),
+        attributes: Default::default(),
     };
     let embedded = EmbeddedFile {
         file,
@@ -295,7 +295,7 @@ fn declarations() -> Answer {
             lang: "yaml".to_owned(),
             generated: false,
             test: false,
-            facts: Default::default(),
+            attributes: Default::default(),
         },
         text: DOCUMENT.to_owned(),
         regions: vec![
@@ -501,7 +501,7 @@ fn blocks() -> Answer {
             lang: "yaml".to_owned(),
             generated: false,
             test: false,
-            facts: Default::default(),
+            attributes: Default::default(),
         },
         text: LANGUAGES.to_owned(),
         regions: vec![

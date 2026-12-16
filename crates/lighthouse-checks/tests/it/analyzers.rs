@@ -55,7 +55,7 @@ fn file(path: &str, test: bool) -> File {
         lang: "go".to_owned(),
         generated: false,
         test,
-        facts: Default::default(),
+        attributes: Default::default(),
     }
 }
 

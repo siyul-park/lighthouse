@@ -90,7 +90,7 @@ mod tests {
                 lang: "x".to_owned(),
                 generated: false,
                 test: false,
-                facts: Default::default(),
+                attributes: Default::default(),
             }],
             places: if symbols {
                 vec![Place::new(function.id.clone(), span(5, 6))]

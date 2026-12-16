@@ -428,8 +428,7 @@ impl Invocation<'_> {
         self.ctx
             .model
             .file(file)
-            .and_then(|f| f.facts.get(native))
-            .cloned()
+            .and_then(|f| f.attribute_text(native))
             .ok_or_else(|| {
                 PluginError::Incomplete(format!(
                     "{}: `{}` has no `{native}` attribute: the provider of its language states none",

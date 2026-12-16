@@ -363,7 +363,7 @@ func (r *run) claim(pkgs []*packages.Package, res *resolver) {
 			}
 			r.claimed[rel] = true
 			u := newUnit(rel, file, pkg, src, res)
-			u.frag.File.Facts = r.stemFacts(rel)
+			u.frag.File.Stem = r.stemOf(rel)
 			u.fence = r.fenceFiles[rel]
 			u.small = r.opts.SmallInterfaces
 			if module, ok := r.regionModules[rel]; ok {
@@ -442,7 +442,7 @@ func (r *run) unclaimed(rel string) {
 }
 
 func (r *run) fileOnly(rel string) {
-	r.fragments[rel] = emptyFragment(sdk.FileInfo{Path: rel, Facts: r.stemFacts(rel)})
+	r.fragments[rel] = emptyFragment(sdk.FileInfo{Path: rel, Stem: r.stemOf(rel)})
 }
 
 // rel is the project-relative, slash-separated form of an absolute path.

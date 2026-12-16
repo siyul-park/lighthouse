@@ -56,7 +56,7 @@ fn ring(file: &str, module: &str, types: usize, fields: usize) -> Fragment {
             lang: "go".to_owned(),
             generated: false,
             test: false,
-            facts: Default::default(),
+            attributes: Default::default(),
         }],
         symbols,
         places,

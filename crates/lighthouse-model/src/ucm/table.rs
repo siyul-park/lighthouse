@@ -57,7 +57,7 @@ impl Table {
             }
             for file in &declared.files {
                 match files.get_mut(file.path.as_path()) {
-                    Some(kept) => kept.facts.extend(file.facts.clone()),
+                    Some(kept) => kept.attributes.extend(file.attributes.clone()),
                     None => {
                         files.insert(file.path.as_path(), file.clone());
                     }
