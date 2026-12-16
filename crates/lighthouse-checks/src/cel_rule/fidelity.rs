@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use lighthouse_logic::{Const, Cq, Op, Operand, Path, Root, Ucq};
 use lighthouse_model::Options;
-use lighthouse_spec::{CheckKind, Select};
+use lighthouse_spec::Select;
 use serde_json::{Map, Value, json};
 
 use super::{CelRule, FileScope, Frame, NodeScope};
@@ -287,9 +287,20 @@ fn the_query_of_every_translated_rule_agrees_with_its_cel() {
     let (mut translated, mut rejected, mut compared) =
         (Vec::new(), BTreeMap::<String, String>::new(), 0usize);
     for rule in bundled.rules() {
-        let Some(CheckKind::Cel(check)) = rule.check.as_ref().map(|c| &c.kind) else {
+        // A model check stands on a CEL one, but is not judged by it alone.
+        let Some(check) = rule
+            .check
+            .as_ref()
+            .map(|c| c.kind.block())
+            .and_then(|block| {
+                block
+                    .as_cel(rule.scope.subject)
+                    .filter(|_| block.deterministic())
+            })
+        else {
             continue;
         };
+        let check = check.as_ref();
         let Some(select) = check.selects(rule.scope.subject) else {
             continue;
         };

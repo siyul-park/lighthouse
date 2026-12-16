@@ -14,7 +14,7 @@ use lighthouse_model::{Diagnostic, Options, RunScope, ucm::Requirements};
 
 use lighthouse_plugin::{Context, Error as PluginError, Reads, Rule, RuleManifest};
 use lighthouse_protocol::hash;
-use lighthouse_spec::{self as spec, CheckKind, Select};
+use lighthouse_spec::{self as spec, Select};
 use serde_json::{Map, Value};
 
 use crate::{
@@ -113,8 +113,7 @@ impl Check {
             }
         }
         for fix in rule.fixes() {
-            if let lighthouse_spec::FixKind::Cel(lighthouse_spec::CelFix { edits, .. }) = &fix.kind
-            {
+            for edits in fix.kind.block().sources() {
                 macro_source.push_str(edits);
                 if let Ok(program) = comp.cel().compile_shared(edits) {
                     libraries.extend(library::libraries_called(comp, [program.as_ref()]));
@@ -379,19 +378,17 @@ fn cel_rule(
     check: &spec::Check,
     block: &str,
 ) -> Result<Option<CelRule>, Error> {
-    match &check.kind {
-        CheckKind::Cel(cel) => Ok(Some(CelRule::new(comp, rule, cel, block)?)),
-        CheckKind::Command(_) => Ok(None),
-        CheckKind::Model(model) => {
-            let Some(cel) = model.as_cel(rule.scope.subject) else {
-                return Ok(None);
-            };
-            if rule_manifest(rule).is_none()
-                || cel.selects(rule.scope.subject).map(Select::scope) != Some(RunScope::File)
-            {
-                return Ok(None);
-            }
-            Ok(Some(CelRule::new(comp, rule, &cel, block)?))
-        }
+    let kind = check.kind.block();
+    let Some(cel) = kind.as_cel(rule.scope.subject) else {
+        return Ok(None);
+    };
+    // The subjects of a model check that a file does not hold stay with agent
+    // review.
+    if !kind.deterministic()
+        && (rule_manifest(rule).is_none()
+            || cel.selects(rule.scope.subject).map(Select::scope) != Some(RunScope::File))
+    {
+        return Ok(None);
     }
+    Ok(Some(CelRule::new(comp, rule, &cel, block)?))
 }
