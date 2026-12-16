@@ -78,15 +78,14 @@ spec:
     # The place of the declaration and of its lead in the layout, -1 when it is
     # not placed.
     - name: place
-      expression: >-
-        cel.bind(i, request.file.layout.placed_ids.indexOf(object.id), i < 0 ? -1 : request.file.layout.places[i])
+      expression: object.declaration_rank
     - name: lead_place
       expression: >-
         cel.bind(i, request.file.layout.placed_ids.indexOf(variables.lead.id), i < 0 ? -1 : request.file.layout.places[i])
     # Whether the declaration, and its lead, are in the group `private`, where
     # the callers decide the order of the members, not their owners.
     - name: in_private
-      expression: request.file.layout.private_ids.indexOf(object.id) >= 0
+      expression: object.declaration_group == 'private'
     - name: lead_in_private
       expression: request.file.layout.private_ids.indexOf(variables.lead.id) >= 0
     - name: used_first

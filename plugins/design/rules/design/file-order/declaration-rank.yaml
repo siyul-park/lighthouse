@@ -1,0 +1,15 @@
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: design/declaration-rank }
+spec:
+  subject: symbol
+  field: declaration_rank
+  description: >-
+    The place of a declaration in its file's declaration-group order, a number
+    to compare: the index of its group times a million plus its rank in the
+    group; -1 when no group places it.
+  value:
+    type: cel
+    expression: >-
+      cel.bind(i, request.file.layout.placed_ids.indexOf(object.id),
+        i < 0 ? -1 : request.file.layout.places[i])

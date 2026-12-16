@@ -38,7 +38,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `holding`: The holding graph of the types of a file: a type holds another when one of its fields names it as its type, pointer, slice, map or generic argument included. `ids` are the types on an edge, ascending; `holders` the ids holding each (itself left out); `cycles` the cycles of the graph (a type holding itself is a cycle of one).
 - `inline_bodies`: The functions of the file whose non-empty body sits between braces of one line: the declaration line, the positions after the opening and of the closing brace, the statements as written, and whether no comment sits in the body.
 - `language`: the language the file is analyzed as
-- `layout`: The layout of the declarations a file-order rule places: the declarations in file order, the owner block, block rank and group place of each, and the private members that follow their users. The group order, the hook names and the block layout are the params; the lists named `owners_of`, `block_ranks`, `displays` and `places` are aligned with `placed_ids`. Params: `blocks = "type", groups = ["public-type","private-type","public-const","private-const","var","init","public-function","method","private-function"], hooks = ["Clone","String","GoString","Error","Unwrap","MarshalJSON","UnmarshalJSON","MarshalText","UnmarshalText","MarshalBinary","UnmarshalBinary"]`.
+- `layout`: The layout of the declarations a file-order rule places: the declarations in file order, the owner block, block rank and group place of each, and the private members that follow their users. The group order, the hook names and the block layout are the params. What it says of one declaration is read through the attributes `design/declaration-rank`, `design/declaration-group` and `design/declaration-block`. Params: `blocks = "type", groups = ["public-type","private-type","public-const","private-const","var","init","public-function","method","private-function"], hooks = ["Clone","String","GoString","Error","Unwrap","MarshalJSON","UnmarshalJSON","MarshalText","UnmarshalText","MarshalBinary","UnmarshalBinary"]`.
 - `line_widths`: the width of each line
 - `lines`: the number of lines
 - `module`: the module of the file
@@ -64,6 +64,9 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `conventional_method` | cel |  | python, typescript |  |  |  | design/conventional-method |
 | `data_only` | cel |  | all |  |  |  | design/data-only |
 | `declaration` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `declaration_block` | cel |  | all |  |  |  | design/declaration-block |
+| `declaration_group` | cel |  | all |  |  |  | design/declaration-group |
+| `declaration_rank` | cel |  | all |  |  |  | design/declaration-rank |
 | `doc` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `documented` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `end_line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -128,6 +131,9 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `conventional_method`: Whether the symbol is a method whose name a language's standard protocol dictates (`String`, `Error`, `MarshalJSON`, `toJSON`, `__init__`), which a rule about names or documentation leaves as the protocol has it. Params: `methods = ["String","Error","Unwrap"]`.
 - `data_only`: A type that declares no method (Fowler, "Data Class").
 - `declaration`: whether the declaration states a signature without a body
+- `declaration_block`: The owner type whose block a declaration belongs to (a method, a constructor or an option builder of it: Uber Go Style Guide, Function Grouping and Ordering); empty when it joins no block.
+- `declaration_group`: The declaration group of the file's group order that places a declaration (`public-type`, `method`, `private`, ...); empty when none does.
+- `declaration_rank`: The place of a declaration in its file's declaration-group order, a number to compare: the index of its group times a million plus its rank in the group; -1 when no group places it.
 - `doc`: the doc comment text
 - `documented`: whether the declaration has a doc comment
 - `end_line`: the last line of the declaration
