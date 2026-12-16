@@ -260,7 +260,10 @@ fn random(rng: &mut Rng, specs: &mut Vec<Spec>) {
 fn everything() -> Reads {
     Reads {
         dynamic: true,
-        related_dynamic: true,
+        related: vec![lighthouse_plugin::Level {
+            dynamic: true,
+            ..Default::default()
+        }],
         ..Reads::default()
     }
 }

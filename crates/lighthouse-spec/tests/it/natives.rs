@@ -336,3 +336,24 @@ fn what_is_not_known_to_be_a_node_is_not_checked() {
     symbol_rule("{'a': 1}.blocks > 0").unwrap();
     symbol_rule("object.callers.map(c, {'a': c.name}).exists(e, e.a == 'x')").unwrap();
 }
+
+#[test]
+fn a_native_says_the_subject_of_the_nodes_its_value_is() {
+    let node = |schema: serde_json::Value| Native {
+        schema,
+        ..native("symbols")
+    };
+
+    for schema in [
+        serde_json::json!({ "$ref": "#/$defs/symbol" }),
+        serde_json::json!({ "type": "array", "items": { "$ref": "#/$defs/symbol" } }),
+        serde_json::json!({ "oneOf": [{ "$ref": "#/$defs/symbol" }, { "type": "null" }] }),
+    ] {
+        assert_eq!(node(schema).node(), Some(AttributeSubject::Symbol));
+    }
+    assert_eq!(native("size").node(), None);
+    assert_eq!(
+        node(serde_json::json!({ "type": "object", "properties": {} })).node(),
+        None
+    );
+}

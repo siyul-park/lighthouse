@@ -6,8 +6,8 @@ use std::{collections::BTreeSet, sync::Arc};
 use lighthouse_graph::Graph;
 use lighthouse_model::{Diagnostic, Options, RunScope, Severity, ucm::Applicability};
 use lighthouse_plugin::{
-    Context, Error, NoQueries, Plugin, PluginManifest, Pulling, Queries, Reads, Registry, Rule,
-    RuleManifest, Workspace,
+    Context, Error, Level, NoQueries, Plugin, PluginManifest, Pulling, Queries, Reads, Registry,
+    Rule, RuleManifest, Workspace,
 };
 
 fn set(names: &[&str]) -> BTreeSet<String> {
@@ -109,16 +109,18 @@ fn reads_merge() {
 
     reads.merge(&Reads {
         fields: set(&["doc"]),
-        related: set(&["callers"]),
         dynamic: true,
-        related_dynamic: false,
+        related: vec![Level {
+            fields: set(&["callers"]),
+            ..Level::default()
+        }],
     });
     reads.merge(&Reads::default());
 
     assert_eq!(reads.fields, set(&["doc", "name"]));
-    assert_eq!(reads.related, set(&["callers"]));
+    assert_eq!(reads.related[0].fields, set(&["callers"]));
     assert!(reads.dynamic);
-    assert!(!reads.related_dynamic);
+    assert!(!reads.related[0].dynamic);
 }
 
 #[test]
@@ -200,4 +202,22 @@ fn analyzer_context_analysis() {
         ctx.analysis::<u32>("a/missing"),
         Err(Error::MissingAnalysis(_))
     ));
+}
+
+#[test]
+fn a_level_merges_what_is_read_of_the_nodes_at_a_hop() {
+    let mut level = Level {
+        fields: set(&["name"]),
+        ..Level::default()
+    };
+
+    level.merge(&Level {
+        fields: set(&["doc"]),
+        dynamic: true,
+        attributes: set(&["weight"]),
+    });
+
+    assert_eq!(level.fields, set(&["doc", "name"]));
+    assert!(level.dynamic);
+    assert_eq!(level.attributes, set(&["weight"]));
 }

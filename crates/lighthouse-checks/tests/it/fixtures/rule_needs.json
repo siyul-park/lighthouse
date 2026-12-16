@@ -5,7 +5,7 @@
   "design/declaration-groups": {
     "check": {
       "read": {
-        "class": "82c457ba97d5a673",
+        "class": "6b19bab139c9a260",
         "reads": {
           "dynamic": false,
           "fields": [
@@ -25,50 +25,53 @@
             "visibility"
           ],
           "related": [
-            "constructor_named",
-            "id",
-            "kind",
-            "level",
-            "line",
-            "module",
-            "name",
-            "owner_key",
-            "place",
-            "placement",
-            "pos",
-            "visibility"
-          ],
-          "related_dynamic": false
+            {
+              "attributes": [],
+              "dynamic": false,
+              "fields": [
+                "constructor_named",
+                "id",
+                "kind",
+                "line",
+                "module",
+                "name",
+                "owner_key",
+                "place",
+                "pos",
+                "visibility"
+              ]
+            }
+          ]
         }
       },
       "sort": "symbol"
     },
     "fix": {
-      "class": "9d5aea33ef6b1f1f",
+      "class": "b87f517603c0f864",
       "reads": {
         "dynamic": false,
         "fields": [
           "before",
           "declaration",
           "evidence",
-          "id",
-          "kind",
-          "module",
-          "name",
-          "pos",
           "symbols"
         ],
         "related": [
-          "before",
-          "declaration",
-          "evidence",
-          "id",
-          "kind",
-          "module",
-          "name",
-          "pos"
-        ],
-        "related_dynamic": false
+          {
+            "attributes": [],
+            "dynamic": false,
+            "fields": [
+              "before",
+              "declaration",
+              "evidence",
+              "id",
+              "kind",
+              "module",
+              "name",
+              "pos"
+            ]
+          }
+        ]
       }
     }
   },
@@ -77,7 +80,7 @@
   },
   "design/layout": {
     "": {
-      "class": "94c7ace943bad223",
+      "class": "416d5058d134c3b0",
       "reads": {
         "dynamic": false,
         "fields": [
@@ -85,10 +88,7 @@
           "built",
           "configures",
           "constructor_named",
-          "declaration",
-          "file_test",
           "file_uses",
-          "generated",
           "groups",
           "hooks",
           "id",
@@ -103,44 +103,44 @@
           "pos",
           "specs",
           "symbols",
-          "test",
-          "test_role",
           "visibility"
         ],
         "related": [
-          "blocks",
-          "built",
-          "configures",
-          "constructor_named",
-          "declaration",
-          "file_test",
-          "file_uses",
-          "generated",
-          "groups",
-          "hooks",
-          "id",
-          "keys",
-          "kind",
-          "line",
-          "module",
-          "name",
-          "names",
-          "owner_key",
-          "owner_visibility",
-          "pos",
-          "specs",
-          "test",
-          "test_role",
-          "visibility"
-        ],
-        "related_dynamic": false
+          {
+            "attributes": [],
+            "dynamic": false,
+            "fields": [
+              "blocks",
+              "built",
+              "configures",
+              "constructor_named",
+              "declaration",
+              "file_test",
+              "file_uses",
+              "generated",
+              "groups",
+              "hooks",
+              "id",
+              "kind",
+              "line",
+              "module",
+              "name",
+              "owner_key",
+              "owner_visibility",
+              "pos",
+              "test",
+              "test_role",
+              "visibility"
+            ]
+          }
+        ]
       }
     }
   },
   "design/reserved-verbs": {
     "check": {
       "read": {
-        "class": "f0c19cb6069ae0a2",
+        "class": "5181fad850535cad",
         "reads": {
           "dynamic": false,
           "fields": [
@@ -153,10 +153,14 @@
             "words"
           ],
           "related": [
-            "text",
-            "verbs"
-          ],
-          "related_dynamic": false
+            {
+              "attributes": [],
+              "dynamic": false,
+              "fields": [
+                "verbs"
+              ]
+            }
+          ]
         }
       },
       "sort": "function"
@@ -165,7 +169,7 @@
   "design/top-down-order": {
     "check": {
       "read": {
-        "class": "dcb1e69a9c203a12",
+        "class": "d8d7f3ee57a26076",
         "reads": {
           "dynamic": false,
           "fields": [
@@ -186,30 +190,32 @@
             "symbols"
           ],
           "related": [
-            "id",
-            "implementation",
-            "kind",
-            "level",
-            "line",
-            "name",
-            "placement",
-            "pos",
-            "shared_after_last_caller"
-          ],
-          "related_dynamic": false
+            {
+              "attributes": [],
+              "dynamic": false,
+              "fields": [
+                "id",
+                "implementation",
+                "kind",
+                "line",
+                "name",
+                "pos",
+                "shared_after_last_caller"
+              ]
+            }
+          ]
         }
       },
       "sort": "symbol"
     },
     "fix": {
-      "class": "23df4428f65f9305",
+      "class": "477dd582121aff22",
       "reads": {
         "dynamic": false,
         "fields": [
           "func",
           "hold_cycle",
           "holders",
-          "id",
           "kind",
           "language",
           "local_callers",
@@ -218,19 +224,24 @@
           "symbols"
         ],
         "related": [
-          "id",
-          "kind",
-          "pos",
-          "shared_after_last_caller"
-        ],
-        "related_dynamic": false
+          {
+            "attributes": [],
+            "dynamic": false,
+            "fields": [
+              "id",
+              "kind",
+              "pos",
+              "shared_after_last_caller"
+            ]
+          }
+        ]
       }
     }
   },
   "design/vertical-distance": {
     "check": {
       "read": {
-        "class": "0936711cf2ed6bc3",
+        "class": "099b9eaf78a27c68",
         "reads": {
           "dynamic": false,
           "fields": [
@@ -243,42 +254,39 @@
             "previous"
           ],
           "related": [
-            "between",
-            "id",
-            "kind",
-            "name",
-            "owner_key",
-            "previous"
-          ],
-          "related_dynamic": false
+            {
+              "attributes": [],
+              "dynamic": false,
+              "fields": [
+                "id",
+                "name"
+              ]
+            }
+          ]
         }
       },
       "sort": "function"
     },
     "fix": {
-      "class": "3905a1c0f45acb16",
+      "class": "6e65dfe7907bb2e3",
       "reads": {
         "dynamic": false,
         "fields": [
           "gap",
           "previous"
         ],
-        "related": [
-          "previous"
-        ],
-        "related_dynamic": false
+        "related": []
       }
     }
   },
   "testing/file-layout": {
     "check": {
       "read": {
-        "class": "f0ff0dee0c83c76f",
+        "class": "6df955352d5881b2",
         "reads": {
           "dynamic": false,
           "fields": [
             "callers",
-            "declaration",
             "file",
             "file_users",
             "id",
@@ -293,57 +301,63 @@
             "test_role"
           ],
           "related": [
-            "declaration",
-            "file",
-            "id",
-            "kind",
-            "load_after",
-            "name",
-            "owned",
-            "pos"
-          ],
-          "related_dynamic": false
+            {
+              "attributes": [],
+              "dynamic": false,
+              "fields": [
+                "declaration",
+                "file",
+                "id",
+                "kind",
+                "load_after",
+                "name",
+                "owned",
+                "pos"
+              ]
+            }
+          ]
         }
       },
       "sort": "symbol"
     },
     "fix": {
-      "class": "7bfb98c8a8ddefd5",
+      "class": "cc0f1b5f2e25fb2b",
       "reads": {
         "dynamic": true,
         "fields": [
-          "declaration",
           "file",
-          "file_users",
           "id",
-          "kind",
           "load_after",
-          "load_before",
           "owned",
           "pos",
           "symbols",
           "test_role"
         ],
         "related": [
-          "declaration",
-          "file",
-          "file_users",
-          "id",
-          "kind",
-          "load_after",
-          "load_before",
-          "owned",
-          "pos",
-          "test_role"
-        ],
-        "related_dynamic": true
+          {
+            "attributes": [],
+            "dynamic": true,
+            "fields": [
+              "declaration",
+              "file",
+              "file_users",
+              "id",
+              "kind",
+              "load_after",
+              "load_before",
+              "owned",
+              "pos",
+              "test_role"
+            ]
+          }
+        ]
       }
     }
   },
   "testing/no-duplicate-owner": {
     "check": {
       "read": {
-        "class": "766eca1225377516",
+        "class": "a8bfaab4c33439a4",
         "reads": {
           "dynamic": false,
           "fields": [
@@ -356,11 +370,15 @@
             "visibility"
           ],
           "related": [
-            "id",
-            "include_internal",
-            "syntactic"
-          ],
-          "related_dynamic": false
+            {
+              "attributes": [],
+              "dynamic": false,
+              "fields": [
+                "id",
+                "include_internal"
+              ]
+            }
+          ]
         }
       },
       "sort": "symbol"
@@ -369,7 +387,7 @@
   "testing/no-missing-owner": {
     "check": {
       "read": {
-        "class": "a1d76d747f4686b6",
+        "class": "3aa3a8ca37c45e04",
         "reads": {
           "dynamic": false,
           "fields": [
@@ -390,15 +408,20 @@
             "visibility"
           ],
           "related": [
-            "exempt_methods",
-            "id",
-            "include_data_types",
-            "include_internal",
-            "kind",
-            "symbols",
-            "visibility"
-          ],
-          "related_dynamic": false
+            {
+              "attributes": [],
+              "dynamic": false,
+              "fields": [
+                "exempt_methods",
+                "id",
+                "include_data_types",
+                "include_internal",
+                "kind",
+                "symbols",
+                "visibility"
+              ]
+            }
+          ]
         }
       },
       "sort": "symbol"

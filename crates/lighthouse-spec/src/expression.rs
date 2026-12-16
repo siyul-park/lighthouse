@@ -66,11 +66,10 @@ pub struct FieldRead {
     pub field: String,
 }
 
-/// The walk of `field_reads`: where the values are from, and the nodes the
-/// names a comprehension binds stand for.
+/// The walk of `field_reads`: where the values are from, and what the names a
+/// comprehension binds stand for.
 struct Reading {
     origins: Origins,
-    names: Vec<(String, ReadPath)>,
 }
 
 impl Reading {
@@ -88,26 +87,15 @@ impl Reading {
             }
             _ => {}
         }
-        let (mark, named) = match &expr.expr {
-            Expr::Comprehension(c) => {
-                let named = self.names.len();
-                let path = self.path(&c.iter_range);
-                if let Some(path) = path {
-                    self.names.push((c.iter_var.clone(), path.clone()));
-                    if let Some(second) = &c.iter_var2 {
-                        self.names.push((second.clone(), path));
-                    }
-                }
-                (Some(self.origins.enter(c)), named)
-            }
-            _ => (None, 0),
+        let mark = match &expr.expr {
+            Expr::Comprehension(c) => Some(self.origins.enter(c)),
+            _ => None,
         };
         for child in children(expr) {
             self.walk(child, into);
         }
         if let Some(mark) = mark {
             self.origins.leave(mark);
-            self.names.truncate(named);
         }
     }
 
@@ -119,77 +107,13 @@ impl Reading {
         {
             return None;
         }
-        let path = self.path(operand);
-        let anchor = match &path {
-            Some(path) => path.anchor,
-            None => Anchor::Other,
-        };
+        let path = self.origins.path(operand);
         Some(FieldRead {
-            anchor,
+            anchor: path.as_ref().map_or(Anchor::Other, |path| path.anchor),
             via: path.map(|path| path.via).unwrap_or_default(),
             field: field.to_owned(),
         })
     }
-
-    /// The anchor and the fields that reach the node or the list of nodes
-    /// `expr` is, when they are known: the subject of the check, the file of
-    /// the run, a field of one of them, a name a comprehension binds over a
-    /// list of them, and the list a filter keeps of one.
-    fn path(&self, expr: &IdedExpr) -> Option<ReadPath> {
-        match &expr.expr {
-            Expr::Ident(name) if name == OBJECT => Some(ReadPath {
-                anchor: Anchor::Object,
-                via: Vec::new(),
-            }),
-            Expr::Ident(name) => self
-                .names
-                .iter()
-                .rev()
-                .find(|(bound, _)| bound == name)
-                .map(|(_, path)| path.clone()),
-            Expr::Select(select) if select.field == "file" && is_root(&select.operand, REQUEST) => {
-                Some(ReadPath {
-                    anchor: Anchor::RequestFile,
-                    via: Vec::new(),
-                })
-            }
-            Expr::Select(select) => self.beneath(expr, &select.operand, &select.field),
-            Expr::Call(call) if is_keyed(&call.func_name) => match operands(call).as_slice() {
-                [operand, key] => match &key.expr {
-                    Expr::Literal(LiteralValue::String(field)) => {
-                        self.beneath(expr, operand, field.inner())
-                    }
-                    // An element of a list of nodes is one of them.
-                    _ => self.path(operand),
-                },
-                _ => None,
-            },
-            Expr::Comprehension(c)
-                if is_empty_list(&c.accu_init) && keeps(&c.loop_step, &c.iter_var) =>
-            {
-                self.path(&c.iter_range)
-            }
-            _ => None,
-        }
-    }
-
-    /// The path of `field` of `operand`, when the value of `expr` is a node.
-    fn beneath(&self, expr: &IdedExpr, operand: &IdedExpr, field: &str) -> Option<ReadPath> {
-        if self.origins.origin(expr) != Origin::Node {
-            return None;
-        }
-        let mut path = self.path(operand)?;
-        path.via.push(field.to_owned());
-        Some(path)
-    }
-}
-
-/// Where the node, or the list of nodes, an expression reads a field of comes
-/// from: the fields read from an anchor to reach it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ReadPath {
-    pub anchor: Anchor,
-    pub via: Vec<String>,
 }
 
 /// What a read value is rooted in, for a field read of a node.
@@ -415,7 +339,6 @@ pub fn field_reads(program: &cel::Program, attributes: &BTreeSet<String>) -> BTr
     let mut reads = BTreeSet::new();
     Reading {
         origins: Origins::new(attributes.clone()),
-        names: Vec::new(),
     }
     .walk(program.expression(), &mut reads);
     reads
@@ -491,19 +414,6 @@ fn beneath_request_file(expr: &IdedExpr) -> bool {
 
 fn operands(call: &cel::common::ast::CallExpr) -> Vec<&IdedExpr> {
     call.target.iter().map(|t| &**t).chain(&call.args).collect()
-}
-
-/// Whether the step of a comprehension appends the iteration variable itself
-/// (a `filter`), never something computed from it (a `map`).
-fn keeps(step: &IdedExpr, variable: &str) -> bool {
-    match &step.expr {
-        Expr::List(list) => {
-            matches!(list.elements.as_slice(), [e] if matches!(&e.expr, Expr::Ident(n) if n == variable))
-        }
-        _ => children(step)
-            .into_iter()
-            .any(|child| keeps(child, variable)),
-    }
 }
 
 fn entries(entries: &[IdedEntryExpr]) -> Vec<&IdedExpr> {

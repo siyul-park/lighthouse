@@ -384,22 +384,6 @@ fn a_related_node_is_the_same_kind_of_value() {
 }
 
 #[test]
-#[should_panic(expected = "callers")]
-fn a_relation_of_a_related_node_is_an_error_not_a_missing_value() {
-    let plugin = local(
-        "symbol",
-        "select: function\nwhere: 'object.callers.exists(c, size(c.callers) == 0)'\nmessage: '{{ object.name }}'",
-    )
-    .unwrap();
-    let mut w = World::default();
-    let used = w.func("m", "used", "m/a.ucm");
-    let caller = w.func("m", "caller", "m/a.ucm");
-    w.edge(EdgeKind::Calls, &caller, &used);
-
-    found(&plugin, &w);
-}
-
-#[test]
 fn a_method_without_an_owner_is_not_hidden_by_it() {
     // What `design/signature-size` asks: a method is reachable unless its owner is
     // private. With no owner there is nothing to hide it, as it was when the

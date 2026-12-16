@@ -30,6 +30,7 @@ use crate::{
     glob::slashed,
     graph::{Pull, Pulls, READS, SUBJECT, workspace},
     indexes::Queried,
+    library::Needs,
     library::{self, FileScope, NodeScope, Role, Variables},
     native::{Data, Natives, Subject, class_of, subject_key},
     views::Request,
@@ -95,6 +96,21 @@ impl Attributes {
             )?;
         }
         Ok(())
+    }
+
+    /// The attributes whose field is among `fields`, as the nodes of a file
+    /// are given them: those that are not fields of files.
+    pub(crate) fn refs_of(&self, fields: &BTreeSet<String>) -> Vec<AttributeRef> {
+        self.compiled
+            .values()
+            .map(|compiled| &compiled.attribute)
+            .filter(|a| fields.contains(&a.field) && a.subject != AttributeSubject::File)
+            .map(|a| AttributeRef {
+                id: a.id().to_owned(),
+                field: a.field.clone(),
+                subject: a.subject,
+            })
+            .collect()
     }
 
     fn get(&self, id: &str) -> Option<&Compiled> {
@@ -346,6 +362,27 @@ pub(crate) fn read(
     }
 }
 
+/// The value of attribute `id` for the node `node` of `file`, as the graph
+/// holds it: none when the attribute has no value for the file's language or
+/// for the node. An attribute that failed is an error that makes the read
+/// incomplete.
+pub(crate) fn value(
+    queries: &dyn Queries,
+    id: &str,
+    file: &Path,
+    node: &str,
+) -> Result<Option<Data>, lighthouse_plugin::Error> {
+    Ok(match pull(queries, id, file)?.as_ref() {
+        Evaluated::Valued(values) => values.get(node).cloned(),
+        Evaluated::NotApplicable => None,
+        Evaluated::Failed(error) => {
+            return Err(lighthouse_plugin::Error::Incomplete(format!(
+                "execution error: {error}"
+            )));
+        }
+    })
+}
+
 /// Puts the values of the attributes of `deps` into `value`: those of a file
 /// into the file, those of symbols into the elements of its `symbols`.
 pub(crate) fn inject_file(value: &mut Value, deps: &Values) {
@@ -389,6 +426,27 @@ pub(crate) fn node(mut value: Value, deps: &Values, id: &str) -> Var {
 pub(crate) fn pulled(graph: &Graph, id: &str, file: &str) -> Result<Arc<Evaluated>, Error> {
     Runtime::of(graph)?.count_attribute(id, |counter| counter.pulls += 1);
     graph.query(&ATTRIBUTE, &(id.to_owned(), file.to_owned()))
+}
+
+/// The fields the nodes related to the node of a check are read the attributes
+/// of, at any hop.
+pub(crate) fn related_attributes(needs: &Needs) -> BTreeSet<String> {
+    needs
+        .reads()
+        .related
+        .into_iter()
+        .flat_map(|level| level.attributes)
+        .collect()
+}
+
+/// The compiled attributes of the registry `graph` runs.
+pub(crate) fn attributes_of(graph: &Graph) -> Result<&Attributes, Error> {
+    Runtime::of(graph)?
+        .registry()
+        .pulling()
+        .and_then(|pulling| (pulling as &dyn Any).downcast_ref::<Pulls>())
+        .map(Pulls::attributes)
+        .ok_or_else(|| Error::Unprovided("the compiled attributes of the registry".to_owned()))
 }
 
 /// The values of the attributes `reads`, each as `pull` gives it, up to the
@@ -560,16 +618,6 @@ fn run(
     Ok(Evaluated::Valued(values))
 }
 
-/// The compiled attributes of the registry `graph` runs.
-fn attributes_of(graph: &Graph) -> Result<&Attributes, Error> {
-    Runtime::of(graph)?
-        .registry()
-        .pulling()
-        .and_then(|pulling| (pulling as &dyn Any).downcast_ref::<Pulls>())
-        .map(Pulls::attributes)
-        .ok_or_else(|| Error::Unprovided("the compiled attributes of the registry".to_owned()))
-}
-
 /// The file as an expression sees it, with the values of the attributes of
 /// files it reads.
 fn file_value(
@@ -587,7 +635,15 @@ fn file_value(
     let text = lighthouse_spec::text(graph, &path.to_string_lossy())?
         .ok_or_else(|| Stop::unprovided(format!("the text of `{}`", path.display())))?;
     let text = Text::lazy(|| Ok(Arc::new(Some(text.clone()))));
-    let builder = Builder::over(over, &block.variables.needs, language);
+    let wanted = related_attributes(&block.variables.needs);
+    let refs = if wanted.is_empty() {
+        Vec::new()
+    } else {
+        attributes_of(graph)?.refs_of(&wanted)
+    };
+    let pull = Pull::new(graph);
+    let builder =
+        Builder::over(over, &block.variables.needs, language).with_attributes(&refs, &pull);
     let mut value = builder.file(file, &text);
     // What the providers could not say now is no value of the attribute.
     if let Some(error) = builder.failure() {

@@ -60,7 +60,7 @@ pub use models::{
     request_of,
 };
 pub use notices::Notices;
-pub use queries::{NoQueries, Pulling, Queries, Reads};
+pub use queries::{Level, NoQueries, Pulling, Queries, Reads};
 pub use registry::{Language, Registry, plugin_of};
 pub use report::{REPORT, RUN, Read, Reported, quiet_report, set_run, state_report};
 pub use text::Text;

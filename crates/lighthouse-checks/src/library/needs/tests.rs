@@ -2,8 +2,14 @@
 
 use super::*;
 
+fn env() -> lighthouse_spec::Env {
+    lighthouse_spec::Env::standard()
+        .unwrap()
+        .with_natives(crate::native::host())
+}
+
 fn of(source: &str) -> Needs {
-    Needs::of(&lighthouse_spec::Env::standard().unwrap(), [source], [])
+    Needs::of(&env(), [source], [])
 }
 
 #[test]
@@ -58,10 +64,10 @@ fn a_position_in_a_list_reads_no_field() {
 fn a_comprehension_reads_inside_its_range_and_body() {
     let needs = of("object.callers.exists(c, c.members.all(m, m.doc == '' && c.owner != null))");
 
-    for field in ["callers", "members", "doc", "owner"] {
-        assert!(needs.field(field), "{field}");
-    }
-    assert!(!needs.field("callees"));
+    assert!(needs.field("callers"));
+    assert!(needs.at(1).field("members") && needs.at(1).field("owner"));
+    assert!(needs.at(2).field("doc"));
+    assert!(!needs.field("callees") && !needs.at(1).field("callees"));
 }
 
 #[test]
@@ -94,12 +100,65 @@ fn an_index_computed_from_a_size_is_a_position_not_a_field() {
 }
 
 #[test]
-fn a_related_node_needs_only_what_is_read_from_something_else_than_the_subject() {
+fn a_related_node_needs_only_what_is_read_of_the_nodes_at_its_hop() {
     let needs = of("object.metrics.lines > 3 && object.callers.exists(c, c.doc == '')");
-    let related = needs.of_related();
+    let one = needs.at(1);
+
     assert!(needs.field("metrics") && needs.field("callers"));
-    assert!(related.field("doc"));
-    assert!(!related.field("metrics") && !related.field("callers"));
+    assert!(!needs.field("doc"));
+    assert!(one.field("doc"));
+    assert!(!one.field("metrics") && !one.field("callers"));
+    assert_eq!(needs.hops(), 1);
+}
+
+#[test]
+fn what_a_related_node_relates_to_is_read_one_hop_further() {
+    let needs =
+        of("object.callers.exists(c, c.members.exists(m, m.callees.exists(d, d.doc == '')))");
+
+    assert_eq!(needs.hops(), 3);
+    assert!(needs.field("callers") && !needs.field("members"));
+    assert!(needs.at(1).field("members") && !needs.at(1).field("callees"));
+    assert!(needs.at(2).field("callees"));
+    assert!(needs.at(3).field("doc") && !needs.at(3).field("callees"));
+    assert!(!needs.at(4).field("doc"));
+}
+
+#[test]
+fn the_symbols_of_the_file_are_one_hop_away_and_their_relations_two() {
+    let needs = of("request.file.symbols.exists(s, s.callers.exists(c, c.name == ''))");
+
+    assert_eq!(needs.hops(), 2);
+    assert!(needs.field("symbols"));
+    assert!(needs.at(1).field("callers"));
+    assert!(needs.at(2).field("name"));
+}
+
+#[test]
+fn a_value_whose_hop_is_not_known_is_read_at_every_hop() {
+    let needs = of("variables.found.exists(c, c.doc == '')");
+
+    assert!(needs.field("doc"));
+    assert!(needs.at(1).field("doc"));
+}
+
+#[test]
+fn a_key_computed_for_a_related_node_may_name_any_field_of_its_hop_only() {
+    let needs = of("object.callers.exists(c, c[key] == 1)");
+
+    assert!(!needs.field("anything"));
+    assert!(needs.at(1).field("anything"));
+}
+
+#[test]
+fn the_attribute_a_related_node_is_read_is_asked_for_at_its_hop() {
+    let program = env()
+        .compile("object.callers.exists(c, c.layout == 1) && object.layout == 2")
+        .unwrap();
+    let needs = Needs::natives(&env()).reading_attributed([&program], ["layout".to_owned()].into());
+
+    assert!(needs.at(1).attributes().contains("layout"));
+    assert!(needs.attributes().is_empty());
 }
 
 #[test]
@@ -137,7 +196,8 @@ fn attributed(source: &str, fields: &[&str]) -> Needs {
         .unwrap()
         .compile(source)
         .unwrap();
-    Needs::reading_attributed([&program], fields.iter().map(|f| (*f).to_owned()).collect())
+    Needs::default()
+        .reading_attributed([&program], fields.iter().map(|f| (*f).to_owned()).collect())
 }
 
 #[test]

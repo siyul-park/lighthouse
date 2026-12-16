@@ -127,6 +127,17 @@ pub struct NativeSpec {
     pub citation: String,
 }
 
+impl Native {
+    /// The subject whose nodes the value is: a node of one, a list of them, or
+    /// one that may be null; `None` for any other value.
+    pub fn node(&self) -> Option<AttributeSubject> {
+        match crate::schema::shape_of(&self.schema, String::new()) {
+            crate::schema::Shape::Node(subject) => Some(subject),
+            _ => None,
+        }
+    }
+}
+
 impl NativeSpec {
     /// The natives `declared` by `plugin`, in `languages`. Fails when one is
     /// invalid: a field that is not snake_case, a schema that does not

@@ -29,6 +29,7 @@ mod pack;
 mod program;
 mod project;
 mod rule;
+mod schema;
 mod scope;
 mod sources;
 mod union;
@@ -52,7 +53,7 @@ pub use env::{Env, base};
 pub use error::Error;
 pub use example::{Example, ExampleFile, ExampleKind, Expect};
 pub use expression::{
-    Anchor, Call, FieldRead, OBJECT, PARAMS, REQUEST, REQUEST_FIELDS, ROOTS, ReadPath, RootReads,
+    Anchor, Call, FieldRead, OBJECT, PARAMS, REQUEST, REQUEST_FIELDS, ROOTS, RootReads,
     TemplatePart, VARIABLES, children, field_reads, free_variables, identifiers, is_empty_list,
     parse_template, program_calls, program_identifiers, root_reads, variable_reads,
 };
@@ -68,7 +69,7 @@ pub use kinds::{
 pub use model_check::ModelCheck;
 pub use native::{Definition, Languages, Native, NativeSpec, Observer};
 pub use options::{LIMIT_ROLES, OptionSchema, OptionType, OptionsSchema, Shape, limit};
-pub use origin::{Origin, Origins, is_root, is_subject, rooted_in};
+pub use origin::{Mark, Origin, Origins, ReadPath, is_root, is_subject, rooted_in};
 pub use pack::{Pack, Section};
 pub(crate) use pack::{PackSpec, SectionSpec};
 pub use program::{

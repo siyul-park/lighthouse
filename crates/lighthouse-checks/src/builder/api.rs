@@ -10,6 +10,7 @@ use serde_json::{Map, Value, json};
 
 use super::{Builder, Summary};
 use crate::eval::{Var, cel_var};
+use crate::library::Needs;
 
 /// One event of a function, ready to be judged.
 pub(crate) struct EventSubject {
@@ -27,8 +28,9 @@ impl Builder<'_> {
         map: &mut Map<String, Value>,
         symbol: &Symbol,
         summary: Summary<'_>,
+        needs: &Needs,
     ) {
-        if self.needs.field("params") || self.needs.field("results") {
+        if needs.field("params") || needs.field("results") {
             let signature = summary.get().map(|s| &s.signature);
             let list = |types: Option<&[TypeRef]>| {
                 types
@@ -47,7 +49,7 @@ impl Builder<'_> {
                 json!(list(signature.map(|s| s.results.as_slice()))),
             );
         }
-        if self.needs.field("type") {
+        if needs.field("type") {
             map.insert("type".to_owned(), type_ref(symbol.type_ref.as_ref(), 0));
         }
     }

@@ -54,7 +54,10 @@ fn the_builder_emits_exactly_the_table_for_a_file_and_a_comment() {
     let indexes = Computed::new(&project, &ws);
     let reads = Reads {
         dynamic: true,
-        related_dynamic: true,
+        related: vec![lighthouse_plugin::Level {
+            dynamic: true,
+            ..Default::default()
+        }],
         ..Reads::default()
     };
     let needs = Needs::reading_fields(&reads);

@@ -15,11 +15,12 @@ use lighthouse_model::{
     Position, Span,
     ucm::{Comment, FunctionSummary, LoadNeed, Model, Symbol, SymbolId, SymbolKind, Visibility},
 };
-use lighthouse_plugin::{Context, Directives, Error, Reads, Text, Workspace};
+use lighthouse_plugin::{Context, Directives, Error, Queries, Reads, Text, Workspace};
+use lighthouse_spec::{AttributeRef, AttributeSubject};
 use serde_json::{Map, Value, json};
 
 use crate::{
-    base,
+    attribute, base,
     indexes::Indexes,
     layout::{self, MODULE_BODY},
     library::Needs,
@@ -86,7 +87,9 @@ pub(crate) struct Builder<'a> {
     indexes: &'a dyn Indexes,
     directives: Option<&'a Directives>,
     declared: RefCell<BTreeMap<PathBuf, Rc<Vec<Vec<&'a Symbol>>>>>,
-    related: RefCell<BTreeMap<SymbolId, Value>>,
+    /// The nodes related to others, by the hop from the node of the check they
+    /// were built at: what is read of a node depends on it.
+    related: RefCell<BTreeMap<(SymbolId, usize), Value>>,
     /// What each file needs of its own declarations as it loads, found once.
     loads: RefCell<BTreeMap<PathBuf, Rc<Vec<LoadNeed>>>>,
     /// The holding graph of each file, found once.
@@ -94,7 +97,23 @@ pub(crate) struct Builder<'a> {
     /// How many holding graphs were built: one per file, which a test holds.
     #[cfg(test)]
     holding_builds: std::cell::Cell<usize>,
-    related_needs: Needs,
+    /// What the nodes related to the node of the check need, by hop: the
+    /// first is for the nodes one hop away.
+    hops: Vec<Needs>,
+    /// Nothing is read of the nodes beyond the last hop.
+    nothing: Needs,
+    /// The attributes the nodes related to the node of the check may have, and
+    /// where their values are.
+    attributes: Option<Related<'a>>,
+    /// What failed in reading the attributes of the related nodes.
+    failed: RefCell<Option<Error>>,
+}
+
+/// The attributes the nodes related to the node of a check may have, and the
+/// queries their values are pulled from.
+struct Related<'a> {
+    refs: &'a [AttributeRef],
+    queries: &'a dyn Queries,
 }
 
 /// What a builder reads: the code model, the project's indexes and the
@@ -151,17 +170,29 @@ impl<'a> Builder<'a> {
             holdings: RefCell::default(),
             #[cfg(test)]
             holding_builds: std::cell::Cell::default(),
-            related_needs: needs.of_related(),
+            hops: (1..=needs.hops()).map(|hop| needs.at(hop)).collect(),
+            nothing: needs.at(needs.hops() + 1),
+            attributes: None,
+            failed: RefCell::default(),
         }
     }
 
-    /// What went wrong in reading the project's indexes, if anything.
-    pub(crate) fn failure(&self) -> Option<Error> {
-        self.indexes.failure()
+    /// The builder, with the attributes `refs` the nodes related to the node
+    /// of the check are given from `queries`.
+    #[must_use]
+    pub(crate) fn with_attributes(
+        mut self,
+        refs: &'a [AttributeRef],
+        queries: &'a dyn Queries,
+    ) -> Self {
+        self.attributes = Some(Related { refs, queries });
+        self
     }
 
-    pub(crate) fn project(&self) -> &'a dyn Model {
-        self.project
+    /// What went wrong in reading the project's indexes or the attributes of
+    /// related nodes, if anything.
+    pub(crate) fn failure(&self) -> Option<Error> {
+        self.failed.take().or_else(|| self.indexes.failure())
     }
 
     /// A node as a list holds it: the fields that identify a declaration.
@@ -312,7 +343,8 @@ impl<'a> Builder<'a> {
                 .filter(|s| s.id.module() == module.path)
                 .collect();
             symbols.sort_by_key(|s| (&s.file, base::span_of(self.project, &s.id).start, &s.id));
-            value["symbols"] = Value::Array(symbols.into_iter().map(|s| self.related(s)).collect());
+            value["symbols"] =
+                Value::Array(symbols.into_iter().map(|s| self.related(s, 1)).collect());
         }
         if self.needs.field("types") {
             value["types"] = self.module_types(&module.path);
@@ -343,7 +375,8 @@ impl<'a> Builder<'a> {
         if self.needs.field("symbols") {
             let mut symbols: Vec<&Symbol> = self.project.symbols_in(&file.path).collect();
             symbols.sort_by_key(|s| (base::span_of(self.project, &s.id).start, &s.id));
-            value["symbols"] = Value::Array(symbols.into_iter().map(|s| self.related(s)).collect());
+            value["symbols"] =
+                Value::Array(symbols.into_iter().map(|s| self.related(s, 1)).collect());
         }
         if self.needs.field("comments") {
             value["comments"] = Value::Array(
@@ -389,7 +422,7 @@ impl<'a> Builder<'a> {
     /// expressions of this check ask for.
     fn extras(&self, symbol: &Symbol, summary: Summary<'_>) -> Map<String, Value> {
         let mut extras = self.fields(symbol, summary, self.needs);
-        self.relations(&mut extras, symbol);
+        self.relations(&mut extras, symbol, 0);
         extras
     }
 
@@ -445,9 +478,9 @@ impl<'a> Builder<'a> {
                 self.receiver_affinity(symbol),
             );
         }
-        self.placement_fields(map, symbol);
-        self.api_fields(map, symbol, summary);
-        self.role_fields(map, symbol, summary);
+        self.placement_fields(map, symbol, needs);
+        self.api_fields(map, symbol, summary, needs);
+        self.role_fields(map, symbol, summary, needs);
         self.tie_fields(map, symbol, needs);
         if needs.field("file_users") {
             map.insert("file_users".to_owned(), self.file_users(symbol));
@@ -474,8 +507,7 @@ impl<'a> Builder<'a> {
 
     /// The attributes about where a symbol sits among the types, modules and tests
     /// of the project.
-    fn placement_fields(&self, map: &mut Map<String, Value>, symbol: &Symbol) {
-        let needs = self.needs;
+    fn placement_fields(&self, map: &mut Map<String, Value>, symbol: &Symbol, needs: &Needs) {
         if needs.field("envy") {
             map.insert("envy".to_owned(), self.envy(symbol));
         }
@@ -499,10 +531,11 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// The related nodes the expressions ask for: each one the same kind of
-    /// value as the node it hangs from, with its own owner and members.
-    fn relations(&self, map: &mut Map<String, Value>, symbol: &Symbol) {
+    /// The nodes `symbol`, `hop` hops from the node of the check, relates to
+    /// that the expressions ask for: each one built as a node one hop further.
+    fn relations(&self, map: &mut Map<String, Value>, symbol: &Symbol, hop: usize) {
         let project = self.project;
+        let needs = self.needs_at(hop);
         let lists: [(&str, &[SymbolId]); 5] = [
             ("callers", project.callers(&symbol.id)),
             ("callees", project.callees(&symbol.id)),
@@ -511,57 +544,70 @@ impl<'a> Builder<'a> {
             ("members", project.members(&symbol.id)),
         ];
         for (name, ids) in lists {
-            if self.needs.field(name) {
-                map.insert(name.to_owned(), self.nodes(ids));
+            if needs.field(name) {
+                map.insert(name.to_owned(), self.nodes(ids, hop + 1));
             }
         }
-        if self.needs.field("implementers") {
+        if needs.field("implementers") {
             let types = if symbol.kind == SymbolKind::Interface {
                 project.implementers(&symbol.id)
             } else {
                 &[]
             };
-            map.insert("implementers".to_owned(), self.nodes(types));
+            map.insert("implementers".to_owned(), self.nodes(types, hop + 1));
         }
-        if self.needs.field("owner") {
-            map.insert("owner".to_owned(), self.owner(symbol));
+        if needs.field("owner") {
+            map.insert("owner".to_owned(), self.owner(symbol, hop + 1));
         }
-        if self.needs.field("prev") || self.needs.field("next") {
-            let (prev, next) = self.siblings(symbol);
+        if needs.field("prev") || needs.field("next") {
+            let (prev, next) = self.siblings(symbol, hop + 1);
             map.insert("prev".to_owned(), prev);
             map.insert("next".to_owned(), next);
         }
     }
 
-    /// Related nodes, in the order of the ids.
-    fn nodes(&self, ids: &[SymbolId]) -> Value {
+    /// What is read of the nodes `hop` hops from the node of the check.
+    fn needs_at(&self, hop: usize) -> &Needs {
+        match hop {
+            0 => self.needs,
+            _ => self.hops.get(hop - 1).unwrap_or(&self.nothing),
+        }
+    }
+
+    pub(crate) fn project(&self) -> &'a dyn Model {
+        self.project
+    }
+
+    /// Related nodes `hop` hops from the node of the check, in the order of the
+    /// ids.
+    fn nodes(&self, ids: &[SymbolId], hop: usize) -> Value {
         Value::Array(
             ids.iter()
                 .filter_map(|id| self.project.symbol(id))
-                .map(|s| self.related(s))
+                .map(|s| self.related(s, hop))
                 .collect(),
         )
     }
 
-    /// A node as another node relates to it: the same value as the node, with
-    /// every field the expressions read except its relations to other nodes,
-    /// which stay one level deep. Its owner and members are the nodes of the
-    /// base fields; reading any other relation is an error.
-    fn related(&self, symbol: &Symbol) -> Value {
-        if let Some(found) = self.related.borrow().get(&symbol.id) {
+    /// A node as another node relates to it, `hop` hops from the node of the
+    /// check: the same value as the node, with every field the expressions
+    /// read at that hop, its relations (built one hop further, where the
+    /// expressions read them) and the attributes they read of it. A node
+    /// reached twice at one hop is built once.
+    fn related(&self, symbol: &Symbol, hop: usize) -> Value {
+        let key = (symbol.id.clone(), hop);
+        if let Some(found) = self.related.borrow().get(&key) {
             return found.clone();
         }
-        let value = self.build_related(symbol);
-        self.related
-            .borrow_mut()
-            .insert(symbol.id.clone(), value.clone());
+        let value = self.build_related(symbol, hop);
+        self.related.borrow_mut().insert(key, value.clone());
         value
     }
 
     /// A related node as the expressions read it; see [`Builder::related`].
-    fn build_related(&self, symbol: &Symbol) -> Value {
+    fn build_related(&self, symbol: &Symbol, hop: usize) -> Value {
         let summary = Summary::of(self.project, symbol);
-        let needs = &self.related_needs;
+        let needs = self.needs_at(hop);
         // Where a related node is moves with any edit above it, and what it says
         // with an edit of its comment: the rules that read neither of it do not
         // depend on either, and the node is built from its shape alone.
@@ -578,40 +624,52 @@ impl<'a> Builder<'a> {
             }
             fields.insert("func".to_owned(), func);
         }
-        if needs.field("owner") {
-            fields.insert("owner".to_owned(), self.owner(symbol));
-        }
-        if needs.field("members") {
-            let members = self.project.members(&symbol.id);
-            fields.insert(
-                "members".to_owned(),
-                Value::Array(
-                    members
-                        .iter()
-                        .filter_map(|id| self.project.symbol(id))
-                        .map(|s| self.node(s))
-                        .collect(),
-                ),
-            );
-        }
+        self.relations(&mut fields, symbol, hop);
+        self.attributes_of(&mut fields, symbol, needs);
         if let Some(map) = value.as_object_mut() {
             map.extend(fields);
         }
         value
     }
 
-    /// The owner of a symbol as a node of the base fields, null for a
-    /// declaration that has none.
-    fn owner(&self, symbol: &Symbol) -> Value {
+    /// The values of the attributes `needs` reads of the node `symbol`: what is
+    /// absent for it is left out, and what failed is the failure of the run.
+    fn attributes_of(&self, map: &mut Map<String, Value>, symbol: &Symbol, needs: &Needs) {
+        let Some(related) = &self.attributes else {
+            return;
+        };
+        for field in needs.attributes() {
+            let Some(read) = related
+                .refs
+                .iter()
+                .find(|r| r.field == field && r.subject != AttributeSubject::File)
+            else {
+                continue;
+            };
+            match attribute::value(related.queries, &read.id, &symbol.file, symbol.id.as_str()) {
+                Ok(Some(value)) => {
+                    map.insert(field, value.json());
+                }
+                Ok(None) => {}
+                Err(error) => {
+                    self.failed.borrow_mut().get_or_insert(error);
+                }
+            }
+        }
+    }
+
+    /// The owner of a symbol as a node `hop` hops from the node of the check,
+    /// null for a declaration that has none.
+    fn owner(&self, symbol: &Symbol, hop: usize) -> Value {
         symbol
             .owner
             .as_ref()
             .and_then(|o| self.project.symbol(o))
-            .map_or(Value::Null, |o| self.node(o))
+            .map_or(Value::Null, |o| self.related(o, hop))
     }
 
     /// The declarations next to a symbol in its file, before and after it.
-    fn siblings(&self, symbol: &Symbol) -> (Value, Value) {
+    fn siblings(&self, symbol: &Symbol, hop: usize) -> (Value, Value) {
         let project = self.project;
         let mut peers: Vec<&Symbol> = if layout::is_declaration(project, symbol) {
             self.declarations(&symbol.file)
@@ -629,7 +687,7 @@ impl<'a> Builder<'a> {
         let Some(at) = peers.iter().position(|s| s.id == symbol.id) else {
             return (Value::Null, Value::Null);
         };
-        let node = |s: Option<&&Symbol>| s.map_or(Value::Null, |s| self.related(s));
+        let node = |s: Option<&&Symbol>| s.map_or(Value::Null, |s| self.related(s, hop));
         (
             node(at.checked_sub(1).and_then(|i| peers.get(i))),
             node(peers.get(at + 1)),
@@ -735,7 +793,7 @@ impl<'a> Builder<'a> {
             return json!([]);
         }
         callers.sort_by_key(|s| (base::span_of(self.project, &s.id).start, &s.id));
-        Value::Array(callers.into_iter().map(|s| self.related(s)).collect())
+        Value::Array(callers.into_iter().map(|s| self.related(s, 1)).collect())
     }
 
     fn file_module(&self, file: &lighthouse_model::ucm::File) -> Option<String> {
@@ -810,11 +868,12 @@ pub fn subject(
 /// The attributes of the symbols `file` declares as subjects of the sort `kind`,
 /// by id, for the fields `reads` asks for: what each of them is as `subject`
 /// makes it, built with what the file shares.
-pub fn subjects(
+pub fn subjects<'a>(
     kind: &str,
-    over: Over<'_>,
+    over: Over<'a>,
     reads: &Reads,
     file: &Path,
+    attributes: Option<(&'a [AttributeRef], &'a dyn Queries)>,
 ) -> Result<Vec<(String, Option<Data>)>, Error> {
     let needs = Needs::reading_fields(reads);
     let language = over
@@ -822,7 +881,10 @@ pub fn subjects(
         .file(file)
         .map_or("", |file| file.analysis_language());
     let model = over.model;
-    let builder = Builder::over(over, &needs, language);
+    let mut builder = Builder::over(over, &needs, language);
+    if let Some((refs, queries)) = attributes {
+        builder = builder.with_attributes(refs, queries);
+    }
     let found = model
         .symbols_in(file)
         .map(|symbol| {

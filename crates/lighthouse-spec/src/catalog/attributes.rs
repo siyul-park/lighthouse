@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use lighthouse_model::{graph::Graph, ucm::Capability};
 use serde_json::{Map, Value};
 
+use crate::schema::{Shape, shape_of};
 use crate::{
     Anchor, Attribute, AttributeRef, AttributeSubject, AttributeUse, Check, Env, Error, FieldRead,
     Fix, Pack, Rule, Select, TemplatePart, field_reads, parse_template,
@@ -47,15 +48,6 @@ impl Reading {
             .or_else(|| Select::of(rule.scope.subject))
             .and_then(AttributeSubject::of)
     }
-}
-
-/// What a value read through natives is: a node of a subject, an object whose
-/// fields its schema lists (with the name of that value), or something whose
-/// fields nothing declares.
-enum Shape<'a> {
-    Node(AttributeSubject),
-    Fields(&'a Value, String),
-    Unknown,
 }
 
 /// The fields the blocks of `attribute` read, `fields` being those of the
@@ -592,33 +584,6 @@ fn walk<'a>(start: AttributeSubject, via: &[String], natives: &'a [crate::Native
                 }),
             Shape::Unknown => Shape::Unknown,
         })
-}
-
-/// What a value of `schema` is: the node of a `$ref` to the schema of a
-/// subject, an object with `properties`, and for a list or a value that may be
-/// null the shape of its items or of what it is when it is not null.
-fn shape_of(schema: &Value, label: String) -> Shape<'_> {
-    if let Some(reference) = schema.get("$ref").and_then(Value::as_str) {
-        return reference
-            .strip_prefix("#/$defs/")
-            .and_then(AttributeSubject::from_name)
-            .map_or(Shape::Unknown, Shape::Node);
-    }
-    if let Some(alternatives) = schema.get("oneOf").and_then(Value::as_array) {
-        return alternatives
-            .iter()
-            .find(|a| a.get("type").and_then(Value::as_str) != Some("null"))
-            .map_or(Shape::Unknown, |a| shape_of(a, label));
-    }
-    if schema.get("type").and_then(Value::as_str) == Some("array") {
-        return schema
-            .get("items")
-            .map_or(Shape::Unknown, |items| shape_of(items, label));
-    }
-    if schema.get("properties").is_some() {
-        return Shape::Fields(schema, label);
-    }
-    Shape::Unknown
 }
 
 /// The natives a block reads, directly and through the attributes of its

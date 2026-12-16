@@ -170,7 +170,8 @@ impl CelRule {
     ) -> Result<Vec<Diagnostic>, PluginError> {
         let attributes = self.attribute_values(ctx)?;
         let indexes = Queried::new(ctx.queries);
-        let builder = Builder::new(ctx, &indexes, &self.variables.needs)?;
+        let builder = Builder::new(ctx, &indexes, &self.variables.needs)?
+            .with_attributes(&self.attributes, ctx.queries);
         let reviewing = self.reviews() && ctx.models.asks(&meta.id);
         let run = Evaluation {
             rule: self,

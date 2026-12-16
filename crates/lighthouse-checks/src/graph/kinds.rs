@@ -20,7 +20,10 @@ use lighthouse_plugin::{ANALYSIS, Pulling, Queries, Reads, Rule, TestNaming, Wor
 use serde::{Deserialize, Serialize};
 
 use crate::layout::contains;
-use crate::{Composition, attribute::Attributes};
+use crate::{
+    Composition,
+    attribute::{self, Attributes},
+};
 use crate::{
     builder::{
         Over,
@@ -359,7 +362,17 @@ fn native(graph: &Graph, (kind, class, file): &(String, String, String)) -> Resu
             })
             .collect::<Result<Vec<_>, Error>>()?
     } else {
-        subjects(kind, over, &reads, path)
+        let wanted: BTreeSet<String> = reads
+            .related
+            .iter()
+            .flat_map(|level| level.attributes.iter().cloned())
+            .collect();
+        let refs = if wanted.is_empty() {
+            Vec::new()
+        } else {
+            attribute::attributes_of(graph)?.refs_of(&wanted)
+        };
+        subjects(kind, over, &reads, path, Some((&refs, &pull)))
             .map_err(failed)?
             .into_iter()
             .map(|(id, native)| (id, Built::of(native)))

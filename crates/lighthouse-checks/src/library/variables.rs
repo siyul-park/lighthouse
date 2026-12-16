@@ -8,7 +8,7 @@ use std::{
 use cel::{Context, Program};
 use lighthouse_spec::{OBJECT, REQUEST, VARIABLES, Variable};
 
-use super::{Absent, Needs, check_calls, libraries_called};
+use super::{Absent, Needs, check_calls, libraries_called, needs::MAX_HOPS};
 use crate::{Composition, Error, eval::compile_shared};
 
 /// What a block of CEL is: it decides what `request` has for it.
@@ -123,7 +123,16 @@ pub(crate) fn variables(
     let reached = read_by(roots, &values, &used);
     let object = reached.iter().any(|program| reads_object(program));
     let absent = Absent::new(cel.natives(), attributes.clone());
-    let needs = Needs::reading_attributed(reached, attributes).with_natives(cel);
+    let needs = Needs::natives(cel).reading_attributed(reached, attributes);
+    if needs.hops() > MAX_HOPS {
+        return Err(Error::invalid(
+            id,
+            format!(
+                "reads related nodes {} deep; at most {MAX_HOPS}",
+                needs.hops()
+            ),
+        ));
+    }
     let libraries = libraries_called(comp, read.iter().copied());
     Ok(Variables {
         library,

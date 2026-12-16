@@ -5,6 +5,7 @@ use serde_json::{Map, Value, json};
 
 use super::{Builder, Summary};
 use crate::layout;
+use crate::library::Needs;
 
 /// What a function is, as the providers and the project's conventions say.
 #[derive(Clone, Copy, Default)]
@@ -24,8 +25,8 @@ impl Builder<'_> {
         map: &mut Map<String, Value>,
         symbol: &Symbol,
         summary: Summary<'_>,
+        needs: &Needs,
     ) {
-        let needs = self.needs;
         if needs.field("constructor_named") {
             map.insert(
                 "constructor_named".to_owned(),

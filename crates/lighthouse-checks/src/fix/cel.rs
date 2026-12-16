@@ -106,7 +106,8 @@ impl EditsFixer {
             indexes: &indexes,
             ws: request.workspace,
         };
-        let builder = Builder::over(over, &self.variables.needs, language.unwrap_or_default());
+        let builder = Builder::over(over, &self.variables.needs, language.unwrap_or_default())
+            .with_attributes(&self.attributes, request.queries);
         let FileValues {
             file: file_value,
             variables: found,
@@ -201,7 +202,8 @@ impl EditsFixer {
             indexes: &indexes,
             ws: request.workspace,
         };
-        let builder = Builder::over(over, &self.variables.needs, language);
+        let builder = Builder::over(over, &self.variables.needs, language)
+            .with_attributes(&self.attributes, request.queries);
         let needs_file = self.variables.needs.request_file() || self.object == Some(Object::File);
         let file = request
             .project
