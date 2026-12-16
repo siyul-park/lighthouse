@@ -14,7 +14,7 @@ use cel::{
     Program,
     common::ast::{Expr, IdedExpr, LiteralValue},
 };
-use lighthouse_spec::{CelCheck, Check, CheckKind, Env, Fix, FixKind, Rule, children};
+use lighthouse_spec::{CelCheck, CelFix, Check, CheckKind, Env, Fix, FixKind, Rule, children};
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -139,7 +139,7 @@ fn orders(env: &Env, rule: &Rule) -> Option<Ordering> {
 
 /// The ordering the edits of one fix call, if they call one.
 fn ordering_of(env: &Env, fix: &Fix) -> Option<Ordering> {
-    let FixKind::Cel { edits, .. } = &fix.kind else {
+    let FixKind::Cel(CelFix { edits, .. }) = &fix.kind else {
         return None;
     };
     let program: Program = env.compile(edits).ok()?;

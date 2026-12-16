@@ -189,8 +189,8 @@ fn read_block(rule: &Rule, check: Option<&Check>, fix: Option<&Fix>) -> Result<R
             }));
         reading.selects.push(check.selects(rule.scope.subject));
     }
-    if let Some(FixKind::Cel { edits, .. }) = fix.map(|f| &f.kind) {
-        reading.sources.push(edits.clone());
+    if let Some(FixKind::Cel(fix)) = fix.map(|f| &f.kind) {
+        reading.sources.push(fix.edits.clone());
     }
     Ok(reading)
 }

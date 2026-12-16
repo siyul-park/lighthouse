@@ -59,6 +59,29 @@
         }
       ]
     },
+    "CelFix": {
+      "description": "One CEL expression that returns a list of edits, built with `remove`,\n`add`, `replace`, `move`, `rename` and `reorder`. It sees `finding`,\n`node` (the finding's symbol), `file`, `options` and the check's\n`variables`. An empty list proposes no edit.",
+      "properties": {
+        "edits": {
+          "type": "string"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FixScope"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How far the edits may go; see [`FixScope`]. Default: `references`."
+        }
+      },
+      "required": [
+        "edits"
+      ],
+      "type": "object"
+    },
     "Check": {
       "description": "How a rule is checked, mirroring [`crate::Fix`]: one provider selected by\n`type`, with the fields every provider shares. Which other fields a check\nmay have depends on its `type`; any other is refused.",
       "oneOf": [
@@ -367,7 +390,7 @@
       ],
       "type": "object"
     },
-    "CommandSpec": {
+    "CommandFix": {
       "description": "An external program that fixes a finding, by the process contract. Its\n`output` says what the result is: `files`, the files it changed in a\nscratch copy of the project (a repository of one commit, so tools that need\none find their root), or `stdout`, the new text of `{{ request.file.path }}`, which needs no\ncopy. A result with no change declines the finding, with stderr as the\nreason; a code outside `success`, a signal or a timeout is an error that\napplies nothing. stdout carries only the result; stderr is for people.",
       "properties": {
         "batch": {
@@ -645,12 +668,9 @@
       "description": "How a rule's findings are fixed and how far the fix can be relied on.\nWhich fields a fix may have depends on its `type`; any other is refused.",
       "oneOf": [
         {
-          "additionalProperties": false,
-          "description": "One CEL expression that returns a list of edits, built with `remove`,\n`add`, `replace`, `move`, `rename` and `reorder`. It sees `finding`,\n`node` (the finding's symbol), `file`, `options` and the check's\n`variables`. An empty list proposes no edit.",
+          "$ref": "#/$defs/CelFix",
+          "description": "One CEL expression that returns a list of edits.",
           "properties": {
-            "edits": {
-              "type": "string"
-            },
             "priority": {
               "description": "Which fix wins when several of one round overlap: higher first.\nTies go by the order of the findings. Default: `0`. A fix that only\nrestates what others decided, such as a formatter's, is negative, so\nthat fixes of content win and formatting follows them.",
               "format": "int32",
@@ -667,17 +687,6 @@
               "$ref": "#/$defs/Safety",
               "description": "Caps what the fixer may claim: a `safe` proposal under an `unsafe`\nrule is downgraded. `safe` is reserved for rules that author `error`."
             },
-            "scope": {
-              "anyOf": [
-                {
-                  "$ref": "#/$defs/FixScope"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "How far the edits may go; see [`FixScope`]. Default: `references`."
-            },
             "type": {
               "const": "cel",
               "type": "string"
@@ -685,13 +694,13 @@
           },
           "required": [
             "type",
-            "edits",
             "safety"
           ],
-          "type": "object"
+          "type": "object",
+          "unevaluatedProperties": false
         },
         {
-          "$ref": "#/$defs/CommandSpec",
+          "$ref": "#/$defs/CommandFix",
           "description": "An external program on a scratch copy of the files.",
           "properties": {
             "priority": {
@@ -723,20 +732,13 @@
           "unevaluatedProperties": false
         },
         {
-          "additionalProperties": false,
+          "$ref": "#/$defs/ModelFix",
           "description": "An agent that edits fixes the finding, and the checks accept the\nresult or not. The project lists the rules this applies to\n(`[fix] rules`); a listed rule without a fix of its own has\nthis one with the defaults.",
           "properties": {
             "priority": {
               "description": "Which fix wins when several of one round overlap: higher first.\nTies go by the order of the findings. Default: `0`. A fix that only\nrestates what others decided, such as a formatter's, is negative, so\nthat fixes of content win and formatting follows them.",
               "format": "int32",
               "type": "integer"
-            },
-            "prompt": {
-              "description": "What the agent is told besides the rule's requirement, such\nas how this rule is usually fixed.",
-              "type": [
-                "string",
-                "null"
-              ]
             },
             "requires": {
               "description": "Provider capabilities the fix needs, besides those its edits imply\n([`Fix::needs`]); without them it is declined.",
@@ -749,17 +751,6 @@
               "$ref": "#/$defs/Safety",
               "description": "Caps what the fixer may claim: a `safe` proposal under an `unsafe`\nrule is downgraded. `safe` is reserved for rules that author `error`."
             },
-            "scope": {
-              "anyOf": [
-                {
-                  "$ref": "#/$defs/FixScope"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "How far the agent's change may go. Undeclared, the rule limits\nnothing and the project's `[fix] scope` decides; declared, it\nnarrows that scope and the project never widens it."
-            },
             "type": {
               "const": "model",
               "type": "string"
@@ -769,16 +760,13 @@
             "type",
             "safety"
           ],
-          "type": "object"
+          "type": "object",
+          "unevaluatedProperties": false
         },
         {
-          "additionalProperties": false,
+          "$ref": "#/$defs/RpcFix",
           "description": "A language plugin's fix method. Reserved: not yet supported.",
           "properties": {
-            "params": {
-              "additionalProperties": true,
-              "type": "object"
-            },
             "priority": {
               "description": "Which fix wins when several of one round overlap: higher first.\nTies go by the order of the findings. Default: `0`. A fix that only\nrestates what others decided, such as a formatter's, is negative, so\nthat fixes of content win and formatting follows them.",
               "format": "int32",
@@ -804,7 +792,8 @@
             "type",
             "safety"
           ],
-          "type": "object"
+          "type": "object",
+          "unevaluatedProperties": false
         }
       ],
       "properties": {
@@ -943,6 +932,30 @@
       ],
       "type": "object"
     },
+    "ModelFix": {
+      "description": "An agent that edits fixes the finding.",
+      "properties": {
+        "prompt": {
+          "description": "What the agent is told besides the rule's requirement, such\nas how this rule is usually fixed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FixScope"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How far the agent's change may go. Undeclared, the rule limits\nnothing and the project's `[fix] scope` decides; declared, it\nnarrows that scope and the project never widens it."
+        }
+      },
+      "type": "object"
+    },
     "OptionSchema": {
       "additionalProperties": true,
       "description": "One tunable value: its shape, default and description. The shape's keys\nsit beside `default` and `description`; a key that is none of them is\nrefused.",
@@ -1009,6 +1022,16 @@
             "type": "string"
           },
           "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "RpcFix": {
+      "description": "A language plugin's fix method.",
+      "properties": {
+        "params": {
+          "additionalProperties": true,
+          "type": "object"
         }
       },
       "type": "object"

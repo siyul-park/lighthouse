@@ -230,7 +230,7 @@ fn a_language_fix_replaces_the_rule_fix_and_keeps_the_type() {
     let rule = catalog.rule("p/a").unwrap();
 
     let edits = |language| match &rule.fix_in(language).unwrap().kind {
-        FixKind::Cel { edits, .. } => edits.clone(),
+        FixKind::Cel(fix) => fix.edits.clone(),
         other => panic!("a cel fix is expected: {other:?}"),
     };
     assert_eq!(edits("go"), "[remove(request.finding.span)]");

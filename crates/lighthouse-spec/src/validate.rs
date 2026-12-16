@@ -602,7 +602,7 @@ fn language_check(rule: &Rule, cel: &Env, check: &Check) -> Result<(), String> {
 /// What is wrong with the `fix` block a language gives for `rule`.
 fn language_fix(rule: &Rule, fix: &Fix) -> Result<(), &'static str> {
     let kinds: BTreeSet<&str> = rule.fixes().map(|f| f.kind.name()).collect();
-    if kinds.len() > 1 || !matches!(fix.kind, FixKind::Cel { .. } | FixKind::Command(_)) {
+    if kinds.len() > 1 || !matches!(fix.kind, FixKind::Cel(_) | FixKind::Command(_)) {
         return Err(
             "the fixes of a rule are all `cel` or all `command`; a fix by a model, \
                     and the one that stands for a plugin's, are the rule's own",

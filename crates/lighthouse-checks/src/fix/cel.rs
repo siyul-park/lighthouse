@@ -21,7 +21,7 @@ use crate::{
 };
 
 /// The edits and the variables of a check, compiled.
-pub(crate) struct CelFix {
+pub(crate) struct EditsFixer {
     edits: Program,
     variables: Variables,
     /// The node the edits or a variable read as `object`, when they do.
@@ -37,7 +37,7 @@ struct FileValues {
     variables: Vec<(String, Var)>,
 }
 
-impl CelFix {
+impl EditsFixer {
     /// The fix by `edits` for the files of `language`, which reads the
     /// variables of the check that judges them (the rule's own when `None`).
     pub(crate) fn new(
@@ -232,7 +232,7 @@ impl CelFix {
     }
 }
 
-/// The values of [`CelFix::values`] as the CEL runtime reads them.
+/// The values of [`EditsFixer::values`] as the CEL runtime reads them.
 fn file_values(values: &Value) -> FileValues {
     let file = values.get("file").filter(|f| !f.is_null()).map(cel_fact);
     let variables = values

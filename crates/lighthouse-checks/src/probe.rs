@@ -104,8 +104,9 @@ pub fn needs(
             .iter()
             .filter_map(|(id, spec)| Some((Some(id.as_str()), spec.fix.as_ref()?)));
         for (language, fix) in own.into_iter().chain(given) {
-            if let lighthouse_spec::FixKind::Cel { edits, .. } = &fix.kind {
-                let reads = crate::fix::cel::CelFix::new(comp, rule, edits, language)
+            if let lighthouse_spec::FixKind::Cel(lighthouse_spec::CelFix { edits, .. }) = &fix.kind
+            {
+                let reads = crate::fix::cel::EditsFixer::new(comp, rule, edits, language)
                     .map_err(|e| e.to_string())?
                     .reads();
                 let key = language.map_or("fix".to_owned(), |id| format!("fix.{id}"));

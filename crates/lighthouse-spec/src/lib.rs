@@ -53,7 +53,7 @@ pub use expression::{
     parse_template, program_calls, program_identifiers, root_reads, variable_reads,
 };
 pub use files::{Listing, ProjectFiles};
-pub use fix::{CommandSpec, Fix, FixKind, FixScope};
+pub use fix::{CelFix, CommandFix, Fix, FixKind, FixScope, ModelFix, RpcFix};
 pub use generated::markers as generated_markers;
 pub use gitattributes::GitAttributes;
 pub use ignores::matcher as ignore_matcher;

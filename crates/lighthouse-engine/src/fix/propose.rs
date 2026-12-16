@@ -393,7 +393,7 @@ impl<'e> Proposer<'e> {
         &self,
         outcome: &Outcome,
         finding: &Diagnostic,
-        fix: &super::CommandFix,
+        fix: &super::CommandRun,
         sources: &Sources,
     ) -> Result<Option<Ask>, String> {
         let language = outcome

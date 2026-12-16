@@ -15,7 +15,7 @@ use lighthouse_model::{Diagnostic, Safety};
 use lighthouse_spec::{FixScope, Output, Point};
 
 use super::{
-    CommandBlock, CommandFix, FixBinding,
+    CommandBlock, CommandRun, FixBinding,
     lower::Sources,
     model::{Class, choose_extent},
     node::Made,
@@ -31,7 +31,7 @@ impl Proposer<'_> {
     pub(super) fn block_of<'f>(
         &self,
         language: &str,
-        fix: &'f CommandFix,
+        fix: &'f CommandRun,
     ) -> Result<&'f CommandBlock, String> {
         if let Some(gap) = self.overlay_gap(language) {
             return Err(gap);
@@ -56,7 +56,7 @@ impl Proposer<'_> {
         &self,
         outcome: &Outcome,
         finding: &Diagnostic,
-        (binding, fix): (&FixBinding, &CommandFix),
+        (binding, fix): (&FixBinding, &CommandRun),
         (sources, texts): (&Sources, &Overlays),
     ) -> Result<Proposal, Failure> {
         let fail = |reason: String| (Class::Unanswered, reason);

@@ -112,7 +112,8 @@ impl Check {
             }
         }
         for fix in rule.fixes() {
-            if let lighthouse_spec::FixKind::Cel { edits, .. } = &fix.kind {
+            if let lighthouse_spec::FixKind::Cel(lighthouse_spec::CelFix { edits, .. }) = &fix.kind
+            {
                 macro_source.push_str(edits);
                 if let Ok(program) = comp.cel().compile_shared(edits) {
                     libraries.extend(library::libraries_called(comp, [program.as_ref()]));

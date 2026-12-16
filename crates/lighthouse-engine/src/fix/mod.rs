@@ -34,7 +34,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 pub use edits::unified_diff;
-use model::ModelFix;
+use model::AgentBrief;
 pub use model::{BatchTrace, ModelCounts, ToolCounts};
 pub(crate) use run::fix;
 
@@ -54,9 +54,9 @@ pub struct FixPlan {
     bindings: BTreeMap<String, FixBinding>,
     /// What the rules whose fix is by a model add to the brief, and how far
     /// they may go.
-    models: BTreeMap<String, ModelFix>,
+    models: BTreeMap<String, AgentBrief>,
     /// The rules whose fix is a command the run runs itself.
-    commands: BTreeMap<String, CommandFix>,
+    commands: BTreeMap<String, CommandRun>,
     /// How far the edits of the fixes by CEL may go, by rule.
     scopes: BTreeMap<String, FixScope>,
     /// The priority of the fix of the rules that set one: the higher goes
@@ -80,7 +80,7 @@ impl FixPlan {
             let Some(fix) = rule.primary_fix() else {
                 continue;
             };
-            if matches!(fix.kind, FixKind::Model { .. }) {
+            if matches!(fix.kind, FixKind::Model(_)) {
                 continue;
             }
             plan.insert(
@@ -91,7 +91,7 @@ impl FixPlan {
                     languages: languages_of(rule),
                     needs: match fix.kind {
                         FixKind::Command(_) => Needs::Program,
-                        FixKind::Rpc { .. } => Needs::Unserved,
+                        FixKind::Rpc(_) => Needs::Unserved,
                         _ => Needs::Nothing,
                     },
                     rule: rule_of(rule),
@@ -102,7 +102,7 @@ impl FixPlan {
                 rule.id().to_owned(),
                 hash::sha256(serde_json::to_string(rule).unwrap_or_default()),
             );
-            if matches!(fix.kind, FixKind::Cel { .. }) {
+            if matches!(fix.kind, FixKind::Cel(_)) {
                 plan.scopes.insert(
                     rule.id().to_owned(),
                     FixScope::of_fix(Some(fix), FixScope::Files),
@@ -110,7 +110,7 @@ impl FixPlan {
             }
             if matches!(fix.kind, FixKind::Command(_)) {
                 plan.commands
-                    .insert(rule.id().to_owned(), CommandFix::of(rule, fix));
+                    .insert(rule.id().to_owned(), CommandRun::of(rule, fix));
             }
         }
         plan
@@ -130,7 +130,7 @@ impl FixPlan {
         for rule in catalog.rules() {
             let by_model = rule
                 .fixes()
-                .all(|fix| matches!(fix.kind, FixKind::Model { .. }));
+                .all(|fix| matches!(fix.kind, FixKind::Model(_)));
             if !rule.has_check() || !by_model || !permitted.contains(rule.id()) {
                 continue;
             }
@@ -149,7 +149,7 @@ impl FixPlan {
             );
             self.models.insert(
                 rule.id().to_owned(),
-                ModelFix::of(rule.fix.as_ref(), &rule.examples, cap),
+                AgentBrief::of(rule.fix.as_ref(), &rule.examples, cap),
             );
             self.prioritize(rule.id(), rule.fix.as_ref().map_or(0, |f| f.priority));
         }
@@ -210,7 +210,7 @@ impl FixPlan {
     }
 
     /// The command the run itself runs to fix `rule`, if its fix is one.
-    pub(super) fn command(&self, rule: &str) -> Option<&CommandFix> {
+    pub(super) fn command(&self, rule: &str) -> Option<&CommandRun> {
         self.commands.get(rule)
     }
 
@@ -233,7 +233,7 @@ impl FixPlan {
 /// The fix by a command of a rule: the program the fix run itself runs for a
 /// finding, through the rewrite path it shares with an agent.
 #[derive(Debug, Clone)]
-pub(super) struct CommandFix {
+pub(super) struct CommandRun {
     /// The rule's own, which serves every language that gives none.
     default: Option<CommandBlock>,
     languages: BTreeMap<String, CommandBlock>,
@@ -263,7 +263,7 @@ impl CommandBlock {
     }
 }
 
-impl CommandFix {
+impl CommandRun {
     /// The command fix of `rule`, whose `primary` fix is a command.
     fn of(rule: &Rule, primary: &Fix) -> Self {
         let languages = rule

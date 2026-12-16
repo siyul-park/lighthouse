@@ -10,7 +10,7 @@ use lighthouse_engine::{
 use lighthouse_model::{AgentKind, Attribution, Severity};
 use lighthouse_plugin::FixRule;
 use lighthouse_report::{Aim, Detail, FixInfo};
-use lighthouse_spec::{Catalog, FixKind, FixScope, Rule};
+use lighthouse_spec::{Catalog, FixKind, FixScope, ModelFix, Rule};
 use lighthouse_store::{Filter, State, Store, Versions};
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -264,7 +264,7 @@ fn brief_of(session: &Session, rule: &Rule, finding: &FindingRecord) -> Result<S
     let target = Target {
         rule: &told,
         instruction: match rule.primary_fix().map(|fix| &fix.kind) {
-            Some(FixKind::Model { prompt, .. }) => prompt.as_deref(),
+            Some(FixKind::Model(ModelFix { prompt, .. })) => prompt.as_deref(),
             _ => None,
         },
         examples: brief::examples_for(&rule.examples),

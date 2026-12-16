@@ -4,8 +4,8 @@
 use lighthouse_model::{Safety, Severity, Task};
 use lighthouse_process::Policy;
 use lighthouse_spec::{
-    CommandProtocol, Config, Evaluation, Fix, FixKind, FixPolicy, FixScope, ModelCheck,
-    ModelProvider, Models, Output, Point, Projects, Routing, Select, Subject,
+    CelFix, CommandProtocol, Config, Evaluation, Fix, FixKind, FixPolicy, FixScope, ModelCheck,
+    ModelFix, ModelProvider, Models, Output, Point, Projects, Routing, Select, Subject,
 };
 
 const PROJECT: &str = r#"
@@ -598,10 +598,10 @@ fn fix_scope_of_fix_is_the_projects_cap_unless_the_rule_declares_a_narrower_scop
         safety: Safety::Unsafe,
         requires: Vec::new(),
         priority: 0,
-        kind: FixKind::Model {
+        kind: FixKind::Model(ModelFix {
             prompt: None,
             scope,
-        },
+        }),
     };
 
     assert_eq!(FixScope::of_fix(None, FixScope::Files), FixScope::Files);
@@ -626,10 +626,10 @@ fn fix_scope_of_fix_is_the_projects_cap_unless_the_rule_declares_a_narrower_scop
         safety: Safety::Unsafe,
         requires: Vec::new(),
         priority: 0,
-        kind: FixKind::Cel {
+        kind: FixKind::Cel(CelFix {
             edits: "[]".to_owned(),
             scope,
-        },
+        }),
     };
     assert_eq!(
         FixScope::of_fix(Some(&cel(None)), FixScope::Files),

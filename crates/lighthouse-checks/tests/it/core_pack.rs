@@ -193,7 +193,7 @@ fn every_fix_names_a_registered_fixer_and_the_registry_holds_no_other() {
             continue;
         };
         // A command fix is run by the fix run itself, which registers no fixer.
-        if !matches!(fix.kind, FixKind::Cel { .. }) {
+        if !matches!(fix.kind, FixKind::Cel(_)) {
             continue;
         }
         let id = &rule.id().to_owned();

@@ -15,7 +15,7 @@ use lighthouse_model::{
     ucm::{Capability, File, FixOutcome},
 };
 use lighthouse_plugin::{Error as PluginError, FixRequest, FixerManifest, ValuesRequest};
-use lighthouse_spec::{Fix, FixKind, Rule};
+use lighthouse_spec::{CelFix, Fix, FixKind, Rule};
 
 use crate::{Composition, Error};
 
@@ -41,7 +41,7 @@ struct Arms {
 
 /// One `cel` fix, with how far what it proposes can be relied on.
 struct Arm {
-    fix: cel::CelFix,
+    fix: cel::EditsFixer,
     safety: Safety,
     requires: Vec<Capability>,
 }
@@ -70,8 +70,8 @@ impl Fixer {
                 return Ok(None);
             };
             Ok(match &fix.kind {
-                FixKind::Cel { edits, .. } => Some(Arm {
-                    fix: cel::CelFix::new(comp, rule, edits, language)?,
+                FixKind::Cel(CelFix { edits, .. }) => Some(Arm {
+                    fix: cel::EditsFixer::new(comp, rule, edits, language)?,
                     safety: fix.safety,
                     requires: fix.needs(comp.cel()),
                 }),
@@ -79,7 +79,7 @@ impl Fixer {
                 // supported yet: the rule keeps its fix, no fixer is built, and
                 // the plan declines its findings with that reason. The rest of
                 // the pack is unaffected.
-                FixKind::Command(_) | FixKind::Model { .. } | FixKind::Rpc { .. } => None,
+                FixKind::Command(_) | FixKind::Model(_) | FixKind::Rpc(_) => None,
             })
         };
         // A rule with no check of its own is checked only in the languages

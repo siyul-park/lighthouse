@@ -96,7 +96,7 @@ impl Fix {
     /// ones its edits imply, read in `cel`.
     pub fn needs(&self, cel: &Env) -> Vec<Capability> {
         match &self.kind {
-            FixKind::Cel { edits, .. } => with_derived(cel, self.requires.clone(), edits),
+            FixKind::Cel(fix) => with_derived(cel, self.requires.clone(), &fix.edits),
             _ => self.requires.clone(),
         }
     }
@@ -112,14 +112,14 @@ impl Fix {
             );
         }
         match &self.kind {
-            FixKind::Cel { edits, .. } => compile_problem(cel, "fix edits", edits),
+            FixKind::Cel(fix) => compile_problem(cel, "fix edits", &fix.edits),
             FixKind::Command(command) => command.problem(),
-            FixKind::Model { .. } if self.safety == Safety::Safe => {
+            FixKind::Model(_) if self.safety == Safety::Safe => {
                 Some("a fix by a model is never `safe`; use `unsafe`".to_owned())
             }
-            FixKind::Model { .. } => None,
+            FixKind::Model(_) => None,
             // Kept, and declined when a fix is asked for; see `FixPlan`.
-            FixKind::Rpc { .. } => None,
+            FixKind::Rpc(_) => None,
         }
     }
 }
@@ -128,7 +128,7 @@ impl Fix {
     /// Whether the fix is made without a model, so that the same finding
     /// always gets the same proposal.
     pub fn deterministic(&self) -> bool {
-        !matches!(self.kind, FixKind::Model { .. })
+        !matches!(self.kind, FixKind::Model(_))
     }
 }
 
@@ -136,10 +136,10 @@ impl FixKind {
     /// The `type` as written in a rule file.
     pub fn name(&self) -> &'static str {
         match self {
-            Self::Cel { .. } => "cel",
+            Self::Cel(_) => "cel",
             Self::Command(_) => "command",
-            Self::Model { .. } => "model",
-            Self::Rpc { .. } => "rpc",
+            Self::Model(_) => "model",
+            Self::Rpc(_) => "rpc",
         }
     }
 
@@ -156,38 +156,50 @@ impl FixKind {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "kebab-case")]
 pub enum FixKind {
-    /// One CEL expression that returns a list of edits, built with `remove`,
-    /// `add`, `replace`, `move`, `rename` and `reorder`. It sees `finding`,
-    /// `node` (the finding's symbol), `file`, `options` and the check's
-    /// `variables`. An empty list proposes no edit.
-    Cel {
-        edits: String,
-        /// How far the edits may go; see [`FixScope`]. Default: `references`.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        scope: Option<FixScope>,
-    },
+    /// One CEL expression that returns a list of edits.
+    Cel(CelFix),
     /// An external program on a scratch copy of the files.
-    Command(Box<CommandSpec>),
+    Command(Box<CommandFix>),
     /// An agent that edits fixes the finding, and the checks accept the
     /// result or not. The project lists the rules this applies to
     /// (`[fix] rules`); a listed rule without a fix of its own has
     /// this one with the defaults.
-    Model {
-        /// What the agent is told besides the rule's requirement, such
-        /// as how this rule is usually fixed.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        prompt: Option<String>,
-        /// How far the agent's change may go. Undeclared, the rule limits
-        /// nothing and the project's `[fix] scope` decides; declared, it
-        /// narrows that scope and the project never widens it.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        scope: Option<FixScope>,
-    },
+    Model(ModelFix),
     /// A language plugin's fix method. Reserved: not yet supported.
-    Rpc {
-        #[serde(default, skip_serializing_if = "Map::is_empty")]
-        params: Map<String, Value>,
-    },
+    Rpc(RpcFix),
+}
+
+/// One CEL expression that returns a list of edits, built with `remove`,
+/// `add`, `replace`, `move`, `rename` and `reorder`. It sees `finding`,
+/// `node` (the finding's symbol), `file`, `options` and the check's
+/// `variables`. An empty list proposes no edit.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct CelFix {
+    pub edits: String,
+    /// How far the edits may go; see [`FixScope`]. Default: `references`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope: Option<FixScope>,
+}
+
+/// An agent that edits fixes the finding.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct ModelFix {
+    /// What the agent is told besides the rule's requirement, such
+    /// as how this rule is usually fixed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt: Option<String>,
+    /// How far the agent's change may go. Undeclared, the rule limits
+    /// nothing and the project's `[fix] scope` decides; declared, it
+    /// narrows that scope and the project never widens it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope: Option<FixScope>,
+}
+
+/// A language plugin's fix method.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct RpcFix {
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    pub params: Map<String, Value>,
 }
 
 /// An external program that fixes a finding, by the process contract. Its
@@ -198,7 +210,7 @@ pub enum FixKind {
 /// reason; a code outside `success`, a signal or a timeout is an error that
 /// applies nothing. stdout carries only the result; stderr is for people.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct CommandSpec {
+pub struct CommandFix {
     #[serde(flatten)]
     pub program: Program,
     /// How far the program's change may go. Default: `file`, the file of the
@@ -207,7 +219,7 @@ pub struct CommandSpec {
     pub scope: Option<FixScope>,
 }
 
-impl CommandSpec {
+impl CommandFix {
     /// Why the command cannot run as written.
     fn problem(&self) -> Option<String> {
         let own = self.program.problem(Point::Fix);
@@ -255,7 +267,7 @@ impl FixScope {
     /// fixes by a model: callers ask for the others with the widest cap.
     pub fn of_fix(fix: Option<&Fix>, cap: Self) -> Self {
         match fix.map(|f| &f.kind) {
-            Some(FixKind::Model { scope, .. } | FixKind::Cel { scope, .. }) => {
+            Some(FixKind::Model(ModelFix { scope, .. }) | FixKind::Cel(CelFix { scope, .. })) => {
                 scope.unwrap_or(Self::References).min(cap)
             }
             Some(FixKind::Command(command)) => command.scope.unwrap_or(Self::File).min(cap),
