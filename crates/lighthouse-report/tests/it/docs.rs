@@ -295,3 +295,27 @@ fn cel_functions_markdown() {
 fn demo_dir(_pack: &str) -> String {
     "rules".to_owned()
 }
+
+#[test]
+fn attributes_markdown() {
+    use lighthouse_spec::{AttributeSubject, Languages, Native, Observer};
+    let native = Native {
+        subject: AttributeSubject::Symbol,
+        field: "name_key".to_owned(),
+        description: "the name folded".to_owned(),
+        schema: serde_json::json!({ "type": "string" }),
+        version: 2,
+        capability: None,
+        languages: Languages::All,
+        citation: "Unicode TR15".to_owned(),
+        by: Observer::Host,
+    };
+
+    let page = lighthouse_report::docs::attributes_markdown(&[native], &[]);
+
+    assert!(page.contains("## symbol"));
+    assert!(
+        page.contains("| `name_key` | native | `{\"type\":\"string\"}` |  | Unicode TR15; v2 | the name folded (host) |"),
+        "{page}"
+    );
+}

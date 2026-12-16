@@ -11,7 +11,8 @@ use std::{
 use lighthouse_checks::Composition;
 use lighthouse_model::{Schema, schema_file};
 use lighthouse_report::docs::{
-    DOCS_DIR, FunctionDoc, cel_functions_markdown, fix_operations_markdown, pages,
+    DOCS_DIR, FunctionDoc, attributes_markdown, cel_functions_markdown, fix_operations_markdown,
+    pages,
 };
 use lighthouse_spec::{Catalog, authored_severity};
 
@@ -42,6 +43,10 @@ pub fn pack_docs(root: &Path) -> Result<BTreeMap<String, String>> {
     pages.insert(
         format!("{DOCS_DIR}/fix-operations.md"),
         fix_operations_markdown(),
+    );
+    pages.insert(
+        format!("{DOCS_DIR}/attributes.md"),
+        attributes_markdown(comp.cel().natives(), catalog.attributes()),
     );
     pages.insert(
         format!("{DOCS_DIR}/cel-functions.md"),

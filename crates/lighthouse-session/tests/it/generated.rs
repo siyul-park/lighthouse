@@ -12,6 +12,10 @@ fn pack_docs() {
     assert!(docs.contains_key(&format!("{dir}/fix-operations.md")));
     let functions = &docs[&format!("{dir}/cel-functions.md")];
     assert!(functions.contains("upperAscii") || functions.len() > 100);
+    // The registry of the fields a rule may read.
+    let attributes = &docs[&format!("{dir}/attributes.md")];
+    assert!(attributes.contains("## symbol"));
+    assert!(attributes.contains("| `name_key` | native"), "{attributes}");
     // A page for each pack of the bundled catalog.
     assert!(
         docs.keys().any(|k| k.ends_with("core.md")),
