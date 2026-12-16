@@ -143,13 +143,23 @@ impl<'a> Environment<'a> {
         Ok(())
     }
 
+    /// A route of models runs when one of its models does. A rule's own
+    /// route, as a run takes it, falls back to the project's models: the
+    /// layers of a run are tried in turn, and a layer none of whose models
+    /// can classify abstains.
     fn route(&self, rule: &str, task: Task) -> Result<(), Unavailable> {
-        let (route, none) = match task {
-            Task::Agent => (self.models.agent_for(rule), Unavailable::NoAgentBinding),
+        let (route, none): (Vec<&String>, _) = match task {
+            Task::Agent => (
+                self.models.agent_for(rule).iter().collect(),
+                Unavailable::NoAgentBinding,
+            ),
             Task::Classification => (
                 self.models
                     .route(rule)
-                    .unwrap_or(&self.models.classification),
+                    .into_iter()
+                    .flatten()
+                    .chain(&self.models.classification)
+                    .collect(),
                 Unavailable::NoProvider,
             ),
         };

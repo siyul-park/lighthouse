@@ -116,3 +116,20 @@ fn an_engine_runs_a_program_without_any_trust_step() {
         Ok(())
     );
 }
+
+#[test]
+fn a_rule_whose_own_route_cannot_classify_falls_back_to_the_models_of_the_project() {
+    let fallen = models("[rules.\"a/b\"]\nlevel = \"warn\"\nclassification = \"nowhere/m\"\n");
+    let alone =
+        Config::parse_inline("[rules.\"a/b\"]\nlevel = \"warn\"\nclassification = \"nowhere/m\"\n")
+            .unwrap()
+            .models(lighthouse_test_support::bundled().projects())
+            .unwrap();
+
+    assert_eq!(
+        why(&fallen, &classify()),
+        Ok(()),
+        "a run takes the project's model when the rule's own abstains"
+    );
+    assert_eq!(why(&alone, &classify()), Err(Unavailable::NoProvider));
+}
