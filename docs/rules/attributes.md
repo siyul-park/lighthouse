@@ -14,6 +14,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `edition` | native | `{"type":"string"}` | rust |  | The Cargo Book, the edition field of the package manifest | 1 | lang-rust |
 | `functions` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `generated` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `holding` | cel |  | all |  |  |  | design/holding |
 | `inline_bodies` | native | `{"items":{"properties":{"close":{"type":"object"},"line":{"type":"integer"},"open":{"type":"object"},"plain":{"type":"boolean"},"statements":{"items":{"type":"string"},"type":"array"}},"required":["line","open","close","statements","plain"],"type":"object"},"type":"array"}` | go |  | The Go Programming Language Specification, Function declarations | 1 | lang-go |
 | `language` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `layout` | cel |  | rust |  |  |  | design/layout |
@@ -34,6 +35,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `edition`: The edition of the crate that contains the file, as Cargo resolves it.
 - `functions`: the number of functions and methods
 - `generated`: whether the file is generated
+- `holding`: The holding graph of the types of a file: a type holds another when one of its fields names it as its type, pointer, slice, map or generic argument included. `ids` are the types on an edge, ascending; `holders` the ids holding each (itself left out); `cycles` the cycles of the graph (a type holding itself is a cycle of one).
 - `inline_bodies`: The functions of the file whose non-empty body sits between braces of one line: the declaration line, the positions after the opening and of the closing brace, the statements as written, and whether no comment sits in the body.
 - `language`: the language the file is analyzed as
 - `layout`: The layout of the declarations a file-order rule places: the declarations in file order, the owner block, block rank and group place of each, and the private members that follow their users. The group order, the hook names and the block layout are the params; the lists named `owners_of`, `block_ranks`, `displays` and `places` are aligned with `placed_ids`. Params: `blocks = "type", groups = ["public-type","private-type","public-const","private-const","var","init","public-function","method","private-function"], hooks = ["Clone","String","GoString","Error","Unwrap","MarshalJSON","UnmarshalJSON","MarshalText","UnmarshalText","MarshalBinary","UnmarshalBinary"]`.
@@ -76,8 +78,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `func` | native | `{"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}` | all |  | docs/rules/attributes.md | 2 | host |
 | `gap` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `generated` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `hold_cycle` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | Tarjan 1972, Depth-first search and linear graph algorithms (strongly connected components) | 1 | host |
-| `holders` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `homonyms` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `id` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `implementation` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -149,8 +149,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `func`: the function view of the declaration: its function attributes with the symbol's
 - `gap`: the declarations between this one and the one before
 - `generated`: whether the declaring file is generated
-- `hold_cycle`: the types of the cycle of holders this type is in
-- `holders`: the types that hold this type
 - `homonyms`: the declarations of the same name in other modules
 - `id`: the id of the declaration, `<module>::<name>#<kind>`
 - `implementation`: whether the method implements one a trait or interface declares

@@ -2283,6 +2283,10 @@ Values the rules of the pack read as fields of their subjects, evaluated once fo
 | --- | --- | --- |
 | `methods` | `["String","Error","Unwrap"]`; python: `["__init__"]`; typescript: `["toString","toJSON","valueOf"]` | Method names that implement well-known interfaces, when the provider cannot tell they do. |
 
+### `design/holding`
+
+`holding` of a file · The holding graph of the types of a file: a type holds another when one of its fields names it as its type, pointer, slice, map or generic argument included. `ids` are the types on an edge, ascending; `holders` the ids holding each (itself left out); `cycles` the cycles of the graph (a type holding itself is a cycle of one).
+
 ### `design/layout`
 
 `layout` of a file · The layout of the declarations a file-order rule places: the declarations in file order, the owner block, block rank and group place of each, and the private members that follow their users. The group order, the hook names and the block layout are the params; the lists named `owners_of`, `block_ranks`, `displays` and `places` are aligned with `placed_ids`.

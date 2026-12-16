@@ -440,20 +440,6 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::Symbol,
-        "holders",
-        r#"{"type":"array","items":{"type":"object"}}"#,
-        "the types that hold this type",
-        DEFINED,
-    ),
-    row(
-        AttributeSubject::Symbol,
-        "hold_cycle",
-        r#"{"type":"array","items":{"type":"string"}}"#,
-        "the types of the cycle of holders this type is in",
-        "Tarjan 1972, Depth-first search and linear graph algorithms (strongly connected components)",
-    ),
-    row(
-        AttributeSubject::Symbol,
         "homonyms",
         r#"{"type":"array","items":{"type":"object"}}"#,
         "the declarations of the same name in other modules",

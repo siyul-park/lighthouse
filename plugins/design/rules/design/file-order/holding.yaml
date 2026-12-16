@@ -1,0 +1,47 @@
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: design/holding }
+spec:
+  subject: file
+  field: holding
+  description: >-
+    The holding graph of the types of a file: a type holds another when one of
+    its fields names it as its type, pointer, slice, map or generic argument
+    included. `ids` are the types on an edge, ascending; `holders` the ids
+    holding each (itself left out); `cycles` the cycles of the graph (a type
+    holding itself is a cycle of one).
+  value:
+    type: cel
+    variables:
+      - name: types
+        expression: request.file.symbols.filter(t, t.kind == 'type')
+      # [holder, held] per type of the file and each field of the file whose type names it. The
+      # types are read once, outside the loop over the fields.
+      - name: edges
+        expression: >-
+          variables.types.map(t,
+            request.file.symbols.filter(f, f.kind == 'field' && f.owner_key != '' && f.type.known
+                && (f.type.symbol != ''
+                  ? t.id.split('#')[0] == f.type.symbol
+                  : cel.bind(go, t.language == 'go',
+                    cel.bind(needle, (go ? (t.module == '.' ? '.' : '/' + t.module + '.') : '') + t.name,
+                    cel.bind(parts, f.type.text.split(needle),
+                      lists.range(size(parts) - 1).exists(k,
+                        !regex.matches(parts[k + 1] + (k + 2 < size(parts) ? needle : ''), '^[A-Za-z0-9_]')
+                        && (go || !regex.matches((k == 0 ? '' : needle) + parts[k], '[A-Za-z0-9_]$'))))))))
+              .map(f, [f.owner_key, t.id]))
+            .flatten()
+      # Each variable is read once and bound, so no loop evaluates it again per round.
+      - name: ids
+        expression: >-
+          cel.bind(edges, variables.edges,
+            (edges.map(e, e[0]) + edges.map(e, e[1])).distinct().sortBy(x, x))
+      - name: holds
+        expression: >-
+          cel.bind(edges, variables.edges, cel.bind(ids, variables.ids,
+            ids.map(a, edges.filter(e, e[0] == a).map(e, ids.indexOf(e[1])).distinct())))
+    expression: >-
+      cel.bind(edges, variables.edges, cel.bind(ids, variables.ids,
+        {'ids': ids,
+         'holders': ids.map(b, edges.filter(e, e[1] == b && e[0] != b).map(e, e[0]).distinct().sortBy(x, x)),
+         'cycles': graph.scc(variables.holds).map(c, lists.range(size(ids)).filter(i, i in c).map(i, ids[i]))}))

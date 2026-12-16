@@ -36,7 +36,6 @@ mod file_fields;
 mod file_uses;
 mod forward;
 mod gap;
-mod holding;
 pub(crate) mod homonyms;
 pub mod implementations;
 pub(crate) mod imports;
@@ -95,11 +94,6 @@ pub(crate) struct Builder<'a> {
     related: RefCell<BTreeMap<(SymbolId, usize), Value>>,
     /// What each file needs of its own declarations as it loads, found once.
     loads: RefCell<BTreeMap<PathBuf, Rc<Vec<LoadNeed>>>>,
-    /// The holding graph of each file, found once.
-    holdings: RefCell<BTreeMap<PathBuf, Rc<holding::Holding>>>,
-    /// How many holding graphs were built: one per file, which a test holds.
-    #[cfg(test)]
-    holding_builds: std::cell::Cell<usize>,
     /// How many related nodes were built: one per node and hop, which a test
     /// holds.
     #[cfg(test)]
@@ -174,9 +168,6 @@ impl<'a> Builder<'a> {
             declared: RefCell::default(),
             related: RefCell::default(),
             loads: RefCell::default(),
-            holdings: RefCell::default(),
-            #[cfg(test)]
-            holding_builds: std::cell::Cell::default(),
             #[cfg(test)]
             related_builds: std::cell::Cell::default(),
             hops: (1..=needs.hops()).map(|hop| needs.at(hop)).collect(),

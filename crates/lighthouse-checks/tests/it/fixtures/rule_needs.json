@@ -169,13 +169,11 @@
   "design/top-down-order": {
     "check": {
       "read": {
-        "class": "d8d7f3ee57a26076",
+        "class": "f40ea3b5dadd2761",
         "reads": {
           "dynamic": false,
           "fields": [
             "func",
-            "hold_cycle",
-            "holders",
             "id",
             "implementation",
             "kind",
@@ -209,13 +207,12 @@
       "sort": "symbol"
     },
     "fix": {
-      "class": "477dd582121aff22",
+      "class": "3e95bea9e8985b7c",
       "reads": {
         "dynamic": false,
         "fields": [
           "func",
-          "hold_cycle",
-          "holders",
+          "id",
           "kind",
           "language",
           "local_callers",

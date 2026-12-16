@@ -48,7 +48,13 @@ spec:
     # The types of the file that hold this one, but not those in a cycle of
     # holding with it: inside a cycle there is no order to keep.
     - name: held_by
-      expression: "object.kind == 'type' ? object.holders.filter(h, !(h in object.hold_cycle)) : []"
+      expression: >-
+        object.kind != 'type' ? [] :
+        cel.bind(h, request.file.holding,
+        cel.bind(i, h.ids.indexOf(object.id),
+          i < 0 ? [] :
+          cel.bind(cycle, (h.cycles.filter(c, object.id in c) + [[]])[0],
+            h.holders[i].filter(x, !(x in cycle)))))
     - name: holders
       expression: "size(variables.held_by) == 0 ? [] : request.file.symbols.filter(a, a.kind == 'type' && a.id in variables.held_by)"
     - name: users
