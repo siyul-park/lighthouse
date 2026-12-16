@@ -18,7 +18,7 @@ spec:
   check:
     type: cel
     select: symbol
-    where: object.kind == 'field' && object.lang == 'go' && object.type.text == 'context.Context'
+    where: object.kind == 'field' && object.language == 'go' && object.type.text == 'context.Context'
     message: "{{ 'found a struct that stores a context.Context field: ' + object.name
       }}"
     evidence:

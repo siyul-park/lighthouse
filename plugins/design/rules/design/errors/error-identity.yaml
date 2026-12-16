@@ -42,9 +42,9 @@ spec:
       expression: 'object.detail != '''' ? object.detail : object.kind'
     - name: matched
       expression: |-
-        (object.func.lang == 'go' && object.kind == 'error-compare' ? ['compare'] : [])
-        + (object.func.lang == 'go' && object.kind == 'error-assert' ? ['assert'] : [])
-        + (object.func.lang == 'go' && object.kind == 'errorf-unwrapped' ? ['wrap'] : [])
+        (object.func.language == 'go' && object.kind == 'error-compare' ? ['compare'] : [])
+        + (object.func.language == 'go' && object.kind == 'error-assert' ? ['assert'] : [])
+        + (object.func.language == 'go' && object.kind == 'errorf-unwrapped' ? ['wrap'] : [])
     - name: found
       expression: variables.matched.filter(k, k in params.kinds)
     where: size(variables.found) > 0

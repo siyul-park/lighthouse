@@ -165,7 +165,7 @@
   "design/top-down-order": {
     "check": {
       "read": {
-        "class": "d8e4870851f4ee32",
+        "class": "dcb1e69a9c203a12",
         "reads": {
           "dynamic": false,
           "fields": [
@@ -175,7 +175,7 @@
             "id",
             "implementation",
             "kind",
-            "lang",
+            "language",
             "level",
             "line",
             "local_callers",
@@ -202,7 +202,7 @@
       "sort": "symbol"
     },
     "fix": {
-      "class": "8f96a9cc1bb61d52",
+      "class": "23df4428f65f9305",
       "reads": {
         "dynamic": false,
         "fields": [
@@ -211,7 +211,7 @@
           "holders",
           "id",
           "kind",
-          "lang",
+          "language",
           "local_callers",
           "pos",
           "shared_after_last_caller",

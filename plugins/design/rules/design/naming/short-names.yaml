@@ -23,7 +23,7 @@ spec:
     select: symbol
     where: 'false'
     abstain: >-
-      object.lang != 'cel' && size(object.name) == 1 && object.name != '_'
+      object.language != 'cel' && size(object.name) == 1 && object.name != '_'
       && !(object.name in ['i', 'j', 'k', 'v', 't', 'e'])
     message: "{{ 'review whether ' + object.name + ' is sufficiently descriptive for its scope' }}"
     evidence:

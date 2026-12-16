@@ -37,7 +37,7 @@ spec:
     variables:
     - name: wide
       expression: >-
-        params.enabled && !(request.file.lang in ['text', 'markdown'])
+        params.enabled && !(request.file.language in ['text', 'markdown'])
         ? request.file.line_widths.filter(l, l.width > params.max_width && !l.exempt)
         : []
     where: size(variables.wide) > 0

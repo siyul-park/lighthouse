@@ -75,7 +75,7 @@ spec:
         (object.kind == 'function' || object.kind == 'method' || object.kind == 'type') && size(variables.users) > 0 && object.pos <= variables.lead.pos
         && !(variables.place >= 0 && variables.lead_place >= 0 && variables.place < variables.lead_place)
         && !(variables.in_private && variables.lead_in_private)
-        && !(object.lang == 'rust' && object.kind == 'method' && !object.implementation
+        && !(object.language == 'rust' && object.kind == 'method' && !object.implementation
              && variables.lead.kind == 'method' && variables.lead.implementation)
     - name: matched
       expression: 'variables.used_first ? [''callers-first''] : []'
@@ -92,7 +92,7 @@ spec:
   fix:
     safety: unsafe
     type: cel
-    edits: "object.kind != 'type' || object.lang == 'go' ? [move(object, after(variables.lead))] : []"
+    edits: "object.kind != 'type' || object.language == 'go' ? [move(object, after(variables.lead))] : []"
   provenance:
     wasDerivedFrom:
     - Martin, Clean Code (2008), G10 Vertical Separation

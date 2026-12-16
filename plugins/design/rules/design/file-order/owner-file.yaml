@@ -62,7 +62,7 @@ spec:
         expression: "object.kind == 'method' && size(object.split) > 0 ? object.split : {}"
       - name: submodule
         expression: >-
-          size(variables.home) > 0 && object.lang == 'rust'
+          size(variables.home) > 0 && object.language == 'rust'
           && object.file.startsWith(regex.replace(variables.home.owner_file, '(/(lib|main|mod))?\\.rs$', '/'))
     where: >-
       size(variables.home) > 0 && !object.test && !object.generated && !object.implementation

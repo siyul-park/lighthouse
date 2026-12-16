@@ -49,7 +49,7 @@ spec:
     evidence:
       rules: object.rules
       reason: object.reason
-      annotation: object.ruleExtent
+      annotation: object.rule_extent
   fix:
     safety: unsafe
     type: cel

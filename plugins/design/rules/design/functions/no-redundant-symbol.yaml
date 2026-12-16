@@ -52,7 +52,7 @@ spec:
             && size(object.implementers) == 1 ? ['interface'] : [])
     where: size(variables.matched) > 0
     abstain: |-
-      object.lang != 'cel' && object.visibility == 'private'
+      object.language != 'cel' && object.visibility == 'private'
       && object.kind in ['function','method'] && object.func != null
       && size(object.func.callers.filter(c, !c.test)) == 1
       && !object.func.forwards_only && !object.implementation
@@ -60,7 +60,7 @@ spec:
     message: |-
       {{ size(variables.matched) == 0 ? ''
          : variables.matched[0] == 'wrapper'
-         ? (object.lang == 'cel'
+         ? (object.language == 'cel'
            ? 'private variable ' + object.name + ' only forwards another variable; inline it'
            : 'private helper ' + object.name + ' is a single-use forwarding wrapper; inline it')
          : variables.matched[0] == 'dead'

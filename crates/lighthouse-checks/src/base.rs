@@ -109,7 +109,7 @@ pub(crate) fn symbol_with(project: &dyn Model, s: &Symbol, placed: bool) -> Valu
     let mut value = extended(
         shaped(project, s, placed),
         json!({
-        "lang": lang,
+        "language": lang,
         "name_key": text::key(&s.name),
         "module_forms": if module.is_some() {
             json!([
@@ -210,7 +210,7 @@ pub(crate) fn module(m: &Module, declared: &Declared) -> Value {
     json!({
         "path": m.path,
         "name": m.name.clone().unwrap_or_else(|| m.path.clone()),
-        "lang": declared.lang,
+        "language": declared.lang,
         "test_of": m.test_of.clone().unwrap_or_default(),
         "files": declared.files.len(),
         "lines": declared.lines,
@@ -227,8 +227,7 @@ pub(crate) fn file(project: &dyn Model, f: &lighthouse_model::ucm::File, lines: 
         .count();
     json!({
         "path": path(&f.path),
-        "lang": f.analysis_language(),
-        "host_lang": f.lang,
+        "language": f.analysis_language(),
         "test": f.test,
         "generated": f.generated,
         "lines": lines,

@@ -97,7 +97,7 @@ spec:
           + ' counted from structs used only here)'
     - name: reachable
       expression: |-
-        object.lang == 'go' && object.visibility != 'private' && (object.kind == 'function'
+        object.language == 'go' && object.visibility != 'private' && (object.kind == 'function'
             || (object.kind == 'method' && (object.owner == null || object.owner.visibility != 'private')))
     - name: exposed
       expression: |-

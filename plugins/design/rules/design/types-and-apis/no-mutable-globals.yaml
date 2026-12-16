@@ -20,7 +20,7 @@ spec:
     type: cel
     select: symbol
     where: object.kind == "var" && object.owner == null && object.visibility != "private"
-      && object.lang in ["go", "typescript"] && !object.name.startsWith("Err")
+      && object.language in ["go", "typescript"] && !object.name.startsWith("Err")
     abstain: |-
       !object.test && !object.generated && ((object.kind == 'var' && object.owner == null)
           || (object.kind == 'type' && size(object.members) > 0 && !object.data_only))

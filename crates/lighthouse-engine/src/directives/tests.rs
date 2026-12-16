@@ -95,7 +95,7 @@ fn a_multi_rule_enable_annotation_removes_only_the_unmatched_id() {
         directive,
     };
     let finding = directive_value(&at, "b/y", Some(false), Some(1));
-    let span: Span = serde_json::from_value(finding["ruleExtent"].clone()).unwrap();
+    let span: Span = serde_json::from_value(finding["rule_extent"].clone()).unwrap();
 
     assert_eq!(slice(text, span), ", b/y");
 }

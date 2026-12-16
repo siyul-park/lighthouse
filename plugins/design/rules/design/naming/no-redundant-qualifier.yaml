@@ -102,7 +102,7 @@ spec:
     - name: matched
       expression: >-
         (object.owner == null
-          && (object.visibility != 'private' || object.lang == 'cel')
+          && (object.visibility != 'private' || object.language == 'cel')
           && params.symbols.exists(k, k == object.kind)
           && !(object.kind == 'function' && object.name == 'main')
           && size(variables.repeated) > 0 ? ['qualifier'] : [])

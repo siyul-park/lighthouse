@@ -314,7 +314,7 @@ fn settled(gate: &Gate, rule: &str, file: &Path) -> bool {
 /// have fired, `range` when it covers a range; `closes` is for `enable`, true
 /// when it ended a range. `snippet` identifies it between runs, `place` is
 /// where a finding about it is reported, `extent` is the whole directive, and
-/// `ruleExtent` is the span a fix removes for one rule.
+/// `rule_extent` is the span a fix removes for one rule.
 fn directive_value(
     at: &Located,
     rule: &str,
@@ -340,7 +340,7 @@ fn directive_value(
         "snippet": snippet,
         "place": place(at),
         "extent": directive_span(at),
-        "ruleExtent": rule_span(at, rule_index),
+        "rule_extent": rule_span(at, rule_index),
     })
 }
 
