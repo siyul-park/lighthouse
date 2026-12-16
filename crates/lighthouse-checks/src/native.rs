@@ -23,7 +23,7 @@ mod table;
 /// answers by name.
 pub const NATIVE: &str = "native";
 
-/// The sorts of subject a attribute is about besides a symbol, whose sort is
+/// The sorts of subject an attribute is about besides a symbol, whose sort is
 /// `symbol`: see [`sort_of`]. The sort of a function.
 pub const FUNCTION: &str = "function";
 /// The sort of a test.
@@ -36,7 +36,7 @@ pub const COMMENT: &str = "comment";
 /// What a held attribute without a tree reads as.
 const NOTHING: CelNull = CelNull;
 
-/// The value of a attribute node: the tree, or none when the subject has no attribute
+/// The value of an attribute node: the tree, or none when the subject has no attribute
 /// of this sort, and the tree in the form the runtime holds it, made when
 /// first read.
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -61,7 +61,7 @@ pub enum Data {
 
 impl From<&Value> for Data {
     /// Whole numbers are `int` however they were written, so that arithmetic
-    /// between a attribute and a literal never meets a `uint`.
+    /// between an attribute and a literal never meets a `uint`.
     fn from(value: &Value) -> Self {
         match value {
             Value::Null => Self::Null,

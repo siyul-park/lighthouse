@@ -1,7 +1,7 @@
 //! The indexes over the whole project that attributes read: who takes which type,
 //! the tests an owner is credited with, the split of a method, the cycle of a
 //! module and the like. Each is an aggregate of the whole project with a
-//! projection per key, so that a attribute reads the one entry it needs; the
+//! projection per key, so that an attribute reads the one entry it needs; the
 //! reference is [`Computed`], which makes each from a model on first use.
 
 use std::{

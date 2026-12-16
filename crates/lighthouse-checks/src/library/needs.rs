@@ -88,7 +88,7 @@ impl Needs {
         needs
     }
 
-    /// What a attribute is built with: the fields these needs and `other` ask for.
+    /// What an attribute is built with: the fields these needs and `other` ask for.
     pub(crate) fn reading_fields(reads: &Reads) -> Self {
         Self {
             fields: reads.fields.clone(),

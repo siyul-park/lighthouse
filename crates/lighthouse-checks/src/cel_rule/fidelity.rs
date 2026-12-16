@@ -32,7 +32,7 @@ impl Dice {
     }
 }
 
-/// The shape of a attribute value as the query reads it.
+/// The shape of an attribute value as the query reads it.
 #[derive(Default)]
 struct Shape {
     fields: BTreeMap<String, Shape>,

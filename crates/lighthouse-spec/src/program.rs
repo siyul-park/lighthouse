@@ -337,7 +337,7 @@ impl Program {
         })
     }
 
-    /// A check reads a attribute of a file for the files of a run, so the run must
+    /// A check reads an attribute of a file for the files of a run, so the run must
     /// have them: `{{ request.file.path }}` or `{{ request.files }}` must be there too. A fix has the file
     /// of its finding.
     fn attribute_problem(&self, point: Point) -> Option<String> {
@@ -740,7 +740,7 @@ fn refused(arg: &str, point: Point) -> Option<String> {
     let accepted = point.accepts();
     if arg.contains("{file.") {
         return Some(format!(
-            "`{arg}` is gone; a attribute of the file is `{}<attribute>{}`",
+            "`{arg}` is gone; an attribute of the file is `{}<attribute>{}`",
             FILE_ATTRIBUTE.0, FILE_ATTRIBUTE.1
         ));
     }
@@ -751,7 +751,7 @@ fn refused(arg: &str, point: Point) -> Option<String> {
             None if PLACEHOLDERS.contains(&hole) => hole,
             None if hole.starts_with(FILE_ATTRIBUTE.0) => {
                 return Some(format!(
-                    "`{arg}` is not a placeholder of its own: `{}<attribute>{}` fills a whole argument, and a attribute is a name such as `edition`",
+                    "`{arg}` is not a placeholder of its own: `{}<attribute>{}` fills a whole argument, and an attribute is a name such as `edition`",
                     FILE_ATTRIBUTE.0, FILE_ATTRIBUTE.1
                 ));
             }

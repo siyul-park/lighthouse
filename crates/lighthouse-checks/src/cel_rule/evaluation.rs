@@ -383,7 +383,7 @@ impl Evaluation<'_> {
     }
 }
 
-/// The subject at `place` of `attributes`, if it has a attribute.
+/// The subject at `place` of `attributes`, if it has an attribute.
 fn held(natives: &Arc<Natives>, place: usize) -> Option<Subject> {
     natives.at(place)?.val()?;
     Some(Subject::Held(Arc::clone(natives), place))

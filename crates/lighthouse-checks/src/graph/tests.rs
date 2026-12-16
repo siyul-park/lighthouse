@@ -256,7 +256,7 @@ fn random(rng: &mut Rng, specs: &mut Vec<Spec>) {
     }
 }
 
-/// Every field a attribute can carry, for every sort of subject.
+/// Every field an attribute can carry, for every sort of subject.
 fn everything() -> Reads {
     Reads {
         dynamic: true,

@@ -1,4 +1,4 @@
-//! The probes the tests read attributes with: a attribute of a file, and the fields of
+//! The probes the tests read attributes with: an attribute of a file, and the fields of
 //! the nodes of a list.
 
 use lighthouse_checks::probe;

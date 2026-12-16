@@ -62,7 +62,7 @@ fn reached(nodes: usize, s: &Stability) -> Value {
     })
 }
 
-/// Four decimals, so that a attribute has one text.
+/// Four decimals, so that an attribute has one text.
 fn round(share: f64) -> f64 {
     (share * 1e4).round() / 1e4
 }

@@ -1,6 +1,6 @@
 //! Attributes on the graph: each is a query of (attribute, file) that gives the
 //! value of every node of its subject in the file, memoized by the graph and
-//! read by checks like a attribute. An attribute has its own read class: its attributes
+//! read by checks like an attribute. An attribute has its own read class: its attributes
 //! are made for what its own block reads, whichever rule reads it.
 
 use std::{
