@@ -11,7 +11,7 @@ metadata:
   name: demo/types
 spec:
   title: A type has the expected shape
-  context: The facts of the types of a module equal the options.
+  context: The natives of the types of a module equal the options.
   scope: { subject: module }
   requirement: A type MUST have the expected shape.
   severity: warn

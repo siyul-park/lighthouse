@@ -1,5 +1,5 @@
 //! The query a tier-F rule translates to agrees with the CEL it came
-//! from: both are run on random fact values generated for the fields the query
+//! from: both are run on random attribute values generated for the fields the query
 //! reads, and must give the same verdict.
 
 use std::collections::BTreeMap;
@@ -10,7 +10,7 @@ use lighthouse_spec::Select;
 use serde_json::{Map, Value, json};
 
 use super::{CelRule, FileScope, Frame, NodeScope};
-use crate::{eval::cel_fact, fact::Subject, manifest::rule_options, views::Request};
+use crate::{eval::cel_var, manifest::rule_options, native::Subject, views::Request};
 
 const SAMPLES: usize = 300;
 /// The fewest samples of a rule that must run for it to count as compared.
@@ -32,7 +32,7 @@ impl Dice {
     }
 }
 
-/// The shape of a fact value as the query reads it.
+/// The shape of a attribute value as the query reads it.
 #[derive(Default)]
 struct Shape {
     fields: BTreeMap<String, Shape>,
@@ -424,14 +424,14 @@ fn judge(
     let request = Request::new(id, "warn", "");
     let shared = FileScope::new(
         &rule.variables,
-        cel_fact(options),
+        cel_var(options),
         request,
         rule.variables.held(true),
     );
     // A check that selects files reads the file it judges as `request.file`.
     let file = if selects_file { value } else { file };
-    shared.request().set_file(cel_fact(file));
-    let subject = Subject::from(cel_fact(value));
+    shared.request().set_file(cel_var(file));
+    let subject = Subject::from(cel_var(value));
     let judged = NodeScope::new(&shared, Some(subject.val()));
     let mut frame = Frame::new(id, &rule.variables.library);
     frame.share(&judged);

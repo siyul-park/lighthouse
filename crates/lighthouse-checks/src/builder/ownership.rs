@@ -1,4 +1,4 @@
-//! The facts about which type or module a function belongs with:
+//! The attributes about which type or module a function belongs with:
 //! `receiver_affinity`, `owner_home` and `envy`. They share one way to find the
 //! owner of a symbol that a function uses and the owner its callers have.
 
@@ -8,7 +8,7 @@ use lighthouse_model::ucm::{Model, Symbol, SymbolId, SymbolKind, Visibility};
 use serde_json::{Value, json};
 
 use super::{Builder, effective::named_params};
-use crate::{facts, layout};
+use crate::{base, layout};
 
 impl Builder<'_> {
     /// A private free function whose every production caller is a method of
@@ -59,7 +59,7 @@ impl Builder<'_> {
             "owner": owner.id.as_str(),
             "owner_name": owner.name,
             "owner_file": owner.file.to_string_lossy(),
-            "owner_stem": facts::file_stem(project, &owner.file),
+            "owner_stem": base::file_stem(project, &owner.file),
             "owner_generated": project.file(&owner.file).is_some_and(|f| f.generated),
         })
     }

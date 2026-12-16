@@ -3,7 +3,7 @@
 //! for the CEL embedded in other files. The registry unions the manifests of
 //! the libraries into the function catalog, and the composition root registers
 //! them into the shared environment. The functions are domain-free: node
-//! fields stay in the fact builder.
+//! fields stay in the attribute builder.
 
 mod language;
 mod libraries;

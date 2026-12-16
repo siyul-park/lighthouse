@@ -1,5 +1,5 @@
 //! Queries over a model alone, with no graph: each index made from the model
-//! on first use and each fact built when first asked for. It is what the
+//! on first use and each attribute built when first asked for. It is what the
 //! graph's answers are held to, and what a run without a graph reads.
 
 use std::{
@@ -14,8 +14,8 @@ use lighthouse_plugin::{Error, Queries, Reads, Workspace};
 
 use crate::{
     builder::{Over, subject},
-    fact::{Built, FACT, Facts, class_of, fact_of},
     indexes::Computed,
+    native::{Built, NATIVE, Natives, attribute_of, class_of},
 };
 
 /// The queries of a model, for the rules whose reads are known.
@@ -24,7 +24,7 @@ pub struct Local<'a> {
     ws: &'a Workspace,
     reads: BTreeMap<String, Reads>,
     indexes: Computed<'a>,
-    facts: Mutex<BTreeMap<String, Arc<Facts>>>,
+    natives: Mutex<BTreeMap<String, Arc<Natives>>>,
 }
 
 impl<'a> Local<'a> {
@@ -43,20 +43,20 @@ impl<'a> Local<'a> {
                 .map(|(_, reads)| (class_of(&reads), reads))
                 .collect(),
             indexes: Computed::new(model, ws),
-            facts: Mutex::default(),
+            natives: Mutex::default(),
         }
     }
 
-    fn built(&self, key: &str) -> Result<Arc<Facts>, Error> {
+    fn built(&self, key: &str) -> Result<Arc<Natives>, Error> {
         if let Some(found) = self
-            .facts
+            .natives
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .get(key)
         {
             return Ok(Arc::clone(found));
         }
-        let (kind, class, file) = fact_of(key);
+        let (kind, class, file) = attribute_of(key);
         let reads = self.reads.get(class).cloned().unwrap_or_default();
         let over = Over {
             model: self.model,
@@ -65,11 +65,11 @@ impl<'a> Local<'a> {
         };
         let mut subjects = Vec::new();
         for symbol in self.model.symbols_in(Path::new(file)) {
-            let fact = subject(kind, over, &reads, symbol)?;
-            subjects.push((symbol.id.as_str().to_owned(), Built::of(fact)));
+            let native = subject(kind, over, &reads, symbol)?;
+            subjects.push((symbol.id.as_str().to_owned(), Built::of(native)));
         }
-        let built = Arc::new(Facts::of(subjects));
-        self.facts
+        let built = Arc::new(Natives::of(subjects));
+        self.natives
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .insert(key.to_owned(), Arc::clone(&built));
@@ -80,7 +80,7 @@ impl<'a> Local<'a> {
 impl Queries for Local<'_> {
     fn pull(&self, kind: &str, key: &str) -> Result<Arc<dyn Any + Send + Sync>, Error> {
         match kind {
-            FACT => Ok(self.built(key)?),
+            NATIVE => Ok(self.built(key)?),
             _ => self.indexes.pull(kind, key),
         }
     }

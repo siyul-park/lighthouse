@@ -120,7 +120,7 @@ pub struct Context<'a> {
     pub model: &'a dyn CodeModel,
     /// The focused file and its text; `None` for project scope.
     pub file: Option<(&'a File, &'a Text<'a>)>,
-    pub facts: &'a Facts,
+    pub analyses: &'a Analyses,
     /// What the suppression directives of the files say, once the engine has
     /// judged them; read by the rules that run after suppression.
     pub directives: &'a Directives,
@@ -139,7 +139,7 @@ pub struct Context<'a> {
     pub documents: &'a Documents,
     /// The models rules may put subjects to.
     pub models: &'a dyn Models,
-    /// The graph the run's facts and indexes are pulled from.
+    /// The graph the run's attributes and indexes are pulled from.
     pub queries: &'a dyn Queries,
 }
 
@@ -152,12 +152,12 @@ pub struct Batch {
 }
 
 impl Context<'_> {
-    /// The analyzer's fact for the focused file, else its project fact.
-    pub fn fact<T: DeserializeOwned>(&self, analyzer: &str) -> Result<T, Error> {
+    /// The analyzer's analysis for the focused file, else its project analysis.
+    pub fn analysis<T: DeserializeOwned>(&self, analyzer: &str) -> Result<T, Error> {
         let file = self.file.map(|(f, _)| f.path.to_string_lossy());
         let value = file
-            .and_then(|key| self.facts.get(analyzer, &key))
-            .or_else(|| self.facts.get(analyzer, ""))
+            .and_then(|key| self.analyses.get(analyzer, &key))
+            .or_else(|| self.analyses.get(analyzer, ""))
             .ok_or_else(|| Error::MissingFact(analyzer.to_owned()))?;
         T::deserialize(value).map_err(|e| Error::BadFact {
             analyzer: analyzer.to_owned(),
@@ -169,15 +169,15 @@ impl Context<'_> {
 /// What the analyzers computed in one run, by analyzer id and scope key (the
 /// file path, or empty for project scope).
 #[derive(Debug, Clone, Default)]
-pub struct Facts(BTreeMap<String, BTreeMap<String, Value>>);
+pub struct Analyses(BTreeMap<String, BTreeMap<String, Value>>);
 
-impl Facts {
-    /// No facts yet.
+impl Analyses {
+    /// No analyses yet.
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// Keeps `value` as the fact of `analyzer` at `key`.
+    /// Keeps `value` as the analysis of `analyzer` at `key`.
     pub fn insert(&mut self, analyzer: &str, key: String, value: Value) {
         self.0
             .entry(analyzer.to_owned())
@@ -185,12 +185,12 @@ impl Facts {
             .insert(key, value);
     }
 
-    /// The fact of `analyzer` at `key`.
+    /// The analysis of `analyzer` at `key`.
     pub fn get(&self, analyzer: &str, key: &str) -> Option<&Value> {
         self.0.get(analyzer)?.get(key)
     }
 
-    /// Every fact as `(analyzer, key, value)`, sorted.
+    /// Every analysis as `(analyzer, key, value)`, sorted.
     pub fn iter(&self) -> impl Iterator<Item = (&str, &str, &Value)> {
         self.0.iter().flat_map(|(analyzer, keys)| {
             keys.iter()
@@ -386,20 +386,20 @@ pub trait LanguageProvider: Send + Sync {
     ) -> Result<Indexed, Error>;
 }
 
-/// Computes one fact, declared by `id`, from the project and the facts of its `requires`.
+/// Computes one analysis, declared by `id`, from the project and the analyses of its `requires`.
 /// `run` must be deterministic for equal inputs; the engine runs it once per `scope`.
 pub trait Analyzer: Send + Sync {
     fn manifest(&self) -> &AnalyzerManifest;
     fn run(&self, ctx: &AnalyzerContext) -> Result<Value, Error>;
 }
 
-/// What an analyzer declares: the fact it computes, what that fact is
+/// What an analyzer declares: the analysis it computes, what that analysis is
 /// computed from, and what it looks at.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AnalyzerManifest {
     /// Fully qualified `plugin/name`.
     pub id: String,
-    /// Analyzers whose facts this one reads.
+    /// Analyzers whose analyses this one reads.
     pub requires: Vec<String>,
     pub scope: RunScope,
 }
@@ -446,7 +446,7 @@ impl RuleManifest {
     }
 }
 
-/// A check that turns facts into diagnostics. `validate` rejects bad options
+/// A check that turns attributes into diagnostics. `validate` rejects bad options
 /// before any run; `check` must report only for the scope in `manifest()`.
 pub trait Rule: Send + Sync {
     fn manifest(&self) -> &RuleManifest;
@@ -493,9 +493,9 @@ pub trait Rule: Send + Sync {
     fn requirements_in(&self, _language: &str) -> std::borrow::Cow<'_, Requirements> {
         std::borrow::Cow::Owned(Requirements::of_capabilities(&self.manifest().capabilities))
     }
-    /// The sort of subject whose facts the rule's expressions read (`symbol`,
+    /// The sort of subject whose attributes the rule's expressions read (`symbol`,
     /// `function` or `test`) and the fields they read of it; none for a rule
-    /// that reads no fact of a subject.
+    /// that reads no attribute of a subject.
     fn reads(&self) -> Option<(&'static str, Reads)> {
         None
     }
@@ -542,7 +542,7 @@ pub trait Plugin {
     fn ignores(&self) -> Vec<String> {
         Vec::new()
     }
-    /// What the facts of rules are pulled with, if the plugin owns them.
+    /// What the attributes of rules are pulled with, if the plugin owns them.
     fn pulling(&self) -> Option<Arc<dyn Pulling>> {
         None
     }
@@ -553,7 +553,7 @@ pub trait Plugin {
     }
 }
 
-/// What the rules read of the facts of each sort of subject, merged.
+/// What the rules read of the attributes of each sort of subject, merged.
 pub fn reads_of<'a>(rules: impl IntoIterator<Item = &'a dyn Rule>) -> BTreeMap<String, Reads> {
     let mut found: BTreeMap<String, Reads> = BTreeMap::new();
     for (subject, reads) in rules.into_iter().filter_map(Rule::reads) {

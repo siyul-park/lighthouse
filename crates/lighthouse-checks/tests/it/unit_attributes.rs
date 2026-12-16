@@ -5,7 +5,7 @@
 use lighthouse_model::ucm::{EdgeKind, Flow, FlowKind, Symbol};
 use serde_json::json;
 
-use crate::{func_facts::flagged, support::World};
+use crate::{func_attributes::flagged, support::World};
 
 /// The names of the functions of `world` for which `condition` holds.
 fn functions(world: &World, condition: &str) -> Vec<String> {

@@ -87,9 +87,9 @@ fn the_holding_graph_of_a_file_is_built_once_for_all_its_types() {
         .into_iter()
         .flat_map(|file| project.symbols_in(Path::new(file)));
     for ty in symbols.filter(|s| s.kind == SymbolKind::Type) {
-        let mut facts = Map::new();
-        builder.holding_facts(&mut facts, ty, &needs);
-        cycles.push(facts["hold_cycle"].as_array().map_or(0, Vec::len));
+        let mut natives = Map::new();
+        builder.holding_fields(&mut natives, ty, &needs);
+        cycles.push(natives["hold_cycle"].as_array().map_or(0, Vec::len));
     }
 
     assert_eq!(builder.holding_builds.get(), 2, "one graph per file");

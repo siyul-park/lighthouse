@@ -3,7 +3,7 @@
 //! plugins the way `rule test` reads them, and this whole repository, under
 //! the repository's own configuration and under tightened options. A probe
 //! rule of the same scope reports every subject of the rule's kind
-//! with the facts its query reads, and the query must hold of exactly the
+//! with the attributes its query reads, and the query must hold of exactly the
 //! subjects the shipped rule reports.
 
 use std::{
@@ -27,10 +27,10 @@ const REQUIRED: [&str; 4] = [
     "testing/public-boundary",
 ];
 
-/// What stands in the message for a field the facts do not have.
+/// What stands in the message for a field the attributes do not have.
 const MISSING: &str = "@missing@";
 
-/// The facts of a value a query reads: its fields, the members of a list, and
+/// The attributes of a value a query reads: its fields, the members of a list, and
 /// whether only the size of a container is read.
 #[derive(Default)]
 struct Node {
@@ -51,7 +51,7 @@ impl Node {
     /// variable of a list's members.
     fn render(&self, base: &str, depth: usize) -> String {
         if !self.fields.is_empty() {
-            // A field the facts lack is told apart from a null one.
+            // A field the attributes lack is told apart from a null one.
             let fields: Vec<String> = self
                 .fields
                 .iter()
@@ -102,7 +102,7 @@ impl Node {
     }
 }
 
-/// Where a path of the query lands in the subject's and the file's facts.
+/// Where a path of the query lands in the subject's and the file's attributes.
 fn locate<'n>(
     path: &lighthouse_logic::Path,
     lists: &BTreeMap<usize, &lighthouse_logic::Path>,
@@ -121,7 +121,7 @@ fn locate<'n>(
     }
 }
 
-/// The facts the query reads of the subject and of its file.
+/// The attributes the query reads of the subject and of its file.
 fn reads(ucq: &Ucq) -> (Node, Node) {
     let (mut subject, mut file) = (Node::default(), Node::default());
     let lists: BTreeMap<usize, &lighthouse_logic::Path> = ucq
@@ -250,7 +250,7 @@ fn probed(bundled: &Catalog) -> Vec<Probed<'_>> {
 }
 
 /// The rule as a probe: the same scope, options and languages, a check
-/// that selects every subject of its kind and reports the facts its query
+/// that selects every subject of its kind and reports the attributes its query
 /// reads (and the options) as the message.
 fn probe_text(p: &Probed, name: &str) -> String {
     let Some(CheckKind::Cel(check)) = p.rule.check.as_ref().map(|c| &c.kind) else {

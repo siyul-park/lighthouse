@@ -14,7 +14,7 @@ spec:
 
     A method declared in a file other than its type's is a finding, unless
     the type is split by concern or the file is dedicated to the type. Two
-    facts of the `split` fact say so. A type split by concern keeps few of its
+    fields of the `split` attribute say so. A type split by concern keeps few of its
     methods at home: it has methods in its home file, and fewer than a fifth of
     all its methods (go/types' `Checker` has 19 of 203 in `check.go`). A file
     is dedicated to the type when the type's methods in it and the helpers

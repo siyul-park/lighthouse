@@ -12,13 +12,13 @@ use lighthouse_model::{
     ucm::{Model, Symbol, SymbolId, SymbolKind},
 };
 
-use crate::fact::Fact;
+use crate::native::Data;
 
 /// How many embedded types deep a promoted method is looked for.
 const EMBEDDING_DEPTH: usize = 8;
 
-/// The height of every function and method of the project, as `Fact::Int`.
-pub fn heights(project: &dyn Model) -> BTreeMap<SymbolId, Fact> {
+/// The height of every function and method of the project, as `Data::Int`.
+pub fn heights(project: &dyn Model) -> BTreeMap<SymbolId, Data> {
     let mut ids: Vec<&SymbolId> = project
         .symbols()
         .filter(|s| matches!(s.kind, SymbolKind::Function | SymbolKind::Method))
@@ -40,7 +40,7 @@ pub fn heights(project: &dyn Model) -> BTreeMap<SymbolId, Fact> {
     let graph = Graph::new(ids.len(), edges);
     ids.iter()
         .zip(graph.heights(&transparent))
-        .map(|(id, height)| ((*id).clone(), Fact::Int(i64::from(height))))
+        .map(|(id, height)| ((*id).clone(), Data::Int(i64::from(height))))
         .collect()
 }
 

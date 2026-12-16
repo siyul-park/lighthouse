@@ -5,7 +5,7 @@ use crate::{differential::*, toy::*};
 
 /// Runs a sequence; the graph is dropped and opened again every `reopen`
 /// steps when it is not zero.
-type Trace = Vec<(Vec<(String, Facts)>, Vec<String>)>;
+type Trace = Vec<(Vec<(String, Natives)>, Vec<String>)>;
 
 fn run(seed: u64, steps: usize, reopen: usize) -> Trace {
     let dir = tempfile::tempdir().expect("dir");

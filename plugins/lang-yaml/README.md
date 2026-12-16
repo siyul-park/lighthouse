@@ -13,11 +13,11 @@ The YAML host-file provider: parses YAML files with `saphyr` and returns each do
 - `regions.rs`: the text of a string scalar and the host bytes of each decoded byte: plain, quoted with escapes and folding, and block (`|`, `>`).
 - No `symbols` and no `comments`: the parser drops comments.
 
-## Facts and capabilities
+## Attributes and capabilities
 
 The fragment of a host file is the file alone (so file rules see it) and its comments where the parser keeps them; the tree is the `Source`.
 
-| Fact | Source |
+| Attribute | Source |
 | --- | --- |
 | `source` | the stream tree and its map, for files asked with `source_ast` |
 | `comments` | none: the parser drops them |

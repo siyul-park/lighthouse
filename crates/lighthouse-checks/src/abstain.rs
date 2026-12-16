@@ -26,7 +26,7 @@ const MAX_NEIGHBORS: usize = 5;
 /// What a check asks a model, compiled.
 pub(crate) struct Abstain {
     program: Program,
-    fact: Program,
+    native: Program,
     select: Select,
     rule: RuleRef,
     revision: String,
@@ -36,8 +36,8 @@ pub(crate) struct Abstain {
 /// `fail`.
 pub(crate) struct Candidate {
     pub(crate) diagnostic: Diagnostic,
-    /// The facts of the subject, as the builder made them.
-    pub(crate) fact: Value,
+    /// The attributes of the subject, as the builder made them.
+    pub(crate) native: Value,
     /// `where` already made it a finding: the models are not asked, but a run
     /// that collects subjects for training keeps it.
     pub(crate) decided: bool,
@@ -66,7 +66,7 @@ impl Abstain {
         .map_err(|e| Error::invalid(id, format!("the abstain cannot be hashed: {e}")))?;
         Ok(Some(Self {
             program: compile(cel, id, "abstain", source)?,
-            fact: compile(cel, id, "abstain", lighthouse_spec::OBJECT)?,
+            native: compile(cel, id, "abstain", lighthouse_spec::OBJECT)?,
             select,
             rule: rule_ref,
             revision,
@@ -81,9 +81,9 @@ impl Abstain {
         }
     }
 
-    /// The facts of the subject in `frame`, as JSON.
-    pub(crate) fn fact_of(&self, frame: &Frame) -> Result<Value, lighthouse_plugin::Error> {
-        Ok(to_json(&frame.run(&self.fact)?))
+    /// The attributes of the subject in `frame`, as JSON.
+    pub(crate) fn attribute_of(&self, frame: &Frame) -> Result<Value, lighthouse_plugin::Error> {
+        Ok(to_json(&frame.run(&self.native)?))
     }
 
     /// Queues the candidates of the focused file for the models, which are
@@ -145,7 +145,7 @@ impl Abstain {
                 }
             }
             (_, Some(symbol)) => cut(
-                &lines(source, crate::facts::extent_of(ctx.model, &symbol.id)),
+                &lines(source, crate::base::extent_of(ctx.model, &symbol.id)),
                 MAX_TEXT,
             ),
         };
@@ -164,7 +164,7 @@ impl Abstain {
                     .unwrap_or_default(),
                 file: slashed(&diagnostic.file),
                 text,
-                facts: candidate.fact.clone(),
+                facts: candidate.native.clone(),
                 neighbors: symbol.map_or_else(Vec::new, |s| neighbors(ctx, source, s)),
             },
         }
@@ -206,7 +206,7 @@ fn neighbors(ctx: &Context, source: &str, symbol: &lighthouse_model::ucm::Symbol
                 relation: relation.to_owned(),
                 text: if near.file == symbol.file {
                     cut(
-                        &lines(source, crate::facts::extent_of(project, &near.id)),
+                        &lines(source, crate::base::extent_of(project, &near.id)),
                         MAX_NEIGHBOR_TEXT,
                     )
                 } else {

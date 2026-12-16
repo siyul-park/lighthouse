@@ -14,7 +14,7 @@ use serde_json::Value;
 
 /// Plugin id.
 const ID: &str = "metrics";
-/// Analyzer id of the per-function [`Measures`] fact: a map from the functions
+/// Analyzer id of the per-function [`Measures`] attribute: a map from the functions
 /// and methods declared in the focused file to what is measured of each.
 pub const MEASURES: &str = "metrics/function";
 
@@ -82,7 +82,7 @@ impl Measures {
         };
         Self {
             lines: {
-                let span = crate::facts::span_of(project, &symbol.id);
+                let span = crate::base::span_of(project, &symbol.id);
                 span.end.line - span.start.line + 1
             },
             statements: summary.statements,

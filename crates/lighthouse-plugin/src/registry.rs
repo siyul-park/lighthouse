@@ -136,14 +136,14 @@ impl Registry {
         Ok(())
     }
 
-    /// Pulls the facts with `pulling` from now on, in place of what a plugin
+    /// Pulls the attributes with `pulling` from now on, in place of what a plugin
     /// registered: for the plugin that stacks on the others a catalog they
     /// were not made from. Plugins registered after it bring this one.
     pub fn replace_pulling(&mut self, pulling: Arc<dyn Pulling>) {
         self.pulling = Some(pulling);
     }
 
-    /// What the facts of the rules are pulled with, when a plugin supplies it.
+    /// What the attributes of the rules are pulled with, when a plugin supplies it.
     pub fn pulling(&self) -> Option<&dyn Pulling> {
         self.pulling.as_deref()
     }

@@ -41,8 +41,8 @@ pub mod request {
 use request::{FILE, FILES, LINE, RULE, SYMBOL};
 /// The model a provider command or an agent runs for; not a request path.
 const MODEL: &str = "{model}";
-/// What opens and closes the fact of a file, `{{ request.file.<fact> }}`.
-const FACT: (&str, &str) = ("{{ request.file.", " }}");
+/// What opens and closes the attribute of a file, `{{ request.file.<attribute> }}`.
+const FILE_ATTRIBUTE: (&str, &str) = ("{{ request.file.", " }}");
 /// Every placeholder a command line may have at some binding point.
 const PLACEHOLDERS: [&str; 6] = [FILES, FILE, RULE, LINE, SYMBOL, MODEL];
 /// The one-word placeholders the request paths replaced, with their spellings.
@@ -292,7 +292,7 @@ impl Program {
         if first.is_none_or(str::is_empty) {
             return Some("`command` needs a program".to_owned());
         }
-        if first.is_some_and(|p| placeholder(p).is_some() || file_fact(p).is_some()) {
+        if first.is_some_and(|p| placeholder(p).is_some() || file_attribute(p).is_some()) {
             return Some("the program cannot be a placeholder".to_owned());
         }
         self.command
@@ -300,7 +300,7 @@ impl Program {
             .chain(&self.batch)
             .find_map(|arg| refused(arg, point))
             .or_else(|| self.batch_problem(point, file_scope))
-            .or_else(|| self.fact_problem(point))
+            .or_else(|| self.attribute_problem(point))
             .or_else(|| self.output_problem(point))
             .or_else(|| self.env_problem())
             .or_else(|| self.matrix_problem(point))
@@ -337,18 +337,22 @@ impl Program {
         })
     }
 
-    /// A check reads a fact of a file for the files of a run, so the run must
+    /// A check reads a attribute of a file for the files of a run, so the run must
     /// have them: `{{ request.file.path }}` or `{{ request.files }}` must be there too. A fix has the file
     /// of its finding.
-    fn fact_problem(&self, point: Point) -> Option<String> {
+    fn attribute_problem(&self, point: Point) -> Option<String> {
         if point != Point::Check {
             return None;
         }
-        let fact = self.command.iter().find(|arg| file_fact(arg).is_some())?;
+        let attribute = self
+            .command
+            .iter()
+            .find(|arg| file_attribute(arg).is_some())?;
         let has_files =
             self.stdin == Stdin::File || self.command.iter().any(|arg| arg == FILE || arg == FILES);
-        (!has_files)
-            .then(|| format!("`{fact}` needs `{FILE}`, `{FILES}` or `stdin: file` in the command"))
+        (!has_files).then(|| {
+            format!("`{attribute}` needs `{FILE}`, `{FILES}` or `stdin: file` in the command")
+        })
     }
 
     fn output_problem(&self, point: Point) -> Option<String> {
@@ -699,11 +703,13 @@ impl From<&Program> for ProgramSpec {
     }
 }
 
-/// The name of the fact of a file that `arg` is the placeholder of, when it
+/// The name of the attribute of a file that `arg` is the placeholder of, when it
 /// is one of its own: `edition` for `{{ request.file.edition }}`, and nothing
 /// for `{{ request.file.path }}` or `--edition={{ request.file.edition }}`.
-pub fn file_fact(arg: &str) -> Option<&str> {
-    let name = arg.strip_prefix(FACT.0)?.strip_suffix(FACT.1)?;
+pub fn file_attribute(arg: &str) -> Option<&str> {
+    let name = arg
+        .strip_prefix(FILE_ATTRIBUTE.0)?
+        .strip_suffix(FILE_ATTRIBUTE.1)?;
     let mut chars = name.chars();
     (chars.next()?.is_ascii_lowercase() && chars.all(|c| c.is_ascii_alphanumeric()))
         .then_some(name)
@@ -734,19 +740,19 @@ fn refused(arg: &str, point: Point) -> Option<String> {
     let accepted = point.accepts();
     if arg.contains("{file.") {
         return Some(format!(
-            "`{arg}` is gone; a fact of the file is `{}<fact>{}`",
-            FACT.0, FACT.1
+            "`{arg}` is gone; a attribute of the file is `{}<attribute>{}`",
+            FILE_ATTRIBUTE.0, FILE_ATTRIBUTE.1
         ));
     }
     for hole in holes_in(arg) {
-        let (own, fact) = (arg == hole, file_fact(hole));
-        let name = match fact {
+        let (own, attribute) = (arg == hole, file_attribute(hole));
+        let name = match attribute {
             Some(_) => FILE,
             None if PLACEHOLDERS.contains(&hole) => hole,
-            None if hole.starts_with(FACT.0) => {
+            None if hole.starts_with(FILE_ATTRIBUTE.0) => {
                 return Some(format!(
-                    "`{arg}` is not a placeholder of its own: `{}<fact>{}` fills a whole argument, and a fact is a name such as `edition`",
-                    FACT.0, FACT.1
+                    "`{arg}` is not a placeholder of its own: `{}<attribute>{}` fills a whole argument, and a attribute is a name such as `edition`",
+                    FILE_ATTRIBUTE.0, FILE_ATTRIBUTE.1
                 ));
             }
             None => continue,
@@ -757,7 +763,7 @@ fn refused(arg: &str, point: Point) -> Option<String> {
                     "`{arg}` is not a placeholder of its own: `{hole}` fills a whole argument"
                 ));
             }
-        } else if fact.is_some() {
+        } else if attribute.is_some() {
             return Some(format!("`{arg}` is not a placeholder of a {point}"));
         } else {
             return Some(format!(

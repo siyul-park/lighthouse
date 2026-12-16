@@ -34,7 +34,7 @@ pub fn with_local(
     if rules.is_empty() {
         return Ok(());
     }
-    // The facts are pulled with the attributes of the whole catalog from here.
+    // The attributes are pulled with the attributes of the whole catalog from here.
     registry.replace_pulling(pulls);
     registry.register(&rules).map_err(|e| e.to_string())
 }

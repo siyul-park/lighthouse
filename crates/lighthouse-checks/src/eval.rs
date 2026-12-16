@@ -204,7 +204,7 @@ pub(crate) fn to_json(value: &cel::Value) -> Value {
 }
 
 /// A JSON value as CEL sees it. Whole numbers are `int` however they were
-/// written, so arithmetic between a fact and a literal never meets a `uint`.
+/// written, so arithmetic between a attribute and a literal never meets a `uint`.
 pub(crate) fn cel_value(value: &Value) -> cel::Value {
     use std::{collections::HashMap, sync::Arc};
     match value {
@@ -226,6 +226,6 @@ pub(crate) fn cel_value(value: &Value) -> cel::Value {
 }
 
 /// A JSON value as a variable of the CEL runtime.
-pub(crate) fn cel_fact(value: &Value) -> Var {
+pub(crate) fn cel_var(value: &Value) -> Var {
     Var::try_from(cel_value(value)).unwrap_or_else(|_| Box::new(CelNull))
 }

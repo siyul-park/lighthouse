@@ -1,4 +1,4 @@
-//! Identifier words, for the facts about names.
+//! Identifier words, for the attributes about names.
 
 /// Lower-case words of an identifier: split at `_`, at a lower-to-upper
 /// change, and before the last capital of an acronym followed by a word

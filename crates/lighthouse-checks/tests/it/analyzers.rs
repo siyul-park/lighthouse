@@ -8,7 +8,7 @@ use lighthouse_model::{
         Resolution, Symbol, SymbolId, SymbolKind, Target, Visibility,
     },
 };
-use lighthouse_plugin::{AnalyzerContext, Facts, Plugin};
+use lighthouse_plugin::{Analyses, AnalyzerContext, Plugin};
 
 const FILE: &str = "m/m.go";
 
@@ -77,11 +77,11 @@ fn run(project: &Project, path: &str) -> BTreeMap<SymbolId, Measures> {
         .find(|a| a.manifest().id == MEASURES)
         .unwrap();
     let file = file(path, false);
-    let facts = Facts::new();
+    let natives = Analyses::new();
     let ctx = AnalyzerContext {
         model: project,
         file: Some((&file, "")),
-        facts: &facts,
+        analyses: &natives,
     };
     serde_json::from_value(analyzer.run(&ctx).unwrap()).unwrap()
 }

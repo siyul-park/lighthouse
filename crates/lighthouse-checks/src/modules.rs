@@ -42,7 +42,7 @@ pub(crate) fn index(project: &dyn Model) -> BTreeMap<&str, Declared<'_>> {
     for symbol in project.symbols() {
         let path = symbol.id.module();
         let place = project.place(&symbol.id);
-        let at = crate::facts::span_of(project, &symbol.id);
+        let at = crate::base::span_of(project, &symbol.id);
         let span = place.and_then(|p| p.extent).unwrap_or(at);
         let (first, last) = extents
             .entry((path, symbol.file.as_path()))

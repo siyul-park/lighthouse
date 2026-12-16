@@ -1,4 +1,4 @@
-//! The `module_imports` fact: what the module of a symbol imports, as the
+//! The `module_imports` attribute: what the module of a symbol imports, as the
 //! import paths its files write.
 
 use std::collections::BTreeMap;

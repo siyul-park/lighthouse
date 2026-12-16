@@ -1,4 +1,4 @@
-//! Source annotations, finding identity and finding facts, through the engine
+//! Source annotations, finding identity and finding attributes, through the engine
 //! and the Rust provider.
 
 use std::fs;
@@ -179,7 +179,7 @@ fn identical_findings_in_one_symbol_rest_on_an_ordinal_and_say_so() {
 }
 
 #[test]
-fn facts_describe_the_subject_with_callers_split_and_file_measures() {
+fn attributes_describe_the_subject_with_callers_split_and_file_measures() {
     let outcome = check("pub fn open() {}\n", DOC_RULE);
     let facts = &outcome.facts[&outcome.diagnostics[0].fingerprint];
     assert_eq!(facts["language"], "rust");

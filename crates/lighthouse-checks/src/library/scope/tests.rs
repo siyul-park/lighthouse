@@ -7,7 +7,7 @@ use serde_json::json;
 
 use super::*;
 use crate::{
-    eval::cel_fact,
+    eval::cel_var,
     library::{Role, variables},
 };
 
@@ -41,7 +41,7 @@ fn compiled(declared: &[(&str, &str)]) -> (Variables, cel::Program) {
 fn file_scope(variables: &Variables, params: serde_json::Value) -> FileScope<'_> {
     FileScope::new(
         variables,
-        cel_fact(&params),
+        cel_var(&params),
         Request::new("test/scope", "", ""),
         variables.held(true),
     )
@@ -51,7 +51,7 @@ fn file_scope(variables: &Variables, params: serde_json::Value) -> FileScope<'_>
 fn a_variable_that_fails_for_one_node_fails_that_node_only() {
     let (variables, root) = compiled(&[("v", "object.n == 2 ? [][0] : object.n")]);
     let file = file_scope(&variables, json!({}));
-    let (two, three) = (cel_fact(&json!({ "n": 2 })), cel_fact(&json!({ "n": 3 })));
+    let (two, three) = (cel_var(&json!({ "n": 2 })), cel_var(&json!({ "n": 3 })));
     let (failing, fine) = (
         NodeScope::new(&file, Some(two.as_ref())),
         NodeScope::new(&file, Some(three.as_ref())),
@@ -81,10 +81,10 @@ fn file_scope_found() {
     let found = |names: &[&str]| {
         let values = names
             .iter()
-            .map(|name| ((*name).to_owned(), cel_fact(&json!(7))))
+            .map(|name| ((*name).to_owned(), cel_var(&json!(7))))
             .collect();
         let request = Request::new("test/scope", "", "");
-        FileScope::found(&variables, cel_fact(&json!({})), request, values)
+        FileScope::found(&variables, cel_var(&json!({})), request, values)
     };
 
     let held = found(&["a"]).unwrap().held_values().unwrap();

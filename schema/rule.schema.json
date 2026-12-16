@@ -912,7 +912,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Selectable facts, keyed `lighthouse/<name>`.",
+          "description": "Selectable labels, keyed `lighthouse/<name>`.",
           "type": "object"
         },
         "name": {

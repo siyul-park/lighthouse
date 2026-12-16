@@ -381,7 +381,10 @@ fn a_fact_of_a_file_its_provider_does_not_state_is_an_error_naming_the_file_and_
     );
 
     assert_eq!(code, 3, "{report}");
-    assert!(report.contains("`a.txt` has no `edition` fact"), "{report}");
+    assert!(
+        report.contains("`a.txt` has no `edition` attribute"),
+        "{report}"
+    );
 }
 
 /// What a program prints on stderr (`printf`'s format) and the code it exits

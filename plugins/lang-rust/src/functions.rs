@@ -36,7 +36,7 @@ const MAX_GUESSED_CANDIDATES: usize = 3;
 const MAX_GUESSED_PUBLIC_CANDIDATES: usize = 8;
 
 /// What the walk of one body found.
-pub struct Facts {
+pub struct Measures {
     pub uses: Vec<Use>,
     /// Every place a use occurs, in walk order.
     pub sites: Vec<Occurrence>,
@@ -504,13 +504,13 @@ pub fn analyze(
     home: &Home,
     sig: &syn::Signature,
     block: &Block,
-) -> Facts {
+) -> Measures {
     let mut walker = Walker::new(idx, file, home, sig);
     walker.mark_tail(block);
     walker.bind_params(sig);
     walker.visit_body(block);
     let forwards_to = walker.forwards(sig, block);
-    Facts {
+    Measures {
         uses: walker.uses,
         sites: walker.sites,
         unread_macros: walker.unread_macros,

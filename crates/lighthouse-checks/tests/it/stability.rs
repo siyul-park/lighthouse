@@ -1,5 +1,5 @@
 //! The reach of modules and symbols: the graph algorithm on hand-made
-//! projects, the facts `module.stability` and `reach(n)` read by cel checks,
+//! projects, the attributes `module.stability` and `reach(n)` read by cel checks,
 //! and the graphs of what the Go and Rust providers index.
 
 use lighthouse_model::ucm::Model;
@@ -16,7 +16,7 @@ use lighthouse_spec::Config;
 use serde_json::json;
 
 use crate::{
-    func_facts::{flagged, flagged_in},
+    func_attributes::{flagged, flagged_in},
     support::World,
 };
 

@@ -9,7 +9,7 @@ use lighthouse_model::{
 use serde_json::json;
 
 use crate::{
-    func_facts::flagged,
+    func_attributes::flagged,
     support::{World, at},
 };
 
@@ -263,7 +263,7 @@ fn the_mix_counts_the_steps_at_each_offset_from_the_step_down_level() {
 }
 
 #[test]
-fn a_function_without_steps_has_no_facts() {
+fn a_function_without_steps_has_no_fields() {
     let mut w = World::default();
     w.func("m", "f", "m/a.ucm");
     assert_eq!(

@@ -13,9 +13,9 @@ use lighthouse_model::{
 };
 
 use crate::{
-    fact::subject_key,
     layout::{is_declaration, owner_key},
     modules::Declared,
+    native::subject_key,
     text,
 };
 use serde_json::{Value, json};
@@ -26,7 +26,7 @@ const POS_LINE: u64 = 1 << 20;
 /// a run in which a check reads them: what a rule is proven to
 /// contradict (`conflicts`) and the conflicts its examples declare
 /// (`candidates`).
-pub(crate) const COMPUTED_DOCUMENT_FACTS: [&str; 2] = ["conflicts", "candidates"];
+pub(crate) const COMPUTED_RULE_ATTRIBUTES: [&str; 2] = ["conflicts", "candidates"];
 
 /// The span of a declaration whose place the model does not hold.
 const UNPLACED: Span = Span {
@@ -187,7 +187,7 @@ pub(crate) fn edge(project: &dyn Model, e: &Edge) -> Value {
 }
 
 /// A document of the project, such as a rule: its name, the pack its name
-/// puts it in, and where it is written, with the fields in `known`, the facts
+/// puts it in, and where it is written, with the fields in `known`, the attributes
 /// the engine worked out for it (an object, merged in).
 pub(crate) fn document(d: &Document, known: Option<&Value>) -> Value {
     let pack = d.name.split_once('/').map_or(d.name.as_str(), |(p, _)| p);

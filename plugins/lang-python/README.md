@@ -14,9 +14,9 @@ The Python language provider: parses each file with the `ast` of the interpreter
 - `project/`: the files and import roots (`files.py`), parsed files (`model.py`), `symtable` scopes (`scopes.py`) and names resolved to declarations (`resolve.py`).
 - Roles, named after the `Fragment` field they fill: `modules.py`, `symbols.py`, `edges.py`, `functions.py` (with `flow.py`), `tests.py` (pytest and unittest facts), `comments.py`, `regions.py`; and `extent.py`, `visibility.py`, `generated.py`.
 
-## Facts and capabilities
+## Attributes and capabilities
 
-| Fact | Source |
+| Attribute | Source |
 | --- | --- |
 | `modules` | one per file; a package's `__init__.py` is its directory; `test_of` for test files: the module the file name points at, mirrored from a `tests/` directory (`tests/test_b.py` names the one module `b`), else the directory |
 | `symbols` | functions, classes (`interface` for `Protocol`), methods, class and dataclass fields, the fields a method sets (`self.name = ...`, the first write declares it), `Enum` members, assignments, tests; `extent`, `doc` (PEP 257), `role` in test files |

@@ -18,7 +18,7 @@ use cel::{
 };
 use serde_json::{Value, json};
 
-use crate::eval::{Var, cel_fact};
+use crate::eval::{Var, cel_var};
 
 /// What a root holds, by name.
 pub(crate) trait Fields: Send + Sync + Clone {
@@ -95,8 +95,8 @@ impl Request {
     pub(crate) fn new(id: &str, severity: &str, language: &str) -> Self {
         Self {
             file: OnceLock::new(),
-            rule: cel_fact(&json!({ "id": id, "severity": severity })),
-            language: cel_fact(&Value::String(language.to_owned())),
+            rule: cel_var(&json!({ "id": id, "severity": severity })),
+            language: cel_var(&Value::String(language.to_owned())),
             finding: None,
         }
     }

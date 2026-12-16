@@ -42,7 +42,7 @@ languages and editors are added.
 | Autofix | one canonical fix per rule (`cel`, `command`), in-memory verification, rollback, atomic writes, user approval |
 | Resource model | `apiVersion`/`kind`/`metadata`/`spec` for every spec, JSON Schema per kind, `spec validate`, SARIF, `pattern` renamed to `rule`, severity `error`/`warn`/`info` |
 | Check providers | `check:` as `cel` with a standard library, `command`, `rpc` (reserved) or `model` (served by agent review tasks); every bundled rule re-expressed with identical findings; `severity` replaces `enforcement`; meaning version separate from check revision; ADR `status`, `supersedes`, `consequences` |
-| Speed | per-run fact memo, parallel rule and provider runs (rayon), concurrent Go modules, `--timings` |
+| Speed | per-run attribute memo, parallel rule and provider runs (rayon), concurrent Go modules, `--timings` |
 | Fewer concepts | `spec::project` replaces config (projects replace presets and overrides); fields cut to requirement/scope/severity/options + context/consequences/status/supersedes + check/fix/examples/provenance; generated and test code handled by each rule's scope; camelCase options; UUID identity; rule ids in the ESLint convention, checked by `core/rule-naming`; ESLint-style `lighthouse-disable` directives; judgments (`pass`/`fail`/`notApplicable`) and SARIF suppressions replace verdicts; `judgments.jsonl` is the only source of truth |
 | Self-check and placement | `layers` (import-linter contracts), `feature-envy` and `misplaced-symbol` (Lanza & Marinescu thresholds), `no-hidden-target`; the low-precision heuristics `private-helper-callers`, `unique-type-names`, `tiny-modules` and `owner-file` are the candidate selectors of model checks; enum variants as a symbol kind; option shapes validated |
 | Rules aligned with established tools | independent standard limits (cyclomatic, cognitive, statements, depth, params, results, function length) with one limit shape per role and `-1` for none; params and results count the fields of single-use structs; model checks made deterministic where a linter proves it (context-first, stored context, error identity, panics, private types in APIs); `command` checks read SARIF 2.1.0 (`output: sarif`, `select`, `columns`) so common linters are [wrapped](wrapping-linters.md); the [baseline](baseline.md): precision per rule, timings and findings on the reference repositories |
@@ -106,7 +106,7 @@ Labels are the measured bottleneck of every classifier, so they come next.
 
 ### More Clean Code coverage
 
-General provider facts for the 40 pending items: flow attributes, event kinds, external
+General provider attributes for the 40 pending items: flow attributes, event kinds, external
 calls, parameter attributes, type origin; effects, locals and clone fingerprints follow.
 This adds findings, so it waits until automation exists to absorb them.
 
@@ -178,7 +178,7 @@ Public adoption waits until the loop has been shown working.
   `design/no-private-types`) still guard their `where` on the language; they can now give a `model` check
   for the others in `languages.<id>.check`, but none does yet.
 - `testing/standard-assertions` cannot tell a helper that returns or asserts on the target's
-  result from one that only builds with it (a data-flow fact: built or consumed against
+  result from one that only builds with it (a data-flow attribute: built or consumed against
   returned or asserted), so it is info.
 - `design/layers` does not report an `ignore` entry that matches no import (import-linter's
   `unmatched_ignore_imports_alerting`): a cel rule judges one edge at a time.

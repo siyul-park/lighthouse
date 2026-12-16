@@ -163,7 +163,7 @@ spec: { ... }
 | Kind | Holds | Lives in |
 | --- | --- | --- |
 | `Rule` | a rule: `title context scope requirement status supersedes consequences severity params languages check fix provenance examples` | `plugins/<plugin>/rules/<pack>/<section>/<name>.yaml`, `.lighthouse/rules/` |
-| `Attribute` | a named value computed for each node of one subject kind and read like a fact: `subject field description params value languages` | `plugins/<plugin>/rules/<pack>/<section>/<name>.yaml`, `.lighthouse/rules/` |
+| `Attribute` | a named value computed for each node of one subject kind and read like an attribute: `subject field description params value languages` | `plugins/<plugin>/rules/<pack>/<section>/<name>.yaml`, `.lighthouse/rules/` |
 | `Pack` | title, intro and the ordered sections, each listing its rules | `plugins/<plugin>/rules/<pack>/pack.yaml` |
 | `SourceMap` | which rule covers each normative line of the documents a catalog came from | `plugins/<plugin>/rules/<pack>/sources.yaml` |
 | `Project` | `lighthouse.toml`: `plugins extends injections ignores versionFiles languages rules attributes overrides generated`; also a shareable configuration, which `extends` names like an ESLint shareable config and which brings its `rules`, `attributes`, `overrides`, `injections`, `ignores`, `versionFiles`, `generated` files and `plugins` (the union of the `plugins`, `ignores`, `versionFiles` and `generated` files over the chain; a later `injections` entry of the same `id` replaces the earlier). `<pack>/recommended` and `<pack>/strict` are Projects derived from the rules (`strict` also switches on every kind of a rule whose `kinds` option enables only some by default); a catalog layer may hold more | project root, `.lighthouse/rules/` |
@@ -291,7 +291,7 @@ and a `cel` check), enabled through the `local` plugin of
 bundled and local rules through the whole engine, in each language whose
 plugin the configuration lists.
 
-Language specifics stay out of the rules: provider facts (symbols, owners,
+Language specifics stay out of the rules: provider attributes (symbols, owners,
 visibility, spans, comments) are the same everywhere, and per-language option
 defaults in the rule realize a rule per language; the context says what each language makes of it.
 
@@ -336,7 +336,7 @@ gathered in a fixed order (files in path order, rules in id order), so findings,
 fingerprints and exit codes are the same on every run whatever the schedule;
 fingerprint assignment runs after the findings are collected and
 ordered. What several rules would compute alike is computed once per run and
-shared through `Context::memo`: the base facts of a symbol that CEL checks read, and
+shared through `Context::memo`: the base attributes of a symbol that CEL checks read, and
 the versions of a rule that the store records with each finding. Set
 `RAYON_NUM_THREADS=1` to run on one worker.
 
@@ -379,8 +379,8 @@ free pages, deletes what plugins left that no run reads, then trims the graph
 last the model answers. `check --no-cache` (MCP `noCache`) bypasses it; `lighthouse cache
 clean` deletes the whole directory, providers' subdirectories included.
 
-A rule declares its **reach** (`checks::reach`, next to the facts and functions it
-describes; a test fails for a fact or function without one): `local` (the
+A rule declares its **reach** (`checks::reach`, next to the attributes and functions it
+describes; a test fails for an attribute or function without one): `local` (the
 subject's own symbol, file and summary), `neighbors` (one edge, owner or member
 away) or `global` (indexes and walks over the project). A rule's reach is the
 greatest of what its expressions mention; project-scope rules and rules
@@ -397,10 +397,10 @@ hit returns the stored findings and notices; failed or incomplete rule runs are
 never stored. Fingerprints, suppression and reporting run afterwards on the full set,
 so a warm run prints what a cold one does, byte for byte.
 
-What forces a rule to global reach, by the fact its expressions read (a
+What forces a rule to global reach, by the attribute its expressions read (a
 command check is global too, and a rule that reports at another symbol):
 
-| Fact | Rules |
+| Attribute | Rules |
 | --- | --- |
 | `unit` | `design/complexity` |
 | `steps_level`, `abstraction_mix` | none yet (they read the call-graph height of the whole project) |

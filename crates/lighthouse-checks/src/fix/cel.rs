@@ -13,7 +13,7 @@ use super::{
 use crate::{
     Composition, Error, attribute,
     builder::{Builder, Over, span},
-    eval::{Var, cel_fact, compile, to_json},
+    eval::{Var, cel_var, compile, to_json},
     indexes::Queried,
     library::{self, FileScope, NodeScope, Role, Variables},
     manifest::rule_options,
@@ -137,7 +137,7 @@ impl EditsFixer {
             self.rule.severity.map_or("", |s| s.as_str()),
             language.unwrap_or_default(),
         )
-        .about(cel_fact(&json!({
+        .about(cel_var(&json!({
             "message": finding.message,
             "span": span(&finding.file, finding.span),
             "symbol": finding.symbol.clone().unwrap_or_default(),
@@ -149,7 +149,7 @@ impl EditsFixer {
         }
         let file = FileScope::found(
             &self.variables,
-            cel_fact(&Value::Object(options)),
+            cel_var(&Value::Object(options)),
             asked,
             found,
         )
@@ -214,11 +214,11 @@ impl EditsFixer {
             language,
         );
         if let Some(file) = &file {
-            held.set_file(cel_fact(file));
+            held.set_file(cel_var(file));
         }
         let scope = FileScope::new(
             &self.variables,
-            cel_fact(&Value::Object(options)),
+            cel_var(&Value::Object(options)),
             held,
             self.variables.shared.clone(),
         );
@@ -234,13 +234,13 @@ impl EditsFixer {
 
 /// The values of [`EditsFixer::values`] as the CEL runtime reads them.
 fn file_values(values: &Value) -> FileValues {
-    let file = values.get("file").filter(|f| !f.is_null()).map(cel_fact);
+    let file = values.get("file").filter(|f| !f.is_null()).map(cel_var);
     let variables = values
         .get("variables")
         .and_then(Value::as_object)
         .map(|vars| {
             vars.iter()
-                .map(|(name, value)| (name.clone(), cel_fact(value)))
+                .map(|(name, value)| (name.clone(), cel_var(value)))
                 .collect()
         })
         .unwrap_or_default();

@@ -1,7 +1,7 @@
-//! The facts of the code model as queries of the graph: `aggregate` is an
+//! The attributes of the code model as queries of the graph: `aggregate` is an
 //! index over the whole project, `index` its projection onto one key (what a
-//! fact reads of it, so that an edit that leaves the entry as it was leaves the
-//! fact green), and `fact` the values of the subjects of one sort in one file
+//! attribute reads of it, so that an edit that leaves the entry as it was leaves the
+//! attribute green), and `attribute` the values of the subjects of one sort in one file
 //! for what one class of rules read: the class is what a rule's expressions
 //! read of the subject, so that a rule sees only what it asks for, and the
 //! file is what an edit reaches. `reads` is what each class reads and
@@ -37,13 +37,13 @@ use crate::{
         split::splits,
         subjects, tested,
     },
-    fact::{Built, COMMENT, FACT, Fact, Facts, class_of, fact_of, subject_of},
     indexes::{
         CREDITED, CYCLES, HEIGHT, IMPORTS, Indexes, NAMES, OWNED, PARENTS, PLACEMENT, Queried,
         REACH, Reached, SPLIT, STABILITY, TAKERS, TESTED, TYPES, USERS, credit_of,
     },
     metrics::{MEASURES, Measures, propagation},
     naming::{Credited, credited},
+    native::{Built, COMMENT, Data, NATIVE, Natives, attribute_of, class_of, subject_of},
 };
 use lighthouse_spec::Catalog;
 
@@ -57,9 +57,10 @@ pub static AGGREGATE: Query<Sort, Aggregate> = Query::new("aggregate", aggregate
 /// Kept, unlike the others: a value the next process finds in the store is
 /// not made again from the aggregate it reads.
 pub static INDEX: Query<(String, String), Entry> = Query::new("index", index);
-pub static SUBJECT: Query<(String, String, String), Facts> = Query::new("fact", fact).transient();
+pub static SUBJECT: Query<(String, String, String), Natives> =
+    Query::new("native", native).transient();
 
-/// The conventions of the languages the facts follow.
+/// The conventions of the languages the attributes follow.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Conventions {
     pub test_naming: BTreeMap<String, TestNaming>,
@@ -74,14 +75,14 @@ pub enum Aggregate {
     Names(BTreeMap<String, Vec<SymbolId>>),
     Imports(BTreeMap<String, Vec<String>>),
     Cycles(BTreeMap<String, Vec<String>>),
-    Types(BTreeMap<String, Vec<Fact>>),
+    Types(BTreeMap<String, Vec<Data>>),
     Parents(Uses),
-    Splits(BTreeMap<SymbolId, Fact>),
-    Placements(BTreeMap<SymbolId, Fact>),
+    Splits(BTreeMap<SymbolId, Data>),
+    Placements(BTreeMap<SymbolId, Data>),
     Modules(propagation::System),
     Symbols(propagation::System),
     Tested(BTreeSet<String>),
-    Heights(BTreeMap<SymbolId, Fact>),
+    Heights(BTreeMap<SymbolId, Data>),
 }
 
 /// What an index says of one key.
@@ -89,8 +90,8 @@ pub enum Aggregate {
 pub enum Entry {
     Ids(Vec<SymbolId>),
     Strings(Vec<String>),
-    Facts(Vec<Fact>),
-    Fact(Option<Fact>),
+    Natives(Vec<Data>),
+    Data(Option<Data>),
     Used(Used),
     Reached(Option<Reached>),
     Bool(bool),
@@ -159,8 +160,8 @@ impl Queries for Pull<'_> {
             Error::Incomplete(message) => lighthouse_plugin::Error::Incomplete(message),
             other => lighthouse_plugin::Error::Failed(other.to_string()),
         };
-        if kind == FACT {
-            let (sort, class, id) = fact_of(key);
+        if kind == NATIVE {
+            let (sort, class, id) = attribute_of(key);
             let built = self
                 .graph
                 .query(
@@ -196,8 +197,8 @@ impl Queries for Pull<'_> {
         Ok(match entry.as_ref() {
             Entry::Ids(v) => Arc::new(v.clone()),
             Entry::Strings(v) => Arc::new(v.clone()),
-            Entry::Facts(v) => Arc::new(v.clone()),
-            Entry::Fact(v) => Arc::new(v.clone()),
+            Entry::Natives(v) => Arc::new(v.clone()),
+            Entry::Data(v) => Arc::new(v.clone()),
             Entry::Used(v) => Arc::new(v.clone()),
             Entry::Reached(v) => Arc::new(v.clone()),
             Entry::Bool(v) => Arc::new(*v),
@@ -206,13 +207,13 @@ impl Queries for Pull<'_> {
     }
 }
 
-/// What the engine needs of the facts: their inputs and the queries.
+/// What the engine needs of the attributes: their inputs and the queries.
 pub struct Pulls {
     attributes: Attributes,
 }
 
 impl Pulls {
-    /// What the facts of the checks of `catalog` are pulled with: its
+    /// What the attributes of the checks of `catalog` are pulled with: its
     /// attributes, compiled once.
     pub(crate) fn of(comp: &Composition, catalog: &Catalog) -> Result<Arc<Self>, crate::Error> {
         Ok(Arc::new(Self {
@@ -336,16 +337,16 @@ fn index(graph: &Graph, (name, key): &(String, String)) -> Result<Entry, Error> 
         }
         (IMPORTS, Aggregate::Imports(map)) | (CYCLES, Aggregate::Cycles(map)) => strings(map),
         (TYPES, Aggregate::Types(map)) => {
-            Entry::Facts(map.get(key.as_str()).cloned().unwrap_or_default())
+            Entry::Natives(map.get(key.as_str()).cloned().unwrap_or_default())
         }
         (PARENTS, Aggregate::Parents(uses)) => Entry::Used(uses.of(key)),
-        (SPLIT, Aggregate::Splits(map)) => Entry::Fact(id().and_then(|id| map.get(&id).cloned())),
+        (SPLIT, Aggregate::Splits(map)) => Entry::Data(id().and_then(|id| map.get(&id).cloned())),
         (PLACEMENT, Aggregate::Placements(map)) => {
-            Entry::Fact(id().and_then(|id| map.get(&id).cloned()))
+            Entry::Data(id().and_then(|id| map.get(&id).cloned()))
         }
         (STABILITY, Aggregate::Modules(system)) => Entry::Reached(Reached::of(system, key)),
         (REACH, Aggregate::Symbols(system)) => Entry::Reached(Reached::of(system, key)),
-        (HEIGHT, Aggregate::Heights(map)) => Entry::Fact(id().and_then(|id| map.get(&id).cloned())),
+        (HEIGHT, Aggregate::Heights(map)) => Entry::Data(id().and_then(|id| map.get(&id).cloned())),
         (TESTED, Aggregate::Tested(roots)) => {
             Entry::Bool(roots.iter().any(|root| contains(root, key)))
         }
@@ -353,7 +354,7 @@ fn index(graph: &Graph, (name, key): &(String, String)) -> Result<Entry, Error> 
     })
 }
 
-fn fact(graph: &Graph, (kind, class, file): &(String, String, String)) -> Result<Facts, Error> {
+fn native(graph: &Graph, (kind, class, file): &(String, String, String)) -> Result<Natives, Error> {
     graph.input(&VERSION, &"binary".to_owned())?;
     let reads = graph
         .input(&READS, class)?
@@ -370,24 +371,24 @@ fn fact(graph: &Graph, (kind, class, file): &(String, String, String)) -> Result
         ws: &ws,
     };
     let path = Path::new(file);
-    let facts = if kind == COMMENT {
+    let natives = if kind == COMMENT {
         let text = lighthouse_spec::text(graph, file)?.unwrap_or_default();
         let text = text.as_str();
         view.comments_in(path)
             .enumerate()
             .map(|(at, comment)| {
-                let fact = comment_subject(over, comment, text).map_err(failed)?;
-                Ok((format!("{at:08}"), Built::of(Some(fact))))
+                let native = comment_subject(over, comment, text).map_err(failed)?;
+                Ok((format!("{at:08}"), Built::of(Some(native))))
             })
             .collect::<Result<Vec<_>, Error>>()?
     } else {
         subjects(kind, over, &reads, path)
             .map_err(failed)?
             .into_iter()
-            .map(|(id, fact)| (id, Built::of(fact)))
+            .map(|(id, native)| (id, Built::of(native)))
             .collect()
     };
-    view.failure().map_or(Ok(Facts::of(facts)), Err)
+    view.failure().map_or(Ok(Natives::of(natives)), Err)
 }
 
 fn failed(error: impl std::fmt::Display) -> Error {

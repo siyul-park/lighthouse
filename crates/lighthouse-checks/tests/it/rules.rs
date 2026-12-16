@@ -42,7 +42,7 @@ pub(crate) fn found(plugin: &Checks, w: &World) -> Vec<(String, u32)> {
 }
 
 #[test]
-fn symbols_are_selected_with_their_facts() {
+fn symbols_are_selected_with_their_fields() {
     let plugin = local(
         "symbol",
         "select: symbol\nwhere: 'object.kind == \"var\" && object.visibility == \"public\"'\nmessage: 'public var {{ object.name }} in {{ object.module }}'\nevidence:\n  name: object.name",

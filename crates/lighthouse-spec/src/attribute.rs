@@ -1,5 +1,5 @@
-//! The `Attribute` kind: a named value derived from facts (and other
-//! attributes) for each node of one subject kind, read like a fact.
+//! The `Attribute` kind: a named value derived from native attributes (and other
+//! attributes) for each node of one subject kind, read like a native attribute.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -110,7 +110,7 @@ impl AttributeSubject {
         }
     }
 
-    /// The sort of the facts of its nodes when they are symbols: `symbol`,
+    /// The sort of the attributes of its nodes when they are symbols: `symbol`,
     /// `function` or `test`.
     pub fn sort(self) -> Option<&'static str> {
         match self {
@@ -127,7 +127,7 @@ impl AttributeSubject {
     }
 
     /// Whether attributes of this subject are supported: the file and the
-    /// symbols of one file, which facts are built for.
+    /// symbols of one file, which attributes are built for.
     pub fn supported(self) -> bool {
         self == Self::File || self.sort().is_some()
     }

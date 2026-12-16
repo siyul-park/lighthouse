@@ -15,7 +15,7 @@ spec:
     Lychee is chosen over a check of our own on the document tree. The tree
     names every link, but a link is a subject only once the Markdown provider
     states sections and links as subjects (MD2); until then a CEL check sees a
-    file's text and facts, not its nodes, and would have to parse Markdown a
+    file's text and attributes, not its nodes, and would have to parse Markdown a
     second time. Lychee already resolves relative paths against the file,
     reads fragments the way GitHub slugs headings, and is the tool the
     documentation world uses. When MD2 gives links, a CEL check over them

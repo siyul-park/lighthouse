@@ -1,4 +1,4 @@
-//! Attributes on the graph: evaluated once per file, read like facts, in a
+//! Attributes on the graph: evaluated once per file, read like attributes, in a
 //! read class of their own, configured by the project, and absent for the
 //! languages that have no block.
 
@@ -68,7 +68,7 @@ fn messages(catalog: &Catalog, checks: &Checks, w: &World) -> Result<Vec<String>
 }
 
 #[test]
-fn an_attribute_is_read_like_a_fact() {
+fn an_attribute_is_read_like_a_native() {
     let (catalog, checks) = layer(&[&size(VALUE)], &[("probe", READS)]);
 
     let found = messages(&catalog, &checks, &world()).unwrap();
@@ -115,7 +115,7 @@ fn world_with_callers() -> World {
 }
 
 #[test]
-fn an_attribute_reading_a_fact_only_it_needs_is_valued_for_every_reader() {
+fn an_attribute_reading_a_attribute_only_it_needs_is_valued_for_every_reader() {
     let reader = "    where: 'true'\n    message: 'in {{ object.fan_in }} at {{ object.name }}'\n";
     let (catalog, checks) = layer(&[FAN_IN], &[("probe", reader)]);
 

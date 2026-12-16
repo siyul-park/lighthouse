@@ -1,7 +1,7 @@
-//! The indexes over the whole project that facts read: who takes which type,
+//! The indexes over the whole project that attributes read: who takes which type,
 //! the tests an owner is credited with, the split of a method, the cycle of a
 //! module and the like. Each is an aggregate of the whole project with a
-//! projection per key, so that a fact reads the one entry it needs; the
+//! projection per key, so that a attribute reads the one entry it needs; the
 //! reference is [`Computed`], which makes each from a model on first use.
 
 use std::{
@@ -28,13 +28,13 @@ use crate::{
         split::splits,
         tested,
     },
-    fact::{Fact, subject_key, subject_of},
     layout::contains,
     metrics::{
         MEASURES, Measures, measure,
         propagation::{self, Stability, System},
     },
     naming::{Credited, credited},
+    native::{Data, subject_key, subject_of},
 };
 
 /// The kinds of the indexes, which [`Queries`] answers by name.
@@ -71,7 +71,7 @@ impl Reached {
     }
 }
 
-/// What facts read of the whole project, one entry at a time.
+/// What attributes read of the whole project, one entry at a time.
 pub trait Indexes {
     /// The functions that take the type, by its kind-less id.
     fn takers(&self, ty: &str) -> Vec<SymbolId>;
@@ -86,13 +86,13 @@ pub trait Indexes {
     /// The modules on a cycle of imports with `module`.
     fn cycle(&self, module: &str) -> Vec<String>;
     /// The types of a module.
-    fn types(&self, module: &str) -> Vec<Fact>;
+    fn types(&self, module: &str) -> Vec<Data>;
     /// What the production symbols use of a module.
     fn parent(&self, module: &str) -> Used;
     /// The split of a method.
-    fn split(&self, id: &SymbolId) -> Option<Fact>;
+    fn split(&self, id: &SymbolId) -> Option<Data>;
     /// Where a free function belongs, by module, owner and file.
-    fn placement(&self, id: &SymbolId) -> Option<Fact>;
+    fn placement(&self, id: &SymbolId) -> Option<Data>;
     /// What a symbol reaches in the graph of symbols.
     fn reach(&self, id: &SymbolId) -> Option<Reached>;
     /// What a module reaches in the graph of modules.
@@ -122,14 +122,14 @@ pub struct Computed<'a> {
     names: OnceLock<BTreeMap<String, Vec<SymbolId>>>,
     imports: OnceLock<BTreeMap<String, Vec<String>>>,
     cycles: OnceLock<BTreeMap<String, Vec<String>>>,
-    types: OnceLock<BTreeMap<String, Vec<Fact>>>,
+    types: OnceLock<BTreeMap<String, Vec<Data>>>,
     parents: OnceLock<Uses>,
-    splits: OnceLock<BTreeMap<SymbolId, Fact>>,
-    placements: OnceLock<BTreeMap<SymbolId, Fact>>,
+    splits: OnceLock<BTreeMap<SymbolId, Data>>,
+    placements: OnceLock<BTreeMap<SymbolId, Data>>,
     modules: OnceLock<System>,
     symbols: OnceLock<System>,
     tested: OnceLock<BTreeSet<String>>,
-    heights: OnceLock<BTreeMap<SymbolId, Fact>>,
+    heights: OnceLock<BTreeMap<SymbolId, Data>>,
     credited: Mutex<BTreeMap<String, Arc<Credited>>>,
 }
 
@@ -191,7 +191,7 @@ impl Indexes for Computed<'_> {
         index.get(module).cloned().unwrap_or_default()
     }
 
-    fn types(&self, module: &str) -> Vec<Fact> {
+    fn types(&self, module: &str) -> Vec<Data> {
         let index = self.types.get_or_init(|| types(self.model));
         index.get(module).cloned().unwrap_or_default()
     }
@@ -200,12 +200,12 @@ impl Indexes for Computed<'_> {
         self.parents.get_or_init(|| parents(self.model)).of(module)
     }
 
-    fn split(&self, id: &SymbolId) -> Option<Fact> {
+    fn split(&self, id: &SymbolId) -> Option<Data> {
         let index = self.splits.get_or_init(|| splits(self.model));
         index.get(id).cloned()
     }
 
-    fn placement(&self, id: &SymbolId) -> Option<Fact> {
+    fn placement(&self, id: &SymbolId) -> Option<Data> {
         let index = self
             .placements
             .get_or_init(|| placements(self.model, self, self.ws));
@@ -397,7 +397,7 @@ impl Indexes for Queried<'_> {
         self.pull(CYCLES, module)
     }
 
-    fn types(&self, module: &str) -> Vec<Fact> {
+    fn types(&self, module: &str) -> Vec<Data> {
         self.pull(TYPES, module)
     }
 
@@ -405,11 +405,11 @@ impl Indexes for Queried<'_> {
         self.pull(PARENTS, module)
     }
 
-    fn split(&self, id: &SymbolId) -> Option<Fact> {
+    fn split(&self, id: &SymbolId) -> Option<Data> {
         self.pull(SPLIT, id.as_str())
     }
 
-    fn placement(&self, id: &SymbolId) -> Option<Fact> {
+    fn placement(&self, id: &SymbolId) -> Option<Data> {
         self.pull(PLACEMENT, id.as_str())
     }
 
@@ -422,7 +422,7 @@ impl Indexes for Queried<'_> {
     }
 
     fn height(&self, id: &SymbolId) -> Option<u32> {
-        as_height(self.pull::<Option<Fact>>(HEIGHT, id.as_str()).as_ref())
+        as_height(self.pull::<Option<Data>>(HEIGHT, id.as_str()).as_ref())
     }
 
     fn tested(&self, module: &str) -> bool {
@@ -459,10 +459,10 @@ pub fn credit_of(key: &str) -> (&str, Vec<String>) {
     )
 }
 
-/// The height a [`Fact::Int`] holds.
-fn as_height(fact: Option<&Fact>) -> Option<u32> {
-    match fact? {
-        Fact::Int(h) => u32::try_from(*h).ok(),
+/// The height a [`Data::Int`] holds.
+fn as_height(native: Option<&Data>) -> Option<u32> {
+    match native? {
+        Data::Int(h) => u32::try_from(*h).ok(),
         _ => None,
     }
 }

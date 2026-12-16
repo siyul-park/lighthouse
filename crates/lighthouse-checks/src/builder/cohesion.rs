@@ -10,18 +10,18 @@ use lighthouse_model::ucm::{
 use serde_json::{Value, json};
 
 use super::Builder;
-use crate::fact::Fact;
+use crate::native::Data;
 
 impl Builder<'_> {
     /// The non-test, non-generated types and interfaces of a module.
     pub(super) fn module_types(&self, module: &str) -> Value {
-        Value::Array(self.indexes.types(module).iter().map(Fact::json).collect())
+        Value::Array(self.indexes.types(module).iter().map(Data::json).collect())
     }
 }
 
 /// The types of every module.
-pub fn types(project: &dyn Model) -> BTreeMap<String, Vec<Fact>> {
-    let mut found: BTreeMap<String, Vec<Fact>> = BTreeMap::new();
+pub fn types(project: &dyn Model) -> BTreeMap<String, Vec<Data>> {
+    let mut found: BTreeMap<String, Vec<Data>> = BTreeMap::new();
     let types = project
         .symbols()
         .filter(|s| matches!(s.kind, SymbolKind::Type | SymbolKind::Interface))
@@ -31,7 +31,7 @@ pub fn types(project: &dyn Model) -> BTreeMap<String, Vec<Fact>> {
         found
             .entry(ty.id.module().to_owned())
             .or_default()
-            .push(Fact::from(&entry(project, ty)));
+            .push(Data::from(&entry(project, ty)));
     }
     found
 }
@@ -53,7 +53,7 @@ fn entry(project: &dyn Model, ty: &Symbol) -> Value {
         "id": ty.id.as_str(),
         "name": ty.name,
         "file": ty.file.to_string_lossy(),
-        "line": crate::facts::span_of(project, &ty.id).start.line,
+        "line": crate::base::span_of(project, &ty.id).start.line,
         "methods": own.len(),
         "public_methods": own.iter().filter(|m| m.visibility == Visibility::Public).count(),
         "lcom4": groups.len(),

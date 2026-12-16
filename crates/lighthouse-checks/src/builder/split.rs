@@ -21,7 +21,7 @@ use lighthouse_model::ucm::{Model, Symbol, SymbolId, SymbolKind, Visibility};
 use serde_json::{Value, json};
 
 use super::Builder;
-use crate::fact::Fact;
+use crate::native::Data;
 
 impl Builder<'_> {
     /// The `split` of a method that lives away from the file of its owner
@@ -102,7 +102,13 @@ impl<'p> Local<'p> {
             .collect();
     }
 
-    fn facts(&self, project: &dyn Model, methods: &[&Symbol], ty: &SymbolId, home: &Path) -> Value {
+    fn natives(
+        &self,
+        project: &dyn Model,
+        methods: &[&Symbol],
+        ty: &SymbolId,
+        home: &Path,
+    ) -> Value {
         let own: BTreeSet<&SymbolId> = methods.iter().map(|m| &m.id).collect();
         let reached = self.reached_only_from(project, &own);
         let helper_functions: usize = reached
@@ -165,7 +171,7 @@ impl<'p> Local<'p> {
 }
 
 /// The `split` of every method away from its type's file.
-pub fn splits(project: &dyn Model) -> BTreeMap<SymbolId, Fact> {
+pub fn splits(project: &dyn Model) -> BTreeMap<SymbolId, Data> {
     let mut away: BTreeMap<(&SymbolId, &Path), Vec<&Symbol>> = BTreeMap::new();
     let types = project
         .symbols()
@@ -192,7 +198,7 @@ pub fn splits(project: &dyn Model) -> BTreeMap<SymbolId, Fact> {
         let Some(home) = project.symbol(ty).map(|t| t.file.as_path()) else {
             continue;
         };
-        let value = Fact::from(&local.facts(project, &methods, ty, home));
+        let value = Data::from(&local.natives(project, &methods, ty, home));
         for method in methods {
             found.insert(method.id.clone(), value.clone());
         }

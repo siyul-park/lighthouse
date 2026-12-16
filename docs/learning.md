@@ -25,7 +25,7 @@ Attaching one is a `minor` revision with an evaluation report.
 
 | Group | Examples |
 | --- | --- |
-| Structural | code-model facts of the subject and delta: edge direction, depth, kind, ownership, graph distance, metrics |
+| Structural | code-model attributes of the subject and delta: edge direction, depth, kind, ownership, graph distance, metrics |
 | Semantic (compact) | similarity to the nearest `fail`/`pass`, prototype similarity, cluster distance |
 | Historical | the rule's precision, judgment counts of similar subjects |
 

@@ -26,7 +26,7 @@ use lighthouse_plugin::{Context, Error as PluginError, PATHS, RuleManifest};
 use lighthouse_process::{Environment, Home, Job, Ran, context, copy_project, expand};
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
-    Batching, Cwd, Output, Point, Program, Stdin, Stream, file_fact,
+    Batching, Cwd, Output, Point, Program, Stdin, Stream, file_attribute,
     request::{FILE, FILES, RULE},
 };
 
@@ -390,56 +390,56 @@ impl Invocation<'_> {
     }
 
     /// `files` in the runs the command asks for: one group when it names no
-    /// fact of a file, else one group per combination of the facts it names,
+    /// attribute of a file, else one group per combination of the attributes it names,
     /// since a run has one value of each.
     fn grouped(&self, files: Vec<PathBuf>) -> Result<Vec<Vec<PathBuf>>, PluginError> {
-        let facts = self.facts();
-        if facts.is_empty() {
+        let natives = self.natives();
+        if natives.is_empty() {
             return Ok(vec![files]);
         }
         let mut groups: BTreeMap<Vec<String>, Vec<PathBuf>> = BTreeMap::new();
         for file in files {
-            let values = facts
+            let values = natives
                 .iter()
-                .map(|fact| self.fact(&file, fact))
+                .map(|native| self.native(&file, native))
                 .collect::<Result<Vec<_>, _>>()?;
             groups.entry(values).or_default().push(file);
         }
         Ok(groups.into_values().collect())
     }
 
-    /// The facts of a file the command names, as `{{ request.file.<fact> }}`.
-    fn facts(&self) -> Vec<&str> {
-        let mut facts: Vec<&str> = self
+    /// The attributes of a file the command names, as `{{ request.file.<attribute> }}`.
+    fn natives(&self) -> Vec<&str> {
+        let mut natives: Vec<&str> = self
             .program
             .command
             .iter()
             .chain(&self.program.batch)
-            .filter_map(|arg| file_fact(arg))
+            .filter_map(|arg| file_attribute(arg))
             .collect();
-        facts.sort_unstable();
-        facts.dedup();
-        facts
+        natives.sort_unstable();
+        natives.dedup();
+        natives
     }
 
-    /// What the provider says of `file` under `fact`; a file it says nothing
+    /// What the provider says of `file` under `attribute`; a file it says nothing
     /// of is an error, not a run without a value.
-    fn fact(&self, file: &Path, fact: &str) -> Result<String, PluginError> {
+    fn native(&self, file: &Path, native: &str) -> Result<String, PluginError> {
         self.ctx
             .model
             .file(file)
-            .and_then(|f| f.facts.get(fact))
+            .and_then(|f| f.facts.get(native))
             .cloned()
             .ok_or_else(|| {
                 PluginError::Incomplete(format!(
-                    "{}: `{}` has no `{fact}` fact: the provider of its language states none",
+                    "{}: `{}` has no `{native}` attribute: the provider of its language states none",
                     self.meta.id,
                     file.display()
                 ))
             })
     }
 
-    /// The command line: `{{ request.file.path }}`, `{{ request.files }}`, `{{ request.file.<fact> }}` (the value the
+    /// The command line: `{{ request.file.path }}`, `{{ request.files }}`, `{{ request.file.<attribute> }}` (the value the
     /// files of the run share) and `{{ request.rule.id }}` fill whole arguments.
     fn arguments(&self, files: &[PathBuf]) -> Result<Vec<String>, PluginError> {
         self.arguments_of(&self.program.command, files)
@@ -451,11 +451,11 @@ impl Invocation<'_> {
         command: &[String],
         files: &[PathBuf],
     ) -> Result<Vec<String>, PluginError> {
-        let facts: BTreeMap<&str, String> = match files.first() {
+        let natives: BTreeMap<&str, String> = match files.first() {
             Some(first) => self
-                .facts()
+                .natives()
                 .into_iter()
-                .map(|fact| Ok((fact, self.fact(first, fact)?)))
+                .map(|native| Ok((native, self.native(first, native)?)))
                 .collect::<Result<_, PluginError>>()?,
             None => BTreeMap::new(),
         };
@@ -470,8 +470,8 @@ impl Invocation<'_> {
             ),
             FILE | FILES => Some(files.iter().map(|f| slashed(f)).collect()),
             RULE => Some(vec![self.meta.id.clone()]),
-            _ => file_fact(arg)
-                .and_then(|fact| facts.get(fact))
+            _ => file_attribute(arg)
+                .and_then(|native| natives.get(native))
                 .map(|value| vec![value.clone()]),
         })
         .map_err(|reason| PluginError::Incomplete(format!("{}: {reason}", self.meta.id)))

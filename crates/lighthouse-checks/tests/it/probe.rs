@@ -1,4 +1,4 @@
-//! The probes the tests read facts with: a fact of a file, and the fields of
+//! The probes the tests read attributes with: a attribute of a file, and the fields of
 //! the nodes of a list.
 
 use lighthouse_checks::probe;
@@ -16,21 +16,21 @@ fn world() -> (World, Project) {
 }
 
 #[test]
-fn file_fact() {
+fn file_native() {
     let (_, project) = world();
     let file: File = project
         .file(std::path::Path::new("m/a.ucm"))
         .unwrap()
         .clone();
     let ws = Workspace::new(".");
-    let facts = Default::default();
+    let natives = Default::default();
     let notices = Notices::default();
     let given = Text::given("");
     let ctx = Context {
         workspace: &ws,
         model: &project,
         file: Some((&file, &given)),
-        facts: &facts,
+        analyses: &natives,
         directives: &Directives::default(),
         notices: &notices,
         applies: Applicability::default(),
@@ -40,7 +40,7 @@ fn file_fact() {
         queries: &NoQueries,
     };
 
-    let pair = probe::file_fact(
+    let pair = probe::file_native(
         &lighthouse_test_support::cel(),
         (&ctx, &project),
         &file,

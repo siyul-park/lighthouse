@@ -2,7 +2,7 @@ use lighthouse_model::ucm::Model;
 use std::{collections::BTreeMap, path::Path};
 
 use lighthouse_model::{Diagnostic, ucm::SymbolId};
-use lighthouse_plugin::Facts;
+use lighthouse_plugin::Analyses;
 use serde_json::{Map, Value, json};
 
 use crate::engine::Input;
@@ -11,17 +11,17 @@ use crate::engine::Input;
 /// finding's record so a later review can snapshot it without re-analysis.
 pub(crate) struct FindingFacts<'a> {
     project: &'a dyn Model,
-    /// Measured facts (a map by symbol id, or a single value for a file) by
+    /// Measured attributes (a map by symbol id, or a single value for a file) by
     /// the file key they were computed for; the empty key holds
-    /// project-scope facts.
+    /// project-scope attributes.
     measured: BTreeMap<&'a str, Vec<(&'a str, &'a Value)>>,
     lines: BTreeMap<&'a Path, usize>,
 }
 
 impl<'a> FindingFacts<'a> {
-    pub(crate) fn new(project: &'a dyn Model, facts: &'a Facts, inputs: &'a [Input]) -> Self {
+    pub(crate) fn new(project: &'a dyn Model, analyses: &'a Analyses, inputs: &'a [Input]) -> Self {
         let mut measured: BTreeMap<&str, Vec<(&str, &Value)>> = BTreeMap::new();
-        for (analyzer, key, value) in facts.iter() {
+        for (analyzer, key, value) in analyses.iter() {
             measured.entry(key).or_default().push((analyzer, value));
         }
         let lines = inputs
@@ -125,7 +125,7 @@ impl<'a> FindingFacts<'a> {
     }
 }
 
-/// Whether a fact is a map of measurements by symbol rather than a value
+/// Whether an attribute is a map of measurements by symbol rather than a value
 /// about the file itself.
 fn is_symbol_map(value: &Value) -> bool {
     value

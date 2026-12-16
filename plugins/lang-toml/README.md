@@ -13,11 +13,11 @@ The TOML host-file provider: parses TOML files with `toml_edit` and returns each
 - `comments.rs`: the comments `toml_edit` keeps in the decorations of keys and values, grouped by adjacent lines.
 - `regions.rs`: the host bytes of each decoded byte of a string: basic and literal, single-line and multi-line, with escapes.
 
-## Facts and capabilities
+## Attributes and capabilities
 
 The fragment of a host file is the file alone (so file rules see it) and its comments where the parser keeps them; the tree is the `Source`.
 
-| Fact | Source |
+| Attribute | Source |
 | --- | --- |
 | `source` | the table tree and its map, for files asked with `source_ast` |
 | `comments` | the comments of keys, values and tables |

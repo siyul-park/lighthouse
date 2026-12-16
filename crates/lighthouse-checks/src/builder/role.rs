@@ -1,4 +1,4 @@
-//! The `role` fact of a function and the constructor facts beside it.
+//! The `role` attribute of a function and the constructor attributes beside it.
 
 use lighthouse_model::ucm::{Symbol, SymbolKind};
 use serde_json::{Map, Value, json};
@@ -19,7 +19,7 @@ pub(super) struct Flags {
 impl Builder<'_> {
     /// `constructor_named`, `configures`, `role` and `built`, for the expressions that
     /// mention them.
-    pub(super) fn role_facts(
+    pub(super) fn role_fields(
         &self,
         map: &mut Map<String, Value>,
         symbol: &Symbol,

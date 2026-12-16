@@ -1,4 +1,4 @@
-//! The facts about the types a declaration is written with (`params` and
+//! The attributes about the types a declaration is written with (`params` and
 //! `results` of a function, `type` of a field) and the body events of a function, which a
 //! `select: event` check takes one finding each.
 
@@ -9,11 +9,11 @@ use lighthouse_model::{
 use serde_json::{Map, Value, json};
 
 use super::{Builder, Summary};
-use crate::eval::{Var, cel_fact};
+use crate::eval::{Var, cel_var};
 
 /// One event of a function, ready to be judged.
-pub(crate) struct EventFact {
-    pub fact: Var,
+pub(crate) struct EventSubject {
+    pub native: Var,
     pub span: Span,
     /// What tells this event from the others of the function from one run to
     /// the next: its kind and its place among the events of that kind.
@@ -22,7 +22,7 @@ pub(crate) struct EventFact {
 
 impl Builder<'_> {
     /// `params`, `results` and `type`, for the expressions that mention them.
-    pub(super) fn api_facts(
+    pub(super) fn api_fields(
         &self,
         map: &mut Map<String, Value>,
         symbol: &Symbol,
@@ -55,7 +55,7 @@ impl Builder<'_> {
     /// The events of a function, each as `event` sees it: `kind`, `detail`,
     /// the place (`line`, `end_line`, `col`, `end_col`) and the function it is in
     /// (`func`).
-    pub(crate) fn event_facts(&self, symbol: &Symbol) -> Vec<EventFact> {
+    pub(crate) fn event_fields(&self, symbol: &Symbol) -> Vec<EventSubject> {
         let Some(summary) = self.project.function(&symbol.id) else {
             return Vec::new();
         };
@@ -71,8 +71,8 @@ impl Builder<'_> {
                 let kind = event.kind.as_str();
                 let detail = event.detail.as_deref().unwrap_or_default();
                 let ordinal = ordinal(&mut seen, (kind, detail));
-                EventFact {
-                    fact: cel_fact(&event_value(event, &func)),
+                EventSubject {
+                    native: cel_var(&event_value(event, &func)),
                     span: event.span,
                     key: format!("{}#{kind}#{detail}#{ordinal}", symbol.id.as_str()),
                 }

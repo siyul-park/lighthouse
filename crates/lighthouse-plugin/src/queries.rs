@@ -13,11 +13,11 @@ pub trait Queries: Sync {
     fn pull(&self, kind: &str, key: &str) -> Result<Arc<dyn Any + Send + Sync>, Error>;
 }
 
-/// What the facts of rules are made of, supplied by the plugin that owns them:
+/// What the attributes of rules are made of, supplied by the plugin that owns them:
 /// the inputs they read, and the queries over the graph of the engine that
 /// answer them.
 pub trait Pulling: Any + Send + Sync {
-    /// Sets the inputs the facts of `rules` read.
+    /// Sets the inputs the attributes of `rules` read.
     fn inputs(
         &self,
         graph: &mut Graph,
@@ -49,7 +49,7 @@ impl Queries for NoQueries {
 }
 
 /// The fields of the model's values that the expressions of rules read: what
-/// a fact is built with.
+/// an attribute is built with.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Reads {
     pub fields: BTreeSet<String>,

@@ -1,4 +1,4 @@
-//! The `forwards_only` and `local_callers` facts: which wrapper only passes
+//! The `forwards_only` and `local_callers` attributes: which wrapper only passes
 //! its work on, and whether a call leads back.
 
 use std::collections::BTreeSet;

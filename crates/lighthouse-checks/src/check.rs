@@ -21,9 +21,9 @@ use crate::{
     Composition, Error,
     cel_rule::CelRule,
     command::{self, CommandRule},
-    fact::class_of,
     library,
     manifest::{rule_manifest, rule_options, validate_options},
+    native::class_of,
 };
 
 /// A rule built from a rule and its check blocks.
@@ -309,7 +309,7 @@ impl Rule for Check {
 }
 
 impl Kinds {
-    /// The blocks of a rule as one: they read the facts of the graph under
+    /// The blocks of a rule as one: they read the attributes of the graph under
     /// one class, the class of what they read together, which is what the
     /// rule registers.
     fn of(

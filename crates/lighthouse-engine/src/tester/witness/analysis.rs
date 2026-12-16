@@ -132,10 +132,10 @@ pub struct Setting {
     /// The plugins that read the rendered files and the CEL libraries the
     /// checks call, with their versions.
     pub provider: String,
-    /// The build of Lighthouse: its fact builders and built-in checks.
+    /// The build of Lighthouse: its attribute builders and built-in checks.
     pub tool: String,
     /// The digest of the projects that inject the language, which the options
-    /// of a rule do not hold (they decide the facts, not the rule), so
+    /// of a rule do not hold (they decide the attributes, not the rule), so
     /// they are part of the key and not of the assumption.
     pub injected: String,
 }

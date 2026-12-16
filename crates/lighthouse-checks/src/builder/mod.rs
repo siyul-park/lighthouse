@@ -1,5 +1,5 @@
-//! The values a check's expressions see, with the facts the code model gives
-//! them. The base fields of every value are cheap and always there; the facts
+//! The values a check's expressions see, with the attributes the code model gives
+//! them. The base fields of every value are cheap and always there; the attributes
 //! behind the library functions and the derived fields (`forwards_only`,
 //! `receiver_affinity`, `local_callers`, ...) are computed once per run of a
 //! check over a file, and only when an expression asks for them.
@@ -19,19 +19,19 @@ use lighthouse_plugin::{Context, Directives, Error, Reads, Text, Workspace};
 use serde_json::{Map, Value, json};
 
 use crate::{
-    fact::{FUNCTION, Fact, TEST},
-    facts,
+    base,
     indexes::Indexes,
     layout::{self, MODULE_BODY},
     library::Needs,
     naming::Tests,
+    native::{Data, FUNCTION, TEST},
 };
 
 mod api;
 pub(crate) mod cohesion;
 pub(crate) mod cycle;
 pub(crate) mod effective;
-mod file_facts;
+mod file_fields;
 mod file_uses;
 mod forward;
 mod gap;
@@ -110,7 +110,7 @@ pub struct Over<'a> {
 }
 
 impl<'a> Builder<'a> {
-    /// A builder of the facts the run of a check reads: what the analyzers
+    /// A builder of the attributes the run of a check reads: what the analyzers
     /// measured and the directives the engine judged are the run's own.
     pub(crate) fn new(
         ctx: &'a Context<'a>,
@@ -131,8 +131,8 @@ impl<'a> Builder<'a> {
         })
     }
 
-    /// A builder over a model, with no analyzer facts (`metrics` reads as not
-    /// measured) and no directives: for a fix, and for the facts a graph
+    /// A builder over a model, with no analyzer attributes (`metrics` reads as not
+    /// measured) and no directives: for a fix, and for the attributes a graph
     /// holds.
     pub(crate) fn over(over: Over<'a>, needs: &'a Needs, language: &str) -> Self {
         let Over {
@@ -169,7 +169,7 @@ impl<'a> Builder<'a> {
 
     /// A node as a list holds it: the fields that identify a declaration.
     pub(crate) fn node(&self, symbol: &Symbol) -> Value {
-        facts::node(self.project, symbol)
+        base::node(self.project, symbol)
     }
 
     /// A comment of the focused file; `text` is the file's text.
@@ -192,11 +192,11 @@ impl<'a> Builder<'a> {
                 self.project
                     .symbols_in(&comment.file)
                     .filter(|symbol| {
-                        facts::span_of(self.project, &symbol.id).start.line > end
+                        base::span_of(self.project, &symbol.id).start.line > end
                             && symbol.name != MODULE_BODY
                     })
                     .min_by_key(|symbol| {
-                        (facts::span_of(self.project, &symbol.id).start, &symbol.id)
+                        (base::span_of(self.project, &symbol.id).start, &symbol.id)
                     })
             });
         let bodies: Vec<&str> = comment
@@ -230,7 +230,7 @@ impl<'a> Builder<'a> {
             blank_lines(
                 text,
                 end,
-                facts::span_of(self.project, &symbol.id).start.line,
+                base::span_of(self.project, &symbol.id).start.line,
             )
         });
         let blank = Span {
@@ -264,14 +264,14 @@ impl<'a> Builder<'a> {
         })
     }
 
-    /// A symbol with every fact its check asks for.
+    /// A symbol with every attribute its check asks for.
     pub(crate) fn symbol(&self, symbol: &Symbol) -> Value {
-        let mut value = facts::symbol(self.project, symbol);
+        let mut value = base::symbol(self.project, symbol);
         self.enrich(&mut value, symbol, Summary::of(self.project, symbol));
         value
     }
 
-    /// A symbol as a subject of `select: symbol`: its facts, and its function's
+    /// A symbol as a subject of `select: symbol`: its attributes, and its function's
     /// as `func` when a check asks for them.
     pub(crate) fn symbol_value(&self, symbol: &Symbol) -> Value {
         let mut value = self.symbol(symbol);
@@ -281,40 +281,40 @@ impl<'a> Builder<'a> {
         value
     }
 
-    /// A function or method with every fact its check asks for; `None` when
+    /// A function or method with every attribute its check asks for; `None` when
     /// the symbol is not a function (a type, a constant, a variable): it has
     /// no summary, is no subject of a function check, and its `func` is
     /// `null`. That is "not applicable", never a failure.
     pub(crate) fn function(&self, symbol: &Symbol) -> Option<Value> {
         self.project.function(&symbol.id)?;
-        let mut value = facts::function(self.project, symbol)?;
+        let mut value = base::function(self.project, symbol)?;
         self.enrich(&mut value, symbol, Summary::of(self.project, symbol));
         Some(value)
     }
 
-    /// A test with every fact its check asks for; `None` for a symbol that
+    /// A test with every attribute its check asks for; `None` for a symbol that
     /// is no test.
     pub(crate) fn test(&self, symbol: &Symbol) -> Option<Value> {
         let case = self.project.test(&symbol.id)?;
-        let mut value = facts::test(self.project, symbol, case);
+        let mut value = base::test(self.project, symbol, case);
         self.enrich(&mut value, symbol, Summary::of(self.project, symbol));
         Some(value)
     }
 
-    /// A module with the facts its check asks for.
+    /// A module with the attributes its check asks for.
     pub(crate) fn module(
         &self,
         module: &lighthouse_model::ucm::Module,
         declared: &crate::modules::Declared,
     ) -> Value {
-        let mut value = facts::module(module, declared);
+        let mut value = base::module(module, declared);
         if self.needs.field("symbols") {
             let mut symbols: Vec<&Symbol> = self
                 .project
                 .symbols()
                 .filter(|s| s.id.module() == module.path)
                 .collect();
-            symbols.sort_by_key(|s| (&s.file, facts::span_of(self.project, &s.id).start, &s.id));
+            symbols.sort_by_key(|s| (&s.file, base::span_of(self.project, &s.id).start, &s.id));
             value["symbols"] = Value::Array(symbols.into_iter().map(|s| self.related(s)).collect());
         }
         if self.needs.field("types") {
@@ -338,20 +338,20 @@ impl<'a> Builder<'a> {
         self.directives?.of(file)
     }
 
-    /// A file with the facts about its text and its symbols.
+    /// A file with the attributes about its text and its symbols.
     pub(crate) fn file(&self, file: &lighthouse_model::ucm::File, text: &Text) -> Value {
         let lines = if self.needs.field("lines") {
             text.get().lines().count()
         } else {
             0
         };
-        let mut value = facts::file(self.project, file, lines);
+        let mut value = base::file(self.project, file, lines);
         // Whether a file is generated is what the merged model says, not what
         // the run read from disk.
         value["generated"] = json!(self.project.file(&file.path).is_none_or(|f| f.generated));
         if self.needs.field("symbols") {
             let mut symbols: Vec<&Symbol> = self.project.symbols_in(&file.path).collect();
-            symbols.sort_by_key(|s| (facts::span_of(self.project, &s.id).start, &s.id));
+            symbols.sort_by_key(|s| (base::span_of(self.project, &s.id).start, &s.id));
             value["symbols"] = Value::Array(symbols.into_iter().map(|s| self.related(s)).collect());
         }
         if self.needs.field("comments") {
@@ -362,7 +362,7 @@ impl<'a> Builder<'a> {
                     .collect(),
             );
         }
-        self.file_facts(&mut value, file);
+        self.file_fields(&mut value, file);
         if self.needs.field("line_widths") {
             value["line_widths"] = widths::line_widths(text.get());
         }
@@ -434,17 +434,17 @@ impl<'a> Builder<'a> {
         if needs.field("span") {
             map.insert(
                 "span".to_owned(),
-                span(&symbol.file, facts::span_of(self.project, &symbol.id)),
+                span(&symbol.file, base::span_of(self.project, &symbol.id)),
             );
         }
         if needs.field("words") {
             map.insert("words".to_owned(), json!(crate::text::words(&symbol.name)));
         }
-        self.facts(map, symbol, summary, needs);
+        self.natives(map, symbol, summary, needs);
         extras
     }
 
-    fn facts(
+    fn natives(
         &self,
         map: &mut Map<String, Value>,
         symbol: &Symbol,
@@ -469,10 +469,10 @@ impl<'a> Builder<'a> {
                 self.receiver_affinity(symbol),
             );
         }
-        self.placement_facts(map, symbol);
-        self.api_facts(map, symbol, summary);
-        self.role_facts(map, symbol, summary);
-        self.tie_facts(map, symbol, needs);
+        self.placement_fields(map, symbol);
+        self.api_fields(map, symbol, summary);
+        self.role_fields(map, symbol, summary);
+        self.tie_fields(map, symbol, needs);
         if needs.field("file_users") {
             map.insert("file_users".to_owned(), self.file_users(symbol));
         }
@@ -496,9 +496,9 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// The facts about where a symbol sits among the types, modules and tests
+    /// The attributes about where a symbol sits among the types, modules and tests
     /// of the project.
-    fn placement_facts(&self, map: &mut Map<String, Value>, symbol: &Symbol) {
+    fn placement_fields(&self, map: &mut Map<String, Value>, symbol: &Symbol) {
         let needs = self.needs;
         if needs.field("envy") {
             map.insert("envy".to_owned(), self.envy(symbol));
@@ -590,13 +590,13 @@ impl<'a> Builder<'a> {
         // with an edit of its comment: the rules that read neither of it do not
         // depend on either, and the node is built from its shape alone.
         let placed = POSITIONAL.iter().any(|name| needs.field(name));
-        let mut value = facts::symbol_with(self.project, symbol, placed);
+        let mut value = base::symbol_with(self.project, symbol, placed);
         if let Some(map) = value.as_object_mut() {
             map.retain(|name, _| !POSITIONAL.contains(&name.as_str()) || needs.field(name));
         }
         let mut fields = self.fields(symbol, summary, needs);
         if needs.field("func") {
-            let mut func = facts::function(self.project, symbol).unwrap_or(Value::Null);
+            let mut func = base::function(self.project, symbol).unwrap_or(Value::Null);
             if let Some(map) = func.as_object_mut() {
                 map.extend(fields.clone());
             }
@@ -649,7 +649,7 @@ impl<'a> Builder<'a> {
                 .filter(|s| s.owner == symbol.owner)
                 .collect()
         };
-        peers.sort_by_key(|s| (facts::span_of(self.project, &s.id).start, &s.id));
+        peers.sort_by_key(|s| (base::span_of(self.project, &s.id).start, &s.id));
         let Some(at) = peers.iter().position(|s| s.id == symbol.id) else {
             return (Value::Null, Value::Null);
         };
@@ -758,7 +758,7 @@ impl<'a> Builder<'a> {
         {
             return json!([]);
         }
-        callers.sort_by_key(|s| (facts::span_of(self.project, &s.id).start, &s.id));
+        callers.sort_by_key(|s| (base::span_of(self.project, &s.id).start, &s.id));
         Value::Array(callers.into_iter().map(|s| self.related(s)).collect())
     }
 
@@ -766,8 +766,8 @@ impl<'a> Builder<'a> {
         self.project
             .symbols_in(&file.path)
             .min_by(|a, b| {
-                (facts::span_of(self.project, &a.id).start, &a.id)
-                    .cmp(&(facts::span_of(self.project, &b.id).start, &b.id))
+                (base::span_of(self.project, &a.id).start, &a.id)
+                    .cmp(&(base::span_of(self.project, &b.id).start, &b.id))
             })
             .map(|s| s.id.module().to_owned())
     }
@@ -777,7 +777,7 @@ impl<'a> Builder<'a> {
     fn private_reach(&self, file: &lighthouse_model::ucm::File) -> Value {
         let project = self.project;
         let mut symbols: Vec<&Symbol> = project.symbols_in(&file.path).collect();
-        symbols.sort_by_key(|s| (facts::span_of(self.project, &s.id).start, &s.id));
+        symbols.sort_by_key(|s| (base::span_of(self.project, &s.id).start, &s.id));
         let Some(first) = symbols.first() else {
             return json!({ "symbols": [], "first": "" });
         };
@@ -808,7 +808,7 @@ impl<'a> Builder<'a> {
     }
 }
 
-/// The facts of `symbol` as a subject of the sort `kind` (`symbol`,
+/// The attributes of `symbol` as a subject of the sort `kind` (`symbol`,
 /// `function` or `test`) for the fields `reads` asks for; `None` when it has
 /// none of that sort. It is what `subjects` is held to.
 #[cfg(test)]
@@ -817,21 +817,21 @@ pub fn subject(
     over: Over<'_>,
     reads: &Reads,
     symbol: &Symbol,
-) -> Result<Option<Fact>, Error> {
+) -> Result<Option<Data>, Error> {
     let needs = Needs::reading_fields(reads);
     let language = over
         .model
         .file(&symbol.file)
         .map_or("", |file| file.analysis_language());
     let builder = Builder::over(over, &needs, language);
-    let found = subject_value(&builder, kind, symbol).map(|value| Fact::from(&value));
+    let found = subject_value(&builder, kind, symbol).map(|value| Data::from(&value));
     match builder.failure() {
         Some(error) => Err(error),
         None => Ok(found),
     }
 }
 
-/// The facts of the symbols `file` declares as subjects of the sort `kind`,
+/// The attributes of the symbols `file` declares as subjects of the sort `kind`,
 /// by id, for the fields `reads` asks for: what each of them is as `subject`
 /// makes it, built with what the file shares.
 pub fn subjects(
@@ -839,7 +839,7 @@ pub fn subjects(
     over: Over<'_>,
     reads: &Reads,
     file: &Path,
-) -> Result<Vec<(String, Option<Fact>)>, Error> {
+) -> Result<Vec<(String, Option<Data>)>, Error> {
     let needs = Needs::reading_fields(reads);
     let language = over
         .model
@@ -852,7 +852,7 @@ pub fn subjects(
         .map(|symbol| {
             (
                 symbol.id.as_str().to_owned(),
-                subject_value(&builder, kind, symbol).map(|value| Fact::from(&value)),
+                subject_value(&builder, kind, symbol).map(|value| Data::from(&value)),
             )
         })
         .collect();
@@ -862,8 +862,8 @@ pub fn subjects(
     }
 }
 
-/// The facts of `comment`, a comment of a file whose text is `text`.
-pub fn comment_subject(over: Over<'_>, comment: &Comment, text: &str) -> Result<Fact, Error> {
+/// The attributes of `comment`, a comment of a file whose text is `text`.
+pub fn comment_subject(over: Over<'_>, comment: &Comment, text: &str) -> Result<Data, Error> {
     let needs = Needs::default();
     let language = over
         .model
@@ -873,7 +873,7 @@ pub fn comment_subject(over: Over<'_>, comment: &Comment, text: &str) -> Result<
     let value = builder.comment(comment, text);
     match builder.failure() {
         Some(error) => Err(error),
-        None => Ok(Fact::from(&value)),
+        None => Ok(Data::from(&value)),
     }
 }
 

@@ -67,7 +67,7 @@ fn a_body_edit_runs_that_file_and_backdates_its_api() {
             "parse(\"b\")",
             "api(\"b\")",
             "uses(\"b\")",
-            "facts(\"b\")",
+            "natives(\"b\")",
             "report(())",
         ])
     );
@@ -85,7 +85,7 @@ fn an_api_edit_reaches_the_files_that_use_it_and_no_further() {
     pull(&graph);
 
     let ran = executed(&graph);
-    assert!(ran.contains("deps(\"a\")") && ran.contains("facts(\"a\")"));
+    assert!(ran.contains("deps(\"a\")") && ran.contains("natives(\"a\")"));
     assert!(
         !ran.iter()
             .any(|label| path_of(label) == "c" || path_of(label) == "d")
@@ -97,7 +97,7 @@ fn an_api_edit_reaches_the_files_that_use_it_and_no_further() {
 fn a_static_version_invalidates_exactly_its_readers() {
     let mut project = project();
     let mut graph = graph(&project);
-    project.versions.insert("facts".into(), "f2".into());
+    project.versions.insert("natives".into(), "f2".into());
 
     apply(&mut graph, &project, &known(&project));
     pull(&graph);
@@ -105,11 +105,13 @@ fn a_static_version_invalidates_exactly_its_readers() {
     let ran = executed(&graph);
     assert!(
         ran.iter()
-            .all(|label| matches!(kind_of(label), "facts" | "report")),
+            .all(|label| matches!(kind_of(label), "natives" | "report")),
         "{ran:?}"
     );
     assert_eq!(
-        ran.iter().filter(|label| kind_of(label) == "facts").count(),
+        ran.iter()
+            .filter(|label| kind_of(label) == "natives")
+            .count(),
         4
     );
 }
@@ -127,7 +129,12 @@ fn a_body_edit_of_an_unused_file_runs_only_that_file() {
 
     assert_eq!(
         executed(&graph),
-        set(&["parse(\"d\")", "uses(\"d\")", "facts(\"d\")", "report(())"])
+        set(&[
+            "parse(\"d\")",
+            "uses(\"d\")",
+            "natives(\"d\")",
+            "report(())"
+        ])
     );
 }
 
@@ -301,7 +308,7 @@ fn explanation() {
     pull(&graph);
 
     let explanation = graph
-        .explain(&FACTS, &"a".to_owned())
+        .explain(&NATIVES, &"a".to_owned())
         .expect("explain")
         .expect("it ran");
 

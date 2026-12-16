@@ -490,7 +490,7 @@ fn result_of(unit: &UnitRef, found: Found, api: Option<String>) -> UnitResult {
     }
 }
 
-/// The fact `edition` of the file `fragment` describes: the edition of the
+/// The attribute `edition` of the file `fragment` describes: the edition of the
 /// crate that holds it, which a formatter needs and cannot read for itself. A
 /// file whose edition cannot be settled is a gap, not a guess.
 fn state_edition(

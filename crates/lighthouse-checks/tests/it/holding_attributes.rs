@@ -1,7 +1,7 @@
-//! The `holders` and `hold_cycle` facts of a type: who holds it, and the
+//! The `holders` and `hold_cycle` attributes of a type: who holds it, and the
 //! strongly connected component of the holding graph that contains it.
 
-use crate::func_facts::flagged;
+use crate::func_attributes::flagged;
 use crate::support::World;
 use lighthouse_model::ucm::{SymbolKind, TypeRef};
 use serde_json::json;

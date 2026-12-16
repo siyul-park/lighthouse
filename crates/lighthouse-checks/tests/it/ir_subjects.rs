@@ -1,6 +1,6 @@
 //! The query a rule translates to agrees with the rule on the
 //! subjects of synthetic projects: a probe rule that reports every subject
-//! of the rule's own kind hands out its fact value, and the query must
+//! of the rule's own kind hands out its attribute value, and the query must
 //! hold of exactly the subjects the shipped rule reports.
 
 use std::collections::BTreeMap;
@@ -74,7 +74,7 @@ fn probe(rule: &lighthouse_spec::Rule, in_file: bool) -> String {
         "{{ {'s': object} }}"
     };
     let scope = serde_json::to_string(&rule.scope).unwrap();
-    // The facts of a subject are built for the fields a check reads; indexing
+    // The attributes of a subject are built for the fields a check reads; indexing
     // by a computed key (never evaluated) asks for all of them.
     let all = if in_file {
         "true || object[string(1)] == null || request.file[string(1)] == null"

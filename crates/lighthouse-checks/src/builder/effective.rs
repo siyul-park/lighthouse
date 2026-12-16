@@ -1,4 +1,4 @@
-//! The `param_structs` fact: the structs that exist only for a function and
+//! The `param_structs` attribute: the structs that exist only for a function and
 //! that its parameters name, with whether each of their fields is optional.
 //!
 //! A struct that exists only for one function (nothing else takes it, nothing

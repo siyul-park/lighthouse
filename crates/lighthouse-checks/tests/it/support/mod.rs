@@ -1,4 +1,4 @@
-//! A synthetic project: symbols, edges and facts written directly in the code
+//! A synthetic project: symbols, edges and attributes written directly in the code
 //! model, checked through the whole engine with one rule.
 #![allow(dead_code)]
 

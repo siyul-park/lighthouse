@@ -1,4 +1,4 @@
-//! What the facts of rules are made of: the fields the rules read, merged by
+//! What the attributes of rules are made of: the fields the rules read, merged by
 //! the sort of subject, and the plugin that supplies the queries.
 
 use std::{collections::BTreeSet, sync::Arc};
@@ -159,7 +159,7 @@ fn registry_pulling() {
 }
 
 #[test]
-fn registry_register_takes_plugins_that_pull_the_facts_the_same_way_and_refuses_another() {
+fn registry_register_takes_plugins_that_pull_the_attributes_the_same_way_and_refuses_another() {
     let (one, other): (Arc<dyn Pulling>, Arc<dyn Pulling>) = (Arc::new(Nothing), Arc::new(Nothing));
     let mut registry = Registry::default();
     registry.register(&named("first", &one)).unwrap();
@@ -185,19 +185,19 @@ fn registry_replace_pulling() {
 }
 
 #[test]
-fn analyzer_context_fact() {
-    let mut facts = lighthouse_plugin::Facts::new();
-    facts.insert("a/count", String::new(), serde_json::json!(3));
+fn analyzer_context_analysis() {
+    let mut analyses = lighthouse_plugin::Analyses::new();
+    analyses.insert("a/count", String::new(), serde_json::json!(3));
     let model = lighthouse_model::ucm::Project::default();
     let ctx = lighthouse_plugin::AnalyzerContext {
         model: &model,
         file: None,
-        facts: &facts,
+        analyses: &analyses,
     };
 
-    assert_eq!(ctx.fact::<u32>("a/count").unwrap(), 3);
+    assert_eq!(ctx.analysis::<u32>("a/count").unwrap(), 3);
     assert!(matches!(
-        ctx.fact::<u32>("a/missing"),
+        ctx.analysis::<u32>("a/missing"),
         Err(Error::MissingFact(_))
     ));
 }

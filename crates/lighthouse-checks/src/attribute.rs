@@ -1,6 +1,6 @@
 //! Attributes on the graph: each is a query of (attribute, file) that gives the
 //! value of every node of its subject in the file, memoized by the graph and
-//! read by checks like a fact. An attribute has its own read class: its facts
+//! read by checks like a attribute. An attribute has its own read class: its attributes
 //! are made for what its own block reads, whichever rule reads it.
 
 use std::{
@@ -26,12 +26,12 @@ use serde_json::Value;
 use crate::{
     Composition,
     builder::{Builder, Over},
-    eval::{Var, cel_fact, compile, to_json},
-    fact::{Fact, Facts, Subject, class_of, subject_key},
+    eval::{Var, cel_var, compile, to_json},
     glob::slashed,
     graph::{Pull, Pulls, READS, SUBJECT, workspace},
     indexes::Queried,
     library::{self, FileScope, NodeScope, Role, Variables},
+    native::{Data, Natives, Subject, class_of, subject_key},
     views::Request,
 };
 
@@ -49,7 +49,7 @@ pub static ATTRIBUTE_PARAMS: Input<String, Options> = Input::new("attribute-para
 /// the compiled attributes.
 pub static ATTRIBUTE_REVISION: Input<String, String> = Input::new("attribute-revision");
 /// The values of an attribute at the nodes of its subject in a file. Kept like
-/// any query: a value computed under an unchanged revision, params and facts
+/// any query: a value computed under an unchanged revision, params and attributes
 /// is the one the next process finds.
 pub static ATTRIBUTE: Query<(String, String), Evaluated> = Query::new("attribute", evaluate);
 
@@ -179,7 +179,7 @@ pub(crate) struct Block {
     variables: Variables,
     expression: Program,
     reads: Reads,
-    /// What the values depend on besides the facts and the params.
+    /// What the values depend on besides the attributes and the params.
     revision: String,
 }
 
@@ -246,7 +246,7 @@ pub enum Evaluated {
     Failed(String),
     /// The value of every node of its subject, by node id (the empty id for a
     /// file).
-    Valued(BTreeMap<String, Fact>),
+    Valued(BTreeMap<String, Data>),
 }
 
 /// Why the values of an attribute in a file were not found.
@@ -348,21 +348,21 @@ pub(crate) fn inject_file(value: &mut Value, deps: &Values) {
     }
 }
 
-/// The subject at `place` of `facts`, the node `id`, as a judgment reads it:
+/// The subject at `place` of `attributes`, the node `id`, as a judgment reads it:
 /// made with the values of the attributes of `deps` that are its fields when
 /// one is a field of nodes, else as the graph holds it; none when it has no
-/// fact.
+/// attribute.
 pub(crate) fn subject(
-    facts: &Arc<Facts>,
+    natives: &Arc<Natives>,
     place: usize,
     deps: &Values,
     id: &str,
 ) -> Option<Subject> {
-    let fact = facts.at(place)?.fact()?;
+    let native = natives.at(place)?.native()?;
     Some(if reads_nodes(deps) {
-        Subject::Made(node(fact.json(), deps, id))
+        Subject::Made(node(native.json(), deps, id))
     } else {
-        Subject::Held(Arc::clone(facts), place)
+        Subject::Held(Arc::clone(natives), place)
     })
 }
 
@@ -372,7 +372,7 @@ pub(crate) fn node(mut value: Value, deps: &Values, id: &str) -> Var {
     if reads_nodes(deps) {
         inject(&mut value, deps, Some(id));
     }
-    cel_fact(&value)
+    cel_var(&value)
 }
 
 /// The values of attribute `id` in `file`, counted as asked for.
@@ -421,8 +421,8 @@ fn inject(value: &mut Value, deps: &Values, id: Option<&str>) {
         let Evaluated::Valued(values) = values.as_ref() else {
             continue;
         };
-        if let Some(fact) = at.and_then(|at| values.get(at)) {
-            map.insert(field.clone(), fact.json());
+        if let Some(native) = at.and_then(|at| values.get(at)) {
+            map.insert(field.clone(), native.json());
         }
     }
 }
@@ -510,7 +510,7 @@ fn run(
     }
     let common = FileScope::new(
         &block.variables,
-        cel_fact(&Value::Object(params)),
+        cel_var(&Value::Object(params)),
         request,
         block.variables.held(true),
     );
@@ -523,7 +523,7 @@ fn run(
         }
         let result = block.value(&common, node).map_err(Stop::Failed)?;
         *nodes += 1;
-        values.insert(key, Fact::from(&result));
+        values.insert(key, Data::from(&result));
         if started.elapsed() > limit {
             return Err(late());
         }
@@ -538,10 +538,10 @@ fn run(
             judge(value.as_ref(), String::new())?;
         }
         Some(sort) => {
-            let facts: Arc<Facts> =
+            let natives: Arc<Natives> =
                 graph.query(&SUBJECT, &(sort.to_owned(), block.class(), file.to_owned()))?;
-            for (place, id) in facts.ids().enumerate() {
-                if let Some(node) = subject(&facts, place, &deps, id) {
+            for (place, id) in natives.ids().enumerate() {
+                if let Some(node) = subject(&natives, place, &deps, id) {
                     judge(node.val(), id.to_owned())?;
                 }
             }
@@ -584,7 +584,7 @@ fn file_value(
         return Err(Stop::incomplete(error.to_string()));
     }
     inject_file(&mut value, deps);
-    Ok(cel_fact(&value))
+    Ok(cel_var(&value))
 }
 
 #[cfg(test)]

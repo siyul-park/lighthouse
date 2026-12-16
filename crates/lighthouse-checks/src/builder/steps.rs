@@ -2,7 +2,7 @@
 //! statements with what each one does, and how the steps spread over the
 //! levels of the call graph. A step's level here is the height of the highest
 //! project function it calls; thresholds, neutral calls and the placement of
-//! external symbols belong to the rules that read these facts.
+//! external symbols belong to the rules that read these attributes.
 
 use std::collections::BTreeMap;
 

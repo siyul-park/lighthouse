@@ -71,7 +71,7 @@ impl Engine {
         if let Some(pulling) = self.registry.pulling() {
             pulling.inputs(graph, &selected, &workspace)?;
         }
-        let facts = self.analyze(graph, (&selected, &inputs), &mut run.timings)?;
+        let analyses = self.analyze(graph, (&selected, &inputs), &mut run.timings)?;
         let refs: Vec<&Input> = inputs.iter().collect();
         let judgment = Judgment {
             rules: &selected,
@@ -90,7 +90,7 @@ impl Engine {
                 rules: &selected,
                 inputs: &inputs,
                 stated: &stated,
-                facts: &facts,
+                analyses: &analyses,
                 directives: &directives,
                 models: &models,
                 graph,
@@ -205,8 +205,9 @@ impl Engine {
         }
         let found = Documents::scan(&self.ws.root, &listing.files, overlays);
         run.notices.extend(found.notices);
-        let facts = self.document_facts((selected, &inputs), &found.documents, &mut run.notices);
-        let documents = lighthouse_plugin::Documents::new(found.documents, facts);
+        let attributes =
+            self.document_attributes((selected, &inputs), &found.documents, &mut run.notices);
+        let documents = lighthouse_plugin::Documents::new(found.documents, attributes);
         Ok(Some((inputs, project.with_documents(documents))))
     }
 
@@ -275,7 +276,7 @@ impl Engine {
     ) -> Result<(), Error> {
         in_order(&mut found);
         let ordinal = Diagnostic::disambiguate(&mut found, |d| model.discriminator(d));
-        let facts = FindingFacts::new(model, scene.facts, scene.inputs);
+        let facts = FindingFacts::new(model, scene.analyses, scene.inputs);
         run.facts = found
             .iter()
             .map(|d| {

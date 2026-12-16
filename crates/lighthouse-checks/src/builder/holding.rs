@@ -27,8 +27,8 @@ pub(super) struct Holding {
 }
 
 impl Builder<'_> {
-    /// The facts of the holding graph of `symbol`, each when `needs` asks.
-    pub(super) fn holding_facts(
+    /// The attributes of the holding graph of `symbol`, each when `needs` asks.
+    pub(super) fn holding_fields(
         &self,
         map: &mut Map<String, Value>,
         symbol: &Symbol,

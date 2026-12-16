@@ -174,7 +174,7 @@ fn run(
     let root = tempfile::tempdir().unwrap();
     let ws = Workspace::new(root.path());
     let options = Options::new();
-    let facts = json!({});
+    let natives = json!({});
     let queries = lighthouse_checks::probe::queries(project, &ws);
     let values = fixer.values(&ValuesRequest {
         file: Path::new(FILE),
@@ -186,7 +186,7 @@ fn run(
     })?;
     fixer.fix(&FixRequest {
         finding,
-        facts: &facts,
+        facts: &natives,
         rule: &rule,
         options: &options,
         project,

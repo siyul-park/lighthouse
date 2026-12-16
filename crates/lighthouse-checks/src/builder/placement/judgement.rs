@@ -63,10 +63,10 @@ impl Judgement {
     }
 
     /// The coarsest level at which the function is in the wrong place: its
-    /// module, or the type it is a method of in all but name. The fact names as
+    /// module, or the type it is a method of in all but name. The attribute names as
     /// `level` only the owner, which a rule on by default reports, because
     /// a level stands for the order findings of the function. A wrong module
-    /// (`move`) and file (`file.misfiled`) are data of the fact for the
+    /// (`move`) and file (`file.misfiled`) are data of the attribute for the
     /// rules that a model answers.
     pub(super) fn coarsest(&mut self) -> &'static str {
         let moved = self

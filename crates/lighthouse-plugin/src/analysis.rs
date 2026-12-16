@@ -1,7 +1,7 @@
 //! Analyzers as queries: `analysis(id, file)` runs the analyzer `id` over the
 //! graph's view of the model for one file, and `analysis(id, "")` runs a
 //! project-scope analyzer. What an analyzer reads of the model, of the text of
-//! its file and of the facts it requires is recorded as the dependencies of
+//! its file and of the analyses it requires is recorded as the dependencies of
 //! its query, so an edit that moves none of them runs it again for no file.
 //!
 //! The analyzers are the code a query calls through, so they are the graph's
@@ -23,32 +23,32 @@ use lighthouse_model::{
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use crate::{Analyzer, Facts, Registry, Workspace};
+use crate::{Analyses, Analyzer, Registry, Workspace};
 
 /// How long one attribute may take in one file unless a run says otherwise.
 pub const DEFAULT_ATTRIBUTE_DEADLINE: Duration = Duration::from_secs(10);
 
-/// The fact of the analyzer `id` for a file, or for the project when the key
+/// The analysis of the analyzer `id` for a file, or for the project when the key
 /// is empty, as JSON.
 pub static ANALYSIS: Query<(String, String), String> = Query::new("analysis", analysis);
 
 /// What an analyzer reads: the model through the graph's view, the file it is
-/// run for with its text, and the facts of the analyzers it requires.
+/// run for with its text, and the analyses of the analyzers it requires.
 pub struct AnalyzerContext<'a> {
     pub model: &'a dyn Model,
     /// The focused file and its text; `None` for project scope.
     pub file: Option<(&'a File, &'a str)>,
-    pub facts: &'a Facts,
+    pub analyses: &'a Analyses,
 }
 
 impl AnalyzerContext<'_> {
-    /// The fact of a required analyzer for the focused file, else its project
-    /// fact.
-    pub fn fact<T: DeserializeOwned>(&self, analyzer: &str) -> Result<T, crate::Error> {
+    /// The analysis of a required analyzer for the focused file, else its project
+    /// analysis.
+    pub fn analysis<T: DeserializeOwned>(&self, analyzer: &str) -> Result<T, crate::Error> {
         let file = self.file.map(|(f, _)| f.path.to_string_lossy());
         let value = file
-            .and_then(|key| self.facts.get(analyzer, &key))
-            .or_else(|| self.facts.get(analyzer, ""))
+            .and_then(|key| self.analyses.get(analyzer, &key))
+            .or_else(|| self.analyses.get(analyzer, ""))
             .ok_or_else(|| crate::Error::MissingFact(analyzer.to_owned()))?;
         T::deserialize(value).map_err(|e| crate::Error::BadFact {
             analyzer: analyzer.to_owned(),
@@ -187,14 +187,14 @@ pub type OverlaidOf = fn(&Graph, &str) -> Result<Option<String>, Error>;
 /// content as a dependency; `None` for a file that is no text.
 pub type TextOf = fn(&Graph, &str) -> Result<Arc<Option<String>>, Error>;
 
-/// The facts of the analyzers `requires`, read as queries.
+/// The analyses of the analyzers `requires`, read as queries.
 pub(crate) fn required(
     graph: &Graph,
     analyzers: &Runtime,
     requires: &[String],
     file: &str,
-) -> Result<Facts, Error> {
-    let mut facts = Facts::new();
+) -> Result<Analyses, Error> {
+    let mut analyses = Analyses::new();
     for id in requires {
         let scope = analyzers.analyzer(id)?.manifest().scope;
         let keys: Vec<String> = match (scope, file) {
@@ -208,17 +208,17 @@ pub(crate) fn required(
         for key in keys {
             let json = graph.query(&ANALYSIS, &(id.clone(), key.clone()))?;
             let value = serde_json::from_str(&json).map_err(|e| Error::Encode(e.to_string()))?;
-            facts.insert(id, key, value);
+            analyses.insert(id, key, value);
         }
     }
-    Ok(facts)
+    Ok(analyses)
 }
 
 fn analysis(graph: &Graph, (id, file): &(String, String)) -> Result<String, Error> {
     let analyzers = Runtime::of(graph)?;
     graph.input(&VERSION, &"binary".to_owned())?;
     let analyzer = analyzers.analyzer(id)?;
-    let facts = required(graph, analyzers, &analyzer.manifest().requires, file)?;
+    let analyses = required(graph, analyzers, &analyzer.manifest().requires, file)?;
     let held = Held::default();
     let view = View::new(graph, &held)?;
     let text = match file.as_str() {
@@ -230,15 +230,15 @@ fn analysis(graph: &Graph, (id, file): &(String, String)) -> Result<String, Erro
         None if file.is_empty() => None,
         None => return Ok(Value::Null.to_string()),
     };
-    let fact = analyzer
+    let analysis = analyzer
         .run(&AnalyzerContext {
             model: &view,
             file: focus,
-            facts: &facts,
+            analyses: &analyses,
         })
         .map_err(|e| Error::Encode(format!("{id}: {e}")))?;
     if let Some(error) = view.failure() {
         return Err(error);
     }
-    Ok(fact.to_string())
+    Ok(analysis.to_string())
 }

@@ -1,5 +1,5 @@
-//! The facts that let a cel check read what a native rule read once: `gap`
-//! of a method, and the function fact of a symbol (`symbol.func`).
+//! The attributes that let a cel check read what a native rule read once: `gap`
+//! of a method, and the function attribute of a symbol (`symbol.func`).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -50,7 +50,7 @@ pub(crate) fn flagged_in(
 ) -> BTreeSet<(String, u32)> {
     let subject = if select == "module" { "module" } else { "file" };
     let text = format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/facts\nspec:\n  title: Facts\n  context: A check.\n  scope: {{ subject: {subject}{extra} }}\n  requirement: A check MUST hold.\n  severity: warn\n  check:\n    type: cel\n    select: {select}\n    where: {}\n    message: \"{{{{ {} }}}}\"\n{EXAMPLES}",
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/natives\nspec:\n  title: Natives\n  context: A check.\n  scope: {{ subject: {subject}{extra} }}\n  requirement: A check MUST hold.\n  severity: warn\n  check:\n    type: cel\n    select: {select}\n    where: {}\n    message: \"{{{{ {} }}}}\"\n{EXAMPLES}",
         serde_json::to_string(condition).unwrap(),
         match select {
             "function" => "object.name",
@@ -59,7 +59,7 @@ pub(crate) fn flagged_in(
         },
     );
     let catalog = Catalog::from_local(
-        BTreeMap::from([("facts.yaml".to_owned(), text)]),
+        BTreeMap::from([("natives.yaml".to_owned(), text)]),
         &lighthouse_test_support::cel(),
     )
     .unwrap();
@@ -71,7 +71,7 @@ pub(crate) fn flagged_in(
                 plugin: &plugin,
                 id: "local",
             },
-            "local/facts",
+            "local/natives",
             options.clone(),
         )
         .into_iter()
@@ -165,7 +165,7 @@ fn gap_names_the_previous_method_and_what_lies_between() {
 }
 
 #[test]
-fn symbol_func_is_the_function_fact_of_a_function_and_null_of_a_type() {
+fn symbol_func_is_the_function_attribute_of_a_function_and_null_of_a_type() {
     let mut w = World::default();
     let ty = w.symbol("m", "Thing", SymbolKind::Type, "m/a.ucm");
     let big = w.func("m", "Big", "m/a.ucm");
@@ -190,7 +190,7 @@ fn symbol_func_is_the_function_fact_of_a_function_and_null_of_a_type() {
 }
 
 #[test]
-fn symbol_func_reads_the_same_facts_as_a_function_select() {
+fn symbol_func_reads_the_same_attributes_as_a_function_select() {
     let w = crowded();
     let options = json!({});
     let by_symbol = "object.func != null && object.func.gap.between.exists(b, b.kind != 'method' || b.owner_key != object.func.owner_key)";
