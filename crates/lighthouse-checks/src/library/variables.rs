@@ -98,10 +98,12 @@ pub(crate) fn variables(
             ))
         })
         .collect::<Result<_, Error>>()?;
-    let level: Vec<bool> = tainted(&values, reads_object)
-        .into_iter()
-        .map(|tainted| !tainted)
-        .collect();
+    let level: Vec<bool> = tainted(&values, |program| {
+        reads_object(program) || reads_module(program)
+    })
+    .into_iter()
+    .map(|tainted| !tainted)
+    .collect();
     let read: Vec<&Program> = values
         .iter()
         .map(|(_, program)| program.as_ref())
@@ -112,6 +114,7 @@ pub(crate) fn variables(
     check_roots(id, &names, read.iter().copied(), role)?;
     let shared = tainted(&values, |program| {
         reads_object(program)
+            || reads_module(program)
             || lighthouse_spec::root_reads(program, REQUEST)
                 .fields
                 .contains("finding")
@@ -167,6 +170,14 @@ fn tainted(values: &[(String, Arc<Program>)], seed: impl Fn(&Program) -> bool) -
 }
 
 /// Whether `program` reads the `object`.
+/// Whether the program reads `request.module`: the module of the node
+/// judged, not of the file.
+fn reads_module(program: &Program) -> bool {
+    lighthouse_spec::root_reads(program, REQUEST)
+        .fields
+        .contains("module")
+}
+
 fn reads_object(program: &Program) -> bool {
     lighthouse_spec::program_identifiers(program).contains(OBJECT)
 }

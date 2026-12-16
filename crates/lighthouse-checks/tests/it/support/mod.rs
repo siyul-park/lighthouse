@@ -2,7 +2,7 @@
 //! model, checked through the whole engine with one rule.
 #![allow(dead_code)]
 
-use std::{collections::BTreeMap, fs, sync::Arc};
+use std::{collections::BTreeMap, fs, path::Path, sync::Arc};
 
 use lighthouse_checks::{Checks, metrics::Metrics};
 use lighthouse_engine::{Engine, Planted, RuleTester};
@@ -20,7 +20,7 @@ use lighthouse_plugin::{
 };
 use lighthouse_spec::Catalog;
 use lighthouse_spec::Config;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// Reads a UCM fragment as JSON, the way an out-of-process provider would send it.
 struct Wire(LanguageManifest);
@@ -603,6 +603,23 @@ impl World {
     ) -> lighthouse_engine::Run {
         let dir = tempfile::tempdir().unwrap();
         let engine = self.engine(catalog, rules, options, &dir);
+        let ids: Vec<String> = rules.iter().map(|(_, rule)| (*rule).to_owned()).collect();
+        engine.check(&[], &ids).unwrap()
+    }
+
+    /// The run of the `rules` over the world written to `dir`, with the
+    /// graph kept in `cache`: a run over a changed world after one over the
+    /// world as it was is a warm run.
+    pub fn run_cached(
+        &self,
+        catalog: &Catalog,
+        rules: &[(&Subject, &str)],
+        dir: &tempfile::TempDir,
+        cache: &Path,
+    ) -> lighthouse_engine::Run {
+        let engine = self
+            .engine(catalog, rules, json!({}), dir)
+            .with_cache(cache.join("cache"), u64::MAX);
         let ids: Vec<String> = rules.iter().map(|(_, rule)| (*rule).to_owned()).collect();
         engine.check(&[], &ids).unwrap()
     }

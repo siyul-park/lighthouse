@@ -109,6 +109,20 @@ pub(crate) fn index(project: &dyn Model) -> BTreeMap<&str, Declared<'_>> {
     modules
 }
 
+/// The attributes every module that declares a symbol has of itself, by path:
+/// what a check about modules reads of it before what it asks for.
+pub(crate) fn values(project: &dyn Model) -> BTreeMap<String, crate::native::Data> {
+    let declared = index(project);
+    project
+        .modules()
+        .filter_map(|module| {
+            let declared = declared.get(module.path.as_str())?;
+            let value = crate::base::module(module, declared);
+            Some((module.path.clone(), crate::native::Data::from(&value)))
+        })
+        .collect()
+}
+
 fn declares(symbol: &Symbol) -> bool {
     symbol.owner.is_none()
         && symbol.name != "init"

@@ -363,6 +363,7 @@ fn names(read: &FieldRead, select: Option<AttributeSubject>, attribute: &Attribu
             _ if !read.via.is_empty() => attribute.subject != AttributeSubject::File,
             Anchor::Object => select.is_some_and(|s| attribute.subject.covers(s)),
             Anchor::RequestFile => attribute.subject == AttributeSubject::File,
+            Anchor::RequestModule => attribute.subject == AttributeSubject::Module,
             Anchor::Other => attribute.subject != AttributeSubject::File,
         }
 }
@@ -493,6 +494,7 @@ fn declared(
             let Some(start) = (match read.anchor {
                 Anchor::Object => node,
                 Anchor::RequestFile => Some(AttributeSubject::File),
+                Anchor::RequestModule => Some(AttributeSubject::Module),
                 Anchor::Other => None,
             }) else {
                 continue;
@@ -600,6 +602,7 @@ fn read_natives<'a>(
             let start = match read.anchor {
                 Anchor::Object => node,
                 Anchor::RequestFile => Some(AttributeSubject::File),
+                Anchor::RequestModule => Some(AttributeSubject::Module),
                 Anchor::Other => None,
             };
             let Some(Shape::Node(subject)) = start.map(|s| walk(s, &read.via, natives)) else {

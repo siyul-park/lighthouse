@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use lighthouse_model::ucm::{Model, Module, SymbolId, SymbolKind, Visibility};
+use lighthouse_model::ucm::{Model, SymbolId, SymbolKind, Visibility};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -52,8 +52,7 @@ impl Builder<'_> {
     /// - `reaches`: the private functions, methods and fields of the parent it
     ///   uses, as nodes sorted by id;
     /// - `called`: the parent uses it.
-    pub(super) fn module_parent(&self, module: &Module) -> Value {
-        let path = module.path.as_str();
+    pub(super) fn module_parent(&self, path: &str) -> Value {
         let used = self.indexes.parent(path);
         let parent = parent_of(path).filter(|p| self.project.module(p).is_some());
         let Some(parent) = parent.filter(|_| used.production) else {

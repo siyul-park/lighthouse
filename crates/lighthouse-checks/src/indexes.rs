@@ -28,6 +28,7 @@ use crate::{
     },
     layout::contains,
     metrics::{MEASURES, Measures, measure},
+    modules::values,
     naming::{Credited, credited},
     native::{Data, subject_key, subject_of},
 };
@@ -43,6 +44,8 @@ pub const PARENTS: &str = "parents";
 pub const SPLIT: &str = "split";
 pub const PLACEMENT: &str = "placement";
 pub const TESTS: &str = "tests";
+/// What a module is of itself, by its path.
+pub const MODULE: &str = "module";
 pub const CALL_CYCLES: &str = "call_cycles";
 pub const CREDITED: &str = "credited";
 
@@ -70,6 +73,8 @@ pub trait Indexes {
     fn call_cycle(&self, id: &SymbolId) -> Vec<String>;
     /// The modules holding tests of `module` or of one that holds it.
     fn tests(&self, module: &str) -> Vec<String>;
+    /// What the module at `path` is of itself; `None` when it declares no symbol.
+    fn module(&self, path: &str) -> Option<Data>;
     /// The tests of `modules` by the part of their names after `prefix`.
     fn credited(&self, prefix: &str, modules: &[String]) -> Arc<Credited>;
     /// What is measured of a function, method or variable; `None` for a
@@ -94,6 +99,7 @@ pub struct Computed<'a> {
     splits: OnceLock<BTreeMap<SymbolId, Data>>,
     placements: OnceLock<BTreeMap<SymbolId, Data>>,
     tests: OnceLock<BTreeMap<String, Vec<String>>>,
+    modules: OnceLock<BTreeMap<String, Data>>,
     call_cycles: OnceLock<BTreeMap<String, Vec<String>>>,
     credited: Mutex<BTreeMap<String, Arc<Credited>>>,
 }
@@ -112,6 +118,7 @@ impl<'a> Computed<'a> {
             splits: OnceLock::new(),
             placements: OnceLock::new(),
             tests: OnceLock::new(),
+            modules: OnceLock::new(),
             call_cycles: OnceLock::new(),
             credited: Mutex::default(),
         }
@@ -172,6 +179,11 @@ impl Indexes for Computed<'_> {
     fn call_cycle(&self, id: &SymbolId) -> Vec<String> {
         let index = self.call_cycles.get_or_init(|| call_cycles(self.model));
         index.get(id.as_str()).cloned().unwrap_or_default()
+    }
+
+    fn module(&self, path: &str) -> Option<Data> {
+        let index = self.modules.get_or_init(|| values(self.model));
+        index.get(path).cloned()
     }
 
     fn tests(&self, module: &str) -> Vec<String> {
@@ -244,6 +256,7 @@ impl Computed<'_> {
             TYPES => Arc::new(self.types(key)),
             PARENTS => Arc::new(self.parent(key)),
             TESTS => Arc::new(self.tests(key)),
+            MODULE => Arc::new(self.module(key)),
             _ => return None,
         })
     }
@@ -346,6 +359,10 @@ impl Indexes for Queried<'_> {
 
     fn call_cycle(&self, id: &SymbolId) -> Vec<String> {
         self.pull(CALL_CYCLES, id.as_str())
+    }
+
+    fn module(&self, path: &str) -> Option<Data> {
+        self.pull(MODULE, path)
     }
 
     fn tests(&self, module: &str) -> Vec<String> {

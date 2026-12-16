@@ -331,28 +331,54 @@ impl<'a> Builder<'a> {
         module: &lighthouse_model::ucm::Module,
         declared: &crate::modules::Declared,
     ) -> Value {
-        let mut value = base::module(module, declared);
+        self.module_value(base::module(module, declared), &module.path)
+    }
+
+    /// The module at `path`, as the project says of it; `None` when it
+    /// declares no symbol.
+    pub(crate) fn module_at(&self, path: &str) -> Option<Value> {
+        let value = self.indexes.module(path)?.json();
+        Some(self.module_value(value, path))
+    }
+
+    /// The module at `path` as `request.module` holds it for the judgments
+    /// of `scope`: found once per module, and only when a check reads it.
+    pub(crate) fn request_module(
+        &self,
+        scope: &crate::library::FileScope<'_>,
+        path: Option<&str>,
+    ) -> Option<crate::eval::Var> {
+        let path = path.filter(|_| self.needs.request_module())?;
+        scope.module(path, || {
+            self.module_at(path)
+                .map(|value| crate::eval::cel_var(&value))
+        })
+    }
+
+    /// `value`, what the module at `path` is of itself, with the attributes
+    /// its check asks for.
+    fn module_value(&self, mut value: Value, path: &str) -> Value {
         if self.needs.field("symbols") {
             let mut symbols: Vec<&Symbol> = self
                 .project
                 .symbols()
-                .filter(|s| s.id.module() == module.path)
+                .filter(|s| s.id.module() == path)
                 .collect();
             symbols.sort_by_key(|s| (&s.file, base::span_of(self.project, &s.id).start, &s.id));
             value["symbols"] =
                 Value::Array(symbols.into_iter().map(|s| self.related(s, 1)).collect());
         }
         if self.needs.field("types") {
-            value["types"] = self.module_types(&module.path);
+            value["types"] = self.module_types(path);
         }
         if self.needs.field("parent") {
-            value["parent"] = self.module_parent(module);
+            value["parent"] = self.module_parent(path);
         }
         if self.needs.field("imports") {
-            value["imports"] = json!(self.indexes.imports(&module.path));
+            value["imports"] = json!(self.indexes.imports(path));
         }
         if self.needs.field("tests") {
-            value["tests"] = json!(self.indexes.tests(&module.path));
+            value["tests"] = json!(self.indexes.tests(path));
         }
         value
     }
@@ -747,7 +773,7 @@ impl<'a> Builder<'a> {
         })
     }
 
-    fn file_module(&self, file: &lighthouse_model::ucm::File) -> Option<String> {
+    pub(crate) fn file_module(&self, file: &lighthouse_model::ucm::File) -> Option<String> {
         self.project
             .symbols_in(&file.path)
             .min_by(|a, b| {

@@ -32,7 +32,12 @@ impl Evaluation<'_> {
                     symbol: None,
                 };
                 Ok(self
-                    .judge(value, anchor, &file.path.to_string_lossy())?
+                    .judge(
+                        value,
+                        anchor,
+                        &file.path.to_string_lossy(),
+                        self.module_of_file(file).as_deref(),
+                    )?
                     .into_iter()
                     .collect())
             }
@@ -117,7 +122,12 @@ impl Evaluation<'_> {
                 span: event.span,
                 symbol: Some(function.id.clone()),
             };
-            found.extend(self.judge(event.native, place, &event.key)?);
+            found.extend(self.judge(
+                event.native,
+                place,
+                &event.key,
+                Some(function.id.module()),
+            )?);
         }
         Ok(found)
     }
@@ -142,7 +152,12 @@ impl Evaluation<'_> {
                 span: comment.span,
                 symbol: None,
             };
-            found.extend(self.judge(value, place, &comment.text)?);
+            found.extend(self.judge(
+                value,
+                place,
+                &comment.text,
+                self.module_of_file(file).as_deref(),
+            )?);
         }
         Ok(found)
     }
@@ -167,7 +182,12 @@ impl Evaluation<'_> {
                 symbol: None,
             };
             let key = directive["snippet"].as_str().unwrap_or_default().to_owned();
-            found.extend(self.judge(cel_var(&directive), place, &key)?);
+            found.extend(self.judge(
+                cel_var(&directive),
+                place,
+                &key,
+                self.module_of_file(file).as_deref(),
+            )?);
         }
         Ok(found)
     }
@@ -193,7 +213,7 @@ impl Evaluation<'_> {
                         span: top_of_file(),
                         symbol: None,
                     };
-                    found.extend(self.judge(value, place, &module.path)?);
+                    found.extend(self.judge(value, place, &module.path, Some(&module.path))?);
                 }
             }
             Select::Edge => {
@@ -201,7 +221,7 @@ impl Evaluation<'_> {
                     let value = cel_var(&base::edge(project, edge));
                     let key = base::edge_key(edge);
                     let place = || edge_anchor(ctx, &declared, at, edge);
-                    found.extend(self.judge_at(value, place, &key)?);
+                    found.extend(self.judge_at(value, place, &key, None)?);
                 }
             }
             Select::Rule => found.extend(self.check_rules(ctx.documents)?),
@@ -225,7 +245,7 @@ impl Evaluation<'_> {
             };
             // A rule is the same one under another name.
             let key = document.uid.as_deref().unwrap_or(&document.name);
-            found.extend(self.judge(value, place, key)?);
+            found.extend(self.judge(value, place, key, None)?);
         }
         Ok(found)
     }
@@ -240,7 +260,7 @@ impl Evaluation<'_> {
             span: crate::base::span_of(self.builder.project(), &symbol.id),
             symbol: Some(symbol.id.clone()),
         };
-        self.judge(value, place, symbol.id.as_str())
+        self.judge(value, place, symbol.id.as_str(), Some(symbol.id.module()))
     }
 
     /// Evaluates the rule for one selected value; a finding is reported at
@@ -251,8 +271,18 @@ impl Evaluation<'_> {
         value: impl Into<Subject>,
         place: Anchor,
         key: &str,
+        module: Option<&str>,
     ) -> Result<Option<Diagnostic>, PluginError> {
-        self.judge_at(value, || Some(place), key)
+        self.judge_at(value, || Some(place), key, module)
+    }
+
+    /// The module of the first symbol of `file` by position, when a check
+    /// reads `request.module`: the module the file's subjects are in.
+    fn module_of_file(&self, file: &File) -> Option<String> {
+        if !self.rule.variables.needs.request_module() {
+            return None;
+        }
+        self.builder.file_module(file)
     }
 
     /// [`Evaluation::judge`] for a subject whose place is found only when the
@@ -262,9 +292,11 @@ impl Evaluation<'_> {
         value: impl Into<Subject>,
         place: impl FnOnce() -> Option<Anchor>,
         key: &str,
+        module: Option<&str>,
     ) -> Result<Option<Diagnostic>, PluginError> {
         let value = value.into();
-        let judged = NodeScope::new(&self.shared, Some(value.val()));
+        let judged = NodeScope::new(&self.shared, Some(value.val()))
+            .in_module(self.builder.request_module(&self.shared, module));
         self.judge_in(&judged, place, key).map_err(|error| {
             judged.failure().map_or(error, |message| {
                 PluginError::Incomplete(format!("{}: execution error: {message}", self.meta.id))

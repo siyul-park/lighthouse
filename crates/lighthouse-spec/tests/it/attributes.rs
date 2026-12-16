@@ -365,7 +365,7 @@ fn field_reads() {
         via: Vec::new(),
         field: field.to_owned(),
     };
-    use lighthouse_spec::Anchor::{Object, Other, RequestFile};
+    use lighthouse_spec::Anchor::{Object, Other, RequestFile, RequestModule};
 
     let found = reads(
         "object.a == request.file.b && x.c == variables.d.e && params.f == request.rule.g && object['h'] == 1",
@@ -376,6 +376,14 @@ fn field_reads() {
     for data in ["d", "e", "f", "g"] {
         assert!(!found.iter().any(|r| r.field == data), "{data}");
     }
+
+    let module = reads("request.module.imports.exists(i, i == request.module.path)");
+    assert!(module.contains(&read(RequestModule, "imports")));
+    assert!(module.contains(&read(RequestModule, "path")));
+    assert!(
+        !module.iter().any(|r| r.anchor != RequestModule),
+        "{module:?}"
+    );
 }
 
 #[test]

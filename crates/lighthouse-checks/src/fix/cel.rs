@@ -2,6 +2,7 @@
 //! subject of a finding with the variables of its check.
 
 use cel::Program;
+use lighthouse_model::ucm::SymbolId;
 use lighthouse_plugin::{Error as PluginError, FixRequest, Text, ValuesRequest};
 use lighthouse_spec::{AttributeRef, Rule, Select};
 use serde_json::{Value, json};
@@ -151,7 +152,14 @@ impl EditsFixer {
             found,
         )
         .map_err(fail)?;
-        let node = NodeScope::new(&file, object.as_deref());
+        let of = finding
+            .symbol
+            .as_deref()
+            .and_then(SymbolId::parse)
+            .map(|id| id.module().to_owned())
+            .or_else(|| builder.file_module(project.file(&finding.file)?));
+        let node = NodeScope::new(&file, object.as_deref())
+            .in_module(builder.request_module(&file, of.as_deref()));
         let mut scope = self.variables.library.new_inner_scope();
         scope.set_variable_resolver(&node);
         let returned = match self.edits.execute(&scope) {

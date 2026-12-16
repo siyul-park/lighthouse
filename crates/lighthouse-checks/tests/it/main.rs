@@ -42,6 +42,7 @@ mod probe;
 mod real_subjects;
 mod region_options;
 mod related;
+mod request_module;
 mod rule_needs;
 mod rules;
 mod rust;

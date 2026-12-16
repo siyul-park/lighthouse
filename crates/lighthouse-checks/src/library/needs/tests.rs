@@ -215,6 +215,17 @@ fn an_attribute_field_and_what_is_read_beneath_it_are_no_fields_of_the_model() {
 }
 
 #[test]
+fn the_module_of_the_request_is_read_as_a_node_of_its_own() {
+    let needs = attributed(
+        "request.module.imports.size() > 0 && object.name == ''",
+        &[],
+    );
+
+    assert!(needs.request_module() && !needs.request_file());
+    assert!(needs.field("imports") && needs.field("name"));
+}
+
+#[test]
 fn a_computed_key_beneath_an_attribute_is_not_dynamic() {
     let needs = attributed(
         "request.file.layout[key] == object.conventional_method",

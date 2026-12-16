@@ -23,7 +23,7 @@ pub const ROOTS: [&str; 4] = [OBJECT, PARAMS, VARIABLES, REQUEST];
 
 /// What `request` has: the file of the run, the rule, the finding of a
 /// fix and the language.
-pub const REQUEST_FIELDS: [&str; 4] = ["file", "rule", "finding", "language"];
+pub const REQUEST_FIELDS: [&str; 5] = ["file", "module", "rule", "finding", "language"];
 
 /// What a program reads of one of the roots: the fields it names and whether
 /// it also reads the root as a whole or by a computed key.
@@ -103,7 +103,7 @@ impl Reading {
     fn read(&self, operand: &IdedExpr, field: &str) -> Option<FieldRead> {
         if self.origins.origin(operand) != Origin::Node
             || rooted_in(operand, VARIABLES)
-            || (rooted_in(operand, REQUEST) && !beneath_request_file(operand))
+            || (rooted_in(operand, REQUEST) && !beneath_request_node(operand))
         {
             return None;
         }
@@ -123,6 +123,8 @@ pub enum Anchor {
     Object,
     /// The file of the run, `request.file`.
     RequestFile,
+    /// The module of the subject, `request.module`.
+    RequestModule,
     /// Any other value of the model: an element of a list, a bound name.
     Other,
 }
@@ -396,17 +398,18 @@ pub(crate) fn template_problem(cel: &Env, what: &str, text: &str) -> Option<Stri
     }
 }
 
-/// Whether `expr` is `request.file` or read beneath it: the only part of the
-/// `request` that is a node of the model.
-fn beneath_request_file(expr: &IdedExpr) -> bool {
+/// Whether `expr` is `request.file` or `request.module`, or read beneath
+/// one: the only parts of the `request` that are nodes of the model.
+fn beneath_request_node(expr: &IdedExpr) -> bool {
     match &expr.expr {
         Expr::Select(select) => {
-            (select.field == "file" && is_root(&select.operand, REQUEST))
-                || beneath_request_file(&select.operand)
+            (matches!(select.field.as_str(), "file" | "module")
+                && is_root(&select.operand, REQUEST))
+                || beneath_request_node(&select.operand)
         }
         Expr::Call(call) if is_keyed(&call.func_name) => {
-            call.args.first().is_some_and(beneath_request_file)
-                || call.target.as_deref().is_some_and(beneath_request_file)
+            call.args.first().is_some_and(beneath_request_node)
+                || call.target.as_deref().is_some_and(beneath_request_node)
         }
         _ => false,
     }

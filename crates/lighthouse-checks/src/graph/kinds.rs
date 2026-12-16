@@ -39,8 +39,8 @@ use crate::{
         subjects, tests,
     },
     indexes::{
-        CALL_CYCLES, CREDITED, IMPORTS, Indexes, NAMES, OWNED, PARENTS, PLACEMENT, Queried, SPLIT,
-        TAKERS, TESTS, TYPES, USERS, credit_of, tests_of,
+        CALL_CYCLES, CREDITED, IMPORTS, Indexes, MODULE, NAMES, OWNED, PARENTS, PLACEMENT, Queried,
+        SPLIT, TAKERS, TESTS, TYPES, USERS, credit_of, tests_of,
     },
     metrics::{MEASURES, Measures},
     naming::{Credited, credited},
@@ -81,6 +81,7 @@ pub enum Aggregate {
     Splits(BTreeMap<SymbolId, Data>),
     Placements(BTreeMap<SymbolId, Data>),
     Tests(BTreeMap<String, Vec<String>>),
+    Modules(BTreeMap<String, Data>),
 }
 
 /// What an index says of one key.
@@ -108,6 +109,7 @@ pub enum Sort {
     Splits,
     Placements,
     Tests,
+    Modules,
 }
 
 impl Sort {
@@ -124,6 +126,7 @@ impl Sort {
             SPLIT => Self::Splits,
             PLACEMENT => Self::Placements,
             TESTS => Self::Tests,
+            MODULE => Self::Modules,
             _ => return None,
         })
     }
@@ -288,6 +291,7 @@ fn aggregate(graph: &Graph, sort: &Sort) -> Result<Aggregate, Error> {
             }
         }
         Sort::Tests => Aggregate::Tests(tests(model)),
+        Sort::Modules => Aggregate::Modules(crate::modules::values(model)),
     };
     view.failure().map_or(Ok(found), Err)
 }
@@ -333,6 +337,7 @@ fn index(graph: &Graph, (name, key): &(String, String)) -> Result<Entry, Error> 
         (PLACEMENT, Aggregate::Placements(map)) => {
             Entry::Data(id().and_then(|id| map.get(&id).cloned()))
         }
+        (MODULE, Aggregate::Modules(map)) => Entry::Data(map.get(key.as_str()).cloned()),
         (TESTS, Aggregate::Tests(roots)) => Entry::Strings(tests_of(roots, key)),
         _ => return Err(failed(format!("`{name}` is no index"))),
     })

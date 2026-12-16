@@ -15,7 +15,7 @@ use cel::{Program, common::value::Val};
 use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
 use lighthouse_model::{
     Options,
-    ucm::{File, Held, Model, View},
+    ucm::{File, Held, Model, SymbolId, View},
 };
 use lighthouse_plugin::{Queries, Reads, Runtime, Text};
 use lighthouse_protocol::hash;
@@ -241,8 +241,13 @@ impl Block {
 
     /// The value of the node `node`, none when it reads an attribute the
     /// node has not (so it has none either), or why there is none.
-    fn value(&self, file: &FileScope<'_>, node: &dyn Val) -> Result<Option<Value>, String> {
-        let node = NodeScope::new(file, Some(node));
+    fn value(
+        &self,
+        file: &FileScope<'_>,
+        node: &dyn Val,
+        module: Option<Var>,
+    ) -> Result<Option<Value>, String> {
+        let node = NodeScope::new(file, Some(node)).in_module(module);
         let mut scope = self.variables.library.new_inner_scope();
         scope.set_variable_resolver(&node);
         match self.expression.execute(&scope) {
@@ -581,6 +586,11 @@ fn run(
         request,
         block.variables.held(true),
     );
+    let modules = block
+        .variables
+        .needs
+        .request_module()
+        .then(|| Builder::over(over, &block.variables.needs, &language));
     let mut values = BTreeMap::new();
     let limit = Runtime::of(graph)?.attribute_deadline();
     let mut judge = |node: &dyn Val, key: String| -> Result<(), Stop> {
@@ -588,7 +598,13 @@ fn run(
         if started.elapsed() > limit {
             return Err(late());
         }
-        if let Some(result) = block.value(&common, node).map_err(Stop::Failed)? {
+        let module = modules.as_ref().and_then(|builder| {
+            let of = SymbolId::parse(&key)
+                .map(|id| id.module().to_owned())
+                .or_else(|| builder.file_module(over.model.file(path)?));
+            builder.request_module(&common, of.as_deref())
+        });
+        if let Some(result) = block.value(&common, node, module).map_err(Stop::Failed)? {
             *nodes += 1;
             values.insert(key, Data::from(&result));
         }

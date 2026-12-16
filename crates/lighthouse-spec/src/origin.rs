@@ -163,6 +163,14 @@ impl Origins {
                     via: Vec::new(),
                 })
             }
+            Expr::Select(select)
+                if select.field == "module" && is_root(&select.operand, REQUEST) =>
+            {
+                Some(ReadPath {
+                    anchor: Anchor::RequestModule,
+                    via: Vec::new(),
+                })
+            }
             Expr::Select(select) => self.beneath(expr, &select.operand, &select.field),
             Expr::Call(call) if is_keyed(&call.func_name) => {
                 let operands: Vec<&IdedExpr> =

@@ -35,6 +35,8 @@ pub(crate) struct Needs {
     unknown: Level,
     /// Whether some expression reads `request.file`.
     request_file: bool,
+    /// Whether some expression reads `request.module`.
+    request_module: bool,
     /// Whether `request.file.directives` is explicitly read (only available when
     /// judging directive subjects after suppression).
     file_directives: bool,
@@ -209,6 +211,11 @@ impl Needs {
         self.request_file
     }
 
+    /// Whether some expression reads `request.module`.
+    pub(crate) fn request_module(&self) -> bool {
+        self.request_module
+    }
+
     /// Whether the source explicitly reads `request.file.directives`.
     pub(crate) fn reads_file_directives(&self) -> bool {
         self.file_directives
@@ -281,7 +288,10 @@ impl Needs {
     fn read_field(&mut self, name: &str, operand: &IdedExpr) {
         match self.origins.origin(operand) {
             Origin::Variables | Origin::Attribute => {}
-            Origin::Request => self.request_file |= name == "file",
+            Origin::Request => {
+                self.request_file |= name == "file";
+                self.request_module |= name == "module";
+            }
             Origin::Node if self.origins.has(name) => {
                 if let Some(hop) = self.hop(operand).filter(|hop| *hop > 0) {
                     self.level(hop).attributes.insert(name.to_owned());
@@ -344,6 +354,7 @@ impl Needs {
             _ => {
                 let origin = self.origins.origin(operand);
                 self.request_file |= origin == Origin::Request;
+                self.request_module |= origin == Origin::Request;
                 if origin == Origin::Node {
                     match self.hop(operand) {
                         Some(hop) => self.level(hop).dynamic = true,

@@ -4,7 +4,10 @@
 //! reads is found for it ([`NodeScope`]). A check, a fix and an attribute
 //! block are judged through the same two.
 
-use std::sync::OnceLock;
+use std::{
+    collections::BTreeMap,
+    sync::{Mutex, OnceLock, PoisonError},
+};
 
 use cel::{
     ExecutionError,
@@ -26,6 +29,8 @@ pub(crate) struct NodeScope<'a> {
     file: &'a FileScope<'a>,
     /// The node, under the name `object`.
     object: Option<&'a dyn Val>,
+    /// The request of a node in a module: the file's, with the module.
+    request: Option<Request>,
     own: Vec<OnceLock<Found>>,
     /// Why a variable of this node could not be found: another node's failure
     /// is not this one's.
@@ -37,6 +42,7 @@ impl<'a> NodeScope<'a> {
         Self {
             file,
             object,
+            request: None,
             own: file
                 .variables
                 .values
@@ -45,6 +51,13 @@ impl<'a> NodeScope<'a> {
                 .collect(),
             failed: OnceLock::new(),
         }
+    }
+
+    /// The node is in `module`, when it has one: `request.module` is that.
+    #[must_use]
+    pub(crate) fn in_module(mut self, module: Option<Var>) -> Self {
+        self.request = module.map(|module| self.file.request.in_module(module));
+        self
     }
 
     /// Why a variable could not be found for the node or for its file, if one
@@ -87,6 +100,7 @@ impl VariableResolver for NodeScope<'_> {
         match variable {
             OBJECT => self.object.map(CowVal::Borrowed),
             VARIABLES => Some(CowVal::owned(View(NodeVariables(self)))),
+            REQUEST if let Some(request) = &self.request => Some(CowVal::Borrowed(request)),
             _ => self.file.resolve(variable),
         }
     }
@@ -117,6 +131,9 @@ pub(crate) struct FileScope<'a> {
     /// `failed` says why.
     cells: Vec<OnceLock<Found>>,
     failed: OnceLock<String>,
+    /// The modules of the nodes judged, by path, as the file's judgments
+    /// found them: none for a module the project does not know.
+    modules: Mutex<BTreeMap<String, Option<Var>>>,
 }
 
 impl<'a> FileScope<'a> {
@@ -134,6 +151,7 @@ impl<'a> FileScope<'a> {
             held,
             cells: variables.values.iter().map(|_| OnceLock::new()).collect(),
             failed: OnceLock::new(),
+            modules: Mutex::default(),
         }
     }
 
@@ -207,6 +225,17 @@ impl<'a> FileScope<'a> {
             values.insert(name.clone(), to_json(&value));
         }
         Ok(values)
+    }
+
+    /// The module at `path`, found by `find` when first asked for.
+    pub(crate) fn module(&self, path: &str, find: impl FnOnce() -> Option<Var>) -> Option<Var> {
+        let mut modules = self.modules.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(found) = modules.get(path) {
+            return found.clone();
+        }
+        let found = find();
+        modules.insert(path.to_owned(), found.clone());
+        found
     }
 
     /// The `request` the judgments of the file read.

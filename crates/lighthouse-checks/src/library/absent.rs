@@ -71,7 +71,10 @@ impl Absent {
             && reads.iter().any(|read| {
                 read.field == key
                     && read.via.is_empty()
-                    && matches!(read.anchor, Anchor::Object | Anchor::RequestFile)
+                    && matches!(
+                        read.anchor,
+                        Anchor::Object | Anchor::RequestFile | Anchor::RequestModule
+                    )
             });
         let attribute = self.attributes.contains(key) && reads.iter().any(|read| read.field == key);
         (native || attribute).then(|| key.to_owned())
