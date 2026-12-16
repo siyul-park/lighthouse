@@ -215,6 +215,20 @@ pub(crate) fn document(d: &Document, known: Option<&Value>) -> Value {
     value
 }
 
+/// The module of the symbol of `file` that comes first by position, which is
+/// the module its subjects are in; `None` for a file that declares none.
+pub(crate) fn file_module(
+    project: &dyn Model,
+    file: &lighthouse_model::ucm::File,
+) -> Option<String> {
+    project
+        .symbols_in(&file.path)
+        .min_by(|a, b| {
+            (span_of(project, &a.id).start, &a.id).cmp(&(span_of(project, &b.id).start, &b.id))
+        })
+        .map(|s| s.id.module().to_owned())
+}
+
 pub(crate) fn module(m: &Module, declared: &Declared) -> Value {
     json!({
         "path": m.path,

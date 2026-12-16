@@ -157,7 +157,7 @@ impl EditsFixer {
             .as_deref()
             .and_then(SymbolId::parse)
             .map(|id| id.module().to_owned())
-            .or_else(|| builder.file_module(project.file(&finding.file)?));
+            .or_else(|| crate::base::file_module(project, project.file(&finding.file)?));
         let node = NodeScope::new(&file, object.as_deref())
             .in_module(builder.request_module(&file, of.as_deref()));
         let mut scope = self.variables.library.new_inner_scope();

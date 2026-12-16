@@ -38,23 +38,39 @@ spec:
   check:
     type: cel
     select: file
+    variables:
+    # Per symbol of the file that uses a private symbol of its own module that
+    # is no test: the symbol and the ids it uses.
+    - name: private_uses
+      expression: >-
+        !has(request.module) ? [] :
+        request.file.symbols
+          .map(s, [s.id, s.uses
+            .filter(u, u.module == request.module.path && !u.test && u.visibility == 'private')
+            .map(u, u.id)])
+          .filter(p, size(p[1]) > 0)
+    - name: private_symbols
+      expression: variables.private_uses.map(p, p[1]).flatten().distinct().sortBy(x, x)
+    - name: first_user
+      expression: "size(variables.private_uses) > 0 ? variables.private_uses[0][0] : ''"
     where: >-
-      object.module != '' && object.module_known
-      && object.module_test_of == '' && size(object.private_reach.symbols) > 0
+      has(request.module) && request.module.test_of == ''
+      && request.file.symbols.exists(s, s.uses.exists(u,
+        u.module == request.module.path && !u.test && u.visibility == 'private'))
     message: >-
       test file {{ object.path }} lives inside the package it tests and uses its private
-      symbols ({{ size(object.private_reach.symbols) }}); test through the public boundary
+      symbols ({{ size(variables.private_symbols) }}); test through the public boundary
       from outside the package
     evidence:
       kind: "'package'"
       kinds: "['package']"
       test_file: object.path
-      package: object.module
-      private_symbols: object.private_reach.symbols
+      package: request.module.path
+      private_symbols: variables.private_symbols
     at:
-      symbol: object.private_reach.first
+      symbol: variables.first_user
     identity:
-      subject: object.private_reach.first
+      subject: variables.first_user
   provenance:
     wasDerivedFrom:
     - Martin, Clean Code (2008), ch. 9 Clean tests

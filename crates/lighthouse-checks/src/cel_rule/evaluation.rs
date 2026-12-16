@@ -282,7 +282,7 @@ impl Evaluation<'_> {
         if !self.rule.variables.needs.request_module() {
             return None;
         }
-        self.builder.file_module(file)
+        crate::base::file_module(self.builder.project(), file)
     }
 
     /// [`Evaluation::judge`] for a subject whose place is found only when the

@@ -601,7 +601,7 @@ fn run(
         let module = modules.as_ref().and_then(|builder| {
             let of = SymbolId::parse(&key)
                 .map(|id| id.module().to_owned())
-                .or_else(|| builder.file_module(over.model.file(path)?));
+                .or_else(|| crate::base::file_module(over.model, over.model.file(path)?));
             builder.request_module(&common, of.as_deref())
         });
         if let Some(result) = block.value(&common, node, module).map_err(Stop::Failed)? {

@@ -83,10 +83,6 @@ file.comments v2 {"items":{"$ref":"#/$defs/comment"},"type":"array"}
 file.line_widths v1 {"items":{"type":"object"},"type":"array"}
 file.directives v1 {"items":{"type":"object"},"type":"array"}
 file.pair v2 {"additionalProperties":false,"properties":{"base":{"type":"string"},"expected":{"type":"string"},"found":{"type":"string"},"sourced":{"type":"boolean"}},"type":["object","null"]}
-file.private_reach v1 {"type":"object"}
-file.module v1 {"type":"string"}
-file.module_known v1 {"type":"boolean"}
-file.module_test_of v1 {"type":"string"}
 module.path v1 {"type":"string"}
 module.name v1 {"type":"string"}
 module.language v1 {"type":"string"}

@@ -20,12 +20,8 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `layout` | cel |  | rust |  |  |  | design/layout |
 | `line_widths` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `lines` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `module` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `module_known` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `module_test_of` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `pair` | native | `{"additionalProperties":false,"properties":{"base":{"type":"string"},"expected":{"type":"string"},"found":{"type":"string"},"sourced":{"type":"boolean"}},"type":["object","null"]}` | all |  | docs/rules/attributes.md | 2 | host |
 | `path` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `private_reach` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `symbols` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `test` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 
@@ -41,12 +37,8 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `layout`: The layout of the declarations a file-order rule places: the declarations in file order, the owner block, block rank and group place of each, and the private members that follow their users. The group order, the hook names and the block layout are the params. What it says of one declaration is read through the attributes `design/declaration-rank`, `design/declaration-group` and `design/declaration-block`. Params: `blocks = "type", groups = ["public-type","private-type","public-const","private-const","var","init","public-function","method","private-function"], hooks = ["Clone","String","GoString","Error","Unwrap","MarshalJSON","UnmarshalJSON","MarshalText","UnmarshalText","MarshalBinary","UnmarshalBinary"]`.
 - `line_widths`: the width of each line
 - `lines`: the number of lines
-- `module`: the module of the file
-- `module_known`: whether the project has a module for the file
-- `module_test_of`: the module the file's module tests, empty otherwise
 - `pair`: the source file a test file is named after
 - `path`: the path of the file
-- `private_reach`: the private symbols the file reaches in other files
 - `symbols`: the symbols declared in the file, in order
 - `test`: whether the file is a test file
 

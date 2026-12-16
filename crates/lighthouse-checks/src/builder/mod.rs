@@ -6,14 +6,14 @@
 
 use std::{
     cell::RefCell,
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeMap,
     path::{Path, PathBuf},
     rc::Rc,
 };
 
 use lighthouse_model::{
     Position, Span,
-    ucm::{Comment, FunctionSummary, LoadNeed, Model, Symbol, SymbolId, SymbolKind, Visibility},
+    ucm::{Comment, FunctionSummary, LoadNeed, Model, Symbol, SymbolId, SymbolKind},
 };
 use lighthouse_plugin::{Context, Directives, Error, Queries, Reads, Text, Workspace};
 use lighthouse_spec::{AttributeRef, AttributeSubject};
@@ -425,20 +425,6 @@ impl<'a> Builder<'a> {
                 .directives(&file.path)
                 .map_or(Value::Null, Value::Array);
         }
-        if self.needs.field("private_reach") {
-            value["private_reach"] = self.private_reach(file);
-            value["module"] = json!(self.file_module(file).unwrap_or_default());
-            value["module_known"] = json!(
-                self.file_module(file)
-                    .is_some_and(|m| self.project.module(&m).is_some())
-            );
-            value["module_test_of"] = json!(
-                self.file_module(file)
-                    .and_then(|m| self.project.module(&m))
-                    .and_then(|m| m.test_of.clone())
-                    .unwrap_or_default()
-            );
-        }
         value
     }
 
@@ -763,51 +749,6 @@ impl<'a> Builder<'a> {
             "dispatcher": measures.dispatcher,
             "flat_dispatch": measures.flat_dispatch,
             "measured": found.is_some(),
-        })
-    }
-
-    pub(crate) fn file_module(&self, file: &lighthouse_model::ucm::File) -> Option<String> {
-        self.project
-            .symbols_in(&file.path)
-            .min_by(|a, b| {
-                (base::span_of(self.project, &a.id).start, &a.id)
-                    .cmp(&(base::span_of(self.project, &b.id).start, &b.id))
-            })
-            .map(|s| s.id.module().to_owned())
-    }
-
-    /// The private symbols of the file's own module that the file's symbols
-    /// reach, and the first symbol that reaches one.
-    fn private_reach(&self, file: &lighthouse_model::ucm::File) -> Value {
-        let project = self.project;
-        let mut symbols: Vec<&Symbol> = project.symbols_in(&file.path).collect();
-        symbols.sort_by_key(|s| (base::span_of(self.project, &s.id).start, &s.id));
-        let Some(first) = symbols.first() else {
-            return json!({ "symbols": [], "first": "" });
-        };
-        let module = first.id.module();
-        let mut reached: BTreeSet<&SymbolId> = BTreeSet::new();
-        let mut at = None;
-        for symbol in &symbols {
-            let private: Vec<&SymbolId> = project
-                .uses(&symbol.id)
-                .iter()
-                .filter(|id| id.module() == module)
-                .filter(|id| !project.in_test(id))
-                .filter(|id| {
-                    project
-                        .symbol(id)
-                        .is_some_and(|s| s.visibility == Visibility::Private)
-                })
-                .collect();
-            if !private.is_empty() {
-                at.get_or_insert(*symbol);
-                reached.extend(private);
-            }
-        }
-        json!({
-            "symbols": reached.iter().map(|id| id.as_str()).collect::<Vec<_>>(),
-            "first": at.map_or("", |s| s.id.as_str()),
         })
     }
 }

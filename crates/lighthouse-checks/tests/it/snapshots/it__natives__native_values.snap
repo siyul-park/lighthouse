@@ -277,9 +277,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     }
   ],
   "file.lines": 1,
-  "file.module": "m",
-  "file.module_known": true,
-  "file.module_test_of": "",
   "file.pair": {
     "base": "a",
     "expected": "m/a.ucm",
@@ -287,12 +284,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "sourced": true
   },
   "file.path": "m/a.ucm",
-  "file.private_reach": {
-    "first": "m::Run#function",
-    "symbols": [
-      "m::helper#function"
-    ]
-  },
   "file.symbols": [
     {
       "id": "m::Store#type"

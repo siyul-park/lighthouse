@@ -600,34 +600,6 @@ pub(super) const HOST: &[HostNative] = &[
     )
     .revised(2),
     row(
-        AttributeSubject::File,
-        "private_reach",
-        r#"{"type":"object"}"#,
-        "the private symbols the file reaches in other files",
-        DEFINED,
-    ),
-    row(
-        AttributeSubject::File,
-        "module",
-        r#"{"type":"string"}"#,
-        "the module of the file",
-        DEFINED,
-    ),
-    row(
-        AttributeSubject::File,
-        "module_known",
-        r#"{"type":"boolean"}"#,
-        "whether the project has a module for the file",
-        DEFINED,
-    ),
-    row(
-        AttributeSubject::File,
-        "module_test_of",
-        r#"{"type":"string"}"#,
-        "the module the file's module tests, empty otherwise",
-        DEFINED,
-    ),
-    row(
         AttributeSubject::Module,
         "path",
         r#"{"type":"string"}"#,
