@@ -744,3 +744,45 @@ fn a_fix_cannot_reach_outside_the_project_or_into_a_symlink() {
         );
     }
 }
+
+#[test]
+fn a_fix_is_declined_for_review_exactly_when_what_it_needs_is_not_here() {
+    let cases = [
+        (Requirements::default(), true),
+        (
+            Requirements::default().with(Requirement::Program("sh".to_owned())),
+            true,
+        ),
+        (Requirements::default().with(Requirement::Unserved), false),
+        (
+            Requirements::default().with(Requirement::Model(lighthouse_model::Task::Agent)),
+            false,
+        ),
+        (
+            Requirements::default()
+                .with(Requirement::Program("sh".to_owned()))
+                .with(Requirement::Unserved),
+            false,
+        ),
+    ];
+    for (requirements, runs) in cases {
+        let dir = project("TODO\n");
+        let engine = engine(&dir, "");
+        let mut fixes = plan("fake/to-done", Safety::Safe);
+        fixes.insert(
+            "fake/todo",
+            FixBinding {
+                requirements: requirements.clone(),
+                ..fixes.get("fake/todo").unwrap().clone()
+            },
+        );
+
+        let report = engine.fix(&fixes, &FixRun::default()).unwrap();
+
+        let left = report
+            .declined
+            .iter()
+            .any(|declined| declined.reason.contains("left for review"));
+        assert_eq!(left, !runs, "{requirements:?}");
+    }
+}

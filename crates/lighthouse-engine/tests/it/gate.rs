@@ -155,3 +155,21 @@ fn a_binding_is_served_by_what_the_block_of_its_rule_says() {
     }
     assert!(checked > 5, "{checked}");
 }
+
+#[test]
+fn why_not() {
+    let models = models();
+    let place = Place {
+        rule: "a/b",
+        language: None,
+    };
+    let environment = Environment::new(false, &models, |_| None).installed();
+    let met = Requirements::default().with(Requirement::Program("sh".to_owned()));
+    let unserved = Requirements::default().with(Requirement::Unserved);
+
+    assert_eq!(environment.why_not(&place, &met), None);
+    assert_eq!(
+        environment.why_not(&place, &unserved),
+        Some(Unavailable::NoProvider)
+    );
+}
