@@ -46,8 +46,8 @@ spec:
     variables:
     - name: manual
       expression: object.manual_assertions > 0 && !object.name.startsWith('Benchmark')
-        && object.module_imports.exists(i, params.libraries.exists(l, i == l || i.startsWith(l
-        + '/')))
+        && has(request.module) && request.module.imports.exists(i, params.libraries.exists(l,
+        i == l || i.startsWith(l + '/')))
     where: variables.manual
     message: |-
       {{ !variables.manual ? ''

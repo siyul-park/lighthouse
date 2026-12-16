@@ -398,13 +398,6 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::Symbol,
-        "module_imports",
-        r#"{"type":"array","items":{"type":"string"}}"#,
-        "the modules the declaring module imports",
-        DEFINED,
-    ),
-    row(
-        AttributeSubject::Symbol,
         "module_tested",
         r#"{"type":"boolean"}"#,
         "whether the declaring module has a test",

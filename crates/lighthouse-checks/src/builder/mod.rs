@@ -530,9 +530,6 @@ impl<'a> Builder<'a> {
         if needs.field("homonyms") {
             map.insert("homonyms".to_owned(), self.homonyms(symbol));
         }
-        if needs.field("module_imports") {
-            map.insert("module_imports".to_owned(), self.module_imports(symbol));
-        }
     }
 
     /// The nodes `symbol`, `hop` hops from the node of the check, relates to
