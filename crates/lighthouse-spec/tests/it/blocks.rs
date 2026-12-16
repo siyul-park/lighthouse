@@ -225,7 +225,7 @@ fn block_of_each_kind_answers_to_its_own_name() {
 }
 
 #[test]
-fn an_rpc_fix_is_kept_and_serves_nothing() {
+fn rpc_fix_is_kept_and_serves_nothing() {
     let rpc = RpcFix::default();
 
     assert_eq!(rpc.params.len(), 0);

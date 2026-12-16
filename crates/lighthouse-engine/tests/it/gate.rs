@@ -179,3 +179,19 @@ fn the_gate_and_the_descriptor_read_the_requirements_the_catalog_gives() {
     }
     assert!(compared > 100, "{compared}");
 }
+
+#[test]
+fn served_by_reads_who_makes_a_fix_from_what_it_needs() {
+    let plan = lighthouse_engine::FixPlan::from_catalog(lighthouse_test_support::bundled());
+    let serving: std::collections::BTreeSet<_> = plan
+        .bindings()
+        .map(|(_, binding)| format!("{:?}", binding.served_by()))
+        .collect();
+
+    assert!(serving.contains("Fixer"), "{serving:?}");
+    assert!(serving.contains("Program"), "{serving:?}");
+    assert!(
+        !serving.contains("Agent"),
+        "a model fix is the project's to list"
+    );
+}
