@@ -729,6 +729,20 @@ pub(super) const HOST: &[HostNative] = &[
     )
     .revised(2),
     row(
+        AttributeSubject::Module,
+        "imports",
+        r#"{"type":"array","items":{"type":"string"}}"#,
+        "the distinct import paths the files of the module write, ascending",
+        "Go `go list -json` (Imports); Rust `use` paths as the provider resolves them",
+    ),
+    row(
+        AttributeSubject::Module,
+        "tests",
+        r#"{"type":"array","items":{"type":"string"}}"#,
+        "the modules holding tests whose tested module (its test_of, else itself) is this module or holds it, ascending",
+        "Go `go list -json` (TestGoFiles, XTestGoFiles); Rust `#[cfg(test)]` modules",
+    ),
+    row(
         AttributeSubject::Edge,
         "kind",
         r#"{"type":"string"}"#,

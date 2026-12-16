@@ -33,6 +33,7 @@ mod library;
 mod line_widths;
 mod meaning_versions;
 mod model_selects;
+mod module_natives;
 mod module_types;
 mod natives;
 mod planting;

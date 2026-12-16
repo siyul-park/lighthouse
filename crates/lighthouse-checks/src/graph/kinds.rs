@@ -19,7 +19,6 @@ use lighthouse_model::ucm::{Held, Model, SymbolId, View};
 use lighthouse_plugin::{ANALYSIS, Pulling, Queries, Reads, Rule, TestNaming, Workspace};
 use serde::{Deserialize, Serialize};
 
-use crate::layout::contains;
 use crate::{
     Composition,
     attribute::{self, Attributes},
@@ -37,11 +36,11 @@ use crate::{
         parent::{Used, Uses, parents},
         placement::placements,
         split::splits,
-        subjects, tested,
+        subjects, tests,
     },
     indexes::{
         CALL_CYCLES, CREDITED, IMPORTS, Indexes, NAMES, OWNED, PARENTS, PLACEMENT, Queried, SPLIT,
-        TAKERS, TESTED, TYPES, USERS, credit_of,
+        TAKERS, TESTS, TYPES, USERS, credit_of, tests_of,
     },
     metrics::{MEASURES, Measures},
     naming::{Credited, credited},
@@ -81,7 +80,7 @@ pub enum Aggregate {
     Parents(Uses),
     Splits(BTreeMap<SymbolId, Data>),
     Placements(BTreeMap<SymbolId, Data>),
-    Tested(BTreeSet<String>),
+    Tests(BTreeMap<String, Vec<String>>),
 }
 
 /// What an index says of one key.
@@ -108,7 +107,7 @@ pub enum Sort {
     Parents,
     Splits,
     Placements,
-    Tested,
+    Tests,
 }
 
 impl Sort {
@@ -124,7 +123,7 @@ impl Sort {
             PARENTS => Self::Parents,
             SPLIT => Self::Splits,
             PLACEMENT => Self::Placements,
-            TESTED => Self::Tested,
+            TESTS => Self::Tests,
             _ => return None,
         })
     }
@@ -288,7 +287,7 @@ fn aggregate(graph: &Graph, sort: &Sort) -> Result<Aggregate, Error> {
                 None => found,
             }
         }
-        Sort::Tested => Aggregate::Tested(tested(model)),
+        Sort::Tests => Aggregate::Tests(tests(model)),
     };
     view.failure().map_or(Ok(found), Err)
 }
@@ -334,9 +333,7 @@ fn index(graph: &Graph, (name, key): &(String, String)) -> Result<Entry, Error> 
         (PLACEMENT, Aggregate::Placements(map)) => {
             Entry::Data(id().and_then(|id| map.get(&id).cloned()))
         }
-        (TESTED, Aggregate::Tested(roots)) => {
-            Entry::Bool(roots.iter().any(|root| contains(root, key)))
-        }
+        (TESTS, Aggregate::Tests(roots)) => Entry::Strings(tests_of(roots, key)),
         _ => return Err(failed(format!("`{name}` is no index"))),
     })
 }

@@ -6,7 +6,7 @@
 
 use std::{
     any::Any,
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeMap,
     sync::{Arc, Mutex, OnceLock, PoisonError},
 };
 
@@ -24,7 +24,7 @@ use crate::{
         parent::{Used, Uses, parents},
         placement::placements,
         split::splits,
-        tested,
+        tests,
     },
     layout::contains,
     metrics::{MEASURES, Measures, measure},
@@ -42,7 +42,7 @@ pub const TYPES: &str = "types";
 pub const PARENTS: &str = "parents";
 pub const SPLIT: &str = "split";
 pub const PLACEMENT: &str = "placement";
-pub const TESTED: &str = "tested";
+pub const TESTS: &str = "tests";
 pub const CALL_CYCLES: &str = "call_cycles";
 pub const CREDITED: &str = "credited";
 
@@ -68,8 +68,8 @@ pub trait Indexes {
     fn placement(&self, id: &SymbolId) -> Option<Data>;
     /// The symbols on a cycle of calls with `id`.
     fn call_cycle(&self, id: &SymbolId) -> Vec<String>;
-    /// Whether some test module tests `module` or one that holds it.
-    fn tested(&self, module: &str) -> bool;
+    /// The modules holding tests of `module` or of one that holds it.
+    fn tests(&self, module: &str) -> Vec<String>;
     /// The tests of `modules` by the part of their names after `prefix`.
     fn credited(&self, prefix: &str, modules: &[String]) -> Arc<Credited>;
     /// What is measured of a function, method or variable; `None` for a
@@ -93,7 +93,7 @@ pub struct Computed<'a> {
     parents: OnceLock<Uses>,
     splits: OnceLock<BTreeMap<SymbolId, Data>>,
     placements: OnceLock<BTreeMap<SymbolId, Data>>,
-    tested: OnceLock<BTreeSet<String>>,
+    tests: OnceLock<BTreeMap<String, Vec<String>>>,
     call_cycles: OnceLock<BTreeMap<String, Vec<String>>>,
     credited: Mutex<BTreeMap<String, Arc<Credited>>>,
 }
@@ -111,7 +111,7 @@ impl<'a> Computed<'a> {
             parents: OnceLock::new(),
             splits: OnceLock::new(),
             placements: OnceLock::new(),
-            tested: OnceLock::new(),
+            tests: OnceLock::new(),
             call_cycles: OnceLock::new(),
             credited: Mutex::default(),
         }
@@ -174,9 +174,9 @@ impl Indexes for Computed<'_> {
         index.get(id.as_str()).cloned().unwrap_or_default()
     }
 
-    fn tested(&self, module: &str) -> bool {
-        let roots = self.tested.get_or_init(|| tested(self.model));
-        roots.iter().any(|root| contains(root, module))
+    fn tests(&self, module: &str) -> Vec<String> {
+        let roots = self.tests.get_or_init(|| tests(self.model));
+        tests_of(roots, module)
     }
 
     fn credited(&self, prefix: &str, modules: &[String]) -> Arc<Credited> {
@@ -243,7 +243,7 @@ impl Computed<'_> {
             IMPORTS => Arc::new(self.imports(key)),
             TYPES => Arc::new(self.types(key)),
             PARENTS => Arc::new(self.parent(key)),
-            TESTED => Arc::new(self.tested(key)),
+            TESTS => Arc::new(self.tests(key)),
             _ => return None,
         })
     }
@@ -348,8 +348,8 @@ impl Indexes for Queried<'_> {
         self.pull(CALL_CYCLES, id.as_str())
     }
 
-    fn tested(&self, module: &str) -> bool {
-        self.pull(TESTED, module)
+    fn tests(&self, module: &str) -> Vec<String> {
+        self.pull(TESTS, module)
     }
 
     fn credited(&self, prefix: &str, modules: &[String]) -> Arc<Credited> {
@@ -380,4 +380,17 @@ pub fn credit_of(key: &str) -> (&str, Vec<String>) {
         parts.next().unwrap_or_default(),
         parts.map(str::to_owned).collect(),
     )
+}
+
+/// The modules holding tests of `module`: those whose tested module is it
+/// or holds it, ascending.
+pub(crate) fn tests_of(roots: &BTreeMap<String, Vec<String>>, module: &str) -> Vec<String> {
+    let mut found: Vec<String> = roots
+        .iter()
+        .filter(|(root, _)| contains(root, module))
+        .flat_map(|(_, holders)| holders.iter().cloned())
+        .collect();
+    found.sort();
+    found.dedup();
+    found
 }

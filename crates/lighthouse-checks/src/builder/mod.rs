@@ -348,6 +348,12 @@ impl<'a> Builder<'a> {
         if self.needs.field("parent") {
             value["parent"] = self.module_parent(module);
         }
+        if self.needs.field("imports") {
+            value["imports"] = json!(self.indexes.imports(&module.path));
+        }
+        if self.needs.field("tests") {
+            value["tests"] = json!(self.indexes.tests(&module.path));
+        }
         value
     }
 
@@ -475,7 +481,7 @@ impl<'a> Builder<'a> {
         if needs.field("module_tested") {
             map.insert(
                 "module_tested".to_owned(),
-                json!(self.indexes.tested(symbol.id.module())),
+                json!(!self.indexes.tests(symbol.id.module()).is_empty()),
             );
         }
     }
@@ -869,14 +875,22 @@ pub(crate) fn span(file: &Path, span: Span) -> Value {
     })
 }
 
-/// The modules that some test module tests with tests: a module is tested
-/// when one of these is it or holds it.
-pub fn tested(project: &dyn Model) -> BTreeSet<String> {
-    project
+/// The modules holding tests, by the module they test (its `test_of`, else
+/// itself): a module is tested by those under a root that is it or holds it.
+pub fn tests(project: &dyn Model) -> BTreeMap<String, Vec<String>> {
+    let mut found: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for m in project
         .modules()
         .filter(|m| project.tests_in(&m.path).next().is_some())
-        .map(|m| m.test_of.clone().unwrap_or_else(|| m.path.clone()))
-        .collect()
+    {
+        let root = m.test_of.clone().unwrap_or_else(|| m.path.clone());
+        found.entry(root).or_default().push(m.path.clone());
+    }
+    for holders in found.values_mut() {
+        holders.sort();
+        holders.dedup();
+    }
+    found
 }
 
 /// The value of the symbol `symbol` as a subject of the sort `kind`: what a

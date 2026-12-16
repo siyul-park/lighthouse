@@ -304,6 +304,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `declares` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `dependents` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `files` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `imports` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | Go `go list -json` (Imports); Rust `use` paths as the provider resolves them | 1 | host |
 | `language` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `lines` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `name` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -311,12 +312,14 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `path` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `symbols` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `test_of` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `tests` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | Go `go list -json` (TestGoFiles, XTestGoFiles); Rust `#[cfg(test)]` modules | 1 | host |
 | `types` | native | `{"items":{"additionalProperties":false,"properties":{"file":{"type":"string"},"groups":{"items":{"items":{"type":"string"},"type":"array"},"type":"array"},"id":{"type":"string"},"lcom4":{"type":"integer"},"line":{"type":"integer"},"methods":{"type":"integer"},"name":{"type":"string"},"public_methods":{"type":"integer"}},"type":"object"},"type":"array"}` | all |  | Hitz and Montazeri 1995, Measuring coupling and cohesion in object-oriented systems (LCOM4) | 2 | host |
 
 - `children`: the number of child modules
 - `declares`: the number of declarations
 - `dependents`: the number of modules that depend on it
 - `files`: the number of files
+- `imports`: the distinct import paths the files of the module write, ascending
 - `language`: the language of the module
 - `lines`: the number of lines
 - `name`: the name of the module
@@ -324,6 +327,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `path`: the path of the module
 - `symbols`: the symbols of the module
 - `test_of`: the module this one tests, empty otherwise
+- `tests`: the modules holding tests whose tested module (its test_of, else itself) is this module or holds it, ascending
 - `types`: the types of the module
 
 ## edge
