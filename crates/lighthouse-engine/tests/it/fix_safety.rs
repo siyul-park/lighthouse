@@ -14,6 +14,7 @@ use lighthouse_plugin::{
     Plugin, PluginManifest, Registry, Rule, RuleManifest,
 };
 use lighthouse_spec::Config;
+use lighthouse_spec::Server;
 
 use crate::support::*;
 
@@ -120,6 +121,7 @@ fn a_file_that_changed_since_it_was_read_is_skipped_and_its_fix_is_declined() {
                 context: String::new(),
             },
             requirements: Requirements::default(),
+            server: Server::Fixer,
         },
     );
 
@@ -224,6 +226,7 @@ fn an_unsafe_fix_is_asked_for_once_while_the_code_stands() {
                 context: String::new(),
             },
             requirements: Requirements::default(),
+            server: Server::Fixer,
         },
     );
 
@@ -314,6 +317,7 @@ fn a_change_to_one_file_asks_for_the_fixes_of_that_file_alone_and_an_undo_asks_f
                 context: String::new(),
             },
             requirements: Requirements::default(),
+            server: Server::Fixer,
         },
     );
     let asked = || ASKED.load(Ordering::SeqCst);
@@ -343,6 +347,7 @@ fn an_unsupported_fix_declines_its_findings_with_its_reason() {
         "fake/todo",
         FixBinding {
             requirements: Requirements::default().with(Requirement::Unserved),
+            server: Server::None,
             ..unsupported.get("fake/todo").unwrap().clone()
         },
     );
@@ -428,6 +433,7 @@ fn a_proposal_whose_edits_overlap_each_other_is_declined() {
                 context: String::new(),
             },
             requirements: Requirements::default(),
+            server: Server::Fixer,
         },
     );
 
@@ -531,6 +537,7 @@ fn fixes_that_undo_each_other_stop_the_run_and_name_their_rules() {
                 context: String::new(),
             },
             requirements: Requirements::default(),
+            server: Server::Fixer,
         },
     );
 
@@ -602,6 +609,7 @@ fn a_fix_that_adds_a_warning_is_rolled_back_like_one_that_adds_an_error() {
                 context: String::new(),
             },
             requirements: Requirements::default(),
+            server: Server::Fixer,
         },
     );
 
@@ -721,6 +729,7 @@ fn a_fix_cannot_reach_outside_the_project_or_into_a_symlink() {
                     context: String::new(),
                 },
                 requirements: Requirements::default(),
+                server: Server::Fixer,
             },
         );
 

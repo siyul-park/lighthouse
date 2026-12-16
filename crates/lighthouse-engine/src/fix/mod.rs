@@ -26,10 +26,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use lighthouse_model::{
-    Fingerprint, Preview, Safety, Task,
-    ucm::{Requirement, Requirements},
-};
+use lighthouse_model::{Fingerprint, Preview, Safety, ucm::Requirements};
 use lighthouse_plugin::FixRule;
 use lighthouse_protocol::hash;
 use lighthouse_spec::{Catalog, Fix, FixScope, Program, Rule, Server};
@@ -92,6 +89,7 @@ impl FixPlan {
                     fixer: FixedBy::Fixer(rule.id().to_owned()),
                     cap: rule.fix_safety(None),
                     languages: languages_of(rule),
+                    server: fix.kind.block().served_by(),
                     requirements: rule.fix_requirements(None, None),
                     rule: rule_of(rule),
                 },
@@ -137,6 +135,7 @@ impl FixPlan {
                     fixer: FixedBy::Model,
                     cap: rule.fix_safety(None),
                     languages: Vec::new(),
+                    server: Server::Agent,
                     requirements: rule
                         .primary_fix()
                         .map_or_else(
@@ -300,25 +299,9 @@ pub struct FixBinding {
     /// [`Environment`](crate::Environment) cannot meet it, the rule's findings
     /// are declined with the reason.
     pub requirements: Requirements,
+    /// Who serves it: the fix block's own answer, never derived again.
+    pub server: Server,
     pub rule: FixRule,
-}
-
-impl FixBinding {
-    /// Who serves the fix, from what it needs: an agent when it needs a model,
-    /// nobody when nothing serves it, the fix run itself when it needs a
-    /// program, else a registered fixer.
-    pub fn served_by(&self) -> Server {
-        let needs = &self.requirements;
-        if needs.contains(&Requirement::Model(Task::Agent)) {
-            Server::Agent
-        } else if needs.contains(&Requirement::Unserved) {
-            Server::None
-        } else if needs.program().is_some() {
-            Server::Program
-        } else {
-            Server::Fixer
-        }
-    }
 }
 
 /// What makes a fix: a registered fixer, derived from the rule, or the

@@ -448,8 +448,26 @@ fn gap() {
 
 #[test]
 fn a_check_is_decided_by_the_provider_named_by_its_type() {
-    assert_eq!(CheckBy::named("cel"), Some(CheckBy::Cel));
-    assert_eq!(CheckBy::named("command"), Some(CheckBy::Command));
-    assert_eq!(CheckBy::named("model"), Some(CheckBy::Model));
-    assert_eq!(CheckBy::named("rpc"), None);
+    assert_eq!(CheckBy::named("cel"), CheckBy::Cel);
+    assert_eq!(CheckBy::named("command"), CheckBy::Command);
+    assert_eq!(CheckBy::named("model"), CheckBy::Model);
+}
+
+#[test]
+#[should_panic(expected = "no word for a check of type `rpc`")]
+fn a_check_of_a_type_the_descriptor_cannot_say_is_refused() {
+    let _ = CheckBy::named("rpc");
+}
+
+#[test]
+fn every_check_of_the_bundled_rules_has_a_word() {
+    let names: std::collections::BTreeSet<_> = lighthouse_test_support::bundled()
+        .rules()
+        .flat_map(|rule| rule.checks().map(|check| check.kind.name()))
+        .collect();
+
+    assert!(names.len() >= 2, "{names:?}");
+    for name in names {
+        assert_eq!(CheckBy::named(name).as_str(), name);
+    }
 }

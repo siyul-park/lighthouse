@@ -59,7 +59,7 @@ impl Fixing {
         // No language is known here: `by` is the rule's own check's, and what
         // runs needs what any of its blocks needs besides a provider's
         // capabilities.
-        let by = CheckBy::named(rule.primary_check()?.kind.name())?;
+        let by = CheckBy::named(rule.primary_check()?.kind.name());
         let environment = Environment::new(self.sandboxed, &self.models, |_| None);
         let place = Place {
             rule: id,
@@ -97,7 +97,7 @@ impl Fixing {
 
 /// Who makes the fix a binding names, in the words of the descriptor.
 pub(crate) fn fix_by(binding: &FixBinding) -> FixBy {
-    match binding.served_by() {
+    match binding.server {
         Server::Fixer => FixBy::Cel,
         Server::Program => FixBy::Command,
         Server::Agent => FixBy::Model,

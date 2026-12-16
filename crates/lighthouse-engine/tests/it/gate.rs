@@ -189,17 +189,15 @@ fn the_gate_and_the_descriptor_read_the_requirements_the_catalog_gives() {
 }
 
 #[test]
-fn served_by_reads_who_makes_a_fix_from_what_it_needs() {
-    let plan = lighthouse_engine::FixPlan::from_catalog(lighthouse_test_support::bundled());
-    let serving: std::collections::BTreeSet<_> = plan
-        .bindings()
-        .map(|(_, binding)| format!("{:?}", binding.served_by()))
-        .collect();
-
-    assert!(serving.contains("Fixer"), "{serving:?}");
-    assert!(serving.contains("Program"), "{serving:?}");
-    assert!(
-        !serving.contains("Agent"),
-        "a model fix is the project's to list"
-    );
+fn a_binding_is_served_by_what_the_block_of_its_rule_says() {
+    let catalog = lighthouse_test_support::bundled();
+    let plan = lighthouse_engine::FixPlan::from_catalog(catalog);
+    let mut checked = 0;
+    for (id, binding) in plan.bindings() {
+        let rule = catalog.rule(id).unwrap();
+        let block = rule.primary_fix().unwrap().kind.block();
+        assert_eq!(binding.server, block.served_by(), "{id}");
+        checked += 1;
+    }
+    assert!(checked > 10, "{checked}");
 }

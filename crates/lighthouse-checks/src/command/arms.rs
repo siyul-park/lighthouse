@@ -26,7 +26,7 @@ impl Arms {
         fn command(kind: &CheckKind) -> Option<&CommandCheck> {
             match kind {
                 CheckKind::Command(command) => Some(command),
-                _ => None,
+                CheckKind::Cel(_) | CheckKind::Model(_) => None,
             }
         }
         let default = rule

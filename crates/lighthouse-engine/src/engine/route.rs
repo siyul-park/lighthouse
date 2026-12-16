@@ -15,8 +15,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use lighthouse_model::ModelRef;
-use lighthouse_model::Task;
+use lighthouse_model::{ModelRef, Task};
 use lighthouse_plugin::ModelClient;
 use lighthouse_spec::{Models as BoundModels, Routing};
 use serde::{Serialize, de::DeserializeOwned};

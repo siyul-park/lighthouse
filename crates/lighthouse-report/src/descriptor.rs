@@ -165,10 +165,18 @@ pub enum CheckBy {
 
 impl CheckBy {
     /// The provider a check of the `type` `name` is decided by.
-    pub fn named(name: &str) -> Option<Self> {
-        [Self::Cel, Self::Command, Self::Model]
-            .into_iter()
-            .find(|by| by.as_str() == name)
+    ///
+    /// # Panics
+    ///
+    /// On a `type` the descriptor has no word for: a new kind of check must be
+    /// named here, and a rule must not vanish from `rule show` for want of it.
+    pub fn named(name: &str) -> Self {
+        match name {
+            "cel" => Self::Cel,
+            "command" => Self::Command,
+            "model" => Self::Model,
+            other => panic!("the descriptor has no word for a check of type `{other}`"),
+        }
     }
 
     /// The word the descriptor calls the provider of a check by.

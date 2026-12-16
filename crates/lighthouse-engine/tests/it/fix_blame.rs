@@ -14,6 +14,7 @@ use lighthouse_plugin::{
     Plugin, PluginManifest, Registry, Rule, RuleManifest,
 };
 use lighthouse_spec::Config;
+use lighthouse_spec::Server;
 
 use crate::support::*;
 
@@ -243,6 +244,7 @@ fn haunting(
                     context: String::new(),
                 },
                 requirements: Requirements::default(),
+                server: Server::Fixer,
             },
         );
     }
