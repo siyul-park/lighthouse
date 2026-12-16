@@ -280,8 +280,24 @@
         }
       ],
       "file": {
-        "facts": {
-          "inline_bodies": "[{\"line\":4,\"open\":{\"col\":15,\"line\":4},\"close\":{\"col\":28,\"line\":4},\"statements\":[\"Generated()\"],\"plain\":true}]"
+        "attributes": {
+          "inline_bodies": [
+            {
+              "close": {
+                "col": 28,
+                "line": 4
+              },
+              "line": 4,
+              "open": {
+                "col": 15,
+                "line": 4
+              },
+              "plain": true,
+              "statements": [
+                "Generated()"
+              ]
+            }
+          ]
         },
         "path": "plain.go"
       },

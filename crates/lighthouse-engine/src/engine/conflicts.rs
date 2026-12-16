@@ -358,12 +358,12 @@ impl Nogood<'_> {
 }
 
 impl Engine {
-    /// The facts of the rule documents that the engine works out, by
+    /// The attributes of the rule documents that the engine works out, by
     /// document, when a selected rule reads them: every rule document has
     /// the fields that are read, empty unless it is a member of a
     /// contradiction (`conflicts`) or an example of it declares a conflict
     /// (`candidates`).
-    pub(super) fn document_facts(
+    pub(super) fn document_attributes(
         &self,
         (selected, inputs): (&[&dyn Rule], &[Input]),
         documents: &[Document],
@@ -386,7 +386,7 @@ impl Engine {
             .iter()
             .map(|field| ((*field).to_owned(), json!([])))
             .collect();
-        let mut facts: AttributeParams = documents
+        let mut attributes: AttributeParams = documents
             .iter()
             .filter(|d| d.kind == "Rule")
             .map(|d| (Documents::key(d).to_owned(), blank.clone()))
@@ -395,20 +395,20 @@ impl Engine {
             let entries = proven::of(self, conflicts, (inputs, documents), notices);
             if declared {
                 for (key, list) in declared::candidates(conflicts, documents, &entries) {
-                    facts
+                    attributes
                         .entry(key)
                         .or_default()
                         .insert(CANDIDATES.to_owned(), json!(list));
                 }
             }
             for (key, list) in entries.into_iter().filter(|_| proving) {
-                facts
+                attributes
                     .entry(key)
                     .or_default()
                     .insert(FIELD.to_owned(), json!(list));
             }
         }
-        facts
+        attributes
             .into_iter()
             .map(|(key, fields)| (key, Value::Object(fields)))
             .collect()

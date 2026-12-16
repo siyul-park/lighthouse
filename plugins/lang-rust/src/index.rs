@@ -241,9 +241,9 @@ impl Extractor<'_> {
         block: &Block,
         (test, role): (Option<&[Attribute]>, Role),
     ) {
-        let facts = functions::analyze(self.idx, self.src, home, sig, block);
-        self.stats.unread += facts.unread_macros;
-        for u in &facts.sites {
+        let measures = functions::analyze(self.idx, self.src, home, sig, block);
+        self.stats.unread += measures.unread_macros;
+        for u in &measures.sites {
             self.edge_as(
                 u.kind,
                 Node::Symbol(id.to_owned()),
@@ -261,14 +261,14 @@ impl Extractor<'_> {
         let signature = signature_of(self.idx, &home.cx, sig);
         self.frag.functions.push(FunctionSummary {
             symbol: id.to_owned(),
-            max_nesting: facts.max_nesting,
-            statements: facts.statements,
+            max_nesting: measures.max_nesting,
+            statements: measures.statements,
             top_level: u32::try_from(top_level).unwrap_or(u32::MAX),
             params,
             returns,
             tokens: count_tokens(block.to_token_stream()),
-            flow: facts.flow,
-            forwards_to: facts.forwards_to,
+            flow: measures.flow,
+            forwards_to: measures.forwards_to,
             signature,
             events: functions::events::of(self.src, block),
             manual_assertions: 0,
@@ -277,14 +277,14 @@ impl Extractor<'_> {
             implements: role.implements,
             configures: None,
             pending: None,
-            steps: facts.steps,
+            steps: measures.steps,
         });
         if let Some(attrs) = test {
             self.frag.tests.push(TestCase {
                 symbol: id.to_owned(),
                 nesting: 0,
                 style: tests::style(attrs, block),
-                targets: facts
+                targets: measures
                     .uses
                     .iter()
                     .filter(|u| u.resolution != Resolution::Heuristic)
@@ -292,7 +292,7 @@ impl Extractor<'_> {
                     .collect(),
             });
         }
-        for nested in &facts.nested {
+        for nested in &measures.nested {
             self.nested_fn(id, home, nested);
         }
     }
@@ -348,8 +348,8 @@ impl Extractor<'_> {
                 generics: generics_of(&syn::Generics::default(), None),
             },
         };
-        let facts = functions::analyze(self.idx, self.src, &home, &sig, &block);
-        for u in &facts.sites {
+        let measures = functions::analyze(self.idx, self.src, &home, &sig, &block);
+        for u in &measures.sites {
             self.edge_as(
                 u.kind,
                 Node::Symbol(id.clone()),
@@ -693,7 +693,9 @@ pub fn fragment(idx: &Index, file: usize) -> (Fragment, MacroStats) {
         frag: Fragment {
             file: FileInfo {
                 path: src.rel.clone(),
-                facts: Default::default(),
+                stem: None,
+                syntactic: false,
+                attributes: Default::default(),
             },
             ..Fragment::default()
         },

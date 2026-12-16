@@ -1,0 +1,359 @@
+//! The natives of the registry: what an environment holds, and what a
+//! definition and a language set say.
+
+use std::collections::BTreeSet;
+
+use lighthouse_spec::{AttributeSubject, Definition, Env, Languages, Native, Observer};
+
+fn native(field: &str) -> Native {
+    Native {
+        subject: AttributeSubject::File,
+        field: field.to_owned(),
+        description: "the size".to_owned(),
+        schema: serde_json::json!({ "type": "integer" }),
+        version: 1,
+        capability: None,
+        languages: Languages::All,
+        citation: "none".to_owned(),
+        by: Observer::Host,
+    }
+}
+
+#[test]
+fn an_environment_holds_the_natives_it_is_given_and_the_standard_one_none() {
+    assert!(Env::standard().unwrap().natives().is_empty());
+    let env = Env::standard().unwrap().with_natives(vec![native("size")]);
+    assert_eq!(env.natives(), [native("size")]);
+}
+
+#[test]
+fn a_definition_names_the_field_of_its_subject_and_says_what_it_is() {
+    let definition = Definition::Native(native("size"));
+    assert_eq!(definition.subject(), AttributeSubject::File);
+    assert_eq!(definition.field(), "size");
+    assert_eq!(definition.description(), "the size");
+}
+
+#[test]
+fn a_set_of_languages_includes_only_its_members_and_all_includes_every_one() {
+    let only = Languages::Only(BTreeSet::from(["go".to_owned()]));
+    assert!(only.includes("go") && !only.includes("rust"));
+    assert!(Languages::All.includes("rust"));
+}
+
+#[test]
+fn the_version_of_a_native_a_rule_reads_moves_its_check_revision_and_not_its_meaning() {
+    use lighthouse_spec::Catalog;
+    use lighthouse_test_support::catalog::rule_with;
+
+    let check = "  check:
+    type: cel
+    where: 'request.file.lines > 1'
+    message: m
+  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{ path: a.go, body: 'package a' }]
+      expect: [{ line: 1 }]
+    - name: good
+      language: go
+      kind: valid
+      files: [{ path: a.go, body: 'package a' }]
+";
+    let env = lighthouse_test_support::cel();
+    let bumped = |name: &str| {
+        let natives = env
+            .natives()
+            .iter()
+            .cloned()
+            .map(|mut n| {
+                n.version += u32::from(n.subject == AttributeSubject::File && n.field == name);
+                n
+            })
+            .collect();
+        let env = env.clone().with_natives(natives);
+        Catalog::from_files(rule_with(check), &env).unwrap()
+    };
+    let (before, read, other) = (bumped("none"), bumped("lines"), bumped("path"));
+    let (before, read, other) = (
+        before.rule("p/a").unwrap(),
+        read.rule("p/a").unwrap(),
+        other.rule("p/a").unwrap(),
+    );
+
+    assert_ne!(before.check_revision(None), read.check_revision(None));
+    assert_eq!(before.check_revision(None), other.check_revision(None));
+    assert_eq!(before.meaning_version(), read.meaning_version());
+}
+
+#[test]
+fn a_local_rule_is_checked_against_the_attributes_of_the_packs_when_it_overlays_them() {
+    use lighthouse_spec::Catalog;
+    use lighthouse_test_support::catalog::rule_with;
+
+    let check = "  check:
+    type: cel
+    where: 'request.file.nosuch > 1'
+    message: m
+  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{ path: a.go, body: 'package a' }]
+      expect: [{ line: 1 }]
+    - name: good
+      language: go
+      kind: valid
+      files: [{ path: a.go, body: 'package a' }]
+";
+    let local = |text: &str| {
+        let files = rule_with(text)
+            .into_iter()
+            .filter(|(path, _)| !path.ends_with("pack.yaml"))
+            .map(|(path, body)| {
+                (
+                    path.replace("p/", "").to_owned(),
+                    body.replace("p/a", "local/a"),
+                )
+            })
+            .collect();
+        Catalog::from_local(files, &lighthouse_test_support::cel())
+    };
+    // On its own the layer cannot tell what the packs below define.
+    let layer = local(check).unwrap();
+    let error = Catalog::overlay(lighthouse_test_support::bundled(), &layer)
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("reads `nosuch`"), "{error}");
+}
+
+#[test]
+fn a_rule_needs_what_its_provider_must_do_for_the_natives_it_reads_to_exist() {
+    use lighthouse_model::ucm::{Capability, Requirement};
+    use lighthouse_spec::Catalog;
+    use lighthouse_test_support::catalog::rule_with;
+
+    let check = |read: &str| {
+        format!(
+            "  check:
+    type: cel
+    where: 'request.file.{read} > 1'
+    message: m
+  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{{ path: a.go, body: 'package a' }}]
+      expect: [{{ line: 1 }}]
+    - name: good
+      language: go
+      kind: valid
+      files: [{{ path: a.go, body: 'package a' }}]
+"
+        )
+    };
+    let env = lighthouse_test_support::cel();
+    let natives = env
+        .natives()
+        .iter()
+        .cloned()
+        .map(|mut n| {
+            if n.subject == AttributeSubject::File && n.field == "lines" {
+                n.capability = Some(Capability::Steps);
+            }
+            n
+        })
+        .collect();
+    let env = env.with_natives(natives);
+    let needs = |read: &str| {
+        let catalog = Catalog::from_files(rule_with(&check(read)), &env).unwrap();
+        let rule = catalog.rule("p/a").unwrap();
+        (
+            rule.check_requirements(Some("go"), None)
+                .contains(&Requirement::Capability(Capability::Steps)),
+            rule.check_requirements(None, None)
+                .contains(&Requirement::Capability(Capability::Steps)),
+            rule.fix_requirements(None, None)
+                .contains(&Requirement::Capability(Capability::Steps)),
+        )
+    };
+
+    assert_eq!(needs("lines"), (true, true, true));
+    assert_eq!(needs("path"), (false, false, false));
+}
+
+#[test]
+fn a_catalog_says_what_a_rule_reads_that_a_language_has_not() {
+    use lighthouse_spec::Catalog;
+    use lighthouse_test_support::catalog::rule_with;
+
+    let check = "  check:
+    type: cel
+    where: 'size(request.file.blocks) > 1'
+    message: m
+  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{ path: a.go, body: 'package a' }]
+      expect: [{ line: 1 }]
+    - name: good
+      language: go
+      kind: valid
+      files: [{ path: a.go, body: 'package a' }]
+";
+    let catalog = Catalog::from_files(rule_with(check), &lighthouse_test_support::cel()).unwrap();
+    let rule = catalog.rule("p/a").unwrap();
+
+    assert_eq!(catalog.may_not_apply(rule, "rust"), ["file.blocks"]);
+    assert!(catalog.may_not_apply(rule, "go").is_empty());
+}
+
+#[test]
+fn a_command_line_that_names_an_attribute_of_the_file_reads_a_native_that_is_text() {
+    use lighthouse_spec::Catalog;
+    use lighthouse_test_support::catalog::rule_with;
+
+    let command = |hole: &str| {
+        format!(
+            "  check:
+    type: command
+    command: [tool, \"{{{{ request.file.{hole} }}}}\"]
+    stdin: file
+  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{{ path: a.go, body: 'package a' }}]
+      expect: [{{ line: 1 }}]
+    - name: good
+      language: go
+      kind: valid
+      files: [{{ path: a.go, body: 'package a' }}]
+"
+        )
+    };
+    let env = lighthouse_test_support::cel();
+    let load = |hole: &str| Catalog::from_files(rule_with(&command(hole)), &env);
+
+    let stem = load("edition");
+    assert!(stem.is_ok(), "{:?}", stem.err().map(|e| e.to_string()));
+    let typo = load("typo").map(|_| ()).unwrap_err().to_string();
+    assert!(typo.contains("request.file.typo"), "{typo}");
+    let catalog = load("edition").unwrap();
+    assert_eq!(
+        catalog.rule("p/a").unwrap().attribute_use().holes(),
+        ["edition"]
+    );
+    assert!(
+        load("syntactic").is_err(),
+        "a native whose value is no text"
+    );
+}
+
+/// What loading a local rule that selects a symbol and judges it with `condition`
+/// says, over the bundled packs.
+fn symbol_rule(condition: &str) -> Result<(), String> {
+    use lighthouse_spec::Catalog;
+    use lighthouse_test_support::catalog::rule_with;
+
+    let check = format!(
+        "  check:
+    type: cel
+    select: symbol
+    where: \"{condition}\"
+    message: m
+  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{{ path: a.go, body: 'package a' }}]
+      expect: [{{ line: 1 }}]
+    - name: good
+      language: go
+      kind: valid
+      files: [{{ path: a.go, body: 'package a' }}]
+"
+    );
+    let files = rule_with(&check)
+        .into_iter()
+        .filter(|(path, _)| !path.ends_with("pack.yaml"))
+        .map(|(path, body)| {
+            (
+                path.replace("p/", "").to_owned(),
+                body.replace("p/a", "local/a"),
+            )
+        })
+        .collect();
+    let layer =
+        Catalog::from_local(files, &lighthouse_test_support::cel()).map_err(|e| e.to_string())?;
+    Catalog::overlay(lighthouse_test_support::bundled(), &layer)
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+#[test]
+fn a_field_an_object_native_does_not_list_is_not_declared() {
+    symbol_rule("object.metrics.lines > 1").unwrap();
+    let error = symbol_rule("object.metrics.typo > 1").unwrap_err();
+    assert!(
+        error.contains("field `typo` of `symbol.metrics` is not declared"),
+        "{error}"
+    );
+}
+
+#[test]
+fn a_field_of_a_related_node_is_one_of_its_subject_at_any_depth() {
+    symbol_rule("object.callers.exists(c, c.name == 'x')").unwrap();
+    symbol_rule("object.callers.exists(c, c.callers.exists(d, d.name == 'x'))").unwrap();
+    let one = symbol_rule("object.callers.exists(c, c.typo == 1)").unwrap_err();
+    assert!(
+        one.contains("reads `typo`, which no native or attribute defines for `symbol`"),
+        "{one}"
+    );
+    let two =
+        symbol_rule("object.callers.exists(c, c.callers.exists(d, d.typo == 1))").unwrap_err();
+    assert!(two.contains("reads `typo`"), "{two}");
+}
+
+#[test]
+fn a_field_of_a_node_reached_through_an_owner_a_filter_or_an_index_is_checked() {
+    symbol_rule("object.owner != null && object.owner.members.exists(m, m.name == 'x')").unwrap();
+    let owner = symbol_rule("object.owner != null && object.owner.typo == 1").unwrap_err();
+    assert!(owner.contains("reads `typo`"), "{owner}");
+    let filter =
+        symbol_rule("object.members.filter(m, m.kind == 'x').exists(m, m.typo == 1)").unwrap_err();
+    assert!(filter.contains("reads `typo`"), "{filter}");
+    let index = symbol_rule("object.callers[0].typo == 1").unwrap_err();
+    assert!(index.contains("reads `typo`"), "{index}");
+}
+
+#[test]
+fn what_is_not_known_to_be_a_node_is_not_checked() {
+    // A map literal, the value of a map, and what a mapped list holds have no
+    // schema: a read of them is data.
+    symbol_rule("{'a': 1}.blocks > 0").unwrap();
+    symbol_rule("object.callers.map(c, {'a': c.name}).exists(e, e.a == 'x')").unwrap();
+}
+
+#[test]
+fn a_native_says_the_subject_of_the_nodes_its_value_is() {
+    let node = |schema: serde_json::Value| Native {
+        schema,
+        ..native("symbols")
+    };
+
+    for schema in [
+        serde_json::json!({ "$ref": "#/$defs/symbol" }),
+        serde_json::json!({ "type": "array", "items": { "$ref": "#/$defs/symbol" } }),
+        serde_json::json!({ "oneOf": [{ "$ref": "#/$defs/symbol" }, { "type": "null" }] }),
+    ] {
+        assert_eq!(node(schema).node(), Some(AttributeSubject::Symbol));
+    }
+    assert_eq!(native("size").node(), None);
+    assert_eq!(
+        node(serde_json::json!({ "type": "object", "properties": {} })).node(),
+        None
+    );
+}

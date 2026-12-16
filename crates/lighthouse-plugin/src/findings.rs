@@ -1,7 +1,7 @@
 //! Findings as queries: `findings(rule, file, variant)` runs the rule over the
 //! graph's view of the model for one file (the project when the file is empty)
 //! and gives what it found. What the rule reads of the model, of the text of
-//! its file, of the facts and of the commands it runs is recorded as the
+//! its file, of the analyses and of the commands it runs is recorded as the
 //! dependencies of its query, so an edit that moves none of them runs it for no
 //! file, and the trace is the key.
 //!
@@ -25,7 +25,7 @@ use lighthouse_model::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Batch, Context, Directives, Documents, Error as PluginError, Facts, Models, NO_DOCUMENTS,
+    Analyses, Batch, Context, Directives, Documents, Error as PluginError, Models, NO_DOCUMENTS,
     NoModels, Notices, Queries, Rule, Runtime, Text, Workspace, analysis::required,
     queries::NoQueries,
 };
@@ -159,7 +159,7 @@ pub struct Batched {
     pub notices: Vec<String>,
 }
 
-/// What a rule pulls: the kinds of the plugin that owns its facts, and the
+/// What a rule pulls: the kinds of the plugin that owns its attributes, and the
 /// commands the host runs over batches.
 struct Pulled<'g> {
     graph: &'g Graph,
@@ -219,7 +219,7 @@ pub fn judge(
             None => host_file(graph, file)?,
         }),
     };
-    let facts = facts_of(graph, runtime, rule, file)?;
+    let analyses = analyses_of(graph, runtime, rule, file)?;
     let identity = tools(graph, rule)?;
     let batch = if rule.batches() && !file.is_empty() {
         let files = graph
@@ -246,7 +246,7 @@ pub fn judge(
         workspace: &workspace,
         model: &view,
         file: found.as_ref().map(|found| (found, &text)),
-        facts: &facts,
+        analyses: &analyses,
         directives: judging.directives,
         notices: &notices,
         applies: judged.applies.clone(),
@@ -361,7 +361,7 @@ pub fn run_batches(graph: &Graph, wanted: Vec<Key>) -> Result<(), Error> {
 }
 
 /// What a fixer pulls from `graph`: the kinds of the plugin that owns the
-/// facts, as a rule pulls them.
+/// analyses, as a rule pulls them.
 pub fn queries<'g>(graph: &'g Graph) -> Result<impl Queries + 'g, Error> {
     Ok(queries_of(graph, Runtime::of(graph)?))
 }
@@ -463,7 +463,7 @@ fn run_batch(
         workspace,
         model: &view,
         file: None,
-        facts: &Facts::new(),
+        analyses: &Analyses::new(),
         directives: &Directives::default(),
         notices: &notices,
         applies: judged.applies.clone(),
@@ -547,9 +547,14 @@ fn host_file(graph: &Graph, file: &str) -> Result<lighthouse_model::ucm::File, E
         .ok_or_else(|| Error::Encode(format!("{file}: the file is not in the project")))
 }
 
-/// The facts of the analyzers the rule declares and those they require, read
+/// The analyses of the analyzers the rule declares and those they require, read
 /// as queries.
-fn facts_of(graph: &Graph, runtime: &Runtime, rule: &dyn Rule, file: &str) -> Result<Facts, Error> {
+fn analyses_of(
+    graph: &Graph,
+    runtime: &Runtime,
+    rule: &dyn Rule,
+    file: &str,
+) -> Result<Analyses, Error> {
     let mut wanted: Vec<String> = Vec::new();
     let mut todo: Vec<String> = rule.manifest().analyzers.clone();
     while let Some(id) = todo.pop() {

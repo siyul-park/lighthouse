@@ -8,6 +8,8 @@ use lighthouse_model::{Format, GeneratedSpec, Resource, STATE_DIR, Spec, documen
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use lighthouse_spec::{Native, NativeSpec};
+
 use crate::Error;
 
 /// File name of a plugin manifest inside its directory.
@@ -143,10 +145,23 @@ pub struct PluginSpec {
     /// shape and merge as the project's `generated`.
     #[serde(default, skip_serializing_if = "GeneratedSpec::is_empty")]
     pub generated: GeneratedSpec,
+    /// The values the plugin states of the nodes it indexes, by name, with
+    /// their shape: the natives rules read as `object.x` or
+    /// `request.file.x`. Known without starting the process.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub attributes: Vec<NativeSpec>,
 }
 
 impl Spec for PluginSpec {
     const KIND: &'static str = "Plugin";
+}
+
+impl PluginSpec {
+    /// The natives the plugin declares, as the registry holds them, for the
+    /// languages the plugin provides; see [`NativeSpec::native`].
+    pub fn natives(&self, plugin: &str) -> Result<Vec<Native>, String> {
+        NativeSpec::natives(&self.attributes, plugin, &self.provides.languages)
+    }
 }
 
 /// How a plugin process is started.
@@ -217,6 +232,10 @@ pub fn load(dir: &Path) -> Result<Found, Error> {
     }
     let resource =
         resource::<PluginSpec>(&label, &docs.remove(0)).map_err(|e| manifest(e.to_string()))?;
+    resource
+        .spec
+        .natives(&resource.metadata.name)
+        .map_err(manifest)?;
     Ok(Found {
         resource,
         dir: dir.to_owned(),

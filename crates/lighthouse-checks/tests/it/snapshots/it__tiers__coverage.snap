@@ -2,7 +2,7 @@
 source: crates/lighthouse-checks/tests/it/tiers.rs
 expression: report
 ---
-98 rules: F 12, O 4, T 82
+98 rules: F 13, O 4, T 81
 
 core/allow-reason	T	outside-fragment:index
 core/formatted	T	command
@@ -49,7 +49,7 @@ design/no-panic	T	outside-fragment:ternary
 design/no-private-types	T	outside-fragment:arithmetic
 design/no-redundant-qualifier	T	outside-fragment:concatenation
 design/no-redundant-symbol	T	abstain
-design/no-single-line-bodies	T	outside-fragment:two-fields
+design/no-single-line-bodies	F	translated
 design/no-speculative-generality	T	model
 design/no-state-in-errors	T	model
 design/no-stored-context	F	translated

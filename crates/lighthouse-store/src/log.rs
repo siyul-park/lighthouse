@@ -149,7 +149,7 @@ pub struct JudgmentSpec {
     pub scope: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub evidence_digest: Option<String>,
-    /// The finding frozen at judgment time: evidence, facts, params,
+    /// The finding frozen at judgment time: evidence, attributes, params,
     /// severities, when and where it was seen.
     pub snapshot: Value,
     #[serde(default, skip_serializing_if = "Option::is_none")]

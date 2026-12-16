@@ -1,4 +1,4 @@
-//! The `placement` fact: where a free function belongs, decided once for the
+//! The `placement` attribute: where a free function belongs, decided once for the
 //! whole project at four levels, coarsest first.
 //!
 //! - `module`: the project module whose symbols the function uses. The
@@ -15,7 +15,7 @@
 //! - `position` is not decided here: order rules act after placement
 //!   agrees.
 //!
-//! The coarsest wrong level is the `level` of the fact when a rule on by
+//! The coarsest wrong level is the `level` of the attribute when a rule on by
 //! default reports it (the owner), so the order rules have nothing to say
 //! about the symbol. A wrong module (`move`) and a wrong file (`file`) are
 //! candidates for the rules a model answers. A move is judged again as if
@@ -35,7 +35,7 @@ use lighthouse_plugin::Workspace;
 use serde_json::{Value, json};
 
 use super::{Builder, Over};
-use crate::{fact::Fact, indexes::Indexes, layout, library::Needs};
+use crate::{indexes::Indexes, layout, library::Needs, native::Data};
 use judgement::{Candidate, Judgement, Owner, pick_file};
 use uses::{Imports, Uses, share, signature, unit};
 
@@ -65,14 +65,14 @@ pub fn placements(
     model: &dyn Model,
     indexes: &dyn Indexes,
     ws: &Workspace,
-) -> BTreeMap<SymbolId, Fact> {
+) -> BTreeMap<SymbolId, Data> {
     let over = Over { model, indexes, ws };
     let needs = Needs::default();
     let builder = Builder::over(over, &needs, "");
     builder
         .build_placements()
         .into_iter()
-        .map(|(id, value)| (id, Fact::from(&value)))
+        .map(|(id, value)| (id, Data::from(&value)))
         .collect()
 }
 

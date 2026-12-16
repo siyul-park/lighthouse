@@ -50,11 +50,11 @@ pub fn system(id: &str, question: &Question) -> String {
     out
 }
 
-/// The user part: the subject's place, facts, neighbors and source.
+/// The user part: the subject's place, attributes, neighbors and source.
 pub fn subject(state: &State) -> String {
     let mut out = format!("Subject in {}\n", state.file);
-    if !state.facts.is_null() {
-        out.push_str(&format!("facts: {}\n", state.facts));
+    if !state.attributes.is_null() {
+        out.push_str(&format!("attributes: {}\n", state.attributes));
     }
     for near in &state.neighbors {
         out.push_str(&format!(

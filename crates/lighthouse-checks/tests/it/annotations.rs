@@ -1,4 +1,4 @@
-//! Source annotations, finding identity and finding facts, through the engine
+//! Source annotations, finding identity and finding attributes, through the engine
 //! and the Rust provider.
 
 use std::fs;
@@ -151,7 +151,7 @@ fn identical_findings_in_different_symbols_keep_their_fingerprints_when_one_goes
     let fingerprints: Vec<_> = all.diagnostics.iter().map(|d| &d.fingerprint).collect();
     assert_ne!(fingerprints[0], fingerprints[1]);
     assert_ne!(fingerprints[1], fingerprints[2]);
-    assert!(all.facts[fingerprints[1]].get("ordinal").is_none());
+    assert!(all.attributes[fingerprints[1]].get("ordinal").is_none());
 
     let without_a = check(&format!("{}{}", banner_in("b"), banner_in("c")), rules);
     let remaining: Vec<_> = without_a
@@ -170,7 +170,7 @@ fn identical_findings_in_one_symbol_rest_on_an_ordinal_and_say_so() {
     );
     assert_eq!(outcome.diagnostics.len(), 2);
     for d in &outcome.diagnostics {
-        assert_eq!(outcome.facts[&d.fingerprint]["ordinal"], true);
+        assert_eq!(outcome.attributes[&d.fingerprint]["ordinal"], true);
     }
     assert_ne!(
         outcome.diagnostics[0].fingerprint,
@@ -179,13 +179,13 @@ fn identical_findings_in_one_symbol_rest_on_an_ordinal_and_say_so() {
 }
 
 #[test]
-fn facts_describe_the_subject_with_callers_split_and_file_measures() {
+fn attributes_describe_the_subject_with_callers_split_and_file_measures() {
     let outcome = check("pub fn open() {}\n", DOC_RULE);
-    let facts = &outcome.facts[&outcome.diagnostics[0].fingerprint];
-    assert_eq!(facts["language"], "rust");
-    assert_eq!(facts["kind"], "function");
-    assert_eq!(facts["callers_same_module"], 0);
-    assert_eq!(facts["callers_other_module"], 0);
+    let attributes = &outcome.attributes[&outcome.diagnostics[0].fingerprint];
+    assert_eq!(attributes["language"], "rust");
+    assert_eq!(attributes["kind"], "function");
+    assert_eq!(attributes["callers_same_module"], 0);
+    assert_eq!(attributes["callers_other_module"], 0);
 
     let long = "// a\n".repeat(5);
     let lines = check(
@@ -197,7 +197,7 @@ fn facts_describe_the_subject_with_callers_split_and_file_measures() {
         .iter()
         .find(|d| d.rule_id == "core/max-lines" && d.file.ends_with("lib.rs"))
         .unwrap();
-    let file = &lines.facts[&finding.fingerprint]["file"];
+    let file = &lines.attributes[&finding.fingerprint]["file"];
     assert_eq!(file["lines"], 6);
     assert_eq!(file["path"], "src/lib.rs");
 }

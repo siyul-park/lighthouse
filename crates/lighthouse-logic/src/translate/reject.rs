@@ -106,7 +106,7 @@ impl fmt::Display for Construct {
             Self::Membership => f.write_str("membership in a field"),
             Self::Size => f.write_str("a size that is not compared with a literal"),
             Self::Count => f.write_str("a count of members other than none or some"),
-            Self::TwoFields => f.write_str("a comparison of two fields"),
+            Self::TwoFields => f.write_str("an ordering of two fields"),
             Self::Order => f.write_str("an order between values that are not numbers or texts"),
             Self::Overflow => f.write_str("an integer that overflows"),
             Self::Literal => f.write_str("a literal that is not a bool, int, string or null"),

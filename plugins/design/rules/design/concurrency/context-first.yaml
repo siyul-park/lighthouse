@@ -28,7 +28,7 @@ spec:
     select: symbol
     variables:
     - name: parameters
-      expression: 'object.lang == ''go'' && object.func != null ? object.func.params
+      expression: 'object.language == ''go'' && object.func != null ? object.func.params
         : []'
     - name: matched
       expression: 'variables.parameters.exists(c, c.text == ''context.Context'' && c.index > 0 &&

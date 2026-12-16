@@ -374,14 +374,18 @@ fn a_proposed_rule_is_tested_by_rule_test_but_not_enforced() {
 }
 
 #[test]
-fn a_fact_of_a_file_its_provider_does_not_state_is_an_error_naming_the_file_and_the_fact() {
+fn an_attribute_of_a_file_its_provider_does_not_state_is_an_error_naming_the_file_and_the_attribute()
+ {
     let (code, report) = checked_at(
         "project",
         "    command: [sh, -c, \"exit 0\", sh, \"{{ request.file.edition }}\", \"{{ request.files }}\"]\n    files: [\"a.txt\"]\n",
     );
 
     assert_eq!(code, 3, "{report}");
-    assert!(report.contains("`a.txt` has no `edition` fact"), "{report}");
+    assert!(
+        report.contains("`a.txt` has no `edition` attribute"),
+        "{report}"
+    );
 }
 
 /// What a program prints on stderr (`printf`'s format) and the code it exits

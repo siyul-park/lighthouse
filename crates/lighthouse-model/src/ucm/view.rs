@@ -300,7 +300,7 @@ impl<'v> View<'v> {
             let mut files = declared.files.iter().filter(|file| file.path == path);
             let mut kept = files.next()?.clone();
             for later in files {
-                kept.facts.extend(later.facts.clone());
+                kept.attributes.extend(later.attributes.clone());
             }
             Some(&*self.held.files.alloc(kept))
         });

@@ -15,11 +15,11 @@ The Markdown host-file provider: parses Markdown files with `comrak` (pinned, Gi
 - `regions.rs`: where a code block's text lies, line by line through the indentation lists and blockquotes remove; `regions/fence.rs`: the info string of a fence and the provider key it names; `regions/lines.rs`: the lines of the text and the byte offsets of the parser's line and column positions.
 - No `symbols` and no `comments`: Markdown declares nothing and keeps no comments.
 
-## Facts and capabilities
+## Attributes and capabilities
 
 The fragment of a host file is the file alone (so file rules see it) and its comments where the parser keeps them; the tree is the `Source`.
 
-| Fact | Source |
+| Attribute | Source |
 | --- | --- |
 | `source` | the document tree and its map, for files asked with `source_ast` |
 | `comments` | none |

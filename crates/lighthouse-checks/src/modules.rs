@@ -42,7 +42,7 @@ pub(crate) fn index(project: &dyn Model) -> BTreeMap<&str, Declared<'_>> {
     for symbol in project.symbols() {
         let path = symbol.id.module();
         let place = project.place(&symbol.id);
-        let at = crate::facts::span_of(project, &symbol.id);
+        let at = crate::base::span_of(project, &symbol.id);
         let span = place.and_then(|p| p.extent).unwrap_or(at);
         let (first, last) = extents
             .entry((path, symbol.file.as_path()))
@@ -107,6 +107,20 @@ pub(crate) fn index(project: &dyn Model) -> BTreeMap<&str, Declared<'_>> {
         }
     }
     modules
+}
+
+/// The attributes every module that declares a symbol has of itself, by path:
+/// what a check about modules reads of it before what it asks for.
+pub(crate) fn values(project: &dyn Model) -> BTreeMap<String, crate::native::Data> {
+    let declared = index(project);
+    project
+        .modules()
+        .filter_map(|module| {
+            let declared = declared.get(module.path.as_str())?;
+            let value = crate::base::module(module, declared);
+            Some((module.path.clone(), crate::native::Data::from(&value)))
+        })
+        .collect()
 }
 
 fn declares(symbol: &Symbol) -> bool {

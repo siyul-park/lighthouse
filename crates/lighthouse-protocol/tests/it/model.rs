@@ -30,7 +30,7 @@ fn state() -> State {
         language: "go".to_owned(),
         file: "a.go".to_owned(),
         text: "func f() {}".to_owned(),
-        facts: serde_json::Value::Null,
+        attributes: serde_json::Value::Null,
         neighbors: Vec::new(),
     }
 }
@@ -149,7 +149,7 @@ fn a_training_line_is_openais_supervised_format_with_lighthouses_keys() {
         language: "go".to_owned(),
         file: "a.go".to_owned(),
         text: "func f() {}".to_owned(),
-        facts: json!({}),
+        attributes: json!({}),
         neighbors: Vec::new(),
     };
     let question = Question::new(&rule());

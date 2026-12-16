@@ -110,7 +110,9 @@ impl Remap<'_> {
         });
         fragment.file = FileInfo {
             path: path.to_owned(),
-            facts: Default::default(),
+            stem: None,
+            syntactic: false,
+            attributes: Default::default(),
         };
         fragment
     }

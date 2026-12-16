@@ -42,7 +42,7 @@ pub(crate) fn found(plugin: &Checks, w: &World) -> Vec<(String, u32)> {
 }
 
 #[test]
-fn symbols_are_selected_with_their_facts() {
+fn symbols_are_selected_with_their_fields() {
     let plugin = local(
         "symbol",
         "select: symbol\nwhere: 'object.kind == \"var\" && object.visibility == \"public\"'\nmessage: 'public var {{ object.name }} in {{ object.module }}'\nevidence:\n  name: object.name",
@@ -223,7 +223,7 @@ fn error() {
 fn an_expression_with_an_execution_error_leaves_the_analysis_incomplete() {
     let plugin = local(
         "symbol",
-        "select: symbol\nwhere: 'object.nothing == 1'\nmessage: x",
+        "select: symbol\nwhere: 'object.line / 0 == 1'\nmessage: x",
     )
     .unwrap();
     let mut w = World::default();
@@ -236,7 +236,7 @@ fn an_expression_with_an_execution_error_leaves_the_analysis_incomplete() {
 fn a_variable_nothing_reads_is_not_evaluated() {
     let plugin = local(
         "symbol",
-        "select: symbol\nvariables:\n  - { name: per_symbol, expression: 'object.nothing' }\n  - { name: per_file, expression: '1 / 0' }\nwhere: 'true'\nmessage: x",
+        "select: symbol\nvariables:\n  - { name: per_symbol, expression: 'object.line / 0' }\n  - { name: per_file, expression: '1 / 0' }\nwhere: 'true'\nmessage: x",
     )
     .unwrap();
     let mut w = World::default();
@@ -381,22 +381,6 @@ fn a_related_node_is_the_same_kind_of_value() {
     w.edge(EdgeKind::Calls, &caller, &used);
 
     assert_eq!(w.names(&found(&plugin, &w)), ["used"]);
-}
-
-#[test]
-#[should_panic(expected = "callers")]
-fn a_relation_of_a_related_node_is_an_error_not_a_missing_value() {
-    let plugin = local(
-        "symbol",
-        "select: function\nwhere: 'object.callers.exists(c, size(c.callers) == 0)'\nmessage: '{{ object.name }}'",
-    )
-    .unwrap();
-    let mut w = World::default();
-    let used = w.func("m", "used", "m/a.ucm");
-    let caller = w.func("m", "caller", "m/a.ucm");
-    w.edge(EdgeKind::Calls, &caller, &used);
-
-    found(&plugin, &w);
 }
 
 #[test]

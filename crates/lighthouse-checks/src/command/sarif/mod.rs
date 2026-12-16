@@ -186,7 +186,7 @@ impl Reading<'_> {
         self.ctx
             .model
             .symbols_in(path)
-            .map(|s| (s, crate::facts::extent_of(self.ctx.model, &s.id)))
+            .map(|s| (s, crate::base::extent_of(self.ctx.model, &s.id)))
             .filter(|(_, extent)| extent.start <= start && start <= extent.end)
             .max_by_key(|(_, extent)| extent.start)
             .map(|(s, _)| s)

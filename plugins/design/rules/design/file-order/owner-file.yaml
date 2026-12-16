@@ -14,7 +14,7 @@ spec:
 
     A method declared in a file other than its type's is a finding, unless
     the type is split by concern or the file is dedicated to the type. Two
-    facts of the `split` fact say so. A type split by concern keeps few of its
+    fields of the `split` attribute say so. A type split by concern keeps few of its
     methods at home: it has methods in its home file, and fewer than a fifth of
     all its methods (go/types' `Checker` has 19 of 203 in `check.go`). A file
     is dedicated to the type when the type's methods in it and the helpers
@@ -57,12 +57,16 @@ spec:
     select: function
     variables:
       - name: home
-        expression: "object.kind == 'method' && size(object.owner_home) > 0 ? object.owner_home : {}"
+        expression: >-
+          object.kind == 'method' && object.owner != null && object.owner.kind == 'type'
+            ? {'owner': object.owner.id, 'owner_name': object.owner.name, 'owner_file': object.owner.file,
+               'owner_stem': object.owner.file_stem, 'owner_generated': object.owner.generated}
+            : {}
       - name: split
         expression: "object.kind == 'method' && size(object.split) > 0 ? object.split : {}"
       - name: submodule
         expression: >-
-          size(variables.home) > 0 && object.lang == 'rust'
+          size(variables.home) > 0 && object.language == 'rust'
           && object.file.startsWith(regex.replace(variables.home.owner_file, '(/(lib|main|mod))?\\.rs$', '/'))
     where: >-
       size(variables.home) > 0 && !object.test && !object.generated && !object.implementation

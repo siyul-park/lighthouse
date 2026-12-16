@@ -11,7 +11,8 @@ fn fragment(path: &str) -> Fragment {
             lang: "rust".to_owned(),
             generated: false,
             test: false,
-            facts: Default::default(),
+            attributes: Default::default(),
+            ..Default::default()
         }],
         ..Fragment::default()
     }

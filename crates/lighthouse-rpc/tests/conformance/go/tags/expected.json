@@ -57,8 +57,24 @@
         }
       ],
       "file": {
-        "facts": {
-          "inline_bodies": "[{\"line\":4,\"open\":{\"col\":21,\"line\":4},\"close\":{\"col\":36,\"line\":4},\"statements\":[\"return flavor\"],\"plain\":true}]"
+        "attributes": {
+          "inline_bodies": [
+            {
+              "close": {
+                "col": 36,
+                "line": 4
+              },
+              "line": 4,
+              "open": {
+                "col": 21,
+                "line": 4
+              },
+              "plain": true,
+              "statements": [
+                "return flavor"
+              ]
+            }
+          ]
         },
         "path": "mode.go"
       },
@@ -162,8 +178,23 @@
         }
       ],
       "file": {
-        "facts": {
-          "blocks": "[{\"keyword\":\"const\",\"line\":5,\"specs\":[{\"names\":[\"flavor\"],\"line\":5,\"public\":false,\"keys\":[]}]}]"
+        "attributes": {
+          "blocks": [
+            {
+              "keyword": "const",
+              "line": 5,
+              "specs": [
+                {
+                  "keys": [],
+                  "line": 5,
+                  "names": [
+                    "flavor"
+                  ],
+                  "public": false
+                }
+              ]
+            }
+          ]
         },
         "path": "slow.go"
       },

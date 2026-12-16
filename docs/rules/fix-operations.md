@@ -91,7 +91,7 @@ edits: "[reorder(request.file.symbols.filter(s, s.kind == 'function').sortBy(s, 
 
 ## Orders
 
-An order is CEL in the rule: its check compares a node with its siblings (`object.prev`, `object.next`, `request.file.symbols`) by a rank, and its fix puts the nodes in the order of that rank with `reorder` or `move`. Rules that share an order share the rank: they read it from an attribute, a value of the file that one document computes once and every rule reads like a fact. `design/layout` is the attribute of the declaration layout:
+An order is CEL in the rule: its check compares a node with its siblings (`object.prev`, `object.next`, `request.file.symbols`) by a rank, and its fix puts the nodes in the order of that rank with `reorder` or `move`. Rules that share an order share the rank: they read it from an attribute, a value of the file that one document computes once and every rule reads like a native. `design/layout` is the attribute of the declaration layout:
 
 ```yaml
 # design/file-order/layout.yaml

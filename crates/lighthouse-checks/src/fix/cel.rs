@@ -2,6 +2,7 @@
 //! subject of a finding with the variables of its check.
 
 use cel::Program;
+use lighthouse_model::ucm::SymbolId;
 use lighthouse_plugin::{Error as PluginError, FixRequest, Text, ValuesRequest};
 use lighthouse_spec::{AttributeRef, Rule, Select};
 use serde_json::{Value, json};
@@ -13,7 +14,7 @@ use super::{
 use crate::{
     Composition, Error, attribute,
     builder::{Builder, Over, span},
-    eval::{Var, cel_fact, compile, to_json},
+    eval::{Var, cel_var, compile, to_json},
     indexes::Queried,
     library::{self, FileScope, NodeScope, Role, Variables},
     manifest::rule_options,
@@ -106,16 +107,13 @@ impl EditsFixer {
             indexes: &indexes,
             ws: request.workspace,
         };
-        let builder = Builder::over(over, &self.variables.needs, language.unwrap_or_default());
+        let builder = Builder::over(over, &self.variables.needs, language.unwrap_or_default())
+            .with_attributes(&self.attributes, request.queries);
         let FileValues {
             file: file_value,
             variables: found,
         } = file_values(request.values);
-        // An attribute with no value for the language leaves the fix nothing
-        // to read: it proposes no edits.
-        let Some(read) = attribute::read(request.queries, &self.attributes, &finding.file)? else {
-            return Ok(Ok(Vec::new()));
-        };
+        let read = attribute::read(request.queries, &self.attributes, &finding.file)?;
         let object = self
             .object
             .map(|object| {
@@ -137,7 +135,7 @@ impl EditsFixer {
             self.rule.severity.map_or("", |s| s.as_str()),
             language.unwrap_or_default(),
         )
-        .about(cel_fact(&json!({
+        .about(cel_var(&json!({
             "message": finding.message,
             "span": span(&finding.file, finding.span),
             "symbol": finding.symbol.clone().unwrap_or_default(),
@@ -149,18 +147,40 @@ impl EditsFixer {
         }
         let file = FileScope::found(
             &self.variables,
-            cel_fact(&Value::Object(options)),
+            cel_var(&Value::Object(options)),
             asked,
             found,
         )
         .map_err(fail)?;
-        let node = NodeScope::new(&file, object.as_deref());
+        let of = finding
+            .symbol
+            .as_deref()
+            .and_then(SymbolId::parse)
+            .map(|id| id.module().to_owned())
+            .or_else(|| crate::base::file_module(project, project.file(&finding.file)?));
+        let node = NodeScope::new(&file, object.as_deref())
+            .in_module(builder.request_module(&file, of.as_deref()));
         let mut scope = self.variables.library.new_inner_scope();
         scope.set_variable_resolver(&node);
-        let returned = self
-            .edits
-            .execute(&scope)
-            .map_err(|e| fail(node.failure().map_or_else(|| e.to_string(), str::to_owned)))?;
+        let returned = match self.edits.execute(&scope) {
+            Ok(returned) => returned,
+            // What the fix reads is not available for the language of the
+            // file: it proposes no edits there.
+            Err(e)
+                if self
+                    .variables
+                    .absent
+                    .field(&e, language.unwrap_or_default(), &self.edits)
+                    .is_some() =>
+            {
+                return Ok(Ok(Vec::new()));
+            }
+            Err(e) => {
+                return Err(fail(
+                    node.failure().map_or_else(|| e.to_string(), str::to_owned),
+                ));
+            }
+        };
         let Value::Array(list) = to_json(&returned) else {
             return Err(fail("`edits` is not a list".to_owned()));
         };
@@ -190,7 +210,8 @@ impl EditsFixer {
             indexes: &indexes,
             ws: request.workspace,
         };
-        let builder = Builder::over(over, &self.variables.needs, language);
+        let builder = Builder::over(over, &self.variables.needs, language)
+            .with_attributes(&self.attributes, request.queries);
         let needs_file = self.variables.needs.request_file() || self.object == Some(Object::File);
         let file = request
             .project
@@ -199,10 +220,7 @@ impl EditsFixer {
             .map(|f| builder.file(f, &Text::given(request.text)));
         let file = match file {
             Some(mut file) => {
-                let Some(read) = attribute::read(request.queries, &self.attributes, request.file)?
-                else {
-                    return Ok(json!({ "file": null, "variables": {} }));
-                };
+                let read = attribute::read(request.queries, &self.attributes, request.file)?;
                 attribute::inject_file(&mut file, &read);
                 Some(file)
             }
@@ -214,17 +232,22 @@ impl EditsFixer {
             language,
         );
         if let Some(file) = &file {
-            held.set_file(cel_fact(file));
+            held.set_file(cel_var(file));
         }
         let scope = FileScope::new(
             &self.variables,
-            cel_fact(&Value::Object(options)),
+            cel_var(&Value::Object(options)),
             held,
             self.variables.shared.clone(),
         );
-        let variables = scope
-            .held_values()
-            .map_err(|message| PluginError::Failed(format!("{id}: fix: {message}")))?;
+        // A variable that reads what the language of the file has not is not
+        // held: the fix is not applicable where it is read.
+        let variables = match scope.held_values() {
+            Ok(variables) => variables,
+            Err(message) => {
+                return Err(PluginError::Failed(format!("{id}: fix: {message}")));
+            }
+        };
         if let Some(error) = builder.failure() {
             return Err(error);
         }
@@ -234,13 +257,13 @@ impl EditsFixer {
 
 /// The values of [`EditsFixer::values`] as the CEL runtime reads them.
 fn file_values(values: &Value) -> FileValues {
-    let file = values.get("file").filter(|f| !f.is_null()).map(cel_fact);
+    let file = values.get("file").filter(|f| !f.is_null()).map(cel_var);
     let variables = values
         .get("variables")
         .and_then(Value::as_object)
         .map(|vars| {
             vars.iter()
-                .map(|(name, value)| (name.clone(), cel_fact(value)))
+                .map(|(name, value)| (name.clone(), cel_var(value)))
                 .collect()
         })
         .unwrap_or_default();

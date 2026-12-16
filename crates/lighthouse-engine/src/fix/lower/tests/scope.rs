@@ -61,7 +61,8 @@ fn python_with(text: &str, declared: Vec<(Symbol, Place)>, edges: Vec<Edge>) -> 
             lang: "python".to_owned(),
             generated: false,
             test: false,
-            facts: Default::default(),
+            attributes: Default::default(),
+            ..Default::default()
         }],
         symbols,
         places,

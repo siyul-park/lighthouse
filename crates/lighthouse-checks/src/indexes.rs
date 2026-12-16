@@ -1,40 +1,36 @@
-//! The indexes over the whole project that facts read: who takes which type,
+//! The indexes over the whole project that attributes read: who takes which type,
 //! the tests an owner is credited with, the split of a method, the cycle of a
 //! module and the like. Each is an aggregate of the whole project with a
-//! projection per key, so that a fact reads the one entry it needs; the
+//! projection per key, so that an attribute reads the one entry it needs; the
 //! reference is [`Computed`], which makes each from a model on first use.
 
 use std::{
     any::Any,
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeMap,
     sync::{Arc, Mutex, OnceLock, PoisonError},
 };
 
 use lighthouse_model::ucm::{Model, Symbol, SymbolId};
 use lighthouse_plugin::{Error, Queries, Workspace};
-use serde::{Deserialize, Serialize};
 
 use crate::{
     builder::{
+        call_cycle::call_cycles,
         cohesion::types,
-        cycle::cycles,
         effective::{Takers, takers},
-        height::heights,
         homonyms::names,
         imports::imports,
         owned::owned,
         parent::{Used, Uses, parents},
         placement::placements,
         split::splits,
-        tested,
+        tests,
     },
-    fact::{Fact, subject_key, subject_of},
     layout::contains,
-    metrics::{
-        MEASURES, Measures, measure,
-        propagation::{self, Stability, System},
-    },
+    metrics::{MEASURES, Measures, measure},
+    modules::values,
     naming::{Credited, credited},
+    native::{Data, subject_key, subject_of},
 };
 
 /// The kinds of the indexes, which [`Queries`] answers by name.
@@ -43,35 +39,17 @@ pub const USERS: &str = "users";
 pub const OWNED: &str = "owned";
 pub const NAMES: &str = "names";
 pub const IMPORTS: &str = "imports";
-pub const CYCLES: &str = "cycles";
 pub const TYPES: &str = "types";
 pub const PARENTS: &str = "parents";
 pub const SPLIT: &str = "split";
 pub const PLACEMENT: &str = "placement";
-pub const REACH: &str = "reach";
-pub const STABILITY: &str = "stability";
-pub const TESTED: &str = "tested";
-pub const HEIGHT: &str = "height";
+pub const TESTS: &str = "tests";
+/// What a module is of itself, by its path.
+pub const MODULE: &str = "module";
+pub const CALL_CYCLES: &str = "call_cycles";
 pub const CREDITED: &str = "credited";
 
-/// What a node of a graph reaches, with how many nodes the graph has.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Reached {
-    pub nodes: usize,
-    pub stability: Stability,
-}
-
-impl Reached {
-    /// What `system` says of the node `name`; `None` when it is no node.
-    pub fn of(system: &System, name: &str) -> Option<Self> {
-        Some(Self {
-            nodes: system.nodes.len(),
-            stability: system.of(name)?.clone(),
-        })
-    }
-}
-
-/// What facts read of the whole project, one entry at a time.
+/// What attributes read of the whole project, one entry at a time.
 pub trait Indexes {
     /// The functions that take the type, by its kind-less id.
     fn takers(&self, ty: &str) -> Vec<SymbolId>;
@@ -83,25 +61,20 @@ pub trait Indexes {
     fn names(&self, name: &str) -> Vec<SymbolId>;
     /// The import paths of a module.
     fn imports(&self, module: &str) -> Vec<String>;
-    /// The modules on a cycle of imports with `module`.
-    fn cycle(&self, module: &str) -> Vec<String>;
     /// The types of a module.
-    fn types(&self, module: &str) -> Vec<Fact>;
+    fn types(&self, module: &str) -> Vec<Data>;
     /// What the production symbols use of a module.
     fn parent(&self, module: &str) -> Used;
     /// The split of a method.
-    fn split(&self, id: &SymbolId) -> Option<Fact>;
+    fn split(&self, id: &SymbolId) -> Option<Data>;
     /// Where a free function belongs, by module, owner and file.
-    fn placement(&self, id: &SymbolId) -> Option<Fact>;
-    /// What a symbol reaches in the graph of symbols.
-    fn reach(&self, id: &SymbolId) -> Option<Reached>;
-    /// What a module reaches in the graph of modules.
-    fn stability(&self, module: &str) -> Option<Reached>;
-    /// The call-graph height of a function or method: how many calls deep the
-    /// project goes below it.
-    fn height(&self, id: &SymbolId) -> Option<u32>;
-    /// Whether some test module tests `module` or one that holds it.
-    fn tested(&self, module: &str) -> bool;
+    fn placement(&self, id: &SymbolId) -> Option<Data>;
+    /// The symbols on a cycle of calls with `id`.
+    fn call_cycle(&self, id: &SymbolId) -> Vec<String>;
+    /// The modules holding tests of `module` or of one that holds it.
+    fn tests(&self, module: &str) -> Vec<String>;
+    /// What the module at `path` is of itself; `None` when it declares no symbol.
+    fn module(&self, path: &str) -> Option<Data>;
     /// The tests of `modules` by the part of their names after `prefix`.
     fn credited(&self, prefix: &str, modules: &[String]) -> Arc<Credited>;
     /// What is measured of a function, method or variable; `None` for a
@@ -121,15 +94,13 @@ pub struct Computed<'a> {
     owned: OnceLock<BTreeMap<SymbolId, Vec<SymbolId>>>,
     names: OnceLock<BTreeMap<String, Vec<SymbolId>>>,
     imports: OnceLock<BTreeMap<String, Vec<String>>>,
-    cycles: OnceLock<BTreeMap<String, Vec<String>>>,
-    types: OnceLock<BTreeMap<String, Vec<Fact>>>,
+    types: OnceLock<BTreeMap<String, Vec<Data>>>,
     parents: OnceLock<Uses>,
-    splits: OnceLock<BTreeMap<SymbolId, Fact>>,
-    placements: OnceLock<BTreeMap<SymbolId, Fact>>,
-    modules: OnceLock<System>,
-    symbols: OnceLock<System>,
-    tested: OnceLock<BTreeSet<String>>,
-    heights: OnceLock<BTreeMap<SymbolId, Fact>>,
+    splits: OnceLock<BTreeMap<SymbolId, Data>>,
+    placements: OnceLock<BTreeMap<SymbolId, Data>>,
+    tests: OnceLock<BTreeMap<String, Vec<String>>>,
+    modules: OnceLock<BTreeMap<String, Data>>,
+    call_cycles: OnceLock<BTreeMap<String, Vec<String>>>,
     credited: Mutex<BTreeMap<String, Arc<Credited>>>,
 }
 
@@ -142,15 +113,13 @@ impl<'a> Computed<'a> {
             owned: OnceLock::new(),
             names: OnceLock::new(),
             imports: OnceLock::new(),
-            cycles: OnceLock::new(),
             types: OnceLock::new(),
             parents: OnceLock::new(),
             splits: OnceLock::new(),
             placements: OnceLock::new(),
+            tests: OnceLock::new(),
             modules: OnceLock::new(),
-            symbols: OnceLock::new(),
-            tested: OnceLock::new(),
-            heights: OnceLock::new(),
+            call_cycles: OnceLock::new(),
             credited: Mutex::default(),
         }
     }
@@ -186,12 +155,7 @@ impl Indexes for Computed<'_> {
         index.get(module).cloned().unwrap_or_default()
     }
 
-    fn cycle(&self, module: &str) -> Vec<String> {
-        let index = self.cycles.get_or_init(|| cycles(self.model));
-        index.get(module).cloned().unwrap_or_default()
-    }
-
-    fn types(&self, module: &str) -> Vec<Fact> {
+    fn types(&self, module: &str) -> Vec<Data> {
         let index = self.types.get_or_init(|| types(self.model));
         index.get(module).cloned().unwrap_or_default()
     }
@@ -200,40 +164,31 @@ impl Indexes for Computed<'_> {
         self.parents.get_or_init(|| parents(self.model)).of(module)
     }
 
-    fn split(&self, id: &SymbolId) -> Option<Fact> {
+    fn split(&self, id: &SymbolId) -> Option<Data> {
         let index = self.splits.get_or_init(|| splits(self.model));
         index.get(id).cloned()
     }
 
-    fn placement(&self, id: &SymbolId) -> Option<Fact> {
+    fn placement(&self, id: &SymbolId) -> Option<Data> {
         let index = self
             .placements
             .get_or_init(|| placements(self.model, self, self.ws));
         index.get(id).cloned()
     }
 
-    fn reach(&self, id: &SymbolId) -> Option<Reached> {
-        let system = self
-            .symbols
-            .get_or_init(|| propagation::symbols(self.model));
-        Reached::of(system, id.as_str())
+    fn call_cycle(&self, id: &SymbolId) -> Vec<String> {
+        let index = self.call_cycles.get_or_init(|| call_cycles(self.model));
+        index.get(id.as_str()).cloned().unwrap_or_default()
     }
 
-    fn stability(&self, module: &str) -> Option<Reached> {
-        let system = self
-            .modules
-            .get_or_init(|| propagation::modules(self.model));
-        Reached::of(system, module)
+    fn module(&self, path: &str) -> Option<Data> {
+        let index = self.modules.get_or_init(|| values(self.model));
+        index.get(path).cloned()
     }
 
-    fn height(&self, id: &SymbolId) -> Option<u32> {
-        let index = self.heights.get_or_init(|| heights(self.model));
-        as_height(index.get(id))
-    }
-
-    fn tested(&self, module: &str) -> bool {
-        let roots = self.tested.get_or_init(|| tested(self.model));
-        roots.iter().any(|root| contains(root, module))
+    fn tests(&self, module: &str) -> Vec<String> {
+        let roots = self.tests.get_or_init(|| tests(self.model));
+        tests_of(roots, module)
     }
 
     fn credited(&self, prefix: &str, modules: &[String]) -> Arc<Credited> {
@@ -287,13 +242,7 @@ impl Computed<'_> {
             OWNED => Arc::new(self.owned(&id)),
             SPLIT => Arc::new(self.split(&id)),
             PLACEMENT => Arc::new(self.placement(&id)),
-            REACH => Arc::new(self.reach(&id)),
-            HEIGHT => Arc::new(
-                self.heights
-                    .get_or_init(|| heights(self.model))
-                    .get(&id)
-                    .cloned(),
-            ),
+            CALL_CYCLES => Arc::new(self.call_cycle(&id)),
             _ => return None,
         })
     }
@@ -304,11 +253,10 @@ impl Computed<'_> {
             TAKERS => Arc::new(self.takers(key)),
             NAMES => Arc::new(self.names(key)),
             IMPORTS => Arc::new(self.imports(key)),
-            CYCLES => Arc::new(self.cycle(key)),
             TYPES => Arc::new(self.types(key)),
             PARENTS => Arc::new(self.parent(key)),
-            STABILITY => Arc::new(self.stability(key)),
-            TESTED => Arc::new(self.tested(key)),
+            TESTS => Arc::new(self.tests(key)),
+            MODULE => Arc::new(self.module(key)),
             _ => return None,
         })
     }
@@ -393,11 +341,7 @@ impl Indexes for Queried<'_> {
         self.pull(IMPORTS, module)
     }
 
-    fn cycle(&self, module: &str) -> Vec<String> {
-        self.pull(CYCLES, module)
-    }
-
-    fn types(&self, module: &str) -> Vec<Fact> {
+    fn types(&self, module: &str) -> Vec<Data> {
         self.pull(TYPES, module)
     }
 
@@ -405,28 +349,24 @@ impl Indexes for Queried<'_> {
         self.pull(PARENTS, module)
     }
 
-    fn split(&self, id: &SymbolId) -> Option<Fact> {
+    fn split(&self, id: &SymbolId) -> Option<Data> {
         self.pull(SPLIT, id.as_str())
     }
 
-    fn placement(&self, id: &SymbolId) -> Option<Fact> {
+    fn placement(&self, id: &SymbolId) -> Option<Data> {
         self.pull(PLACEMENT, id.as_str())
     }
 
-    fn reach(&self, id: &SymbolId) -> Option<Reached> {
-        self.pull(REACH, id.as_str())
+    fn call_cycle(&self, id: &SymbolId) -> Vec<String> {
+        self.pull(CALL_CYCLES, id.as_str())
     }
 
-    fn stability(&self, module: &str) -> Option<Reached> {
-        self.pull(STABILITY, module)
+    fn module(&self, path: &str) -> Option<Data> {
+        self.pull(MODULE, path)
     }
 
-    fn height(&self, id: &SymbolId) -> Option<u32> {
-        as_height(self.pull::<Option<Fact>>(HEIGHT, id.as_str()).as_ref())
-    }
-
-    fn tested(&self, module: &str) -> bool {
-        self.pull(TESTED, module)
+    fn tests(&self, module: &str) -> Vec<String> {
+        self.pull(TESTS, module)
     }
 
     fn credited(&self, prefix: &str, modules: &[String]) -> Arc<Credited> {
@@ -459,10 +399,15 @@ pub fn credit_of(key: &str) -> (&str, Vec<String>) {
     )
 }
 
-/// The height a [`Fact::Int`] holds.
-fn as_height(fact: Option<&Fact>) -> Option<u32> {
-    match fact? {
-        Fact::Int(h) => u32::try_from(*h).ok(),
-        _ => None,
-    }
+/// The modules holding tests of `module`: those whose tested module is it
+/// or holds it, ascending.
+pub(crate) fn tests_of(roots: &BTreeMap<String, Vec<String>>, module: &str) -> Vec<String> {
+    let mut found: Vec<String> = roots
+        .iter()
+        .filter(|(root, _)| contains(root, module))
+        .flat_map(|(_, holders)| holders.iter().cloned())
+        .collect();
+    found.sort();
+    found.dedup();
+    found
 }

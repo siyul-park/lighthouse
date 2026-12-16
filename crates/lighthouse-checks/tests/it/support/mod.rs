@@ -1,16 +1,17 @@
-//! A synthetic project: symbols, edges and facts written directly in the code
+//! A synthetic project: symbols, edges and attributes written directly in the code
 //! model, checked through the whole engine with one rule.
 #![allow(dead_code)]
 
-use std::{collections::BTreeMap, fs, sync::Arc};
+use std::{collections::BTreeMap, fs, path::Path, sync::Arc};
 
 use lighthouse_checks::{Checks, metrics::Metrics};
 use lighthouse_engine::{Engine, Planted, RuleTester};
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        Comment, Edge, EdgeKind, File, Flow, Fragment, FunctionSummary, Module, Node, Place,
-        Resolution, Step, Symbol, SymbolId, SymbolKind, Target, TestCase, TestStyle, Visibility,
+        Capability, Comment, Edge, EdgeKind, File, Flow, Fragment, FunctionSummary, Module, Node,
+        Place, Resolution, Step, Symbol, SymbolId, SymbolKind, Target, TestCase, TestStyle,
+        Visibility,
     },
 };
 use lighthouse_plugin::{
@@ -19,7 +20,7 @@ use lighthouse_plugin::{
 };
 use lighthouse_spec::Catalog;
 use lighthouse_spec::Config;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// Reads a UCM fragment as JSON, the way an out-of-process provider would send it.
 struct Wire(LanguageManifest);
@@ -69,6 +70,7 @@ impl Plugin for Fixture {
     // when a test asks for them: rules apply to the languages they list.
     fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
         let go = LanguageManifest {
+            capabilities: vec![Capability::Steps, Capability::Overlays],
             conventions: Conventions {
                 test_globs: vec!["**/*_test.ucm".to_owned()],
                 constructor_prefixes: ["New", "new", "MustNew", "mustNew"]
@@ -79,6 +81,7 @@ impl Plugin for Fixture {
             ..LanguageManifest::new("go", vec!["**/*.ucm".to_owned()])
         };
         let python = LanguageManifest {
+            capabilities: vec![Capability::Steps],
             conventions: Conventions {
                 test_globs: vec!["**/*_pytest.pyu".to_owned()],
                 test_naming: TestNaming {
@@ -120,6 +123,8 @@ pub struct World {
     pub naming: Option<Value>,
     /// The params the project sets for attributes: `{ "<id>": { "<param>": .. } }`.
     pub attributes: Option<Value>,
+    /// Files of the project that are no code, by path.
+    pub raw: BTreeMap<String, String>,
 }
 
 /// An import edge of module `from` to module `to` that comes from `file`,
@@ -406,7 +411,8 @@ impl World {
                     lang: if python { "python" } else { "go" }.to_owned(),
                     generated: *generated,
                     test: path.ends_with("_test.ucm") || path.ends_with("_pytest.pyu"),
-                    facts: Default::default(),
+                    attributes: Default::default(),
+                    ..Default::default()
                 };
                 let own = |s: &Symbol| s.file.to_string_lossy() == path.as_str();
                 let ids: Vec<&SymbolId> = self
@@ -538,6 +544,11 @@ impl World {
             fs::create_dir_all(target.parent().unwrap()).unwrap();
             fs::write(target, serde_json::to_string(&fragment).unwrap()).unwrap();
         }
+        for (path, text) in &self.raw {
+            let target = dir.path().join(path);
+            fs::create_dir_all(target.parent().unwrap()).unwrap();
+            fs::write(target, text).unwrap();
+        }
         let mut level = toml::Table::new();
         level.insert("level".to_owned(), "warn".into());
         let mut settings = toml::Table::new();
@@ -590,6 +601,36 @@ impl World {
         Engine::new(registry, config, catalog, dir.path()).unwrap()
     }
 
+    /// The run of the `rules` over the world, whatever it left notices about.
+    pub fn run_with_notices(
+        &self,
+        catalog: &Catalog,
+        rules: &[(&Subject, &str)],
+        options: Value,
+    ) -> lighthouse_engine::Run {
+        let dir = tempfile::tempdir().unwrap();
+        let engine = self.engine(catalog, rules, options, &dir);
+        let ids: Vec<String> = rules.iter().map(|(_, rule)| (*rule).to_owned()).collect();
+        engine.check(&[], &ids).unwrap()
+    }
+
+    /// The run of the `rules` over the world written to `dir`, with the
+    /// graph kept in `cache`: a run over a changed world after one over the
+    /// world as it was is a warm run.
+    pub fn run_cached(
+        &self,
+        catalog: &Catalog,
+        rules: &[(&Subject, &str)],
+        dir: &tempfile::TempDir,
+        cache: &Path,
+    ) -> lighthouse_engine::Run {
+        let engine = self
+            .engine(catalog, rules, json!({}), dir)
+            .with_cache(cache.join("cache"), u64::MAX);
+        let ids: Vec<String> = rules.iter().map(|(_, rule)| (*rule).to_owned()).collect();
+        engine.check(&[], &ids).unwrap()
+    }
+
     /// Runs the `rules` (each of a `subject`) over the world, with `options`
     /// for each, and gives the whole run.
     pub fn try_run(
@@ -598,10 +639,7 @@ impl World {
         rules: &[(&Subject, &str)],
         options: Value,
     ) -> Result<lighthouse_engine::Run, String> {
-        let dir = tempfile::tempdir().unwrap();
-        let engine = self.engine(catalog, rules, options, &dir);
-        let ids: Vec<String> = rules.iter().map(|(_, rule)| (*rule).to_owned()).collect();
-        let outcome = engine.check(&[], &ids).unwrap();
+        let outcome = self.run_with_notices(catalog, rules, options);
         if !outcome.notices.is_empty() {
             return Err(format!("{:?}", outcome.notices));
         }

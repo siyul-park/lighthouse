@@ -375,7 +375,7 @@ fn a_static_initializer_uses_what_it_names_and_enum_variants_are_variants() {
     assert!(uses_run, "{:?}", fragment.edges);
 }
 
-/// The `edition` fact of each file of `result`, by path.
+/// The `edition` attribute of each file of `result`, by path.
 fn editions(result: &Answer) -> Vec<(String, String)> {
     let mut found: Vec<(String, String)> = result
         .fragments
@@ -383,7 +383,12 @@ fn editions(result: &Answer) -> Vec<(String, String)> {
         .map(|f| {
             (
                 f.file.path.clone(),
-                f.file.facts.get("edition").cloned().unwrap_or_default(),
+                f.file
+                    .attributes
+                    .get("edition")
+                    .and_then(|e| e.as_str())
+                    .unwrap_or_default()
+                    .to_owned(),
             )
         })
         .collect();

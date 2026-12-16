@@ -23,6 +23,9 @@ versionFiles = [".go-version"]
 env = { GOENV_DISABLE_GOCACHE = "1" }
 catalog = "rules"
 
+[spec.provides]
+languages = ["go"]
+
 [spec.runtime]
 command = "./lang-go"
 
@@ -31,3 +34,19 @@ command = "./lang-go"
 # which the standard marker of `core` (one line) misses.
 [spec.generated]
 markers = ['(?s)Code generated .*DO NOT EDIT']
+
+[[spec.attributes]]
+subject = "file"
+field = "blocks"
+description = "The top-level const and var declarations of the file: each block with its keyword, line, and specs (names, line, whether public, and the named types that tie it to its siblings)."
+version = 1
+citation = "The Go Programming Language Specification, Constant declarations and Variable declarations"
+schema = { type = "array", items = { type = "object", required = ["keyword", "line", "specs"], properties = { keyword = { type = "string" }, line = { type = "integer" }, specs = { type = "array", items = { type = "object", required = ["names", "line", "public", "keys"], properties = { names = { type = "array", items = { type = "string" } }, line = { type = "integer" }, public = { type = "boolean" }, keys = { type = "array", items = { type = "string" } } } } } } } }
+
+[[spec.attributes]]
+subject = "file"
+field = "inline_bodies"
+description = "The functions of the file whose non-empty body sits between braces of one line: the declaration line, the positions after the opening and of the closing brace, the statements as written, and whether no comment sits in the body."
+version = 1
+citation = "The Go Programming Language Specification, Function declarations"
+schema = { type = "array", items = { type = "object", required = ["line", "open", "close", "statements", "plain"], properties = { line = { type = "integer" }, open = { type = "object" }, close = { type = "object" }, statements = { type = "array", items = { type = "string" } }, plain = { type = "boolean" } } } }

@@ -28,7 +28,7 @@ Whether a module path matches a glob, by segment: `*` is a run of characters ins
 glob.matches('app/http', 'app/*')
 ```
 
-## `lang-cel/graph` 0.1.0
+## `lang-cel/graph` 0.2.0
 
 ### `graph.reach` (step 3)
 
@@ -38,6 +38,16 @@ The indexes reached from the start indexes in at most `depth` steps along a list
 
 ```text
 graph.reach([[1], [2], []], [0], 1) == [0, 1]
+```
+
+### `graph.scc` (step 3)
+
+The cycles of a graph given as a list that holds, per index, the indexes it uses: the strongly connected components of two indexes or more, and an index that uses itself alone. Each component lists its indexes ascending and the components are ordered by their first index; repeated uses are ignored. Errors on a used index outside the list.
+
+- `graph.scc(list<list<int>>) -> list<list<int>>`
+
+```text
+graph.scc([[1], [0], [2], []]) == [[0, 1], [2]]
 ```
 
 ## `lang-cel/lists` 0.1.0

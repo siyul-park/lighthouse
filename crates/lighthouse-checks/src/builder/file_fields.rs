@@ -7,33 +7,42 @@ use lighthouse_model::ucm::File;
 use serde_json::{Value, json};
 
 use super::Builder;
-use crate::facts;
+use crate::base;
 
 /// The stem suffix of a test file, after which comes the source file's stem.
 const TEST_SUFFIX: &str = "_test";
 
 impl Builder<'_> {
-    /// The facts of a file that a provider states or that name another file:
-    /// `blocks`, `inline_bodies` and `pair`, each when a check reads it.
-    pub(super) fn file_facts(&self, value: &mut Value, file: &File) {
+    /// The attributes of a file that a provider states or that name another file:
+    /// `blocks`, `inline_bodies`, `edition` and `pair`, each when a check reads it.
+    pub(super) fn file_fields(&self, value: &mut Value, file: &File) {
         for name in ["blocks", "inline_bodies"] {
-            if self.needs.field(name) {
-                value[name] = self.provider_list(file, name);
+            if self.needs.field(name)
+                && let Some(list) = self.provider_list(file, name)
+            {
+                value[name] = list;
             }
+        }
+        if self.needs.field("edition")
+            && let Some(edition) = file.attributes.get("edition")
+        {
+            value["edition"] = edition.clone();
         }
         if self.needs.field("pair") {
             value["pair"] = self.pair(file);
         }
     }
 
-    /// A list a provider states in the file fact `name` as JSON (the
-    /// `const` and `var` declarations as `blocks`, the functions with a body
-    /// on one line as `inline_bodies`); empty when it states none.
-    pub(super) fn provider_list(&self, file: &File, name: &str) -> Value {
-        file.facts
-            .get(name)
-            .and_then(|text| serde_json::from_str(text).ok())
-            .unwrap_or_else(|| json!([]))
+    /// A list a provider states in the file attribute `name` (the `const` and
+    /// `var` declarations as `blocks`, the functions with a body on one line
+    /// as `inline_bodies`): empty when it states none for a language that has
+    /// the attribute, and none for a language that has not.
+    pub(super) fn provider_list(&self, file: &File, name: &str) -> Option<Value> {
+        file.attributes.get(name).cloned().or_else(|| {
+            self.needs
+                .offered(name, file.analysis_language())
+                .then(|| json!([]))
+        })
     }
 
     /// `{ base, expected, found, sourced }` for a test file named `<base>_test.<ext>`:
@@ -61,7 +70,7 @@ impl Builder<'_> {
             .unwrap_or_default();
         let expected = file.path.with_file_name(format!("{base}.{extension}"));
         let dir = file.path.parent().unwrap_or(Path::new(""));
-        let stem = facts::file_stem(self.project, &file.path);
+        let stem = base::file_stem(self.project, &file.path);
         let stem = stem.strip_suffix(TEST_SUFFIX);
         let found = self
             .project
@@ -72,7 +81,7 @@ impl Builder<'_> {
                     !f.test
                         && f.path.parent() == file.path.parent()
                         && f.path.extension() == file.path.extension()
-                        && Some(facts::file_stem(self.project, &f.path).as_str()) == stem
+                        && Some(base::file_stem(self.project, &f.path).as_str()) == stem
                 })
             })
             .map_or_else(String::new, |f| path(&f.path));

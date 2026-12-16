@@ -1,4 +1,4 @@
-//! The `owned` fact of a test: the symbol it is the owner test of, by its name
+//! The `owned` attribute of a test: the symbol it is the owner test of, by its name
 //! and by what it uses.
 
 use std::collections::BTreeMap;
@@ -8,7 +8,7 @@ use lighthouse_plugin::Workspace;
 use serde_json::Value;
 
 use super::Builder;
-use crate::{facts, naming::Tests};
+use crate::{base, naming::Tests};
 
 impl Builder<'_> {
     /// The node of the symbol that `test` is credited to by the naming
@@ -21,12 +21,12 @@ impl Builder<'_> {
         if found.is_empty() {
             return Value::Null;
         }
-        let stem = facts::file_stem(self.project, &test.file);
+        let stem = base::file_stem(self.project, &test.file);
         let stem = stem.strip_suffix("_test").unwrap_or_default();
         let in_pair = |id: &SymbolId| {
             self.project
                 .symbol(id)
-                .is_some_and(|s| facts::file_stem(self.project, &s.file) == stem)
+                .is_some_and(|s| base::file_stem(self.project, &s.file) == stem)
         };
         let paired = found.iter().find(|id| in_pair(id));
         // A test that uses something its own file's source declares exercises

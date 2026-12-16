@@ -7,7 +7,7 @@ use serde_json::json;
 
 use super::*;
 use crate::{
-    eval::cel_fact,
+    eval::cel_var,
     library::{Role, variables},
 };
 
@@ -41,7 +41,7 @@ fn compiled(declared: &[(&str, &str)]) -> (Variables, cel::Program) {
 fn file_scope(variables: &Variables, params: serde_json::Value) -> FileScope<'_> {
     FileScope::new(
         variables,
-        cel_fact(&params),
+        cel_var(&params),
         Request::new("test/scope", "", ""),
         variables.held(true),
     )
@@ -51,7 +51,7 @@ fn file_scope(variables: &Variables, params: serde_json::Value) -> FileScope<'_>
 fn a_variable_that_fails_for_one_node_fails_that_node_only() {
     let (variables, root) = compiled(&[("v", "object.n == 2 ? [][0] : object.n")]);
     let file = file_scope(&variables, json!({}));
-    let (two, three) = (cel_fact(&json!({ "n": 2 })), cel_fact(&json!({ "n": 3 })));
+    let (two, three) = (cel_var(&json!({ "n": 2 })), cel_var(&json!({ "n": 3 })));
     let (failing, fine) = (
         NodeScope::new(&file, Some(two.as_ref())),
         NodeScope::new(&file, Some(three.as_ref())),
@@ -81,10 +81,10 @@ fn file_scope_found() {
     let found = |names: &[&str]| {
         let values = names
             .iter()
-            .map(|name| ((*name).to_owned(), cel_fact(&json!(7))))
+            .map(|name| ((*name).to_owned(), cel_var(&json!(7))))
             .collect();
         let request = Request::new("test/scope", "", "");
-        FileScope::found(&variables, cel_fact(&json!({})), request, values)
+        FileScope::found(&variables, cel_var(&json!({})), request, values)
     };
 
     let held = found(&["a"]).unwrap().held_values().unwrap();
@@ -105,4 +105,41 @@ fn file_scope_held_values() {
 
     assert_eq!(held["a"], json!(4));
     assert_eq!(held["b"], json!(5));
+}
+
+#[test]
+fn a_variable_is_found_once_per_node_however_often_it_is_read() {
+    let (variables, root) = compiled(&[
+        ("v", "[object.n, object.n + 1]"),
+        ("gone", "object.missing"),
+        ("w", "variables.v.map(x, variables.v.size() + x)"),
+    ]);
+    let file = file_scope(&variables, json!({}));
+    let (one, two) = (cel_var(&json!({ "n": 1 })), cel_var(&json!({ "n": 2 })));
+    let (first, second) = (
+        NodeScope::new(&file, Some(one.as_ref())),
+        NodeScope::new(&file, Some(two.as_ref())),
+    );
+    let address = |node: &NodeScope<'_>, name: &str| {
+        node.variable(name)
+            .ok()
+            .map(|value| std::ptr::from_ref::<dyn Val>(value).cast::<()>())
+    };
+
+    let before = address(&first, "v");
+    let mut scope = variables.library.new_inner_scope();
+    scope.set_variable_resolver(&first);
+    root.execute(&scope).unwrap();
+    root.execute(&scope).unwrap();
+
+    assert!(before.is_some());
+    assert_eq!(
+        address(&first, "v"),
+        before,
+        "found again for the same node"
+    );
+    assert_ne!(address(&second, "v"), before, "shared between nodes");
+    assert!(address(&first, "gone").is_none());
+    assert!(first.variable("gone").is_err());
+    assert_eq!(first.failure(), None);
 }

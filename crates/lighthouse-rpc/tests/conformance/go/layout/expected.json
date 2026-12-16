@@ -130,9 +130,55 @@
         }
       ],
       "file": {
-        "facts": {
-          "blocks": "[{\"keyword\":\"var\",\"line\":10,\"specs\":[{\"names\":[\"Version\"],\"line\":10,\"public\":true,\"keys\":[]}]}]",
-          "inline_bodies": "[{\"line\":13,\"open\":{\"col\":25,\"line\":13},\"close\":{\"col\":68,\"line\":13},\"statements\":[\"return fmt.Sprint(helpers.Count(\\\"hello\\\"))\"],\"plain\":true},{\"line\":15,\"open\":{\"col\":14,\"line\":15},\"close\":{\"col\":39,\"line\":15},\"statements\":[\"fmt.Println(Greeting())\"],\"plain\":true}]"
+        "attributes": {
+          "blocks": [
+            {
+              "keyword": "var",
+              "line": 10,
+              "specs": [
+                {
+                  "keys": [],
+                  "line": 10,
+                  "names": [
+                    "Version"
+                  ],
+                  "public": true
+                }
+              ]
+            }
+          ],
+          "inline_bodies": [
+            {
+              "close": {
+                "col": 68,
+                "line": 13
+              },
+              "line": 13,
+              "open": {
+                "col": 25,
+                "line": 13
+              },
+              "plain": true,
+              "statements": [
+                "return fmt.Sprint(helpers.Count(\"hello\"))"
+              ]
+            },
+            {
+              "close": {
+                "col": 39,
+                "line": 15
+              },
+              "line": 15,
+              "open": {
+                "col": 14,
+                "line": 15
+              },
+              "plain": true,
+              "statements": [
+                "fmt.Println(Greeting())"
+              ]
+            }
+          ]
         },
         "path": "cmd/app/main.go"
       },
@@ -395,8 +441,24 @@
         }
       ],
       "file": {
-        "facts": {
-          "inline_bodies": "[{\"line\":5,\"open\":{\"col\":27,\"line\":5},\"close\":{\"col\":42,\"line\":5},\"statements\":[\"return len(s)\"],\"plain\":true}]"
+        "attributes": {
+          "inline_bodies": [
+            {
+              "close": {
+                "col": 42,
+                "line": 5
+              },
+              "line": 5,
+              "open": {
+                "col": 27,
+                "line": 5
+              },
+              "plain": true,
+              "statements": [
+                "return len(s)"
+              ]
+            }
+          ]
         },
         "path": "internal/text/words.go"
       },

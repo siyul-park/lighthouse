@@ -249,7 +249,7 @@ fn entry(f: &FindingRecord) -> Entry {
         attributes,
         note: None,
         fingerprint: f.fingerprint.clone(),
-        facts: Some(f.facts.clone()),
+        subject: Some(f.attributes.clone()),
     }
 }
 

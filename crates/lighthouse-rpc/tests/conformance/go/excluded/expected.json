@@ -13,11 +13,27 @@
         }
       ],
       "file": {
-        "facts": {
-          "inline_bodies": "[{\"line\":3,\"open\":{\"col\":21,\"line\":3},\"close\":{\"col\":37,\"line\":3},\"statements\":[\"return \\\"linux\\\"\"],\"plain\":true}]",
-          "stem": "os"
+        "attributes": {
+          "inline_bodies": [
+            {
+              "close": {
+                "col": 37,
+                "line": 3
+              },
+              "line": 3,
+              "open": {
+                "col": 21,
+                "line": 3
+              },
+              "plain": true,
+              "statements": [
+                "return \"linux\""
+              ]
+            }
+          ]
         },
-        "path": "os_linux.go"
+        "path": "os_linux.go",
+        "stem": "os"
       },
       "functions": [
         {
@@ -96,10 +112,8 @@
       "comments": [],
       "edges": [],
       "file": {
-        "facts": {
-          "stem": "os"
-        },
-        "path": "os_windows.go"
+        "path": "os_windows.go",
+        "stem": "os"
       },
       "functions": [],
       "modules": [],

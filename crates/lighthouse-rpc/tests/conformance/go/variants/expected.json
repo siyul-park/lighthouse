@@ -4,10 +4,8 @@
       "comments": [],
       "edges": [],
       "file": {
-        "facts": {
-          "stem": "enter"
-        },
-        "path": "enter_arm64.go"
+        "path": "enter_arm64.go",
+        "stem": "enter"
       },
       "functions": [],
       "modules": [],
@@ -55,11 +53,27 @@
         }
       ],
       "file": {
-        "facts": {
-          "inline_bodies": "[{\"line\":6,\"open\":{\"col\":19,\"line\":6},\"close\":{\"col\":29,\"line\":6},\"statements\":[\"return 2\"],\"plain\":true}]",
-          "stem": "enter"
+        "attributes": {
+          "inline_bodies": [
+            {
+              "close": {
+                "col": 29,
+                "line": 6
+              },
+              "line": 6,
+              "open": {
+                "col": 19,
+                "line": 6
+              },
+              "plain": true,
+              "statements": [
+                "return 2"
+              ]
+            }
+          ]
         },
-        "path": "enter_other.go"
+        "path": "enter_other.go",
+        "stem": "enter"
       },
       "functions": [
         {
@@ -331,8 +345,24 @@
         }
       ],
       "file": {
-        "facts": {
-          "inline_bodies": "[{\"line\":4,\"open\":{\"col\":19,\"line\":4},\"close\":{\"col\":29,\"line\":4},\"statements\":[\"return 3\"],\"plain\":true}]"
+        "attributes": {
+          "inline_bodies": [
+            {
+              "close": {
+                "col": 29,
+                "line": 4
+              },
+              "line": 4,
+              "open": {
+                "col": 19,
+                "line": 4
+              },
+              "plain": true,
+              "statements": [
+                "return 3"
+              ]
+            }
+          ]
         },
         "path": "util_extra.go"
       },

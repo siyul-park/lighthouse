@@ -140,9 +140,9 @@ pub(crate) fn index(params: &IndexParams, files: &[&EmbeddedFile], options: &Opt
     result
 }
 
-/// The fact `edition` of each host file: the edition its fences ask for, or the
+/// The attribute `edition` of each host file: the edition its fences ask for, or the
 /// one of the crate around the file when none does. Fences that ask for
-/// different editions leave the file without one: one fact cannot say both.
+/// different editions leave the file without one: one attribute cannot say both.
 fn state_editions(
     root: &Path,
     snippets: &[Snippet],
@@ -167,7 +167,10 @@ fn state_editions(
             }
         };
         if let Some(edition) = edition {
-            fragment.file.facts.insert("edition".to_owned(), edition);
+            fragment
+                .file
+                .attributes
+                .insert("edition".to_owned(), edition.into());
         }
     }
 }

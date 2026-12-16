@@ -106,7 +106,7 @@ func stemsOf(t *testing.T, goos, goarch string, files map[string]string) map[str
 	require.NoError(t, err)
 	found := map[string]string{}
 	for _, fragment := range result.Fragments {
-		found[fragment.File.Path] = fragment.File.Facts["stem"]
+		found[fragment.File.Path] = fragment.File.Stem
 	}
 	return found
 }

@@ -77,9 +77,9 @@ cannot drift. `review prune`, `cache clean`, `spec validate`, `schema`, `docs`, 
 
 Every key an agent reads or writes is lowerCamelCase: the arguments (`dryRun`,
 `unsafeFixes`), the results (`lastSeen`, `catalogError`, `endLine`) and the
-`check --format json` records. The contents of `evidence`, `facts` and
+`check --format json` records. The contents of `evidence`, `attributes` and
 `params` are data and keep their names: param names are the rule's own, and the
-code-model facts keep the snake_case of the plugin protocol (`max_nesting`), which
+code-model attributes keep the snake_case of the plugin protocol (`max_nesting`), which
 external plugins already speak (see [plugin-protocol.md](plugin-protocol.md)).
 
 ### Compact output

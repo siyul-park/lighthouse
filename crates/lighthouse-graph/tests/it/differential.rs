@@ -158,7 +158,7 @@ impl Sim {
             }
             1 => {
                 let version = format!("f{}", self.fresh());
-                self.project.versions.insert("facts".into(), version);
+                self.project.versions.insert("natives".into(), version);
                 Edit::Version
             }
             _ => Edit::Evict,
@@ -217,8 +217,8 @@ fn check_executed(
         let global = matches!(edit, Edit::Config | Edit::Version);
         let fine = match kind {
             "report" | "par-report" => true,
-            "facts" if global => true,
-            "facts" => allowed.contains(path_of(label)),
+            "natives" if global => true,
+            "natives" => allowed.contains(path_of(label)),
             _ => (!global && allowed.contains(path_of(label))) || tainted.contains(path_of(label)),
         };
         assert!(

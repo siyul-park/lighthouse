@@ -1,6 +1,6 @@
 //! A toy model shaped like the engine's layers: files are inputs; `parse`
 //! reads one file, `api` is what other files see of it, `uses` and `deps`
-//! follow its imports, `facts` is the per-file layer and `report` the
+//! follow its imports, `attributes` is the per-file layer and `report` the
 //! whole-project aggregate.
 
 use std::{collections::BTreeMap, path::Path};
@@ -16,10 +16,10 @@ pub static PARSE: Query<String, Parsed> = Query::new("parse", parse);
 pub static API: Query<String, String> = Query::new("api", api);
 pub static USES: Query<String, Vec<String>> = Query::new("uses", uses);
 pub static DEPS: Query<String, Vec<(String, String)>> = Query::new("deps", deps);
-pub static FACTS: Query<String, Facts> = Query::new("facts", facts);
-pub static REPORT: Query<(), Vec<(String, Facts)>> = Query::new("report", report);
+pub static NATIVES: Query<String, Natives> = Query::new("natives", natives);
+pub static REPORT: Query<(), Vec<(String, Natives)>> = Query::new("report", report);
 /// The report again, fanned out over the files: it must equal `REPORT`.
-pub static PAR_REPORT: Query<(), Vec<(String, Facts)>> = Query::new("par-report", par_report);
+pub static PAR_REPORT: Query<(), Vec<(String, Natives)>> = Query::new("par-report", par_report);
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Parsed {
@@ -29,7 +29,7 @@ pub struct Parsed {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Facts {
+pub struct Natives {
     pub body: String,
     pub deps: Vec<(String, String)>,
     pub config: String,
@@ -84,13 +84,13 @@ fn deps(graph: &Graph, path: &String) -> Result<Vec<(String, String)>, Error> {
     Ok(deps)
 }
 
-fn facts(graph: &Graph, path: &String) -> Result<Facts, Error> {
+fn natives(graph: &Graph, path: &String) -> Result<Natives, Error> {
     let version = graph
-        .input(&VERSION, &"facts".to_owned())?
+        .input(&VERSION, &"natives".to_owned())?
         .unwrap_or_default();
     let body = format!("{version}:{}", graph.query(&PARSE, path)?.body);
     let deps = graph.query(&DEPS, path)?.as_ref().clone();
-    Ok(Facts {
+    Ok(Natives {
         body,
         deps,
         config: graph
@@ -100,15 +100,15 @@ fn facts(graph: &Graph, path: &String) -> Result<Facts, Error> {
     })
 }
 
-fn report(graph: &Graph, _: &()) -> Result<Vec<(String, Facts)>, Error> {
+fn report(graph: &Graph, _: &()) -> Result<Vec<(String, Natives)>, Error> {
     let mut all = Vec::new();
     for path in graph.input(&FILES, &())?.unwrap_or_default().iter() {
-        all.push((path.clone(), graph.query(&FACTS, path)?.as_ref().clone()));
+        all.push((path.clone(), graph.query(&NATIVES, path)?.as_ref().clone()));
     }
     Ok(all)
 }
 
-fn par_report(graph: &Graph, _: &()) -> Result<Vec<(String, Facts)>, Error> {
+fn par_report(graph: &Graph, _: &()) -> Result<Vec<(String, Natives)>, Error> {
     let files = graph
         .input(&FILES, &())?
         .unwrap_or_default()
@@ -116,7 +116,7 @@ fn par_report(graph: &Graph, _: &()) -> Result<Vec<(String, Facts)>, Error> {
         .clone();
     graph
         .par_map(files, |graph, path| {
-            Ok((path.clone(), graph.query(&FACTS, path)?.as_ref().clone()))
+            Ok((path.clone(), graph.query(&NATIVES, path)?.as_ref().clone()))
         })
         .into_iter()
         .collect()
@@ -132,7 +132,7 @@ pub struct Project {
 
 impl Project {
     pub fn new() -> Self {
-        let versions = [("parser", "p1"), ("facts", "f1")]
+        let versions = [("parser", "p1"), ("natives", "f1")]
             .map(|(k, v)| (k.to_owned(), v.to_owned()))
             .into();
         Self {
@@ -203,11 +203,11 @@ fn bottom_up(graph: &Graph) {
             graph.query(&API, used).expect("api");
         }
         graph.query(&DEPS, path).expect("deps");
-        graph.query(&FACTS, path).expect("facts");
+        graph.query(&NATIVES, path).expect("natives");
     }
 }
 
-pub fn pull_par(graph: &Graph) -> Vec<(String, Facts)> {
+pub fn pull_par(graph: &Graph) -> Vec<(String, Natives)> {
     bottom_up(graph);
     graph
         .query(&PAR_REPORT, &())
@@ -216,13 +216,13 @@ pub fn pull_par(graph: &Graph) -> Vec<(String, Facts)> {
         .clone()
 }
 
-pub fn pull(graph: &Graph) -> Vec<(String, Facts)> {
+pub fn pull(graph: &Graph) -> Vec<(String, Natives)> {
     bottom_up(graph);
     graph.query(&REPORT, &()).expect("report").as_ref().clone()
 }
 
 /// The report from a graph that has never run.
-pub fn from_scratch(project: &Project, known: &[String]) -> Vec<(String, Facts)> {
+pub fn from_scratch(project: &Project, known: &[String]) -> Vec<(String, Natives)> {
     let mut graph = open(None, project);
     apply(&mut graph, project, known);
     pull(&graph)

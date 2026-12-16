@@ -1,12 +1,13 @@
 use std::{collections::BTreeMap, fs, path::Path};
 
+use lighthouse_ml::References;
 use lighthouse_ml::{
     labels::{Sample, Source},
     rebuild::{Learned, Status, unrebuildable},
     train::Rows,
 };
 use lighthouse_model::{AgentKind, Attribution, Judgment};
-use lighthouse_plugin::{RuleRef, Subject};
+use lighthouse_plugin::Subject;
 use lighthouse_protocol::{canonical, hash::sha256};
 use serde_json::json;
 
@@ -14,18 +15,18 @@ use crate::layer_support::{Memorizer, manifest};
 
 const RULE: &str = "core/max-lines";
 
-fn rule() -> RuleRef {
+fn rule() -> References {
     lighthouse_test_support::bundled()
         .rule(RULE)
         .unwrap()
-        .reference()
+        .references()
 }
 
 fn dataset(root: &Path, texts: &[&str]) -> String {
     let observed: BTreeMap<String, Subject> = texts
         .iter()
         .map(|text| {
-            let subject: Subject = serde_json::from_value(json!({"key": text, "kind": "function", "id": text, "state": {"language": "rust", "file": format!("{text}.rs"), "text": text, "facts": null, "neighbors": []}})).unwrap();
+            let subject: Subject = serde_json::from_value(json!({"key": text, "kind": "function", "id": text, "state": {"language": "rust", "file": format!("{text}.rs"), "text": text, "attributes": null, "neighbors": []}})).unwrap();
             ((*text).to_owned(), subject)
         })
         .collect();

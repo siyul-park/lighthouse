@@ -1,0 +1,15 @@
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: design/declaration-group }
+spec:
+  subject: symbol
+  field: declaration_group
+  description: >-
+    The declaration group of the file's group order that places a declaration
+    (`public-type`, `method`, `private`, ...); empty when none does.
+  value:
+    type: cel
+    expression: >-
+      cel.bind(i, request.file.layout.placed_ids.indexOf(object.id),
+        i < 0 || request.file.layout.places[i] < 0 ? ''
+        : request.file.layout.groups[request.file.layout.places[i] / 1000000])

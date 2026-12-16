@@ -172,6 +172,41 @@ fn graph_reach_follows_the_uses_within_the_depth() {
 }
 
 #[test]
+fn graph_scc_lists_the_cycles_ordered_by_their_first_index() {
+    // The documented example: 0 and 1 use each other, 2 uses itself.
+    is("graph.scc([[1], [0], [2], []])", "[[0, 1], [2]]");
+    // Two cycles, found in the reverse order of their indexes.
+    is("graph.scc([[], [2], [1], [4], [3]])", "[[1, 2], [3, 4]]");
+    // A longer cycle with a tail into it and out of it.
+    is("graph.scc([[1], [2], [3, 4], [1], []])", "[[1, 2, 3]]");
+}
+
+#[test]
+fn graph_scc_finds_no_cycle_in_an_empty_or_acyclic_graph() {
+    is("graph.scc([])", "[]");
+    is("graph.scc([[1, 2], [2], []])", "[]");
+}
+
+#[test]
+fn graph_scc_counts_a_use_of_itself_as_a_cycle_of_one() {
+    is("graph.scc([[], [1]])", "[[1]]");
+    // In a cycle already, the self-use adds nothing.
+    is("graph.scc([[0, 1], [0]])", "[[0, 1]]");
+}
+
+#[test]
+fn graph_scc_ignores_repeated_uses() {
+    is("graph.scc([[1, 1, 1], [0, 0]])", "[[0, 1]]");
+    is("graph.scc([[1, 1], []])", "[]");
+}
+
+#[test]
+fn graph_scc_fails_on_an_index_outside_the_list() {
+    fails("graph.scc([[2], []])", "outside");
+    fails("graph.scc([[-1]])", "outside");
+}
+
+#[test]
 fn graph_reach_survives_a_cycle() {
     is("graph.reach([[1], [0, 2], []], [0], 100)", "[0, 1, 2]");
     is("graph.reach([[0]], [0], 3)", "[0]");

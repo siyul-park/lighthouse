@@ -2,7 +2,7 @@ use std::fmt;
 
 use thiserror::Error;
 
-/// Why registering a plugin, resolving analyzers, reading facts or running a
+/// Why registering a plugin, resolving analyzers, reading analyses or running a
 /// rule failed. Messages name the offending id and are fit to show the user.
 #[derive(Debug, Error)]
 pub enum Error {
@@ -22,11 +22,11 @@ pub enum Error {
     Cycle(Vec<String>),
     #[error("invalid options for `{rule}`: {message}")]
     Options { rule: String, message: String },
-    #[error("missing fact from `{0}`")]
-    MissingFact(String),
-    #[error("fact from `{analyzer}` has an unexpected shape: {message}")]
-    BadFact { analyzer: String, message: String },
-    #[error("`{0}` brings another way to pull the facts than the one registered")]
+    #[error("missing analysis from `{0}`")]
+    MissingAnalysis(String),
+    #[error("analysis from `{analyzer}` has an unexpected shape: {message}")]
+    BadAnalysis { analyzer: String, message: String },
+    #[error("`{0}` brings another way to pull the analyses than the one registered")]
     Pulling(String),
     #[error("{0}")]
     Failed(String),

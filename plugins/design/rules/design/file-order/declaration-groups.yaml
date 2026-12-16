@@ -191,8 +191,7 @@ spec:
       # What the layout says of the declaration: its owner block, its rank in
       # the block and what messages call it.
       - name: block_owner
-        expression: >-
-          cel.bind(i, request.file.layout.placed_ids.indexOf(object.id), i < 0 ? '' : request.file.layout.owners_of[i])
+        expression: object.declaration_block
       - name: block_rank
         expression: >-
           cel.bind(i, request.file.layout.placed_ids.indexOf(object.id), i < 0 ? 4 : request.file.layout.block_ranks[i])

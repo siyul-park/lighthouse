@@ -1,7 +1,7 @@
 //! Evaluating the CEL of a check: compiled programs, message templates, and
 //! the frame in which one selected value is judged.
 
-use std::sync::Arc;
+use std::{cell::RefCell, sync::Arc};
 
 use cel::{
     Context, Program,
@@ -13,7 +13,7 @@ use serde_json::{Map, Value};
 
 use lighthouse_spec::{Env, TemplatePart};
 
-use crate::Error;
+use crate::{Error, library::Absent};
 
 /// A piece of a message template.
 #[derive(Debug)]
@@ -71,6 +71,11 @@ impl Template {
 pub(crate) struct Frame<'a> {
     rule: &'a str,
     context: Context<'a, 'a>,
+    /// What the expressions may find missing because of the language of the
+    /// subject, and that language.
+    absence: Option<(&'a Absent, &'a str)>,
+    /// The attribute an expression read that the subject's language has not.
+    unavailable: RefCell<Option<String>>,
 }
 
 impl<'a> Frame<'a> {
@@ -78,7 +83,25 @@ impl<'a> Frame<'a> {
         Self {
             rule,
             context: base.new_inner_scope(),
+            absence: None,
+            unavailable: RefCell::new(None),
         }
+    }
+
+    /// Lets the frame tell an attribute that the language of its subject
+    /// has not from a failure.
+    #[must_use]
+    pub(crate) fn absent_in(mut self, absent: &'a Absent, language: &'a str) -> Self {
+        self.absence = Some((absent, language));
+        self
+    }
+
+    /// The attribute the error of the last program run found missing, if it
+    /// is one the subject's language has not: the judgment is not applicable
+    /// to the subject. Any other error, and a program that returned a value,
+    /// leave it none.
+    pub(crate) fn unavailable(&self) -> Option<String> {
+        self.unavailable.borrow().clone()
     }
 
     /// Lets the frame read `shared` as variables, without a copy.
@@ -87,7 +110,12 @@ impl<'a> Frame<'a> {
     }
 
     pub(crate) fn run(&self, program: &Program) -> Result<cel::Value, PluginError> {
-        program.execute(&self.context).map_err(|e| self.fail(e))
+        let ran = program.execute(&self.context);
+        *self.unavailable.borrow_mut() = match (&ran, self.absence) {
+            (Err(e), Some((absent, language))) => absent.field(e, language, program),
+            _ => None,
+        };
+        ran.map_err(|e| PluginError::Incomplete(format!("{}: execution error: {e}", self.rule)))
     }
 
     pub(crate) fn truth(&self, program: &Program) -> Result<bool, PluginError> {
@@ -128,6 +156,7 @@ impl<'a> Frame<'a> {
     }
 
     pub(crate) fn fail(&self, message: impl std::fmt::Display) -> PluginError {
+        *self.unavailable.borrow_mut() = None;
         PluginError::Incomplete(format!("{}: execution error: {message}", self.rule))
     }
 }
@@ -204,7 +233,7 @@ pub(crate) fn to_json(value: &cel::Value) -> Value {
 }
 
 /// A JSON value as CEL sees it. Whole numbers are `int` however they were
-/// written, so arithmetic between a fact and a literal never meets a `uint`.
+/// written, so arithmetic between an attribute and a literal never meets a `uint`.
 pub(crate) fn cel_value(value: &Value) -> cel::Value {
     use std::{collections::HashMap, sync::Arc};
     match value {
@@ -226,6 +255,6 @@ pub(crate) fn cel_value(value: &Value) -> cel::Value {
 }
 
 /// A JSON value as a variable of the CEL runtime.
-pub(crate) fn cel_fact(value: &Value) -> Var {
+pub(crate) fn cel_var(value: &Value) -> Var {
     Var::try_from(cel_value(value)).unwrap_or_else(|_| Box::new(CelNull))
 }

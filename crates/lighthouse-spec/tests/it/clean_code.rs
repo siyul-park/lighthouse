@@ -1,5 +1,5 @@
 //! Every Clean Code item has exactly one outcome: a bundled rule derived
-//! from it, a reason it does not apply, or the fact (or phase) that unlocks it.
+//! from it, a reason it does not apply, or the attribute (or phase) that unlocks it.
 
 use std::collections::BTreeSet;
 
@@ -160,8 +160,8 @@ const NOT_APPLICABLE: &[(&str, &str)] = &[
     ("ch. 7 Don't pass null", NO_NULL),
 ];
 
-/// The facts and phases that unlock an item no bundled rule covers yet.
-/// The fact table is design.md; R5d is the phase that adds new kinds.
+/// The attributes and phases that unlock an item no bundled rule covers yet.
+/// The attribute registry is `docs/rules/attributes.md`; R5d is the phase that adds new kinds.
 const UNLOCKS: &[&str] = &[
     "object.gap",
     "object.func",
@@ -178,7 +178,7 @@ const UNLOCKS: &[&str] = &[
     "R5d",
 ];
 
-/// Items waiting on a fact or phase.
+/// Items waiting on an attribute or phase.
 const PENDING: &[(&str, &str)] = &[
     ("F2 Output Arguments", "param-attributes"),
     ("F3 Flag Arguments", "param-attributes"),
@@ -273,7 +273,7 @@ fn the_book_has_no_item_the_list_does_not_name() {
 }
 
 #[test]
-fn a_pending_item_names_the_fact_or_phase_that_unlocks_it() {
+fn a_pending_item_names_the_attribute_or_phase_that_unlocks_it() {
     for (item, unlock) in PENDING {
         assert!(UNLOCKS.contains(unlock), "{item} waits on unknown {unlock}");
     }

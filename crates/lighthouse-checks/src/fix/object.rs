@@ -10,10 +10,11 @@ use lighthouse_spec::Select;
 
 use crate::{
     attribute::{self, Values},
+    base,
     builder::{Builder, subject_value},
-    eval::{Var, cel_fact},
-    fact::subject_of,
-    facts, modules,
+    eval::{Var, cel_var},
+    modules,
+    native::subject_of,
 };
 
 /// What the node of a finding is looked up with.
@@ -109,7 +110,7 @@ impl Lookup<'_, '_> {
             .comments_in(&self.finding.file)
             .find(|c| c.span == self.finding.span)
             .ok_or("no comment is at the place of the finding")?;
-        Ok(cel_fact(&self.builder.comment(comment, self.text)))
+        Ok(cel_var(&self.builder.comment(comment, self.text)))
     }
 
     fn event(&self) -> Result<Var, String> {
@@ -123,11 +124,11 @@ impl Lookup<'_, '_> {
             .ok_or_else(|| format!("`{text}` is no symbol of the project"))?;
         let mut at = self
             .builder
-            .event_facts(function)
+            .event_fields(function)
             .into_iter()
             .filter(|event| event.span == self.finding.span);
         match (at.next(), at.next()) {
-            (Some(event), None) => Ok(event.fact),
+            (Some(event), None) => Ok(event.native),
             (None, _) => Err("no event is at the place of the finding".to_owned()),
             _ => Err("several events are at the place of the finding".to_owned()),
         }
@@ -146,7 +147,7 @@ impl Lookup<'_, '_> {
                 let declared = declared
                     .get(module.path.as_str())
                     .ok_or("the module is not declared")?;
-                Ok(cel_fact(&self.builder.module(module, declared)))
+                Ok(cel_var(&self.builder.module(module, declared)))
             }
             (None, _) => Err("no module is anchored at the file of the finding".to_owned()),
             _ => Err("several modules are anchored at the file of the finding".to_owned()),
@@ -168,9 +169,9 @@ impl Lookup<'_, '_> {
         let mut found = self
             .project
             .edges()
-            .filter(|edge| facts::edge_key(edge) == key);
+            .filter(|edge| base::edge_key(edge) == key);
         match (found.next(), found.next()) {
-            (Some(edge), None) => Ok(cel_fact(&facts::edge(self.project, edge))),
+            (Some(edge), None) => Ok(cel_var(&base::edge(self.project, edge))),
             (None, _) => Err(format!("no edge is `{key}`")),
             _ => Err(format!("several edges are `{key}`")),
         }

@@ -76,8 +76,23 @@
         }
       ],
       "file": {
-        "facts": {
-          "blocks": "[{\"keyword\":\"var\",\"line\":13,\"specs\":[{\"names\":[\"Block\"],\"line\":13,\"public\":true,\"keys\":[]}]}]"
+        "attributes": {
+          "blocks": [
+            {
+              "keyword": "var",
+              "line": 13,
+              "specs": [
+                {
+                  "keys": [],
+                  "line": 13,
+                  "names": [
+                    "Block"
+                  ],
+                  "public": true
+                }
+              ]
+            }
+          ]
         },
         "path": "c.go"
       },

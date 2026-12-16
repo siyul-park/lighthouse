@@ -20,6 +20,7 @@ lighthouse-model.workspace = true
 lighthouse-process.workspace = true
 lighthouse-protocol.workspace = true
 rayon.workspace = true
+jsonschema.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true

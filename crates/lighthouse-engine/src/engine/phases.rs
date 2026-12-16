@@ -1,5 +1,5 @@
 //! The phases of a run between reading files and collecting findings: read the
-//! files, have the providers index them, compute the facts and apply the rules.
+//! files, have the providers index them, compute the analyses and apply the rules.
 
 use std::sync::OnceLock;
 
@@ -23,18 +23,14 @@ enum Skipped {
 
 /// Runs `op` on the worker threads the independent steps of a run share. A
 /// worker gets the stack the main thread has, as the expressions of a check
-/// recurse deeply. If such workers cannot start, workers with the default
-/// stack do, and failing that `op` runs on the global pool.
+/// recurse deeply. If such workers cannot start, `op` runs on the global pool,
+/// which the process gave the same stack with `configure_pool`.
 pub(crate) fn in_pool<R: Send>(op: impl FnOnce() -> R + Send) -> R {
-    const STACK: usize = 8 << 20;
     static POOL: OnceLock<Option<ThreadPool>> = OnceLock::new();
     let pool = POOL.get_or_init(|| {
-        let named =
-            || rayon::ThreadPoolBuilder::new().thread_name(|n| format!("lighthouse-worker-{n}"));
-        named()
-            .stack_size(STACK)
+        lighthouse_graph::worker_pool()
+            .thread_name(|n| format!("lighthouse-worker-{n}"))
             .build()
-            .or_else(|_| named().build())
             .ok()
     });
     match pool {
@@ -138,7 +134,8 @@ impl Engine {
             lang: self.provider(language).manifest().id.clone(),
             generated: self.generated.names(rel) || attributes.is_generated(rel),
             test: self.languages[language].tests.is_match(rel),
-            facts: Default::default(),
+            attributes: Default::default(),
+            ..Default::default()
         };
         Some(Ok(Input {
             file,
@@ -366,16 +363,16 @@ impl Engine {
         views
     }
 
-    /// Computes the facts the rules read, analyzer by analyzer in dependency
+    /// Computes the analyses the rules read, analyzer by analyzer in dependency
     /// order, as the queries of `graph`: an analyzer is run again only for
-    /// the files whose model, text or required facts changed. The files of a
+    /// the files whose model, text or required analyses changed. The files of a
     /// file-scope analyzer are pulled side by side.
     pub(super) fn analyze(
         &self,
         graph: &Graph,
         (rules, inputs): (&[&dyn Rule], &[Input]),
         timings: &mut Timings,
-    ) -> Result<Facts, Error> {
+    ) -> Result<Analyses, Error> {
         let wanted = rules
             .iter()
             .flat_map(|r| r.manifest().analyzers.iter().map(String::as_str));
@@ -384,13 +381,13 @@ impl Engine {
             serde_json::from_str(&json)
                 .map_err(|e| Error::Graph(lighthouse_graph::Error::Encode(e.to_string())))
         };
-        let mut facts = Facts::new();
+        let mut analyses = Analyses::new();
         for analyzer in self.registry.order(wanted)? {
             let started = Instant::now();
             let id = &analyzer.manifest().id;
             match analyzer.manifest().scope {
                 RunScope::Project => {
-                    facts.insert(id, String::new(), pull(id, String::new())?);
+                    analyses.insert(id, String::new(), pull(id, String::new())?);
                 }
                 RunScope::File => {
                     let keys: Vec<String> = inputs
@@ -399,14 +396,14 @@ impl Engine {
                         .collect();
                     let found: Vec<_> =
                         in_pool(|| keys.par_iter().map(|key| pull(id, key.clone())).collect());
-                    for (key, fact) in keys.into_iter().zip(found) {
-                        facts.insert(id, key, fact?);
+                    for (key, analysis) in keys.into_iter().zip(found) {
+                        analyses.insert(id, key, analysis?);
                     }
                 }
             }
             timings.analyzers.push((id.clone(), started.elapsed()));
         }
-        Ok(facts)
+        Ok(analyses)
     }
 
     /// Judges the directives (`said`), which the rules that read them
@@ -473,28 +470,22 @@ impl Engine {
     }
 
     /// The first language the rule looks at in `file` whose provider lacks a
-    /// capability the rule requires, and the capability: the language of the
-    /// file itself, when the rule covers it, and that of each of its regions
-    /// the rule covers.
+    /// capability the rule requires, and the capability: the block language
+    /// of each subject the rule covers (see
+    /// [`Applicability::judged_languages`]).
     fn lacking(
         &self,
         rule: &dyn Rule,
         applies: &Applicability,
         file: &File,
     ) -> Option<(String, Capability)> {
-        let host = (applies.admits_language(&file.lang)
-            || applies.admits_language(file.analysis_language()))
-        .then_some(file.lang.as_str());
-        let regions = file
-            .regions()
-            .filter(|(language, example)| {
-                applies.admits_language(language) && applies.examples.admits(*example)
+        applies
+            .judged_languages(file)
+            .into_iter()
+            .find_map(|language| {
+                let unmet = self.gate(rule, language).err()?;
+                Some((language.to_owned(), Unmet::first_capability(&unmet)?))
             })
-            .map(|(language, _)| language);
-        host.into_iter().chain(regions).find_map(|language| {
-            let unmet = self.gate(rule, language).err()?;
-            Some((language.to_owned(), Unmet::first_capability(&unmet)?))
-        })
     }
 
     /// What code a rule may report on at a file: the rule's scope, unless

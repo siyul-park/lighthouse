@@ -144,7 +144,7 @@ fn one(request: &EvalRequest, repo: &Repo, session: &Session, first: bool) -> Re
         Some(labelled),
         layered || request.audit.is_some(),
     )?;
-    let reference = rule.reference();
+    let reference = rule.references();
     let models_of = |model: &str| Ok(engine.model(model)?);
     let layer = |model| Overlay {
         model,

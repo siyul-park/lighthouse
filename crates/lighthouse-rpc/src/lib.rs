@@ -3,6 +3,7 @@
 //! engine.
 
 mod agent;
+mod attributes;
 mod client;
 mod command;
 mod convert;
@@ -328,6 +329,25 @@ pub fn plugin_of_pack(pack: &str, listed: &[PluginCatalog], search: &[PathBuf]) 
         .iter()
         .find(|one| one.catalog_dir().is_some_and(|dir| holds(&dir)))
         .map_or_else(|| format!("lang-{pack}"), |one| one.id().to_owned())
+}
+
+/// The natives the listed plugins declare, in listing order, found as
+/// [`plugin_ignores`] finds them: from their manifests, with no process
+/// started. A manifest whose natives do not hold is an error.
+pub fn plugin_natives(
+    config: &Config,
+    root: &Path,
+    search: &[PathBuf],
+) -> Result<Vec<lighthouse_spec::Native>, Error> {
+    let mut natives = Vec::new();
+    for (id, spec) in listed_named(config, root, search)? {
+        let declared = spec.natives(&id).map_err(|reason| Error::Plugin {
+            id: id.clone(),
+            reason,
+        })?;
+        natives.extend(declared);
+    }
+    Ok(natives)
 }
 
 /// The variables the listed plugins declare for every program, by name. A

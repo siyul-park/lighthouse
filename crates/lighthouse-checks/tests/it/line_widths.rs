@@ -1,4 +1,4 @@
-//! The `line_widths` fact of a file: widths in characters, and the lines a
+//! The `line_widths` attribute of a file: widths in characters, and the lines a
 //! formatter cannot wrap.
 
 use lighthouse_engine::RuleTester;

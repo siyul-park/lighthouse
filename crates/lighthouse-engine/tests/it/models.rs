@@ -119,7 +119,7 @@ fn a_reference_names_a_provider_and_the_model_it_is_asked_for() {
                 language: "go".to_owned(),
                 file: "a.go".to_owned(),
                 text: String::new(),
-                facts: serde_json::Value::Null,
+                attributes: serde_json::Value::Null,
                 neighbors: Vec::new(),
             },
             model: String::new(),

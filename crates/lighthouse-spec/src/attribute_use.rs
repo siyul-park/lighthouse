@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use lighthouse_model::ucm::Capability;
 use serde_json::Value;
 
 use crate::{AttributeSubject, FieldRead};
@@ -13,9 +14,14 @@ use crate::{AttributeSubject, FieldRead};
 pub struct AttributeUse {
     /// The fields the rule's expressions read of nodes.
     pub(crate) reads: Vec<FieldRead>,
+    /// The attributes of the file its command lines name, in the form
+    /// `{{ request.file.<name> }}`; each is among `reads` too.
+    pub(crate) holes: Vec<String>,
     /// The kind of node the rule selects, when it is one an attribute can
     /// be a field of.
     pub(crate) select: Option<AttributeSubject>,
+    /// The kind of node the rule selects, whichever it is.
+    pub(crate) node: Option<AttributeSubject>,
     /// The attributes the expressions read, with what a reader needs to inject
     /// each.
     pub(crate) refs: Vec<AttributeRef>,
@@ -29,6 +35,11 @@ pub struct AttributeUse {
     /// How the attributes compute in each language: the blocks that compute
     /// them there, by language (`""`: the attributes' own blocks).
     pub(crate) revisions: BTreeMap<String, Value>,
+    /// The natives the reads name, directly or through the attributes they
+    /// read, as `<subject>.<field>` with the version of each.
+    pub(crate) natives: Vec<(String, u32)>,
+    /// What a provider must be able to do for those natives to exist.
+    pub(crate) capabilities: Vec<Capability>,
     /// What each block that judges a language on its own reads (`""`: the
     /// rule's own), settled alike; empty when the rule has only its own.
     /// This value, the union, is what the rule means.
@@ -58,6 +69,11 @@ impl AttributeUse {
         &self.refs
     }
 
+    /// The attributes of the file the command lines of the block name.
+    pub fn holes(&self) -> &[String] {
+        &self.holes
+    }
+
     /// The attributes read directly or through others, by id.
     pub fn closure(&self) -> &[String] {
         &self.closure
@@ -81,6 +97,16 @@ impl AttributeUse {
     /// What the attributes mean, none when there are none.
     pub fn meaning(&self) -> Option<&Value> {
         self.meaning.as_ref()
+    }
+
+    /// The natives read, with their versions.
+    pub fn natives(&self) -> &[(String, u32)] {
+        &self.natives
+    }
+
+    /// What a provider must be able to do for the natives read to exist.
+    pub fn capabilities(&self) -> &[Capability] {
+        &self.capabilities
     }
 
     /// How the attributes compute in every language, none when there are none.

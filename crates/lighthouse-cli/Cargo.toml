@@ -11,6 +11,7 @@ doctest = false
 [dependencies]
 clap.workspace = true
 clap_complete.workspace = true
+lighthouse-graph.workspace = true
 lighthouse-model.workspace = true
 lighthouse-process.workspace = true
 lighthouse-protocol.workspace = true

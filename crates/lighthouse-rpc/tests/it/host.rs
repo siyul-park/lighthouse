@@ -364,6 +364,34 @@ fn plugin_manifest_reads_command_and_defaults_args_and_rejects_unknown_keys() {
 }
 
 #[test]
+fn a_plugin_manifest_declares_the_natives_it_provides_and_refuses_a_bad_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let write = |attribute: &str| {
+        fs::write(
+            dir.path().join(lighthouse_rpc::FILE_NAME),
+            format!(
+                "{}[spec.provides]\nlanguages = [\"go\"]\n[[spec.attributes]]\n{attribute}",
+                plugin_document("x", "c", "")
+            ),
+        )
+        .unwrap();
+        lighthouse_rpc::load(dir.path())
+    };
+
+    let good = write(
+        "subject = \"file\"\nfield = \"blocks\"\ndescription = \"d\"\nversion = 1\ncitation = \"c\"\nschema = { type = \"array\" }\n",
+    );
+    let natives = good.unwrap().resource.spec.natives("x").unwrap();
+    assert_eq!(natives.len(), 1);
+    assert_eq!(natives[0].field, "blocks");
+
+    let bad = write(
+        "subject = \"file\"\nfield = \"Blocks\"\ndescription = \"d\"\nversion = 1\ncitation = \"c\"\nschema = { type = \"array\" }\n",
+    );
+    assert!(matches!(bad, Err(Error::Manifest { .. })));
+}
+
+#[test]
 fn a_manifest_is_a_document_in_toml_yaml_or_json() {
     let toml = plugin_document("x", "./run", "args = [\"-v\"]\n");
     let yaml = "apiVersion: lighthouse/v1alpha1\nkind: Plugin\nmetadata: {name: x}\nspec:\n  version: '1'\n  runtime: {command: ./run, args: ['-v']}\n  provides: {languages: [go]}\n";

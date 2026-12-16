@@ -305,7 +305,7 @@ fn stamp(catalog: Option<&Catalog>, finding: &FindingRecord) -> Versions {
         return Versions::default();
     };
     let rule = catalog.rule(&finding.rule);
-    let language = finding.facts.get("language").and_then(Value::as_str);
+    let language = finding.attributes.get("language").and_then(Value::as_str);
     Versions {
         rule_uid: rule.and_then(|d| d.uid()).map(str::to_owned),
         meaning_version: rule.map(|d| d.meaning_version()),
@@ -328,7 +328,7 @@ fn warnings(finding: &FindingRecord) -> Vec<String> {
         ),
         State::Open | State::Suppressed => {}
     }
-    if finding.facts.get("ordinal") == Some(&Value::Bool(true)) {
+    if finding.attributes.get("ordinal") == Some(&Value::Bool(true)) {
         warnings.push(
             "this finding's identity rests on its position among identical findings, so the judgment may stop matching when one of them is added or removed".to_owned(),
         );

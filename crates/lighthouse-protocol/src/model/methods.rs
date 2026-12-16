@@ -68,7 +68,7 @@ pub struct State {
     pub file: String,
     /// The subject's source by extent.
     pub text: String,
-    pub facts: Value,
+    pub attributes: Value,
     pub neighbors: Vec<Neighbor>,
 }
 

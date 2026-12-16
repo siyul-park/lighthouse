@@ -4,10 +4,8 @@
       "comments": [],
       "edges": [],
       "file": {
-        "facts": {
-          "stem": "os"
-        },
-        "path": "os_linux.go"
+        "path": "os_linux.go",
+        "stem": "os"
       },
       "functions": [],
       "modules": [],
@@ -27,11 +25,27 @@
         }
       ],
       "file": {
-        "facts": {
-          "inline_bodies": "[{\"line\":3,\"open\":{\"col\":21,\"line\":3},\"close\":{\"col\":39,\"line\":3},\"statements\":[\"return \\\"windows\\\"\"],\"plain\":true}]",
-          "stem": "os"
+        "attributes": {
+          "inline_bodies": [
+            {
+              "close": {
+                "col": 39,
+                "line": 3
+              },
+              "line": 3,
+              "open": {
+                "col": 21,
+                "line": 3
+              },
+              "plain": true,
+              "statements": [
+                "return \"windows\""
+              ]
+            }
+          ]
         },
-        "path": "os_windows.go"
+        "path": "os_windows.go",
+        "stem": "os"
       },
       "functions": [
         {

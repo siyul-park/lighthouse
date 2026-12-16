@@ -128,7 +128,7 @@ impl Rule for Fake {
         let (file, message) = match ctx.file {
             Some((file, _)) => (file.path.clone(), "file".to_owned()),
             None => {
-                let count: usize = ctx.fact("fake/count-files")?;
+                let count: usize = ctx.analysis("fake/count-files")?;
                 (
                     ctx.model.files().next().unwrap().path.clone(),
                     format!("{count} files"),
@@ -705,7 +705,7 @@ fn engine_check_gives_the_same_outcome_on_every_run_however_the_rules_interleave
         let again = engine.check(&[], &[]).unwrap();
 
         assert_eq!(again.diagnostics, first.diagnostics);
-        assert_eq!(again.facts, first.facts);
+        assert_eq!(again.attributes, first.attributes);
         assert_eq!(again.options, first.options);
         assert_eq!(again.notices, first.notices);
         assert_eq!(again.incomplete, first.incomplete);
@@ -775,7 +775,7 @@ fn a_providers_phases_are_listed_under_its_index_line_and_summed_over_its_calls(
 }
 
 #[test]
-fn outcome_states_report_scope_rules_that_ran_and_subject_facts() {
+fn outcome_states_report_scope_rules_that_ran_and_subject_attributes() {
     let dir = project(&[("a/x.txt", b"1"), ("b/y.txt", b"2")]);
     let engine = engine(&dir, ALL).unwrap();
 
@@ -784,8 +784,8 @@ fn outcome_states_report_scope_rules_that_ran_and_subject_facts() {
         .unwrap();
     assert_eq!(by_path.reported, [PathBuf::from("b")]);
     assert_eq!(by_path.ran, ["fake/each"]);
-    let facts = &by_path.facts[&by_path.diagnostics[0].fingerprint];
-    assert_eq!(facts["language"], "any");
+    let attributes = &by_path.attributes[&by_path.diagnostics[0].fingerprint];
+    assert_eq!(attributes["language"], "any");
 
     let whole = engine.check(&[], &[]).unwrap();
     assert_eq!(whole.reported, [PathBuf::new()]);

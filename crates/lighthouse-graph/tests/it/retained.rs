@@ -117,7 +117,7 @@ fn a_retained_value_is_explained_as_taken_back() {
     pull(&graph);
 
     let why = graph
-        .explain(&FACTS, &"c".to_owned())
+        .explain(&NATIVES, &"c".to_owned())
         .expect("explain")
         .expect("touched");
 

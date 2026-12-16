@@ -1,6 +1,6 @@
 //! Attributes on the graph: each is a query of (attribute, file) that gives the
 //! value of every node of its subject in the file, memoized by the graph and
-//! read by checks like a fact. An attribute has its own read class: its facts
+//! read by checks like an attribute. An attribute has its own read class: its attributes
 //! are made for what its own block reads, whichever rule reads it.
 
 use std::{
@@ -15,7 +15,7 @@ use cel::{Program, common::value::Val};
 use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
 use lighthouse_model::{
     Options,
-    ucm::{File, Held, Model, View},
+    ucm::{File, Held, Model, SymbolId, View},
 };
 use lighthouse_plugin::{Queries, Reads, Runtime, Text};
 use lighthouse_protocol::hash;
@@ -26,12 +26,13 @@ use serde_json::Value;
 use crate::{
     Composition,
     builder::{Builder, Over},
-    eval::{Var, cel_fact, compile, to_json},
-    fact::{Fact, Facts, Subject, class_of, subject_key},
+    eval::{Var, cel_var, compile, to_json},
     glob::slashed,
     graph::{Pull, Pulls, READS, SUBJECT, workspace},
     indexes::Queried,
+    library::Needs,
     library::{self, FileScope, NodeScope, Role, Variables},
+    native::{Data, Natives, Subject, class_of, subject_key},
     views::Request,
 };
 
@@ -49,7 +50,7 @@ pub static ATTRIBUTE_PARAMS: Input<String, Options> = Input::new("attribute-para
 /// the compiled attributes.
 pub static ATTRIBUTE_REVISION: Input<String, String> = Input::new("attribute-revision");
 /// The values of an attribute at the nodes of its subject in a file. Kept like
-/// any query: a value computed under an unchanged revision, params and facts
+/// any query: a value computed under an unchanged revision, params and attributes
 /// is the one the next process finds.
 pub static ATTRIBUTE: Query<(String, String), Evaluated> = Query::new("attribute", evaluate);
 
@@ -95,6 +96,21 @@ impl Attributes {
             )?;
         }
         Ok(())
+    }
+
+    /// The attributes whose field is among `fields`, as the nodes of a file
+    /// are given them: those that are not fields of files.
+    pub(crate) fn refs_of(&self, fields: &BTreeSet<String>) -> Vec<AttributeRef> {
+        self.compiled
+            .values()
+            .map(|compiled| &compiled.attribute)
+            .filter(|a| fields.contains(&a.field) && a.subject != AttributeSubject::File)
+            .map(|a| AttributeRef {
+                id: a.id().to_owned(),
+                field: a.field.clone(),
+                subject: a.subject,
+            })
+            .collect()
     }
 
     fn get(&self, id: &str) -> Option<&Compiled> {
@@ -179,7 +195,7 @@ pub(crate) struct Block {
     variables: Variables,
     expression: Program,
     reads: Reads,
-    /// What the values depend on besides the facts and the params.
+    /// What the values depend on besides the attributes and the params.
     revision: String,
 }
 
@@ -223,16 +239,32 @@ impl Block {
         class_of(&self.reads)
     }
 
-    /// The value of the node `node`, or why there is none.
-    fn value(&self, file: &FileScope<'_>, node: &dyn Val) -> Result<Value, String> {
-        let node = NodeScope::new(file, Some(node));
+    /// The value of the node `node`, none when it reads an attribute the
+    /// node has not (so it has none either), or why there is none.
+    fn value(
+        &self,
+        file: &FileScope<'_>,
+        node: &dyn Val,
+        module: Option<Var>,
+    ) -> Result<Option<Value>, String> {
+        let node = NodeScope::new(file, Some(node)).in_module(module);
         let mut scope = self.variables.library.new_inner_scope();
         scope.set_variable_resolver(&node);
-        let value = self.expression.execute(&scope);
-        if let Some(message) = node.failure() {
-            return Err(message.to_owned());
+        match self.expression.execute(&scope) {
+            Ok(value) => Ok(Some(to_json(&value))),
+            Err(e) => {
+                let language = file.request().language();
+                if self
+                    .variables
+                    .absent
+                    .field(&e, language, &self.expression)
+                    .is_some()
+                {
+                    return Ok(None);
+                }
+                Err(node.failure().map_or_else(|| e.to_string(), str::to_owned))
+            }
         }
-        value.map(|v| to_json(&v)).map_err(|e| e.to_string())
     }
 }
 
@@ -246,7 +278,7 @@ pub enum Evaluated {
     Failed(String),
     /// The value of every node of its subject, by node id (the empty id for a
     /// file).
-    Valued(BTreeMap<String, Fact>),
+    Valued(BTreeMap<String, Data>),
 }
 
 /// Why the values of an attribute in a file were not found.
@@ -283,10 +315,9 @@ impl From<Error> for Stop {
 
 /// What a walk over the attributes a block reads found.
 enum Found {
-    /// The values of each, in order.
+    /// The values of each, in order; one the language has no block for has
+    /// none.
     Values(Values),
-    /// One has no value in the language: nor has the block.
-    Absent,
     /// One failed: so does the block.
     Failed(String),
 }
@@ -319,21 +350,42 @@ pub(crate) fn pull(
         .map_err(|_| lighthouse_plugin::Error::Failed(format!("`{KIND}` has an unexpected value")))
 }
 
-/// The values of the attributes `reads` in `file`; none when one of them has no
-/// value for the file's language, where the reader is not applicable. An
-/// attribute that failed makes the read incomplete.
+/// The values of the attributes `reads` in `file`. One that has no value for
+/// the file's language, or for a node, is left out of what it is a field of:
+/// what reads it there is not applicable. An attribute that failed makes the
+/// read incomplete.
 pub(crate) fn read(
     queries: &dyn Queries,
     reads: &[AttributeRef],
     file: &Path,
-) -> Result<Option<Values>, lighthouse_plugin::Error> {
+) -> Result<Values, lighthouse_plugin::Error> {
     match walk(reads, |read| pull(queries, &read.id, file))? {
-        Found::Values(values) => Ok(Some(values)),
-        Found::Absent => Ok(None),
+        Found::Values(values) => Ok(values),
         Found::Failed(error) => Err(lighthouse_plugin::Error::Incomplete(format!(
             "execution error: {error}"
         ))),
     }
+}
+
+/// The value of attribute `id` for the node `node` of `file`, as the graph
+/// holds it: none when the attribute has no value for the file's language or
+/// for the node. An attribute that failed is an error that makes the read
+/// incomplete.
+pub(crate) fn value(
+    queries: &dyn Queries,
+    id: &str,
+    file: &Path,
+    node: &str,
+) -> Result<Option<Data>, lighthouse_plugin::Error> {
+    Ok(match pull(queries, id, file)?.as_ref() {
+        Evaluated::Valued(values) => values.get(node).cloned(),
+        Evaluated::NotApplicable => None,
+        Evaluated::Failed(error) => {
+            return Err(lighthouse_plugin::Error::Incomplete(format!(
+                "execution error: {error}"
+            )));
+        }
+    })
 }
 
 /// Puts the values of the attributes of `deps` into `value`: those of a file
@@ -348,21 +400,21 @@ pub(crate) fn inject_file(value: &mut Value, deps: &Values) {
     }
 }
 
-/// The subject at `place` of `facts`, the node `id`, as a judgment reads it:
+/// The subject at `place` of `attributes`, the node `id`, as a judgment reads it:
 /// made with the values of the attributes of `deps` that are its fields when
 /// one is a field of nodes, else as the graph holds it; none when it has no
-/// fact.
+/// attribute.
 pub(crate) fn subject(
-    facts: &Arc<Facts>,
+    natives: &Arc<Natives>,
     place: usize,
     deps: &Values,
     id: &str,
 ) -> Option<Subject> {
-    let fact = facts.at(place)?.fact()?;
+    let native = natives.at(place)?.native()?;
     Some(if reads_nodes(deps) {
-        Subject::Made(node(fact.json(), deps, id))
+        Subject::Made(node(native.json(), deps, id))
     } else {
-        Subject::Held(Arc::clone(facts), place)
+        Subject::Held(Arc::clone(natives), place)
     })
 }
 
@@ -372,7 +424,7 @@ pub(crate) fn node(mut value: Value, deps: &Values, id: &str) -> Var {
     if reads_nodes(deps) {
         inject(&mut value, deps, Some(id));
     }
-    cel_fact(&value)
+    cel_var(&value)
 }
 
 /// The values of attribute `id` in `file`, counted as asked for.
@@ -381,8 +433,29 @@ pub(crate) fn pulled(graph: &Graph, id: &str, file: &str) -> Result<Arc<Evaluate
     graph.query(&ATTRIBUTE, &(id.to_owned(), file.to_owned()))
 }
 
+/// The fields the nodes related to the node of a check are read the attributes
+/// of, at any hop.
+pub(crate) fn related_attributes(needs: &Needs) -> BTreeSet<String> {
+    needs
+        .reads()
+        .related
+        .into_iter()
+        .flat_map(|level| level.attributes)
+        .collect()
+}
+
+/// The compiled attributes of the registry `graph` runs.
+pub(crate) fn attributes_of(graph: &Graph) -> Result<&Attributes, Error> {
+    Runtime::of(graph)?
+        .registry()
+        .pulling()
+        .and_then(|pulling| (pulling as &dyn Any).downcast_ref::<Pulls>())
+        .map(Pulls::attributes)
+        .ok_or_else(|| Error::Unprovided("the compiled attributes of the registry".to_owned()))
+}
+
 /// The values of the attributes `reads`, each as `pull` gives it, up to the
-/// first that has none or failed.
+/// first that failed.
 fn walk<E>(
     reads: &[AttributeRef],
     mut pull: impl FnMut(&AttributeRef) -> Result<Arc<Evaluated>, E>,
@@ -391,9 +464,10 @@ fn walk<E>(
     for read in reads {
         let values = pull(read)?;
         match values.as_ref() {
-            Evaluated::NotApplicable => return Ok(Found::Absent),
             Evaluated::Failed(error) => return Ok(Found::Failed(error.clone())),
-            Evaluated::Valued(_) => found.push((read.field.clone(), read.subject, values)),
+            Evaluated::NotApplicable | Evaluated::Valued(_) => {
+                found.push((read.field.clone(), read.subject, values));
+            }
         }
     }
     Ok(Found::Values(found))
@@ -421,8 +495,8 @@ fn inject(value: &mut Value, deps: &Values, id: Option<&str>) {
         let Evaluated::Valued(values) = values.as_ref() else {
             continue;
         };
-        if let Some(fact) = at.and_then(|at| values.get(at)) {
-            map.insert(field.clone(), fact.json());
+        if let Some(native) = at.and_then(|at| values.get(at)) {
+            map.insert(field.clone(), native.json());
         }
     }
 }
@@ -486,8 +560,6 @@ fn run(
         pulled(graph, &dep.id, file)
     })? {
         Found::Values(deps) => deps,
-        // What it reads has no value in this language: nor has it.
-        Found::Absent => return Ok(Evaluated::NotApplicable),
         Found::Failed(error) => return Err(Stop::Failed(error)),
     };
     let pull = Pull::new(graph);
@@ -510,10 +582,15 @@ fn run(
     }
     let common = FileScope::new(
         &block.variables,
-        cel_fact(&Value::Object(params)),
+        cel_var(&Value::Object(params)),
         request,
         block.variables.held(true),
     );
+    let modules = block
+        .variables
+        .needs
+        .request_module()
+        .then(|| Builder::over(over, &block.variables.needs, &language));
     let mut values = BTreeMap::new();
     let limit = Runtime::of(graph)?.attribute_deadline();
     let mut judge = |node: &dyn Val, key: String| -> Result<(), Stop> {
@@ -521,9 +598,16 @@ fn run(
         if started.elapsed() > limit {
             return Err(late());
         }
-        let result = block.value(&common, node).map_err(Stop::Failed)?;
-        *nodes += 1;
-        values.insert(key, Fact::from(&result));
+        let module = modules.as_ref().and_then(|builder| {
+            let of = SymbolId::parse(&key)
+                .map(|id| id.module().to_owned())
+                .or_else(|| crate::base::file_module(over.model, over.model.file(path)?));
+            builder.request_module(&common, of.as_deref())
+        });
+        if let Some(result) = block.value(&common, node, module).map_err(Stop::Failed)? {
+            *nodes += 1;
+            values.insert(key, Data::from(&result));
+        }
         if started.elapsed() > limit {
             return Err(late());
         }
@@ -538,26 +622,16 @@ fn run(
             judge(value.as_ref(), String::new())?;
         }
         Some(sort) => {
-            let facts: Arc<Facts> =
+            let natives: Arc<Natives> =
                 graph.query(&SUBJECT, &(sort.to_owned(), block.class(), file.to_owned()))?;
-            for (place, id) in facts.ids().enumerate() {
-                if let Some(node) = subject(&facts, place, &deps, id) {
+            for (place, id) in natives.ids().enumerate() {
+                if let Some(node) = subject(&natives, place, &deps, id) {
                     judge(node.val(), id.to_owned())?;
                 }
             }
         }
     }
     Ok(Evaluated::Valued(values))
-}
-
-/// The compiled attributes of the registry `graph` runs.
-fn attributes_of(graph: &Graph) -> Result<&Attributes, Error> {
-    Runtime::of(graph)?
-        .registry()
-        .pulling()
-        .and_then(|pulling| (pulling as &dyn Any).downcast_ref::<Pulls>())
-        .map(Pulls::attributes)
-        .ok_or_else(|| Error::Unprovided("the compiled attributes of the registry".to_owned()))
 }
 
 /// The file as an expression sees it, with the values of the attributes of
@@ -577,14 +651,22 @@ fn file_value(
     let text = lighthouse_spec::text(graph, &path.to_string_lossy())?
         .ok_or_else(|| Stop::unprovided(format!("the text of `{}`", path.display())))?;
     let text = Text::lazy(|| Ok(Arc::new(Some(text.clone()))));
-    let builder = Builder::over(over, &block.variables.needs, language);
+    let wanted = related_attributes(&block.variables.needs);
+    let refs = if wanted.is_empty() {
+        Vec::new()
+    } else {
+        attributes_of(graph)?.refs_of(&wanted)
+    };
+    let pull = Pull::new(graph);
+    let builder =
+        Builder::over(over, &block.variables.needs, language).with_attributes(&refs, &pull);
     let mut value = builder.file(file, &text);
     // What the providers could not say now is no value of the attribute.
     if let Some(error) = builder.failure() {
         return Err(Stop::incomplete(error.to_string()));
     }
     inject_file(&mut value, deps);
-    Ok(cel_fact(&value))
+    Ok(cel_var(&value))
 }
 
 #[cfg(test)]

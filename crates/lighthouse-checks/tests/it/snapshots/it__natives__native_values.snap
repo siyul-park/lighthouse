@@ -1,0 +1,684 @@
+---
+source: crates/lighthouse-checks/tests/it/natives.rs
+expression: "serde_json::to_string_pretty(&values).unwrap()"
+---
+{
+  "comment.attached": false,
+  "comment.banner": false,
+  "comment.before": "",
+  "comment.blank": {
+    "end": {
+      "col": 1,
+      "line": 2
+    },
+    "file": "m/a.ucm",
+    "start": {
+      "col": 1,
+      "line": 2
+    }
+  },
+  "comment.col": 1,
+  "comment.directive": false,
+  "comment.end_line": 1,
+  "comment.file": "m/a.ucm",
+  "comment.gap": 0,
+  "comment.generated": false,
+  "comment.line": 1,
+  "comment.next": "m::Sink#interface",
+  "comment.next_name": "Sink",
+  "comment.span": {
+    "end": {
+      "col": 1,
+      "line": 1
+    },
+    "file": "m/a.ucm",
+    "start": {
+      "col": 1,
+      "line": 1
+    }
+  },
+  "comment.standalone": true,
+  "comment.text": "// run does things",
+  "comment.top": true,
+  "directive.closes": true,
+  "directive.extent": {
+    "end": {
+      "col": 53,
+      "line": 2
+    },
+    "start": {
+      "col": 1,
+      "line": 2
+    }
+  },
+  "directive.form": "disable-next-line",
+  "directive.line": 2,
+  "directive.marker": "lighthouse-disable-next-line",
+  "directive.place": {
+    "end": {
+      "col": 1,
+      "line": 2
+    },
+    "start": {
+      "col": 1,
+      "line": 2
+    }
+  },
+  "directive.range": false,
+  "directive.reason": "shown",
+  "directive.rule": "local/event",
+  "directive.rule_extent": {
+    "end": {
+      "col": 53,
+      "line": 2
+    },
+    "start": {
+      "col": 1,
+      "line": 2
+    }
+  },
+  "directive.rules": [
+    "local/event"
+  ],
+  "directive.settled": true,
+  "directive.snippet": "// lighthouse-disable-next-line local/event -- shown",
+  "directive.used": false,
+  "edge.from": {
+    "id": "m::Store#type",
+    "kind": "symbol",
+    "module": "m",
+    "name": "Store"
+  },
+  "edge.kind": "implements",
+  "edge.resolution": "syntactic",
+  "edge.to": {
+    "id": "m::Sink#interface",
+    "kind": "symbol",
+    "module": "m",
+    "name": "Sink"
+  },
+  "event.col": 1,
+  "event.detail": "boom",
+  "event.end_col": 1,
+  "event.end_line": 5,
+  "event.func": {
+    "col": 1,
+    "declaration": true,
+    "doc": "",
+    "documented": false,
+    "end_line": 4,
+    "file": "m/a.ucm",
+    "file_stem": "a",
+    "file_test": false,
+    "generated": false,
+    "id": "m::Run#function",
+    "implementation": false,
+    "kind": "function",
+    "language": "go",
+    "line": 4,
+    "module": "m",
+    "module_forms": [
+      {
+        "key": "m",
+        "name": "m"
+      },
+      {
+        "key": "m",
+        "name": "m"
+      }
+    ],
+    "name": "Run",
+    "name_key": "run",
+    "owner_key": "",
+    "owner_kind": "",
+    "owner_visibility": "",
+    "pos": 4194305,
+    "test": false,
+    "test_role": "",
+    "visibility": "public"
+  },
+  "event.kind": "panic",
+  "event.line": 5,
+  "file.comments": [
+    {
+      "attached": false,
+      "banner": false,
+      "before": "",
+      "blank": {
+        "end": {
+          "col": 1,
+          "line": 2
+        },
+        "file": "m/a.ucm",
+        "start": {
+          "col": 1,
+          "line": 2
+        }
+      },
+      "col": 1,
+      "directive": false,
+      "end_line": 1,
+      "file": "m/a.ucm",
+      "gap": 0,
+      "generated": false,
+      "line": 1,
+      "next": "m::Sink#interface",
+      "next_name": "Sink",
+      "span": {
+        "end": {
+          "col": 1,
+          "line": 1
+        },
+        "file": "m/a.ucm",
+        "start": {
+          "col": 1,
+          "line": 1
+        }
+      },
+      "standalone": true,
+      "text": "// run does things",
+      "top": true
+    },
+    {
+      "attached": false,
+      "banner": false,
+      "before": "",
+      "blank": {
+        "end": {
+          "col": 1,
+          "line": 3
+        },
+        "file": "m/a.ucm",
+        "start": {
+          "col": 1,
+          "line": 3
+        }
+      },
+      "col": 1,
+      "directive": true,
+      "end_line": 2,
+      "file": "m/a.ucm",
+      "gap": 0,
+      "generated": false,
+      "line": 2,
+      "next": "m::Store::Put#method",
+      "next_name": "Put",
+      "span": {
+        "end": {
+          "col": 1,
+          "line": 2
+        },
+        "file": "m/a.ucm",
+        "start": {
+          "col": 1,
+          "line": 2
+        }
+      },
+      "standalone": true,
+      "text": "// lighthouse-disable-next-line local/event -- shown",
+      "top": false
+    }
+  ],
+  "file.directives": [
+    {
+      "closes": true,
+      "extent": {
+        "end": {
+          "col": 53,
+          "line": 2
+        },
+        "start": {
+          "col": 1,
+          "line": 2
+        }
+      },
+      "form": "disable-next-line",
+      "line": 2,
+      "marker": "lighthouse-disable-next-line",
+      "place": {
+        "end": {
+          "col": 1,
+          "line": 2
+        },
+        "start": {
+          "col": 1,
+          "line": 2
+        }
+      },
+      "range": false,
+      "reason": "shown",
+      "rule": "local/event",
+      "rule_extent": {
+        "end": {
+          "col": 53,
+          "line": 2
+        },
+        "start": {
+          "col": 1,
+          "line": 2
+        }
+      },
+      "rules": [
+        "local/event"
+      ],
+      "settled": true,
+      "snippet": "// lighthouse-disable-next-line local/event -- shown",
+      "used": false
+    }
+  ],
+  "file.functions": 2,
+  "file.generated": false,
+  "file.language": "go",
+  "file.line_widths": [
+    {
+      "exempt": false,
+      "line": 1,
+      "width": 3351
+    }
+  ],
+  "file.lines": 1,
+  "file.pair": {
+    "base": "a",
+    "expected": "m/a.ucm",
+    "found": "m/a.ucm",
+    "sourced": true
+  },
+  "file.path": "m/a.ucm",
+  "file.symbols": [
+    {
+      "id": "m::Store#type"
+    },
+    {
+      "id": "m::Sink#interface"
+    },
+    {
+      "id": "m::Store::Put#method"
+    },
+    {
+      "id": "m::Run#function"
+    }
+  ],
+  "file.test": false,
+  "function.branches": 0,
+  "function.forwards_to": {
+    "id": "m::Run#function"
+  },
+  "function.manual_assertions": 0,
+  "function.max_nesting": 0,
+  "function.statements": 1,
+  "function.tokens": 0,
+  "function.top_level": 1,
+  "module.children": [
+    "m/sub"
+  ],
+  "module.declares": 5,
+  "module.dependents": [],
+  "module.files": 2,
+  "module.imports": [
+    "fmt"
+  ],
+  "module.language": "go",
+  "module.lines": 7,
+  "module.name": "m",
+  "module.parent": {
+    "called": true,
+    "path": "m",
+    "reaches": [
+      {
+        "col": 1,
+        "declaration": true,
+        "documented": false,
+        "end_line": 5,
+        "file": "m/b.ucm",
+        "file_stem": "b",
+        "file_test": false,
+        "generated": false,
+        "id": "m::helper#function",
+        "implementation": false,
+        "kind": "function",
+        "line": 5,
+        "module": "m",
+        "name": "helper",
+        "name_key": "helper",
+        "owner_key": "",
+        "owner_kind": "",
+        "owner_visibility": "",
+        "pos": 5242881,
+        "test": false,
+        "test_role": "",
+        "visibility": "private"
+      }
+    ],
+    "sole_user": true
+  },
+  "module.path": "m",
+  "module.symbols": [
+    {
+      "id": "m::Store#type"
+    },
+    {
+      "id": "m::Sink#interface"
+    },
+    {
+      "id": "m::Store::Put#method"
+    },
+    {
+      "id": "m::Run#function"
+    },
+    {
+      "id": "m::helper#function"
+    },
+    {
+      "id": "m::wrapper#function"
+    }
+  ],
+  "module.test_of": "",
+  "module.tests": [
+    "m[test]"
+  ],
+  "module.types": [
+    {
+      "file": "m/a.ucm",
+      "groups": [],
+      "id": "m::Sink#interface",
+      "lcom4": 0,
+      "line": 2,
+      "methods": 0,
+      "name": "Sink",
+      "public_methods": 0
+    },
+    {
+      "file": "m/a.ucm",
+      "groups": [],
+      "id": "m::Store#type",
+      "lcom4": 0,
+      "line": 1,
+      "methods": 1,
+      "name": "Store",
+      "public_methods": 1
+    }
+  ],
+  "rule.candidates": [],
+  "rule.conflicts": [],
+  "rule.file": "rules/shout.yaml",
+  "rule.kind": "Rule",
+  "rule.labels": {},
+  "rule.line": 4,
+  "rule.name": "local/shout",
+  "rule.pack": "local",
+  "rule.uid": "",
+  "symbol.built": "Store",
+  "symbol.call_cycle": [],
+  "symbol.callees": [],
+  "symbol.callers": [],
+  "symbol.col": 1,
+  "symbol.configures": "",
+  "symbol.constructor_named": false,
+  "symbol.declaration": true,
+  "symbol.doc": "",
+  "symbol.documented": false,
+  "symbol.end_line": 1,
+  "symbol.envy": {},
+  "symbol.file": "m/a.ucm",
+  "symbol.file_stem": "a",
+  "symbol.file_test": false,
+  "symbol.file_uses": [],
+  "symbol.func": {
+    "branches": 0,
+    "built": "Store",
+    "call_cycle": [],
+    "callees": [],
+    "callers": [
+      {
+        "id": "m::Run#function"
+      }
+    ],
+    "col": 1,
+    "configures": "",
+    "constructor_named": false,
+    "declaration": true,
+    "doc": "",
+    "documented": false,
+    "end_line": 3,
+    "envy": {},
+    "file": "m/a.ucm",
+    "file_stem": "a",
+    "file_test": false,
+    "file_uses": [],
+    "generated": false,
+    "homonyms": [],
+    "id": "m::Store::Put#method",
+    "implementation": false,
+    "implementers": [],
+    "kind": "method",
+    "language": "go",
+    "line": 3,
+    "load_after": [],
+    "load_before": [],
+    "manual_assertions": 0,
+    "max_nesting": 0,
+    "members": [],
+    "metrics": {
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "depth": 0,
+      "dispatcher": false,
+      "fan_in": 1,
+      "fan_out": 0,
+      "flat_dispatch": false,
+      "lines": 1,
+      "measured": true,
+      "params": 0,
+      "results": 0,
+      "statements": 1
+    },
+    "module": "m",
+    "module_forms": [
+      {
+        "key": "m",
+        "name": "m"
+      },
+      {
+        "key": "m",
+        "name": "m"
+      }
+    ],
+    "name": "Put",
+    "name_key": "put",
+    "next": {
+      "id": "m::Run#function"
+    },
+    "owner": {
+      "id": "m::Store#type"
+    },
+    "owner_key": "m::Store#type",
+    "owner_kind": "type",
+    "owner_visibility": "public",
+    "param_structs": [],
+    "params": [],
+    "placement": {
+      "file": {},
+      "level": "",
+      "move": false
+    },
+    "pos": 3145729,
+    "prev": {
+      "id": "m::Sink#interface"
+    },
+    "receiver_affinity": {},
+    "references": [],
+    "results": [],
+    "role": "method",
+    "span": {
+      "end": {
+        "col": 1,
+        "line": 3
+      },
+      "file": "m/a.ucm",
+      "start": {
+        "col": 1,
+        "line": 3
+      }
+    },
+    "split": {},
+    "statements": 1,
+    "style_mix": false,
+    "test": false,
+    "test_role": "",
+    "tests": [],
+    "tokens": 0,
+    "top_level": 1,
+    "type": {
+      "exported": false,
+      "index": 0,
+      "known": false,
+      "symbol": "",
+      "text": ""
+    },
+    "unit": {
+      "caller": null,
+      "cognitive": 0,
+      "cyclomatic": 1,
+      "helpers": [],
+      "lines": 1,
+      "statements": 1
+    },
+    "uses": [],
+    "visibility": "public",
+    "words": [
+      "put"
+    ]
+  },
+  "symbol.generated": false,
+  "symbol.homonyms": [],
+  "symbol.id": "m::Store#type",
+  "symbol.implementation": false,
+  "symbol.implementers": [],
+  "symbol.kind": "type",
+  "symbol.language": "go",
+  "symbol.line": 1,
+  "symbol.load_after": [],
+  "symbol.load_before": [],
+  "symbol.members": [
+    {
+      "id": "m::Store::Put#method"
+    }
+  ],
+  "symbol.metrics": {
+    "cognitive": 0,
+    "cyclomatic": 0,
+    "depth": 0,
+    "dispatcher": false,
+    "fan_in": 0,
+    "fan_out": 0,
+    "flat_dispatch": false,
+    "lines": 0,
+    "measured": false,
+    "params": 0,
+    "results": 0,
+    "statements": 0
+  },
+  "symbol.module": "m",
+  "symbol.module_forms": [
+    {
+      "key": "m",
+      "name": "m"
+    },
+    {
+      "key": "m",
+      "name": "m"
+    }
+  ],
+  "symbol.name": "Store",
+  "symbol.name_key": "store",
+  "symbol.next": {
+    "id": "m::Sink#interface"
+  },
+  "symbol.owned": {
+    "col": 1,
+    "declaration": true,
+    "documented": false,
+    "end_line": 4,
+    "file": "m/a.ucm",
+    "file_stem": "a",
+    "file_test": false,
+    "generated": false,
+    "id": "m::Run#function",
+    "implementation": false,
+    "kind": "function",
+    "line": 4,
+    "module": "m",
+    "name": "Run",
+    "name_key": "run",
+    "owner_key": "",
+    "owner_kind": "",
+    "owner_visibility": "",
+    "pos": 4194305,
+    "test": false,
+    "test_role": "",
+    "visibility": "public"
+  },
+  "symbol.owner": {
+    "id": "m::Store#type"
+  },
+  "symbol.owner_key": "",
+  "symbol.owner_kind": "",
+  "symbol.owner_visibility": "",
+  "symbol.param_structs": [],
+  "symbol.params": [],
+  "symbol.placement": {
+    "file": {},
+    "level": "",
+    "move": false
+  },
+  "symbol.pos": 1048577,
+  "symbol.prev": {
+    "id": "m::Store#type"
+  },
+  "symbol.receiver_affinity": {},
+  "symbol.references": [],
+  "symbol.results": [],
+  "symbol.role": "",
+  "symbol.span": {
+    "end": {
+      "col": 1,
+      "line": 1
+    },
+    "file": "m/a.ucm",
+    "start": {
+      "col": 1,
+      "line": 1
+    }
+  },
+  "symbol.split": {},
+  "symbol.style_mix": false,
+  "symbol.test": false,
+  "symbol.test_role": "",
+  "symbol.tests": [],
+  "symbol.type": {
+    "exported": false,
+    "index": 0,
+    "known": false,
+    "symbol": "",
+    "text": ""
+  },
+  "symbol.unit": {
+    "caller": null,
+    "cognitive": 0,
+    "cyclomatic": 1,
+    "helpers": [],
+    "lines": 1,
+    "statements": 1
+  },
+  "symbol.uses": [],
+  "symbol.visibility": "public",
+  "symbol.words": [
+    "store"
+  ],
+  "test.nesting": 0,
+  "test.style": "scenario",
+  "test.target_count": 1,
+  "test.targets": [
+    "m::Run#function"
+  ]
+}

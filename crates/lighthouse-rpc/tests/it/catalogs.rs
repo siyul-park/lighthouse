@@ -90,3 +90,21 @@ fn found_program_stamp() {
 
     assert_ne!(found.program_stamp().unwrap(), first);
 }
+
+#[test]
+fn the_natives_of_the_listed_plugins_are_found_from_their_manifests() {
+    let dir = tempfile::tempdir().unwrap();
+    let manifest = format!(
+        "{WITH_CATALOG}[[spec.attributes]]\nsubject = \"file\"\nfield = \"marker_count\"\ndescription = \"how many markers\"\nschema = {{ type = \"integer\" }}\ncitation = \"the fixture\"\n"
+    );
+    plugin(dir.path(), "own/lang-x", &manifest, "x");
+    let config = Config::parse_inline(
+        "plugins = [{ id = \"lang-x\", path = \"own/lang-x\" }, \"lang-y\"]\n",
+    )
+    .unwrap();
+
+    let natives = lighthouse_rpc::plugin_natives(&config, dir.path(), &[]).unwrap();
+
+    assert_eq!(natives.len(), 1);
+    assert_eq!(natives[0].field, "marker_count");
+}

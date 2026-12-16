@@ -163,7 +163,7 @@ spec: { ... }
 | Kind | Holds | Lives in |
 | --- | --- | --- |
 | `Rule` | a rule: `title context scope requirement status supersedes consequences severity params languages check fix provenance examples` | `plugins/<plugin>/rules/<pack>/<section>/<name>.yaml`, `.lighthouse/rules/` |
-| `Attribute` | a named value computed for each node of one subject kind and read like a fact: `subject field description params value languages` | `plugins/<plugin>/rules/<pack>/<section>/<name>.yaml`, `.lighthouse/rules/` |
+| `Attribute` | a named value computed for each node of one subject kind and read like a native: `subject field description params value languages` | `plugins/<plugin>/rules/<pack>/<section>/<name>.yaml`, `.lighthouse/rules/` |
 | `Pack` | title, intro and the ordered sections, each listing its rules | `plugins/<plugin>/rules/<pack>/pack.yaml` |
 | `SourceMap` | which rule covers each normative line of the documents a catalog came from | `plugins/<plugin>/rules/<pack>/sources.yaml` |
 | `Project` | `lighthouse.toml`: `plugins extends injections ignores versionFiles languages rules attributes overrides generated`; also a shareable configuration, which `extends` names like an ESLint shareable config and which brings its `rules`, `attributes`, `overrides`, `injections`, `ignores`, `versionFiles`, `generated` files and `plugins` (the union of the `plugins`, `ignores`, `versionFiles` and `generated` files over the chain; a later `injections` entry of the same `id` replaces the earlier). `<pack>/recommended` and `<pack>/strict` are Projects derived from the rules (`strict` also switches on every kind of a rule whose `kinds` option enables only some by default); a catalog layer may hold more | project root, `.lighthouse/rules/` |
@@ -255,10 +255,10 @@ Every external program (a command check or fix, a `[fix] verify` program, a mode
 Every implemented rule belongs to a catalog rule whose `check` is
 one provider of the union `cel | command | model`, with the common fields `requires` and `timeout`:
 
-- `cel` is an expression over the code model (UCM), written in the rule, with the model as fields of the selected `object` (`owner members callers callees references uses implementers prev next tests metrics params results type`, built only for the expressions that read them), the `words` field of a symbol (`parseHTTPServer` is `[parse, http, server]`) the `cycle` field of a module (the modules in its strongly connected component of the import graph, empty when it is on no cycle) and the `holders` and `hold_cycle` fields of a type (the types of its file that hold it as a field, and the types in its strongly connected component of the holding graph, itself included, empty when it is on no cycle; a type that holds itself is on one) and, for a check that selects `rule`, the `conflicts` field of a rule document, which the engine works out only for a run in which a selected rule reads it (the order rules in force for a language are rendered over every set of up to two declarations and every order of them, and each smallest set no order of which they all accept is told to the project's own rules that are members of it, as `{with, kind, basis, witness, resolved}`; a rule that flags every order alone is `order` with itself, a search that cannot be done in full is a notice naming the language and the reasons and an entry of `basis` `incomplete`, a contradiction one member settles by superseding another is `resolved`, and a contradiction among bundled rules alone is told to no document); intermediate values are the check's `variables`, which its fix sees too. They run in one CEL environment: the `cel` crate's standard library with its strings, lists, math and encoders extensions and optional syntax, exactly as shipped (`s.trim()`, `l.join(", ")`, `s.split(",")`, `math.greatest(a, b)`), the edit constructors of a fix, and the functions of the CEL libraries that plugins register (a plugin kind, `CelLibrary`: its manifest lists each function with its overloads, doc, example and the step of the precedence rule that admitted it, and the registry's union of the manifests is the one function catalog, listed in [CEL functions](rules/cel-functions.md)). The composition root builds the environment from the `cel` crate and every registered library and passes it on: the catalog loads and validates against it, and so do the checks, the fixes, the variables and the event mappings of a [model provider](models.md#what-an-agent-did); nothing keeps it in a global; a duplicate function across libraries is a load error, and so is a call of a function no library or the `cel` crate provides, or with arguments no overload takes. The bundled `lang-cel` plugin (`plugins/lang-cel`) provides the libraries our rules need beyond the crate, one module each.
+- `cel` is an expression over the code model (UCM), written in the rule, with the model as fields of the selected `object` (every field a rule may read of a node is a native the host or a provider observes, or an attribute a pack computes, and is listed in [Attributes](rules/attributes.md); one is built only for the expressions that read it, and a read of a field nothing defines is refused when the rule loads; the `conflicts` of a rule document are worked out by the engine only for a run in which a selected rule reads them: the rule's contradictions with the project's own rules, found by rendering the order rules in force for a language over every set of up to two declarations); intermediate values are the check's `variables`, which its fix sees too. They run in one CEL environment: the `cel` crate's standard library with its strings, lists, math and encoders extensions and optional syntax, exactly as shipped (`s.trim()`, `l.join(", ")`, `s.split(",")`, `math.greatest(a, b)`), the edit constructors of a fix, and the functions of the CEL libraries that plugins register (a plugin kind, `CelLibrary`: its manifest lists each function with its overloads, doc, example and the step of the precedence rule that admitted it, and the registry's union of the manifests is the one function catalog, listed in [CEL functions](rules/cel-functions.md)). The composition root builds the environment from the `cel` crate and every registered library and passes it on: the catalog loads and validates against it, and so do the checks, the fixes, the variables and the event mappings of a [model provider](models.md#what-an-agent-did); nothing keeps it in a global; a duplicate function across libraries is a load error, and so is a call of a function no library or the `cel` crate provides, or with arguments no overload takes. The bundled `lang-cel` plugin (`plugins/lang-cel`) provides the libraries our rules need beyond the crate, one module each.
   - A function node has a `role`, computed once for every rule, the first that fits: `test`, `implementation` (it satisfies an interface or trait), `constructor` (named by the language's `constructorPrefixes`, or a Rust associated function returning its owner), `entrypoint` (Go `main`/`init`, Rust `main` of a binary), then `method` or `function`. The test sub-role of a test-file declaration is `test_role`.
   - A limit option is declared `$ref: '#/$defs/limit'`: an integer for every role, or an object with `default` and one entry per role (`function method constructor implementation entrypoint test`), each an integer or null for no limit. The check reads the value for the object's role with `params.limits.params[?object.role].orValue(params.limits.params[?'default'].orValue(-1))` (an integer is for every role) and says it in its message (`NewServer needs 9 parameters`, `parse has 9 parameters`).
-  - An expression sees four roots: `object` (the selected value), `variables.<name>` (the check's value variables), `params` (the rule's params as configured) and `request` (`request.file`, `request.rule`, `request.language`, and in a fix `request.finding`).
+  - An expression sees four roots: `object` (the selected value), `variables.<name>` (the check's value variables), `params` (the rule's params as configured) and `request` (`request.file`, `request.module` (the module of the subject, absent where there is none: guard it with `has()`), `request.rule`, `request.language`, and in a fix `request.finding`).
   - Intermediate values are the check's `variables`, each evaluated in order and seen by the later ones, the message, the evidence and the fix. A variable has no parameters: a value used for several nodes is a per-file list the check indexes (`request.file.layout.places[at]`), an attribute, or a `cel.bind` at its use; a call of a function that does not exist is refused when the check is built, as is a variable name used twice. A variable that names no selected value (only `request.file`, `params` and variables like it) is computed once per file, however many nodes the file has, and only when an expression reads it; a variable that nothing reads, directly or through another, is not evaluated at all, and one that reads the selected value is found for a subject when an expression first reads it (the message and evidence are read only for a finding). Rules share a computed value through an `Attribute` (see [Attributes](rule-pipeline.md#attributes)), not through a pack: `design/layout` computes the layout of a file once, and `design/declaration-groups`, `design/top-down-order` and `design/vertical-distance` read it as `request.file.layout`, so the project sets the order once, with `[attributes."design/layout"]` and the `[[overrides]]` that match a file. A check that selects a node also sees `request.file` (its file, with `symbols` and `comments`) when it names it, and the order of siblings is `object.prev`, `object.next`, `request.file.symbols` and `list.indexOf`. The functions that order siblings, `list.misplaced()`, `list.anchors()` and `list.usersFirst()`, and `graph.reach`, what a list of uses reaches within a depth, are in the catalog like any other.
 - `command` runs a [program](programs.md) whose result is findings: `output: lines` (the default; one finding per stdout line, with an optional `path:line[:col]:` prefix, and a line that is only a project path is a finding at line 1 of that file), `sarif` or `status`. `{{ request.file.path }}` runs it once per file, `{{ request.files }}` over batches of files, neither once; exit `0` and `1` ran (`success`), anything else is an execution error that leaves the analysis incomplete (exit 3). It runs with your privileges, like a build script: only check projects whose config you have read. A command runs in the project root, [sandboxed](#sandbox), under the one environment of every program (see [programs](programs.md#the-environment)). The sandbox protects it; a command that exits with an execution error, times out or prints more than the output cap leaves the analysis incomplete, never clean. `output: sarif` reads stdout as a SARIF log instead, which is how common linters are wrapped: see [wrapping linters](wrapping-linters.md).
 - `model` asks the `classification` task of the model the project binds to the rule (`select` and `prompt` optional); a subject nothing decides stays a review task. It is not deterministic and caps the severity at `warn`.
@@ -291,7 +291,7 @@ and a `cel` check), enabled through the `local` plugin of
 bundled and local rules through the whole engine, in each language whose
 plugin the configuration lists.
 
-Language specifics stay out of the rules: provider facts (symbols, owners,
+Language specifics stay out of the rules: provider attributes (symbols, owners,
 visibility, spans, comments) are the same everywhere, and per-language option
 defaults in the rule realize a rule per language; the context says what each language makes of it.
 
@@ -336,7 +336,7 @@ gathered in a fixed order (files in path order, rules in id order), so findings,
 fingerprints and exit codes are the same on every run whatever the schedule;
 fingerprint assignment runs after the findings are collected and
 ordered. What several rules would compute alike is computed once per run and
-shared through `Context::memo`: the base facts of a symbol that CEL checks read, and
+shared through `Context::memo`: the base attributes of a symbol that CEL checks read, and
 the versions of a rule that the store records with each finding. Set
 `RAYON_NUM_THREADS=1` to run on one worker.
 
@@ -379,8 +379,8 @@ free pages, deletes what plugins left that no run reads, then trims the graph
 last the model answers. `check --no-cache` (MCP `noCache`) bypasses it; `lighthouse cache
 clean` deletes the whole directory, providers' subdirectories included.
 
-A rule declares its **reach** (`checks::reach`, next to the facts and functions it
-describes; a test fails for a fact or function without one): `local` (the
+A rule declares its **reach** (`checks::reach`, next to the attributes and functions it
+describes; a test fails for an attribute or function without one): `local` (the
 subject's own symbol, file and summary), `neighbors` (one edge, owner or member
 away) or `global` (indexes and walks over the project). A rule's reach is the
 greatest of what its expressions mention; project-scope rules and rules
@@ -397,25 +397,23 @@ hit returns the stored findings and notices; failed or incomplete rule runs are
 never stored. Fingerprints, suppression and reporting run afterwards on the full set,
 so a warm run prints what a cold one does, byte for byte.
 
-What forces a rule to global reach, by the fact its expressions read (a
+What forces a rule to global reach, by the attribute its expressions read (a
 command check is global too, and a rule that reports at another symbol):
 
-| Fact | Rules |
+| Attribute | Rules |
 | --- | --- |
 | `unit` | `design/complexity` |
-| `steps_level`, `abstraction_mix` | none yet (they read the call-graph height of the whole project) |
 | `homonyms` | `design/consistent-terms` |
 | `parent` | `design/no-conjoined-modules` |
-| `forwards_only`, `forward_target`, `implementers` | `design/no-redundant-symbol` |
+| `implementers` | `design/no-redundant-symbol` |
 | `param_structs` | `design/signature-size` |
 | `types` | `design/single-responsibility` |
-| `local_callers`, `holders`, `hold_cycle` | `design/top-down-order` |
 | `placement` | `design/module-placement`, `design/file-placement`, `design/top-down-order`, `design/declaration-groups` |
 | `owned` | `testing/file-layout`, `testing/owner-file` |
 | `pair` | `testing/owner-file` |
 | `tests` | `testing/no-duplicate-owner`, `testing/no-missing-owner` |
-| `touched_by_tests`, `module_tested` | `testing/no-missing-owner` |
-| `module_imports` | `testing/standard-assertions` |
+| `request.module.tests` | `testing/no-missing-owner` |
+| `request.module.imports` | `testing/standard-assertions` |
 
 Each of these reads an index or a walk over the project, so a file's edit can
 change the findings in any other file; none is narrowed, because a narrower key
@@ -425,7 +423,7 @@ has one yet.
 ## Memory: findings, judgments and the feedback loop
 
 Memory has two parts with different owners. **Sightings** (what `check` saw, when, with
-which facts) stay on one machine, in `.lighthouse/lighthouse.db` (SQLite, the
+which attributes) stay on one machine, in `.lighthouse/lighthouse.db` (SQLite, the
 `lighthouse-store` crate). **Rules** (judgments and suppressions on findings) are shared
 through a committed file, `.lighthouse/judgments.jsonl`, and the database holds a copy of
 them that it rebuilds from the file. See [Shared rules](#shared-rules).
@@ -446,15 +444,15 @@ the log).
 
 The store is artifact-neutral: a finding's artifact is a path string and its locator is
 JSON (`{"span": {...}}` for text, a JSON pointer or region id for other artifacts), and
-evidence, facts and params are JSON, so nothing in it is specific to code.
+evidence, attributes and params are JSON, so nothing in it is specific to code.
 
 ### Findings
 
 `findings` has one row per fingerprint: rule, last severity and authored severity, path, locator,
 owner symbol, `first_seen`, `resolved_at`, `inactive_at`, how often it came
-back (`reopened`), and the last sighting: message, evidence, facts, the params the rule
+back (`reopened`), and the last sighting: message, evidence, attributes, the params the rule
 ran with, the Lighthouse and catalog versions, the meaning version of the rule and a digest of the evidence. The
-facts are what the analysis knew about the subject: language; for a symbol its kind,
+attributes are what the analysis knew about the subject: language; for a symbol its kind,
 visibility, owner, callers (split into same-module and other-module), callees, function
 summary and the measures analyzers took (cognitive, cyclomatic, fan-in and fan-out,
 size); for any other finding the file's size and the measures taken of the file. They are
@@ -463,7 +461,7 @@ kept per finding so a judgment can snapshot them without re-analyzing.
 `sightings` has one narrow row per fingerprint: `last_seen`, and the commit and whether the
 tracked files were dirty at that sighting. It is apart from `findings` because a run that
 saw a finding again rewrites only this small row, not the finding with its evidence and
-facts. `meta` keeps the digest of the last recorded run and its time. A run whose digest
+attributes. `meta` keeps the digest of the last recorded run and its time. A run whose digest
 equals it (the same findings, scope, rules that ran and are enabled, and what it could
 not check) reads and writes no finding: it moves the sightings of the findings that run
 saw. A schema change clears both with the rest of the cache.
@@ -493,7 +491,7 @@ one. Line numbers are not part of it, so edits above a finding do not change its
 identity. When findings of one rule in one file still share a fingerprint, the engine
 tells them apart by the finding's symbol, or the symbol that encloses or precedes it,
 and only the ones that still collide get an ordinal. Identities that rest on an ordinal
-are marked in the facts (`ordinal`), and `review resolve` warns about them: the ordinal
+are marked in the attributes (`ordinal`), and `review resolve` warns about them: the ordinal
 moves when an identical finding appears before it. A finding that stops colliding goes
 back to its undistinguished fingerprint.
 
@@ -522,7 +520,7 @@ definition), `catalogVersion`, the Lighthouse version, the judgment, a free-text
 `wasAttributedTo` (`{type: Person | SoftwareAgent, id}`), `generatedAtTime`, language,
 scope, a digest of the evidence, a **snapshot** frozen at judgment time, and the commit.
 The snapshot is one JSON object, versioned (`"v": 2`): message, path, locator, symbol,
-evidence, facts, params, severity, `authored` (the severity the rule authored), when
+evidence, attributes, params, severity, `authored` (the severity the rule authored), when
 the finding was seen (`seenAt`), the commit and dirtiness at that sighting and the
 Lighthouse version. The snapshot is the single owner of the frozen evidence.
 

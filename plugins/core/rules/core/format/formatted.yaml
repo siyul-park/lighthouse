@@ -13,7 +13,7 @@ spec:
     found on `PATH` like Prettier, and without it the analysis of Go files is
     incomplete, never clean. Rust uses
     rustfmt with the edition of the crate that contains the file, supplied by the
-    Rust provider as the `edition` fact.
+    Rust provider as the `edition` attribute.
     TypeScript and JavaScript use Prettier, found on `PATH` like markdownlint-cli2
     and never the project's own `node_modules`; the examples are verified with
     Prettier 3.9.10, and the project's Prettier configuration still applies. Without

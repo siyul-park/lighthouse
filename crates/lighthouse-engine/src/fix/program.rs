@@ -10,7 +10,7 @@ use lighthouse_plugin::Workspace;
 use lighthouse_process::{Environment, Home, Job, Ran, context, expand};
 use lighthouse_protocol::hash;
 use lighthouse_spec::{
-    Cwd, Output, Point, Program, Stdin, file_fact,
+    Cwd, Output, Point, Program, Stdin, file_attribute,
     request::{FILE, LINE, RULE, SYMBOL},
 };
 use serde_json::json;
@@ -24,8 +24,8 @@ use super::{
 /// How many characters of what a program said a reason carries.
 const SAID_SHOWN: usize = 400;
 
-/// What a file with no provider facts has.
-pub(super) static NO_FACTS: BTreeMap<String, String> = BTreeMap::new();
+/// What a file with no provider attributes has.
+pub(super) static NO_ATTRIBUTES: BTreeMap<String, serde_json::Value> = BTreeMap::new();
 
 /// Why a finding gets no fix by a command, and how that is counted.
 pub(super) type Failure = (Class, String);
@@ -39,8 +39,8 @@ pub(super) struct Launch<'a> {
     pub(super) text: &'a str,
     /// The options the finding's rule ran with.
     pub(super) options: &'a serde_json::Map<String, serde_json::Value>,
-    /// What the provider says of the finding's file, for `{{ request.file.<fact> }}`.
-    pub(super) facts: &'a BTreeMap<String, String>,
+    /// What the provider says of the finding's file, for `{{ request.file.<attribute> }}`.
+    pub(super) attributes: &'a BTreeMap<String, serde_json::Value>,
 }
 
 /// Whether the program reads the file on stdin and prints its new text.
@@ -95,14 +95,14 @@ pub(super) fn run(
     let fail = |reason: String| (Class::Unanswered, reason);
     let (program, finding) = (launch.program, launch.finding);
     let shown = program.shown();
-    if let Some(fact) = program
+    if let Some(attribute) = program
         .command
         .iter()
-        .filter_map(|arg| file_fact(arg))
-        .find(|fact| !launch.facts.contains_key(*fact))
+        .filter_map(|arg| file_attribute(arg))
+        .find(|attribute| !launch.attributes.contains_key(*attribute))
     {
         return Err(fail(format!(
-            "`{}` has no `{fact}` fact: the provider of its language states none",
+            "`{}` has no `{attribute}` attribute: the provider of its language states none",
             finding.file.display()
         )));
     }
@@ -118,7 +118,12 @@ pub(super) fn run(
         LINE => Some(vec![finding.span.start.line.to_string()]),
         SYMBOL => Some(vec![finding.symbol.clone().unwrap_or_default()]),
         RULE => Some(vec![finding.rule_id.clone()]),
-        _ => file_fact(arg).and_then(|fact| launch.facts.get(fact).map(|v| vec![v.clone()])),
+        _ => file_attribute(arg).and_then(|attribute| {
+            launch
+                .attributes
+                .get(attribute)
+                .map(|v| vec![lighthouse_model::ucm::text_of(v)])
+        }),
     })
     .map_err(fail)?;
     let rule = json!({

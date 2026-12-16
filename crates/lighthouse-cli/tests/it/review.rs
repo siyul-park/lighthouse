@@ -103,7 +103,7 @@ fn check_remembers_findings_and_marks_fixed_ones_resolved() {
     assert_eq!(helper["symbol"], "demo::run#function");
     assert_eq!(helper["locator"]["span"]["start"]["line"], 2);
     let record = shown(&dir, helper["fingerprint"].as_str().unwrap());
-    assert_eq!(record["facts"]["language"], "rust");
+    assert_eq!(record["attributes"]["language"], "rust");
     assert_eq!(record["locator"]["span"]["start"]["line"], 2);
 
     write(&dir, "src/lib.rs", DOCUMENTED);
@@ -350,7 +350,7 @@ fn go_findings_are_remembered_and_resolved_like_any_other() {
     let open = listing(&dir, "open");
     assert_eq!(open.len(), 1);
     let record = shown(&dir, open[0]["fingerprint"].as_str().unwrap());
-    assert_eq!(record["facts"]["language"], "go");
+    assert_eq!(record["attributes"]["language"], "go");
     assert_eq!(open[0]["symbol"], ".::Open#function");
 
     fs::write(

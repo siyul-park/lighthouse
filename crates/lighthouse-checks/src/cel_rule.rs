@@ -1,7 +1,11 @@
 //! A `cel` check: a `where` expression that is true for a violation of the
 //! selected values, a message and evidence.
 
-use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
+use std::{
+    cell::RefCell,
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 use cel::Program;
 use lighthouse_model::{
@@ -16,14 +20,14 @@ use crate::{
     Composition, Error,
     abstain::{Abstain, Candidate},
     attribute::{self, Values},
+    base,
     builder::Builder,
-    eval::{Frame, Template, Var, cel_fact, compile, compile_all},
-    fact::{COMMENT, FACT, Facts, Subject, class_of, fact_key, sort_of, subject_key},
-    facts,
+    eval::{Frame, Template, Var, cel_var, compile, compile_all},
     indexes::Queried,
     library::{self, FileScope, NodeScope, Role, Variables},
     metrics::MEASURES,
     modules::{self, Declared},
+    native::{COMMENT, NATIVE, Natives, Subject, attribute_key, class_of, sort_of, subject_key},
     views::Request,
 };
 
@@ -66,7 +70,7 @@ impl CelRule {
             .as_ref()
             .map(|i| Identity::compile(cel, id, i))
             .transpose()?;
-        let abstain = Abstain::new(cel, rule, check, (select, uses))?;
+        let abstain = Abstain::new(cel, rule, check, (select, uses), block)?;
         let expressions = check
             .expressions()
             .map(|(what, source)| compile(cel, id, &what, source))
@@ -104,7 +108,7 @@ impl CelRule {
         })
     }
 
-    /// The block reading the facts of the graph under `class`, the class of
+    /// The block reading the attributes of the graph under `class`, the class of
     /// what every block of its rule reads together.
     pub(crate) fn classed(mut self, class: Option<&str>) -> Self {
         if let Some(class) = class {
@@ -130,7 +134,7 @@ impl CelRule {
         self.abstain.is_some()
     }
 
-    /// The sort of subject whose facts the expressions read, and which fields.
+    /// The sort of subject whose attributes the expressions read, and which fields.
     pub(crate) fn reads(&self) -> Option<(&'static str, Reads)> {
         Some((sort_of(self.select)?, self.variables.needs.reads()))
     }
@@ -141,14 +145,14 @@ impl CelRule {
         if self.select != Select::Rule {
             return Vec::new();
         }
-        facts::COMPUTED_DOCUMENT_FACTS
+        base::COMPUTED_RULE_ATTRIBUTES
             .iter()
             .filter(|field| self.variables.needs.field(field))
             .map(|field| (*field).to_owned())
             .collect()
     }
 
-    /// The analyzers whose facts the expressions read.
+    /// The analyzers whose attributes the expressions read.
     pub(crate) fn analyzers(&self) -> Vec<String> {
         if self.variables.needs.field("metrics") {
             vec![MEASURES.to_owned()]
@@ -164,11 +168,10 @@ impl CelRule {
         options: &Map<String, Value>,
         focus: Option<&str>,
     ) -> Result<Vec<Diagnostic>, PluginError> {
-        let Some(attributes) = self.attribute_values(ctx)? else {
-            return Ok(Vec::new());
-        };
+        let attributes = self.attribute_values(ctx)?;
         let indexes = Queried::new(ctx.queries);
-        let builder = Builder::new(ctx, &indexes, &self.variables.needs)?;
+        let builder = Builder::new(ctx, &indexes, &self.variables.needs)?
+            .with_attributes(&self.attributes, ctx.queries);
         let reviewing = self.reviews() && ctx.models.asks(&meta.id);
         let run = Evaluation {
             rule: self,
@@ -179,9 +182,10 @@ impl CelRule {
             queries: ctx.queries,
             focus,
             candidates: RefCell::default(),
+            skipped: RefCell::default(),
             shared: FileScope::new(
                 &self.variables,
-                cel_fact(&Value::Object(options.clone())),
+                cel_var(&Value::Object(options.clone())),
                 Request::new(
                     &meta.id,
                     meta.severity.as_str(),
@@ -201,18 +205,18 @@ impl CelRule {
             return Err(error);
         }
         let mut found = found?;
+        run.tell_skipped(ctx);
         if let Some(abstain) = self.abstain.as_ref().filter(|_| reviewing) {
             found.extend(abstain.settle(ctx, run.candidates.take()));
         }
         Ok(found)
     }
 
-    /// The values of the attributes the rule reads in the focused file; none
-    /// when one of them has no value for the file's language, where the rule
-    /// is not applicable.
-    fn attribute_values(&self, ctx: &Context) -> Result<Option<Values>, PluginError> {
+    /// The values of the attributes the rule reads in the focused file: the
+    /// ones a node has not, for its language has none, are left out of it.
+    fn attribute_values(&self, ctx: &Context) -> Result<Values, PluginError> {
         let Some((file, _)) = ctx.file.filter(|_| !self.attributes.is_empty()) else {
-            return Ok(Some(Vec::new()));
+            return Ok(Vec::new());
         };
         attribute::read(ctx.queries, &self.attributes, &file.path)
     }
@@ -235,6 +239,8 @@ struct Evaluation<'a> {
     candidates: RefCell<Vec<Candidate>>,
     /// What the judgments of the file read in place.
     shared: FileScope<'a>,
+    /// The attributes that subjects the rule did not apply to have not.
+    skipped: RefCell<BTreeSet<String>>,
 }
 
 /// A CEL check with every expression compiled.
@@ -309,7 +315,7 @@ fn edge_anchor<'p>(
                 file: symbol.file.clone(),
                 span: edge
                     .site
-                    .unwrap_or_else(|| crate::facts::span_of(project, &symbol.id)),
+                    .unwrap_or_else(|| crate::base::span_of(project, &symbol.id)),
                 symbol: None,
             })
         }

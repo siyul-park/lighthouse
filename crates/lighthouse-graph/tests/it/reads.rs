@@ -21,12 +21,12 @@ fn known(project: &Project) -> Vec<String> {
     project.files.keys().cloned().collect()
 }
 
-/// The files `facts` of `a` read, or moved to read, between two revisions.
+/// The files `attributes` of `a` read, or moved to read, between two revisions.
 fn files_of(
     graph: &Graph,
     moved: Option<(lighthouse_graph::Revision, lighthouse_graph::Revision)>,
 ) -> Vec<String> {
-    let reads = lighthouse_graph::reads(graph, &FACTS, &"a".to_owned(), (moved, &[]))
+    let reads = lighthouse_graph::reads(graph, &NATIVES, &"a".to_owned(), (moved, &[]))
         .expect("reads")
         .expect("a node");
     let mut files = reads.keys::<String>(FILE.name());
@@ -76,7 +76,7 @@ fn a_node_the_graph_does_not_hold_has_no_reads() {
     let graph = open(None, &project);
 
     let reads =
-        lighthouse_graph::reads(&graph, &FACTS, &"a".to_owned(), (None, &[])).expect("reads");
+        lighthouse_graph::reads(&graph, &NATIVES, &"a".to_owned(), (None, &[])).expect("reads");
 
     assert!(reads.is_none());
 }

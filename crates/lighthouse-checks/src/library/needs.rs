@@ -9,24 +9,37 @@ use cel::{
         operators::{INDEX, OPT_INDEX, OPT_SELECT},
     },
 };
-use lighthouse_plugin::Reads;
-use lighthouse_spec::{Env, Origin, Origins, PARAMS, TemplatePart, is_subject, rooted_in};
+use lighthouse_plugin::{Level, Reads};
+use lighthouse_spec::{
+    Anchor, AttributeSubject, Env, Languages, Origin, Origins, PARAMS, TemplatePart, rooted_in,
+};
+
+/// How many hops from the node of a check a read may reach: the depth
+/// `graph.reach` is called with where the rules follow calls.
+pub(crate) const MAX_HOPS: usize = 8;
+
+/// The fields of a symbol whose value is a node of the same model but no
+/// further hop of it: the function view of the node is the node itself.
+const SAME_HOP: [&str; 2] = ["func", "owned"];
 
 /// The fields of the model that the expressions read. Found once, when the
 /// check is compiled.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Needs {
-    fields: BTreeSet<String>,
-    /// The fields read from something other than the node itself: what a
-    /// related node needs of its own.
-    related: BTreeSet<String>,
-    /// Some expression indexes a value by a key it computes, so any field may
-    /// be read.
-    dynamic: bool,
-    /// Some key computed for a value other than the node itself.
-    related_dynamic: bool,
+    /// What is read at each hop from the node itself: level 0 is the node, level
+    /// 1 the nodes it relates to, level 2 theirs. A key an expression computes
+    /// may be any field of the level it is read at.
+    levels: Vec<Level>,
+    /// What is read of a value whose hop is not known (what a variable holds):
+    /// asked for at every level.
+    unknown: Level,
+    /// What is read of `request.module`: asked for the module value, never
+    /// of the nodes the check selects.
+    module: Level,
     /// Whether some expression reads `request.file`.
     request_file: bool,
+    /// Whether some expression reads `request.module`.
+    request_module: bool,
     /// Whether `request.file.directives` is explicitly read (only available when
     /// judging directive subjects after suppression).
     file_directives: bool,
@@ -40,9 +53,46 @@ pub(crate) struct Needs {
     /// Where the values the expressions read come from: which fields are
     /// attributes, and what comprehensions bind to data.
     origins: Origins,
+    /// The natives observed in some languages only, by field: the one source
+    /// of what a language offers, the environment's.
+    restricted: Vec<(String, Languages)>,
+    /// The fields whose value is a node, or the nodes, of a symbol: reading a
+    /// field of one is a hop away from the node it is read of.
+    relations: BTreeSet<String>,
 }
 
 impl Needs {
+    /// Needs that read nothing, for the natives of `cel`: which of them a
+    /// language lacks, and which are the relations to other nodes.
+    #[must_use]
+    pub(crate) fn natives(cel: &Env) -> Self {
+        Self {
+            restricted: cel
+                .natives()
+                .iter()
+                .filter(|native| matches!(native.languages, Languages::Only(_)))
+                .map(|native| (native.field.clone(), native.languages.clone()))
+                .collect(),
+            relations: cel
+                .natives()
+                .iter()
+                .filter(|native| native.node() == Some(AttributeSubject::Symbol))
+                .map(|native| native.field.clone())
+                .filter(|field| !SAME_HOP.contains(&field.as_str()))
+                .collect(),
+            ..Self::default()
+        }
+    }
+
+    /// Whether the subjects of `language` have the native `field`: every
+    /// native that is no restricted one is offered.
+    pub(crate) fn offered(&self, field: &str, language: &str) -> bool {
+        self.restricted
+            .iter()
+            .filter(|(name, _)| name == field)
+            .all(|(_, languages)| languages.includes(language))
+    }
+
     /// What `expressions` read, and the holes of `templates`. A source that
     /// does not compile asks for nothing: compiling it is an error elsewhere.
     pub(crate) fn of<'a>(
@@ -64,56 +114,99 @@ impl Needs {
             .chain(holes)
             .filter_map(|source| cel.compile(&source).ok())
             .collect();
-        Self::reading(&programs)
-    }
-
-    /// What the compiled `programs` read.
-    pub(crate) fn reading<'a>(programs: impl IntoIterator<Item = &'a Program>) -> Self {
-        Self::reading_attributed(programs, BTreeSet::new())
+        Self::natives(cel).reading_attributed(&programs, BTreeSet::new())
     }
 
     /// What the compiled `programs` read, when `attributes` are the fields of
     /// the attributes they read.
+    #[must_use]
     pub(crate) fn reading_attributed<'a>(
+        self,
         programs: impl IntoIterator<Item = &'a Program>,
         attributes: BTreeSet<String>,
     ) -> Self {
         let mut needs = Self {
             origins: Origins::new(attributes),
-            ..Self::default()
+            ..self
         };
         for program in programs {
             needs.read(program);
         }
-        needs
+        needs.settle()
     }
 
-    /// What a fact is built with: the fields these needs and `other` ask for.
+    /// These needs with what was read of values whose hop is not known added
+    /// to every level, the first related one at least: the value may be the
+    /// node itself or any node related to it.
+    fn settle(mut self) -> Self {
+        // A level that reads a relation has the level of the nodes it reaches.
+        let reached = self
+            .levels
+            .iter()
+            .rposition(|level| {
+                level
+                    .fields
+                    .iter()
+                    .any(|f| self.relations.contains(f.as_str()))
+            })
+            .map_or(0, |last| last + 2);
+        let depth = self
+            .levels
+            .len()
+            .max(reached)
+            .max(usize::from(self.unknown != Level::default()) + 1);
+        self.levels.resize(depth, Level::default());
+        for level in &mut self.levels {
+            level.merge(&self.unknown);
+        }
+        self
+    }
+
+    /// What an attribute is built with: the fields these needs and `other` ask for.
     pub(crate) fn reading_fields(reads: &Reads) -> Self {
-        Self {
+        let node = Level {
             fields: reads.fields.clone(),
-            related: reads.related.clone(),
             dynamic: reads.dynamic,
-            related_dynamic: reads.related_dynamic,
+            attributes: BTreeSet::new(),
+        };
+        Self {
+            levels: std::iter::once(node)
+                .chain(reads.related.iter().cloned())
+                .collect(),
             ..Self::default()
         }
     }
 
     /// The fields of values these needs read.
     pub(crate) fn reads(&self) -> Reads {
+        let node = self.levels.first().cloned().unwrap_or_default();
         Reads {
-            fields: self.fields.clone(),
-            related: self.related.clone(),
-            dynamic: self.dynamic,
-            related_dynamic: self.related_dynamic,
+            fields: node.fields,
+            dynamic: node.dynamic,
+            related: self.levels.iter().skip(1).cloned().collect(),
         }
+    }
+
+    /// How many hops from the node these needs read: 0 when only the node is.
+    pub(crate) fn hops(&self) -> usize {
+        self.levels.len().saturating_sub(1)
     }
 
     /// Whether some expression reads the field `name` of a value (`n.callers`,
     /// `n.?callers`, `n['callers']`): the way a field of the model is asked
     /// for, so that it is built only for the expressions that use it.
     pub(crate) fn field(&self, name: &str) -> bool {
-        self.dynamic || self.fields.contains(name)
+        self.levels
+            .first()
+            .is_some_and(|node| node.dynamic || node.fields.contains(name))
+    }
+
+    /// The fields of the node that attributes derive, which are read.
+    pub(crate) fn attributes(&self) -> BTreeSet<String> {
+        self.levels
+            .first()
+            .map(|node| node.attributes.clone())
+            .unwrap_or_default()
     }
 
     /// Whether some expression reads `request.file`.
@@ -121,25 +214,33 @@ impl Needs {
         self.request_file
     }
 
+    /// Whether some expression reads `request.module`.
+    pub(crate) fn request_module(&self) -> bool {
+        self.request_module
+    }
+
+    /// Whether some expression reads the field `name` of `request.module`.
+    pub(crate) fn module_field(&self, name: &str) -> bool {
+        self.module.dynamic || self.module.fields.contains(name)
+    }
+
     /// Whether the source explicitly reads `request.file.directives`.
     pub(crate) fn reads_file_directives(&self) -> bool {
         self.file_directives
     }
 
-    /// What a node related to another one needs: the fields read from
-    /// anything but the subject of the check, and none of the others, so a
-    /// related node is not built with what only the subject is asked for.
-    pub(crate) fn of_related(&self) -> Self {
+    /// What a node `hop` hops from the node of the check needs: what is read of
+    /// the nodes at that distance, and none of the others, so a related node is
+    /// not built with what only the node is asked for.
+    pub(crate) fn at(&self, hop: usize) -> Self {
         Self {
-            fields: self.related.clone(),
-            related: self.related.clone(),
-            dynamic: self.related_dynamic,
-            related_dynamic: self.related_dynamic,
+            levels: vec![self.levels.get(hop).cloned().unwrap_or_default()],
             request_file: false,
             file_directives: self.file_directives,
-            positions: Vec::new(),
-            ranges: Vec::new(),
             origins: self.origins.unbound(),
+            restricted: self.restricted.clone(),
+            relations: self.relations.clone(),
+            ..Self::default()
         }
     }
 
@@ -195,23 +296,62 @@ impl Needs {
     fn read_field(&mut self, name: &str, operand: &IdedExpr) {
         match self.origins.origin(operand) {
             Origin::Variables | Origin::Attribute => {}
-            Origin::Request => self.request_file |= name == "file",
-            Origin::Node if self.origins.has(name) => {}
+            Origin::Request => {
+                self.request_file |= name == "file";
+                self.request_module |= name == "module";
+            }
+            Origin::Node if self.origins.has(name) => {
+                if let Some(hop) = self.hop(operand).filter(|hop| *hop > 0) {
+                    self.level(hop).attributes.insert(name.to_owned());
+                }
+            }
             Origin::Params | Origin::Node => self.insert(name, operand),
         }
     }
 
     /// The field `name` of the model, read from `operand`.
     fn insert(&mut self, name: &str, operand: &IdedExpr) {
-        self.fields.insert(name.to_owned());
+        if self
+            .origins
+            .path(operand)
+            .is_some_and(|path| path.anchor == Anchor::RequestModule && path.via.is_empty())
+        {
+            self.module.fields.insert(name.to_owned());
+            return;
+        }
+        match self.hop(operand) {
+            Some(hop) => {
+                self.level(hop).fields.insert(name.to_owned());
+            }
+            None => {
+                self.unknown.fields.insert(name.to_owned());
+            }
+        }
         // The file value can be passed through a CEL variable or function
         // parameter. No other model value has this field.
         if name == "directives" && !rooted_in(operand, PARAMS) {
             self.file_directives = true;
         }
-        if !is_subject(operand) {
-            self.related.insert(name.to_owned());
+    }
+
+    /// The hops from the node of the check the value `operand` is, when they
+    /// are known: the relations its path goes through.
+    fn hop(&self, operand: &IdedExpr) -> Option<usize> {
+        let path = self.origins.path(operand)?;
+        Some(
+            path.via
+                .iter()
+                .filter(|field| self.relations.contains(field.as_str()))
+                .count(),
+        )
+    }
+
+    /// What is read of the nodes `hop` hops away.
+    fn level(&mut self, hop: usize) -> &mut Level {
+        if self.levels.len() <= hop {
+            self.levels.resize(hop + 1, Level::default());
         }
+        &mut self.levels[hop]
     }
 
     /// A selection or an index: `operand.?key`, `operand['key']` or
@@ -230,9 +370,13 @@ impl Needs {
             _ => {
                 let origin = self.origins.origin(operand);
                 self.request_file |= origin == Origin::Request;
-                let any = origin == Origin::Node;
-                self.dynamic |= any;
-                self.related_dynamic |= any && !is_subject(operand);
+                self.request_module |= origin == Origin::Request;
+                if origin == Origin::Node {
+                    match self.hop(operand) {
+                        Some(hop) => self.level(hop).dynamic = true,
+                        None => self.unknown.dynamic = true,
+                    }
+                }
                 self.walk(key);
             }
         }

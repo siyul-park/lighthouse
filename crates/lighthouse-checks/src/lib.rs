@@ -8,6 +8,7 @@
 //! registry of every bundled plugin, derived from the catalog's packs.
 
 mod abstain;
+mod base;
 mod builder;
 mod bundled;
 mod cel_rule;
@@ -16,8 +17,6 @@ mod checks;
 mod compose;
 mod error;
 mod eval;
-mod fact;
-mod facts;
 mod fix;
 mod glob;
 mod graph;
@@ -28,6 +27,7 @@ mod local;
 mod manifest;
 mod modules;
 mod naming;
+mod native;
 mod planting;
 mod text;
 mod views;

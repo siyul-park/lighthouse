@@ -1,5 +1,5 @@
-//! The facts about which type or module a function belongs with:
-//! `receiver_affinity`, `owner_home` and `envy`. They share one way to find the
+//! The attributes about which type or module a function belongs with:
+//! `receiver_affinity` and `envy`. They share one way to find the
 //! owner of a symbol that a function uses and the owner its callers have.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -8,7 +8,7 @@ use lighthouse_model::ucm::{Model, Symbol, SymbolId, SymbolKind, Visibility};
 use serde_json::{Value, json};
 
 use super::{Builder, effective::named_params};
-use crate::{facts, layout};
+use crate::layout;
 
 impl Builder<'_> {
     /// A private free function whose every production caller is a method of
@@ -32,35 +32,6 @@ impl Builder<'_> {
             "callers": self.production_callers(symbol).iter().map(|c| c.id.as_str()).collect::<Vec<_>>(),
             "takes_owner_param": takes_owner_param,
             "uses_owner": uses_owner,
-        })
-    }
-
-    /// The type a method is declared with, or that all the methods calling a
-    /// private free function belong to, the file that type is declared in, its
-    /// stem and whether it is generated.
-    pub(super) fn owner_home(&self, symbol: &Symbol) -> Value {
-        let project = self.project;
-        // A helper belongs to the type it works on, not to every type whose
-        // methods happen to be its only callers.
-        let owner = match symbol.kind {
-            SymbolKind::Method => symbol.owner.clone(),
-            _ => self
-                .caller_owner(symbol)
-                .filter(|owner| uses_owner(project, symbol, owner))
-                .and_then(|owner| SymbolId::parse(&owner)),
-        };
-        let Some(owner) = owner
-            .and_then(|id| project.symbol(&id))
-            .filter(|o| o.kind == SymbolKind::Type)
-        else {
-            return json!({});
-        };
-        json!({
-            "owner": owner.id.as_str(),
-            "owner_name": owner.name,
-            "owner_file": owner.file.to_string_lossy(),
-            "owner_stem": facts::file_stem(project, &owner.file),
-            "owner_generated": project.file(&owner.file).is_some_and(|f| f.generated),
         })
     }
 

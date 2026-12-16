@@ -1,6 +1,5 @@
 //! The reach of modules and symbols: the graph algorithm on hand-made
-//! projects, the facts `module.stability` and `reach(n)` read by cel checks,
-//! and the graphs of what the Go and Rust providers index.
+//! projects and the graphs of what the Go and Rust providers index.
 
 use lighthouse_model::ucm::Model;
 use std::{fs, path::Path};
@@ -13,12 +12,8 @@ use lighthouse_engine::Engine;
 use lighthouse_model::ucm::{EdgeKind, Flow, FlowKind, Symbol, SymbolKind};
 use lighthouse_plugin::Registry;
 use lighthouse_spec::Config;
-use serde_json::json;
 
-use crate::{
-    func_facts::{flagged, flagged_in},
-    support::World,
-};
+use crate::support::World;
 
 const GENERATED: &str = "g/gen.ucm";
 
@@ -177,96 +172,6 @@ fn tests_and_generated_code_are_outside_the_graphs() {
         1,
         "the call into g is dropped"
     );
-}
-
-#[test]
-fn a_module_nobody_touches_has_no_instability() {
-    let w = world(&["a", "b", "c"], &[("a", "b")]);
-    let isolated = |condition: &str| -> Vec<String> {
-        flagged(&w, "module", condition, &json!({}))
-            .into_iter()
-            .map(|(file, _)| file)
-            .collect()
-    };
-    assert_eq!(
-        isolated("object.stability != null && object.stability.instability == null"),
-        ["c/a.ucm"]
-    );
-    assert_eq!(
-        isolated("object.stability != null && object.stability.instability == 1.0"),
-        ["a/a.ucm"]
-    );
-    assert_eq!(
-        isolated("object.stability != null && object.stability.vfo_share == 0.3333"),
-        ["a/a.ucm"]
-    );
-}
-
-#[test]
-fn a_test_module_has_no_stability() {
-    let mut w = world(&["a"], &[]);
-    w.module("a_test", None, Some("a"));
-    w.func("a_test", "check", "a_test/x_test.ucm");
-    let found = flagged_in(
-        &w,
-        "module",
-        ", tests: include",
-        "object.stability == null",
-        &json!({}),
-    );
-    assert_eq!(
-        found.into_iter().map(|(f, _)| f).collect::<Vec<_>>(),
-        ["a_test/x_test.ucm"]
-    );
-}
-
-#[test]
-fn reach_of_a_test_function_is_not_measured() {
-    let mut w = world(&["a"], &[]);
-    w.module("a_test", None, Some("a"));
-    w.func("a_test", "check", "a_test/x_test.ucm");
-    let found = flagged_in(
-        &w,
-        "function",
-        ", tests: include",
-        "!object.reach.measured",
-        &json!({}),
-    );
-    assert_eq!(w.names(&found.into_iter().collect::<Vec<_>>()), ["check"]);
-}
-
-#[test]
-fn reach_reads_the_symbol_graph_across_modules() {
-    let w = world(&["a", "b", "c"], &[("a", "b"), ("b", "c")]);
-    let names = |condition: &str| -> Vec<String> {
-        let found: Vec<_> = flagged(&w, "function", condition, &json!({}))
-            .into_iter()
-            .collect();
-        w.names(&found)
-    };
-    assert_eq!(names("object.reach.vfi == 2"), ["c"]);
-    assert_eq!(
-        names("object.reach.vfo == 2 && object.reach.measured"),
-        ["a"]
-    );
-    assert_eq!(
-        names("object.reach.ca == 1 && object.reach.ce == 1 && object.reach.cyclic == 1"),
-        ["b"]
-    );
-    assert_eq!(names("object.reach.vfi_share == 0.6667"), ["c"]);
-}
-
-#[test]
-fn reach_of_a_symbol_that_is_no_node_is_not_measured() {
-    let mut w = world(&["a"], &[]);
-    w.symbol("a", "LIMIT", SymbolKind::Const, "a/a.ucm");
-    let found = flagged(
-        &w,
-        "symbol",
-        "!object.reach.measured && object.reach.vfi == 0 && object.reach.cyclic == 0",
-        &json!({}),
-    );
-    assert_eq!(found.len(), 1);
 }
 
 /// The graph of modules of `files` as the provider `id` at `plugin` indexes

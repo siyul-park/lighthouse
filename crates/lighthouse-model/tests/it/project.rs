@@ -8,7 +8,8 @@ use lighthouse_model::{
     Document, Position, Span, TestScope,
     ucm::{
         Applicability, Comment, Edge, EdgeKind, File, Fragment, FunctionSummary, Module, Node,
-        Project, Resolution, Symbol, SymbolId, SymbolKind, Target, TestCase, TestStyle, Visibility,
+        Project, Region, Resolution, Symbol, SymbolId, SymbolKind, Target, TestCase, TestStyle,
+        Visibility,
     },
 };
 
@@ -46,12 +47,12 @@ fn file_analysis_language_defaults_to_host_and_honors_embedded_override() {
         lang: "yaml".to_owned(),
         generated: false,
         test: false,
-        facts: BTreeMap::new(),
+        attributes: BTreeMap::new(),
+        ..Default::default()
     };
     assert_eq!(file.analysis_language(), "yaml");
 
-    file.facts
-        .insert("analysisLanguage".to_owned(), "cel".to_owned());
+    file.analysis_language = Some("cel".to_owned());
     assert_eq!(file.analysis_language(), "cel");
 }
 
@@ -62,7 +63,8 @@ fn files_in_lists_the_files_directly_in_a_directory() {
         lang: "go".to_owned(),
         generated: false,
         test: false,
-        facts: BTreeMap::new(),
+        attributes: BTreeMap::new(),
+        ..Default::default()
     };
     let project = Project::merge([Fragment {
         files: vec![
@@ -222,7 +224,8 @@ fn a_module_edge_remembers_the_file_of_the_first_fragment_that_has_it() {
             lang: "go".to_owned(),
             generated: false,
             test: false,
-            facts: Default::default(),
+            attributes: Default::default(),
+            ..Default::default()
         }],
         edges,
         ..Fragment::default()
@@ -267,7 +270,8 @@ fn an_import_at_several_sites_is_one_edge_with_the_site_of_the_first_file_in_pat
             lang: "go".to_owned(),
             generated: false,
             test: false,
-            facts: Default::default(),
+            attributes: Default::default(),
+            ..Default::default()
         }],
         edges,
         ..Fragment::default()
@@ -292,7 +296,8 @@ fn project_indexes_answer_by_file_symbol_and_call_graph() {
         lang: "go".to_owned(),
         generated: false,
         test: true,
-        facts: Default::default(),
+        attributes: Default::default(),
+        ..Default::default()
     };
     let fragment = Fragment {
         files: vec![test_file],
@@ -690,7 +695,8 @@ fn file_of(symbol: &Symbol) -> File {
         lang: "go".to_owned(),
         generated: false,
         test: false,
-        facts: Default::default(),
+        attributes: Default::default(),
+        ..Default::default()
     }
 }
 
@@ -721,17 +727,35 @@ fn project_with_documents_keeps_them_in_file_order_and_project_documents_lists_t
     assert_eq!(names, ["p/a", "p/z", "p/b"]);
 }
 
-fn host(facts: &[(&str, &str)]) -> Fragment {
+/// `go:example,yaml:code` as the regions a host states.
+fn regions_of(text: &str) -> Vec<Region> {
+    text.split(',')
+        .filter_map(|region| region.split_once(':'))
+        .map(|(language, kind)| Region {
+            language: language.to_owned(),
+            example: kind == "example",
+        })
+        .collect()
+}
+
+fn host(attributes: &[(&str, &str)]) -> Fragment {
     Fragment {
         files: vec![File {
             path: PathBuf::from("README.md"),
             lang: "markdown".to_owned(),
             generated: false,
             test: false,
-            facts: facts
+            regions: attributes
                 .iter()
-                .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
+                .find(|(key, _)| *key == "regions")
+                .map(|(_, value)| regions_of(value))
+                .unwrap_or_default(),
+            attributes: attributes
+                .iter()
+                .filter(|(key, _)| *key != "regions")
+                .map(|(key, value)| ((*key).to_owned(), (*value).into()))
                 .collect(),
+            ..Default::default()
         }],
         ..Fragment::default()
     }
@@ -744,9 +768,9 @@ fn what_the_readers_of_regions_state_of_a_host_file_wins_over_what_the_host_stat
         host(&[("edition", "2021")]),
     ]);
 
-    let facts = &project.file(Path::new("README.md")).unwrap().facts;
-    assert_eq!(facts["edition"], "2021");
-    assert_eq!(facts["keep"], "host");
+    let attributes = &project.file(Path::new("README.md")).unwrap().attributes;
+    assert_eq!(attributes["edition"], "2021");
+    assert_eq!(attributes["keep"], "host");
 }
 
 #[test]
@@ -839,9 +863,8 @@ fn file_is_example_when_every_region_of_it_is_example_code() {
         lang: "markdown".to_owned(),
         generated: false,
         test: false,
-        facts: regions
-            .map(|r| BTreeMap::from([("regions".to_owned(), r.to_owned())]))
-            .unwrap_or_default(),
+        regions: regions.map(regions_of).unwrap_or_default(),
+        ..Default::default()
     };
 
     assert!(file(Some("go:example,yaml:example")).is_example());
@@ -854,15 +877,17 @@ fn file_is_example_when_every_region_of_it_is_example_code() {
 
 #[test]
 fn file_is_syntactic_when_the_provider_states_it_and_no_rule_judges_it() {
-    let file = |facts: &[(&str, &str)]| File {
+    let file = |attributes: &[(&str, &str)]| File {
         path: PathBuf::from("foo_arm64_test.go"),
         lang: "go".to_owned(),
         generated: false,
         test: true,
-        facts: facts
+        stem: attributes
             .iter()
-            .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
-            .collect(),
+            .find(|(k, _)| *k == "stem")
+            .map(|(_, v)| (*v).to_owned()),
+        syntactic: attributes.iter().any(|(k, _)| *k == "syntactic"),
+        ..Default::default()
     };
     let built = file(&[("stem", "foo_test")]);
     let excluded = file(&[("stem", "foo_test"), ("syntactic", "true")]);
@@ -879,4 +904,47 @@ fn file_is_syntactic_when_the_provider_states_it_and_no_rule_judges_it() {
     assert!(everything.excludes(&project, &excluded));
     assert!(everything.admits_file(&built));
     assert!(!everything.admits_file(&excluded));
+}
+
+#[test]
+fn the_attributes_of_a_file_survive_a_format_that_does_not_describe_itself() {
+    let mut file = File {
+        path: PathBuf::from("a.go"),
+        lang: "go".to_owned(),
+        generated: false,
+        test: false,
+        attributes: BTreeMap::new(),
+        ..Default::default()
+    };
+    file.attributes.insert(
+        "blocks".to_owned(),
+        serde_json::json!([{ "keyword": "const", "line": 3, "specs": [] }]),
+    );
+    file.attributes.insert("edition".to_owned(), "2021".into());
+
+    let bytes = postcard::to_stdvec(&file).unwrap();
+
+    assert_eq!(postcard::from_bytes::<File>(&bytes).unwrap(), file);
+}
+
+#[test]
+fn a_file_attribute_is_text_on_a_command_line() {
+    let mut file = File {
+        path: PathBuf::from("a.rs"),
+        lang: "rust".to_owned(),
+        generated: false,
+        test: false,
+        attributes: BTreeMap::new(),
+        ..Default::default()
+    };
+    file.attributes.insert("edition".to_owned(), "2021".into());
+    file.attributes.insert("ordered".to_owned(), true.into());
+
+    assert_eq!(file.attribute_text("edition").as_deref(), Some("2021"));
+    assert_eq!(file.attribute_text("ordered").as_deref(), Some("true"));
+    assert_eq!(file.attribute_text("none"), None);
+    assert_eq!(
+        lighthouse_model::ucm::text_of(&serde_json::json!([1])),
+        "[1]"
+    );
 }

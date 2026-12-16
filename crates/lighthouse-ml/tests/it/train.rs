@@ -22,7 +22,7 @@ fn label(key: &str, judgment: Judgment, source: Source) -> Sample {
 }
 
 fn subject() -> Subject {
-    serde_json::from_value(json!({"key": "k", "kind": "function", "id": "a", "state": {"language": "rust", "file": "a.rs", "text": "fn a() {}", "facts": null, "neighbors": []}}))
+    serde_json::from_value(json!({"key": "k", "kind": "function", "id": "a", "state": {"language": "rust", "file": "a.rs", "text": "fn a() {}", "attributes": null, "neighbors": []}}))
         .expect("a subject")
 }
 
@@ -37,7 +37,7 @@ fn rows_of_labels_with_a_subject_count_and_the_rest_are_unresolved() {
     let rule = lighthouse_test_support::bundled()
         .rule(RULE)
         .unwrap()
-        .reference();
+        .references();
     let rows = Rows::of(&labels, &observed, None, &rule).unwrap();
 
     let dir = tempfile::tempdir().unwrap();
@@ -64,7 +64,7 @@ fn examples_are_not_rows_because_the_question_already_shows_them() {
     let rule = lighthouse_test_support::bundled()
         .rule(RULE)
         .unwrap()
-        .reference();
+        .references();
     let rows = Rows::of(&labels, &observed, None, &rule).unwrap();
 
     let dir = tempfile::tempdir().unwrap();
@@ -85,7 +85,7 @@ fn train_writes_the_same_dataset_for_the_same_labels_and_no_job_without_a_model(
     let rule = lighthouse_test_support::bundled()
         .rule(RULE)
         .unwrap()
-        .reference();
+        .references();
     let dir = tempfile::tempdir().unwrap();
     let observed = BTreeMap::from([("seen".to_owned(), subject())]);
     let run = || {
@@ -118,7 +118,7 @@ fn rows_extend_adds_what_another_repository_gave() {
     let rule = lighthouse_test_support::bundled()
         .rule(RULE)
         .unwrap()
-        .reference();
+        .references();
     let observed = BTreeMap::from([("seen".to_owned(), subject())]);
     let mut rows = Rows::of(
         &[label("seen", Judgment::Fail, Source::Person)],

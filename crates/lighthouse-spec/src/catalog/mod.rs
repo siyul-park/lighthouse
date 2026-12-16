@@ -40,6 +40,11 @@ pub struct Catalog {
     /// The `Attribute` documents of the layer.
     attributes: Vec<Attribute>,
     attribute_index: HashMap<String, usize>,
+    /// The natives the layer was loaded against.
+    natives: Vec<crate::Native>,
+    /// Whether the reads of the layer wait for the layers below it: a local
+    /// layer reads the attributes of the packs, which `overlay` finds.
+    deferred: bool,
     /// Identifies this set of rules; see [`Catalog::version`].
     version: String,
     /// The projects `extends` can name: the standard ones of every pack, then
@@ -51,6 +56,16 @@ impl Catalog {
     /// Reads and validates the catalog under `dir`; see [`Catalog::from_files`].
     pub fn load(dir: &Path, cel: &Env) -> Result<Self, Error> {
         Self::from_files(load::read_dir(dir)?, cel)
+    }
+
+    /// The catalog root `dir` as one layer with the bundled catalog, as
+    /// [`Catalog::embedded_with`] does for a plugin: a pack of the root may
+    /// read what the bundled packs define, and a file of the root replaces the
+    /// bundled file of its path (the root is that bundled pack's own source).
+    pub fn load_over_embedded(dir: &Path, cel: &Env) -> Result<Self, Error> {
+        let mut files = load::embedded();
+        files.extend(load::read_dir(dir)?);
+        Self::from_files(files, cel)
     }
 
     /// The catalog compiled into the binary, validated against `cel`: the
@@ -161,6 +176,7 @@ impl Catalog {
                 }],
             });
         }
+        catalog.deferred = true;
         catalog.sealed(Some(cel), |layer| validate::layer(layer, cel))
     }
 
@@ -220,9 +236,15 @@ impl Catalog {
             .collect();
         validate(&self)?;
         if let Some(cel) = read {
+            self.natives = cel.natives().to_vec();
             self.read_attributes(cel)?;
         }
-        attributes::settle(&mut self.packs, &mut self.attributes)?;
+        attributes::settle(
+            &mut self.packs,
+            &mut self.attributes,
+            &self.natives,
+            !self.deferred,
+        )?;
         let listing: String = self
             .rules()
             .map(|d| format!("{}:{}\n", d.id(), d.version()))
@@ -234,6 +256,32 @@ impl Catalog {
                 .chain(self.projects.iter().cloned()),
         )?;
         Ok(self)
+    }
+
+    /// What the rule reads that a subject of `language` has not: the natives
+    /// not observed in the language and the attributes with no block for it,
+    /// as `<subject>.<field>` and `<id>`. The rule may not apply to such a
+    /// subject, where it reads one; nothing says it does, a read may be
+    /// guarded.
+    pub fn may_not_apply(&self, rule: &Rule, language: &str) -> Vec<String> {
+        let uses = rule.attribute_use().in_block(language);
+        let natives = uses.natives().iter().filter_map(|(label, _)| {
+            self.natives
+                .iter()
+                .find(|n| format!("{}.{}", n.subject.name(), n.field) == *label)
+                .filter(|n| !n.languages.includes(language))
+                .map(|_| label.clone())
+        });
+        let attributes = uses
+            .closure_in(language)
+            .iter()
+            .filter_map(|id| self.attribute(id))
+            .filter(|a| {
+                let blocks = a.blocks();
+                !blocks.contains("") && !blocks.contains(language)
+            })
+            .map(|a| a.id().to_owned());
+        natives.chain(attributes).collect()
     }
 
     /// Every attribute, in the order its layer lists them.

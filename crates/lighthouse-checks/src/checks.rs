@@ -46,7 +46,7 @@ impl Checks {
             .collect())
     }
 
-    /// Like [`new`](Self::new), pulling the facts as `pulls` does: what the
+    /// Like [`new`](Self::new), pulling the attributes as `pulls` does: what the
     /// other packs of `catalog` are made over.
     pub(crate) fn with(
         comp: &Composition,
@@ -90,7 +90,7 @@ impl Plugin for Checks {
         &self.manifest
     }
 
-    /// The facts of the checks, pulled from the graph.
+    /// The attributes of the checks, pulled from the graph.
     fn pulling(&self) -> Option<std::sync::Arc<dyn lighthouse_plugin::Pulling>> {
         Some(self.pulls.clone())
     }

@@ -32,7 +32,12 @@ impl Evaluation<'_> {
                     symbol: None,
                 };
                 Ok(self
-                    .judge(value, anchor, &file.path.to_string_lossy())?
+                    .judge(
+                        value,
+                        anchor,
+                        &file.path.to_string_lossy(),
+                        self.module_of_file(file).as_deref(),
+                    )?
                     .into_iter()
                     .collect())
             }
@@ -49,14 +54,26 @@ impl Evaluation<'_> {
     fn file_value(&self, file: &File, text: &Text) -> Var {
         let mut value = self.builder.file(file, text);
         attribute::inject_file(&mut value, &self.attributes);
-        cel_fact(&value)
+        cel_var(&value)
+    }
+
+    /// Tells the run what the check did not apply to, once: the subjects of a
+    /// language that has not an attribute the check reads.
+    pub(super) fn tell_skipped(&self, ctx: &Context) {
+        let language = self.shared.request().language();
+        for field in self.skipped.take() {
+            ctx.notices.push(format!(
+                "{}: not applicable to {language} subjects, which have no `{field}`",
+                self.meta.id
+            ));
+        }
     }
 
     /// The symbols of `file` that are subjects of the rule's scope.
     fn check_symbols(&self, ctx: &Context, file: &File) -> Result<Vec<Diagnostic>, PluginError> {
         let project = ctx.model;
-        let facts = sort_of(self.rule.select)
-            .map(|sort| self.facts(sort, &file.path))
+        let natives = sort_of(self.rule.select)
+            .map(|sort| self.natives(sort, &file.path))
             .transpose()?;
         let mut found = Vec::new();
         for symbol in project
@@ -67,14 +84,14 @@ impl Evaluation<'_> {
                     .is_none_or(|language| project.language_of(s) == Some(language))
             })
         {
-            let Some(facts) = &facts else {
+            let Some(natives) = &natives else {
                 found.extend(self.judge_events(symbol)?);
                 continue;
             };
-            let place = facts.position(symbol.id.as_str());
+            let place = natives.position(symbol.id.as_str());
             if let Some(at) = place
                 && let Some(subject) =
-                    attribute::subject(facts, at, &self.attributes, symbol.id.as_str())
+                    attribute::subject(natives, at, &self.attributes, symbol.id.as_str())
             {
                 found.extend(self.judge_symbol(symbol, subject)?);
             }
@@ -82,30 +99,35 @@ impl Evaluation<'_> {
         Ok(found)
     }
 
-    /// The facts of the subjects of the sort `kind` in `file` as the graph
+    /// The attributes of the subjects of the sort `kind` in `file` as the graph
     /// holds them.
-    fn facts(&self, kind: &str, file: &Path) -> Result<Arc<Facts>, PluginError> {
+    fn natives(&self, kind: &str, file: &Path) -> Result<Arc<Natives>, PluginError> {
         let class = if kind == COMMENT {
             ""
         } else {
             &self.rule.class
         };
         self.queries
-            .pull(FACT, &fact_key(kind, class, &file.to_string_lossy()))?
-            .downcast::<Facts>()
-            .map_err(|_| PluginError::Failed(format!("`{FACT}` has an unexpected value")))
+            .pull(NATIVE, &attribute_key(kind, class, &file.to_string_lossy()))?
+            .downcast::<Natives>()
+            .map_err(|_| PluginError::Failed(format!("`{NATIVE}` has an unexpected value")))
     }
 
     /// One finding per event of the function, at the event.
     fn judge_events(&self, function: &Symbol) -> Result<Vec<Diagnostic>, PluginError> {
         let mut found = Vec::new();
-        for event in self.builder.event_facts(function) {
+        for event in self.builder.event_fields(function) {
             let place = Anchor {
                 file: function.file.clone(),
                 span: event.span,
                 symbol: Some(function.id.clone()),
             };
-            found.extend(self.judge(event.fact, place, &event.key)?);
+            found.extend(self.judge(
+                event.native,
+                place,
+                &event.key,
+                Some(function.id.module()),
+            )?);
         }
         Ok(found)
     }
@@ -113,15 +135,15 @@ impl Evaluation<'_> {
     /// The comments of `file` that are subjects of the rule's scope.
     fn check_comments(&self, ctx: &Context, file: &File) -> Result<Vec<Diagnostic>, PluginError> {
         let project = ctx.model;
-        let facts = self.facts(COMMENT, &file.path)?;
+        let natives = self.natives(COMMENT, &file.path)?;
         let mut found = Vec::new();
         for (at, comment) in project.comments_in(&file.path).enumerate() {
             if !ctx.applies.admits_comment(project.file(&comment.file)) {
                 continue;
             }
-            let Some(value) = held(&facts, at) else {
+            let Some(value) = held(&natives, at) else {
                 return Err(PluginError::Failed(format!(
-                    "{}: a comment has no facts",
+                    "{}: a comment has no attributes",
                     file.path.display()
                 )));
             };
@@ -130,7 +152,12 @@ impl Evaluation<'_> {
                 span: comment.span,
                 symbol: None,
             };
-            found.extend(self.judge(value, place, &comment.text)?);
+            found.extend(self.judge(
+                value,
+                place,
+                &comment.text,
+                self.module_of_file(file).as_deref(),
+            )?);
         }
         Ok(found)
     }
@@ -155,7 +182,12 @@ impl Evaluation<'_> {
                 symbol: None,
             };
             let key = directive["snippet"].as_str().unwrap_or_default().to_owned();
-            found.extend(self.judge(cel_fact(&directive), place, &key)?);
+            found.extend(self.judge(
+                cel_var(&directive),
+                place,
+                &key,
+                self.module_of_file(file).as_deref(),
+            )?);
         }
         Ok(found)
     }
@@ -175,21 +207,21 @@ impl Evaluation<'_> {
                     if !admits_module(ctx, declared, module) {
                         continue;
                     }
-                    let value = cel_fact(&self.builder.module(module, declared));
+                    let value = cel_var(&self.builder.module(module, declared));
                     let place = Anchor {
                         file: declared.anchor.file.clone(),
                         span: top_of_file(),
                         symbol: None,
                     };
-                    found.extend(self.judge(value, place, &module.path)?);
+                    found.extend(self.judge(value, place, &module.path, Some(&module.path))?);
                 }
             }
             Select::Edge => {
                 for (at, edge) in project.edges().enumerate() {
-                    let value = cel_fact(&facts::edge(project, edge));
-                    let key = facts::edge_key(edge);
+                    let value = cel_var(&base::edge(project, edge));
+                    let key = base::edge_key(edge);
                     let place = || edge_anchor(ctx, &declared, at, edge);
-                    found.extend(self.judge_at(value, place, &key)?);
+                    found.extend(self.judge_at(value, place, &key, None)?);
                 }
             }
             Select::Rule => found.extend(self.check_rules(ctx.documents)?),
@@ -202,7 +234,7 @@ impl Evaluation<'_> {
     fn check_rules(&self, documents: &Documents) -> Result<Vec<Diagnostic>, PluginError> {
         let mut found = Vec::new();
         for document in documents.list().iter().filter(|d| d.kind == "Rule") {
-            let value = cel_fact(&facts::document(document, documents.facts_of(document)));
+            let value = cel_var(&base::document(document, documents.attributes_of(document)));
             let place = Anchor {
                 file: document.file.clone(),
                 span: Span {
@@ -213,7 +245,7 @@ impl Evaluation<'_> {
             };
             // A rule is the same one under another name.
             let key = document.uid.as_deref().unwrap_or(&document.name);
-            found.extend(self.judge(value, place, key)?);
+            found.extend(self.judge(value, place, key, None)?);
         }
         Ok(found)
     }
@@ -225,10 +257,10 @@ impl Evaluation<'_> {
     ) -> Result<Option<Diagnostic>, PluginError> {
         let place = Anchor {
             file: symbol.file.clone(),
-            span: crate::facts::span_of(self.builder.project(), &symbol.id),
+            span: crate::base::span_of(self.builder.project(), &symbol.id),
             symbol: Some(symbol.id.clone()),
         };
-        self.judge(value, place, symbol.id.as_str())
+        self.judge(value, place, symbol.id.as_str(), Some(symbol.id.module()))
     }
 
     /// Evaluates the rule for one selected value; a finding is reported at
@@ -239,8 +271,18 @@ impl Evaluation<'_> {
         value: impl Into<Subject>,
         place: Anchor,
         key: &str,
+        module: Option<&str>,
     ) -> Result<Option<Diagnostic>, PluginError> {
-        self.judge_at(value, || Some(place), key)
+        self.judge_at(value, || Some(place), key, module)
+    }
+
+    /// The module of the first symbol of `file` by position, when a check
+    /// reads `request.module`: the module the file's subjects are in.
+    fn module_of_file(&self, file: &File) -> Option<String> {
+        if !self.rule.variables.needs.request_module() {
+            return None;
+        }
+        crate::base::file_module(self.builder.project(), file)
     }
 
     /// [`Evaluation::judge`] for a subject whose place is found only when the
@@ -250,9 +292,11 @@ impl Evaluation<'_> {
         value: impl Into<Subject>,
         place: impl FnOnce() -> Option<Anchor>,
         key: &str,
+        module: Option<&str>,
     ) -> Result<Option<Diagnostic>, PluginError> {
         let value = value.into();
-        let judged = NodeScope::new(&self.shared, Some(value.val()));
+        let judged = NodeScope::new(&self.shared, Some(value.val()))
+            .in_module(self.builder.request_module(&self.shared, module));
         self.judge_in(&judged, place, key).map_err(|error| {
             judged.failure().map_or(error, |message| {
                 PluginError::Incomplete(format!("{}: execution error: {message}", self.meta.id))
@@ -260,21 +304,40 @@ impl Evaluation<'_> {
         })
     }
 
-    /// [`Evaluation::judge_at`] in the variables of the subject judged.
+    /// [`Evaluation::judge_at`] in the variables of the subject judged. A
+    /// subject whose language has not an attribute that the check reads is
+    /// not applicable: no finding, and no failure.
     fn judge_in(
         &self,
         judged: &NodeScope<'_>,
         place: impl FnOnce() -> Option<Anchor>,
         key: &str,
     ) -> Result<Option<Diagnostic>, PluginError> {
-        let rule = self.rule;
-        let mut frame = Frame::new(&self.meta.id, &rule.variables.library);
+        let language = self.shared.request().language();
+        let mut frame = Frame::new(&self.meta.id, &self.rule.variables.library)
+            .absent_in(&self.rule.variables.absent, language);
         frame.share(judged);
+        match self.judge_frame(&frame, place, key) {
+            Err(_) if let Some(field) = frame.unavailable() => {
+                self.skipped.borrow_mut().insert(field);
+                Ok(None)
+            }
+            judged => judged,
+        }
+    }
+
+    fn judge_frame(
+        &self,
+        frame: &Frame,
+        place: impl FnOnce() -> Option<Anchor>,
+        key: &str,
+    ) -> Result<Option<Diagnostic>, PluginError> {
+        let rule = self.rule;
         let found = frame.truth(&rule.condition)?;
         let abstain = rule.abstain.as_ref().filter(|_| self.reviewing);
         match (abstain, found) {
             (None, false) => return Ok(None),
-            (Some(abstain), false) if !abstain.asks(&frame)? => return Ok(None),
+            (Some(abstain), false) if !abstain.asks(frame)? => return Ok(None),
             _ => {}
         }
         let Some(place) = place() else {
@@ -292,7 +355,7 @@ impl Evaluation<'_> {
         // Like the message, the place of a subject only suspected may name what
         // the subject does not have: it is then the default.
         let selected = place.file.to_string_lossy().into_owned();
-        let place = match self.place(&frame, place.clone()) {
+        let place = match self.place(frame, place.clone()) {
             Err(error) if found => return Err(error),
             placed => placed.unwrap_or(place),
         };
@@ -323,10 +386,10 @@ impl Evaluation<'_> {
         diagnostic.subject = Some(subject);
         diagnostic.evidence = evidence;
         if let Some(abstain) = abstain {
-            let fact = abstain.fact_of(&frame)?;
+            let native = abstain.attribute_of(frame)?;
             self.candidates.borrow_mut().push(Candidate {
                 diagnostic: diagnostic.clone(),
-                fact,
+                native,
                 decided: found,
             });
             if !found {
@@ -351,7 +414,7 @@ impl Evaluation<'_> {
                 })?;
             return Ok(Anchor {
                 file: symbol.file.clone(),
-                span: crate::facts::span_of(self.builder.project(), &symbol.id),
+                span: crate::base::span_of(self.builder.project(), &symbol.id),
                 symbol: Some(symbol.id.clone()),
             });
         }
@@ -383,8 +446,8 @@ impl Evaluation<'_> {
     }
 }
 
-/// The subject at `place` of `facts`, if it has a fact.
-fn held(facts: &Arc<Facts>, place: usize) -> Option<Subject> {
-    facts.at(place)?.val()?;
-    Some(Subject::Held(Arc::clone(facts), place))
+/// The subject at `place` of `attributes`, if it has an attribute.
+fn held(natives: &Arc<Natives>, place: usize) -> Option<Subject> {
+    natives.at(place)?.val()?;
+    Some(Subject::Held(Arc::clone(natives), place))
 }

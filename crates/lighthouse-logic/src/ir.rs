@@ -21,6 +21,10 @@ pub struct Cq {
     pub empties: Vec<Path>,
     /// Containers with some element: `size(path) > 0`.
     pub filled: Vec<Path>,
+    /// Values the subject has: `has(path)`.
+    pub present: Vec<Path>,
+    /// Values the subject lacks: `!has(path)`.
+    pub absent: Vec<Path>,
 }
 
 /// `binder` is a member of the child relation `list`.
@@ -30,7 +34,8 @@ pub struct Atom {
     pub list: Path,
 }
 
-/// `left op right`; at most one side is a path.
+/// `left op right`; both sides are paths only for `=` and `!=`, which join
+/// two values.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Cmp {
     pub left: Operand,
@@ -74,12 +79,14 @@ pub struct Path {
     pub offset: i64,
 }
 
-/// What a path starts from: the selected subject, the file it is in, or a
-/// member of a child relation an atom binds.
+/// What a path starts from: the selected subject, the file it is in, the
+/// module it is in, or a member of a child relation an atom binds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Root {
     Subject,
     File,
+    /// `request.module`: there is none for some subjects.
+    Module,
     Binder(usize),
 }
 
@@ -185,6 +192,7 @@ impl fmt::Display for Path {
         match self.root {
             Root::Subject => f.write_str("S")?,
             Root::File => f.write_str("File")?,
+            Root::Module => f.write_str("Module")?,
             Root::Binder(id) => write!(f, "B{id}")?,
         }
         for field in &self.fields {
@@ -244,6 +252,12 @@ impl fmt::Display for Ucq {
             }
             for path in &cq.filled {
                 write!(f, ", filled({path})")?;
+            }
+            for path in &cq.present {
+                write!(f, ", present({path})")?;
+            }
+            for path in &cq.absent {
+                write!(f, ", absent({path})")?;
             }
             for cmp in &cq.cmps {
                 write!(f, ", {} {} {}", cmp.left, cmp.op.text(), cmp.right)?;

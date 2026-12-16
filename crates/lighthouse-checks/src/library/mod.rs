@@ -4,10 +4,12 @@
 //! check, and what the code model says as a field of a node, built only for the
 //! expressions that read it; see [`Needs`].
 
+mod absent;
 mod functions;
 mod needs;
 mod scope;
 mod variables;
+pub(crate) use absent::Absent;
 pub(crate) use functions::{check_calls, libraries_called, with_macros};
 pub(crate) use needs::Needs;
 pub(crate) use scope::{FileScope, NodeScope};

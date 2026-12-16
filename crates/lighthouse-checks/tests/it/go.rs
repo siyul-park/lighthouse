@@ -7,7 +7,7 @@ use std::{
 use lighthouse_checks::metrics::MEASURES;
 use lighthouse_engine::Engine;
 use lighthouse_model::ucm::{File, Project};
-use lighthouse_plugin::{AnalyzerContext, Facts, Registry, Source, Unit, Workspace};
+use lighthouse_plugin::{Analyses, AnalyzerContext, Registry, Source, Unit, Workspace};
 use lighthouse_spec::Config;
 use serde_json::Value;
 
@@ -49,7 +49,8 @@ fn measure(plugin: &Path, metric: &str, source: &str) -> BTreeMap<String, u32> {
         lang: "go".to_owned(),
         generated: false,
         test: false,
-        facts: Default::default(),
+        attributes: Default::default(),
+        ..Default::default()
     };
     let ws = Workspace::new(dir.path().canonicalize().unwrap());
     let no_imports = std::collections::BTreeMap::new();
@@ -69,11 +70,11 @@ fn measure(plugin: &Path, metric: &str, source: &str) -> BTreeMap<String, u32> {
     assert!(units.iter().all(|u| u.incomplete.is_empty()));
     let fragments: Vec<_> = units.into_iter().flat_map(|u| u.fragments).collect();
     let project = Project::merge(fragments);
-    let facts = Facts::new();
+    let natives = Analyses::new();
     let ctx = AnalyzerContext {
         model: &project,
         file: Some((&file, source)),
-        facts: &facts,
+        analyses: &natives,
     };
     let analyzer = registry.order([MEASURES]).unwrap().remove(0);
     let value: Value = analyzer.run(&ctx).unwrap();
@@ -156,11 +157,11 @@ func logic(a, b, c, d bool) bool {
 	return false
 }
 
-func fact(n int) int {
+func native(n int) int {
 	if n <= 1 {
 		return 1
 	}
-	return n * fact(n-1)
+	return n * native(n-1)
 }
 
 func straight() {}
@@ -177,7 +178,7 @@ fn go_cognitive_complexity_matches_the_specification_examples() {
         ("lambda", 2),
         ("chain", 3),
         ("logic", 3),
-        ("fact", 2),
+        ("native", 2),
         ("straight", 0),
     ]
     .into_iter()
@@ -197,7 +198,7 @@ fn go_cyclomatic_complexity_counts_every_decision_point() {
         ("lambda", 2),
         ("chain", 3),
         ("logic", 5),
-        ("fact", 2),
+        ("native", 2),
         ("straight", 1),
     ]
     .into_iter()

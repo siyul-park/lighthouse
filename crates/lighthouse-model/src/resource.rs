@@ -102,7 +102,7 @@ pub struct Metadata {
     /// from the name (Kubernetes `metadata.uid`). Renaming a resource keeps it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub uid: Option<String>,
-    /// Selectable facts, keyed `lighthouse/<name>`.
+    /// Selectable labels, keyed `lighthouse/<name>`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub labels: BTreeMap<String, String>,
     /// Free notes; never used to select.

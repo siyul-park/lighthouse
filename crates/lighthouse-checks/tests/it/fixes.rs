@@ -79,7 +79,8 @@ fn declared(names: &[&str], extents: bool) -> Project {
             lang: "src".to_owned(),
             generated: false,
             test: false,
-            facts: Default::default(),
+            attributes: Default::default(),
+            ..Default::default()
         }],
         modules: vec![lighthouse_model::ucm::Module {
             path: "m".to_owned(),
@@ -174,7 +175,7 @@ fn run(
     let root = tempfile::tempdir().unwrap();
     let ws = Workspace::new(root.path());
     let options = Options::new();
-    let facts = json!({});
+    let natives = json!({});
     let queries = lighthouse_checks::probe::queries(project, &ws);
     let values = fixer.values(&ValuesRequest {
         file: Path::new(FILE),
@@ -186,7 +187,7 @@ fn run(
     })?;
     fixer.fix(&FixRequest {
         finding,
-        facts: &facts,
+        attributes: &natives,
         rule: &rule,
         options: &options,
         project,

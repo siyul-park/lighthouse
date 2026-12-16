@@ -18,10 +18,21 @@ impl Library {
         functions: Vec<Function>,
         install: fn(&mut Env) -> Result<(), cel::DeclarationError>,
     ) -> Self {
+        Self::versioned(name, env!("CARGO_PKG_VERSION"), functions, install)
+    }
+
+    /// A library with a version of its own: the one of the plugin until a
+    /// library changes what a caller can rely on.
+    pub(crate) fn versioned(
+        name: &str,
+        version: &str,
+        functions: Vec<Function>,
+        install: fn(&mut Env) -> Result<(), cel::DeclarationError>,
+    ) -> Self {
         Self {
             manifest: CelLibraryManifest {
                 id: format!("{ID}/{name}"),
-                version: env!("CARGO_PKG_VERSION").to_owned(),
+                version: version.to_owned(),
                 functions,
             },
             install,

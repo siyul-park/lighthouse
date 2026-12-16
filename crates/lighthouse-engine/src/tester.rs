@@ -36,10 +36,6 @@ pub use witness::{
     Unit, Verdict, Visibility, Witness, enumerate,
 };
 
-/// Stack of a worker that checks rules: the engine under an example
-/// recurses deeply.
-const WORKER_STACK: usize = 8 << 20;
-
 /// The prefix of the ids of the rules an example plants: local rules.
 const PLANTED: &str = "local/";
 
@@ -127,8 +123,7 @@ impl<'a> RuleTester<'a> {
     /// order.
     pub fn check_all(&self) -> Vec<String> {
         let rules: Vec<&Rule> = self.catalog.rules().filter(|d| d.automated()).collect();
-        let pool = rayon::ThreadPoolBuilder::new()
-            .stack_size(WORKER_STACK)
+        let pool = lighthouse_graph::worker_pool()
             .thread_name(|n| format!("lighthouse-check-{n}"))
             .build();
         let failures: Vec<Vec<String>> = match pool {
@@ -176,11 +171,7 @@ impl<'a> RuleTester<'a> {
             // A candidate-only rule is not expected to emit a finding
             // without a bound model; its invalid example is checked by the
             // catalog's candidate-shape tests instead.
-            if model_only(rule, &example.language) && example.kind == ExampleKind::Invalid {
-                continue;
-            }
             if self.unrunnable(rule, example).is_some()
-                || self.not_applicable_for(rule, example).is_some()
                 || !self.lacking(&registry, example).is_empty()
             {
                 continue;
@@ -211,9 +202,9 @@ impl<'a> RuleTester<'a> {
         self.unrun(rule, Self::unrunnable)
     }
 
-    /// The examples of `rule` that are not run because an attribute it
-    /// reads has no value for their language, one line each: what reads it is
-    /// not applicable there. Not failures, not skips.
+    /// The examples of `rule` in a language that lacks an attribute it reads,
+    /// one line each: what reads it is not applicable to the subjects of that
+    /// language. They are run all the same, for a read may be guarded.
     pub fn not_applicable(&self, rule: &Rule) -> Vec<String> {
         self.unrun(rule, Self::not_applicable_for)
     }
@@ -238,22 +229,20 @@ impl<'a> RuleTester<'a> {
             .collect()
     }
 
-    /// Why `example` is not applicable: the attribute `rule` reads that
-    /// has no value for its language.
+    /// What `rule` reads that the language of `example` has not.
     fn not_applicable_for(&self, rule: &Rule, example: &Example) -> Option<String> {
-        rule.attribute_use()
-            .in_block(&example.language)
-            .closure_in(&example.language)
-            .iter()
-            .filter_map(|id| self.catalog.attribute(id))
-            .find(|attribute| attribute.value_in(&example.language).is_none())
-            .map(|attribute| {
-                format!(
-                    "not applicable: attribute `{}` has no value for `{}`",
-                    attribute.id(),
-                    example.language
-                )
-            })
+        let absent = self.catalog.may_not_apply(rule, &example.language);
+        (!absent.is_empty()).then(|| {
+            format!(
+                "may not apply: reads {}, not available in `{}`",
+                absent
+                    .iter()
+                    .map(|a| format!("`{a}`"))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                example.language
+            )
+        })
     }
 
     /// The plugins that examples of `rule` need and the registry lacks,
@@ -268,9 +257,7 @@ impl<'a> RuleTester<'a> {
         }
         let registry = (self.registry)();
         for example in rule.examples.iter().filter(|e| self.selects(e)) {
-            if self.unrunnable(rule, example).is_some()
-                || self.not_applicable_for(rule, example).is_some()
-            {
+            if self.unrunnable(rule, example).is_some() {
                 continue;
             }
             for plugin in self.lacking(&registry, example) {
@@ -382,21 +369,7 @@ impl<'a> RuleTester<'a> {
         let (registry, own) = self.built(example)?;
         let catalog = own.as_ref().unwrap_or(self.catalog);
         let shared: &[&Rule] = if fixing { &[] } else { &others };
-        let mut configured: Vec<(&Rule, Option<&Map<String, Value>>)> =
-            vec![(rule, Some(&example.params))];
-        configured.extend(shared.iter().map(|other| (*other, None)));
-        configured.extend(
-            own.iter()
-                .flat_map(Catalog::rules)
-                .filter(|d| d.id().starts_with(PLANTED))
-                .map(|d| (d, None)),
-        );
-        let config = rules_config(
-            &registry,
-            &configured,
-            &self.extends(&example.language),
-            &example.attributes,
-        )?;
+        let config = self.configuration(&registry, own.as_ref(), (rule, shared), example)?;
         // A valid example is checked once for its own rule and the others,
         // and the findings are told apart by their rule.
         let mut rules = vec![rule.id().to_owned()];
@@ -441,6 +414,10 @@ impl<'a> RuleTester<'a> {
                 judge(example, &hits?)
             }
             ExampleKind::Valid => Err(format!("expected no diagnostics, got {}", describe(&found))),
+            // A check only a model makes finds nothing without one.
+            ExampleKind::Invalid if found.is_empty() && model_only_in(&engine, rule, example) => {
+                Ok(Vec::new())
+            }
             ExampleKind::Invalid => {
                 compare(example, &found)?;
                 if !fixing {
@@ -458,6 +435,32 @@ impl<'a> RuleTester<'a> {
                 judge(example, &introduced(example, dir.path(), &before, after))
             }
         }
+    }
+
+    /// The configuration an example runs under: the rule with the params the
+    /// example sets, the rules that share its engine, and the rules it plants.
+    fn configuration(
+        &self,
+        registry: &Registry,
+        own: Option<&Catalog>,
+        (rule, shared): (&Rule, &[&Rule]),
+        example: &Example,
+    ) -> Result<Config, String> {
+        let mut configured: Vec<(&Rule, Option<&Map<String, Value>>)> =
+            vec![(rule, Some(&example.params))];
+        configured.extend(shared.iter().map(|other| (*other, None)));
+        configured.extend(
+            own.iter()
+                .flat_map(|catalog| catalog.rules())
+                .filter(|d| d.id().starts_with(PLANTED))
+                .map(|d| (d, None)),
+        );
+        rules_config(
+            registry,
+            &configured,
+            &self.extends(&example.language),
+            &example.attributes,
+        )
     }
 
     /// The registry an example runs with, and the catalog it plants when it
@@ -794,6 +797,39 @@ fn exempt(rule: &Rule, language: &str) -> bool {
     }
 }
 
+/// Whether the check of every file of `example` is one only a model makes:
+/// the block of a file is chosen by the language the run analyzed it as,
+/// which an injection may make another than its provider's.
+fn model_only_in(engine: &Engine, rule: &Rule, example: &Example) -> bool {
+    let Ok(project) = engine.project() else {
+        return false;
+    };
+    analysis_languages(&project, example)
+        .iter()
+        .all(|language| model_only(rule, language))
+}
+
+/// The languages the files of `example` were analyzed as, the language of the
+/// example when it has none.
+fn analysis_languages<'a>(
+    project: &'a dyn lighthouse_model::ucm::Model,
+    example: &'a Example,
+) -> Vec<&'a str> {
+    let mut languages: Vec<&str> = example
+        .files
+        .iter()
+        .map(|file| {
+            project
+                .file(Path::new(&file.path))
+                .map_or(example.language.as_str(), |file| file.analysis_language())
+        })
+        .collect();
+    if languages.is_empty() {
+        languages.push(&example.language);
+    }
+    languages
+}
+
 /// A configuration that extends `projects` and sets nothing else.
 fn extending(projects: &[String]) -> Result<Config, String> {
     let list = toml::Value::try_from(projects).map_err(|e| e.to_string())?;
@@ -846,6 +882,24 @@ mod tests {
 
         let text = fs::read_to_string(dir.path().join(VERSION_FILE)).unwrap();
         assert_eq!(text, "3.9\n");
+    }
+
+    #[test]
+    fn a_markdown_file_with_a_go_fence_is_analyzed_as_go() {
+        let doc = lighthouse_model::ucm::File {
+            path: "doc.md".into(),
+            lang: "markdown".to_owned(),
+            analysis_language: Some("go".to_owned()),
+            ..Default::default()
+        };
+        let project = lighthouse_model::ucm::Project::merge([lighthouse_model::ucm::Fragment {
+            files: vec![doc],
+            ..Default::default()
+        }]);
+        let mut own = example(vec![ExampleFile::inline("doc.md", "```go\n```\n")]);
+        own.language = "markdown".to_owned();
+
+        assert_eq!(analysis_languages(&project, &own), ["go"]);
     }
 
     #[test]

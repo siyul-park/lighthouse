@@ -59,9 +59,9 @@ type dirDigest struct {
 	content, api, imports []string
 }
 
-// fileFacts are what the host needs to know about one Go source file, derived
+// fileSummary are what the host needs to know about one Go source file, derived
 // from its text alone.
-type fileFacts struct {
+type fileSummary struct {
 	// Imports are the import paths of the file.
 	Imports []string
 	// API digests each declaration of the file without the bodies of its
@@ -153,7 +153,7 @@ func (pl *planner) entry(u *directory, d *dirDigest, e os.DirEntry) bool {
 
 func (pl *planner) goFile(u *directory, d *dirDigest, name string) bool {
 	rel := joinRel(u.rel, name)
-	facts, hash, ok := pl.factsOfFile(u.abs, rel)
+	summary, hash, ok := pl.summaryOfFile(u.abs, rel)
 	if !ok {
 		return false
 	}
@@ -162,27 +162,27 @@ func (pl *planner) goFile(u *directory, d *dirDigest, name string) bool {
 	}
 	d.content = append(d.content, name, hash)
 	if !strings.HasSuffix(name, "_test.go") {
-		d.api = append(d.api, facts.API...)
-		if facts.Directives != "" {
-			d.api = append(d.api, digest(name, facts.Directives))
+		d.api = append(d.api, summary.API...)
+		if summary.Directives != "" {
+			d.api = append(d.api, digest(name, summary.Directives))
 		}
 	}
-	d.imports = append(d.imports, facts.Imports...)
+	d.imports = append(d.imports, summary.Imports...)
 	return true
 }
 
-// factsOfFile returns the facts and content hash of a file, read from its
+// summaryOfFile returns the summary and content hash of a file, read from its
 // overlay when it has one.
-func (pl *planner) factsOfFile(abs, rel string) (fileFacts, string, bool) {
+func (pl *planner) summaryOfFile(abs, rel string) (fileSummary, string, bool) {
 	path := filepath.Join(abs, filepath.Base(rel))
 	src, edited := pl.r.overlays[path]
 	if !edited {
 		var err error
 		if src, err = os.ReadFile(path); err != nil {
-			return fileFacts{}, "", false
+			return fileSummary{}, "", false
 		}
 	}
-	return factsOf(src), contentHash(src), true
+	return summaryOf(src), contentHash(src), true
 }
 
 // link resolves the imports of u into units.
@@ -375,25 +375,25 @@ func contentHash(src []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// factsOf reads the facts out of source text. A file that does not parse is
+// summaryOf reads the summary out of source text. A file that does not parse is
 // treated as all API: any change to it changes every dependent.
-func factsOf(src []byte) fileFacts {
+func summaryOf(src []byte) fileSummary {
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, "", src, parser.SkipObjectResolution)
 	if file == nil {
 		whole := contentHash(src)
-		return fileFacts{API: []string{whole}}
+		return fileSummary{API: []string{whole}}
 	}
-	facts := fileFacts{Imports: importsOf(file)}
+	summary := fileSummary{Imports: importsOf(file)}
 	tf := fset.File(file.Pos())
 	if err != nil || tf == nil {
 		whole := contentHash(src)
-		facts.API = []string{whole}
-		return facts
+		summary.API = []string{whole}
+		return summary
 	}
 	offset := func(p token.Pos) int { return tf.Offset(p) }
-	facts.API, facts.Directives = apiDigest(src, file, offset)
-	return facts
+	summary.API, summary.Directives = apiDigest(src, file, offset)
+	return summary
 }
 
 func importsOf(file *ast.File) []string {

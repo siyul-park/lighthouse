@@ -122,7 +122,11 @@ impl Engine {
         let mut tasks = Vec::new();
         for rule in run.rules.iter().filter(|r| {
             r.manifest().scope == RunScope::File
-                && r.after_suppression_in(file.analysis_language()) == after
+                && if after {
+                    r.after_suppression()
+                } else {
+                    r.before_suppression()
+                }
         }) {
             let Some((options, level, applies)) =
                 self.judged(run.project, *rule, &resolved, file, &mut gathered)

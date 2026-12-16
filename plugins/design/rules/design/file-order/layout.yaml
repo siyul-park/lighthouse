@@ -10,8 +10,9 @@ spec:
     The layout of the declarations a file-order rule places: the
     declarations in file order, the owner block, block rank and group place of
     each, and the private members that follow their users. The group order, the
-    hook names and the block layout are the params; the lists named `owners_of`,
-    `block_ranks`, `displays` and `places` are aligned with `placed_ids`.
+    hook names and the block layout are the params. What it says of one
+    declaration is read through the attributes `design/declaration-rank`,
+    `design/declaration-group` and `design/declaration-block`.
   params:
     properties:
       groups:

@@ -373,14 +373,24 @@
     "EmbeddedFile": {
       "description": "One physical host document and regions selected for destination-provider analysis.",
       "properties": {
-        "facts": {
-          "additionalProperties": {
-            "type": "string"
-          },
+        "analysis_language": {
+          "description": "The language of the file's code when it is no code of the language of\nthe file itself; the language of the file otherwise.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "attributes": {
+          "additionalProperties": true,
+          "description": "What the provider of the file says of it besides that, by name, as the\nnatives its manifest declares (`[[spec.attributes]]`).",
           "type": "object"
         },
         "hash": {
           "type": "string"
+        },
+        "ordered": {
+          "description": "The language of the file evaluates its declarations in the order they\nare written.",
+          "type": "boolean"
         },
         "path": {
           "type": "string"
@@ -548,15 +558,24 @@
     "FileInfo": {
       "description": "Identity and classification of an indexed file.",
       "properties": {
-        "facts": {
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "What the provider says of the file besides that, by name, for a\nprogram to name as `{{ request.file.<name> }}`: the `edition` of a Rust file's\ncrate.",
+        "attributes": {
+          "additionalProperties": true,
+          "description": "What the provider says of the file besides that, by name, as the\nnatives its manifest declares (`[[spec.attributes]]`): the `edition`\nof a Rust file's crate, the `blocks` of a Go file. A program names one\nas `{{ request.file.<name> }}`.",
           "type": "object"
         },
         "path": {
           "type": "string"
+        },
+        "stem": {
+          "description": "The stem of the file: its name without the extension and what its\nlanguage reads as no part of the name (Go's build constraint\nsuffixes). Absent when it is the file's own.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "syntactic": {
+          "description": "The provider read the file from its source alone, as it does a test\nfile the build context excludes: its tests count for what their names\nsay, and no rule judges it.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -1671,7 +1690,7 @@
     "State": {
       "description": "The part of a subject a model reads: TypeSafe System One's `state`.",
       "properties": {
-        "facts": true,
+        "attributes": true,
         "file": {
           "description": "Project-relative, `/`-separated.",
           "type": "string"
@@ -1694,7 +1713,7 @@
         "language",
         "file",
         "text",
-        "facts",
+        "attributes",
         "neighbors"
       ],
       "type": "object"

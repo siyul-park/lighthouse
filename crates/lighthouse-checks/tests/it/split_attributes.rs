@@ -1,4 +1,4 @@
-//! The `split` fact of a method declared away from its type's file: how far
+//! The `split` attribute of a method declared away from its type's file: how far
 //! the file it lives in is a file of that type's own concern.
 
 use lighthouse_checks::probe;
@@ -12,7 +12,7 @@ const HOME: &str = "m/store.ucm";
 const FAR: &str = "m/total.ucm";
 const OTHER: &str = "m/other.ucm";
 
-fn fact(project: &Project, name: &str) -> Value {
+fn native(project: &Project, name: &str) -> Value {
     let symbol: Symbol = project
         .symbols
         .iter()
@@ -20,13 +20,13 @@ fn fact(project: &Project, name: &str) -> Value {
         .unwrap()
         .clone();
     let ws = Workspace::new(".");
-    let facts = Default::default();
+    let natives = Default::default();
     let notices = Notices::default();
     let ctx = Context {
         workspace: &ws,
         model: project,
         file: None,
-        facts: &facts,
+        analyses: &natives,
         directives: &lighthouse_plugin::Directives::default(),
         notices: &notices,
         applies: Applicability::default(),
@@ -35,7 +35,7 @@ fn fact(project: &Project, name: &str) -> Value {
         documents: &lighthouse_plugin::NO_DOCUMENTS,
         queries: &lighthouse_plugin::NoQueries,
     };
-    probe::symbol_fact(
+    probe::symbol_native(
         &lighthouse_test_support::cel(),
         (&ctx, project),
         &symbol,
@@ -61,7 +61,7 @@ fn concern() -> (World, Symbol, Symbol) {
 fn a_file_of_the_types_methods_is_dedicated_to_it() {
     let (w, ..) = concern();
     assert_eq!(
-        fact(&w.project(), "a"),
+        native(&w.project(), "a"),
         json!({ "share": 1.0, "home": HOME, "home_methods": 0, "methods": 2 })
     );
 }
@@ -76,7 +76,7 @@ fn the_methods_of_the_type_at_home_and_in_all_are_counted() {
         .unwrap()
         .clone();
     w.member(&store, "near", SymbolKind::Method, HOME);
-    let value = fact(&w.project(), "a");
+    let value = native(&w.project(), "a");
     assert_eq!(
         (value["home_methods"].clone(), value["methods"].clone()),
         (json!(1), json!(3))
@@ -88,14 +88,14 @@ fn a_method_in_its_types_file_has_no_split() {
     let mut w = World::default();
     let store = w.symbol("m", "Store", SymbolKind::Type, HOME);
     w.member(&store, "near", SymbolKind::Method, HOME);
-    assert_eq!(fact(&w.project(), "near"), json!({}));
+    assert_eq!(native(&w.project(), "near"), json!({}));
 }
 
 #[test]
 fn a_function_of_the_file_that_no_method_reaches_lowers_the_share() {
     let (mut w, ..) = concern();
     w.func("m", "stray", FAR);
-    assert_eq!(fact(&w.project(), "a")["share"], json!(2.0 / 3.0));
+    assert_eq!(native(&w.project(), "a")["share"], json!(2.0 / 3.0));
 }
 
 #[test]
@@ -105,7 +105,7 @@ fn a_private_helper_that_only_the_methods_reach_counts_for_the_methods() {
     w.private(&helper);
     w.edge(EdgeKind::Calls, &a, &helper);
     w.func("m", "stray", FAR);
-    assert_eq!(fact(&w.project(), "a")["share"], json!(0.75));
+    assert_eq!(native(&w.project(), "a")["share"], json!(0.75));
 }
 
 #[test]
@@ -116,7 +116,7 @@ fn a_private_helper_another_function_of_the_file_uses_does_not_count() {
     let stray = w.func("m", "stray", FAR);
     w.edge(EdgeKind::Calls, &a, &helper);
     w.edge(EdgeKind::Calls, &stray, &helper);
-    assert_eq!(fact(&w.project(), "a")["share"], json!(0.5));
+    assert_eq!(native(&w.project(), "a")["share"], json!(0.5));
 }
 
 #[test]
@@ -127,6 +127,6 @@ fn a_helper_used_outside_its_file_is_no_local_helper() {
     w.edge(EdgeKind::Calls, &a, &helper);
     let user = w.func("m", "use_helper", OTHER);
     w.edge(EdgeKind::Calls, &user, &helper);
-    let value = fact(&w.project(), "a");
+    let value = native(&w.project(), "a");
     assert_eq!(value["share"], json!(2.0 / 3.0));
 }

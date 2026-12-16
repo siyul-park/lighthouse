@@ -1,5 +1,95 @@
 {
   "$defs": {
+    "AttributeSubject": {
+      "description": "What an attribute is about: the kind of node it is a field of.",
+      "oneOf": [
+        {
+          "enum": [
+            "file",
+            "symbol",
+            "function",
+            "test"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "comment",
+          "description": "Not supported yet.",
+          "type": "string"
+        },
+        {
+          "const": "directive",
+          "description": "Not supported yet.",
+          "type": "string"
+        },
+        {
+          "const": "module",
+          "description": "Not supported yet.",
+          "type": "string"
+        },
+        {
+          "const": "project",
+          "description": "Not supported yet.",
+          "type": "string"
+        },
+        {
+          "const": "edge",
+          "description": "Not supported yet.",
+          "type": "string"
+        },
+        {
+          "const": "event",
+          "description": "Not supported yet.",
+          "type": "string"
+        },
+        {
+          "const": "rule",
+          "description": "Not supported yet.",
+          "type": "string"
+        }
+      ]
+    },
+    "Capability": {
+      "description": "Provider feature that rules may require.",
+      "oneOf": [
+        {
+          "enum": [
+            "semantic-edges"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "extent",
+          "description": "Symbols carry an [`Symbol::extent`]: the full declaration range.",
+          "type": "string"
+        },
+        {
+          "const": "reference-sites",
+          "description": "Edges carry the [`Edge::site`] where the reference occurs.",
+          "type": "string"
+        },
+        {
+          "const": "complete-references",
+          "description": "Every reference to a symbol is an edge with a site: signatures, fields\nand receivers included, so a rename cannot miss one.",
+          "type": "string"
+        },
+        {
+          "const": "overlays",
+          "description": "The provider analyzes the `overlays` of an index request instead of the\nfiles on disk; a fix needs it to verify an edit before writing it.",
+          "type": "string"
+        },
+        {
+          "const": "steps",
+          "description": "Functions carry the `steps` of their bodies.",
+          "type": "string"
+        },
+        {
+          "const": "source-ast",
+          "description": "The provider reads the source of the files of its language, so that a\nfile is judged by what it holds.",
+          "type": "string"
+        }
+      ]
+    },
     "GeneratedSpec": {
       "additionalProperties": false,
       "description": "How generated code is told apart: the same shape in a project, in a\nplugin manifest and in anything `extends` brings; both lists merge as the\nunion. Whether generated code is a subject is not said here: a rule's\n`scope.generated` and a rule's `generated` say that.",
@@ -36,7 +126,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Selectable facts, keyed `lighthouse/<name>`.",
+          "description": "Selectable labels, keyed `lighthouse/<name>`.",
           "type": "object"
         },
         "name": {
@@ -56,10 +146,68 @@
       ],
       "type": "object"
     },
+    "NativeSpec": {
+      "additionalProperties": false,
+      "description": "One value a plugin states of a node, declared in its manifest as\n`[[spec.attributes]]`.",
+      "properties": {
+        "capability": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Capability"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the provider must be able to do for the value to exist."
+        },
+        "citation": {
+          "description": "Where the meaning of the value comes from: a standard, a paper, or the\ndoc that defines it.",
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "field": {
+          "description": "snake_case, as a rule reads it.",
+          "pattern": "^[a-z][a-z0-9]*(_(?![0-9]+(_|$))[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "schema": {
+          "description": "The JSON Schema of the value."
+        },
+        "subject": {
+          "$ref": "#/$defs/AttributeSubject",
+          "description": "The kind of node the value is a field of."
+        },
+        "version": {
+          "default": 1,
+          "description": "Moves whenever the shape or the extraction of the value does; at least 1.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "subject",
+        "field",
+        "description",
+        "schema",
+        "citation"
+      ],
+      "type": "object"
+    },
     "PluginSpec": {
       "additionalProperties": false,
       "description": "The spec of the `Plugin` kind: how to start a plugin process, and what the\nplugin provides.",
       "properties": {
+        "attributes": {
+          "description": "The values the plugin states of the nodes it indexes, by name, with\ntheir shape: the natives rules read as `object.x` or\n`request.file.x`. Known without starting the process.",
+          "items": {
+            "$ref": "#/$defs/NativeSpec"
+          },
+          "type": "array"
+        },
         "catalog": {
           "description": "Directory of the plugin's rule catalog, relative to the manifest\ndirectory: the packs the plugin provides, read without starting the\nprocess.",
           "type": [

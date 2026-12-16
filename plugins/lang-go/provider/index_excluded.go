@@ -14,12 +14,6 @@ import (
 	"github.com/siyul-park/lighthouse/plugins/lang-go/sdk"
 )
 
-// syntacticFact marks the fragment of a file the build context excludes: it
-// holds the test entry points the file declares and nothing the go command's
-// type check would add, so no rule judges the file, and tests in it count for
-// the symbols they are named after but not as a second owner.
-const syntacticFact = "syntactic"
-
 // excludedTests reads the test files among the candidates that the build
 // context excludes, once every other file has its fragment.
 func (r *run) excludedTests(candidates []string) {
@@ -52,8 +46,11 @@ func (r *run) syntacticTests(rel string) {
 	if strings.HasSuffix(file.Name.Name, "_test") {
 		module.Path, module.TestOf = dir+moduleSuffixTest, dir
 	}
-	frag := emptyFragment(sdk.FileInfo{Path: rel, Facts: map[string]string{syntacticFact: "true"}})
-	maps.Copy(frag.File.Facts, r.stemFacts(rel))
+	frag := emptyFragment(sdk.FileInfo{
+		Path:      rel,
+		Stem:      r.stemOf(rel),
+		Syntactic: true,
+	})
 	frag.Modules = []sdk.Module{module}
 	for _, decl := range file.Decls {
 		d, ok := decl.(*ast.FuncDecl)

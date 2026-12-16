@@ -22,6 +22,6 @@ fn a_reject_gives_the_token_of_its_construct_and_says_where_it_is_outside() {
     assert_eq!(reject.construct(), "two-fields");
     assert_eq!(
         reject.to_string(),
-        "outside the fragment: a comparison of two fields"
+        "outside the fragment: an ordering of two fields"
     );
 }

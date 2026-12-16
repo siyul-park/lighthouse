@@ -1,10 +1,10 @@
-# Plugin protocol 0.9
+# Plugin protocol 0.11
 
 Normative contract between Lighthouse (the host) and a language plugin: a
 separate process that analyzes source in its own language with native tools.
 Rules and analyzers stay in the host; a plugin only turns files into
 the code model. The wire types are defined by
-[`protocol/schema/lighthouse-protocol-0.10.json`](../protocol/schema/lighthouse-protocol-0.10.json),
+[`protocol/schema/lighthouse-protocol-0.11.json`](../protocol/schema/lighthouse-protocol-0.11.json),
 generated from the `lighthouse-protocol` crate and checked in; where this text
 and the schema disagree, the schema wins. The wire model is separate from the
 host's internal model: internal changes are not protocol changes.
@@ -27,7 +27,7 @@ Key words MUST, SHOULD and MAY are used as in RFC 2119.
 
 ## Versioning
 
-`protocolVersion` is `"0.10"`. Host and plugin MUST agree exactly; a plugin that
+`protocolVersion` is `"0.11"`. Host and plugin MUST agree exactly; a plugin that
 receives another version answers `initialize` with an error, a host that
 receives another version refuses the plugin. Receivers MUST ignore unknown
 fields. Fields of protocol messages are camelCase (`protocolVersion`,
@@ -219,10 +219,23 @@ A provider keeps nothing between requests and writes nothing to the project or t
 Result `{ units, notices, incomplete, timings? }`: `notices` and `incomplete` are those of the run as a whole (a failure to start, an option it refuses); the rest is per unit. Each of `units` is `{ id, fragments, sources, body, api, imports, notices, incomplete }`:
 
 - `fragments`: one per analyzed file of the unit, sorted by path, each
-  `{ file: { path, facts? }, modules, symbols, edges, functions, tests, comments }`;
-  `facts` is what the provider says of the file by name, text to text, which a program names as
+  `{ file: { path, stem?, syntactic?, attributes? }, modules, symbols, edges, functions, tests, comments }`;
+  `attributes` is what the provider says of the file by name, as JSON values. Each is a native the plugin's
+  manifest declares in `[[spec.attributes]]` (subject, field, description, JSON Schema, version, citation), and
+  the host refuses a result that names an attribute the manifest does not declare or whose value does not have the
+  declared shape. A rule reads one as `request.file.<name>`, and a program as
   `{{ request.file.<name> }}` ([programs](programs.md#the-command-line)); the Rust provider states the `edition` of
-  the crate that holds each file.
+  the crate that holds each file, the Go provider the `blocks` and `inline_bodies` of a file. `stem` is the
+  name of the file without the extension and without what its language reads as no part of the name (Go's
+  build constraint suffixes), and `syntactic` says the provider read the file from its source alone.
+  What the host states of a file is typed on the file, not among its `attributes`: `ordered`, `regions` and
+  `analysis_language` (and the `stem` and `syntactic` a provider states on `FileInfo`), so `attributes` holds the
+  natives of the manifests alone.
+  A rule can read the natives of the plugins the project lists: their manifests join the registry when the
+  project loads, for the rules of the packs they ship and for the project's own rules alike, and a native read
+  without its plugin fails to load. The manifests of `lang-go` and `lang-rust` are compiled in, because the
+  bundled catalog reads their natives before any project is known. A native two sources declare with one schema
+  is held once; with two schemas it is a load error that names both.
   A requested file with no fragment is incomplete. Files the provider
   deliberately skips (excluded by the build context) get an empty
   fragment. A provider never says whether a file is generated:
@@ -274,7 +287,7 @@ keys behaviour off these capabilities, never off names.
 holds provider configuration and is omitted when empty. HTTP clients remove it before sending the
 System One body to the API.
 
-- `state` is `{language, file, text, facts, neighbors}`: the subject's source by extent, the facts
+- `state` is `{language, file, text, attributes, neighbors}`: the subject's source by extent, the attributes
   the check computed, and a few callers and callees.
 - `questions` is keyed by rule id; each is `{type: "noul", instructions: {requirement, prompt},
   criteria: {true: {meaning, examples}, false: {meaning, examples}}}`. `true` means the subject
@@ -744,9 +757,9 @@ cannot map is an `incomplete` entry; the answer is a fragment of the host file a
 
 The engine tells each host file which languages its regions are in and whether an
 injection marks them as example code (the reserved `context.example: true`): the
-files it returns carry the fact `regions` (`go:example,yaml:code`), the modules a
+files it returns carry the typed field `regions` (`[{language, example}]`), the modules a
 region provider returns say their `language` and whether they are examples, and the
-file's `analysisLanguage` is the one language of its code that is not example code. An
+file's `analysis_language` is the one language of its code that is not example code. An
 edge from example code to project code is a reference with a site and no caller, so an
 example never keeps a symbol alive, owns a test or breaks a layer. A rule's
 `languages` and `scope.examples` decide which regions it sees.

@@ -1,5 +1,5 @@
-//! Reads one fact the way a check's expression would, for the tests that hold
-//! what the facts depend on. Not part of the API.
+//! Reads one attribute the way a check's expression would, for the tests that hold
+//! what the attributes depend on. Not part of the API.
 
 use lighthouse_model::ucm::{File, Model, Symbol};
 use lighthouse_plugin::{Context, Error, Queries, Text, Workspace};
@@ -7,33 +7,33 @@ use serde_json::Value;
 
 use lighthouse_spec::Env;
 
-use crate::{Composition, builder::Builder, facts, indexes::Computed, library::Needs};
+use crate::{Composition, base, builder::Builder, indexes::Computed, library::Needs};
 
-/// The value of `fact` of `symbol`, as an expression that mentions it sees it.
-pub fn symbol_fact(
+/// The value of `attribute` of `symbol`, as an expression that mentions it sees it.
+pub fn symbol_native(
     cel: &Env,
     (ctx, model): (&Context, &(dyn Model + Sync)),
     symbol: &Symbol,
-    fact: &'static str,
+    native: &'static str,
 ) -> Result<Value, Error> {
-    let needs = Needs::of(cel, [format!("x.{fact}").as_str()], []);
+    let needs = Needs::of(cel, [format!("x.{native}").as_str()], []);
     let indexes = Computed::new(model, ctx.workspace);
     let builder = Builder::new(ctx, &indexes, &needs)?;
-    Ok(builder.symbol(symbol)[fact].clone())
+    Ok(builder.symbol(symbol)[native].clone())
 }
 
-/// The value of `fact` of `file`, whose text is `text`.
-pub fn file_fact(
+/// The value of `attribute` of `file`, whose text is `text`.
+pub fn file_native(
     cel: &Env,
     (ctx, model): (&Context, &(dyn Model + Sync)),
     file: &File,
     text: &str,
-    fact: &'static str,
+    native: &'static str,
 ) -> Result<Value, Error> {
-    let needs = Needs::of(cel, [format!("x.{fact}").as_str()], []);
+    let needs = Needs::of(cel, [format!("x.{native}").as_str()], []);
     let indexes = Computed::new(model, ctx.workspace);
     let builder = Builder::new(ctx, &indexes, &needs)?;
-    Ok(builder.file(file, &Text::given(text))[fact].clone())
+    Ok(builder.file(file, &Text::given(text))[native].clone())
 }
 
 /// The indexes of `model` as a fixer pulls them, made from the model alone.
@@ -43,7 +43,7 @@ pub fn queries<'a>(model: &'a (dyn Model + Sync), ws: &'a Workspace) -> impl Que
 
 /// The fields every node of a list carries about a symbol.
 pub fn node_fields(project: &dyn Model, symbol: &Symbol) -> Vec<String> {
-    facts::node(project, symbol)
+    base::node(project, symbol)
         .as_object()
         .map(|fields| fields.keys().cloned().collect())
         .unwrap_or_default()
@@ -71,7 +71,7 @@ pub fn revision(
 
 /// What the expressions of the rule or attribute `id` of `catalog` read, as a
 /// structured value, for the tests that hold the reads across a rewrite: for a
-/// rule, `check` and, when its fix is CEL, `fix` (each builds its own facts);
+/// rule, `check` and, when its fix is CEL, `fix` (each builds its own attributes);
 /// for an attribute, one entry per block, by language. Each entry is the
 /// `Reads` and the class they make.
 pub fn needs(
@@ -82,7 +82,7 @@ pub fn needs(
     use lighthouse_plugin::{Reads, Rule};
     let entry = |reads: &Reads| {
         serde_json::json!({
-            "class": crate::fact::class_of(reads),
+            "class": crate::native::class_of(reads),
             "reads": reads,
         })
     };

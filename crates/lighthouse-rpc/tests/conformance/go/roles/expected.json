@@ -28,8 +28,24 @@
         }
       ],
       "file": {
-        "facts": {
-          "inline_bodies": "[{\"line\":4,\"open\":{\"col\":33,\"line\":4},\"close\":{\"col\":54,\"line\":4},\"statements\":[\"return \\\"hi \\\" + name\"],\"plain\":true}]"
+        "attributes": {
+          "inline_bodies": [
+            {
+              "close": {
+                "col": 54,
+                "line": 4
+              },
+              "line": 4,
+              "open": {
+                "col": 33,
+                "line": 4
+              },
+              "plain": true,
+              "statements": [
+                "return \"hi \" + name"
+              ]
+            }
+          ]
         },
         "path": "roles.go"
       },
@@ -439,9 +455,129 @@
         }
       ],
       "file": {
-        "facts": {
-          "blocks": "[{\"keyword\":\"const\",\"line\":7,\"specs\":[{\"names\":[\"want\"],\"line\":7,\"public\":false,\"keys\":[]}]},{\"keyword\":\"var\",\"line\":9,\"specs\":[{\"names\":[\"names\"],\"line\":9,\"public\":false,\"keys\":[]}]}]",
-          "inline_bodies": "[{\"line\":11,\"open\":{\"col\":28,\"line\":11},\"close\":{\"col\":57,\"line\":11},\"statements\":[\"return fixture{name: \\\"ann\\\"}\"],\"plain\":true},{\"line\":13,\"open\":{\"col\":34,\"line\":13},\"close\":{\"col\":49,\"line\":13},\"statements\":[\"return f.name\"],\"plain\":true},{\"line\":15,\"open\":{\"col\":31,\"line\":15},\"close\":{\"col\":63,\"line\":15},\"statements\":[\"check(t, newFixture().label())\"],\"plain\":true},{\"line\":17,\"open\":{\"col\":36,\"line\":17},\"close\":{\"col\":48,\"line\":17},\"statements\":[\"measure(b)\"],\"plain\":true},{\"line\":19,\"open\":{\"col\":40,\"line\":19},\"close\":{\"col\":72,\"line\":19},\"statements\":[\"assertGreeting(t, Greet(name))\"],\"plain\":true},{\"line\":28,\"open\":{\"col\":29,\"line\":28},\"close\":{\"col\":50,\"line\":28},\"statements\":[\"_ = Greet(names[0])\"],\"plain\":true}]"
+        "attributes": {
+          "blocks": [
+            {
+              "keyword": "const",
+              "line": 7,
+              "specs": [
+                {
+                  "keys": [],
+                  "line": 7,
+                  "names": [
+                    "want"
+                  ],
+                  "public": false
+                }
+              ]
+            },
+            {
+              "keyword": "var",
+              "line": 9,
+              "specs": [
+                {
+                  "keys": [],
+                  "line": 9,
+                  "names": [
+                    "names"
+                  ],
+                  "public": false
+                }
+              ]
+            }
+          ],
+          "inline_bodies": [
+            {
+              "close": {
+                "col": 57,
+                "line": 11
+              },
+              "line": 11,
+              "open": {
+                "col": 28,
+                "line": 11
+              },
+              "plain": true,
+              "statements": [
+                "return fixture{name: \"ann\"}"
+              ]
+            },
+            {
+              "close": {
+                "col": 49,
+                "line": 13
+              },
+              "line": 13,
+              "open": {
+                "col": 34,
+                "line": 13
+              },
+              "plain": true,
+              "statements": [
+                "return f.name"
+              ]
+            },
+            {
+              "close": {
+                "col": 63,
+                "line": 15
+              },
+              "line": 15,
+              "open": {
+                "col": 31,
+                "line": 15
+              },
+              "plain": true,
+              "statements": [
+                "check(t, newFixture().label())"
+              ]
+            },
+            {
+              "close": {
+                "col": 48,
+                "line": 17
+              },
+              "line": 17,
+              "open": {
+                "col": 36,
+                "line": 17
+              },
+              "plain": true,
+              "statements": [
+                "measure(b)"
+              ]
+            },
+            {
+              "close": {
+                "col": 72,
+                "line": 19
+              },
+              "line": 19,
+              "open": {
+                "col": 40,
+                "line": 19
+              },
+              "plain": true,
+              "statements": [
+                "assertGreeting(t, Greet(name))"
+              ]
+            },
+            {
+              "close": {
+                "col": 50,
+                "line": 28
+              },
+              "line": 28,
+              "open": {
+                "col": 29,
+                "line": 28
+              },
+              "plain": true,
+              "statements": [
+                "_ = Greet(names[0])"
+              ]
+            }
+          ]
         },
         "path": "roles_test.go"
       },

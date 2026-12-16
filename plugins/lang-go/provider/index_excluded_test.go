@@ -25,7 +25,7 @@ func TestIndexExcludedTests(t *testing.T) {
 	t.Run("reads the test entry points of an excluded file from its source", func(t *testing.T) {
 		excluded := indexFragments(t, root, "amd64")["foo_arm64_test.go"]
 
-		require.Equal(t, "true", excluded.File.Facts["syntactic"])
+		require.True(t, excluded.File.Syntactic)
 		var ids []string
 		for _, s := range excluded.Symbols {
 			require.Equal(t, "test", s.Kind)
@@ -45,15 +45,15 @@ func TestIndexExcludedTests(t *testing.T) {
 	t.Run("leaves the file the context builds as the type check read it", func(t *testing.T) {
 		built := indexFragments(t, root, "amd64")["foo_other_test.go"]
 
-		require.NotContains(t, built.File.Facts, "syntactic")
+		require.False(t, built.File.Syntactic)
 		require.NotEmpty(t, built.Edges)
 	})
 
 	t.Run("marks the other file when the context flips", func(t *testing.T) {
 		fragments := indexFragments(t, root, "arm64")
 
-		require.Equal(t, "true", fragments["foo_other_test.go"].File.Facts["syntactic"])
-		require.NotContains(t, fragments["foo_arm64_test.go"].File.Facts, "syntactic")
+		require.True(t, fragments["foo_other_test.go"].File.Syntactic)
+		require.False(t, fragments["foo_arm64_test.go"].File.Syntactic)
 	})
 }
 

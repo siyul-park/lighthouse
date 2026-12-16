@@ -21,12 +21,15 @@ mod ignores;
 mod kinds;
 mod model_check;
 mod name;
+pub use name::{SNAKE_CASE, problem as name_problem};
+mod native;
 mod options;
 mod origin;
 mod pack;
 mod program;
 mod project;
 mod rule;
+mod schema;
 mod scope;
 mod sources;
 mod union;
@@ -64,13 +67,14 @@ pub use kinds::{
     TREE, VIRTUAL, key, text,
 };
 pub use model_check::ModelCheck;
+pub use native::{Definition, Languages, Native, NativeSpec, Observer};
 pub use options::{LIMIT_ROLES, OptionSchema, OptionType, OptionsSchema, Shape, limit};
-pub use origin::{Origin, Origins, is_root, is_subject, rooted_in};
+pub use origin::{Mark, Origin, Origins, ReadPath, is_root, is_subject, rooted_in};
 pub use pack::{Pack, Section};
 pub(crate) use pack::{PackSpec, SectionSpec};
 pub use program::{
     Batching, Cwd, DEFAULT_TIMEOUT, LONG_TIMEOUT, Output, Point, Program, ProgramSpec, Sandbox,
-    Sarif, SarifColumns, Stdin, Stream, file_fact, request,
+    Sarif, SarifColumns, Stdin, Stream, file_attribute, request,
 };
 pub use project::{
     BUNDLED, CommandProtocol, Config, Entry, EnvironmentRule, EnvironmentSpec, Evaluation,

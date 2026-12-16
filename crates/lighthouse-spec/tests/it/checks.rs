@@ -231,7 +231,7 @@ fn rule_spec_primary_fix() {
 
 #[test]
 fn rule_reference_with_tells_the_prompt_the_check_asks() {
-    let told = bundled("core/max-lines").reference_with(Some("Is it long?".to_owned()));
+    let told = bundled("core/max-lines").reference_for(Some("Is it long?".to_owned()), "");
 
     assert_eq!(told.prompt, "Is it long?");
 }
@@ -447,38 +447,44 @@ fn a_rule_of_the_catalog_as_it_ships_is_bundled_and_an_edited_one_is_not() {
 }
 
 #[test]
-fn file_fact() {
+fn file_attribute() {
     assert_eq!(
-        lighthouse_spec::file_fact("{{ request.file.edition }}"),
+        lighthouse_spec::file_attribute("{{ request.file.edition }}"),
         Some("edition")
     );
-    assert_eq!(lighthouse_spec::file_fact("{{ request.file.path }}"), None);
     assert_eq!(
-        lighthouse_spec::file_fact("--edition={{ request.file.edition }}"),
+        lighthouse_spec::file_attribute("{{ request.file.path }}"),
         None
     );
-    assert_eq!(lighthouse_spec::file_fact("{{ request.file. }}"), None);
     assert_eq!(
-        lighthouse_spec::file_fact("{{ request.file.Edition }}"),
+        lighthouse_spec::file_attribute("--edition={{ request.file.edition }}"),
         None
     );
-    assert_eq!(lighthouse_spec::file_fact("{{ request.file.a-b }}"), None);
+    assert_eq!(lighthouse_spec::file_attribute("{{ request.file. }}"), None);
+    assert_eq!(
+        lighthouse_spec::file_attribute("{{ request.file.Edition }}"),
+        None
+    );
+    assert_eq!(
+        lighthouse_spec::file_attribute("{{ request.file.a-b }}"),
+        None
+    );
 }
 
 #[test]
-fn a_fact_of_a_file_is_a_placeholder_of_a_check_beside_its_files_and_of_a_fix() {
+fn a_attribute_of_a_file_is_a_placeholder_of_a_check_beside_its_files_and_of_a_fix() {
     let program = |args: &[&str]| Program::of(args.iter().map(|a| (*a).to_owned()).collect());
-    let fact = "{{ request.file.edition }}";
+    let attribute = "{{ request.file.edition }}";
 
     assert_eq!(
-        program(&["fmt", "--edition", fact, "{{ request.files }}"]).problem(Point::Check),
+        program(&["fmt", "--edition", attribute, "{{ request.files }}"]).problem(Point::Check),
         None
     );
     assert_eq!(
-        program(&["fmt", fact, "{{ request.file.path }}"]).problem(Point::Check),
+        program(&["fmt", attribute, "{{ request.file.path }}"]).problem(Point::Check),
         None
     );
-    let alone = program(&["fmt", fact]).problem(Point::Check).unwrap();
+    let alone = program(&["fmt", attribute]).problem(Point::Check).unwrap();
     assert!(
         alone.contains("needs `{{ request.file.path }}`, `{{ request.files }}` or `stdin: file`"),
         "{alone}"
@@ -491,9 +497,9 @@ fn a_fact_of_a_file_is_a_placeholder_of_a_check_beside_its_files_and_of_a_fix() 
     .problem(Point::Check)
     .unwrap();
     assert!(mixed.contains("fills a whole argument"), "{mixed}");
-    assert_eq!(program(&["fmt", fact]).problem(Point::Fix), None);
+    assert_eq!(program(&["fmt", attribute]).problem(Point::Fix), None);
     for point in [Point::Verify, Point::Provider, Point::Agent] {
-        let why = program(&["fmt", fact]).problem(point).unwrap();
+        let why = program(&["fmt", attribute]).problem(point).unwrap();
         assert!(why.contains("is not a placeholder"), "{point}: {why}");
     }
 }

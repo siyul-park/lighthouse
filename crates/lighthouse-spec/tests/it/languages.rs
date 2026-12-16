@@ -316,7 +316,35 @@ fn the_prompt_of_a_model_check_a_language_gives_is_the_prompt_of_the_rule_told_t
     let model = "      check:\n        type: model\n        prompt: Is it a note?\n";
     let catalog = loaded(rule_of(None, &format!("    go:\n{model}"))).unwrap();
 
-    let told = catalog.rule("p/a").unwrap().reference();
+    let told = catalog.rule("p/a").unwrap().reference_in("go");
 
     assert_eq!(told.prompt, "Is it a note?");
+}
+
+#[test]
+fn a_model_is_told_the_prompt_and_the_examples_of_the_language_of_the_subject() {
+    let model = "      check:\n        type: model\n        prompt: Is it a note?\n";
+    let more = "    - name: rusty\n      language: rust\n      kind: invalid\n      files: [{ path: a.rs, body: z }]\n";
+    let files = rule_with(&format!(
+        "  check:\n{CEL}  languages:\n    go:\n{model}{EXAMPLES}{more}"
+    ));
+    let catalog = loaded(files).unwrap();
+    let rule = catalog.rule("p/a").unwrap();
+
+    let (go, rust) = (rule.reference_in("go"), rule.reference_in("rust"));
+
+    assert_eq!(go.prompt, "Is it a note?");
+    assert_eq!(rust.prompt, rule.requirement);
+    assert!(
+        go.invalid
+            .iter()
+            .chain(&go.valid)
+            .all(|s| s.language == "go")
+    );
+    assert_eq!(rust.invalid.len(), 1);
+    assert!(rust.valid.is_empty());
+    assert_eq!(
+        rule.references().keys().collect::<Vec<_>>(),
+        ["", "go", "rust"]
+    );
 }

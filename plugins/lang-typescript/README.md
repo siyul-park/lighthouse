@@ -14,9 +14,9 @@ The TypeScript and JavaScript language provider: loads one TypeScript 6.0.3 prog
 - `index.ts`, `index/` (`unit.ts`, `diagnostics.ts`): groups files and fences by program; the fragment of one file.
 - Roles, named after the `Fragment` field they fill: `model.ts` and `symbols.ts`, `edges.ts` (with `edges/forward.ts`), `functions.ts` (with `functions/signature.ts`), `flow.ts`, `tests.ts` (with `tests/assertions.ts`), `comments.ts`, `regions.ts`; and `extent.ts` (with `extent/lines.ts`), `visibility.ts`. `commonjs.ts` is the export syntax they share.
 
-## Facts and capabilities
+## Attributes and capabilities
 
-| Fact | Source |
+| Attribute | Source |
 | --- | --- |
 | `modules` | one per file (its path without extension) |
 | `symbols` | functions, methods, classes, interfaces, type aliases, enums, fields, variants, variables, tests, and the `<module>` function for statements a module runs on load; `extent`, `doc` (JSDoc), `optional`, `type_ref` of fields |

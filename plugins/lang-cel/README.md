@@ -10,11 +10,11 @@ The bundled CEL plugin: the CEL functions Lighthouse implements beyond the `cel`
 
 - `libraries/`: one library per module (`bind`, `glob`, `graph`, `lists`, `order`, `regex`); library ids are `lang-cel/<name>` and each manifest lists the functions it registers.
 - `language/`: the `cel` provider (`source.rs`); it indexes selected regions (never files) at the coordinates of the host file.
-- `language/analysis/`: `names` (the functions an expression can call, as symbols), `metrics` (size and shape, the `functions` fact) and `spans` (where a call or field lies, the sites of `edges`).
+- `language/analysis/`: `names` (the functions an expression can call, as symbols), `metrics` (size and shape, the `functions` attribute) and `spans` (where a call or field lies, the sites of `edges`).
 
-## Facts and capabilities
+## Attributes and capabilities
 
-| Fact | Source |
+| Attribute | Source |
 | --- | --- |
 | `symbols` | the functions an expression can call |
 | `edges` | `calls` and `references` with sites |

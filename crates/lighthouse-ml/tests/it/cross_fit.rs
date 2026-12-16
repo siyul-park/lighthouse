@@ -42,11 +42,11 @@ fn a_model_that_fits_its_labels_is_graded_on_them_by_refits() {
         .collect();
     let trainer = Memorizer(manifest(true));
     let trained = train(
-        Rows::of(&labels, run.subjects(), None, &rule).unwrap(),
+        Rows::of(&labels, run.subjects(), None, &told(rule.clone())).unwrap(),
         &Fit {
             root: root.path(),
             reference: Some("fake/learned"),
-            rule: &rule,
+            rule: &told(rule.clone()),
             model: Some(&trainer),
         },
     )
@@ -79,7 +79,7 @@ fn a_model_that_fits_its_labels_is_graded_on_them_by_refits() {
     };
     assert!(places.iter().all(|(_, _, text)| asked(text) == 1.0));
 
-    let layered = over(&reference, root.path(), &rule, &models)
+    let layered = over(&reference, root.path(), &told(rule.clone()), &models)
         .apply(&run, &labels)
         .unwrap();
     let graded = report(&labels, &layered);
@@ -111,7 +111,7 @@ fn a_trainer_that_is_not_deterministic_cannot_refit() {
             None => Box::new(Memorizer(manifest(false))),
         })
     };
-    let error = over(&reference, root.path(), &rule, &models)
+    let error = over(&reference, root.path(), &told(rule.clone()), &models)
         .apply(&run, &labels)
         .err()
         .unwrap()
@@ -138,7 +138,7 @@ fn a_dataset_the_store_lost_is_named() {
             None => Box::new(Memorizer(manifest(true))),
         })
     };
-    let error = over(&reference, root.path(), &rule, &models)
+    let error = over(&reference, root.path(), &told(rule.clone()), &models)
         .apply(&run, &labels)
         .err()
         .unwrap()
@@ -165,11 +165,11 @@ fn learned(deterministic: bool) -> (tempfile::TempDir, Found, Vec<Sample>, Strin
     ];
     let trainer = Memorizer(manifest(deterministic));
     let trained = train(
-        Rows::of(&labels, run.subjects(), None, &rule).unwrap(),
+        Rows::of(&labels, run.subjects(), None, &told(rule.clone())).unwrap(),
         &Fit {
             root: root.path(),
             reference: Some("fake/learned"),
-            rule: &rule,
+            rule: &told(rule.clone()),
             model: Some(&trainer),
         },
     )

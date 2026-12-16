@@ -50,7 +50,7 @@
         }
       ],
       "file": {
-        "facts": {
+        "attributes": {
           "edition": "2024"
         },
         "path": "src/lib.rs"
@@ -254,7 +254,7 @@
         }
       ],
       "file": {
-        "facts": {
+        "attributes": {
           "edition": "2024"
         },
         "path": "src/tests.rs"
@@ -393,7 +393,7 @@
         }
       ],
       "file": {
-        "facts": {
+        "attributes": {
           "edition": "2024"
         },
         "path": "tests/it.rs"

@@ -16,9 +16,9 @@ The Go language provider: loads packages with `go/packages`, type-checks with `g
 - `project_*.go`: the resolver and the options; `cache_*.go`: the fragment cache.
 - Roles, named after the `Fragment` field they fill: `symbols*.go`, `edges_*.go`, `functions_*.go` (events, forwarding), `flow.go`, `tests*.go`, `comments.go`, `regions*.go`; and `extent.go`, `generated.go`.
 
-## Facts and capabilities
+## Attributes and capabilities
 
-| Fact | Source |
+| Attribute | Source |
 | --- | --- |
 | `modules` | one per package, with `test_of` for external test packages |
 | `symbols` | functions, methods, types, struct fields, interface methods, constants, variables, tests; `extent`, `doc`, `optional`, `type_ref` of fields; `provides` of a type, `requires` and `edges` of an interface (method sets the host settles) |

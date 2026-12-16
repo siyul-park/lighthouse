@@ -1,0 +1,15 @@
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: design/declaration-block }
+spec:
+  subject: symbol
+  field: declaration_block
+  description: >-
+    The owner type whose block a declaration belongs to (a method, a
+    constructor or an option builder of it: Uber Go Style Guide, Function
+    Grouping and Ordering); empty when it joins no block.
+  value:
+    type: cel
+    expression: >-
+      cel.bind(i, request.file.layout.placed_ids.indexOf(object.id),
+        i < 0 ? '' : request.file.layout.owners_of[i])

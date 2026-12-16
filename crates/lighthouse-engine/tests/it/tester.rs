@@ -1036,7 +1036,7 @@ fn the_examples_of_a_language_pass_under_the_block_of_that_language_only() {
 }
 
 /// A rule about symbols: its own block reads `name`, and its `rust` block
-/// reads `kind`, which the facts of the symbols hold only for a rule that
+/// reads `kind`, which the attributes of the symbols hold only for a rule that
 /// reads them.
 const READS: &str = "apiVersion: lighthouse/v1alpha1
 kind: Rule
@@ -1079,7 +1079,7 @@ spec:
 ";
 
 #[test]
-fn a_block_reads_the_facts_of_its_own_language_whatever_another_block_reads() {
+fn a_block_reads_the_attributes_of_its_own_language_whatever_another_block_reads() {
     let failures = failures_of_blocks(READS);
     assert!(failures.is_empty(), "{failures:?}");
 }
@@ -1156,4 +1156,57 @@ fn a_language_that_replaces_only_the_fix_keeps_the_check_without_the_attributes_
     let failures = failures_of_files(files);
 
     assert!(failures.is_empty(), "{failures:?}");
+}
+
+/// A rule whose own check only a model can make, and whose `markdown` block
+/// flags every file: a `text` example of a Markdown file is judged by the
+/// block of its file, not by the own check of the rule.
+const MODEL_AND_BLOCK: &str = "apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: demo/blocks
+spec:
+  title: Blocks
+  context: Each language is checked by its own block.
+  scope: { subject: file }
+  requirement: A markdown file MUST NOT exist.
+  severity: warn
+  check:
+    type: cel
+    select: file
+    where: 'false'
+    abstain: 'true'
+    message: asked
+  languages:
+    markdown:
+      check:
+        type: cel
+        select: file
+        where: 'true'
+        message: flagged
+  examples:
+    - name: a-file-of-another-language
+      language: text
+      kind: invalid
+      files:
+        - path: a.md
+          body: text
+      expect:
+        - line: LINE
+    - name: rust-is-not
+      language: text
+      kind: valid
+      files:
+        - path: a.rs
+          body: fn a() {}
+";
+
+#[test]
+fn a_neutral_example_is_skipped_only_when_the_check_of_every_file_is_made_by_a_model() {
+    let held = MODEL_AND_BLOCK.replace("LINE", "1");
+    let wrong = MODEL_AND_BLOCK.replace("LINE", "9");
+
+    assert!(failures_of_blocks(&held).is_empty());
+    let failed = failures_of_blocks(&wrong);
+    assert_eq!(failed.len(), 1, "{failed:?}");
 }

@@ -91,7 +91,8 @@ fn generated_files_are_not_edited() {
             lang: "src".to_owned(),
             generated: true,
             test: false,
-            facts: Default::default(),
+            attributes: Default::default(),
+            ..Default::default()
         }],
         ..Fragment::default()
     }]);
@@ -119,7 +120,8 @@ fn a_symlinked_file_or_directory_is_not_followed() {
         lang: "src".to_owned(),
         generated: false,
         test: false,
-        facts: Default::default(),
+        attributes: Default::default(),
+        ..Default::default()
     };
     let project = Project::merge([Fragment {
         files: vec![file("sub/x.src"), file("link.src")],

@@ -1,19 +1,8 @@
-//! The `module_imports` fact: what the module of a symbol imports, as the
-//! import paths its files write.
+//! The import paths of every module, as its files write them.
 
 use std::collections::BTreeMap;
 
-use lighthouse_model::ucm::{EdgeKind, Model, Node, Symbol, Target};
-use serde_json::{Value, json};
-
-use super::Builder;
-
-impl Builder<'_> {
-    /// The distinct import paths of the files of the symbol's module, sorted.
-    pub(super) fn module_imports(&self, symbol: &Symbol) -> Value {
-        json!(self.indexes.imports(symbol.id.module()))
-    }
-}
+use lighthouse_model::ucm::{EdgeKind, Model, Node, Target};
 
 /// The import paths of every module.
 pub fn imports(project: &dyn Model) -> BTreeMap<String, Vec<String>> {

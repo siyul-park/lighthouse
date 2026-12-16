@@ -46,17 +46,6 @@ pub use slice::{Edges, Incoming, Resolved, Reverse, Sites, Slice, Tie, collision
 pub use table::{Declarations, Entry, Table};
 pub use view::{Held, View};
 
-/// The fact of a file that lists its regions, see [`File::regions`].
-pub const REGIONS: &str = "regions";
-
-/// The fact of a file the host states for a language whose declarations are
-/// evaluated in the order they are written, see [`File::is_ordered`].
-pub const ORDERED: &str = "ordered";
-
-/// The fact of a file the provider read from its source alone, see
-/// [`File::is_syntactic`].
-pub const SYNTACTIC: &str = "syntactic";
-
 /// Provider feature that rules may require.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
@@ -74,6 +63,11 @@ pub enum Capability {
     /// The provider analyzes the `overlays` of an index request instead of the
     /// files on disk; a fix needs it to verify an edit before writing it.
     Overlays,
+    /// Functions carry the `steps` of their bodies.
+    Steps,
+    /// The provider reads the source of the files of its language, so that a
+    /// file is judged by what it holds.
+    SourceAst,
 }
 
 vocabulary!(Capability, "capability" {
@@ -82,6 +76,8 @@ vocabulary!(Capability, "capability" {
     ReferenceSites => "reference-sites",
     CompleteReferences => "complete-references",
     Overlays => "overlays",
+    Steps => "steps",
+    SourceAst => "source-ast",
 });
 
 vocabulary!(SymbolKind, "symbol kind" {
@@ -213,58 +209,124 @@ pub struct Fragment {
 
 /// A project file; `path` is its project-relative identity.
 /// `generated` and `test` are the provider's classification, never inferred here.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct File {
     pub path: PathBuf,
     pub lang: String,
     pub generated: bool,
     pub test: bool,
-    /// What the provider says of the file besides that, by name: the edition
-    /// of the crate a Rust file is in, say. A program names one as
-    /// `{{ request.file.<name> }}`.
+    /// The stem of the file as its provider states it: its name without the
+    /// extension and what its language reads as no part of the name.
     #[serde(default)]
-    pub facts: BTreeMap<String, String>,
+    pub stem: Option<String>,
+    /// The provider read the file from its source alone, as it does a test
+    /// file the build context excludes: its tests count for what their names
+    /// say, and no rule judges it.
+    #[serde(default)]
+    pub syntactic: bool,
+    /// The host states it from the language manifest: the language evaluates
+    /// its declarations in the order they are written, so that a name must be
+    /// bound above the code that uses it as the module loads.
+    #[serde(default)]
+    pub ordered: bool,
+    /// The languages of the regions the host routed to other providers, each
+    /// with whether the region is example code.
+    #[serde(default)]
+    pub regions: Vec<Region>,
+    /// The language of the code of a file that is no code of its own language
+    /// (a host document whose code is embedded); the language of the file
+    /// otherwise.
+    #[serde(default)]
+    pub analysis_language: Option<String>,
+    /// What the provider says of the file besides that, by name, as the
+    /// natives its manifest declares: the edition of the crate a Rust file is
+    /// in, say. A program names one as `{{ request.file.<name> }}`.
+    #[serde(default, with = "attribute_text")]
+    pub attributes: BTreeMap<String, serde_json::Value>,
+}
+
+/// A region of a host file the host routed to another provider.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Region {
+    pub language: String,
+    /// Whether the region is example code.
+    pub example: bool,
+}
+
+/// The values of a file's attributes as JSON text, so that a format that does
+/// not describe itself (the graph's) can hold them.
+mod attribute_text {
+    use std::collections::BTreeMap;
+
+    use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
+    use serde_json::Value;
+
+    pub fn serialize<S: Serializer>(
+        attributes: &BTreeMap<String, Value>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        attributes
+            .iter()
+            .map(|(name, value)| (name, value.to_string()))
+            .collect::<BTreeMap<_, _>>()
+            .serialize(serializer)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<BTreeMap<String, Value>, D::Error> {
+        BTreeMap::<String, String>::deserialize(deserializer)?
+            .into_iter()
+            .map(|(name, text)| {
+                serde_json::from_str(&text)
+                    .map(|value| (name, value))
+                    .map_err(D::Error::custom)
+            })
+            .collect()
+    }
 }
 
 impl File {
     /// Language whose rules and conventions apply to this file. For embedded
     /// code it is the analyzed language; otherwise it is the host language.
     pub fn analysis_language(&self) -> &str {
-        self.facts
-            .get("analysisLanguage")
-            .map_or(&self.lang, String::as_str)
+        self.analysis_language.as_deref().unwrap_or(&self.lang)
     }
 
     /// Whether the language of the file evaluates its declarations in the order
     /// they are written, so that a name must be bound above the code that uses
     /// it as the module loads. The host states it from the language manifest.
     pub fn is_ordered(&self) -> bool {
-        self.facts.contains_key(ORDERED)
+        self.ordered
     }
 
     /// Whether the provider read the file from its source alone, as it does a
     /// test file the build context excludes: its tests count for what their
     /// names say, and no rule judges it.
     pub fn is_syntactic(&self) -> bool {
-        self.facts.contains_key(SYNTACTIC)
+        self.syntactic
     }
 
     /// Whether the file is a host whose regions are all example code.
     pub fn is_example(&self) -> bool {
-        let mut regions = self.regions().peekable();
-        regions.peek().is_some() && regions.all(|(_, example)| example)
+        !self.regions.is_empty() && self.regions.iter().all(|region| region.example)
     }
 
     /// The languages of the regions the host routed to other providers, each
-    /// with whether the region is example code, from the fact the host states
-    /// as `language:example` or `language:code`, comma separated.
+    /// with whether the region is example code.
     pub fn regions(&self) -> impl Iterator<Item = (&str, bool)> {
-        self.facts
-            .get(REGIONS)
-            .map_or("", String::as_str)
-            .split(',')
-            .filter_map(|region| region.split_once(':'))
-            .map(|(language, kind)| (language, kind == "example"))
+        self.regions
+            .iter()
+            .map(|region| (region.language.as_str(), region.example))
+    }
+
+    /// The attribute `name` as the text a command line carries: a string as it
+    /// is, any other value as JSON; the stem of the file by its name too.
+    pub fn attribute_text(&self, name: &str) -> Option<String> {
+        if name == "stem" {
+            return self.stem.clone();
+        }
+        Some(text_of(self.attributes.get(name)?))
     }
 }
 
@@ -755,4 +817,12 @@ impl Index {
 
 pub(super) fn ambiguity(count: usize) -> String {
     format!("{count} edge target(s) matched several symbols and stayed unresolved")
+}
+
+/// A value as the text of a command line: a string as it is, any other value
+/// as JSON.
+pub fn text_of(value: &serde_json::Value) -> String {
+    value
+        .as_str()
+        .map_or_else(|| value.to_string(), str::to_owned)
 }

@@ -13,11 +13,11 @@ pub trait Queries: Sync {
     fn pull(&self, kind: &str, key: &str) -> Result<Arc<dyn Any + Send + Sync>, Error>;
 }
 
-/// What the facts of rules are made of, supplied by the plugin that owns them:
+/// What the attributes of rules are made of, supplied by the plugin that owns them:
 /// the inputs they read, and the queries over the graph of the engine that
 /// answer them.
 pub trait Pulling: Any + Send + Sync {
-    /// Sets the inputs the facts of `rules` read.
+    /// Sets the inputs the attributes of `rules` read.
     fn inputs(
         &self,
         graph: &mut Graph,
@@ -49,23 +49,48 @@ impl Queries for NoQueries {
 }
 
 /// The fields of the model's values that the expressions of rules read: what
-/// a fact is built with.
+/// an attribute is built with.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Reads {
     pub fields: BTreeSet<String>,
-    /// The fields read from something other than the subject itself.
-    pub related: BTreeSet<String>,
     /// Some expression computes the name of the field it reads.
     pub dynamic: bool,
-    pub related_dynamic: bool,
+    /// What is read of the nodes related to the subject, one level for each
+    /// hop away from it: the nodes `callers` holds, then theirs.
+    pub related: Vec<Level>,
 }
 
 impl Reads {
     /// Adds what `other` reads.
     pub fn merge(&mut self, other: &Self) {
         self.fields.extend(other.fields.iter().cloned());
-        self.related.extend(other.related.iter().cloned());
         self.dynamic |= other.dynamic;
-        self.related_dynamic |= other.related_dynamic;
+        if self.related.len() < other.related.len() {
+            self.related.resize(other.related.len(), Level::default());
+        }
+        for (level, other) in self.related.iter_mut().zip(&other.related) {
+            level.merge(other);
+        }
+    }
+}
+
+/// What the expressions of rules read of the model's values at one distance
+/// from the subject: the fields of the nodes, and the fields of them that
+/// attributes define.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Level {
+    pub fields: BTreeSet<String>,
+    /// Some expression computes the name of the field it reads.
+    pub dynamic: bool,
+    /// The fields of the nodes that attributes derive.
+    pub attributes: BTreeSet<String>,
+}
+
+impl Level {
+    /// Adds what `other` reads.
+    pub fn merge(&mut self, other: &Self) {
+        self.fields.extend(other.fields.iter().cloned());
+        self.dynamic |= other.dynamic;
+        self.attributes.extend(other.attributes.iter().cloned());
     }
 }

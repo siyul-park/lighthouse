@@ -50,8 +50,39 @@
         }
       ],
       "file": {
-        "facts": {
-          "inline_bodies": "[{\"line\":4,\"open\":{\"col\":25,\"line\":4},\"close\":{\"col\":39,\"line\":4},\"statements\":[\"return a + b\"],\"plain\":true},{\"line\":7,\"open\":{\"col\":25,\"line\":7},\"close\":{\"col\":39,\"line\":7},\"statements\":[\"return a * 2\"],\"plain\":true}]"
+        "attributes": {
+          "inline_bodies": [
+            {
+              "close": {
+                "col": 39,
+                "line": 4
+              },
+              "line": 4,
+              "open": {
+                "col": 25,
+                "line": 4
+              },
+              "plain": true,
+              "statements": [
+                "return a + b"
+              ]
+            },
+            {
+              "close": {
+                "col": 39,
+                "line": 7
+              },
+              "line": 7,
+              "open": {
+                "col": 25,
+                "line": 7
+              },
+              "plain": true,
+              "statements": [
+                "return a * 2"
+              ]
+            }
+          ]
         },
         "path": "calc.go"
       },
@@ -390,8 +421,54 @@
         }
       ],
       "file": {
-        "facts": {
-          "inline_bodies": "[{\"line\":22,\"open\":{\"col\":31,\"line\":22},\"close\":{\"col\":42,\"line\":22},\"statements\":[\"helper(t)\"],\"plain\":true},{\"line\":26,\"open\":{\"col\":28,\"line\":26},\"close\":{\"col\":43,\"line\":26},\"statements\":[\"_ = Add(1, 1)\"],\"plain\":true},{\"line\":34,\"open\":{\"col\":23,\"line\":34},\"close\":{\"col\":38,\"line\":34},\"statements\":[\"_ = Double(2)\"],\"plain\":true}]"
+        "attributes": {
+          "inline_bodies": [
+            {
+              "close": {
+                "col": 42,
+                "line": 22
+              },
+              "line": 22,
+              "open": {
+                "col": 31,
+                "line": 22
+              },
+              "plain": true,
+              "statements": [
+                "helper(t)"
+              ]
+            },
+            {
+              "close": {
+                "col": 43,
+                "line": 26
+              },
+              "line": 26,
+              "open": {
+                "col": 28,
+                "line": 26
+              },
+              "plain": true,
+              "statements": [
+                "_ = Add(1, 1)"
+              ]
+            },
+            {
+              "close": {
+                "col": 38,
+                "line": 34
+              },
+              "line": 34,
+              "open": {
+                "col": 23,
+                "line": 34
+              },
+              "plain": true,
+              "statements": [
+                "_ = Double(2)"
+              ]
+            }
+          ]
         },
         "path": "calc_test.go"
       },

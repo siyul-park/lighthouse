@@ -49,8 +49,8 @@ pub(crate) struct ExampleKey<'a> {
 }
 
 impl<'a> ExampleKey<'a> {
-    pub(crate) fn new(facts: Option<&'a Value>) -> Self {
-        let text = |key: &str| facts.and_then(|f| f.get(key)).and_then(Value::as_str);
+    pub(crate) fn new(attributes: Option<&'a Value>) -> Self {
+        let text = |key: &str| attributes.and_then(|f| f.get(key)).and_then(Value::as_str);
         Self {
             language: text("language"),
             kind: text("kind"),

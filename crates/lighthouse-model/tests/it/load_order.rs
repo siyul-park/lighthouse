@@ -4,8 +4,8 @@ use lighthouse_model::ucm::Model;
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        Edge, EdgeKind, File, Fragment, LoadNeed, LoadPoint, Node, ORDERED, Place, Project,
-        Resolution, Symbol, SymbolId, SymbolKind, Target, Visibility, When,
+        Edge, EdgeKind, File, Fragment, LoadNeed, LoadPoint, Node, Place, Project, Resolution,
+        Symbol, SymbolId, SymbolKind, Target, Visibility, When,
     },
 };
 
@@ -58,10 +58,11 @@ fn project(ordered: bool, symbols: Vec<(Symbol, Place)>, edges: Vec<Edge>) -> Pr
         lang: "python".to_owned(),
         generated: false,
         test: false,
-        facts: Default::default(),
+        attributes: Default::default(),
+        ..Default::default()
     };
     if ordered {
-        file.facts.insert(ORDERED.to_owned(), String::new());
+        file.ordered = true;
     }
     Project::merge([Fragment {
         files: vec![file],

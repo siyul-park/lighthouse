@@ -36,6 +36,21 @@ impl Applicability {
             .is_none_or(|languages| languages.contains(language))
     }
 
+    /// The languages whose blocks of a rule judge `file`, in the order the
+    /// engine looks at them: the analysis language of the file itself, when
+    /// the rule covers the file or its host, then each region the host routed
+    /// to another provider that the rule covers. A block is chosen by the
+    /// language of the subject it judges, never by the host language of the
+    /// file, which only the overlay of an edit is held to.
+    pub fn judged_languages<'f>(&self, file: &'f File) -> Vec<&'f str> {
+        let host = self.admits_host(file).then(|| file.analysis_language());
+        let regions = file
+            .regions()
+            .filter(|&(language, example)| self.admits_region(language, example))
+            .map(|(language, _)| language);
+        host.into_iter().chain(regions).collect()
+    }
+
     /// Whether no subject of `file` can be a subject of the rule, the
     /// project's symbols considered (`has_test_code` says whether the file
     /// declares test code, and is asked only when the rule needs it): it is in a language the rule does not

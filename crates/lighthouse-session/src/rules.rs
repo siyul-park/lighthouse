@@ -87,9 +87,9 @@ pub struct RuleTest {
     /// examples need and is not available, with how many examples that keeps
     /// from running; none of them is a failure.
     pub skipped: Vec<String>,
-    /// One line per example that was not run because an attribute the rule
-    /// reads has no value for its language: what reads it is not applicable
-    /// there. Neither a failure nor a skip.
+    /// One line per example in a language that lacks an attribute the rule
+    /// reads: what reads it is not applicable there. Information; the
+    /// example is run all the same.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub not_applicable: Vec<String>,
     /// One line per conflict with another rule that an example declares
@@ -269,6 +269,7 @@ pub fn explain(catalog: &Catalog, registry: &Registry, id: &str) -> Result<Strin
         (Some(rule), _) => {
             out.push_str(&rule_markdown(rule, ENTRY));
             let _ = writeln!(out, "Status: {}", status(rule, registry));
+            may_not_apply(&mut out, catalog, rule);
         }
         (None, Some(runtime)) => {
             let meta = runtime.manifest();
@@ -439,6 +440,31 @@ fn unserved(
         }
     }
     lacking
+}
+
+/// What the rule reads that some language it is checked in has not, one line
+/// for each: where it reads one it is not applicable, and nothing is refused.
+fn may_not_apply(out: &mut String, catalog: &Catalog, rule: &Rule) {
+    let mut by_attribute: BTreeMap<String, BTreeSet<&str>> = BTreeMap::new();
+    let languages: BTreeSet<&str> = rule
+        .examples
+        .iter()
+        .map(|e| e.language.as_str())
+        .chain(rule.languages.keys().map(String::as_str))
+        .collect();
+    for language in languages {
+        for attribute in catalog.may_not_apply(rule, language) {
+            by_attribute.entry(attribute).or_default().insert(language);
+        }
+    }
+    for (attribute, languages) in by_attribute {
+        let languages: Vec<&str> = languages.into_iter().collect();
+        let _ = writeln!(
+            out,
+            "May not apply: reads `{attribute}`, not available in {}",
+            languages.join(", ")
+        );
+    }
 }
 
 fn status(rule: &Rule, registry: &Registry) -> Implementation {

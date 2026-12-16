@@ -1,7 +1,7 @@
 //! Where the value an expression reads a field of comes from: the one walk
 //! that tells a read of a node of the model from a read of data (the params,
 //! the variables, the context of the run, the value of an attribute). Checks
-//! build facts from it, and the catalog finds the attributes a rule reads
+//! build attributes from it, and the catalog finds the attributes a rule reads
 //! from it, so the two never disagree.
 
 use std::collections::BTreeSet;
@@ -11,7 +11,7 @@ use cel::common::ast::{
     operators::{INDEX, OPT_INDEX, OPT_SELECT},
 };
 
-use crate::{OBJECT, PARAMS, REQUEST, VARIABLES, is_empty_list};
+use crate::{Anchor, OBJECT, PARAMS, REQUEST, VARIABLES, children, is_empty_list};
 
 /// The origins of the values of an expression being walked: which fields are
 /// attributes, and the names a comprehension binds to data.
@@ -23,6 +23,25 @@ pub struct Origins {
     /// The names being walked that a comprehension binds to data: what they
     /// read is data too.
     bound: Vec<(String, Origin)>,
+    /// The names being walked that a comprehension binds to a node, by the
+    /// path that reaches the list of nodes it runs over.
+    paths: Vec<(String, ReadPath)>,
+}
+
+/// How far a [`Origins`] has bound names, to unbind them when a
+/// comprehension is left.
+#[derive(Debug, Clone, Copy)]
+pub struct Mark {
+    bound: usize,
+    paths: usize,
+}
+
+/// Where the node, or the list of nodes, an expression reads a field of comes
+/// from: the fields read from an anchor to reach it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReadPath {
+    pub anchor: Anchor,
+    pub via: Vec<String>,
 }
 
 /// Where the value an expression reads a field of comes from.
@@ -48,6 +67,7 @@ impl Origins {
         Self {
             attributes,
             bound: Vec::new(),
+            paths: Vec::new(),
         }
     }
 
@@ -86,8 +106,18 @@ impl Origins {
     /// and tells where to stop (see [`leave`](Self::leave)). What runs over
     /// the params or the value of an attribute holds data; what runs over a
     /// variable may hold nodes, so it is not bound.
-    pub fn enter(&mut self, comprehension: &ComprehensionExpr) -> usize {
-        let mark = self.bound.len();
+    pub fn enter(&mut self, comprehension: &ComprehensionExpr) -> Mark {
+        let mark = Mark {
+            bound: self.bound.len(),
+            paths: self.paths.len(),
+        };
+        if let Some(path) = self.path(&comprehension.iter_range) {
+            self.paths
+                .push((comprehension.iter_var.clone(), path.clone()));
+            if let Some(second) = &comprehension.iter_var2 {
+                self.paths.push((second.clone(), path));
+            }
+        }
         let data = |origin| matches!(origin, Origin::Params | Origin::Attribute);
         let range = self.origin(&comprehension.iter_range);
         if data(range) {
@@ -106,8 +136,73 @@ impl Origins {
     }
 
     /// Unbinds what [`enter`](Self::enter) bound since `mark`.
-    pub fn leave(&mut self, mark: usize) {
-        self.bound.truncate(mark);
+    pub fn leave(&mut self, mark: Mark) {
+        self.bound.truncate(mark.bound);
+        self.paths.truncate(mark.paths);
+    }
+
+    /// The anchor and the fields that reach the node or the list of nodes
+    /// `expr` is, when they are known: the subject of the check, the file of
+    /// the run, a field of one of them, a name a comprehension binds over a
+    /// list of them, an element of one, and the list a filter keeps of one.
+    pub fn path(&self, expr: &IdedExpr) -> Option<ReadPath> {
+        match &expr.expr {
+            Expr::Ident(name) if name == OBJECT => Some(ReadPath {
+                anchor: Anchor::Object,
+                via: Vec::new(),
+            }),
+            Expr::Ident(name) => self
+                .paths
+                .iter()
+                .rev()
+                .find(|(bound, _)| bound == name)
+                .map(|(_, path)| path.clone()),
+            Expr::Select(select) if select.field == "file" && is_root(&select.operand, REQUEST) => {
+                Some(ReadPath {
+                    anchor: Anchor::RequestFile,
+                    via: Vec::new(),
+                })
+            }
+            Expr::Select(select)
+                if select.field == "module" && is_root(&select.operand, REQUEST) =>
+            {
+                Some(ReadPath {
+                    anchor: Anchor::RequestModule,
+                    via: Vec::new(),
+                })
+            }
+            Expr::Select(select) => self.beneath(expr, &select.operand, &select.field),
+            Expr::Call(call) if is_keyed(&call.func_name) => {
+                let operands: Vec<&IdedExpr> =
+                    call.target.iter().map(|t| &**t).chain(&call.args).collect();
+                match operands.as_slice() {
+                    [operand, key] => match &key.expr {
+                        Expr::Literal(LiteralValue::String(field)) => {
+                            self.beneath(expr, operand, field.inner())
+                        }
+                        // An element of a list of nodes is one of them.
+                        _ => self.path(operand),
+                    },
+                    _ => None,
+                }
+            }
+            Expr::Comprehension(c)
+                if is_empty_list(&c.accu_init) && keeps(&c.loop_step, &c.iter_var) =>
+            {
+                self.path(&c.iter_range)
+            }
+            _ => None,
+        }
+    }
+
+    /// The path of `field` of `operand`, when the value of `expr` is a node.
+    fn beneath(&self, expr: &IdedExpr, operand: &IdedExpr, field: &str) -> Option<ReadPath> {
+        if self.origin(expr) != Origin::Node {
+            return None;
+        }
+        let mut path = self.path(operand)?;
+        path.via.push(field.to_owned());
+        Some(path)
     }
 
     /// Whether `expr` is the value of an attribute of a node, or something
@@ -169,4 +264,17 @@ pub fn is_subject(expr: &IdedExpr) -> bool {
 /// `a[?'k']` or `a.?k`.
 pub(crate) fn is_keyed(name: &str) -> bool {
     matches!(name, INDEX | OPT_INDEX | OPT_SELECT)
+}
+
+/// Whether the step of a comprehension appends the iteration variable itself
+/// (a `filter`), never something computed from it (a `map`).
+fn keeps(step: &IdedExpr, variable: &str) -> bool {
+    match &step.expr {
+        Expr::List(list) => {
+            matches!(list.elements.as_slice(), [e] if matches!(&e.expr, Expr::Ident(n) if n == variable))
+        }
+        _ => children(step)
+            .into_iter()
+            .any(|child| keeps(child, variable)),
+    }
 }

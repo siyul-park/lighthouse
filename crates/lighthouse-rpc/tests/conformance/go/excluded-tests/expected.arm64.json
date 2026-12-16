@@ -50,8 +50,39 @@
         }
       ],
       "file": {
-        "facts": {
-          "inline_bodies": "[{\"line\":4,\"open\":{\"col\":17,\"line\":4},\"close\":{\"col\":27,\"line\":4},\"statements\":[\"return 1\"],\"plain\":true},{\"line\":7,\"open\":{\"col\":17,\"line\":7},\"close\":{\"col\":27,\"line\":7},\"statements\":[\"return 2\"],\"plain\":true}]"
+        "attributes": {
+          "inline_bodies": [
+            {
+              "close": {
+                "col": 27,
+                "line": 4
+              },
+              "line": 4,
+              "open": {
+                "col": 17,
+                "line": 4
+              },
+              "plain": true,
+              "statements": [
+                "return 1"
+              ]
+            },
+            {
+              "close": {
+                "col": 27,
+                "line": 7
+              },
+              "line": 7,
+              "open": {
+                "col": 17,
+                "line": 7
+              },
+              "plain": true,
+              "statements": [
+                "return 2"
+              ]
+            }
+          ]
         },
         "path": "foo.go"
       },
@@ -240,10 +271,8 @@
         }
       ],
       "file": {
-        "facts": {
-          "stem": "foo_test"
-        },
-        "path": "foo_arm64_test.go"
+        "path": "foo_arm64_test.go",
+        "stem": "foo_test"
       },
       "functions": [
         {
@@ -366,10 +395,8 @@
       "comments": [],
       "edges": [],
       "file": {
-        "facts": {
-          "syntactic": "true"
-        },
-        "path": "foo_other_test.go"
+        "path": "foo_other_test.go",
+        "syntactic": true
       },
       "functions": [],
       "modules": [

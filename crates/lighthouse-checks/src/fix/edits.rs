@@ -259,7 +259,7 @@ fn reorder(nodes: &[Symbol], place: &Place) -> Lowered {
     };
     let mut places: Vec<_> = found
         .iter()
-        .map(|s| (crate::facts::span_of(place.project, &s.id).start, &s.id))
+        .map(|s| (crate::base::span_of(place.project, &s.id).start, &s.id))
         .collect();
     places.sort();
     let held: Vec<&SymbolId> = places.into_iter().map(|(_, id)| id).collect();

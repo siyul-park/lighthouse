@@ -1,4 +1,4 @@
-//! What the facts of rules are made of: the fields the rules read, merged by
+//! What the attributes of rules are made of: the fields the rules read, merged by
 //! the sort of subject, and the plugin that supplies the queries.
 
 use std::{collections::BTreeSet, sync::Arc};
@@ -6,8 +6,8 @@ use std::{collections::BTreeSet, sync::Arc};
 use lighthouse_graph::Graph;
 use lighthouse_model::{Diagnostic, Options, RunScope, Severity, ucm::Applicability};
 use lighthouse_plugin::{
-    Context, Error, NoQueries, Plugin, PluginManifest, Pulling, Queries, Reads, Registry, Rule,
-    RuleManifest, Workspace,
+    Context, Error, Level, NoQueries, Plugin, PluginManifest, Pulling, Queries, Reads, Registry,
+    Rule, RuleManifest, Workspace,
 };
 
 fn set(names: &[&str]) -> BTreeSet<String> {
@@ -109,16 +109,18 @@ fn reads_merge() {
 
     reads.merge(&Reads {
         fields: set(&["doc"]),
-        related: set(&["callers"]),
         dynamic: true,
-        related_dynamic: false,
+        related: vec![Level {
+            fields: set(&["callers"]),
+            ..Level::default()
+        }],
     });
     reads.merge(&Reads::default());
 
     assert_eq!(reads.fields, set(&["doc", "name"]));
-    assert_eq!(reads.related, set(&["callers"]));
+    assert_eq!(reads.related[0].fields, set(&["callers"]));
     assert!(reads.dynamic);
-    assert!(!reads.related_dynamic);
+    assert!(!reads.related[0].dynamic);
 }
 
 #[test]
@@ -159,7 +161,7 @@ fn registry_pulling() {
 }
 
 #[test]
-fn registry_register_takes_plugins_that_pull_the_facts_the_same_way_and_refuses_another() {
+fn registry_register_takes_plugins_that_pull_the_attributes_the_same_way_and_refuses_another() {
     let (one, other): (Arc<dyn Pulling>, Arc<dyn Pulling>) = (Arc::new(Nothing), Arc::new(Nothing));
     let mut registry = Registry::default();
     registry.register(&named("first", &one)).unwrap();
@@ -185,19 +187,37 @@ fn registry_replace_pulling() {
 }
 
 #[test]
-fn analyzer_context_fact() {
-    let mut facts = lighthouse_plugin::Facts::new();
-    facts.insert("a/count", String::new(), serde_json::json!(3));
+fn analyzer_context_analysis() {
+    let mut analyses = lighthouse_plugin::Analyses::new();
+    analyses.insert("a/count", String::new(), serde_json::json!(3));
     let model = lighthouse_model::ucm::Project::default();
     let ctx = lighthouse_plugin::AnalyzerContext {
         model: &model,
         file: None,
-        facts: &facts,
+        analyses: &analyses,
     };
 
-    assert_eq!(ctx.fact::<u32>("a/count").unwrap(), 3);
+    assert_eq!(ctx.analysis::<u32>("a/count").unwrap(), 3);
     assert!(matches!(
-        ctx.fact::<u32>("a/missing"),
-        Err(Error::MissingFact(_))
+        ctx.analysis::<u32>("a/missing"),
+        Err(Error::MissingAnalysis(_))
     ));
+}
+
+#[test]
+fn a_level_merges_what_is_read_of_the_nodes_at_a_hop() {
+    let mut level = Level {
+        fields: set(&["name"]),
+        ..Level::default()
+    };
+
+    level.merge(&Level {
+        fields: set(&["doc"]),
+        dynamic: true,
+        attributes: set(&["weight"]),
+    });
+
+    assert_eq!(level.fields, set(&["doc", "name"]));
+    assert!(level.dynamic);
+    assert_eq!(level.attributes, set(&["weight"]));
 }

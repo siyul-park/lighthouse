@@ -1,4 +1,4 @@
-//! The facts of one subject, as the value of a node of the graph: a tree that
+//! The attributes of one subject, as the value of a node of the graph: a tree that
 //! encodes and hashes by its content, and the form the CEL runtime holds it
 //! in, made once for the node and not for each judgment.
 
@@ -17,29 +17,43 @@ use lighthouse_spec::{AttributeSubject, Select};
 
 use crate::eval::Var;
 
-/// The kind of the facts of a subject, which [`lighthouse_plugin::Queries`]
-/// answers by name.
-pub const FACT: &str = "fact";
+mod table;
 
-/// The sorts of subject a fact is about besides a symbol, whose sort is
+/// The kind of the attributes of a subject, which [`lighthouse_plugin::Queries`]
+/// answers by name.
+pub const NATIVE: &str = "native";
+
+/// The sorts of subject an attribute is about besides a symbol, whose sort is
 /// `symbol`: see [`sort_of`]. The sort of a function.
 pub const FUNCTION: &str = "function";
 /// The sort of a test.
 pub const TEST: &str = "test";
 /// The sort of a comment: its id is the file and the place among the file's
-/// comments. The sort of file is not here: its facts hold the directives, which
+/// comments. The sort of file is not here: its attributes hold the directives, which
 /// the engine judges after the rules, so they are made for each run.
 pub const COMMENT: &str = "comment";
 
-/// What a held fact without a tree reads as.
+/// The manifests of the language plugins this repository ships.
+const SHIPPED: [(&str, &str); 2] = [
+    (
+        "lang-go",
+        include_str!("../../../plugins/lang-go/lighthouse-plugin.toml"),
+    ),
+    (
+        "lang-rust",
+        include_str!("../../../plugins/lang-rust/lighthouse-plugin.toml"),
+    ),
+];
+
+/// What a held attribute without a tree reads as.
 const NOTHING: CelNull = CelNull;
 
-/// The value of a fact node: the tree, or none when the subject has no fact
+/// The value of an attribute node: the tree, or none when the subject has no attribute
 /// of this sort, and the tree in the form the runtime holds it, made when
 /// first read.
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct Built {
-    fact: Option<Fact>,
+    native: Option<Data>,
     #[serde(skip)]
     var: OnceLock<Option<Var>>,
 }
@@ -47,19 +61,19 @@ pub struct Built {
 /// What a rule's expression sees of a subject: a value of the language of
 /// expressions, held as a tree.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub enum Fact {
+pub enum Data {
     Null,
     Bool(bool),
     Int(i64),
     Float(f64),
     Text(String),
-    List(Vec<Fact>),
-    Map(BTreeMap<String, Fact>),
+    List(Vec<Data>),
+    Map(BTreeMap<String, Data>),
 }
 
-impl From<&Value> for Fact {
+impl From<&Value> for Data {
     /// Whole numbers are `int` however they were written, so that arithmetic
-    /// between a fact and a literal never meets a `uint`.
+    /// between an attribute and a literal never meets a `uint`.
     fn from(value: &Value) -> Self {
         match value {
             Value::Null => Self::Null,
@@ -80,7 +94,7 @@ impl From<&Value> for Fact {
     }
 }
 
-impl Fact {
+impl Data {
     /// The tree as a value of the CEL runtime.
     fn cel(&self) -> cel::Value {
         use std::{collections::HashMap, sync::Arc};
@@ -116,25 +130,25 @@ impl Fact {
 }
 
 impl Built {
-    /// The fact of a subject, if it has one.
-    pub fn of(fact: Option<Fact>) -> Self {
+    /// The attribute of a subject, if it has one.
+    pub fn of(native: Option<Data>) -> Self {
         Self {
-            fact,
+            native,
             var: OnceLock::new(),
         }
     }
 
     /// The tree.
-    pub fn fact(&self) -> Option<&Fact> {
-        self.fact.as_ref()
+    pub fn native(&self) -> Option<&Data> {
+        self.native.as_ref()
     }
 
-    /// The fact as a variable of the runtime, made when first read and held
+    /// The attribute as a variable of the runtime, made when first read and held
     /// by the node: what judges it borrows it, and copies nothing.
     pub(crate) fn val(&self) -> Option<&dyn Val> {
         self.var
             .get_or_init(|| {
-                self.fact
+                self.native
                     .as_ref()
                     .map(|f| Var::try_from(f.cel()).unwrap_or_else(|_| Box::new(CelNull)))
             })
@@ -142,13 +156,13 @@ impl Built {
     }
 }
 
-/// The facts of the subjects of one sort in one file, by id, as one node of
+/// The attributes of the subjects of one sort in one file, by id, as one node of
 /// the graph holds them.
 #[derive(Debug, Default, Serialize, Deserialize)]
-pub struct Facts(Vec<(String, Built)>);
+pub struct Natives(Vec<(String, Built)>);
 
-impl Facts {
-    /// The facts of subjects, which are put in order of their ids.
+impl Natives {
+    /// The attributes of subjects, which are put in order of their ids.
     pub fn of(mut subjects: Vec<(String, Built)>) -> Self {
         subjects.sort_by(|a, b| a.0.cmp(&b.0));
         Self(subjects)
@@ -164,23 +178,23 @@ impl Facts {
         self.0.binary_search_by(|(at, _)| at.as_str().cmp(id)).ok()
     }
 
-    /// The facts of the subject at `place`.
+    /// The attributes of the subject at `place`.
     pub(crate) fn at(&self, place: usize) -> Option<&Built> {
         self.0.get(place).map(|(_, built)| built)
     }
 
-    /// The facts of the subject `id`.
+    /// The attributes of the subject `id`.
     #[cfg(test)]
     pub fn get(&self, id: &str) -> Option<&Built> {
         self.at(self.position(id)?)
     }
 }
 
-/// What a judgment reads as its selected value: one it made, or the facts of
+/// What a judgment reads as its selected value: one it made, or the attributes of
 /// a subject a node of the graph holds.
 pub(crate) enum Subject {
     Made(Var),
-    Held(Arc<Facts>, usize),
+    Held(Arc<Natives>, usize),
 }
 
 impl Subject {
@@ -188,7 +202,9 @@ impl Subject {
     pub(crate) fn val(&self) -> &dyn Val {
         match self {
             Self::Made(var) => var.as_ref(),
-            Self::Held(facts, place) => facts.at(*place).and_then(Built::val).unwrap_or(&NOTHING),
+            Self::Held(natives, place) => {
+                natives.at(*place).and_then(Built::val).unwrap_or(&NOTHING)
+            }
         }
     }
 }
@@ -199,13 +215,33 @@ impl From<Var> for Subject {
     }
 }
 
-/// The sort of the facts of the subjects a check that selects `select` judges,
+/// What of a plugin's manifest declares natives.
+#[derive(Deserialize)]
+struct Declared {
+    spec: DeclaredSpec,
+}
+
+#[derive(Deserialize)]
+struct DeclaredSpec {
+    #[serde(default)]
+    attributes: Vec<lighthouse_spec::NativeSpec>,
+    #[serde(default)]
+    provides: DeclaredProvides,
+}
+
+#[derive(Default, Deserialize)]
+struct DeclaredProvides {
+    #[serde(default)]
+    languages: Vec<String>,
+}
+
+/// The sort of the attributes of the subjects a check that selects `select` judges,
 /// when they are symbols.
 pub(crate) fn sort_of(select: Select) -> Option<&'static str> {
     AttributeSubject::of(select).and_then(AttributeSubject::sort)
 }
 
-/// The key of the fact of the subject `id` of the sort `subject`.
+/// The key of the attribute of the subject `id` of the sort `subject`.
 pub fn subject_key(subject: &str, id: &str) -> String {
     format!("{subject}\0{id}")
 }
@@ -216,14 +252,14 @@ pub fn subject_of(key: &str) -> Option<(&str, &str)> {
     key.split_once('\0')
 }
 
-/// The key of the facts of the subjects of the sort `sort` in the file `file`
+/// The key of the attributes of the subjects of the sort `sort` in the file `file`
 /// for what the rules of the class `class` read: see [`class_of`].
-pub fn fact_key(sort: &str, class: &str, file: &str) -> String {
+pub fn attribute_key(sort: &str, class: &str, file: &str) -> String {
     subject_key(sort, &format!("{class}\0{file}"))
 }
 
-/// The sort, the class and the file a [`fact_key`] names.
-pub fn fact_of(key: &str) -> (&str, &str, &str) {
+/// The sort, the class and the file a [`attribute_key`] names.
+pub fn attribute_of(key: &str) -> (&str, &str, &str) {
     let mut parts = key.splitn(3, '\0');
     (
         parts.next().unwrap_or_default(),
@@ -233,9 +269,37 @@ pub fn fact_of(key: &str) -> (&str, &str, &str) {
 }
 
 /// The name of what rules read of a sort of subject: rules that read the same
-/// are of one class and share the facts they are made of, and a rule reads
+/// are of one class and share the attributes they are made of, and a rule reads
 /// the same fields whatever the other rules read.
 pub fn class_of(reads: &Reads) -> String {
     let bytes = serde_json::to_vec(reads).unwrap_or_default();
     blake3::hash(&bytes).to_hex()[..16].to_owned()
 }
+
+/// The natives of the host and of the language plugins that ship with it: the
+/// manifests of those plugins declare theirs, which are known here without
+/// starting a provider.
+pub(crate) fn host() -> Vec<lighthouse_spec::Native> {
+    let mut natives = table::natives();
+    natives.extend(shipped());
+    natives
+}
+
+fn shipped() -> Vec<lighthouse_spec::Native> {
+    SHIPPED
+        .iter()
+        .flat_map(|(plugin, text)| {
+            let declared: Declared =
+                toml::from_str(text).unwrap_or_else(|e| panic!("{plugin}: manifest: {e}"));
+            lighthouse_spec::NativeSpec::natives(
+                &declared.spec.attributes,
+                plugin,
+                &declared.spec.provides.languages,
+            )
+            .unwrap_or_else(|e| panic!("{e}"))
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests;

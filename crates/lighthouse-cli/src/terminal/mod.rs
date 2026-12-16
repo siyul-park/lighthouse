@@ -48,6 +48,7 @@ use lighthouse_session::Warm;
 
 /// Parses the command line and runs it; the exit code of the process.
 pub fn main() -> ExitCode {
+    lighthouse_graph::configure_pool();
     let args: Vec<OsString> = env::args_os().collect();
     let matches = match Cli::command()
         .color(color::choice(&args))

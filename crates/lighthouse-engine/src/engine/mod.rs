@@ -13,7 +13,7 @@ use crate::{
     cache::{Cache, Error as CacheError},
     directives,
     documents::Documents,
-    facts::FindingFacts,
+    finding_attributes::FindingAttributes,
     generated::Generated,
     timings::Timings,
 };
@@ -25,7 +25,8 @@ use lighthouse_model::{
     ucm::{Applicability, File, Project},
 };
 use lighthouse_plugin::{
-    Directives, EmbeddedFile, Facts, Findings, LanguageProvider, Registry, Rule, Source, Workspace,
+    Analyses, Directives, EmbeddedFile, Findings, LanguageProvider, Registry, Rule, Source,
+    Workspace,
 };
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
@@ -125,7 +126,7 @@ pub struct Run {
     pub ran: Vec<String>,
     /// What the analysis knew about each finding's subject (language, symbol
     /// shape, function summary, measures), by fingerprint.
-    pub facts: BTreeMap<Fingerprint, Value>,
+    pub attributes: BTreeMap<Fingerprint, Value>,
     /// The options the configuration set for each finding's rule, by
     /// fingerprint; options left to the rule's defaults are absent.
     pub options: BTreeMap<Fingerprint, Options>,
@@ -225,7 +226,7 @@ struct Scene<'a> {
     inputs: &'a [Input],
     /// What the files state, and the documents.
     stated: &'a Stated,
-    facts: &'a Facts,
+    analyses: &'a Analyses,
     directives: &'a Directives,
     /// The models the rules may ask.
     models: &'a dyn lighthouse_plugin::Models,

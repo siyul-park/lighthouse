@@ -114,7 +114,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
             "type": "integer"
           },
           "not_applicable": {
-            "description": "One line per example that was not run because an attribute the rule\nreads has no value for its language: what reads it is not applicable\nthere. Neither a failure nor a skip.",
+            "description": "One line per example in a language that lacks an attribute the rule\nreads: what reads it is not applicable there. Information; the\nexample is run all the same.",
             "items": {
               "type": "string"
             },

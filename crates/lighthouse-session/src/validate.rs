@@ -124,7 +124,8 @@ impl Sets {
             let (loaded, shipped) = match self.catalog_root(dir) {
                 Some(root) if !roots.insert(root.clone()) => continue,
                 Some(root) => (
-                    Catalog::load(&root, cel).map(|c| (root.display().to_string(), c)),
+                    Catalog::load_over_embedded(&root, cel)
+                        .map(|c| (root.display().to_string(), c)),
                     None,
                 ),
                 None => (

@@ -39,7 +39,7 @@ const MOVE: &str = "  fix:
     edits: >-
       [move(request.finding.evidence.callee, after(request.finding.evidence.caller)),
        reorder(request.file.symbols), remove(request.finding.span),
-       rename(request.finding.symbol, object.name + 'Value'),
+       rename(request.finding.symbol, object.path + 'Value'),
        replace(request.finding.span, '// ' + request.rule.id)]
 ";
 

@@ -10,6 +10,7 @@
 //! other folds, the folds the trainer itself cross-validates by, so that the
 //! answer is one the model never saw the label for.
 
+use crate::{References, rule_id, told};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -61,9 +62,9 @@ impl<'a> Overlay<'a> {
             let asked = match at {
                 Some(&fold) => {
                     cross_fitted += 1;
-                    ask(refits.model(fold)?, self.rule, subject)
+                    ask(refits.model(fold)?, told(self.rule, subject), subject)
                 }
-                None => ask(model.as_ref(), self.rule, subject),
+                None => ask(model.as_ref(), told(self.rule, subject), subject),
             };
             match asked {
                 Ok((noul, by, cost)) => {
@@ -156,7 +157,7 @@ impl<'a, 'l> Refits<'a, 'l> {
             trainer,
             &written,
             overlay.root,
-            &overlay.rule.id,
+            rule_id(overlay.rule),
         )?;
         let served = match (&done.status, &done.fine_tuned_model) {
             (FineTuningJobStatus::Succeeded, Some(model)) => model.clone(),
@@ -222,7 +223,7 @@ impl<'a> CrossFit<'a> {
 pub struct Overlay<'a> {
     /// The model: `<provider>/<model>@sha256:<hex>` for a learned one.
     pub model: &'a str,
-    pub rule: &'a RuleRef,
+    pub rule: &'a References,
     /// The root of the store, where datasets and models are kept.
     pub root: &'a Path,
     /// The classifier of a reference (`<provider>/<model>`).

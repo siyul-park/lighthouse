@@ -42,25 +42,39 @@ spec:
     type: cel
     select: symbol
     variables:
+    # The private symbol a private undocumented wrapper only forwards to: it
+    # has one user, no use as a value, and no call chain leads back to it
+    # (Fowler, Middle Man). A variable is no callee: one reader makes it a
+    # wrapper.
+    - name: forward_target
+      expression: >-
+        object.func == null || object.visibility != 'private' || object.documented || object.implementation
+          || (object.kind == 'var' ? size(object.references) : size(object.callers)) != 1
+          || (object.kind != 'var' && size(object.references) > 0)
+          || object.func.forwards_to == null ? '' :
+        cel.bind(t, object.func.forwards_to,
+          t.visibility == 'private' && t.module == object.module && t.kind == object.kind
+            && (t.kind == 'var' ? size(t.references) : size(t.callers)) == 1
+            && !(object.id in t.call_cycle) ? t.id : '')
     - name: callable
       expression: object.func != null && object.kind in ['function', 'method', 'var']
     - name: matched
       expression: |-
-        ('wrapper' in params.kinds && variables.callable && object.func.forwards_only ? ['wrapper'] : [])
+        ('wrapper' in params.kinds && variables.callable && variables.forward_target != '' ? ['wrapper'] : [])
         + ('interface' in params.kinds && object.kind == 'interface'
             && object.visibility == 'private' && size(object.members) > 0
             && size(object.implementers) == 1 ? ['interface'] : [])
     where: size(variables.matched) > 0
     abstain: |-
-      object.lang != 'cel' && object.visibility == 'private'
+      object.language != 'cel' && object.visibility == 'private'
       && object.kind in ['function','method'] && object.func != null
       && size(object.func.callers.filter(c, !c.test)) == 1
-      && !object.func.forwards_only && !object.implementation
+      && variables.forward_target == '' && !object.implementation
       && !(object.name in ['main','init','_'])
     message: |-
       {{ size(variables.matched) == 0 ? ''
          : variables.matched[0] == 'wrapper'
-         ? (object.lang == 'cel'
+         ? (object.language == 'cel'
            ? 'private variable ' + object.name + ' only forwards another variable; inline it'
            : 'private helper ' + object.name + ' is a single-use forwarding wrapper; inline it')
          : variables.matched[0] == 'dead'
@@ -70,7 +84,7 @@ spec:
     evidence:
       kind: 'size(variables.matched) > 0 ? variables.matched[0] : '''''
       kinds: variables.matched
-      callee: "'wrapper' in variables.matched ? object.func.forward_target : null"
+      callee: "'wrapper' in variables.matched ? variables.forward_target : null"
       callers: "'wrapper' in variables.matched ? size(object.func.callers) : null"
       implementer: "'interface' in variables.matched ? object.implementers[0].id : null"
       stateless: "'interface' in variables.matched ? object.implementers[0].members.filter(m,

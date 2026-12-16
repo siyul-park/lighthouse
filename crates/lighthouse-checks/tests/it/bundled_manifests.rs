@@ -114,3 +114,22 @@ fn a_registry_of_a_merged_catalog_over_a_fresh_composition_does_not_wait_for_its
 
     assert_eq!(result, Ok(true), "the registry was not built in time");
 }
+
+#[test]
+fn natives_of_a_plugin_join_a_composition_once_and_two_schemas_are_refused() {
+    let comp = lighthouse_test_support::composition();
+    let go = manifest_of("lang-go");
+    let natives = go.resource.spec.natives("lang-go").unwrap();
+
+    let same = comp.with_natives(natives.clone()).unwrap();
+    assert_eq!(same.cel().natives().len(), comp.cel().natives().len());
+
+    let mut other = natives[0].clone();
+    other.schema = serde_json::json!({"type": "null"});
+    other.by = lighthouse_spec::Observer::Provider("lang-other".to_owned());
+    let error = comp.with_natives(vec![other]).err().unwrap();
+    assert!(
+        error.contains("lang-go") && error.contains("lang-other"),
+        "{error}"
+    );
+}

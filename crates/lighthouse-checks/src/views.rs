@@ -18,7 +18,7 @@ use cel::{
 };
 use serde_json::{Value, json};
 
-use crate::eval::{Var, cel_fact};
+use crate::eval::{Var, cel_var};
 
 /// What a root holds, by name.
 pub(crate) trait Fields: Send + Sync + Clone {
@@ -85,8 +85,12 @@ impl<F: Fields> Indexer for View<F> {
 /// The context of a run: what `request` holds.
 pub(crate) struct Request {
     file: OnceLock<Var>,
+    /// The module of the subject judged, when it has one.
+    module: Option<Var>,
     rule: Var,
     language: Var,
+    /// The language of the run, as text.
+    lang: String,
     finding: Option<Var>,
 }
 
@@ -95,8 +99,10 @@ impl Request {
     pub(crate) fn new(id: &str, severity: &str, language: &str) -> Self {
         Self {
             file: OnceLock::new(),
-            rule: cel_fact(&json!({ "id": id, "severity": severity })),
-            language: cel_fact(&Value::String(language.to_owned())),
+            module: None,
+            rule: cel_var(&json!({ "id": id, "severity": severity })),
+            language: cel_var(&Value::String(language.to_owned())),
+            lang: language.to_owned(),
             finding: None,
         }
     }
@@ -105,6 +111,31 @@ impl Request {
     pub(crate) fn about(mut self, finding: Var) -> Self {
         self.finding = Some(finding);
         self
+    }
+
+    /// The same request for a subject in `module`.
+    #[must_use]
+    pub(crate) fn in_module(&self, module: Var) -> Self {
+        Self {
+            module: Some(module),
+            ..self.clone_whole()
+        }
+    }
+
+    fn clone_whole(&self) -> Self {
+        Self {
+            file: self.file.clone(),
+            module: self.module.clone(),
+            rule: self.rule.clone(),
+            language: self.language.clone(),
+            lang: self.lang.clone(),
+            finding: self.finding.clone(),
+        }
+    }
+
+    /// The language of the run.
+    pub(crate) fn language(&self) -> &str {
+        &self.lang
     }
 
     /// Holds the file of the run, once.
@@ -139,12 +170,7 @@ impl Val for Request {
     where
         Self: 'v,
     {
-        Box::new(Self {
-            file: self.file.clone(),
-            rule: self.rule.clone(),
-            language: self.language.clone(),
-            finding: self.finding.clone(),
-        })
+        Box::new(self.clone_whole())
     }
 }
 
@@ -161,6 +187,7 @@ impl Indexer for Request {
         };
         let found = match name.inner() {
             "file" => self.file.get(),
+            "module" => self.module.as_ref(),
             "rule" => Some(&self.rule),
             "language" => Some(&self.language),
             "finding" => self.finding.as_ref(),

@@ -238,7 +238,7 @@ fn observed_all(catalog: &Catalog, run: &engine::Run) -> Vec<Observed> {
         .collect()
 }
 
-/// What the store needs to know about a run: its findings with their facts,
+/// What the store needs to know about a run: its findings with their attributes,
 /// options and rule versions, the paths and rules it covered, what it could not
 /// check, and where and with which tools it ran.
 fn run_of(root: &Path, catalog: &Catalog, run: &engine::Run) -> Run {
@@ -257,13 +257,13 @@ fn run_of(root: &Path, catalog: &Catalog, run: &engine::Run) -> Run {
 }
 
 fn observed(d: &Diagnostic, catalog: &Catalog, run: &engine::Run, seen: &mut Seen) -> Observed {
-    let facts = run.facts.get(&d.fingerprint);
+    let attributes = run.attributes.get(&d.fingerprint);
     let rule = catalog.rule(&d.rule_id);
-    let mut record = Observed::from_diagnostic(d, facts.cloned().unwrap_or_else(|| json!({})));
+    let mut record = Observed::from_diagnostic(d, attributes.cloned().unwrap_or_else(|| json!({})));
     record.rule_uid = rule.and_then(|d| d.uid()).map(str::to_owned);
     record.authored_severity = authored_severity(d.severity, rule);
-    record.params = options(rule, d, facts, run);
-    let language = facts
+    record.params = options(rule, d, attributes, run);
+    let language = attributes
         .and_then(|f| f.get("language"))
         .and_then(Value::as_str);
     let versions = rule.map(|d| seen.of(d, language));
@@ -275,9 +275,14 @@ fn observed(d: &Diagnostic, catalog: &Catalog, run: &engine::Run, seen: &mut See
 
 /// The options the rule ran with: the configured ones over the rule's
 /// defaults for the file's language.
-fn options(rule: Option<&Rule>, d: &Diagnostic, facts: Option<&Value>, run: &engine::Run) -> Value {
+fn options(
+    rule: Option<&Rule>,
+    d: &Diagnostic,
+    attributes: Option<&Value>,
+    run: &engine::Run,
+) -> Value {
     let configured = run.options.get(&d.fingerprint).cloned().unwrap_or_default();
-    let language = facts
+    let language = attributes
         .and_then(|f| f.get("language"))
         .and_then(Value::as_str);
     match rule.map(|d| d.resolve_options(&configured, language)) {

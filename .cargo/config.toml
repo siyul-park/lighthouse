@@ -1,0 +1,5 @@
+# The threads of a test run the expressions of rules, which recurse deeper in a
+# debug build than the default stack of a thread allows: the stack of a worker
+# (`lighthouse_graph::WORKER_STACK`), for the test threads and the global pool.
+[env]
+RUST_MIN_STACK = "8388608"

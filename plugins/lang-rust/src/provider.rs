@@ -490,7 +490,7 @@ fn result_of(unit: &UnitRef, found: Found, api: Option<String>) -> UnitResult {
     }
 }
 
-/// The fact `edition` of the file `fragment` describes: the edition of the
+/// The attribute `edition` of the file `fragment` describes: the edition of the
 /// crate that holds it, which a formatter needs and cannot read for itself. A
 /// file whose edition cannot be settled is a gap, not a guess.
 fn state_edition(
@@ -502,7 +502,10 @@ fn state_edition(
     let rel = fragment.file.path.clone();
     match editions.edition(root, &root.join(&rel)) {
         Ok(edition) => {
-            fragment.file.facts.insert("edition".to_owned(), edition);
+            fragment
+                .file
+                .attributes
+                .insert("edition".to_owned(), edition.into());
         }
         Err(reason) => {
             incomplete.insert((Some(rel), reason));
@@ -514,7 +517,9 @@ fn empty_fragment(path: &str) -> Fragment {
     Fragment {
         file: FileInfo {
             path: path.to_owned(),
-            facts: Default::default(),
+            stem: None,
+            syntactic: false,
+            attributes: Default::default(),
         },
         ..Fragment::default()
     }

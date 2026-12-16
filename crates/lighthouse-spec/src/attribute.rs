@@ -1,5 +1,5 @@
-//! The `Attribute` kind: a named value derived from facts (and other
-//! attributes) for each node of one subject kind, read like a fact.
+//! The `Attribute` kind: a named value derived from native attributes (and other
+//! attributes) for each node of one subject kind, read like a native attribute.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -16,11 +16,10 @@ use crate::{
     Variable,
 };
 
-/// The names an attribute's field may not take: the roots of an expression and
-/// the fields every node has.
-pub const RESERVED_FIELDS: [&str; 8] = [
-    OBJECT, "syntax", "id", "kind", "type", PARAMS, VARIABLES, REQUEST,
-];
+/// The names an attribute's field may not take: the roots of an expression.
+/// What a node has already is a native, which no attribute may share a field
+/// with.
+pub const RESERVED_FIELDS: [&str; 5] = [OBJECT, "syntax", PARAMS, VARIABLES, REQUEST];
 
 pub use lighthouse_model::AttributeParams;
 
@@ -96,6 +95,25 @@ impl AttributeSubject {
         }
     }
 
+    /// The subject spelled `name`, as `name` gives it.
+    pub fn from_name(name: &str) -> Option<Self> {
+        [
+            Self::File,
+            Self::Symbol,
+            Self::Function,
+            Self::Test,
+            Self::Comment,
+            Self::Directive,
+            Self::Module,
+            Self::Project,
+            Self::Edge,
+            Self::Event,
+            Self::Rule,
+        ]
+        .into_iter()
+        .find(|subject| subject.name() == name)
+    }
+
     /// The subject whose nodes a check that selects `select` judges, when
     /// attributes can be a field of them.
     pub fn of(select: Select) -> Option<Self> {
@@ -110,7 +128,23 @@ impl AttributeSubject {
         }
     }
 
-    /// The sort of the facts of its nodes when they are symbols: `symbol`,
+    /// The subject of the nodes a check that selects `select` judges.
+    pub fn node_of(select: Select) -> Self {
+        match select {
+            Select::Symbol => Self::Symbol,
+            Select::Function => Self::Function,
+            Select::Test => Self::Test,
+            Select::File => Self::File,
+            Select::Comment => Self::Comment,
+            Select::Directive => Self::Directive,
+            Select::Edge => Self::Edge,
+            Select::Module => Self::Module,
+            Select::Event => Self::Event,
+            Select::Rule => Self::Rule,
+        }
+    }
+
+    /// The sort of the attributes of its nodes when they are symbols: `symbol`,
     /// `function` or `test`.
     pub fn sort(self) -> Option<&'static str> {
         match self {
@@ -127,7 +161,7 @@ impl AttributeSubject {
     }
 
     /// Whether attributes of this subject are supported: the file and the
-    /// symbols of one file, which facts are built for.
+    /// symbols of one file, which attributes are built for.
     pub fn supported(self) -> bool {
         self == Self::File || self.sort().is_some()
     }
@@ -332,23 +366,33 @@ impl Attribute {
 
     /// What the attribute means to a reader: its subject and field, the types
     /// and defaults of its params and the values each language sets. Never
-    /// what a project configures, and never how the value is computed.
-    pub(crate) fn meaning_content(&self) -> Value {
-        json!({
+    /// what a project configures, and never how the value is computed. `None`
+    /// for an attribute without params: a value the code model could state
+    /// as well changes nothing a judgment was about.
+    pub(crate) fn meaning_content(&self) -> Option<Value> {
+        let params = crate::options::content(
+            self.params.as_ref(),
+            self.languages.iter().map(|(id, l)| (id, &l.params)),
+        );
+        let empty = |key: &str| params[key].as_object().is_none_or(Map::is_empty);
+        if empty("properties") && empty("languages") {
+            return None;
+        }
+        Some(json!({
             "subject": self.subject,
             "field": self.field,
-            "params": crate::options::content(
-                self.params.as_ref(),
-                self.languages.iter().map(|(id, l)| (id, &l.params)),
-            ),
-        })
+            "params": params,
+        }))
     }
 
     /// What the value in `language` depends on besides the code: what the
     /// attribute means (subject, field, params) and the block that computes it
     /// there.
     pub fn revision_in(&self, language: &str) -> Value {
-        json!({ "meaning": self.meaning_content(), "value": self.value_in(language) })
+        json!({
+            "meaning": self.meaning_content().unwrap_or(Value::Null),
+            "value": self.value_in(language),
+        })
     }
 
     /// How the value is computed, in every language.

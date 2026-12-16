@@ -35,7 +35,7 @@ pub fn file(rows: &[Labelled]) -> String {
                 language: "go".to_owned(),
                 file: "a.go".to_owned(),
                 text: (*text).to_owned(),
-                facts: Value::Null,
+                attributes: Value::Null,
                 neighbors: Vec::new(),
             };
             let line = TrainingLine::new(

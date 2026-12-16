@@ -13,9 +13,9 @@ use lighthouse_model::{
 };
 
 use crate::{
-    fact::subject_key,
     layout::{is_declaration, owner_key},
     modules::Declared,
+    native::subject_key,
     text,
 };
 use serde_json::{Value, json};
@@ -26,7 +26,7 @@ const POS_LINE: u64 = 1 << 20;
 /// a run in which a check reads them: what a rule is proven to
 /// contradict (`conflicts`) and the conflicts its examples declare
 /// (`candidates`).
-pub(crate) const COMPUTED_DOCUMENT_FACTS: [&str; 2] = ["conflicts", "candidates"];
+pub(crate) const COMPUTED_RULE_ATTRIBUTES: [&str; 2] = ["conflicts", "candidates"];
 
 /// The span of a declaration whose place the model does not hold.
 const UNPLACED: Span = Span {
@@ -61,7 +61,7 @@ pub(crate) fn extent_of(project: &dyn Model, id: &SymbolId) -> Span {
 
 /// The fields that identify a declaration, for the nodes of a list.
 pub(crate) fn node(project: &dyn Model, s: &Symbol) -> Value {
-    shaped(project, s, true)
+    shaped(project, s, true, &|_| true)
 }
 
 /// The stem of a file: what its provider states, else its name without the
@@ -70,7 +70,7 @@ pub(crate) fn node(project: &dyn Model, s: &Symbol) -> Value {
 pub(crate) fn file_stem(project: &dyn Model, file: &Path) -> String {
     project
         .file(file)
-        .and_then(|f| f.facts.get("stem").cloned())
+        .and_then(|f| f.stem.clone())
         .or_else(|| {
             file.file_stem()
                 .map(|stem| stem.to_string_lossy().into_owned())
@@ -79,49 +79,58 @@ pub(crate) fn file_stem(project: &dyn Model, file: &Path) -> String {
 }
 
 pub(crate) fn symbol(project: &dyn Model, s: &Symbol) -> Value {
-    symbol_with(project, s, true)
+    symbol_with(project, s, true, &|_| true)
 }
 
 /// A symbol as [`symbol`] has it, with the fields that are where it is and
-/// what it says (`doc` too) only when `placed`.
-pub(crate) fn symbol_with(project: &dyn Model, s: &Symbol, placed: bool) -> Value {
-    let lang = project
-        .language_of(s)
-        .map_or_else(String::new, str::to_owned);
-    let module = project.module(s.id.module());
-    let last = module.map_or_else(
-        || {
-            s.id.module()
-                .rsplit('/')
-                .next()
-                .unwrap_or_default()
-                .to_owned()
-        },
-        |m| m.path.rsplit('/').next().unwrap_or(&m.path).to_owned(),
-    );
-    let spelled = module
-        .and_then(|m| m.name.clone())
-        .unwrap_or_else(|| last.clone());
-    let doc = placed
-        .then(|| project.place(&s.id).and_then(|p| p.doc.clone()))
-        .flatten()
-        .unwrap_or_default();
-    let mut value = extended(
-        shaped(project, s, placed),
-        json!({
-        "lang": lang,
-        "name_key": text::key(&s.name),
-        "module_forms": if module.is_some() {
+/// what it says (`doc` too) only when `placed`, and only the fields `want`
+/// names, and its id.
+pub(crate) fn symbol_with(
+    project: &dyn Model,
+    s: &Symbol,
+    placed: bool,
+    want: &dyn Fn(&str) -> bool,
+) -> Value {
+    let mut value = shaped(project, s, placed, want);
+    let Some(map) = value.as_object_mut() else {
+        return value;
+    };
+    if want("language") {
+        let lang = project
+            .language_of(s)
+            .map_or_else(String::new, str::to_owned);
+        map.insert("language".to_owned(), json!(lang));
+    }
+    if want("module_forms") {
+        let module = project.module(s.id.module());
+        let last = module.map_or_else(
+            || {
+                s.id.module()
+                    .rsplit('/')
+                    .next()
+                    .unwrap_or_default()
+                    .to_owned()
+            },
+            |m| m.path.rsplit('/').next().unwrap_or(&m.path).to_owned(),
+        );
+        let spelled = module
+            .and_then(|m| m.name.clone())
+            .unwrap_or_else(|| last.clone());
+        let forms = if module.is_some() {
             json!([
                 { "name": spelled, "key": text::key(&spelled) },
                 { "name": last, "key": text::key(&last) },
             ])
         } else {
             json!([])
-        },
-        }),
-    );
-    if placed && let Some(map) = value.as_object_mut() {
+        };
+        map.insert("module_forms".to_owned(), forms);
+    }
+    if placed && want("doc") {
+        let doc = project
+            .place(&s.id)
+            .and_then(|p| p.doc.clone())
+            .unwrap_or_default();
         map.insert("doc".to_owned(), json!(doc));
     }
     value
@@ -187,7 +196,7 @@ pub(crate) fn edge(project: &dyn Model, e: &Edge) -> Value {
 }
 
 /// A document of the project, such as a rule: its name, the pack its name
-/// puts it in, and where it is written, with the fields in `known`, the facts
+/// puts it in, and where it is written, with the fields in `known`, the attributes
 /// the engine worked out for it (an object, merged in).
 pub(crate) fn document(d: &Document, known: Option<&Value>) -> Value {
     let pack = d.name.split_once('/').map_or(d.name.as_str(), |(p, _)| p);
@@ -206,11 +215,25 @@ pub(crate) fn document(d: &Document, known: Option<&Value>) -> Value {
     value
 }
 
+/// The module of the symbol of `file` that comes first by position, which is
+/// the module its subjects are in; `None` for a file that declares none.
+pub(crate) fn file_module(
+    project: &dyn Model,
+    file: &lighthouse_model::ucm::File,
+) -> Option<String> {
+    project
+        .symbols_in(&file.path)
+        .min_by(|a, b| {
+            (span_of(project, &a.id).start, &a.id).cmp(&(span_of(project, &b.id).start, &b.id))
+        })
+        .map(|s| s.id.module().to_owned())
+}
+
 pub(crate) fn module(m: &Module, declared: &Declared) -> Value {
     json!({
         "path": m.path,
         "name": m.name.clone().unwrap_or_else(|| m.path.clone()),
-        "lang": declared.lang,
+        "language": declared.lang,
         "test_of": m.test_of.clone().unwrap_or_default(),
         "files": declared.files.len(),
         "lines": declared.lines,
@@ -227,8 +250,7 @@ pub(crate) fn file(project: &dyn Model, f: &lighthouse_model::ucm::File, lines: 
         .count();
     json!({
         "path": path(&f.path),
-        "lang": f.analysis_language(),
-        "host_lang": f.lang,
+        "language": f.analysis_language(),
         "test": f.test,
         "generated": f.generated,
         "lines": lines,
@@ -238,46 +260,54 @@ pub(crate) fn file(project: &dyn Model, f: &lighthouse_model::ucm::File, lines: 
 
 /// A node with its place fields (`line`, `col`, `pos`, `end_line` and
 /// `documented`) only when `placed`: without them it is the declaration's
-/// shape, which a body edit leaves as it was.
-fn shaped(project: &dyn Model, s: &Symbol, placed: bool) -> Value {
-    let owner = s.owner.as_ref().and_then(|o| project.symbol(o));
-    let file = project.file(&s.file);
-    let mut value = json!({
-        "id": s.id.as_str(),
-        "name": s.name,
-        "name_key": text::key(&s.name),
-        "kind": s.kind.as_str(),
-        "visibility": visibility(s.visibility),
-        "owner_kind": owner.map_or("", |o| o.kind.as_str()),
-        "owner_visibility": owner.map_or("", |o| visibility(o.visibility)),
-        "file": path(&s.file),
-        // The stem of the declaring file: its name without the extension and
-        // what its language ignores in a name (Go's build constraint suffixes).
-        "file_stem": file_stem(project, &s.file),
-        "module": s.id.module(),
-        "test_role": s.role.map_or("", role),
-        "test": project.in_test(&s.id),
-        "file_test": file.is_some_and(|f| f.test),
-        "generated": file.is_some_and(|f| f.generated),
-        "owner_key": owner_key(s).unwrap_or_default(),
-        "declaration": is_declaration(project, s),
-        // The method implements one a trait or interface declares elsewhere:
-        // its placement and ownership are that declaration's, as the provider says.
-        "implementation": s.implementation,
+/// shape, which a body edit leaves as it was. Only the fields `want` names
+/// are made, and the id.
+fn shaped(project: &dyn Model, s: &Symbol, placed: bool, want: &dyn Fn(&str) -> bool) -> Value {
+    let mut map = serde_json::Map::new();
+    let mut put = |name: &str, value: &dyn Fn() -> Value| {
+        if name == "id" || want(name) {
+            map.insert(name.to_owned(), value());
+        }
+    };
+    let owner = || s.owner.as_ref().and_then(|o| project.symbol(o));
+    let file = || project.file(&s.file);
+    put("id", &|| json!(s.id.as_str()));
+    put("name", &|| json!(s.name));
+    put("name_key", &|| json!(text::key(&s.name)));
+    put("kind", &|| json!(s.kind.as_str()));
+    put("visibility", &|| json!(visibility(s.visibility)));
+    put("owner_kind", &|| {
+        json!(owner().map_or("", |o| o.kind.as_str()))
     });
-    if placed && let Some(map) = value.as_object_mut() {
+    put("owner_visibility", &|| {
+        json!(owner().map_or("", |o| visibility(o.visibility)))
+    });
+    put("file", &|| json!(path(&s.file)));
+    // The stem of the declaring file: its name without the extension and
+    // what its language ignores in a name (Go's build constraint suffixes).
+    put("file_stem", &|| json!(file_stem(project, &s.file)));
+    put("module", &|| json!(s.id.module()));
+    put("test_role", &|| json!(s.role.map_or("", role)));
+    put("test", &|| json!(project.in_test(&s.id)));
+    put("file_test", &|| json!(file().is_some_and(|f| f.test)));
+    put("generated", &|| json!(file().is_some_and(|f| f.generated)));
+    put("owner_key", &|| json!(owner_key(s).unwrap_or_default()));
+    put("declaration", &|| json!(is_declaration(project, s)));
+    // The method implements one a trait or interface declares elsewhere:
+    // its placement and ownership are that declaration's, as the provider says.
+    put("implementation", &|| json!(s.implementation));
+    if placed {
         let place = project.place(&s.id);
         let span = place.map_or(UNPLACED, |p| p.span);
-        map.insert("line".to_owned(), json!(span.start.line));
-        map.insert("col".to_owned(), json!(span.start.col));
-        map.insert("pos".to_owned(), json!(pos(span.start)));
-        map.insert("end_line".to_owned(), json!(span.end.line));
-        map.insert(
-            "documented".to_owned(),
-            json!(place.is_some_and(|p| p.doc.is_some())),
-        );
+        put("line", &|| json!(span.start.line));
+        put("col", &|| json!(span.start.col));
+        put("pos", &|| json!(pos(span.start)));
+        put("end_line", &|| json!(span.end.line));
+        put("documented", &|| {
+            json!(place.is_some_and(|p| p.doc.is_some()))
+        });
     }
-    value
+    Value::Object(map)
 }
 
 fn node_id(node: &Node) -> String {

@@ -19,7 +19,8 @@ fn commented(text: &str) -> Fragment {
             lang: "go".to_owned(),
             generated: false,
             test: false,
-            facts: Default::default(),
+            attributes: Default::default(),
+            ..Default::default()
         }],
         comments: vec![Comment {
             file: "a.go".into(),

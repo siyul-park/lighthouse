@@ -67,7 +67,7 @@ spec:
     - name: visible
       expression: 'params.include_internal ? [''public'', ''internal''] : [''public'']'
     where: |-
-      object.lang != 'cel' && params.symbols.exists(k, k == object.kind) && object.visibility in variables.visible && (variables.owner == null || (variables.owner.visibility in variables.visible && variables.owner.kind != 'interface')) && !(object.kind == 'method'
+      object.language != 'cel' && params.symbols.exists(k, k == object.kind) && object.visibility in variables.visible && (variables.owner == null || (variables.owner.visibility in variables.visible && variables.owner.kind != 'interface')) && !(object.kind == 'method'
            && (object.conventional_method
                || (params.exempt_interface_methods && object.role == 'implementation')))
       && !object.documented

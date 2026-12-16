@@ -1,5 +1,5 @@
 //! The query a tier-F rule translates to agrees with the CEL it came
-//! from: both are run on random fact values generated for the fields the query
+//! from: both are run on random attribute values generated for the fields the query
 //! reads, and must give the same verdict.
 
 use std::collections::BTreeMap;
@@ -10,7 +10,7 @@ use lighthouse_spec::Select;
 use serde_json::{Map, Value, json};
 
 use super::{CelRule, FileScope, Frame, NodeScope};
-use crate::{eval::cel_fact, fact::Subject, manifest::rule_options, views::Request};
+use crate::{eval::cel_var, manifest::rule_options, native::Subject, views::Request};
 
 const SAMPLES: usize = 300;
 /// The fewest samples of a rule that must run for it to count as compared.
@@ -32,7 +32,7 @@ impl Dice {
     }
 }
 
-/// The shape of a fact value as the query reads it.
+/// The shape of an attribute value as the query reads it.
 #[derive(Default)]
 struct Shape {
     fields: BTreeMap<String, Shape>,
@@ -41,6 +41,8 @@ struct Shape {
     members: Option<Box<Shape>>,
     /// How many members the list has, when the conjunction needs it.
     count: Option<usize>,
+    /// Whether the value is there, when the conjunction needs it.
+    there: Option<bool>,
 }
 
 impl Shape {
@@ -48,6 +50,27 @@ impl Shape {
         fields
             .iter()
             .fold(self, |shape, f| shape.fields.entry(f.clone()).or_default())
+    }
+
+    /// Whether the query reads anything of this value.
+    fn touched(&self) -> bool {
+        !self.fields.is_empty()
+            || !self.values.is_empty()
+            || self.members.is_some()
+            || self.there.is_some()
+    }
+
+    /// The module of a sample: none when the query reads none, and where the
+    /// query allows it, sometimes none.
+    fn module(&self, dice: &mut Dice, lax: bool) -> Value {
+        match self.there {
+            Some(false) => Value::Null,
+            None if !self.touched() || dice.below(4) == 0 => Value::Null,
+            _ => {
+                let made = self.make(dice, lax);
+                if made.is_object() { made } else { json!({}) }
+            }
+        }
     }
 
     /// A value of this shape. With `lax`, fields are sometimes missing.
@@ -82,7 +105,7 @@ impl Shape {
         if !self.fields.is_empty() {
             let mut object = Map::new();
             for (name, shape) in &self.fields {
-                if lax && dice.below(10) == 0 {
+                if shape.there == Some(false) || (lax && dice.below(10) == 0) {
                     continue;
                 }
                 object.insert(name.clone(), shape.make(dice, lax));
@@ -170,31 +193,30 @@ fn satisfying(op: Op, given: &Value, offset: i64) -> Vec<Value> {
 /// The shapes of the subject and the file a query reads. With `only`, the
 /// values of the shape satisfy that conjunction, which a random value rarely
 /// does.
-fn shapes(ucq: &Ucq, options: &Value, only: Option<&Cq>) -> (Shape, Shape) {
-    let (mut subject, mut file) = (Shape::default(), Shape::default());
+fn shapes(ucq: &Ucq, options: &Value, only: Option<&Cq>) -> [Shape; 3] {
+    let mut shapes: [Shape; 3] = Default::default();
     for cq in &ucq.cqs {
         place(
             cq,
             options,
             only.is_some_and(|o| std::ptr::eq(o, cq)),
-            &mut subject,
-            &mut file,
+            &mut shapes,
         );
     }
-    (subject, file)
+    shapes
 }
 
 fn locate<'s>(
     path: &Path,
     lists: &BTreeMap<usize, &Path>,
-    subject: &'s mut Shape,
-    file: &'s mut Shape,
+    shapes: &'s mut [Shape; 3],
 ) -> &'s mut Shape {
     match path.root {
-        Root::Subject => subject.at(&path.fields),
-        Root::File => file.at(&path.fields),
+        Root::Subject => shapes[0].at(&path.fields),
+        Root::File => shapes[1].at(&path.fields),
+        Root::Module => shapes[2].at(&path.fields),
         Root::Binder(id) => {
-            let node = locate(lists[&id], lists, subject, file);
+            let node = locate(lists[&id], lists, shapes);
             node.members
                 .get_or_insert_with(Default::default)
                 .at(&path.fields)
@@ -202,11 +224,11 @@ fn locate<'s>(
     }
 }
 
-fn place(cq: &Cq, options: &Value, satisfy: bool, subject: &mut Shape, file: &mut Shape) {
+fn place(cq: &Cq, options: &Value, satisfy: bool, shapes: &mut [Shape; 3]) {
     // A binder's list: the path of its atom.
     let lists: BTreeMap<usize, &Path> = cq.atoms.iter().map(|a| (a.binder, &a.list)).collect();
     for atom in &cq.atoms {
-        let node = locate(&atom.list, &lists, subject, file);
+        let node = locate(&atom.list, &lists, shapes);
         node.members.get_or_insert_with(Default::default);
         if satisfy {
             node.count = Some(1);
@@ -214,14 +236,32 @@ fn place(cq: &Cq, options: &Value, satisfy: bool, subject: &mut Shape, file: &mu
     }
     for (paths, count) in [(&cq.empties, 0), (&cq.filled, 1)] {
         for path in paths {
-            let node = locate(path, &lists, subject, file);
+            let node = locate(path, &lists, shapes);
             node.members.get_or_insert_with(Default::default);
             if satisfy {
                 node.count = Some(count);
             }
         }
     }
+    for (paths, there) in [(&cq.present, true), (&cq.absent, false)] {
+        for path in paths {
+            let node = locate(path, &lists, shapes);
+            if satisfy {
+                node.there = Some(there);
+            }
+        }
+    }
     for cmp in &cq.cmps {
+        if let (Operand::Path(a), Operand::Path(b)) = (&cmp.left, &cmp.right) {
+            // A join: both sides draw from one pool, so they are sometimes
+            // equal and sometimes not.
+            for path in [a, b] {
+                locate(path, &lists, shapes)
+                    .values
+                    .extend([json!("p1"), json!("p2")]);
+            }
+            continue;
+        }
         let (Operand::Path(path), other) = (&cmp.left, &cmp.right) else {
             continue;
         };
@@ -231,7 +271,7 @@ fn place(cq: &Cq, options: &Value, satisfy: bool, subject: &mut Shape, file: &mu
             Operand::Path(_) => None,
         };
         let Some(given) = given else { continue };
-        let node = locate(path, &lists, subject, file);
+        let node = locate(path, &lists, shapes);
         if satisfy {
             node.values.extend(satisfying(cmp.op, &given, path.offset));
             continue;
@@ -336,16 +376,17 @@ fn the_query_of_every_translated_rule_agrees_with_its_cel() {
                     let only = (at % 2 == 1 && !ucq.cqs.is_empty())
                         .then(|| &ucq.cqs[dice.below(ucq.cqs.len())]);
                     let lax = at % 5 == 4;
-                    let (subject, file) = shapes(&ucq, options, only);
+                    let [subject, file, module] = shapes(&ucq, options, only);
                     let (s, f) = (subject.make(&mut dice, lax), file.make(&mut dice, lax));
-                    let expected = judge(&cel, &id, select == Select::File, &s, &f, options);
+                    let m = module.module(&mut dice, lax);
+                    let expected = judge(&cel, &id, select, (&s, &f, &m), options);
                     let Some(expected) = expected else { continue };
                     checked += 1;
                     seen[usize::from(expected)] = true;
                     assert_eq!(
-                        ucq.holds(&s, &f, options),
+                        ucq.holds_in(&s, (&f, &m), options),
                         expected,
-                        "{id}: the query and the CEL differ on subject {s} file {f} options {options}\n{ucq}"
+                        "{id}: the query and the CEL differ on subject {s} file {f} module {m} options {options}\n{ucq}"
                     );
                     if expected {
                         for (at, cq) in ucq.cqs.iter().enumerate() {
@@ -353,7 +394,7 @@ fn the_query_of_every_translated_rule_agrees_with_its_cel() {
                                 cqs: vec![cq.clone()],
                                 binders: ucq.binders,
                             };
-                            witnessed[at] |= one.holds(&s, &f, options);
+                            witnessed[at] |= one.holds_in(&s, (&f, &m), options);
                         }
                     }
                 }
@@ -377,6 +418,33 @@ fn the_query_of_every_translated_rule_agrees_with_its_cel() {
     eprintln!("translated {}: {translated:?}", translated.len());
     eprintln!("rejected {}: {rejected:#?}", rejected.len());
     assert!(!translated.is_empty() && compared > 0);
+}
+
+#[test]
+fn the_generator_draws_both_sides_of_a_join_equal_and_unequal() {
+    let comp = crate::compose(&lighthouse_test_support::libraries()).unwrap();
+    let check: lighthouse_spec::CelCheck =
+        serde_json::from_value(json!({"where": "object.a == request.file.b", "message": "m"}))
+            .unwrap();
+    let ucq = lighthouse_logic::translate(comp.cel(), &check, Select::Symbol).unwrap();
+    let mut dice = Dice(0x9E37_79B9_7F4A_7C15);
+    let (mut equal, mut unequal) = (0, 0);
+
+    for _ in 0..200 {
+        let [subject, file, _] = shapes(&ucq, &json!({}), None);
+        let (s, f) = (subject.make(&mut dice, false), file.make(&mut dice, false));
+        if s["a"] == f["b"] {
+            equal += 1;
+        } else {
+            unequal += 1;
+        }
+        assert_eq!(ucq.holds(&s, &f, &json!({})), s["a"] == f["b"]);
+    }
+
+    assert!(
+        equal > 20 && unequal > 20,
+        "{equal} equal, {unequal} unequal"
+    );
 }
 
 #[test]
@@ -416,23 +484,29 @@ fn the_forms_production_parses_are_translated() {
 fn judge(
     rule: &CelRule,
     id: &str,
-    selects_file: bool,
-    value: &Value,
-    file: &Value,
+    select: Select,
+    (value, file, module): (&Value, &Value, &Value),
     options: &Value,
 ) -> Option<bool> {
     let request = Request::new(id, "warn", "");
     let shared = FileScope::new(
         &rule.variables,
-        cel_fact(options),
+        cel_var(options),
         request,
         rule.variables.held(true),
     );
     // A check that selects files reads the file it judges as `request.file`.
-    let file = if selects_file { value } else { file };
-    shared.request().set_file(cel_fact(file));
-    let subject = Subject::from(cel_fact(value));
-    let judged = NodeScope::new(&shared, Some(subject.val()));
+    let file = if select == Select::File { value } else { file };
+    shared.request().set_file(cel_var(file));
+    // So does a check that selects modules read its module.
+    let module = if select == Select::Module {
+        value
+    } else {
+        module
+    };
+    let module = (!module.is_null()).then(|| cel_var(module));
+    let subject = Subject::from(cel_var(value));
+    let judged = NodeScope::new(&shared, Some(subject.val())).in_module(module);
     let mut frame = Frame::new(id, &rule.variables.library);
     frame.share(&judged);
     frame.truth(&rule.condition).ok()

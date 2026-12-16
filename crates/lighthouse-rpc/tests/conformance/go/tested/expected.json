@@ -299,8 +299,24 @@
         }
       ],
       "file": {
-        "facts": {
-          "inline_bodies": "[{\"line\":7,\"open\":{\"col\":31,\"line\":7},\"close\":{\"col\":43,\"line\":7},\"statements\":[\"return nil\"],\"plain\":true}]"
+        "attributes": {
+          "inline_bodies": [
+            {
+              "close": {
+                "col": 43,
+                "line": 7
+              },
+              "line": 7,
+              "open": {
+                "col": 31,
+                "line": 7
+              },
+              "plain": true,
+              "statements": [
+                "return nil"
+              ]
+            }
+          ]
         },
         "path": "impl/impl.go"
       },

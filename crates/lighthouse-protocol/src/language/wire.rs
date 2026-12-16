@@ -432,8 +432,18 @@ pub struct EmbeddedFile {
     pub text: String,
     #[serde(default)]
     pub test: bool,
+    /// The language of the file's code when it is no code of the language of
+    /// the file itself; the language of the file otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub analysis_language: Option<String>,
+    /// The language of the file evaluates its declarations in the order they
+    /// are written.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ordered: bool,
+    /// What the provider of the file says of it besides that, by name, as the
+    /// natives its manifest declares (`[[spec.attributes]]`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub facts: BTreeMap<String, String>,
+    pub attributes: BTreeMap<String, serde_json::Value>,
     pub regions: Vec<EmbeddedRegion>,
 }
 
@@ -507,11 +517,22 @@ pub struct Fragment {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct FileInfo {
     pub path: String,
-    /// What the provider says of the file besides that, by name, for a
-    /// program to name as `{{ request.file.<name> }}`: the `edition` of a Rust file's
-    /// crate.
+    /// The stem of the file: its name without the extension and what its
+    /// language reads as no part of the name (Go's build constraint
+    /// suffixes). Absent when it is the file's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stem: Option<String>,
+    /// The provider read the file from its source alone, as it does a test
+    /// file the build context excludes: its tests count for what their names
+    /// say, and no rule judges it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub syntactic: bool,
+    /// What the provider says of the file besides that, by name, as the
+    /// natives its manifest declares (`[[spec.attributes]]`): the `edition`
+    /// of a Rust file's crate, the `blocks` of a Go file. A program names one
+    /// as `{{ request.file.<name> }}`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub facts: BTreeMap<String, String>,
+    pub attributes: BTreeMap<String, serde_json::Value>,
 }
 
 /// Package, directory or namespace; `path` identifies it project-wide.

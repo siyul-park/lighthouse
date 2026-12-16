@@ -43,15 +43,15 @@ type inlineBody struct {
 	Plain bool `json:"plain"`
 }
 
-// blocksFact is the name of the file fact that lists the top-level `const` and
+// blocksAttribute is the name of the file attribute that lists the top-level `const` and
 // `var` declarations of a file with the types that relate them.
-const blocksFact = "blocks"
+const blocksAttribute = "blocks"
 
-// inlineBodiesFact is the name of the file fact that lists the function
+// inlineBodiesAttribute is the name of the file attribute that lists the function
 // declarations whose non-empty body sits on the line of its braces.
-const inlineBodiesFact = "inline_bodies"
+const inlineBodiesAttribute = "inline_bodies"
 
-// block records a top-level `const` or `var` declaration for the file fact.
+// block records a top-level `const` or `var` declaration for the file attribute.
 func (u *unit) block(d *ast.GenDecl) {
 	if d.Tok != token.CONST && d.Tok != token.VAR {
 		return
@@ -84,7 +84,7 @@ func (u *unit) declSpec(s *ast.ValueSpec) declSpec {
 	return spec
 }
 
-// publishBlocks sets the file fact once every declaration is recorded.
+// publishBlocks sets the file attribute once every declaration is recorded.
 func (u *unit) publishBlocks() {
 	if len(u.blocks) == 0 {
 		return
@@ -93,10 +93,7 @@ func (u *unit) publishBlocks() {
 	if err != nil {
 		return
 	}
-	if u.frag.File.Facts == nil {
-		u.frag.File.Facts = map[string]string{}
-	}
-	u.frag.File.Facts[blocksFact] = string(data)
+	setAttribute(&u.frag.File, blocksAttribute, data)
 }
 
 // inline records the function declaration when its body is on one line.
@@ -130,7 +127,7 @@ func (u *unit) inline(d *ast.FuncDecl) {
 	u.inlined = append(u.inlined, found)
 }
 
-// publishInline sets the file fact once every function is recorded.
+// publishInline sets the file attribute once every function is recorded.
 func (u *unit) publishInline() {
 	if len(u.inlined) == 0 {
 		return
@@ -139,10 +136,7 @@ func (u *unit) publishInline() {
 	if err != nil {
 		return
 	}
-	if u.frag.File.Facts == nil {
-		u.frag.File.Facts = map[string]string{}
-	}
-	u.frag.File.Facts[inlineBodiesFact] = string(data)
+	setAttribute(&u.frag.File, inlineBodiesAttribute, data)
 }
 
 // signature is the parameter and result types of a function, receiver
@@ -228,4 +222,12 @@ func writtenName(t types.Type, declared *types.TypeName) *types.TypeName {
 // fullPath qualifies a type by the import path of its package.
 func fullPath(p *types.Package) string {
 	return p.Path()
+}
+
+// setAttribute states the JSON value data in the file attribute name.
+func setAttribute(file *sdk.FileInfo, name string, data []byte) {
+	if file.Attributes == nil {
+		file.Attributes = map[string]json.RawMessage{}
+	}
+	file.Attributes[name] = json.RawMessage(data)
 }

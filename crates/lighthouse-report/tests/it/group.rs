@@ -50,7 +50,7 @@ fn entry(rule: &str, severity: Severity, path: &str, line: u32, fingerprint: &st
         attributes: serde_json::Map::new(),
         note: None,
         fingerprint: fingerprint.to_owned(),
-        facts: None,
+        subject: None,
     }
 }
 

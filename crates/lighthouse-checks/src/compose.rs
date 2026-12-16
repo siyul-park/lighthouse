@@ -41,6 +41,38 @@ impl Composition {
             .map_err(|why| Error::invalid("the bundled catalog", why.as_str()))
     }
 
+    /// This composition with the natives `extra` declares added to the registry,
+    /// those of the plugins a project lists. A native two sources declare with
+    /// one schema is held once; with two schemas it is an error that names both
+    /// sources.
+    pub fn with_natives(&self, extra: Vec<lighthouse_spec::Native>) -> Result<Self, String> {
+        let mut natives = self.cel.natives().to_vec();
+        for native in extra {
+            let held = natives
+                .iter()
+                .find(|n| n.subject == native.subject && n.field == native.field);
+            match held {
+                None => natives.push(native),
+                Some(held) if held.schema == native.schema && held.version == native.version => {}
+                Some(held) => {
+                    return Err(format!(
+                        "the native `{}` of `{:?}` is declared by {} and by {} with different schemas",
+                        native.field,
+                        native.subject,
+                        source(&held.by),
+                        source(&native.by)
+                    ));
+                }
+            }
+        }
+        Ok(Self {
+            cel: self.cel.clone().with_natives(natives),
+            functions: Arc::clone(&self.functions),
+            bundled: Arc::clone(&self.bundled),
+            built_in: self.built_in,
+        })
+    }
+
     /// The function catalog of the libraries, sorted by name.
     pub fn functions(&self) -> &[Entry] {
         &self.functions
@@ -95,7 +127,7 @@ fn compose_with(registry: &Registry, built_in: bool) -> Result<Composition, Stri
         .filter_map(|e| e.function.namespace().map(str::to_owned))
         .collect();
     let composition = Composition {
-        cel: Env::new(env, namespaces),
+        cel: Env::new(env, namespaces).with_natives(crate::native::host()),
         functions: functions.into(),
         bundled: Arc::default(),
         built_in,
@@ -107,4 +139,12 @@ fn compose_with(registry: &Registry, built_in: bool) -> Result<Composition, Stri
         composition.bundled().map_err(|e| e.to_string())?;
     }
     Ok(composition)
+}
+
+/// Who declares a native, as a message names it.
+fn source(by: &lighthouse_spec::Observer) -> String {
+    match by {
+        lighthouse_spec::Observer::Host => "the host".to_owned(),
+        lighthouse_spec::Observer::Provider(plugin) => format!("plugin `{plugin}`"),
+    }
 }

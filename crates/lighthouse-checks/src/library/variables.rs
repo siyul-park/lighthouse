@@ -8,7 +8,7 @@ use std::{
 use cel::{Context, Program};
 use lighthouse_spec::{OBJECT, REQUEST, VARIABLES, Variable};
 
-use super::{Needs, check_calls, libraries_called};
+use super::{Absent, Needs, check_calls, libraries_called, needs::MAX_HOPS};
 use crate::{Composition, Error, eval::compile_shared};
 
 /// What a block of CEL is: it decides what `request` has for it.
@@ -56,6 +56,8 @@ pub(crate) struct Variables {
     pub(crate) needs: Needs,
     /// The libraries (id and version) whose functions the programs call.
     pub(crate) libraries: BTreeMap<String, String>,
+    /// What a read may find missing because of the language of its subject.
+    pub(crate) absent: Absent,
 }
 
 impl Variables {
@@ -96,10 +98,12 @@ pub(crate) fn variables(
             ))
         })
         .collect::<Result<_, Error>>()?;
-    let level: Vec<bool> = tainted(&values, reads_object)
-        .into_iter()
-        .map(|tainted| !tainted)
-        .collect();
+    let level: Vec<bool> = tainted(&values, |program| {
+        reads_object(program) || reads_module(program)
+    })
+    .into_iter()
+    .map(|tainted| !tainted)
+    .collect();
     let read: Vec<&Program> = values
         .iter()
         .map(|(_, program)| program.as_ref())
@@ -110,6 +114,7 @@ pub(crate) fn variables(
     check_roots(id, &names, read.iter().copied(), role)?;
     let shared = tainted(&values, |program| {
         reads_object(program)
+            || reads_module(program)
             || lighthouse_spec::root_reads(program, REQUEST)
                 .fields
                 .contains("finding")
@@ -120,7 +125,17 @@ pub(crate) fn variables(
     let used = reached(&values, roots);
     let reached = read_by(roots, &values, &used);
     let object = reached.iter().any(|program| reads_object(program));
-    let needs = Needs::reading_attributed(reached, attributes);
+    let absent = Absent::new(cel.natives(), attributes.clone());
+    let needs = Needs::natives(cel).reading_attributed(reached, attributes);
+    if needs.hops() > MAX_HOPS {
+        return Err(Error::invalid(
+            id,
+            format!(
+                "reads related nodes {} deep; at most {MAX_HOPS}",
+                needs.hops()
+            ),
+        ));
+    }
     let libraries = libraries_called(comp, read.iter().copied());
     Ok(Variables {
         library,
@@ -131,6 +146,7 @@ pub(crate) fn variables(
         reads_object: object,
         needs,
         libraries,
+        absent,
     })
 }
 
@@ -154,6 +170,14 @@ fn tainted(values: &[(String, Arc<Program>)], seed: impl Fn(&Program) -> bool) -
 }
 
 /// Whether `program` reads the `object`.
+/// Whether the program reads `request.module`: the module of the node
+/// judged, not of the file.
+fn reads_module(program: &Program) -> bool {
+    lighthouse_spec::root_reads(program, REQUEST)
+        .fields
+        .contains("module")
+}
+
 fn reads_object(program: &Program) -> bool {
     lighthouse_spec::program_identifiers(program).contains(OBJECT)
 }

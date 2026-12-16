@@ -24,26 +24,32 @@ fn documents() {
 }
 
 #[test]
-fn documents_new_keeps_the_facts_of_each_document_by_its_key() {
+fn documents_new_keeps_the_attributes_of_each_document_by_its_key() {
     let first = rule("a/b", Some("uid-1"));
     let second = rule("a/c", None);
-    let facts = BTreeMap::from([
+    let attributes = BTreeMap::from([
         ("uid-1".to_owned(), json!({ "conflicts": [1] })),
         ("a/c".to_owned(), json!({ "conflicts": [] })),
     ]);
 
-    let found = Documents::new(vec![first.clone(), second.clone()], facts);
+    let found = Documents::new(vec![first.clone(), second.clone()], attributes);
 
-    assert_eq!(found.facts_of(&first), Some(&json!({ "conflicts": [1] })));
-    assert_eq!(found.facts_of(&second), Some(&json!({ "conflicts": [] })));
+    assert_eq!(
+        found.attributes_of(&first),
+        Some(&json!({ "conflicts": [1] }))
+    );
+    assert_eq!(
+        found.attributes_of(&second),
+        Some(&json!({ "conflicts": [] }))
+    );
 }
 
 #[test]
-fn documents_none_has_no_document_and_no_facts() {
+fn documents_none_has_no_document_and_no_attributes() {
     let none = Documents::none();
 
     assert!(none.list().is_empty());
-    assert_eq!(none.facts_of(&rule("a/b", None)), None);
+    assert_eq!(none.attributes_of(&rule("a/b", None)), None);
 }
 
 #[test]
@@ -56,10 +62,10 @@ fn documents_list_is_in_the_order_given() {
 }
 
 #[test]
-fn documents_facts_of_is_none_for_a_document_without_facts() {
+fn documents_attributes_of_is_none_for_a_document_without_attributes() {
     let found = Documents::new(vec![rule("a/b", None)], BTreeMap::new());
 
-    assert_eq!(found.facts_of(&rule("a/b", None)), None);
+    assert_eq!(found.attributes_of(&rule("a/b", None)), None);
 }
 
 #[test]

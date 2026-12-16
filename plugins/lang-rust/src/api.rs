@@ -36,7 +36,7 @@ pub(crate) fn digest(parts: &[&str]) -> String {
 /// The digest of a file without the bodies of its functions: what the rest of
 /// the project can see of it. It is the token stream of the declarations, so
 /// comments and whitespace are not in it, and the doc comments, which are
-/// facts of the fragment, are taken out.
+/// attributes of the fragment, are taken out.
 fn skeleton(file: &SourceFile) -> String {
     let mut items = file.ast.items.clone();
     strip_bodies(&mut items);
