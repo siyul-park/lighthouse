@@ -95,7 +95,7 @@ fn compose_with(registry: &Registry, built_in: bool) -> Result<Composition, Stri
         .filter_map(|e| e.function.namespace().map(str::to_owned))
         .collect();
     let composition = Composition {
-        cel: Env::new(env, namespaces),
+        cel: Env::new(env, namespaces).with_natives(crate::native::host()),
         functions: functions.into(),
         bundled: Arc::default(),
         built_in,

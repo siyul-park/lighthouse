@@ -16,11 +16,10 @@ use crate::{
     Variable,
 };
 
-/// The names an attribute's field may not take: the roots of an expression and
-/// the fields every node has.
-pub const RESERVED_FIELDS: [&str; 8] = [
-    OBJECT, "syntax", "id", "kind", "type", PARAMS, VARIABLES, REQUEST,
-];
+/// The names an attribute's field may not take: the roots of an expression.
+/// What a node has already is a native, which no attribute may share a field
+/// with.
+pub const RESERVED_FIELDS: [&str; 5] = [OBJECT, "syntax", PARAMS, VARIABLES, REQUEST];
 
 pub use lighthouse_model::AttributeParams;
 

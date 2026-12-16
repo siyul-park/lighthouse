@@ -21,6 +21,7 @@ mod ignores;
 mod kinds;
 mod model_check;
 mod name;
+mod native;
 mod options;
 mod origin;
 mod pack;
@@ -64,6 +65,7 @@ pub use kinds::{
     TREE, VIRTUAL, key, text,
 };
 pub use model_check::ModelCheck;
+pub use native::{Definition, Languages, Native, Observer};
 pub use options::{LIMIT_ROLES, OptionSchema, OptionType, OptionsSchema, Shape, limit};
 pub use origin::{Origin, Origins, is_root, is_subject, rooted_in};
 pub use pack::{Pack, Section};

@@ -93,10 +93,22 @@ fn a_field_is_unique_over_the_hierarchy_snake_case_and_not_reserved() {
     assert!(error.contains("already a field"), "{error}");
     let apart = [symbol("a", "file", "ok"), symbol("b", "symbol", "ok")];
     assert!(catalog(&apart, "").is_ok());
-    for field in ["object", "params", "request", "variables", "id", "kind"] {
+    for field in ["object", "params", "request", "variables", "syntax"] {
         let reserved = [symbol("a", "file", field)];
         assert!(catalog(&reserved, "").is_err(), "{field}");
     }
+    // What a node has already is a native, which an attribute cannot share a
+    // field with; the nodes of another subject may.
+    for (subject, field) in [("symbol", "id"), ("function", "kind"), ("test", "type")] {
+        let error = catalog(&[symbol("a", subject, field)], "")
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains("already a native"),
+            "{subject}.{field}: {error}"
+        );
+    }
+    assert!(catalog(&[symbol("a", "file", "id")], "").is_ok());
     for field in [
         "Bad",
         "two__words",

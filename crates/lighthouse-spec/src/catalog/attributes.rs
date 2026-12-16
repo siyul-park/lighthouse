@@ -101,7 +101,11 @@ pub(super) fn reads_of_rule(
 
 /// The rules the attributes hold to together, each one's direct reads, and for
 /// each rule the attributes it reads.
-pub(super) fn settle(packs: &mut [Pack], attributes: &mut [Attribute]) -> Result<(), Error> {
+pub(super) fn settle(
+    packs: &mut [Pack],
+    attributes: &mut [Attribute],
+    natives: &[crate::Native],
+) -> Result<(), Error> {
     let mut ids = BTreeSet::new();
     for attribute in attributes.iter() {
         if !ids.insert(attribute.id()) {
@@ -109,6 +113,7 @@ pub(super) fn settle(packs: &mut [Pack], attributes: &mut [Attribute]) -> Result
         }
     }
     fields(attributes)?;
+    clashes(attributes, natives)?;
     let own: Vec<BTreeMap<String, Vec<AttributeRef>>> = attributes
         .iter()
         .map(|a| {
@@ -357,4 +362,41 @@ fn cycles(linked: &BTreeMap<&str, Vec<&str>>) -> Result<(), Error> {
         }
         None => Ok(()),
     }
+}
+
+/// No attribute shares a field with a native of a node it is a field of, and
+/// no two natives share one.
+fn clashes(attributes: &[Attribute], natives: &[crate::Native]) -> Result<(), Error> {
+    for (at, a) in natives.iter().enumerate() {
+        for b in &natives[at + 1..] {
+            if a.field == b.field && (a.subject.covers(b.subject) || b.subject.covers(a.subject)) {
+                return Err(Error::invalid(
+                    &format!("{}.{}", b.subject.name(), b.field),
+                    format!(
+                        "native defined twice: `{}` of `{}` and `{}`",
+                        a.field,
+                        a.subject.name(),
+                        b.subject.name()
+                    ),
+                ));
+            }
+        }
+    }
+    for attribute in attributes {
+        if let Some(native) = natives.iter().find(|n| {
+            n.field == attribute.field
+                && (n.subject.covers(attribute.subject) || attribute.subject.covers(n.subject))
+        }) {
+            return Err(Error::invalid(
+                attribute.id(),
+                format!(
+                    "field `{}` of `{}` is already a native of `{}`",
+                    attribute.field,
+                    attribute.subject.name(),
+                    native.subject.name()
+                ),
+            ));
+        }
+    }
+    Ok(())
 }

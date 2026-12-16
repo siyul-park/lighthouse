@@ -25,6 +25,7 @@ type Extension = fn(&mut cel::Env) -> Result<(), DeclarationError>;
 struct Inner {
     env: Arc<cel::Env>,
     namespaces: BTreeSet<String>,
+    natives: Vec<crate::Native>,
     compiled: Mutex<Compiled>,
 }
 
@@ -42,8 +43,27 @@ impl Env {
         Self(Arc::new(Inner {
             env: Arc::new(env),
             namespaces: namespaces.into_iter().collect(),
+            natives: Vec::new(),
             compiled: Mutex::default(),
         }))
+    }
+
+    /// The environment with the natives the host and the providers observe:
+    /// the registry's side of what a rule reads, checked against when a
+    /// catalog is loaded.
+    #[must_use]
+    pub fn with_natives(self, natives: Vec<crate::Native>) -> Self {
+        Self(Arc::new(Inner {
+            env: self.0.env.clone(),
+            namespaces: self.0.namespaces.clone(),
+            natives,
+            compiled: Mutex::default(),
+        }))
+    }
+
+    /// The natives of the registry.
+    pub fn natives(&self) -> &[crate::Native] {
+        &self.0.natives
     }
 
     /// The environment of the `cel` crate alone, with no library.

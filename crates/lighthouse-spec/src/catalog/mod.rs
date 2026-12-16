@@ -222,7 +222,11 @@ impl Catalog {
         if let Some(cel) = read {
             self.read_attributes(cel)?;
         }
-        attributes::settle(&mut self.packs, &mut self.attributes)?;
+        attributes::settle(
+            &mut self.packs,
+            &mut self.attributes,
+            read.map_or(&[], Env::natives),
+        )?;
         let listing: String = self
             .rules()
             .map(|d| format!("{}:{}\n", d.id(), d.version()))

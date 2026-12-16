@@ -634,3 +634,55 @@ fn a_revert_of_a_comment_edit_runs_no_attribute_and_no_index() {
 fn specs_path(at: usize) -> String {
     format!("p{at}.rs")
 }
+
+#[test]
+fn the_builder_emits_exactly_the_symbol_natives_of_the_table() {
+    let ws = Workspace::new(".");
+    let mut specs = vec![spec("m0", &["x", "y"]), spec("m1", &["z"])];
+    specs[0].tested = true;
+    specs[0].methods = vec!["x".to_owned(), "y".to_owned()];
+    specs[0].calls.push(("x".to_owned(), "m1::z".to_owned()));
+    let project = Project::merge(fragments(&specs));
+    let local = Local::new(
+        &project,
+        &ws,
+        [
+            (SYMBOL.to_owned(), everything()),
+            (FUNCTION.to_owned(), everything()),
+            (TEST.to_owned(), everything()),
+        ],
+    );
+    let mut emitted = BTreeSet::new();
+    for symbol in project.symbols() {
+        let file = symbol.file.to_string_lossy();
+        for kind in [SYMBOL, FUNCTION, TEST] {
+            let key = attribute_key(kind, &class_of(&everything()), &file);
+            let natives = local
+                .pull(NATIVE, &key)
+                .unwrap()
+                .downcast::<Natives>()
+                .unwrap();
+            if let Some(Data::Map(map)) = natives.get(symbol.id.as_str()).and_then(|b| b.native()) {
+                emitted.extend(map.keys().cloned());
+            }
+        }
+    }
+    let table: BTreeSet<String> = crate::native::host()
+        .into_iter()
+        .filter(|n| {
+            use lighthouse_spec::AttributeSubject as S;
+            matches!(n.subject, S::Symbol | S::Function | S::Test)
+        })
+        .map(|n| n.field)
+        .collect();
+    let undeclared: Vec<_> = emitted.difference(&table).collect();
+    let unobserved: Vec<_> = table.difference(&emitted).collect();
+    assert!(
+        undeclared.is_empty(),
+        "the builder emits what the table lacks: {undeclared:?}"
+    );
+    assert!(
+        unobserved.is_empty(),
+        "the table has rows the builder does not emit: {unobserved:?}"
+    );
+}

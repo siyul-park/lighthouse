@@ -17,6 +17,8 @@ use lighthouse_spec::{AttributeSubject, Select};
 
 use crate::eval::Var;
 
+mod table;
+
 /// The kind of the attributes of a subject, which [`lighthouse_plugin::Queries`]
 /// answers by name.
 pub const NATIVE: &str = "native";
@@ -240,4 +242,9 @@ pub fn attribute_of(key: &str) -> (&str, &str, &str) {
 pub fn class_of(reads: &Reads) -> String {
     let bytes = serde_json::to_vec(reads).unwrap_or_default();
     blake3::hash(&bytes).to_hex()[..16].to_owned()
+}
+
+/// The natives the host observes.
+pub(crate) fn host() -> Vec<lighthouse_spec::Native> {
+    table::natives()
 }
