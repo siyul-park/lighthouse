@@ -125,3 +125,37 @@ fn a_single_rule_claim_removes_the_whole_directive() {
 
     assert_eq!(slice(text, rule_span(&at, Some(0))), text);
 }
+
+#[test]
+fn a_directive_has_exactly_the_natives_of_the_table() {
+    let text = "// lighthouse-disable-next-line a/x -- reason";
+    let comment = Comment {
+        file: PathBuf::from("x.go"),
+        span: Span {
+            start: Position { line: 1, col: 1 },
+            end: Position {
+                line: 1,
+                col: count(text.len()) + 1,
+            },
+        },
+        text: text.to_owned(),
+        attached_to: None,
+    };
+    let (index, directive) = annotation::directives(text).pop().unwrap();
+    let at = Located {
+        comment: &comment,
+        index,
+        line: 1,
+        directive,
+    };
+    let value = directive_value(&at, "a/x", None, Some(0));
+    let emitted: BTreeSet<String> = value.as_object().unwrap().keys().cloned().collect();
+    let table: BTreeSet<String> = lighthouse_test_support::cel()
+        .natives()
+        .iter()
+        .filter(|n| n.subject == lighthouse_spec::AttributeSubject::Directive)
+        .map(|n| n.field.clone())
+        .collect();
+
+    assert_eq!(emitted, table);
+}

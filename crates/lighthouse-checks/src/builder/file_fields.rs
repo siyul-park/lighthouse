@@ -7,9 +7,7 @@ use lighthouse_model::ucm::File;
 use serde_json::{Value, json};
 
 use super::Builder;
-use lighthouse_spec::AttributeSubject;
-
-use crate::{base, native};
+use crate::base;
 
 /// The stem suffix of a test file, after which comes the source file's stem.
 const TEST_SUFFIX: &str = "_test";
@@ -41,7 +39,8 @@ impl Builder<'_> {
     /// the attribute, and none for a language that has not.
     pub(super) fn provider_list(&self, file: &File, name: &str) -> Option<Value> {
         file.attributes.get(name).cloned().or_else(|| {
-            native::offered(AttributeSubject::File, name, file.analysis_language())
+            self.needs
+                .offered(name, file.analysis_language())
                 .then(|| json!([]))
         })
     }

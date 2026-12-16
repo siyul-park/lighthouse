@@ -10,7 +10,9 @@ use cel::{
     },
 };
 use lighthouse_plugin::Reads;
-use lighthouse_spec::{Env, Origin, Origins, PARAMS, TemplatePart, is_subject, rooted_in};
+use lighthouse_spec::{
+    Env, Languages, Origin, Origins, PARAMS, TemplatePart, is_subject, rooted_in,
+};
 
 /// The fields of the model that the expressions read. Found once, when the
 /// check is compiled.
@@ -40,9 +42,33 @@ pub(crate) struct Needs {
     /// Where the values the expressions read come from: which fields are
     /// attributes, and what comprehensions bind to data.
     origins: Origins,
+    /// The natives observed in some languages only, by field: the one source
+    /// of what a language offers, the environment's.
+    restricted: Vec<(String, Languages)>,
 }
 
 impl Needs {
+    /// These needs, for the natives of `cel`.
+    #[must_use]
+    pub(crate) fn with_natives(mut self, cel: &Env) -> Self {
+        self.restricted = cel
+            .natives()
+            .iter()
+            .filter(|native| matches!(native.languages, Languages::Only(_)))
+            .map(|native| (native.field.clone(), native.languages.clone()))
+            .collect();
+        self
+    }
+
+    /// Whether the subjects of `language` have the native `field`: every
+    /// native that is no restricted one is offered.
+    pub(crate) fn offered(&self, field: &str, language: &str) -> bool {
+        self.restricted
+            .iter()
+            .filter(|(name, _)| name == field)
+            .all(|(_, languages)| languages.includes(language))
+    }
+
     /// What `expressions` read, and the holes of `templates`. A source that
     /// does not compile asks for nothing: compiling it is an error elsewhere.
     pub(crate) fn of<'a>(
@@ -140,6 +166,7 @@ impl Needs {
             positions: Vec::new(),
             ranges: Vec::new(),
             origins: self.origins.unbound(),
+            restricted: self.restricted.clone(),
         }
     }
 

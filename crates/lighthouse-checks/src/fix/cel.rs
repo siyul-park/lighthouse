@@ -4,7 +4,7 @@
 use cel::Program;
 use lighthouse_plugin::{Error as PluginError, FixRequest, Text, ValuesRequest};
 use lighthouse_spec::{AttributeRef, Rule, Select};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use super::{
     edits::{self, Lowered, Place},
@@ -158,12 +158,11 @@ impl EditsFixer {
             // What the fix reads is not available for the language of the
             // file: it proposes no edits there.
             Err(e)
-                if node.unavailable().is_some()
-                    || self
-                        .variables
-                        .absent
-                        .field(&e, language.unwrap_or_default())
-                        .is_some() =>
+                if self
+                    .variables
+                    .absent
+                    .field(&e, language.unwrap_or_default(), &self.edits)
+                    .is_some() =>
             {
                 return Ok(Ok(Vec::new()));
             }
@@ -235,7 +234,6 @@ impl EditsFixer {
         // held: the fix is not applicable where it is read.
         let variables = match scope.held_values() {
             Ok(variables) => variables,
-            Err(_) if scope.unavailable().is_some() => Map::new(),
             Err(message) => {
                 return Err(PluginError::Failed(format!("{id}: fix: {message}")));
             }

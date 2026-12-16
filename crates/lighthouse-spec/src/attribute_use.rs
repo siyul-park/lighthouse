@@ -14,6 +14,9 @@ use crate::{AttributeSubject, FieldRead};
 pub struct AttributeUse {
     /// The fields the rule's expressions read of nodes.
     pub(crate) reads: Vec<FieldRead>,
+    /// The attributes of the file its command lines name, in the form
+    /// `{{ request.file.<name> }}`; each is among `reads` too.
+    pub(crate) holes: Vec<String>,
     /// The kind of node the rule selects, when it is one an attribute can
     /// be a field of.
     pub(crate) select: Option<AttributeSubject>,
@@ -64,6 +67,11 @@ impl AttributeUse {
     /// The attributes read directly, with their fields and subjects.
     pub fn refs(&self) -> &[AttributeRef] {
         &self.refs
+    }
+
+    /// The attributes of the file the command lines of the block name.
+    pub fn holes(&self) -> &[String] {
+        &self.holes
     }
 
     /// The attributes read directly or through others, by id.

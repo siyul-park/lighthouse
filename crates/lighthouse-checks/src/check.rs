@@ -21,7 +21,7 @@ use crate::{
     Composition, Error,
     cel_rule::CelRule,
     command::{self, CommandRule},
-    library,
+    library::{self, Absent},
     manifest::{rule_manifest, rule_options, validate_options},
     native::class_of,
 };
@@ -78,7 +78,12 @@ impl Check {
                     comp.bundled()
                         .map_err(|e| Error::invalid(id, e.to_string()))?,
                 );
-                Some(Arc::new(CommandRule::new(arms, &rule.title, bundled)))
+                Some(Arc::new(CommandRule::new(
+                    arms,
+                    &rule.title,
+                    bundled,
+                    Absent::new(comp.cel().natives(), BTreeSet::new()),
+                )))
             }
             None => None,
         };

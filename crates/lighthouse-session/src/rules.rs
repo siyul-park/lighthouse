@@ -446,7 +446,13 @@ fn unserved(
 /// for each: where it reads one it is not applicable, and nothing is refused.
 fn may_not_apply(out: &mut String, catalog: &Catalog, rule: &Rule) {
     let mut by_attribute: BTreeMap<String, BTreeSet<&str>> = BTreeMap::new();
-    for language in rule.examples.iter().map(|e| e.language.as_str()) {
+    let languages: BTreeSet<&str> = rule
+        .examples
+        .iter()
+        .map(|e| e.language.as_str())
+        .chain(rule.languages.keys().map(String::as_str))
+        .collect();
+    for language in languages {
         for attribute in catalog.may_not_apply(rule, language) {
             by_attribute.entry(attribute).or_default().insert(language);
         }

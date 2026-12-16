@@ -32,7 +32,7 @@ CREATE TABLE findings (
     reopened          INTEGER NOT NULL DEFAULT 0,
     last_message      TEXT NOT NULL,
     last_evidence     TEXT NOT NULL,
-    last_attributes        TEXT NOT NULL,
+    last_attributes   TEXT NOT NULL,
     last_params       TEXT NOT NULL DEFAULT '{}',
     lighthouse_version TEXT,
     catalog_version   TEXT,

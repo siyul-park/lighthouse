@@ -209,3 +209,45 @@ fn a_catalog_says_what_a_rule_reads_that_a_language_has_not() {
     assert_eq!(catalog.may_not_apply(rule, "rust"), ["file.blocks"]);
     assert!(catalog.may_not_apply(rule, "go").is_empty());
 }
+
+#[test]
+fn a_command_line_that_names_an_attribute_of_the_file_reads_a_native_that_is_text() {
+    use lighthouse_spec::Catalog;
+    use lighthouse_test_support::catalog::rule_with;
+
+    let command = |hole: &str| {
+        format!(
+            "  check:
+    type: command
+    command: [tool, \"{{{{ request.file.{hole} }}}}\"]
+    stdin: file
+  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{{ path: a.go, body: 'package a' }}]
+      expect: [{{ line: 1 }}]
+    - name: good
+      language: go
+      kind: valid
+      files: [{{ path: a.go, body: 'package a' }}]
+"
+        )
+    };
+    let env = lighthouse_test_support::cel();
+    let load = |hole: &str| Catalog::from_files(rule_with(&command(hole)), &env);
+
+    let stem = load("edition");
+    assert!(stem.is_ok(), "{:?}", stem.err().map(|e| e.to_string()));
+    let typo = load("typo").err().expect("refused").to_string();
+    assert!(typo.contains("request.file.typo"), "{typo}");
+    let catalog = load("edition").unwrap();
+    assert_eq!(
+        catalog.rule("p/a").unwrap().attribute_use().holes(),
+        ["edition"]
+    );
+    assert!(
+        load("syntactic").is_err(),
+        "a native whose value is no text"
+    );
+}

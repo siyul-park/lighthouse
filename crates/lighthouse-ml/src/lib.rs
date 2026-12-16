@@ -27,7 +27,6 @@ pub(crate) fn told<'r>(references: &'r References, subject: &Subject) -> &'r Rul
     references
         .get(&subject.state.language)
         .or_else(|| references.get(""))
-        .or_else(|| references.values().next())
         .expect("a rule has a reference")
 }
 

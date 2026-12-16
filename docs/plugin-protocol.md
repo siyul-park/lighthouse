@@ -228,6 +228,10 @@ Result `{ units, notices, incomplete, timings? }`: `notices` and `incomplete` ar
   the crate that holds each file, the Go provider the `blocks` and `inline_bodies` of a file. `stem` is the
   name of the file without the extension and without what its language reads as no part of the name (Go's
   build constraint suffixes), and `syntactic` says the provider read the file from its source alone.
+  The names `stem`, `syntactic`, `ordered` and `regions` are the host's, and a manifest may not declare them.
+  Today a rule can read only the natives that the plugins shipped with the binary declare (the `lang-go` and
+  `lang-rust` manifests are compiled in); the declarations of any other plugin are checked on the wire, and a
+  rule that reads one fails to load until the registry is made for the project's plugins.
   A requested file with no fragment is incomplete. Files the provider
   deliberately skips (excluded by the build context) get an empty
   fragment. A provider never says whether a file is generated:

@@ -286,11 +286,7 @@ impl Evaluation<'_> {
             .absent_in(&self.rule.variables.absent, language);
         frame.share(judged);
         match self.judge_frame(&frame, place, key) {
-            Err(_)
-                if let Some(field) = frame
-                    .unavailable()
-                    .or_else(|| judged.unavailable().map(str::to_owned)) =>
-            {
+            Err(_) if let Some(field) = frame.unavailable() => {
                 self.skipped.borrow_mut().insert(field);
                 Ok(None)
             }

@@ -229,25 +229,20 @@ impl Block {
         let node = NodeScope::new(file, Some(node));
         let mut scope = self.variables.library.new_inner_scope();
         scope.set_variable_resolver(&node);
-        let value = self.expression.execute(&scope);
-        if node.unavailable().is_some() {
-            return Ok(None);
-        }
-        if let Some(message) = node.failure() {
-            return Err(message.to_owned());
-        }
-        match value {
+        match self.expression.execute(&scope) {
             Ok(value) => Ok(Some(to_json(&value))),
-            Err(e)
+            Err(e) => {
+                let language = file.request().language();
                 if self
                     .variables
                     .absent
-                    .field(&e, file.request().language())
-                    .is_some() =>
-            {
-                Ok(None)
+                    .field(&e, language, &self.expression)
+                    .is_some()
+                {
+                    return Ok(None);
+                }
+                Err(node.failure().map_or_else(|| e.to_string(), str::to_owned))
             }
-            Err(e) => Err(e.to_string()),
         }
     }
 }

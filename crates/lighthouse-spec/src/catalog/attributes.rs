@@ -16,12 +16,16 @@ use crate::{
 struct Reading {
     sources: Vec<String>,
     selects: Vec<Option<Select>>,
+    /// The attributes of the file its command lines name, as
+    /// `{{ request.file.<name> }}`.
+    holes: Vec<String>,
 }
 
 impl Reading {
     fn add(&mut self, other: &Self) {
         self.sources.extend(other.sources.iter().cloned());
         self.selects.extend(other.selects.iter().copied());
+        self.holes.extend(other.holes.iter().cloned());
     }
 
     /// The kind of node the block selects.
@@ -93,7 +97,14 @@ pub(super) fn reads_of_rule(
     }
     let uses_of = |reading: &Reading| -> Result<AttributeUse, Error> {
         let found = reads(cel, id, reading.sources.iter().map(String::as_str), fields)?;
+        let holes: BTreeSet<String> = reading.holes.iter().cloned().collect();
+        let mut found: BTreeSet<FieldRead> = found;
+        found.extend(holes.iter().map(|field| FieldRead {
+            anchor: Anchor::RequestFile,
+            field: field.clone(),
+        }));
         Ok(AttributeUse {
+            holes: holes.into_iter().collect(),
             reads: found.into_iter().collect(),
             select: reading.select(&rule),
             node: reading.node(&rule),
@@ -235,6 +246,20 @@ fn read_block(rule: &Rule, check: Option<&Check>, fix: Option<&Fix>) -> Result<R
         reading
             .sources
             .extend(fix.kind.block().sources().into_iter().map(str::to_owned));
+    }
+    let programs = check
+        .and_then(|check| check.kind.block().program())
+        .into_iter()
+        .chain(fix.and_then(|fix| fix.kind.block().program()));
+    for program in programs {
+        reading.holes.extend(
+            program
+                .command
+                .iter()
+                .chain(&program.batch)
+                .filter_map(|arg| crate::file_attribute(arg))
+                .map(str::to_owned),
+        );
     }
     Ok(reading)
 }
@@ -475,6 +500,7 @@ fn declared(
             }
         }
     };
+    let mut unwritten = BTreeSet::new();
     for rule in packs
         .iter()
         .flat_map(|p| &p.sections)
@@ -487,12 +513,31 @@ fn declared(
         for block in uses.blocks.values() {
             check(rule.id(), &block.reads, block.node);
         }
+        // What a command line names of the file is a value a provider or the
+        // host states, as text.
+        for hole in std::iter::once(uses)
+            .chain(uses.blocks.values())
+            .flat_map(AttributeUse::holes)
+        {
+            let text = natives.iter().any(|n| {
+                n.field == *hole
+                    && n.subject == AttributeSubject::File
+                    && n.schema.get("type").and_then(Value::as_str) == Some("string")
+            });
+            if !text {
+                unwritten.insert(format!(
+                    "{}: `{{{{ request.file.{hole} }}}}` names no native of a file whose value is text",
+                    rule.id()
+                ));
+            }
+        }
     }
     for attribute in attributes {
         for (_, reads) in attribute.read_fields() {
             check(attribute.id(), reads, Some(attribute.subject));
         }
     }
+    problems.extend(unwritten);
     if problems.is_empty() {
         return Ok(());
     }

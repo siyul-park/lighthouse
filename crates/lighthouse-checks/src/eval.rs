@@ -96,8 +96,10 @@ impl<'a> Frame<'a> {
         self
     }
 
-    /// The attribute an expression read that the subject's language has not,
-    /// if one did: the judgment is not applicable to the subject.
+    /// The attribute the error of the last program run found missing, if it
+    /// is one the subject's language has not: the judgment is not applicable
+    /// to the subject. Any other error, and a program that returned a value,
+    /// leave it none.
     pub(crate) fn unavailable(&self) -> Option<String> {
         self.unavailable.borrow().clone()
     }
@@ -108,14 +110,12 @@ impl<'a> Frame<'a> {
     }
 
     pub(crate) fn run(&self, program: &Program) -> Result<cel::Value, PluginError> {
-        program.execute(&self.context).map_err(|e| {
-            if let Some((absent, language)) = self.absence
-                && let Some(field) = absent.field(&e, language)
-            {
-                self.unavailable.borrow_mut().get_or_insert(field);
-            }
-            self.fail(e)
-        })
+        let ran = program.execute(&self.context);
+        *self.unavailable.borrow_mut() = match (&ran, self.absence) {
+            (Err(e), Some((absent, language))) => absent.field(e, language, program),
+            _ => None,
+        };
+        ran.map_err(|e| PluginError::Incomplete(format!("{}: execution error: {e}", self.rule)))
     }
 
     pub(crate) fn truth(&self, program: &Program) -> Result<bool, PluginError> {
@@ -156,6 +156,7 @@ impl<'a> Frame<'a> {
     }
 
     pub(crate) fn fail(&self, message: impl std::fmt::Display) -> PluginError {
+        *self.unavailable.borrow_mut() = None;
         PluginError::Incomplete(format!("{}: execution error: {message}", self.rule))
     }
 }

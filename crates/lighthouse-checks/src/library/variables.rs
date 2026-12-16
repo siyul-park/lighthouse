@@ -123,7 +123,7 @@ pub(crate) fn variables(
     let reached = read_by(roots, &values, &used);
     let object = reached.iter().any(|program| reads_object(program));
     let absent = Absent::new(cel.natives(), attributes.clone());
-    let needs = Needs::reading_attributed(reached, attributes);
+    let needs = Needs::reading_attributed(reached, attributes).with_natives(cel);
     let libraries = libraries_called(comp, read.iter().copied());
     Ok(Variables {
         library,

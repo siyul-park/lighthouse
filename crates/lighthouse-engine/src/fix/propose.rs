@@ -399,17 +399,10 @@ impl<'e> Proposer<'e> {
             .registry
             .fixer(id)
             .ok_or_else(|| format!("fixer `{id}` is not registered"))?;
-        let language = outcome
-            .project
-            .file(&finding.file)
-            .map_or("", |f| f.lang.as_str());
-        if let Some(gap) = self.overlay_gap(language) {
+        let (overlay, analysis) = gate_languages(outcome.project.file(&finding.file));
+        if let Some(gap) = self.overlay_gap(overlay) {
             return Err(gap);
         }
-        let analysis = outcome
-            .project
-            .file(&finding.file)
-            .map_or("", |f| f.analysis_language());
         if let Some(missing) =
             self.lacking(&finding.rule_id, analysis, &fixer.requirements_in(analysis))
         {
@@ -690,6 +683,13 @@ enum Slot {
     Done(Box<Result<Proposal, String>>),
 }
 
+/// The languages a fix of `file` is gated by: the language of the host file,
+/// whose provider analyzes the overlay the edit is verified in, and the
+/// language the file is analyzed as, whose capabilities the fix needs.
+pub(super) fn gate_languages(file: Option<&lighthouse_model::ucm::File>) -> (&str, &str) {
+    file.map_or(("", ""), |f| (f.lang.as_str(), f.analysis_language()))
+}
+
 /// The finding left without a fix, and why.
 fn declining(finding: &Diagnostic, reason: String) -> DeclinedFix {
     DeclinedFix {
@@ -706,3 +706,6 @@ fn not_open() -> Error {
         "the graph is not open".to_owned(),
     ))
 }
+
+#[cfg(test)]
+mod tests;

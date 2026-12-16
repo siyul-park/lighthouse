@@ -686,3 +686,84 @@ fn the_builder_emits_exactly_the_symbol_natives_of_the_table() {
         "the table has rows the builder does not emit: {unobserved:?}"
     );
 }
+
+#[test]
+fn the_builder_emits_exactly_the_natives_of_the_table_for_a_module_an_edge_an_event_and_a_rule() {
+    use lighthouse_model::{
+        Document,
+        ucm::{Event, EventKind},
+    };
+    use lighthouse_spec::AttributeSubject as S;
+
+    let ws = Workspace::new(".");
+    let mut specs = vec![spec("m0", &["x", "y"]), spec("m1", &["z"])];
+    specs[0].imports = vec!["m1".to_owned()];
+    specs[0].calls.push(("x".to_owned(), "m1::z".to_owned()));
+    let mut parts = fragments(&specs);
+    parts[0].functions[0].events.push(Event {
+        kind: EventKind::Panic,
+        span: at(1),
+        detail: None,
+    });
+    let project = Project::merge(parts);
+    let indexes = crate::indexes::Computed::new(&project, &ws);
+    let needs = crate::library::Needs::reading_fields(&everything());
+    let over = crate::builder::Over {
+        model: &project,
+        indexes: &indexes,
+        ws: &ws,
+    };
+    let builder = crate::builder::Builder::over(over, &needs, "rust");
+    let keys = |value: serde_json::Value| -> BTreeSet<String> {
+        value.as_object().unwrap().keys().cloned().collect()
+    };
+    let table = |subject: S| -> BTreeSet<String> {
+        crate::native::host()
+            .into_iter()
+            .filter(|n| n.subject == subject)
+            .map(|n| n.field)
+            .collect()
+    };
+
+    let declared = crate::modules::index(&project);
+    let (path, module) = declared.iter().next().unwrap();
+    let module = project.module(path).unwrap();
+    assert_eq!(
+        keys(builder.module(module, &declared[module.path.as_str()])),
+        table(S::Module)
+    );
+    let edge = project.edges().next().unwrap();
+    assert_eq!(keys(crate::base::edge(&project, edge)), table(S::Edge));
+    let function = project
+        .symbols()
+        .find(|s| {
+            project
+                .function(&s.id)
+                .is_some_and(|f| !f.events.is_empty())
+        })
+        .unwrap();
+    let events = builder.event_fields(function);
+    assert_eq!(
+        keys(crate::eval::to_json(
+            &cel::Value::try_from(events[0].native.as_ref()).unwrap()
+        )),
+        table(S::Event)
+    );
+    let document = Document {
+        file: "r.yaml".into(),
+        at: at(1).start,
+        kind: "Rule".to_owned(),
+        name: "p/a".to_owned(),
+        uid: None,
+        labels: Default::default(),
+    };
+    let known: serde_json::Value = crate::base::COMPUTED_RULE_ATTRIBUTES
+        .iter()
+        .map(|field| ((*field).to_owned(), serde_json::Value::Null))
+        .collect::<serde_json::Map<_, _>>()
+        .into();
+    assert_eq!(
+        keys(crate::base::document(&document, Some(&known))),
+        table(S::Rule)
+    );
+}

@@ -34,7 +34,7 @@ pub(crate) use arms::Arms;
 use serde_json::{Map, Value, json};
 use tempfile::TempDir;
 
-use crate::glob::slashed;
+use crate::{glob::slashed, library::Absent};
 
 /// The most bytes of arguments one run is given; more files go to more runs.
 const ARGUMENT_BUDGET: usize = 96 * 1024;
@@ -53,6 +53,8 @@ pub(crate) struct CommandRule {
     /// files, which a program that reads files is run in, and the digest of
     /// the texts it holds.
     copy: Mutex<Option<(String, Arc<TempDir>)>>,
+    /// The attributes of a file that some languages have not.
+    absent: Absent,
 }
 
 /// The options of a language over the rule's own (`None`: the rule's).
@@ -60,12 +62,13 @@ pub(crate) type OptionsIn<'a> =
     dyn Fn(Option<&str>) -> Result<Map<String, Value>, PluginError> + 'a;
 
 impl CommandRule {
-    pub(crate) fn new(arms: Arms, title: &str, bundled: bool) -> Self {
+    pub(crate) fn new(arms: Arms, title: &str, bundled: bool, absent: Absent) -> Self {
         Self {
             arms,
             title: title.to_owned(),
             bundled,
             copy: Mutex::new(None),
+            absent,
         }
     }
 
@@ -86,6 +89,15 @@ impl CommandRule {
                 return Ok(Vec::new());
             };
             if !block.selects(&file.path) {
+                return Ok(Vec::new());
+            }
+            // A command line that names what the language of the file has not
+            // is not applicable to it.
+            if let Some(field) = self.lacking(&block.program, language) {
+                ctx.notices.push(format!(
+                    "{}: not applicable to {language} subjects, which have no `{field}`",
+                    meta.id
+                ));
                 return Ok(Vec::new());
             }
             let options = options_in(Some(language))?;
@@ -115,6 +127,16 @@ impl CommandRule {
             }
         }
         Ok(found)
+    }
+
+    /// The attribute of a file that `program` names and `language` has not.
+    fn lacking<'p>(&self, program: &'p Program, language: &str) -> Option<&'p str> {
+        program
+            .command
+            .iter()
+            .chain(&program.batch)
+            .filter_map(|arg| file_attribute(arg))
+            .find(|field| self.absent.lacks(field, language))
     }
 
     /// The directory the programs run in: the copy of the project, if any,
