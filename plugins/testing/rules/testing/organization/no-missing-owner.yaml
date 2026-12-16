@@ -140,7 +140,7 @@ spec:
           && object.visibility in variables.visible
           && params.symbols.exists(k, k == object.kind)
           && !(object.kind == 'method' && params.exempt_methods.exists(m, m == object.name))
-          && object.module_tested
+          && has(request.module) && size(request.module.tests) > 0
           && size(variables.owners) == 0 && !variables.touched_by_tests
     where: variables.missing
     message: >-

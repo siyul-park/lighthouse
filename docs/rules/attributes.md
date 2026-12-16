@@ -90,7 +90,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `metrics` | native | `{"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"depth":{"type":"integer"},"dispatcher":{"type":"boolean"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"flat_dispatch":{"type":"boolean"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}` | all |  | McCabe 1976, A complexity measure; Campbell 2018, Cognitive Complexity (SonarSource) | 2 | host |
 | `module` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `module_forms` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `module_tested` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `name` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `name_key` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `next` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | docs/rules/attributes.md | 2 | host |
@@ -156,7 +155,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `metrics`: size and complexity measures of the body, with `measured` telling whether an analyzer made them
 - `module`: the module the declaration belongs to
 - `module_forms`: the spellings of the module name, each with its key
-- `module_tested`: whether the declaring module has a test
 - `name`: the declared name
 - `name_key`: the name folded for comparison across naming styles
 - `next`: the sibling declared after this one in its file

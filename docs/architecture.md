@@ -412,7 +412,7 @@ command check is global too, and a rule that reports at another symbol):
 | `owned` | `testing/file-layout`, `testing/owner-file` |
 | `pair` | `testing/owner-file` |
 | `tests` | `testing/no-duplicate-owner`, `testing/no-missing-owner` |
-| `module_tested` | `testing/no-missing-owner` |
+| `request.module.tests` | `testing/no-missing-owner` |
 | `request.module.imports` | `testing/standard-assertions` |
 
 Each of these reads an index or a walk over the project, so a file's edit can

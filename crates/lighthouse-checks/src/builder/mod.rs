@@ -504,12 +504,6 @@ impl<'a> Builder<'a> {
         if needs.field("call_cycle") {
             map.insert("call_cycle".to_owned(), self.call_cycle(symbol));
         }
-        if needs.field("module_tested") {
-            map.insert(
-                "module_tested".to_owned(),
-                json!(!self.indexes.tests(symbol.id.module()).is_empty()),
-            );
-        }
     }
 
     /// The attributes about where a symbol sits among the types, modules and tests

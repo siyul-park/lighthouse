@@ -440,7 +440,7 @@
   "testing/no-missing-owner": {
     "check": {
       "read": {
-        "class": "e3c69bb8d3d4c271",
+        "class": "c5c7eb990a3eb741",
         "reads": {
           "dynamic": false,
           "fields": [
@@ -453,7 +453,6 @@
             "include_internal",
             "kind",
             "members",
-            "module_tested",
             "name",
             "owner",
             "references",

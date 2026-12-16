@@ -398,13 +398,6 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::Symbol,
-        "module_tested",
-        r#"{"type":"boolean"}"#,
-        "whether the declaring module has a test",
-        DEFINED,
-    ),
-    row(
-        AttributeSubject::Symbol,
         "placement",
         r#"{"type":"object","properties":{"level":{"type":"string"},"move":{"type":"boolean"},"file":{"type":"object","properties":{"misfiled":{"type":"boolean"},"uses":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "where the declaration belongs by its dependencies",
