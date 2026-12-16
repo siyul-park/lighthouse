@@ -83,3 +83,18 @@ fn the_first_of_the_unmet_requirements_is_the_one_shown() {
     assert_eq!(Unmet::first_capability(&unmet), Some(Capability::Extent));
     assert_eq!(Unmet::first_capability(&unmet[..1]), None);
 }
+
+#[test]
+fn capability() {
+    assert_eq!(
+        Requirement::Capability(Capability::Extent).capability(),
+        Some(Capability::Extent)
+    );
+    for other in [
+        Requirement::Unserved,
+        Requirement::Model(Task::Agent),
+        Requirement::Program("gofmt".to_owned()),
+    ] {
+        assert_eq!(other.capability(), None);
+    }
+}

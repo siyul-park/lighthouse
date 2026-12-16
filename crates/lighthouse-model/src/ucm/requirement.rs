@@ -86,6 +86,18 @@ impl Requirements {
     }
 }
 
+impl Extend<Requirement> for Requirements {
+    fn extend<I: IntoIterator<Item = Requirement>>(&mut self, requirements: I) {
+        self.0.extend(requirements);
+    }
+}
+
+impl FromIterator<Requirement> for Requirements {
+    fn from_iter<I: IntoIterator<Item = Requirement>>(requirements: I) -> Self {
+        Self(requirements.into_iter().collect())
+    }
+}
+
 impl Requirement {
     /// The capability this is, if it is one.
     pub fn capability(&self) -> Option<Capability> {
@@ -101,18 +113,6 @@ impl Requirement {
             Self::Program(program) => Some(program),
             Self::Unserved | Self::Model(_) | Self::Capability(_) => None,
         }
-    }
-}
-
-impl Extend<Requirement> for Requirements {
-    fn extend<I: IntoIterator<Item = Requirement>>(&mut self, requirements: I) {
-        self.0.extend(requirements);
-    }
-}
-
-impl FromIterator<Requirement> for Requirements {
-    fn from_iter<I: IntoIterator<Item = Requirement>>(requirements: I) -> Self {
-        Self(requirements.into_iter().collect())
     }
 }
 

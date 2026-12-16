@@ -728,3 +728,24 @@ fn a_variable_in_a_header_or_an_environment_must_be_a_name() {
         invalid("protocol = \"openai\"\nurl = \"http://x\"\nheaders = { \"A b\" = \"c\" }\n");
     assert!(name.contains("not a header"), "{name}");
 }
+
+#[test]
+fn classifiers() {
+    let binding = binding();
+
+    let named: Vec<_> = binding.classifiers("design/prefer-method").collect();
+    let project: Vec<_> = binding.classifiers("design/other").collect();
+
+    assert_eq!(
+        named,
+        [
+            &["script/sonnet".to_owned()][..],
+            &["openrouter/qwen/qwen3-coder:free".to_owned()][..]
+        ],
+        "the rule's own route, then the project's"
+    );
+    assert_eq!(
+        project,
+        [&["openrouter/qwen/qwen3-coder:free".to_owned()][..]]
+    );
+}
