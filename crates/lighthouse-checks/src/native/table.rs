@@ -412,13 +412,6 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::Symbol,
-        "owner_home",
-        r#"{"type":"object"}"#,
-        "the file the owner is declared in",
-        DEFINED,
-    ),
-    row(
-        AttributeSubject::Symbol,
         "placement",
         r#"{"type":"object","properties":{"level":{"type":"string"},"move":{"type":"boolean"},"file":{"type":"object","properties":{"misfiled":{"type":"boolean"},"uses":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "where the declaration belongs by its dependencies",

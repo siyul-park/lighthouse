@@ -57,7 +57,6 @@ symbol.load_before v1 {"items":{"type":"object"},"type":"array"}
 symbol.homonyms v1 {"items":{"type":"object"},"type":"array"}
 symbol.module_imports v1 {"items":{"type":"string"},"type":"array"}
 symbol.module_tested v1 {"type":"boolean"}
-symbol.owner_home v1 {"type":"object"}
 symbol.placement v2 {"additionalProperties":false,"properties":{"file":{"additionalProperties":false,"properties":{"misfiled":{"type":"boolean"},"uses":{"type":"integer"}},"type":"object"},"level":{"type":"string"},"move":{"type":"boolean"}},"type":"object"}
 symbol.receiver_affinity v2 {"additionalProperties":false,"properties":{"callers":{"items":{"type":"string"},"type":"array"},"owner":{"type":"string"},"owner_name":{"type":"string"},"takes_owner_param":{"type":"boolean"},"uses_owner":{"type":"boolean"}},"type":"object"}
 symbol.split v2 {"additionalProperties":false,"properties":{"home":{"type":"string"},"home_methods":{"type":"integer"},"methods":{"type":"integer"},"share":{"type":"number"}},"type":"object"}

@@ -94,7 +94,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `next` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | docs/rules/attributes.md | 2 | host |
 | `owned` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | docs/rules/attributes.md | 2 | host |
 | `owner` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | docs/rules/attributes.md | 2 | host |
-| `owner_home` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `owner_key` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `owner_kind` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `owner_visibility` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -159,7 +158,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `next`: the sibling declared after this one in its file
 - `owned`: the symbol the test belongs to by its name
 - `owner`: the declaration that owns this one, null without one
-- `owner_home`: the file the owner is declared in
 - `owner_key`: the key of the owner's name, empty without an owner
 - `owner_kind`: the kind of the owning declaration, empty without one
 - `owner_visibility`: the visibility of the owning declaration, empty without one

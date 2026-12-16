@@ -57,7 +57,11 @@ spec:
     select: function
     variables:
       - name: home
-        expression: "object.kind == 'method' && size(object.owner_home) > 0 ? object.owner_home : {}"
+        expression: >-
+          object.kind == 'method' && object.owner != null && object.owner.kind == 'type'
+            ? {'owner': object.owner.id, 'owner_name': object.owner.name, 'owner_file': object.owner.file,
+               'owner_stem': object.owner.file_stem, 'owner_generated': object.owner.generated}
+            : {}
       - name: split
         expression: "object.kind == 'method' && size(object.split) > 0 ? object.split : {}"
       - name: submodule

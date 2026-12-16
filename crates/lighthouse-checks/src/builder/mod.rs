@@ -489,9 +489,6 @@ impl<'a> Builder<'a> {
         if needs.field("placement") {
             map.insert("placement".to_owned(), self.placement(symbol));
         }
-        if needs.field("owner_home") {
-            map.insert("owner_home".to_owned(), self.owner_home(symbol));
-        }
         if needs.field("split") {
             map.insert("split".to_owned(), self.split(symbol));
         }
