@@ -40,6 +40,11 @@ pub struct Catalog {
     /// The `Attribute` documents of the layer.
     attributes: Vec<Attribute>,
     attribute_index: HashMap<String, usize>,
+    /// The natives the layer was loaded against.
+    natives: Vec<crate::Native>,
+    /// Whether the reads of the layer wait for the layers below it: a local
+    /// layer reads the attributes of the packs, which `overlay` finds.
+    deferred: bool,
     /// Identifies this set of rules; see [`Catalog::version`].
     version: String,
     /// The projects `extends` can name: the standard ones of every pack, then
@@ -161,6 +166,7 @@ impl Catalog {
                 }],
             });
         }
+        catalog.deferred = true;
         catalog.sealed(Some(cel), |layer| validate::layer(layer, cel))
     }
 
@@ -220,12 +226,14 @@ impl Catalog {
             .collect();
         validate(&self)?;
         if let Some(cel) = read {
+            self.natives = cel.natives().to_vec();
             self.read_attributes(cel)?;
         }
         attributes::settle(
             &mut self.packs,
             &mut self.attributes,
-            read.map_or(&[], Env::natives),
+            &self.natives,
+            !self.deferred,
         )?;
         let listing: String = self
             .rules()

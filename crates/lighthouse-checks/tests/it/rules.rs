@@ -223,7 +223,7 @@ fn error() {
 fn an_expression_with_an_execution_error_leaves_the_analysis_incomplete() {
     let plugin = local(
         "symbol",
-        "select: symbol\nwhere: 'object.nothing == 1'\nmessage: x",
+        "select: symbol\nwhere: 'object.line / 0 == 1'\nmessage: x",
     )
     .unwrap();
     let mut w = World::default();
@@ -236,7 +236,7 @@ fn an_expression_with_an_execution_error_leaves_the_analysis_incomplete() {
 fn a_variable_nothing_reads_is_not_evaluated() {
     let plugin = local(
         "symbol",
-        "select: symbol\nvariables:\n  - { name: per_symbol, expression: 'object.nothing' }\n  - { name: per_file, expression: '1 / 0' }\nwhere: 'true'\nmessage: x",
+        "select: symbol\nvariables:\n  - { name: per_symbol, expression: 'object.line / 0' }\n  - { name: per_file, expression: '1 / 0' }\nwhere: 'true'\nmessage: x",
     )
     .unwrap();
     let mut w = World::default();

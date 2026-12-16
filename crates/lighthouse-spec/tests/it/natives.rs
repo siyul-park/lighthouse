@@ -86,3 +86,44 @@ fn the_version_of_a_native_a_rule_reads_moves_its_check_revision_and_not_its_mea
     assert_eq!(before.check_revision(None), other.check_revision(None));
     assert_eq!(before.meaning_version(), read.meaning_version());
 }
+
+#[test]
+fn a_local_rule_is_checked_against_the_attributes_of_the_packs_when_it_overlays_them() {
+    use lighthouse_spec::Catalog;
+    use lighthouse_test_support::catalog::rule_with;
+
+    let check = "  check:
+    type: cel
+    where: 'request.file.nosuch > 1'
+    message: m
+  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{ path: a.go, body: 'package a' }]
+      expect: [{ line: 1 }]
+    - name: good
+      language: go
+      kind: valid
+      files: [{ path: a.go, body: 'package a' }]
+";
+    let local = |text: &str| {
+        let files = rule_with(text)
+            .into_iter()
+            .filter(|(path, _)| !path.ends_with("pack.yaml"))
+            .map(|(path, body)| {
+                (
+                    path.replace("p/", "").to_owned(),
+                    body.replace("p/a", "local/a"),
+                )
+            })
+            .collect();
+        Catalog::from_local(files, &lighthouse_test_support::cel())
+    };
+    // On its own the layer cannot tell what the packs below define.
+    let layer = local(check).unwrap();
+    let error = Catalog::overlay(lighthouse_test_support::bundled(), &layer)
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("reads `nosuch`"), "{error}");
+}

@@ -116,6 +116,7 @@ pub(super) fn settle(
     packs: &mut [Pack],
     attributes: &mut [Attribute],
     natives: &[crate::Native],
+    reads_known: bool,
 ) -> Result<(), Error> {
     let mut ids = BTreeSet::new();
     for attribute in attributes.iter() {
@@ -125,7 +126,9 @@ pub(super) fn settle(
     }
     fields(attributes)?;
     clashes(attributes, natives)?;
-    declared(packs, attributes, natives)?;
+    if reads_known {
+        declared(packs, attributes, natives)?;
+    }
     let own: Vec<BTreeMap<String, Vec<AttributeRef>>> = attributes
         .iter()
         .map(|a| {
@@ -484,7 +487,7 @@ fn declared(
     }
     Err(Error::invalid(
         "attributes",
-        &problems.into_iter().collect::<Vec<_>>().join("; "),
+        problems.into_iter().collect::<Vec<_>>().join("; "),
     ))
 }
 

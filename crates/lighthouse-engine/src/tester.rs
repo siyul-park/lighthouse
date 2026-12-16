@@ -810,6 +810,20 @@ fn exempt(rule: &Rule, language: &str) -> bool {
     }
 }
 
+/// The language of the provider that claims the file at `path`: the first of
+/// the registry's providers, by priority, whose globs match it.
+fn claimed_by<'r>(registry: &'r Registry, path: &str) -> Option<&'r str> {
+    registry.languages().iter().find_map(|language| {
+        let manifest = language.provider.manifest();
+        let claims = manifest
+            .globs
+            .iter()
+            .filter_map(|glob| globset::Glob::new(glob).ok())
+            .any(|glob| glob.compile_matcher().is_match(path));
+        claims.then_some(manifest.id.as_str())
+    })
+}
+
 /// A configuration that extends `projects` and sets nothing else.
 fn extending(projects: &[String]) -> Result<Config, String> {
     let list = toml::Value::try_from(projects).map_err(|e| e.to_string())?;
@@ -882,18 +896,4 @@ mod tests {
             .unwrap();
         assert_eq!(set, params);
     }
-}
-
-/// The language of the provider that claims the file at `path`: the first of
-/// the registry's providers, by priority, whose globs match it.
-fn claimed_by<'r>(registry: &'r Registry, path: &str) -> Option<&'r str> {
-    registry.languages().iter().find_map(|language| {
-        let manifest = language.provider.manifest();
-        let claims = manifest
-            .globs
-            .iter()
-            .filter_map(|glob| globset::Glob::new(glob).ok())
-            .any(|glob| glob.compile_matcher().is_match(path));
-        claims.then_some(manifest.id.as_str())
-    })
 }
