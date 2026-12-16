@@ -151,7 +151,8 @@ impl Check {
 
     /// The findings of the CEL block over a file: one run, or one for each
     /// language of the code in it, under that language's block and options.
-    /// Over the project, the rule's own block.
+    /// Over the project, the rule's own block. A block that reads the
+    /// directives runs once they are known, and the others before.
     fn cel(&self, ctx: &Context, configured: &Options) -> Result<Vec<Diagnostic>, PluginError> {
         let Some((file, _)) = ctx.file.filter(|_| self.meta.scope == RunScope::File) else {
             return match &self.kinds.default {
@@ -159,16 +160,25 @@ impl Check {
                 None => Ok(Vec::new()),
             };
         };
+        let late = judges_directives(ctx);
         let languages = self.languages(ctx);
         if languages.is_empty() {
-            let Some(rule) = self.kinds.cel_in(file.analysis_language()) else {
+            let Some(rule) = self
+                .kinds
+                .cel_in(file.analysis_language())
+                .filter(|rule| rule.after_suppression() == late)
+            else {
                 return Ok(Vec::new());
             };
             return rule.check(&self.meta, ctx, &self.resolved(configured, ctx)?, None);
         }
         let mut found = Vec::new();
         for language in &languages {
-            let Some(rule) = self.kinds.cel_in(language) else {
+            let Some(rule) = self
+                .kinds
+                .cel_in(language)
+                .filter(|rule| rule.after_suppression() == late)
+            else {
                 continue;
             };
             let options = rule_options(&self.rule, configured, Some(language))?;
@@ -221,10 +231,10 @@ impl Rule for Check {
         self.kinds.cels().any(|rule| rule.after_suppression())
     }
 
-    fn after_suppression_in(&self, language: &str) -> bool {
-        self.kinds
-            .cel_in(language)
-            .is_some_and(|rule| rule.after_suppression())
+    fn before_suppression(&self) -> bool {
+        self.kinds.command.is_some()
+            || self.kinds.cels().next().is_none()
+            || self.kinds.cels().any(|rule| !rule.after_suppression())
     }
 
     fn requirements_in(&self, language: &str) -> Cow<'_, Requirements> {
@@ -285,10 +295,10 @@ impl Rule for Check {
     /// Runs once per file or once over the project, following the rule's scope.
     fn check(&self, ctx: &Context, options: &Options) -> Result<Vec<Diagnostic>, PluginError> {
         let mut found = match &self.kinds.command {
-            Some(rule) => rule.check(&self.meta, ctx, &|language| {
+            Some(rule) if !judges_directives(ctx) => rule.check(&self.meta, ctx, &|language| {
                 rule_options(&self.rule, options, language)
             })?,
-            None => Vec::new(),
+            _ => Vec::new(),
         };
         // What the model is asked is read only by a rule that has CEL to run.
         if self.kinds.cels().next().is_some() {
@@ -391,4 +401,11 @@ fn cel_rule(
         return Ok(None);
     }
     Ok(Some(CelRule::new(comp, rule, &cel, block)?))
+}
+
+/// Whether the engine runs the rule now over the directives of the focused
+/// file, which it has judged: the blocks that read them run, and no other.
+fn judges_directives(ctx: &Context) -> bool {
+    ctx.file
+        .is_some_and(|(file, _)| ctx.directives.of(&file.path).is_some())
 }

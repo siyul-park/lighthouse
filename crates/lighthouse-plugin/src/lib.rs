@@ -474,17 +474,18 @@ pub trait Rule: Send + Sync {
     ) -> Result<BTreeMap<PathBuf, Vec<Diagnostic>>, Error> {
         Ok(BTreeMap::new())
     }
-    /// Whether the rule reads the suppression directives of its files with
-    /// what each suppressed (see [`Directives`]). The engine runs such a rule
-    /// once the other rules' findings are known, and its findings are not
-    /// themselves suppressed.
+    /// Whether a block of the rule reads the suppression directives of its
+    /// files with what each suppressed (see [`Directives`]). The engine runs
+    /// such a block once the other rules' findings are known, and its
+    /// findings are not themselves suppressed.
     fn after_suppression(&self) -> bool {
         false
     }
-    /// [`Rule::after_suppression`] for the files of `language`, whose check
-    /// may be another block than the rule's own.
-    fn after_suppression_in(&self, _language: &str) -> bool {
-        self.after_suppression()
+    /// Whether a block of the rule runs with the other rules, before the
+    /// directives are judged: any block that does not read them. A rule with
+    /// blocks of both kinds runs in both phases, each running its own blocks.
+    fn before_suppression(&self) -> bool {
+        !self.after_suppression()
     }
     /// What the rule requires of the place it runs in for the files of
     /// `language`, the ones of the block that judges them. By default the
