@@ -8,7 +8,7 @@ use serde_json::{Map, Value};
 
 use crate::{
     Anchor, Attribute, AttributeRef, AttributeSubject, AttributeUse, Check, Env, Error, FieldRead,
-    Fix, FixKind, Pack, Rule, Select, TemplatePart, field_reads, parse_template,
+    Fix, Pack, Rule, Select, TemplatePart, field_reads, parse_template,
 };
 
 /// The expressions a block reads, and what its checks select.
@@ -189,8 +189,10 @@ fn read_block(rule: &Rule, check: Option<&Check>, fix: Option<&Fix>) -> Result<R
             }));
         reading.selects.push(check.selects(rule.scope.subject));
     }
-    if let Some(FixKind::Cel(fix)) = fix.map(|f| &f.kind) {
-        reading.sources.push(fix.edits.clone());
+    if let Some(fix) = fix {
+        reading
+            .sources
+            .extend(fix.kind.block().sources().into_iter().map(str::to_owned));
     }
     Ok(reading)
 }

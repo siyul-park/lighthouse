@@ -6,8 +6,8 @@ use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
-    Catalog, Check, CheckKind, Env, Error, Example, ExampleKind, Fix, FixKind, FixScope,
-    OptionType, Program, Rule, RuleStatus, Select,
+    Catalog, Check, Env, Error, Example, ExampleKind, Fix, FixScope, OptionType, Program, Rule,
+    RuleStatus, Select,
     catalog::LOCAL_PACK,
     options::KINDS,
     sources::{SourceLine, has_keyword},
@@ -574,11 +574,7 @@ fn language_check(rule: &Rule, cel: &Env, check: &Check) -> Result<(), String> {
     if let Some(why) = check.kind.block().problem(cel, subject) {
         return Err(why.strip_prefix("check: ").unwrap_or(&why).to_owned());
     }
-    let selects = match &check.kind {
-        CheckKind::Cel(cel) => cel.select,
-        CheckKind::Model(model) => model.select,
-        CheckKind::Command(_) => None,
-    };
+    let selects = check.kind.block().select(subject);
     if selects.is_some_and(|select| Some(select) != Select::of(subject)) {
         return Err(format!(
             "`select` is the rule's `scope.subject` (`{subject}`) or absent"
@@ -587,8 +583,8 @@ fn language_check(rule: &Rule, cel: &Env, check: &Check) -> Result<(), String> {
     let own_command = rule
         .check
         .as_ref()
-        .is_none_or(|c| matches!(c.kind, CheckKind::Command(_)));
-    let command = matches!(check.kind, CheckKind::Command(_));
+        .is_none_or(|c| c.kind.block().judges_project());
+    let command = check.kind.block().judges_project();
     if subject.run_scope() == RunScope::Project && !(command && own_command) {
         return Err(
             "a rule judged over the project gives only `command` blocks, \
@@ -602,7 +598,7 @@ fn language_check(rule: &Rule, cel: &Env, check: &Check) -> Result<(), String> {
 /// What is wrong with the `fix` block a language gives for `rule`.
 fn language_fix(rule: &Rule, fix: &Fix) -> Result<(), &'static str> {
     let kinds: BTreeSet<&str> = rule.fixes().map(|f| f.kind.name()).collect();
-    if kinds.len() > 1 || !matches!(fix.kind, FixKind::Cel(_) | FixKind::Command(_)) {
+    if kinds.len() > 1 || !fix.kind.block().per_language() {
         return Err(
             "the fixes of a rule are all `cel` or all `command`; a fix by a model, \
                     and the one that stands for a plugin's, are the rule's own",

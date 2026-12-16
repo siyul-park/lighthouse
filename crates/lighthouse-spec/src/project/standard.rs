@@ -8,7 +8,7 @@ use lighthouse_model::Options;
 use serde_json::Value;
 
 use super::{Level, Metadata, ProjectSpec, Resource, RuleSetting, rules::RuleDetail};
-use crate::{Catalog, CheckKind, OptionType, Pack, Rule, options::KINDS};
+use crate::{Catalog, OptionType, Pack, Rule, options::KINDS};
 
 /// The standard projects of every pack of `catalog`, pack by pack.
 pub(crate) fn standard(catalog: &Catalog) -> Vec<Resource<ProjectSpec>> {
@@ -96,5 +96,5 @@ fn strict_options(rule: &Rule) -> Option<Options> {
 /// Whether the engine runs a rule for the rule: a check of it is a program.
 fn runs_as_rule(rule: &Rule) -> bool {
     rule.checks()
-        .any(|check| matches!(check.kind, CheckKind::Cel(_) | CheckKind::Command(_)))
+        .any(|check| check.kind.block().runs_in_process())
 }

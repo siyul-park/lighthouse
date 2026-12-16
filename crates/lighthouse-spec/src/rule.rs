@@ -5,9 +5,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use crate::{
-    AttributeUse, Catalog, Check, CheckKind, Error, Example, ExampleKind, Fix, OptionsSchema, Scope,
-};
+use crate::{AttributeUse, Catalog, Check, Error, Example, ExampleKind, Fix, OptionsSchema, Scope};
 use lighthouse_protocol::{RuleRef, hash};
 
 /// A design decision, the way an architecture rule record states one:
@@ -172,11 +170,9 @@ impl Rule {
     /// requirement, what its checks ask (the first `prompt` of its own check
     /// or a language's, else the requirement) and its examples as shots.
     pub fn reference(&self) -> RuleRef {
-        let prompt = self.checks().find_map(|check| match &check.kind {
-            CheckKind::Cel(cel) => cel.prompt.clone(),
-            CheckKind::Model(model) => model.prompt.clone(),
-            CheckKind::Command(_) => None,
-        });
+        let prompt = self
+            .checks()
+            .find_map(|check| check.kind.block().prompt().map(str::to_owned));
         self.reference_with(prompt)
     }
 
@@ -368,13 +364,7 @@ impl Rule {
         &self,
         check: &'a Check,
     ) -> Option<std::borrow::Cow<'a, crate::CelCheck>> {
-        match &check.kind {
-            CheckKind::Cel(check) => Some(std::borrow::Cow::Borrowed(check)),
-            CheckKind::Model(model) => model
-                .as_cel(self.scope.subject)
-                .map(std::borrow::Cow::Owned),
-            _ => None,
-        }
+        check.kind.block().as_cel(self.scope.subject)
     }
 
     /// The attributes the rule reads, directly or through others.

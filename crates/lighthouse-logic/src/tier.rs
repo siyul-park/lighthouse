@@ -14,7 +14,7 @@ use cel::{
     Program,
     common::ast::{Expr, IdedExpr, LiteralValue},
 };
-use lighthouse_spec::{CelCheck, CelFix, Check, CheckKind, Env, Fix, FixKind, Rule, children};
+use lighthouse_spec::{CelCheck, Check, Env, Fix, Rule, children};
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -87,11 +87,14 @@ pub fn tier(env: &Env, rule: &Rule) -> Classified {
 }
 
 fn block_tier(env: &Env, rule: &Rule, check: &Check) -> Classified {
-    let cel = match &check.kind {
-        CheckKind::Cel(cel) => cel,
-        CheckKind::Command(_) => return classified(Tier::T, "command"),
-        CheckKind::Model(_) => return classified(Tier::T, "model"),
+    let block = check.kind.block();
+    // A model does not decide the same way twice, and a command is a program
+    // of its own: neither is a CEL check to reason about.
+    let cel = match block.as_cel(rule.scope.subject) {
+        Some(cel) if block.deterministic() => cel,
+        _ => return classified(Tier::T, block.name()),
     };
+    let cel = cel.as_ref();
     let Some(select) = cel.selects(rule.scope.subject) else {
         return classified(Tier::T, "no-select");
     };
@@ -139,10 +142,8 @@ fn orders(env: &Env, rule: &Rule) -> Option<Ordering> {
 
 /// The ordering the edits of one fix call, if they call one.
 fn ordering_of(env: &Env, fix: &Fix) -> Option<Ordering> {
-    let FixKind::Cel(CelFix { edits, .. }) = &fix.kind else {
-        return None;
-    };
-    let program: Program = env.compile(edits).ok()?;
+    let sources = fix.kind.block().sources();
+    let program: Program = env.compile(sources.first()?).ok()?;
     let root = program.expression();
     if visit(root, &|e| {
         matches!(&e.expr, Expr::Call(call) if call.func_name == "move"
