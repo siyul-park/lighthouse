@@ -585,7 +585,12 @@ fn a_new_process_reads_the_indexes_from_the_store_and_runs_no_aggregate() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("graph.db");
     let open = || {
-        let options = Options::default().data(analyzers());
+        // Verify mode reruns one green node in a period, which this test would
+        // count as an aggregate that ran.
+        let options = Options {
+            verify: 0,
+            ..Options::default().data(analyzers())
+        };
         primed(Graph::open(&path, options).unwrap(), &specs)
     };
     let mut graph = open();
