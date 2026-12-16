@@ -229,9 +229,11 @@ Result `{ units, notices, incomplete, timings? }`: `notices` and `incomplete` ar
   name of the file without the extension and without what its language reads as no part of the name (Go's
   build constraint suffixes), and `syntactic` says the provider read the file from its source alone.
   The names `stem`, `syntactic`, `ordered` and `regions` are the host's, and a manifest may not declare them.
-  Today a rule can read only the natives that the plugins shipped with the binary declare (the `lang-go` and
-  `lang-rust` manifests are compiled in); the declarations of any other plugin are checked on the wire, and a
-  rule that reads one fails to load until the registry is made for the project's plugins.
+  A rule can read the natives of the plugins the project lists: their manifests join the registry when the
+  project loads, for the rules of the packs they ship and for the project's own rules alike, and a native read
+  without its plugin fails to load. The manifests of `lang-go` and `lang-rust` are compiled in, because the
+  bundled catalog reads their natives before any project is known. A native two sources declare with one schema
+  is held once; with two schemas it is a load error that names both.
   A requested file with no fragment is incomplete. Files the provider
   deliberately skips (excluded by the build context) get an empty
   fragment. A provider never says whether a file is generated:

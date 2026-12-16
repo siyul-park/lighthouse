@@ -142,28 +142,41 @@ impl Session {
             .into());
         }
         let files = local_files(&root)?;
+        // A local rule may read a native of a plugin the configuration lists,
+        // which the registry holds only once the plugins are known: here it
+        // is read for what it extends, and compiled for good below.
         let local = files
             .clone()
-            .map(|files| Catalog::from_local(files, comp.cel()))
-            .transpose()?;
+            .and_then(|files| Catalog::from_local(files, comp.cel()).ok());
         lap("local rules");
         let search = lighthouse_rpc::search_dirs(&root);
-        let mut config = inheriting(&own, &layered(comp.bundled()?, local.as_ref())?);
-        let program_files = program_files(&config, local.as_ref(), &root);
+        let early = local
+            .as_ref()
+            .and_then(|local| layered(comp.bundled().ok()?, Some(local)).ok());
+        let mut config = inheriting(&own, early.as_ref().unwrap_or(comp.bundled()?));
         // The plugins an extended project lists are plugins of this one, and
         // the catalogs they ship may hold projects that list more: go on
         // until the listing no longer grows.
-        let (base, catalog) = loop {
+        // The natives the listed plugins declare join the registry, for the
+        // packs they ship and for the project's own rules alike.
+        let (comp, local, base, catalog) = loop {
             let listed = lighthouse_rpc::plugin_catalogs(&config, &root, &search)?;
+            let natives = lighthouse_rpc::plugin_natives(&config, &root, &search)?;
+            let comp = comp.with_natives(natives)?;
+            let local = files
+                .clone()
+                .map(|files| Catalog::from_local(files, comp.cel()))
+                .transpose()?;
             let base = shipped(&comp, &listed)?;
             let catalog = layered(&base, local.as_ref())?;
             let next = inheriting(&own, &catalog);
             if next.plugins() == config.plugins() {
-                break (base, catalog);
+                break (comp, local, base, catalog);
             }
             config = next;
         };
         lap("plugin catalogs");
+        let program_files = program_files(&config, local.as_ref(), &root);
         let plugin_env = lighthouse_rpc::plugin_env(&config, &root, &search)?;
         let config = config.with_plugin_env(plugin_env);
         environment::check_local(&root, &personal, &catalog)?;
@@ -498,13 +511,19 @@ pub(crate) fn shipped(comp: &Composition, plugins: &[PluginCatalog]) -> Result<C
 /// The bundled catalog with the catalogs of the plugins found in
 /// `<root>/plugins` that the binary does not embed, and where the catalog of
 /// each of their packs lies in the repository: what the docs of a repository
-/// that develops plugins are generated from.
+/// that develops plugins are generated from, with the composition whose
+/// registry holds the natives their manifests declare.
 pub(crate) fn repository_catalog(
     comp: &Composition,
     root: &Path,
-) -> Result<(Catalog, BTreeMap<String, String>)> {
+) -> Result<(Catalog, BTreeMap<String, String>, Composition)> {
     let bundled = lighthouse_checks::ids(comp, &crate::libraries()?)?;
     let found = lighthouse_rpc::discover(&[root.join("plugins")])?.found;
+    let mut natives = Vec::new();
+    for one in &found {
+        natives.extend(one.resource.spec.natives(one.id())?);
+    }
+    let comp = &comp.with_natives(natives)?;
     let mut plugins = Vec::new();
     let mut homes = BTreeMap::new();
     for one in found
@@ -527,7 +546,7 @@ pub(crate) fn repository_catalog(
             local: true,
         });
     }
-    Ok((shipped(comp, &plugins)?, homes))
+    Ok((shipped(comp, &plugins)?, homes, comp.clone()))
 }
 
 /// The files inside the project that the programs it would run name: the

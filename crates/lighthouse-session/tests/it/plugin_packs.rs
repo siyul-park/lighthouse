@@ -171,3 +171,100 @@ fn the_project_is_told_a_notice_once_per_session() {
     assert!(baseline::first_telling(dir.path(), "s1", "other").unwrap());
     assert!(baseline::first_telling(dir.path(), "s2", "notice").unwrap());
 }
+
+const NATIVE_MANIFEST: &str = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"lang-x\"\n[spec]\nversion = \"1\"\ncatalog = \"rules\"\n[spec.provides]\nlanguages = [\"x\"]\n[spec.runtime]\ncommand = \"./run\"\n[[spec.attributes]]\nsubject = \"file\"\nfield = \"marker_count\"\ndescription = \"how many markers the file holds\"\nschema = { type = \"integer\" }\ncitation = \"the fixture plugin\"\n";
+
+fn reading(rule: &str, name: &str, field: &str) -> String {
+    rule.replace("name: x/a", name).replace(
+        "where: \"false\"",
+        &format!("where: \"object.{field} > 0\""),
+    )
+}
+
+#[test]
+fn a_native_of_a_listed_plugin_is_read_by_its_own_pack_and_by_the_local_rules() {
+    isolate();
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "lighthouse.toml",
+        &lighthouse_test_support::project(LISTED),
+    );
+    write(
+        dir.path(),
+        "plugins/lang-x/lighthouse-plugin.toml",
+        NATIVE_MANIFEST,
+    );
+    write(dir.path(), "plugins/lang-x/rules/x/pack.yaml", PACK);
+    write(
+        dir.path(),
+        "plugins/lang-x/rules/x/s/a.yaml",
+        &reading(RULE, "name: x/a", "marker_count"),
+    );
+    write(
+        dir.path(),
+        ".lighthouse/rules/c.yaml",
+        &reading(RULE, "name: local/c", "marker_count"),
+    );
+
+    let session = session(dir.path());
+
+    assert!(session.catalog.rule("x/a").is_some());
+    assert!(session.catalog.rule("local/c").is_some());
+}
+
+#[test]
+fn a_native_of_a_plugin_that_is_not_listed_is_refused() {
+    isolate();
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "lighthouse.toml",
+        &lighthouse_test_support::project(""),
+    );
+    write(
+        dir.path(),
+        ".lighthouse/rules/c.yaml",
+        &reading(RULE, "name: local/c", "marker_count"),
+    );
+
+    let error = in_dir(dir.path(), || load(dir.path())).err().unwrap();
+
+    assert!(error.to_string().contains("marker_count"), "{error}");
+}
+
+#[test]
+fn a_native_two_plugins_declare_with_different_schemas_names_both() {
+    isolate();
+    let dir = tempfile::tempdir().unwrap();
+    let other = NATIVE_MANIFEST
+        .replace("lang-x", "lang-y")
+        .replace("{ type = \\\"integer\\\" }", "{ type = \"string\" }")
+        .replace(
+            "schema = { type = \"integer\" }",
+            "schema = { type = \"string\" }",
+        );
+    write(
+        dir.path(),
+        "lighthouse.toml",
+        &lighthouse_test_support::project(
+            "plugins = [{ id = \"lang-x\", path = \"plugins/lang-x\" }, { id = \"lang-y\", path = \"plugins/lang-y\" }]\n",
+        ),
+    );
+    write(
+        dir.path(),
+        "plugins/lang-x/lighthouse-plugin.toml",
+        NATIVE_MANIFEST,
+    );
+    write(dir.path(), "plugins/lang-y/lighthouse-plugin.toml", &other);
+
+    let error = in_dir(dir.path(), || load(dir.path())).err().unwrap();
+
+    let message = error.to_string();
+    assert!(
+        message.contains("lang-x")
+            && message.contains("lang-y")
+            && message.contains("marker_count"),
+        "{message}"
+    );
+}

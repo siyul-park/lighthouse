@@ -33,7 +33,7 @@ pub const AGENT_LOOP: &str = include_str!("agent-loop.md");
 /// operations and the CEL functions.
 pub fn pack_docs(root: &Path) -> Result<BTreeMap<String, String>> {
     let comp = crate::compose()?;
-    let (catalog, homes) = crate::project::repository_catalog(&comp, root)?;
+    let (catalog, homes, comp) = crate::project::repository_catalog(&comp, root)?;
     let mut pages = pages(&catalog, &|pack| {
         homes
             .get(pack)
