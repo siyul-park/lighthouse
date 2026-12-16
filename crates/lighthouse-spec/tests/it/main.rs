@@ -1,6 +1,8 @@
 //! The rule catalog, its checks, fixes and documents, one binary.
 
+mod architecture;
 mod attributes;
+mod blocks;
 mod catalog;
 mod checks;
 mod clean_code;

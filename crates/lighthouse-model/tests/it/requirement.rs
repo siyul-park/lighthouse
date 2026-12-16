@@ -50,3 +50,14 @@ fn requirements_extend_by_union() {
     assert!(all.contains(&Requirement::Unserved));
     assert_eq!(all.iter().count(), 4);
 }
+
+#[test]
+fn capabilities_only_keeps_what_a_provider_decides() {
+    let only = needs().capabilities_only();
+
+    assert_eq!(
+        only.capabilities().collect::<Vec<_>>(),
+        [Capability::Extent]
+    );
+    assert_eq!(only.iter().count(), 1);
+}

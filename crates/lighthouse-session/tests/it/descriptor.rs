@@ -120,3 +120,44 @@ fn a_rule_with_a_model_block_does_not_run_where_no_classifier_is_bound() {
     assert_eq!(described.check.by, CheckBy::Cel);
     assert!(!described.check.runs);
 }
+
+#[test]
+fn the_descriptor_says_a_check_runs_exactly_when_its_requirements_are_met() {
+    use lighthouse_engine::{Environment, Place};
+
+    let environments = [
+        UNSANDBOXED.to_owned(),
+        format!(
+            "{UNSANDBOXED}[models]\nagent = \"agent/m\"\n[models.providers.agent]\ncommand = [\"sh\", \"agent.sh\"]\n"
+        ),
+    ];
+    for extra in environments {
+        let dir = project_with("error", &extra);
+        crate::fixture::write(
+            dir.path(),
+            ".lighthouse/rules/judged.yaml",
+            WITH_MODEL_BLOCK,
+        );
+        let session = session(dir.path());
+        let fixing = Fixing::of(&session).unwrap();
+        let models = session.config.models(session.catalog.projects()).unwrap();
+        let environment = Environment::new(false, &models, |_| None);
+
+        let mut judged = 0;
+        for rule in session.catalog.rules() {
+            let Some(described) = fixing.describe(rule, Aim::Rule(rule.id())) else {
+                continue;
+            };
+            let place = Place {
+                rule: rule.id(),
+                language: None,
+            };
+            let met = environment
+                .satisfies(&place, &rule.check_requirements(None, None))
+                .is_ok();
+            assert_eq!(described.check.runs, met, "{}", rule.id());
+            judged += usize::from(rule.asks_model());
+        }
+        assert!(judged > 0, "a rule that asks a model was described");
+    }
+}

@@ -445,3 +445,11 @@ fn gap() {
     assert_eq!(gap.path, item.path);
     assert_eq!(gap.reason, item.reason);
 }
+
+#[test]
+fn a_check_is_decided_by_the_provider_named_by_its_type() {
+    assert_eq!(CheckBy::named("cel"), Some(CheckBy::Cel));
+    assert_eq!(CheckBy::named("command"), Some(CheckBy::Command));
+    assert_eq!(CheckBy::named("model"), Some(CheckBy::Model));
+    assert_eq!(CheckBy::named("rpc"), None);
+}

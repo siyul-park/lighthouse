@@ -182,6 +182,15 @@ impl Word {
     }
 }
 
+impl Word {
+    /// The rule, needing `capability` of the provider of the files it judges.
+    #[must_use]
+    pub fn requiring(mut self, capability: lighthouse_model::ucm::Capability) -> Self {
+        self.manifest.capabilities.push(capability);
+        self
+    }
+}
+
 impl Rule for Word {
     fn manifest(&self) -> &RuleManifest {
         &self.manifest
