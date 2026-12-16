@@ -327,13 +327,6 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::Symbol,
-        "touched_by_tests",
-        r#"{"type":"boolean"}"#,
-        "whether a test reaches the declaration",
-        DEFINED,
-    ),
-    row(
-        AttributeSubject::Symbol,
         "built",
         r#"{"type":"string"}"#,
         "what the declaration builds, when it is a constructor",

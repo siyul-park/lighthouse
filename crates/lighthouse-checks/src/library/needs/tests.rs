@@ -239,3 +239,11 @@ fn without_attributes_the_same_expression_reads_its_fields_as_before() {
 
     assert!(needs.field("layout") && needs.field("blocks"));
 }
+
+#[test]
+fn the_nodes_a_relation_reaches_have_a_level_though_only_an_unknown_value_is_read_there() {
+    let needs = of("object.members.exists(m, (m.callers + m.references).exists(u, u.test))");
+
+    assert_eq!(needs.hops(), 2);
+    assert!(needs.at(2).field("test"));
+}

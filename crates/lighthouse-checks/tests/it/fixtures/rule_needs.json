@@ -317,7 +317,7 @@
       "sort": "symbol"
     },
     "fix": {
-      "class": "eb2d1c2c2f7cea52",
+      "class": "8dfe2de1821bb38c",
       "reads": {
         "dynamic": true,
         "fields": [
@@ -344,6 +344,18 @@
               "owned",
               "pos",
               "references",
+              "test_role"
+            ]
+          },
+          {
+            "attributes": [],
+            "dynamic": true,
+            "fields": [
+              "file",
+              "id",
+              "load_after",
+              "owned",
+              "pos",
               "test_role"
             ]
           }
@@ -384,10 +396,11 @@
   "testing/no-missing-owner": {
     "check": {
       "read": {
-        "class": "74b65665a24680c0",
+        "class": "e3c69bb8d3d4c271",
         "reads": {
           "dynamic": false,
           "fields": [
+            "callers",
             "exempt_methods",
             "func",
             "id",
@@ -395,15 +408,33 @@
             "include_data_types",
             "include_internal",
             "kind",
+            "members",
             "module_tested",
             "name",
             "owner",
+            "references",
             "symbols",
+            "test",
             "tests",
-            "touched_by_tests",
             "visibility"
           ],
           "related": [
+            {
+              "attributes": [],
+              "dynamic": false,
+              "fields": [
+                "callers",
+                "exempt_methods",
+                "id",
+                "include_data_types",
+                "include_internal",
+                "kind",
+                "references",
+                "symbols",
+                "test",
+                "visibility"
+              ]
+            },
             {
               "attributes": [],
               "dynamic": false,
@@ -414,6 +445,7 @@
                 "include_internal",
                 "kind",
                 "symbols",
+                "test",
                 "visibility"
               ]
             }

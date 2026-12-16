@@ -134,9 +134,21 @@ impl Needs {
     /// to every level, the first related one at least: the value may be the
     /// node itself or any node related to it.
     fn settle(mut self) -> Self {
+        // A level that reads a relation has the level of the nodes it reaches.
+        let reached = self
+            .levels
+            .iter()
+            .rposition(|level| {
+                level
+                    .fields
+                    .iter()
+                    .any(|f| self.relations.contains(f.as_str()))
+            })
+            .map_or(0, |last| last + 2);
         let depth = self
             .levels
             .len()
+            .max(reached)
             .max(usize::from(self.unknown != Level::default()) + 1);
         self.levels.resize(depth, Level::default());
         for level in &mut self.levels {

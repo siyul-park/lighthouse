@@ -485,12 +485,6 @@ impl<'a> Builder<'a> {
         if needs.field("call_cycle") {
             map.insert("call_cycle".to_owned(), self.call_cycle(symbol));
         }
-        if needs.field("touched_by_tests") {
-            map.insert(
-                "touched_by_tests".to_owned(),
-                json!(touched_by_tests(project, symbol)),
-            );
-        }
         if needs.field("module_tested") {
             map.insert(
                 "module_tested".to_owned(),
@@ -626,8 +620,9 @@ impl<'a> Builder<'a> {
         // depend on either, and the node is built from its shape alone.
         let placed = POSITIONAL.iter().any(|name| needs.field(name));
         let mut value = base::symbol_with(self.project, symbol, placed);
+        // A related node holds what the rule reads of it, and its id.
         if let Some(map) = value.as_object_mut() {
-            map.retain(|name, _| !POSITIONAL.contains(&name.as_str()) || needs.field(name));
+            map.retain(|name, _| name == "id" || needs.field(name));
         }
         let mut fields = self.fields(symbol, summary, needs);
         if needs.field("func") {
@@ -967,17 +962,4 @@ fn blank_lines(text: &str, after: u32, before: u32) -> u32 {
         .take(count as usize)
         .all(|line| line.trim().is_empty());
     if blank { count } else { 0 }
-}
-
-/// Whether test code uses the symbol, or a member of it. Heuristic references
-/// count: a call through a receiver of unknown type may reach the symbol.
-fn touched_by_tests(project: &dyn Model, symbol: &Symbol) -> bool {
-    let used_by_tests = |id| {
-        project
-            .callers(id)
-            .iter()
-            .chain(project.references(id))
-            .any(|user| project.in_test(user))
-    };
-    used_by_tests(&symbol.id) || project.members(&symbol.id).iter().any(used_by_tests)
 }

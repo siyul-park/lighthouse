@@ -117,7 +117,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `test` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `test_role` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `tests` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `touched_by_tests` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `type` | native | `{"additionalProperties":false,"properties":{"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `unit` | native | `{"additionalProperties":false,"properties":{"caller":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":["object","null"]},"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"helpers":{"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":"object"},"type":"array"},"lines":{"type":"integer"},"statements":{"type":"integer"}},"type":["object","null"]}` | all |  | docs/rules/attributes.md | 2 | host |
 | `uses` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
@@ -187,7 +186,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `test`: whether the declaration is part of a test
 - `test_role`: `test-helper`, `fixture`, or empty
 - `tests`: the tests that exercise the declaration
-- `touched_by_tests`: whether a test reaches the declaration
 - `type`: the declared type of a field, parameter or variable
 - `unit`: the measures of the declaration with the helpers only it calls
 - `uses`: the symbols this one uses

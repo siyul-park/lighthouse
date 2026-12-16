@@ -123,6 +123,12 @@ spec:
         expression: object.owner
       - name: owners
         expression: object.tests
+      # Test code uses the symbol or a member of it; a call through a receiver of
+      # unknown type counts, as it may reach the symbol.
+      - name: touched_by_tests
+        expression: >-
+          (object.callers + object.references).exists(u, u.test)
+            || object.members.exists(m, (m.callers + m.references).exists(u, u.test))
       - name: missing
         expression: >-
           (object.kind == 'method'
@@ -135,7 +141,7 @@ spec:
           && params.symbols.exists(k, k == object.kind)
           && !(object.kind == 'method' && params.exempt_methods.exists(m, m == object.name))
           && object.module_tested
-          && size(variables.owners) == 0 && !object.touched_by_tests
+          && size(variables.owners) == 0 && !variables.touched_by_tests
     where: variables.missing
     message: >-
       {{ 'public ' + object.kind + ' ' + object.name + ' has no owner test; add one top-level test for it' }}
