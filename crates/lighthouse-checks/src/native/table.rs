@@ -377,13 +377,6 @@ pub(super) const HOST: &[HostNative] = &[
     .revised(2),
     row(
         AttributeSubject::Symbol,
-        "file_users",
-        r#"{"type":"array","items":{"type":"object"}}"#,
-        "the symbols of other files that use it",
-        DEFINED,
-    ),
-    row(
-        AttributeSubject::Symbol,
         "file_uses",
         r#"{"type":"array","items":{"type":"object"}}"#,
         "the symbols of its own file it uses",

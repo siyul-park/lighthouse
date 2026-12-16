@@ -91,7 +91,7 @@ spec:
             && object.load_after.all(b, b.pos < variables.first.pos)
       - name: misplaced_helper
         expression: >-
-          object.test_role == 'test-helper' && size(request.file.symbols.filter(u, u.id in object.file_users
+          object.test_role == 'test-helper' && size(request.file.symbols.filter(u, (object.callers + object.references).exists(x, x.id == u.id)
               && u.pos > object.pos && object.load_before.all(x, x.pos > u.pos))) > 0
       - name: owner_tests
         expression: "variables.tests.filter(t, has(t.owned) && t.owned != null && t.owned.file != '')"
@@ -146,7 +146,7 @@ spec:
       - name: sinks
         expression: >-
           request.file.symbols.map(s, s.test_role != 'test-helper' ? -1
-            : cel.bind(c, request.file.symbols.filter(u, u.id in s.file_users && u.pos > s.pos
+            : cel.bind(c, request.file.symbols.filter(u, (s.callers + s.references).exists(x, x.id == u.id) && u.pos > s.pos
                   && s.load_before.all(x, x.pos > u.pos)).sortBy(u, u.pos),
                 size(c) > 0 ? variables.symbol_ids.indexOf(c[size(c) - 1].id) : -1))
       # A fixture goes before its anchor, the fixtures of one anchor in the

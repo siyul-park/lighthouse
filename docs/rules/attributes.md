@@ -71,7 +71,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `file` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `file_stem` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `file_test` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `file_users` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `file_uses` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `forward_target` | native | `{"type":"string"}` | all |  | Fowler, Refactoring, Middle Man | 1 | host |
 | `forwards_only` | native | `{"type":"boolean"}` | all |  | Fowler, Refactoring, Middle Man | 1 | host |
@@ -142,7 +141,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `file`: the path of the declaring file
 - `file_stem`: the stem of the declaring file, as its provider states it
 - `file_test`: whether the declaring file is a test file
-- `file_users`: the symbols of other files that use it
 - `file_uses`: the symbols of its own file it uses
 - `forward_target`: the symbol the body only forwards to, empty otherwise
 - `forwards_only`: whether the body only forwards to another call

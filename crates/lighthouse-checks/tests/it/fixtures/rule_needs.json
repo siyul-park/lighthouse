@@ -279,13 +279,12 @@
   "testing/file-layout": {
     "check": {
       "read": {
-        "class": "6df955352d5881b2",
+        "class": "98ab9154798b0e6c",
         "reads": {
           "dynamic": false,
           "fields": [
             "callers",
             "file",
-            "file_users",
             "id",
             "kind",
             "load_after",
@@ -318,7 +317,7 @@
       "sort": "symbol"
     },
     "fix": {
-      "class": "cc0f1b5f2e25fb2b",
+      "class": "eb2d1c2c2f7cea52",
       "reads": {
         "dynamic": true,
         "fields": [
@@ -335,15 +334,16 @@
             "attributes": [],
             "dynamic": true,
             "fields": [
+              "callers",
               "declaration",
               "file",
-              "file_users",
               "id",
               "kind",
               "load_after",
               "load_before",
               "owned",
               "pos",
+              "references",
               "test_role"
             ]
           }

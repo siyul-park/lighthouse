@@ -1,7 +1,7 @@
 //! The attributes of what a symbol is tied to: who calls it and what it calls or
 //! references in its own file, and which declarations of the file use it.
 
-use std::{collections::BTreeSet, rc::Rc};
+use std::rc::Rc;
 
 use lighthouse_model::ucm::{LoadNeed, LoadPoint, Symbol, SymbolId};
 use serde_json::{Map, Value, json};
@@ -24,20 +24,6 @@ impl Builder<'_> {
         if needs.field("file_uses") {
             map.insert("file_uses".to_owned(), self.file_uses(symbol));
         }
-    }
-
-    /// The ids of the declarations of the same file that use `symbol`, tests too.
-    pub(super) fn file_users(&self, symbol: &Symbol) -> Value {
-        let project = self.project;
-        let users = (project.callers(&symbol.id).iter()).chain(project.references(&symbol.id));
-        let same = |s: &&Symbol| s.id != symbol.id && s.file == symbol.file;
-        json!(
-            users
-                .filter_map(|id| project.symbol(id))
-                .filter(same)
-                .map(|s| s.id.as_str())
-                .collect::<BTreeSet<_>>()
-        )
     }
 
     /// The ids of the symbols of the same file that `symbol` calls or

@@ -482,9 +482,6 @@ impl<'a> Builder<'a> {
         self.api_fields(map, symbol, summary, needs);
         self.role_fields(map, symbol, summary, needs);
         self.tie_fields(map, symbol, needs);
-        if needs.field("file_users") {
-            map.insert("file_users".to_owned(), self.file_users(symbol));
-        }
         if needs.field("call_cycle") {
             map.insert("call_cycle".to_owned(), self.call_cycle(symbol));
         }
