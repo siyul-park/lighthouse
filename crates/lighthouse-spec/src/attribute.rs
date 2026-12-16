@@ -332,23 +332,33 @@ impl Attribute {
 
     /// What the attribute means to a reader: its subject and field, the types
     /// and defaults of its params and the values each language sets. Never
-    /// what a project configures, and never how the value is computed.
-    pub(crate) fn meaning_content(&self) -> Value {
-        json!({
+    /// what a project configures, and never how the value is computed. `None`
+    /// for an attribute without params: a value the code model could state
+    /// as well changes nothing a judgment was about.
+    pub(crate) fn meaning_content(&self) -> Option<Value> {
+        let params = crate::options::content(
+            self.params.as_ref(),
+            self.languages.iter().map(|(id, l)| (id, &l.params)),
+        );
+        let empty = |key: &str| params[key].as_object().is_none_or(Map::is_empty);
+        if empty("properties") && empty("languages") {
+            return None;
+        }
+        Some(json!({
             "subject": self.subject,
             "field": self.field,
-            "params": crate::options::content(
-                self.params.as_ref(),
-                self.languages.iter().map(|(id, l)| (id, &l.params)),
-            ),
-        })
+            "params": params,
+        }))
     }
 
     /// What the value in `language` depends on besides the code: what the
     /// attribute means (subject, field, params) and the block that computes it
     /// there.
     pub fn revision_in(&self, language: &str) -> Value {
-        json!({ "meaning": self.meaning_content(), "value": self.value_in(language) })
+        json!({
+            "meaning": self.meaning_content().unwrap_or(Value::Null),
+            "value": self.value_in(language),
+        })
     }
 
     /// How the value is computed, in every language.

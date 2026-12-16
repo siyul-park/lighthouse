@@ -295,8 +295,26 @@ fn catalog_attribute() {
 }
 
 #[test]
+fn a_paramless_attribute_is_no_part_of_the_meaning_of_its_reader() {
+    let read = catalog(&[file_attribute("l", "layout", "{}", "")], READS_LAYOUT).unwrap();
+    let plain = catalog(&[], READS_LAYOUT).unwrap();
+    let (reader, own) = (read.rule("p/a").unwrap(), plain.rule("p/a").unwrap());
+
+    assert_eq!(reader.meaning_version(), own.meaning_version());
+    assert!(reader.attribute_use().meaning().is_none());
+    assert_eq!(reader.attribute_use().closure(), ["p/l"]);
+    assert_ne!(
+        reader.check_revision(None),
+        own.check_revision(None),
+        "how it is computed is the revision"
+    );
+}
+
+#[test]
 fn attribute_use_meaning() {
-    let attr = file_attribute("l", "layout", "{}", "");
+    let params =
+        "  params:\n    properties:\n      n: { type: integer, default: 1, description: d }\n";
+    let attr = file_attribute("l", "layout", "{}", params);
     let read = catalog(std::slice::from_ref(&attr), READS_LAYOUT).unwrap();
     let uses = read.rule("p/a").unwrap().attribute_use();
 

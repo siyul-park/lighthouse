@@ -222,7 +222,12 @@ fn settle_use(
                     .collect::<Map<_, _>>(),
             )
         };
-        settled.meaning = Some(content(&settled.closure, &Attribute::meaning_content));
+        let meaning: Map<String, Value> = settled
+            .closure
+            .iter()
+            .filter_map(|id| Some((id.clone(), by_id[id.as_str()].meaning_content()?)))
+            .collect();
+        settled.meaning = (!meaning.is_empty()).then_some(Value::Object(meaning));
         settled.revision = Some(content(&settled.closure, &Attribute::revision_content));
         for language in languages {
             let reached = closure(&direct, |id| {
