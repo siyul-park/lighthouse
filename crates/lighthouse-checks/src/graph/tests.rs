@@ -726,7 +726,7 @@ fn the_builder_emits_exactly_the_natives_of_the_table_for_a_module_an_edge_an_ev
     };
 
     let declared = crate::modules::index(&project);
-    let (path, module) = declared.iter().next().unwrap();
+    let (path, _) = declared.iter().next().unwrap();
     let module = project.module(path).unwrap();
     assert_eq!(
         keys(builder.module(module, &declared[module.path.as_str()])),

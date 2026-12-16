@@ -239,7 +239,7 @@ fn a_command_line_that_names_an_attribute_of_the_file_reads_a_native_that_is_tex
 
     let stem = load("edition");
     assert!(stem.is_ok(), "{:?}", stem.err().map(|e| e.to_string()));
-    let typo = load("typo").err().expect("refused").to_string();
+    let typo = load("typo").map(|_| ()).unwrap_err().to_string();
     assert!(typo.contains("request.file.typo"), "{typo}");
     let catalog = load("edition").unwrap();
     assert_eq!(
