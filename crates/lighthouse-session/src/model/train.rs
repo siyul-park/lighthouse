@@ -3,8 +3,8 @@
 //! them to the host's training (`lighthouse_ml::train`).
 
 use lighthouse_engine::{Engine, ModelOptions};
+use lighthouse_ml::References;
 use lighthouse_ml::train::{Fit, Rows, Trained};
-use lighthouse_plugin::RuleRef;
 
 use super::{Labelling, Repo, examples, labelling};
 use crate::{CheckRequest, Result, Session, check::check_owning};
@@ -28,7 +28,7 @@ pub(super) struct Labelled {
     pub(super) rows: Rows,
     /// The model trained: `model`, else the one bound to the rule.
     pub(super) reference: Option<String>,
-    pub(super) rule: RuleRef,
+    pub(super) rule: References,
     /// The engine of the first repository's run, which builds the models.
     pub(super) engine: Engine,
     /// The store of the first repository's project.
@@ -130,7 +130,7 @@ fn gather(
         reference.as_deref(),
         examples,
     )?;
-    let rule_ref = found.reference();
+    let rule_ref = found.references();
     let teacher = from_model
         .map(|teacher| engine.model(teacher))
         .transpose()?;

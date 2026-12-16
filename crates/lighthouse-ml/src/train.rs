@@ -3,6 +3,7 @@
 //! and a model that learns from labels is asked for a fine-tuning job on it.
 //! Finding the subjects takes a project's checks and stays with the caller.
 
+use crate::{References, rule_id, told};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
@@ -11,7 +12,7 @@ use std::{
 use lighthouse_model::{AgentKind, Attribution, Judgment, ModelRef, Result, Role};
 use lighthouse_plugin::{
     CreateFineTuningJobRequest, DATASETS_DIR, FineTuneMethod, FineTuneSupervisedMethod,
-    FineTuningJob, MODELS_DIR, ModelClient, RuleRef, Subject, fails, request_of,
+    FineTuningJob, MODELS_DIR, ModelClient, Subject, fails, request_of,
 };
 use lighthouse_protocol::hash::Digest;
 use schemars::JsonSchema;
@@ -59,7 +60,7 @@ impl Rows {
         labels: &[Sample],
         observed: &BTreeMap<String, Subject>,
         teacher: Option<&dyn ModelClient>,
-        rule: &RuleRef,
+        rule: &References,
     ) -> Result<Self> {
         let (mut rows, seen) = rows_of(labels, observed);
         let unresolved = labels.iter().filter(|l| teaches(l)).count() - rows.len();
@@ -82,7 +83,7 @@ impl Rows {
 
     /// Writes the dataset of the rows under `root` and gives its digest
     /// (`sha256:<hex>`).
-    pub fn write(self, root: &Path, rule: &RuleRef) -> Result<String> {
+    pub fn write(self, root: &Path, rule: &References) -> Result<String> {
         dataset::write(root, rule, self.rows)
     }
 }
@@ -93,7 +94,7 @@ pub struct Fit<'a> {
     pub root: &'a Path,
     /// The model trained, `<provider>/<model>`.
     pub reference: Option<&'a str>,
-    pub rule: &'a RuleRef,
+    pub rule: &'a References,
     /// The bound model, to give the job to; it must be able to learn.
     pub model: Option<&'a dyn ModelClient>,
 }
@@ -116,13 +117,13 @@ pub fn train(rows: Rows, fit: &Fit) -> Result<Trained> {
             reference,
             &training_file,
             fit.root,
-            &fit.rule.id,
+            rule_id(fit.rule),
         )?),
         None => None,
     };
     let card = result.as_ref().and_then(|job| card_of(fit.root, job));
     Ok(Trained {
-        rule: fit.rule.id.clone(),
+        rule: rule_id(fit.rule).to_owned(),
         model: reference.to_owned(),
         subjects,
         by_source,
@@ -212,7 +213,7 @@ fn rows_of(
 /// sure the other way; what it is unsure of teaches nothing.
 fn taught(
     teacher: &dyn ModelClient,
-    rule: &RuleRef,
+    rule: &References,
     unlabelled: Vec<(String, Subject)>,
 ) -> Result<Vec<Row>> {
     let attribution = Attribution {
@@ -222,8 +223,9 @@ fn taught(
     };
     let mut labelled = Vec::new();
     for (key, subject) in unlabelled {
-        let answered = teacher.classify(&request_of(subject.state.clone(), [rule]))?;
-        let Some(noul) = answered.answers.get(&rule.id).map(|a| a.noul) else {
+        let told = told(rule, &subject);
+        let answered = teacher.classify(&request_of(subject.state.clone(), [told]))?;
+        let Some(noul) = answered.answers.get(&told.id).map(|a| a.noul) else {
             continue;
         };
         let fail = if fails(noul).is_some() {

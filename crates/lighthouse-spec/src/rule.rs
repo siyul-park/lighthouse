@@ -1,4 +1,8 @@
-use std::{collections::BTreeMap, ops::Deref, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    ops::Deref,
+    sync::Arc,
+};
 
 use lighthouse_model::{Metadata, Resource, Safety, Severity, Spec, squash, ucm::Applicability};
 use schemars::JsonSchema;
@@ -166,22 +170,29 @@ impl Rule {
         Self(Resource::new(metadata, spec), Arc::default())
     }
 
-    /// The rule as a model is told about it, whatever the language: its
-    /// requirement, what its checks ask (the first `prompt` of its own check
-    /// or a language's, else the requirement) and its examples as shots.
-    pub fn reference(&self) -> RuleRef {
+    /// The rule as a model is told about it for the subjects of `language`:
+    /// its requirement, what the check of that language asks (its `prompt`,
+    /// else the requirement) and the examples of that language as shots. The
+    /// empty language is the rule's own check with every example.
+    pub fn reference_in(&self, language: &str) -> RuleRef {
         let prompt = self
-            .checks()
-            .find_map(|check| check.kind.block().prompt().map(str::to_owned));
-        self.reference_with(prompt)
+            .check_in(language)
+            .and_then(|check| check.kind.block().prompt().map(str::to_owned));
+        self.told(prompt, language)
     }
 
-    /// The rule as a model is told about it when the check asks `prompt`.
+    /// The rule as a model is told about it when the check asks `prompt`,
+    /// with the examples of every language.
     pub fn reference_with(&self, prompt: Option<String>) -> RuleRef {
+        self.told(prompt, "")
+    }
+
+    fn told(&self, prompt: Option<String>, language: &str) -> RuleRef {
         let shots = |kind: ExampleKind| -> Vec<lighthouse_protocol::Example> {
             self.examples
                 .iter()
                 .filter(|example| example.kind == kind)
+                .filter(|example| language.is_empty() || example.language == language)
                 .map(|example| lighthouse_protocol::Example {
                     language: example.language.clone(),
                     code: example
@@ -201,6 +212,27 @@ impl Rule {
             valid: shots(ExampleKind::Valid),
             invalid: shots(ExampleKind::Invalid),
         }
+    }
+
+    /// What a model is told of the rule by the language of the subject: the
+    /// reference of each language the rule has a block or an example for, and
+    /// under the empty language the rule's own, which any other language gets.
+    pub fn references(&self) -> BTreeMap<String, RuleRef> {
+        let languages: BTreeSet<&str> = self
+            .languages
+            .keys()
+            .map(String::as_str)
+            .chain(
+                self.examples
+                    .iter()
+                    .map(|example| example.language.as_str()),
+            )
+            .chain(std::iter::once(""))
+            .collect();
+        languages
+            .into_iter()
+            .map(|language| (language.to_owned(), self.reference_in(language)))
+            .collect()
     }
 
     /// Whether this is a rule of the bundled catalog as it ships: the

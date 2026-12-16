@@ -7,6 +7,7 @@ use std::{
 };
 
 use lighthouse_engine::Run;
+use lighthouse_ml::References;
 use lighthouse_ml::{
     eval::{EvalReport, Found, Overlaid, Overlay, grade},
     labels::{Sample, Source},
@@ -24,6 +25,11 @@ use lighthouse_spec::Evaluation;
 use serde_json::{Value, json};
 
 pub const RULE: &str = "core/max-lines";
+
+/// What a model is told of `rule` in every language.
+pub fn told(rule: RuleRef) -> References {
+    References::from([(String::new(), rule)])
+}
 
 pub fn rule() -> RuleRef {
     RuleRef {
@@ -266,7 +272,7 @@ pub fn report(labels: &[Sample], overlaid: &Overlaid) -> EvalReport {
 pub fn over<'a>(
     model: &'a str,
     root: &'a Path,
-    rule: &'a RuleRef,
+    rule: &'a References,
     models: &'a dyn Fn(&str) -> Result<Box<dyn ModelClient + 'a>>,
 ) -> Overlay<'a> {
     Overlay {

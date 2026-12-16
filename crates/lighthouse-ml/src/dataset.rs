@@ -5,15 +5,14 @@
 //! same labels make the same file, and a model can name the dataset it was
 //! trained on.
 
+use crate::{References, rule_id, told};
 use std::{
     fs,
     path::{Path, PathBuf},
 };
 
 use lighthouse_model::{Attribution, Result};
-use lighthouse_plugin::{
-    DATASETS_DIR, LineKeys, Question, RuleRef, Subject, TrainingLine, dataset_path,
-};
+use lighthouse_plugin::{DATASETS_DIR, LineKeys, Question, Subject, TrainingLine, dataset_path};
 use lighthouse_protocol::{
     canonical,
     hash::{Digest, sha256},
@@ -42,9 +41,8 @@ pub(crate) struct Line {
 
 /// Writes the lines of `rows` for `rule`, ordered by key, and gives the
 /// digest of the dataset.
-pub(crate) fn write(root: &Path, rule: &RuleRef, mut rows: Vec<Row>) -> Result<String> {
+pub(crate) fn write(root: &Path, rule: &References, mut rows: Vec<Row>) -> Result<String> {
     rows.sort_by(|a, b| a.key.cmp(&b.key));
-    let question = Question::new(rule);
     let mut lines = Vec::new();
     for row in &rows {
         let group = if row.subject.state.file.is_empty() {
@@ -53,13 +51,13 @@ pub(crate) fn write(root: &Path, rule: &RuleRef, mut rows: Vec<Row>) -> Result<S
             row.subject.state.file.as_str()
         };
         let line = TrainingLine::new(
-            &question,
+            &Question::new(told(rule, &row.subject)),
             &row.subject.state,
             row.fail,
             LineKeys {
                 weight: row.source.weight(),
                 group,
-                rule: &rule.id,
+                rule: rule_id(rule),
                 key: &row.key,
                 attribution: serde_json::to_value(&row.attribution)?,
             },

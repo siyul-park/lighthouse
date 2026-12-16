@@ -1,12 +1,13 @@
 use std::{collections::BTreeMap, fs, path::Path};
 
+use lighthouse_ml::References;
 use lighthouse_ml::{
     labels::{Sample, Source},
     rebuild::{Learned, Status, unrebuildable},
     train::Rows,
 };
 use lighthouse_model::{AgentKind, Attribution, Judgment};
-use lighthouse_plugin::{RuleRef, Subject};
+use lighthouse_plugin::Subject;
 use lighthouse_protocol::{canonical, hash::sha256};
 use serde_json::json;
 
@@ -14,11 +15,11 @@ use crate::layer_support::{Memorizer, manifest};
 
 const RULE: &str = "core/max-lines";
 
-fn rule() -> RuleRef {
+fn rule() -> References {
     lighthouse_test_support::bundled()
         .rule(RULE)
         .unwrap()
-        .reference()
+        .references()
 }
 
 fn dataset(root: &Path, texts: &[&str]) -> String {
