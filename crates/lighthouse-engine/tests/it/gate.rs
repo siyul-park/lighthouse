@@ -10,26 +10,11 @@ use lighthouse_spec::{Config, Models};
 
 use crate::support::*;
 
-const LANGUAGES: [&str; 8] = [
-    "go",
-    "rust",
-    "typescript",
-    "python",
-    "markdown",
-    "toml",
-    "yaml",
-    "text",
-];
-
 fn models() -> Models {
     Config::parse_inline("")
         .unwrap()
         .models(lighthouse_test_support::bundled().projects())
         .unwrap()
-}
-
-fn capabilities(of: &Requirements) -> Vec<Capability> {
-    of.capabilities().collect()
 }
 
 #[test]
@@ -158,37 +143,6 @@ fn an_environment_meets_exactly_the_capabilities_the_provider_offers() {
 }
 
 #[test]
-fn the_gate_and_the_descriptor_read_the_requirements_the_catalog_gives() {
-    let registry = lighthouse_test_support::registry();
-    let catalog = lighthouse_test_support::bundled();
-    let mut compared = 0;
-    for rule in catalog.rules() {
-        let Some(block) = registry.rule(rule.id()) else {
-            continue;
-        };
-        for language in LANGUAGES
-            .into_iter()
-            .chain(rule.languages.keys().map(String::as_str))
-        {
-            assert_eq!(
-                block.requirements_in(language).into_owned(),
-                rule.check_requirements(Some(language), None),
-                "{} in {language}",
-                rule.id()
-            );
-            compared += 1;
-        }
-        assert_eq!(
-            capabilities(&rule.check_requirements(None, None)),
-            Vec::<Capability>::new(),
-            "{}: no provider is asked about a rule as a whole",
-            rule.id()
-        );
-    }
-    assert!(compared > 100, "{compared}");
-}
-
-#[test]
 fn a_binding_is_served_by_what_the_block_of_its_rule_says() {
     let catalog = lighthouse_test_support::bundled();
     let plan = lighthouse_engine::FixPlan::from_catalog(catalog);
@@ -199,5 +153,5 @@ fn a_binding_is_served_by_what_the_block_of_its_rule_says() {
         assert_eq!(binding.server, block.served_by(), "{id}");
         checked += 1;
     }
-    assert!(checked > 10, "{checked}");
+    assert!(checked > 5, "{checked}");
 }

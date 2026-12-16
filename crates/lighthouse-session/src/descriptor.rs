@@ -66,10 +66,7 @@ impl Fixing {
             language: None,
         };
         let fix = self.plan.get(id).map(|binding| {
-            let why = environment
-                .satisfies(&place, &binding.requirements)
-                .err()
-                .map(|unmet| unmet[0].reason);
+            let why = environment.why_not(&place, &binding.requirements);
             FixInfo {
                 by: fix_by(binding),
                 safety: binding.cap,

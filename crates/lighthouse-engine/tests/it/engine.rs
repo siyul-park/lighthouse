@@ -379,6 +379,36 @@ fn missing_capability_skips_with_notice() {
     );
 }
 
+/// What the run skips for a missing capability is what `gate` refuses, for
+/// every rule of the plugin, and the notice names the capability `gate` names.
+#[test]
+fn the_run_skips_exactly_the_rules_the_gate_refuses() {
+    let dir = project(&[("x.txt", b"1")]);
+    let engine = engine(&dir, ALL).unwrap();
+    let rules = registry("!");
+    let mut refused = 0;
+    for id in ["fake/each", "fake/all", "fake/semantic"] {
+        let rule = rules.rule(id).unwrap();
+        let gate = engine.gate(rule, "any");
+        let out = engine.check(&root(&dir), &[id.to_owned()]).unwrap();
+        let skipped = out
+            .notices
+            .iter()
+            .find(|n| n.starts_with(&format!("{id}: skipped")));
+
+        assert_eq!(gate.is_err(), skipped.is_some(), "{id}: {:?}", out.notices);
+        if let Err(unmet) = gate {
+            refused += 1;
+            let named = unmet[0].requirement.capability().unwrap();
+            assert!(skipped.unwrap().contains(&named.to_string()), "{id}");
+        }
+    }
+    assert_eq!(
+        refused, 1,
+        "the semantic rule is the one the provider lacks"
+    );
+}
+
 #[test]
 fn unreadable_and_unindexed_files_are_incomplete_not_notices() {
     let dir = project(&[

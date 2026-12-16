@@ -105,6 +105,13 @@ impl<'a> Environment<'a> {
         if unmet.is_empty() { Ok(()) } else { Err(unmet) }
     }
 
+    /// Why `requirements` are not met at `place`, if they are not: the reason
+    /// of the first one unmet.
+    pub fn why_not(&self, place: &Place<'_>, requirements: &Requirements) -> Option<Unavailable> {
+        let unmet = self.satisfies(place, requirements).err()?;
+        Some(Unmet::first_reason(&unmet))
+    }
+
     /// Whether the requirements of `requirements` a run decides before it
     /// judges a file are met at `place`: see [`gated`].
     pub fn gated(&self, place: &Place<'_>, requirements: &Requirements) -> Result<(), Vec<Unmet>> {

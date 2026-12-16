@@ -197,17 +197,14 @@ impl<'e> Proposer<'e> {
                 rule: &finding.rule_id,
                 language: None,
             };
-            if let Err(unmet) = self
+            if let Some(why) = self
                 .engine
                 .environment()
-                .satisfies(&place, &binding.requirements)
+                .why_not(&place, &binding.requirements)
             {
                 decline(
                     finding,
-                    format!(
-                        "left for review: {}; `review show` gives the brief",
-                        unmet[0].reason
-                    ),
+                    format!("left for review: {why}; `review show` gives the brief"),
                 );
                 continue;
             }
