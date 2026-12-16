@@ -44,7 +44,6 @@ symbol.next v1 {"type":["object","null"]}
 symbol.func v1 {"type":"object"}
 symbol.metrics v1 {"type":"object"}
 symbol.unit v1 {"type":"object"}
-symbol.reach v1 {"type":"object"}
 symbol.tests v1 {"items":{"type":"object"},"type":"array"}
 symbol.touched_by_tests v1 {"type":"boolean"}
 symbol.built v1 {"type":"string"}
@@ -109,9 +108,7 @@ module.declares v1 {"type":"integer"}
 module.children v1 {"type":"integer"}
 module.symbols v1 {"items":{"type":"object"},"type":"array"}
 module.types v1 {"type":"object"}
-module.cycle v1 {"type":"object"}
 module.parent v1 {"type":"object"}
-module.stability v1 {"type":"object"}
 edge.kind v1 {"type":"string"}
 edge.resolution v1 {"type":"string"}
 edge.from v1 {"type":["object","null"]}

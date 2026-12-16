@@ -52,7 +52,7 @@ languages and editors are added.
 | One CLI and MCP surface | noun-verb commands, one meaning per flag, each MCP tool the twin of a command with annotations, an `outputSchema` and structured content; every JSON result has a schema derived from its type (`schema/`); `check --fix` always prints a `CheckReport` and the `fix` tool prints the `FixReport`; the labels of a rule are `plugins/<pack>/labels/<rule>.tsv` (`--labels`) |
 | Crate boundaries | 14 crates in layers, each one role, the edges enforced by `design/layers`; one name per concept across crates, protocol, schemas and docs (`Run`, `fingerprints`, `rule`) |
 | Hooks report the session's own changes | the first edit of a file records its findings; later hooks report only the findings the session introduced, and a turn with no edit is silent |
-| Stability signals | module stability, reach of functions and a stability probe on the reference repositories |
+| Stability signals | the stability and reach measures of modules and symbols (`metrics::propagation`) and a stability probe on the reference repositories; no rule reads them, so they are no attributes |
 | One concept model | a check abstains (the CEL field `abstain`); a provider names the `protocol` it speaks and its reach (`url`, `command` or `plugin`); chat classification always reads logprobs; the core is free of the code model, with `design/layers` keeping `lighthouse_model::ucm` out of core, store, ml, report and session; plugin protocol 0.4: `lighthouse/index`, `initialize` in MCP and LSP vocabulary (`workspaceFolders`, `serverInfo`, `capabilities`), LSP error codes, one method table with its HTTP twins, conformance transcripts replayed by every plugin and the Go sdk |
 
 ## Next

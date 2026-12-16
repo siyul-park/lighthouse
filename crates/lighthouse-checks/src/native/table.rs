@@ -306,13 +306,6 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::Symbol,
-        "reach",
-        r#"{"type":"object"}"#,
-        "the afferent and efferent coupling of the declaration",
-        "Martin 2003, Agile Software Development, stability metrics (Ca, Ce)",
-    ),
-    row(
-        AttributeSubject::Symbol,
         "tests",
         r#"{"type":"array","items":{"type":"object"}}"#,
         "the tests that exercise the declaration",
@@ -761,24 +754,10 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::Module,
-        "cycle",
-        r#"{"type":"object"}"#,
-        "the dependency cycle the module is in",
-        "Tarjan 1972, Depth-first search and linear graph algorithms (strongly connected components)",
-    ),
-    row(
-        AttributeSubject::Module,
         "parent",
         r#"{"type":"object"}"#,
         "how the parent module uses it",
         DEFINED,
-    ),
-    row(
-        AttributeSubject::Module,
-        "stability",
-        r#"{"type":"object"}"#,
-        "the coupling and stability measures of the module",
-        "Martin 2003, Agile Software Development, stability metrics (Ca, Ce)",
     ),
     row(
         AttributeSubject::Edge,

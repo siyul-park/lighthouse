@@ -26,7 +26,6 @@ use crate::{
         Over,
         cohesion::types,
         comment_subject,
-        cycle::cycles,
         effective::{Takers, takers},
         homonyms::names,
         imports::imports,
@@ -37,10 +36,10 @@ use crate::{
         subjects, tested,
     },
     indexes::{
-        CREDITED, CYCLES, IMPORTS, Indexes, NAMES, OWNED, PARENTS, PLACEMENT, Queried, REACH,
-        Reached, SPLIT, STABILITY, TAKERS, TESTED, TYPES, USERS, credit_of,
+        CREDITED, IMPORTS, Indexes, NAMES, OWNED, PARENTS, PLACEMENT, Queried, SPLIT, TAKERS,
+        TESTED, TYPES, USERS, credit_of,
     },
-    metrics::{MEASURES, Measures, propagation},
+    metrics::{MEASURES, Measures},
     naming::{Credited, credited},
     native::{Built, COMMENT, Data, NATIVE, Natives, attribute_of, class_of, subject_of},
 };
@@ -73,13 +72,10 @@ pub enum Aggregate {
     Owned(BTreeMap<SymbolId, Vec<SymbolId>>),
     Names(BTreeMap<String, Vec<SymbolId>>),
     Imports(BTreeMap<String, Vec<String>>),
-    Cycles(BTreeMap<String, Vec<String>>),
     Types(BTreeMap<String, Vec<Data>>),
     Parents(Uses),
     Splits(BTreeMap<SymbolId, Data>),
     Placements(BTreeMap<SymbolId, Data>),
-    Modules(propagation::System),
-    Symbols(propagation::System),
     Tested(BTreeSet<String>),
 }
 
@@ -91,7 +87,6 @@ pub enum Entry {
     Natives(Vec<Data>),
     Data(Option<Data>),
     Used(Used),
-    Reached(Option<Reached>),
     Bool(bool),
     Credited(Credited),
 }
@@ -103,13 +98,10 @@ pub enum Sort {
     Owned,
     Names,
     Imports,
-    Cycles,
     Types,
     Parents,
     Splits,
     Placements,
-    Modules,
-    Symbols,
     Tested,
 }
 
@@ -121,13 +113,10 @@ impl Sort {
             OWNED => Self::Owned,
             NAMES => Self::Names,
             IMPORTS => Self::Imports,
-            CYCLES => Self::Cycles,
             TYPES => Self::Types,
             PARENTS => Self::Parents,
             SPLIT => Self::Splits,
             PLACEMENT => Self::Placements,
-            STABILITY => Self::Modules,
-            REACH => Self::Symbols,
             TESTED => Self::Tested,
             _ => return None,
         })
@@ -196,7 +185,6 @@ impl Queries for Pull<'_> {
             Entry::Natives(v) => Arc::new(v.clone()),
             Entry::Data(v) => Arc::new(v.clone()),
             Entry::Used(v) => Arc::new(v.clone()),
-            Entry::Reached(v) => Arc::new(v.clone()),
             Entry::Bool(v) => Arc::new(*v),
             Entry::Credited(v) => Arc::new(v.clone()),
         })
@@ -279,7 +267,6 @@ fn aggregate(graph: &Graph, sort: &Sort) -> Result<Aggregate, Error> {
         Sort::Owned => Aggregate::Owned(owned(model, &workspace(graph)?)),
         Sort::Names => Aggregate::Names(names(model)),
         Sort::Imports => Aggregate::Imports(imports(model)),
-        Sort::Cycles => Aggregate::Cycles(cycles(model)),
         Sort::Types => Aggregate::Types(types(model)),
         Sort::Parents => Aggregate::Parents(parents(model)),
         Sort::Splits => Aggregate::Splits(splits(model)),
@@ -293,8 +280,6 @@ fn aggregate(graph: &Graph, sort: &Sort) -> Result<Aggregate, Error> {
                 None => found,
             }
         }
-        Sort::Modules => Aggregate::Modules(propagation::modules(model)),
-        Sort::Symbols => Aggregate::Symbols(propagation::symbols(model)),
         Sort::Tested => Aggregate::Tested(tested(model)),
     };
     view.failure().map_or(Ok(found), Err)
@@ -330,7 +315,7 @@ fn index(graph: &Graph, (name, key): &(String, String)) -> Result<Entry, Error> 
         (NAMES, Aggregate::Names(map)) => {
             Entry::Ids(map.get(key.as_str()).cloned().unwrap_or_default())
         }
-        (IMPORTS, Aggregate::Imports(map)) | (CYCLES, Aggregate::Cycles(map)) => strings(map),
+        (IMPORTS, Aggregate::Imports(map)) => strings(map),
         (TYPES, Aggregate::Types(map)) => {
             Entry::Natives(map.get(key.as_str()).cloned().unwrap_or_default())
         }
@@ -339,8 +324,6 @@ fn index(graph: &Graph, (name, key): &(String, String)) -> Result<Entry, Error> 
         (PLACEMENT, Aggregate::Placements(map)) => {
             Entry::Data(id().and_then(|id| map.get(&id).cloned()))
         }
-        (STABILITY, Aggregate::Modules(system)) => Entry::Reached(Reached::of(system, key)),
-        (REACH, Aggregate::Symbols(system)) => Entry::Reached(Reached::of(system, key)),
         (TESTED, Aggregate::Tested(roots)) => {
             Entry::Bool(roots.iter().any(|root| contains(root, key)))
         }

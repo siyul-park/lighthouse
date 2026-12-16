@@ -107,7 +107,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `placement` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `pos` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `prev` | native | `{"type":["object","null"]}` | all |  | docs/rules/attributes.md | 1 | host |
-| `reach` | native | `{"type":"object"}` | all |  | Martin 2003, Agile Software Development, stability metrics (Ca, Ce) | 1 | host |
 | `receiver_affinity` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `references` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `results` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -180,7 +179,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `placement`: where the declaration belongs by its dependencies
 - `pos`: the line and column as one orderable number
 - `prev`: the sibling declared before this one in its file
-- `reach`: the afferent and efferent coupling of the declaration
 - `receiver_affinity`: how much the method uses its receiver against its other inputs
 - `references`: the symbols that reference this one
 - `results`: the results of a function, each as a typed symbol
@@ -309,7 +307,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | field | type | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `children` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `cycle` | native | `{"type":"object"}` | all |  | Tarjan 1972, Depth-first search and linear graph algorithms (strongly connected components) | 1 | host |
 | `declares` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `dependents` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `files` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -318,13 +315,11 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `name` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `parent` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `path` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `stability` | native | `{"type":"object"}` | all |  | Martin 2003, Agile Software Development, stability metrics (Ca, Ce) | 1 | host |
 | `symbols` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `test_of` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `types` | native | `{"type":"object"}` | all |  | Hitz and Montazeri 1995, Measuring coupling and cohesion in object-oriented systems (LCOM4) | 1 | host |
 
 - `children`: the number of child modules
-- `cycle`: the dependency cycle the module is in
 - `declares`: the number of declarations
 - `dependents`: the number of modules that depend on it
 - `files`: the number of files
@@ -333,7 +328,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `name`: the name of the module
 - `parent`: how the parent module uses it
 - `path`: the path of the module
-- `stability`: the coupling and stability measures of the module
 - `symbols`: the symbols of the module
 - `test_of`: the module this one tests, empty otherwise
 - `types`: the types of the module

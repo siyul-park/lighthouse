@@ -12,12 +12,10 @@ use std::{
 
 use lighthouse_model::ucm::{Model, Symbol, SymbolId};
 use lighthouse_plugin::{Error, Queries, Workspace};
-use serde::{Deserialize, Serialize};
 
 use crate::{
     builder::{
         cohesion::types,
-        cycle::cycles,
         effective::{Takers, takers},
         homonyms::names,
         imports::imports,
@@ -28,10 +26,7 @@ use crate::{
         tested,
     },
     layout::contains,
-    metrics::{
-        MEASURES, Measures, measure,
-        propagation::{self, Stability, System},
-    },
+    metrics::{MEASURES, Measures, measure},
     naming::{Credited, credited},
     native::{Data, subject_key, subject_of},
 };
@@ -42,32 +37,12 @@ pub const USERS: &str = "users";
 pub const OWNED: &str = "owned";
 pub const NAMES: &str = "names";
 pub const IMPORTS: &str = "imports";
-pub const CYCLES: &str = "cycles";
 pub const TYPES: &str = "types";
 pub const PARENTS: &str = "parents";
 pub const SPLIT: &str = "split";
 pub const PLACEMENT: &str = "placement";
-pub const REACH: &str = "reach";
-pub const STABILITY: &str = "stability";
 pub const TESTED: &str = "tested";
 pub const CREDITED: &str = "credited";
-
-/// What a node of a graph reaches, with how many nodes the graph has.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Reached {
-    pub nodes: usize,
-    pub stability: Stability,
-}
-
-impl Reached {
-    /// What `system` says of the node `name`; `None` when it is no node.
-    pub fn of(system: &System, name: &str) -> Option<Self> {
-        Some(Self {
-            nodes: system.nodes.len(),
-            stability: system.of(name)?.clone(),
-        })
-    }
-}
 
 /// What attributes read of the whole project, one entry at a time.
 pub trait Indexes {
@@ -81,8 +56,6 @@ pub trait Indexes {
     fn names(&self, name: &str) -> Vec<SymbolId>;
     /// The import paths of a module.
     fn imports(&self, module: &str) -> Vec<String>;
-    /// The modules on a cycle of imports with `module`.
-    fn cycle(&self, module: &str) -> Vec<String>;
     /// The types of a module.
     fn types(&self, module: &str) -> Vec<Data>;
     /// What the production symbols use of a module.
@@ -91,10 +64,6 @@ pub trait Indexes {
     fn split(&self, id: &SymbolId) -> Option<Data>;
     /// Where a free function belongs, by module, owner and file.
     fn placement(&self, id: &SymbolId) -> Option<Data>;
-    /// What a symbol reaches in the graph of symbols.
-    fn reach(&self, id: &SymbolId) -> Option<Reached>;
-    /// What a module reaches in the graph of modules.
-    fn stability(&self, module: &str) -> Option<Reached>;
     /// Whether some test module tests `module` or one that holds it.
     fn tested(&self, module: &str) -> bool;
     /// The tests of `modules` by the part of their names after `prefix`.
@@ -116,13 +85,10 @@ pub struct Computed<'a> {
     owned: OnceLock<BTreeMap<SymbolId, Vec<SymbolId>>>,
     names: OnceLock<BTreeMap<String, Vec<SymbolId>>>,
     imports: OnceLock<BTreeMap<String, Vec<String>>>,
-    cycles: OnceLock<BTreeMap<String, Vec<String>>>,
     types: OnceLock<BTreeMap<String, Vec<Data>>>,
     parents: OnceLock<Uses>,
     splits: OnceLock<BTreeMap<SymbolId, Data>>,
     placements: OnceLock<BTreeMap<SymbolId, Data>>,
-    modules: OnceLock<System>,
-    symbols: OnceLock<System>,
     tested: OnceLock<BTreeSet<String>>,
     credited: Mutex<BTreeMap<String, Arc<Credited>>>,
 }
@@ -136,13 +102,10 @@ impl<'a> Computed<'a> {
             owned: OnceLock::new(),
             names: OnceLock::new(),
             imports: OnceLock::new(),
-            cycles: OnceLock::new(),
             types: OnceLock::new(),
             parents: OnceLock::new(),
             splits: OnceLock::new(),
             placements: OnceLock::new(),
-            modules: OnceLock::new(),
-            symbols: OnceLock::new(),
             tested: OnceLock::new(),
             credited: Mutex::default(),
         }
@@ -179,11 +142,6 @@ impl Indexes for Computed<'_> {
         index.get(module).cloned().unwrap_or_default()
     }
 
-    fn cycle(&self, module: &str) -> Vec<String> {
-        let index = self.cycles.get_or_init(|| cycles(self.model));
-        index.get(module).cloned().unwrap_or_default()
-    }
-
     fn types(&self, module: &str) -> Vec<Data> {
         let index = self.types.get_or_init(|| types(self.model));
         index.get(module).cloned().unwrap_or_default()
@@ -203,20 +161,6 @@ impl Indexes for Computed<'_> {
             .placements
             .get_or_init(|| placements(self.model, self, self.ws));
         index.get(id).cloned()
-    }
-
-    fn reach(&self, id: &SymbolId) -> Option<Reached> {
-        let system = self
-            .symbols
-            .get_or_init(|| propagation::symbols(self.model));
-        Reached::of(system, id.as_str())
-    }
-
-    fn stability(&self, module: &str) -> Option<Reached> {
-        let system = self
-            .modules
-            .get_or_init(|| propagation::modules(self.model));
-        Reached::of(system, module)
     }
 
     fn tested(&self, module: &str) -> bool {
@@ -275,7 +219,6 @@ impl Computed<'_> {
             OWNED => Arc::new(self.owned(&id)),
             SPLIT => Arc::new(self.split(&id)),
             PLACEMENT => Arc::new(self.placement(&id)),
-            REACH => Arc::new(self.reach(&id)),
             _ => return None,
         })
     }
@@ -286,10 +229,8 @@ impl Computed<'_> {
             TAKERS => Arc::new(self.takers(key)),
             NAMES => Arc::new(self.names(key)),
             IMPORTS => Arc::new(self.imports(key)),
-            CYCLES => Arc::new(self.cycle(key)),
             TYPES => Arc::new(self.types(key)),
             PARENTS => Arc::new(self.parent(key)),
-            STABILITY => Arc::new(self.stability(key)),
             TESTED => Arc::new(self.tested(key)),
             _ => return None,
         })
@@ -375,10 +316,6 @@ impl Indexes for Queried<'_> {
         self.pull(IMPORTS, module)
     }
 
-    fn cycle(&self, module: &str) -> Vec<String> {
-        self.pull(CYCLES, module)
-    }
-
     fn types(&self, module: &str) -> Vec<Data> {
         self.pull(TYPES, module)
     }
@@ -393,14 +330,6 @@ impl Indexes for Queried<'_> {
 
     fn placement(&self, id: &SymbolId) -> Option<Data> {
         self.pull(PLACEMENT, id.as_str())
-    }
-
-    fn reach(&self, id: &SymbolId) -> Option<Reached> {
-        self.pull(REACH, id.as_str())
-    }
-
-    fn stability(&self, module: &str) -> Option<Reached> {
-        self.pull(STABILITY, module)
     }
 
     fn tested(&self, module: &str) -> bool {

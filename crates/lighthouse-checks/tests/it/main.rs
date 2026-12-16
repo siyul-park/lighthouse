@@ -11,7 +11,6 @@ mod bundled_fix;
 mod bundled_manifests;
 mod command_sarif;
 mod core_pack;
-mod cycle;
 mod design_architecture;
 mod design_layout;
 mod design_placement;

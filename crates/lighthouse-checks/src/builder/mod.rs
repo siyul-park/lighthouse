@@ -29,7 +29,6 @@ use crate::{
 
 mod api;
 pub(crate) mod cohesion;
-pub(crate) mod cycle;
 pub(crate) mod effective;
 mod file_fields;
 mod file_uses;
@@ -46,7 +45,6 @@ pub(crate) mod parent;
 pub(crate) mod placement;
 mod role;
 pub(crate) mod split;
-mod stability;
 mod style;
 mod unit;
 mod widths;
@@ -319,14 +317,8 @@ impl<'a> Builder<'a> {
         if self.needs.field("types") {
             value["types"] = self.module_types(&module.path);
         }
-        if self.needs.field("cycle") {
-            value["cycle"] = self.module_cycle(&module.path);
-        }
         if self.needs.field("parent") {
             value["parent"] = self.module_parent(module);
-        }
-        if self.needs.field("stability") {
-            value["stability"] = self.module_stability(module);
         }
         value
     }
@@ -411,9 +403,6 @@ impl<'a> Builder<'a> {
         }
         if needs.field("unit") {
             map.insert("unit".to_owned(), self.unit(symbol, summary));
-        }
-        if needs.field("reach") {
-            map.insert("reach".to_owned(), self.reach(symbol));
         }
         if needs.field("tests") {
             map.insert("tests".to_owned(), self.tests(symbol));
