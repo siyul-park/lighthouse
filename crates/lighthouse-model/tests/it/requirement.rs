@@ -1,6 +1,6 @@
 use lighthouse_model::{
-    Task,
-    ucm::{Capability, Requirement, Requirements},
+    Task, Unavailable,
+    ucm::{Capability, Requirement, Requirements, Unmet},
 };
 
 fn needs() -> Requirements {
@@ -52,12 +52,34 @@ fn requirements_extend_by_union() {
 }
 
 #[test]
-fn capabilities_only_keeps_what_a_provider_decides() {
-    let only = needs().capabilities_only();
+fn of_capabilities_names_each_capability_once() {
+    let of = Requirements::of_capabilities(&[
+        Capability::Extent,
+        Capability::Extent,
+        Capability::Overlays,
+    ]);
 
     assert_eq!(
-        only.capabilities().collect::<Vec<_>>(),
-        [Capability::Extent]
+        of.capabilities().collect::<Vec<_>>(),
+        [Capability::Extent, Capability::Overlays]
     );
-    assert_eq!(only.iter().count(), 1);
+    assert_eq!(of.program(), None);
+}
+
+#[test]
+fn the_first_of_the_unmet_requirements_is_the_one_shown() {
+    let unmet = [
+        Unmet {
+            requirement: Requirement::Model(Task::Agent),
+            reason: Unavailable::NoAgentBinding,
+        },
+        Unmet {
+            requirement: Requirement::Capability(Capability::Extent),
+            reason: Unavailable::NoCapability,
+        },
+    ];
+
+    assert_eq!(Unmet::first_reason(&unmet), Unavailable::NoAgentBinding);
+    assert_eq!(Unmet::first_capability(&unmet), Some(Capability::Extent));
+    assert_eq!(Unmet::first_capability(&unmet[..1]), None);
 }

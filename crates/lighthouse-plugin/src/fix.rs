@@ -4,7 +4,7 @@
 
 use lighthouse_model::{
     Diagnostic, Options,
-    ucm::{Capability, FixOutcome, Model, Requirement, Requirements},
+    ucm::{Capability, FixOutcome, Model, Requirements},
 };
 use std::{path::Path, sync::Arc};
 
@@ -76,13 +76,7 @@ pub trait Fixer: Send + Sync {
     /// the block that serves the language, when blocks differ. By default the
     /// capabilities its manifest declares.
     fn requirements_in(&self, _language: &str) -> std::borrow::Cow<'_, Requirements> {
-        std::borrow::Cow::Owned(
-            self.manifest()
-                .requires
-                .iter()
-                .map(|capability| Requirement::Capability(*capability))
-                .collect(),
-        )
+        std::borrow::Cow::Owned(Requirements::of_capabilities(&self.manifest().requires))
     }
 
     /// What the fixes of one file share, which depends on the file and not on

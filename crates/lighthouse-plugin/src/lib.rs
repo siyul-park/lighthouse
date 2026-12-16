@@ -25,10 +25,7 @@ use std::{
 
 use lighthouse_model::{
     Diagnostic, Fingerprint, GeneratedSpec, Incomplete, Options, RunScope, Severity,
-    ucm::{
-        Applicability, Capability, File, Fragment, Methods, Model as CodeModel, Requirement,
-        Requirements,
-    },
+    ucm::{Applicability, Capability, File, Fragment, Methods, Model as CodeModel, Requirements},
 };
 use lighthouse_process::Policy;
 use serde::de::DeserializeOwned;
@@ -493,13 +490,7 @@ pub trait Rule: Send + Sync {
     /// `language`, the ones of the block that judges them. By default the
     /// capabilities its manifest declares.
     fn requirements_in(&self, _language: &str) -> std::borrow::Cow<'_, Requirements> {
-        std::borrow::Cow::Owned(
-            self.manifest()
-                .capabilities
-                .iter()
-                .map(|capability| Requirement::Capability(*capability))
-                .collect(),
-        )
+        std::borrow::Cow::Owned(Requirements::of_capabilities(&self.manifest().capabilities))
     }
     /// The sort of subject whose facts the rule's expressions read (`symbol`,
     /// `function` or `test`) and the fields they read of it; none for a rule

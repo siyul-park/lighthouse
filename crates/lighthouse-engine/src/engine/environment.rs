@@ -12,6 +12,7 @@ use lighthouse_model::{
     ModelRef, Task, Unavailable,
     ucm::{Capability, Requirement, Requirements, Unmet},
 };
+use lighthouse_plugin::Rule;
 use lighthouse_process::sandbox_available;
 use lighthouse_spec::{ModelProvider, Models};
 
@@ -42,6 +43,20 @@ impl Engine {
             self.language(language)
                 .map(|provider| provider.manifest().capabilities.as_slice())
         })
+    }
+}
+
+impl Engine {
+    /// Whether `rule` can judge the files of `language` here, else every
+    /// capability of the provider that it lacks. What a run decides before it
+    /// judges a file; see [`gated`].
+    pub fn gate(&self, rule: &dyn Rule, language: &str) -> Result<(), Vec<Unmet>> {
+        let place = Place {
+            rule: &rule.manifest().id,
+            language: Some(language),
+        };
+        self.environment()
+            .gated(&place, &rule.requirements_in(language))
     }
 }
 
@@ -90,16 +105,11 @@ impl<'a> Environment<'a> {
         if unmet.is_empty() { Ok(()) } else { Err(unmet) }
     }
 
-    /// The first capability of `requirements` that the provider of the
-    /// language of `place` does not offer, ignoring every other requirement.
-    pub fn lacking(&self, place: &Place<'_>, requirements: &Requirements) -> Option<Capability> {
-        let unmet = self
-            .satisfies(place, &requirements.capabilities_only())
-            .err()?;
-        unmet.into_iter().find_map(|unmet| match unmet.requirement {
-            Requirement::Capability(capability) => Some(capability),
-            Requirement::Unserved | Requirement::Model(_) | Requirement::Program(_) => None,
-        })
+    /// Whether the requirements of `requirements` a run decides before it
+    /// judges a file are met at `place`: see [`gated`].
+    pub fn gated(&self, place: &Place<'_>, requirements: &Requirements) -> Result<(), Vec<Unmet>> {
+        let gated: Requirements = requirements.iter().filter(|r| gated(r)).cloned().collect();
+        self.satisfies(place, &gated)
     }
 
     fn meets(&self, place: &Place<'_>, requirement: &Requirement) -> Result<(), Unavailable> {
@@ -154,12 +164,7 @@ impl<'a> Environment<'a> {
                 Unavailable::NoAgentBinding,
             ),
             Task::Classification => (
-                self.models
-                    .route(rule)
-                    .into_iter()
-                    .flatten()
-                    .chain(&self.models.classification)
-                    .collect(),
+                self.models.classifiers(rule).flatten().collect(),
                 Unavailable::NoProvider,
             ),
         };
@@ -189,6 +194,17 @@ impl<'a> Environment<'a> {
             return Err(Unavailable::NoBudget);
         }
         if program { self.sandbox() } else { Ok(()) }
+    }
+}
+
+/// Whether a run decides `requirement` before it judges a file: only what a
+/// provider decides. Where no model is bound or a program cannot run, the run
+/// says so when it comes to it (a subject no model decides stays for review),
+/// so a rule is not skipped for it.
+fn gated(requirement: &Requirement) -> bool {
+    match requirement {
+        Requirement::Capability(_) => true,
+        Requirement::Program(_) | Requirement::Model(_) | Requirement::Unserved => false,
     }
 }
 

@@ -10,7 +10,7 @@
 use std::{collections::BTreeMap, sync::Arc};
 
 use lighthouse_graph::{Durability, Error as GraphError, Graph};
-use lighthouse_model::ucm::Applicability;
+use lighthouse_model::ucm::{Applicability, Unmet};
 use lighthouse_plugin::{
     BATCH, COMMAND, FINDINGS, Findings, Judged, Judging, Key, Runtime, TOOL, judge, run_batches,
     set_judged,
@@ -164,12 +164,8 @@ impl Engine {
             let Some(level) = config.level else { continue };
             let missing = languages.iter().find_map(|&l| {
                 let language = &self.provider(l).manifest().id;
-                let place = Place {
-                    rule: &meta.id,
-                    language: Some(language),
-                };
-                self.environment()
-                    .lacking(&place, &rule.requirements_in(language))
+                let unmet = self.gate(*rule, language).err()?;
+                Unmet::first_capability(&unmet)
             });
             if let Some(missing) = missing {
                 gathered.notices.insert(format!(

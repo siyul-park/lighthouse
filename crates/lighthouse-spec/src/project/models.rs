@@ -190,6 +190,15 @@ impl Models {
         self.rules.get(rule)?.classification.as_deref()
     }
 
+    /// The routes that judge `rule`, most specific first: the one the rule
+    /// names, then the project's `classification`. A run takes a route when
+    /// one of its models can classify, else the next.
+    pub fn classifiers(&self, rule: &str) -> impl Iterator<Item = &[String]> {
+        self.route(rule)
+            .into_iter()
+            .chain(std::iter::once(self.classification.as_slice()))
+    }
+
     /// The route of the agent that fixes `rule` by editing files: what the
     /// rule names, else the project's `agent`. Empty when no agent is bound.
     pub fn agent_for(&self, rule: &str) -> &[String] {

@@ -313,11 +313,11 @@ impl<'a> RunModels<'a> {
             return Vec::new();
         }
         let attached = self.attached.get(rule).map(|model| vec![model.clone()]);
-        let bound = [
-            attached,
-            self.binding.route(rule).map(<[String]>::to_vec),
-            Some(self.binding.classification.clone()),
-        ];
+        let bound = std::iter::once(attached).chain(
+            self.binding
+                .classifiers(rule)
+                .map(|route| Some(route.to_vec())),
+        );
         let mut found: Vec<Layer<'a>> = Vec::new();
         for (at, references) in bound.into_iter().enumerate() {
             let Some(references) = references else {

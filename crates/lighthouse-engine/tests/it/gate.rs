@@ -75,7 +75,7 @@ fn gate_refuses_a_language_no_provider_serves() {
 }
 
 #[test]
-fn lacking_is_the_first_capability_the_provider_does_not_offer() {
+fn gated_is_the_capabilities_the_provider_does_not_offer_and_nothing_else() {
     let models = models();
     let offered = [Capability::Overlays];
     let environment = Environment::new(false, &models, |_| Some(offered.as_slice()));
@@ -89,13 +89,21 @@ fn lacking_is_the_first_capability_the_provider_does_not_offer() {
         .with(Requirement::Capability(Capability::Overlays))
         .with(Requirement::Unserved);
 
+    let unmet = environment.gated(&place, &needs).unwrap_err();
     assert_eq!(
-        environment.lacking(&place, &needs),
-        Some(Capability::Extent)
+        unmet
+            .iter()
+            .map(|u| u.requirement.clone())
+            .collect::<Vec<_>>(),
+        [
+            Requirement::Capability(Capability::Extent),
+            Requirement::Capability(Capability::CompleteReferences),
+        ],
+        "an unserved block is for the run to say, when it comes to it"
     );
     assert_eq!(
-        environment.lacking(&place, &needs.without_capabilities()),
-        None,
+        environment.gated(&place, &needs.without_capabilities()),
+        Ok(()),
         "what is not a capability is not the provider's to lack"
     );
 }

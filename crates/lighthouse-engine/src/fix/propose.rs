@@ -19,7 +19,7 @@ use std::{
 use lighthouse_graph::{Durability, Graph, Input};
 use lighthouse_model::{
     Diagnostic, Fingerprint, Safety,
-    ucm::{Capability, Requirements},
+    ucm::{Capability, Requirements, Unmet},
 };
 use lighthouse_plugin::FixRule;
 use lighthouse_protocol::hash;
@@ -329,13 +329,16 @@ impl<'e> Proposer<'e> {
         language: &str,
         requirements: &Requirements,
     ) -> Option<Capability> {
-        self.engine.environment().lacking(
-            &Place {
-                rule,
-                language: Some(language),
-            },
-            requirements,
-        )
+        let place = Place {
+            rule,
+            language: Some(language),
+        };
+        let unmet = self
+            .engine
+            .environment()
+            .gated(&place, requirements)
+            .err()?;
+        Unmet::first_capability(&unmet)
     }
 
     /// Why an edit of a file in `language` cannot be verified before it is

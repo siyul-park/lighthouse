@@ -492,27 +492,9 @@ impl Engine {
             })
             .map(|(language, _)| language);
         host.into_iter().chain(regions).find_map(|language| {
-            let place = Place {
-                rule: &rule.manifest().id,
-                language: Some(language),
-            };
-            self.environment()
-                .lacking(&place, &rule.requirements_in(language))
-                .map(|capability| (language.to_owned(), capability))
+            let unmet = self.gate(rule, language).err()?;
+            Some((language.to_owned(), Unmet::first_capability(&unmet)?))
         })
-    }
-
-    /// Whether `rule` can judge the files of `language` here, else every
-    /// requirement of its that the provider does not meet. A run takes only
-    /// the provider's capabilities into account here: where no model is bound
-    /// or a program cannot run, the run says so when it comes to it.
-    pub fn gate(&self, rule: &dyn Rule, language: &str) -> Result<(), Vec<Unmet>> {
-        let place = Place {
-            rule: &rule.manifest().id,
-            language: Some(language),
-        };
-        self.environment()
-            .satisfies(&place, &rule.requirements_in(language).capabilities_only())
     }
 
     /// What code a rule may report on at a file: the rule's scope, unless

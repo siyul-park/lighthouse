@@ -8,6 +8,9 @@ use super::Capability;
 use crate::{Task, Unavailable};
 
 /// A requirement that is not met here, and why.
+///
+/// A list of them, as `Environment::satisfies` gives it, is in the order of
+/// [`Requirement`] and never empty: its first is the reason to show.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Unmet {
     pub requirement: Requirement,
@@ -53,30 +56,12 @@ impl Requirements {
 
     /// The capabilities among them.
     pub fn capabilities(&self) -> impl Iterator<Item = Capability> + '_ {
-        self.0.iter().filter_map(|r| match r {
-            Requirement::Capability(capability) => Some(*capability),
-            _ => None,
-        })
+        self.0.iter().filter_map(Requirement::capability)
     }
 
     /// The program among them, if any.
     pub fn program(&self) -> Option<&str> {
-        self.0.iter().find_map(|r| match r {
-            Requirement::Program(program) => Some(program.as_str()),
-            _ => None,
-        })
-    }
-
-    /// Only the capabilities among them: what a provider decides.
-    #[must_use]
-    pub fn capabilities_only(&self) -> Self {
-        Self(
-            self.0
-                .iter()
-                .filter(|r| matches!(r, Requirement::Capability(_)))
-                .cloned()
-                .collect(),
-        )
+        self.0.iter().find_map(Requirement::program)
     }
 
     /// These requirements without the capabilities: what holds wherever the
@@ -86,10 +71,36 @@ impl Requirements {
         Self(
             self.0
                 .iter()
-                .filter(|r| !matches!(r, Requirement::Capability(_)))
+                .filter(|r| r.capability().is_none())
                 .cloned()
                 .collect(),
         )
+    }
+
+    /// The requirements `capabilities` name, as a set.
+    pub fn of_capabilities(capabilities: &[Capability]) -> Self {
+        capabilities
+            .iter()
+            .map(|capability| Requirement::Capability(*capability))
+            .collect()
+    }
+}
+
+impl Requirement {
+    /// The capability this is, if it is one.
+    pub fn capability(&self) -> Option<Capability> {
+        match self {
+            Self::Capability(capability) => Some(*capability),
+            Self::Unserved | Self::Model(_) | Self::Program(_) => None,
+        }
+    }
+
+    /// The program this is, if it is one.
+    pub fn program(&self) -> Option<&str> {
+        match self {
+            Self::Program(program) => Some(program),
+            Self::Unserved | Self::Model(_) | Self::Capability(_) => None,
+        }
     }
 }
 
@@ -102,5 +113,21 @@ impl Extend<Requirement> for Requirements {
 impl FromIterator<Requirement> for Requirements {
     fn from_iter<I: IntoIterator<Item = Requirement>>(requirements: I) -> Self {
         Self(requirements.into_iter().collect())
+    }
+}
+
+impl Unmet {
+    /// The reason to show of a list of unmet requirements: the first.
+    pub fn first_reason(unmet: &[Unmet]) -> Unavailable {
+        unmet
+            .first()
+            .map_or(Unavailable::NoProvider, |first| first.reason)
+    }
+
+    /// The first capability of a list of unmet requirements.
+    pub fn first_capability(unmet: &[Unmet]) -> Option<Capability> {
+        unmet
+            .iter()
+            .find_map(|unmet| unmet.requirement.capability())
     }
 }

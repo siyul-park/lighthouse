@@ -22,7 +22,9 @@ pub trait Block {
     fn name(&self) -> &'static str;
     /// What it needs of the place it runs in: the block's declared
     /// capabilities and what its own kind implies. With `cel`, the
-    /// capabilities that the edits of a CEL fix imply are read in it.
+    /// capabilities that the edits of a CEL fix imply are read in it; `None`
+    /// leaves them out, and is only for a caller that discards the
+    /// capabilities.
     fn requirements(&self, declared: &[Capability], cel: Option<&Env>) -> Requirements;
     /// Whether the same input always gives the same result. Only a model is
     /// not.
@@ -84,10 +86,7 @@ pub trait FixBlock: Block {
 
 /// The requirements of the capabilities `declared`.
 pub(crate) fn capabilities(declared: &[Capability]) -> Requirements {
-    declared
-        .iter()
-        .map(|capability| Requirement::Capability(*capability))
-        .collect()
+    Requirements::of_capabilities(declared)
 }
 
 impl CheckKind {
