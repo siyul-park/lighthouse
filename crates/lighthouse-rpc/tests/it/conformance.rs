@@ -611,3 +611,40 @@ fn overlays_replace_the_text_a_provider_reads() {
         assert_eq!(plugin.finish(), Some(0));
     }
 }
+
+#[test]
+fn every_native_a_plugin_declares_is_held_by_a_conformance_case() {
+    for (plugin, language) in [("lang-go", "go"), ("lang-rust", "rust")] {
+        let manifest = lighthouse_rpc::load(&workspace().join("plugins").join(plugin)).unwrap();
+        let natives = manifest.resource.spec.natives(plugin).unwrap();
+        assert!(!natives.is_empty(), "{plugin} declares no native");
+        let goldens: String = walk(&conformance().join(language))
+            .into_iter()
+            .filter(|path| path.extension().is_some_and(|e| e == "json"))
+            .map(|path| fs::read_to_string(path).unwrap())
+            .collect();
+        for native in natives {
+            assert!(
+                goldens.contains(&format!("\"{}\":", native.field)),
+                "no {language} conformance case holds {}.{}",
+                native.subject.name(),
+                native.field
+            );
+        }
+    }
+}
+
+/// The files under `dir`, at any depth.
+fn walk(dir: &Path) -> Vec<PathBuf> {
+    fs::read_dir(dir)
+        .unwrap()
+        .flat_map(|entry| {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                walk(&path)
+            } else {
+                vec![path]
+            }
+        })
+        .collect()
+}

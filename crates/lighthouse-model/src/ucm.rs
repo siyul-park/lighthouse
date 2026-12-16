@@ -74,6 +74,11 @@ pub enum Capability {
     /// The provider analyzes the `overlays` of an index request instead of the
     /// files on disk; a fix needs it to verify an edit before writing it.
     Overlays,
+    /// Functions carry the `steps` of their bodies.
+    Steps,
+    /// The provider reads the source of the files of its language, so that a
+    /// file is judged by what it holds.
+    SourceAst,
 }
 
 vocabulary!(Capability, "capability" {
@@ -82,6 +87,8 @@ vocabulary!(Capability, "capability" {
     ReferenceSites => "reference-sites",
     CompleteReferences => "complete-references",
     Overlays => "overlays",
+    Steps => "steps",
+    SourceAst => "source-ast",
 });
 
 vocabulary!(SymbolKind, "symbol kind" {

@@ -127,3 +127,58 @@ fn a_local_rule_is_checked_against_the_attributes_of_the_packs_when_it_overlays_
         .to_string();
     assert!(error.contains("reads `nosuch`"), "{error}");
 }
+
+#[test]
+fn a_rule_needs_what_its_provider_must_do_for_the_natives_it_reads_to_exist() {
+    use lighthouse_model::ucm::{Capability, Requirement};
+    use lighthouse_spec::Catalog;
+    use lighthouse_test_support::catalog::rule_with;
+
+    let check = |read: &str| {
+        format!(
+            "  check:
+    type: cel
+    where: 'request.file.{read} > 1'
+    message: m
+  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{{ path: a.go, body: 'package a' }}]
+      expect: [{{ line: 1 }}]
+    - name: good
+      language: go
+      kind: valid
+      files: [{{ path: a.go, body: 'package a' }}]
+"
+        )
+    };
+    let env = lighthouse_test_support::cel();
+    let natives = env
+        .natives()
+        .iter()
+        .cloned()
+        .map(|mut n| {
+            if n.subject == AttributeSubject::File && n.field == "lines" {
+                n.capability = Some(Capability::Steps);
+            }
+            n
+        })
+        .collect();
+    let env = env.with_natives(natives);
+    let needs = |read: &str| {
+        let catalog = Catalog::from_files(rule_with(&check(read)), &env).unwrap();
+        let rule = catalog.rule("p/a").unwrap();
+        (
+            rule.check_requirements(Some("go"), None)
+                .contains(&Requirement::Capability(Capability::Steps)),
+            rule.check_requirements(None, None)
+                .contains(&Requirement::Capability(Capability::Steps)),
+            rule.fix_requirements(None, None)
+                .contains(&Requirement::Capability(Capability::Steps)),
+        )
+    };
+
+    assert_eq!(needs("lines"), (true, true, true));
+    assert_eq!(needs("path"), (false, false, false));
+}

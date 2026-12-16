@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use lighthouse_model::graph::Graph;
+use lighthouse_model::{graph::Graph, ucm::Capability};
 use serde_json::{Map, Value};
 
 use crate::{
@@ -179,20 +179,31 @@ pub(super) fn settle(
         for (key, block) in &uses.blocks {
             let direct = refs(&block.reads, block.select, attributes);
             let mut one = settle_use(block, direct, context);
-            one.natives = native_versions(block, &one.closure, &by_id, natives);
+            let read = read_natives(block, &one.closure, &by_id, natives);
+            one.natives = native_versions(&read);
+            one.capabilities = native_capabilities(&read);
             settled.blocks.insert(key.clone(), one);
         }
-        settled.natives = if uses.blocks.is_empty() {
-            native_versions(uses, &settled.closure, &by_id, natives)
+        if uses.blocks.is_empty() {
+            let read = read_natives(uses, &settled.closure, &by_id, natives);
+            settled.natives = native_versions(&read);
+            settled.capabilities = native_capabilities(&read);
         } else {
-            settled
+            settled.natives = settled
                 .blocks
                 .values()
                 .flat_map(|b| b.natives.iter().cloned())
                 .collect::<BTreeSet<_>>()
                 .into_iter()
-                .collect()
-        };
+                .collect();
+            settled.capabilities = settled
+                .blocks
+                .values()
+                .flat_map(|b| b.capabilities.iter().copied())
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect();
+        }
         rule.set_attribute_use(settled);
     }
     Ok(())
@@ -492,14 +503,14 @@ fn declared(
 }
 
 /// The natives a block reads, directly and through the attributes of its
-/// `closure`, with their versions.
-fn native_versions(
+/// `closure`.
+fn read_natives<'a>(
     block: &AttributeUse,
     closure: &[String],
     by_id: &BTreeMap<&str, &Attribute>,
-    natives: &[crate::Native],
-) -> Vec<(String, u32)> {
-    let mut found = BTreeSet::new();
+    natives: &'a [crate::Native],
+) -> Vec<&'a crate::Native> {
+    let mut found: Vec<&crate::Native> = Vec::new();
     let mut add = |reads: &[FieldRead], node: Option<AttributeSubject>| {
         for read in reads {
             let subject = match read.anchor {
@@ -511,11 +522,9 @@ fn native_versions(
                 natives
                     .iter()
                     .find(|n| n.field == read.field && n.subject.covers(s))
-            }) {
-                found.insert((
-                    format!("{}.{}", native.subject.name(), native.field),
-                    native.version,
-                ));
+            }) && !found.contains(&native)
+            {
+                found.push(native);
             }
         }
     };
@@ -525,5 +534,24 @@ fn native_versions(
             add(reads, Some(attribute.subject));
         }
     }
-    found.into_iter().collect()
+    found
+}
+
+/// The natives a block reads, as `<subject>.<field>` with their versions.
+fn native_versions(read: &[&crate::Native]) -> Vec<(String, u32)> {
+    read.iter()
+        .map(|n| (format!("{}.{}", n.subject.name(), n.field), n.version))
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect()
+}
+
+/// What the provider must be able to do for the natives a block reads to
+/// exist.
+fn native_capabilities(read: &[&crate::Native]) -> Vec<Capability> {
+    read.iter()
+        .filter_map(|n| n.capability)
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect()
 }

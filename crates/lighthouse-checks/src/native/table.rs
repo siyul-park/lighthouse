@@ -332,14 +332,16 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"object"}"#,
         "the levels of abstraction the steps of the body mix",
         DEFINED,
-    ),
+    )
+    .needing(Capability::Steps),
     row(
         AttributeSubject::Symbol,
         "steps_level",
         r#"{"type":"object"}"#,
         "the level of abstraction of each step",
         DEFINED,
-    ),
+    )
+    .needing(Capability::Steps),
     row(
         AttributeSubject::Symbol,
         "built",
@@ -1165,6 +1167,14 @@ pub(super) struct HostNative {
     /// What the provider must be able to do for the value to exist.
     capability: Option<Capability>,
     citation: &'static str,
+}
+
+impl HostNative {
+    /// The row, for a value that exists only where the provider has `capability`.
+    const fn needing(mut self, capability: Capability) -> Self {
+        self.capability = Some(capability);
+        self
+    }
 }
 
 /// The table as natives.

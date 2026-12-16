@@ -4,12 +4,17 @@ use std::{
     sync::Arc,
 };
 
-use lighthouse_model::{Metadata, Resource, Safety, Severity, Spec, squash, ucm::Applicability};
+use lighthouse_model::{
+    Metadata, Resource, Safety, Severity, Spec, squash,
+    ucm::{Applicability, Requirement, Requirements},
+};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use crate::{AttributeUse, Catalog, Check, Error, Example, ExampleKind, Fix, OptionsSchema, Scope};
+use crate::{
+    AttributeUse, Catalog, Check, Env, Error, Example, ExampleKind, Fix, OptionsSchema, Scope,
+};
 use lighthouse_protocol::{RuleRef, hash};
 
 /// A design decision, the way an architecture rule record states one:
@@ -168,6 +173,26 @@ impl Rule {
     /// A rule with this identity and content.
     pub fn new(metadata: Metadata, spec: RuleSpec) -> Self {
         Self(Resource::new(metadata, spec), Arc::default())
+    }
+
+    /// What the check of the rule needs in `language`, and the capabilities
+    /// of the natives its blocks read: a provider without them states no
+    /// such value. See [`RuleSpec::check_requirements`].
+    pub fn check_requirements(&self, language: Option<&str>, cel: Option<&Env>) -> Requirements {
+        self.native_needs(self.0.spec.check_requirements(language, cel), language)
+    }
+
+    /// What the fix of the rule needs in `language`, natives included; see
+    /// [`Rule::check_requirements`].
+    pub fn fix_requirements(&self, language: Option<&str>, cel: Option<&Env>) -> Requirements {
+        self.native_needs(self.0.spec.fix_requirements(language, cel), language)
+    }
+
+    fn native_needs(&self, own: Requirements, language: Option<&str>) -> Requirements {
+        let uses = language.map_or(&*self.1, |language| self.1.in_block(language));
+        uses.capabilities().iter().fold(own, |needs, capability| {
+            needs.with(Requirement::Capability(*capability))
+        })
     }
 
     /// The rule as a model is told about it for the subjects of `language`:

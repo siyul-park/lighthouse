@@ -52,7 +52,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 | field | type | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `abstraction_mix` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `abstraction_mix` | native | `{"type":"object"}` | all | steps | docs/rules/attributes.md | 1 | host |
 | `built` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `callees` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `callers` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -115,7 +115,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `role` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `span` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `split` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `steps_level` | native | `{"type":"object"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `steps_level` | native | `{"type":"object"}` | all | steps | docs/rules/attributes.md | 1 | host |
 | `style_mix` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `test` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `test_role` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |

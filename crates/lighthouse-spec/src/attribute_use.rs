@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use lighthouse_model::ucm::Capability;
 use serde_json::Value;
 
 use crate::{AttributeSubject, FieldRead};
@@ -34,6 +35,8 @@ pub struct AttributeUse {
     /// The natives the reads name, directly or through the attributes they
     /// read, as `<subject>.<field>` with the version of each.
     pub(crate) natives: Vec<(String, u32)>,
+    /// What a provider must be able to do for those natives to exist.
+    pub(crate) capabilities: Vec<Capability>,
     /// What each block that judges a language on its own reads (`""`: the
     /// rule's own), settled alike; empty when the rule has only its own.
     /// This value, the union, is what the rule means.
@@ -91,6 +94,11 @@ impl AttributeUse {
     /// The natives read, with their versions.
     pub fn natives(&self) -> &[(String, u32)] {
         &self.natives
+    }
+
+    /// What a provider must be able to do for the natives read to exist.
+    pub fn capabilities(&self) -> &[Capability] {
+        &self.capabilities
     }
 
     /// How the attributes compute in every language, none when there are none.
