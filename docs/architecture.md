@@ -61,7 +61,7 @@ The `initialize` result of a plugin process is its `PluginManifest` plus one
 
 Dependencies point down only (see [Crates](#crates)): `spec` and `plugin` never depend on each other, `plugin` knows no configuration, and protocol stays dependency-free.
 The wire types are separate from the UCM: renaming a UCM field is not a
-protocol change. The bridge from a rule to its `Rule` (`rule_manifest`, option
+protocol change. The bridge from a catalog rule to the engine's `Rule` (`rule_manifest`, option
 resolution) lives in `checks`; `spec` only describes. `engine` takes the catalog it runs
 over, for the projects `extends` names and for which rules are in force.
 
@@ -139,8 +139,8 @@ generators of its ecosystem write `@generated` (protobuf-es, Relay) or the Go ma
 
 | Term | Means |
 | --- | --- |
-| **rule** | What was decided and why: the catalog entry (`Rule`), with its severity, check, params, examples and fix. The one authored concept. |
-| **rule** | The executable form the engine compiles from a rule's `check`: the `Rule` trait, the rule ids that findings carry (a rule id is the id of its rule). |
+| **rule** | What was decided and why: the catalog entry, with its severity, check, params, examples and fix. The one authored concept. |
+| **compiled rule** | What the engine builds from a rule's `check`: the `Rule` trait, the rule ids that findings carry (a rule id is the id of its catalog rule). |
 | **judgment** | A recorded label on one subject, as SARIF's `result.kind` says it: `pass`, `fail` or `notApplicable`. Not ground truth. It belongs to a rule's meaning version and is attributed (PROV `wasAttributedTo`, `generatedAtTime`). |
 | **suppression** | A finding that is right and is left in place on purpose, as SARIF says it: `inSource` (a directive in the code: `lighthouse:disable-next-line <rule> -- <reason>` or another form) or `external` (recorded with a `fail`), with a `justification`; `status` is `accepted` unless said otherwise. |
 
@@ -165,7 +165,7 @@ spec: { ... }
 | `Rule` | a rule: `title context scope requirement status supersedes consequences severity params languages check fix provenance examples` | `plugins/<plugin>/rules/<pack>/<section>/<name>.yaml`, `.lighthouse/rules/` |
 | `Attribute` | a named value computed for each node of one subject kind and read like a native: `subject field description params value languages` | `plugins/<plugin>/rules/<pack>/<section>/<name>.yaml`, `.lighthouse/rules/` |
 | `Pack` | title, intro and the ordered sections, each listing its rules | `plugins/<plugin>/rules/<pack>/pack.yaml` |
-| `SourceMap` | which rule covers each normative line of the documents a catalog came from | `plugins/<plugin>/rules/<pack>/sources.yaml` |
+| `SourceMap` | which rule covers each sentence the catalog came from, and where its reason is | `plugins/<plugin>/rules/<pack>/sources.yaml` |
 | `Project` | `lighthouse.toml`: `plugins extends injections ignores versionFiles languages rules attributes overrides generated`; also a shareable configuration, which `extends` names like an ESLint shareable config and which brings its `rules`, `attributes`, `overrides`, `injections`, `ignores`, `versionFiles`, `generated` files and `plugins` (the union of the `plugins`, `ignores`, `versionFiles` and `generated` files over the chain; a later `injections` entry of the same `id` replaces the earlier). `<pack>/recommended` and `<pack>/strict` are Projects derived from the rules (`strict` also switches on every kind of a rule whose `kinds` option enables only some by default); a catalog layer may hold more | project root, `.lighthouse/rules/` |
 | `Plugin` | `lighthouse-plugin.toml`: `runtime {command, args}` and `provides` | plugin directory |
 | `Judgment`, `Suppression` | records of the judgment log | `.lighthouse/judgments.jsonl` |
@@ -217,9 +217,7 @@ With `--config FILE` the project root is the current directory, so the local fil
 loading fails until it is untracked (`git rm --cached`). `config show` hides what may carry a secret
 (the values of a provider's `env`, `headers`, `body` and `options`, and the userinfo and query of its
 `url`; the `command` is shown as written), and errors in a personal file give its line and key but
-never the text of the line. Trust covers the part of the personal files that can run a program or
-write without asking (a provider with a `command`, its `env` and `sandbox`, `[fix] unsafe` and `[sandbox]`),
-not their budgets or bindings.
+never the text of the line.
 
 The user and the local file are bare TOML with the environment keys only
 ([environment.schema.json](../schema/environment.schema.json)); a meaning key in either is a load
@@ -240,7 +238,7 @@ fails; an incomplete analysis is `3`.
 
 Needing review follows the *authored* severity: `error` is definitive (no review, only a directive in the code suppresses it, its fix may be `safe`); `warn` and `info` are review tasks whatever level the configuration reports them at, until a judgment stands for them (`needs_review`: a non-error authored severity and no judgment).
 `review list`, the MCP `review_list` tool, the JSON output and the hooks select by
-that property. A rule that has no rule is treated by its severity.
+that property. A compiled rule with no catalog entry is treated by its severity.
 
 Hiding follows the same property, not the severity: a judgment can hide a finding of a
 `warn` or `info` rule even when the project configured it as `error`, and never one
@@ -384,7 +382,7 @@ describes; a test fails for an attribute or function without one): `local` (the
 subject's own symbol, file and summary), `neighbors` (one edge, owner or member
 away) or `global` (indexes and walks over the project). A rule's reach is the
 greatest of what its expressions mention; project-scope rules and rules
-that report at another symbol are global; annotation and plugin rules are not
+that report at another symbol are global; directive and plugin rules are not
 cached, nor is a command, except a bundled one that judges a file by its text
 (local), or that formats files (`{{ request.files }}`, no environment): it reads the project
 and is keyed on all of it, on the programs it runs (their file, their version,
@@ -424,9 +422,9 @@ has one yet.
 
 Memory has two parts with different owners. **Sightings** (what `check` saw, when, with
 which attributes) stay on one machine, in `.lighthouse/lighthouse.db` (SQLite, the
-`lighthouse-store` crate). **Rules** (judgments and suppressions on findings) are shared
+`lighthouse-store` crate). **Judgments** (and suppressions on findings) are shared
 through a committed file, `.lighthouse/judgments.jsonl`, and the database holds a copy of
-them that it rebuilds from the file. See [Shared rules](#shared-rules).
+them that it rebuilds from the file. See [Shared judgments](#shared-judgments).
 
 `lighthouse init` ignores `.lighthouse/*.db*` and marks the judgment log `merge=union`
 in `.gitattributes`. A run is recorded by default whenever the project has a
@@ -496,12 +494,12 @@ moves when an identical finding appears before it. A finding that stops collidin
 back to its undistinguished fingerprint.
 
 **Seeding by uid.** The rule's uid seeds the hash, so a rename moves no fingerprint
-and no judgment. A rule that has no rule (and so no uid) is seeded by its id.
+and no judgment. A compiled rule with no catalog entry (and so no uid) is seeded by its id.
 
 ### Meaning version
 
 `meaningVersion` is the hash of a rule's normalized semantic content (requirement with
-whitespace squashed, severity, scope, and the option types and defaults including each
+whitespace squashed, severity, scope, and the param types and defaults including each
 language's values; never the `check`): the envelope, the labels, the file format and the
 prose do not change it. A judgment belongs to the meaning version it was given under and
 stops standing when the rule's moves.
@@ -580,7 +578,7 @@ positive; `pass` and `notApplicable` are negative; a `fail` left in place by a s
 is a separate target that says nothing about precision. A finding nobody judged has no
 label and is never a negative.
 
-## Shared rules
+## Shared judgments
 
 Three things decide that a finding is not reported, with different lifetimes:
 
@@ -597,7 +595,7 @@ sorted, so diffs are one line) and, with `--suppress`, a `Suppression` record th
 the judgment's id, each with a single write and `fsync`, then updates the cache. The `id`
 is a hash of the spec. No other kind is read: a line of another kind, an unknown
 `apiVersion`, a line whose id does not match its content or one that is not valid stops
-the store with the file and the line number, so a rule is never skipped silently.
+the store with the file and the line number, so a record is never skipped silently.
 Opening the store imports the records the cache does not have and ignores the ones it has,
 so the cache can always be deleted and rebuilt, a teammate's judgments apply as soon as
 the log is pulled, and CI hides what developers hid. Two branches that both appended merge
@@ -611,7 +609,7 @@ notice, and the next append cuts it off; a suppression that goes with no judgmen
 finding is ignored with a notice. Records are never edited by Lighthouse; a later or
 stronger judgment replaces the standing of the finding.
 
-**Source directives** put the rule next to the code it is about, where a reviewer
+**Source directives** put the decision next to the code it is about, where a reviewer
 sees it change. They are directives in ESLint's forms, in a comment line that starts with
 the marker (the description follows ESLint's ` -- `):
 
@@ -645,8 +643,8 @@ directive without one is ignored and reported by the error rule
 `core/allow-reason`. A directive or range whose rule no longer fires there, or is not
 enabled, an `lighthouse:enable` that closes nothing, a directive that names no id and an id that
 names no rule of the catalog (its own message, and no fix: nothing says what it should have been)
-are reported by `core/no-unused-allow` so annotations do not rot (when `--rule` leaves the
-annotated rule out of the run, nothing is said). A second `lighthouse:disable` of an id
+are reported by `core/no-unused-allow` so directives do not rot (when `--rule` leaves the
+rule a directive names out of the run, nothing is said). A second `lighthouse:disable` of an id
 inside its open range is redundant and reported the same way. Both rules belong to
 the `core` pack, so `core/recommended` enables them; they are `cel` checks that `select: directive` (one subject per rule a directive names, with its `rule` (the rule of the catalog it names, absent when the catalog has none, so `has(object.rule)` says it is known), `rule_id` and `rule_ids` (the ids as written), `reason`, `used`, `settled`, `form`, `marker`, `closes`, and the place and extent of the directive), and the engine runs them after every other rule, because
 whether a directive is used depends on every other rule's findings (`request.file.directives` is the same list, and a rule that reads it is judged after the rest and never cached). Prose that merely
@@ -833,7 +831,7 @@ nothing counts as applied. A `--dry-run` never writes. A panic or Ctrl-C before 
 leaves the disk as it was: there is no journal to restore. Declined fixes accumulate over
 the rounds without duplicates. A fix is declined, before its fixer is asked, in a file whose
 provider does not declare the `overlays` capability. Language plugins never verify fixes themselves:
-verification is the re-check on the code model (UCM). An applied fix is not recorded: it records what happened to this checkout, not a rule.
+verification is the re-check on the code model (UCM). An applied fix is not recorded: it records what happened to this checkout, not a judgment.
 The run that ends the fixing resolves the findings the fixes removed.
 
 Bundled fixes: `design/declaration-groups` (a `move` of a declaration before the first one it
@@ -841,7 +839,7 @@ must precede, or a `reorder` of the file in the order of the declarations' place
 `testing/file-layout` (a `reorder` of the file that puts the fixtures above, and the helpers below, the tests) are safe;
 `design/vertical-distance` (a `move` next to the related symbol or the caller),
 `design/no-noise-comment` and `core/no-unused-allow` (a `delete` of the comment or the
-annotation line) are unsafe. An `impl` block is not a symbol, so
+directive line) are unsafe. An `impl` block is not a symbol, so
 reordering a Rust file cannot move one: such findings are declined and fixed by hand.
 `lighthouse check .` on this repository is clean, and `check --fix` brought it there.
 
@@ -913,11 +911,13 @@ Dependencies point down only, by the layer table in `lighthouse.toml`; the proje
 | --- | --- | --- | --- |
 | [protocol](../crates/lighthouse-protocol/README.md) | 0 | wire types, framing and schemas for plugins and models; also the hashes and folds that host and plugin must compute alike | any lighthouse crate |
 | [process](../crates/lighthouse-process/README.md) | 0 | running a process: group, timeout, caps and the [sandbox](#sandbox) policy | what it runs |
+| graph | 0 | the incremental query graph and its store, the only cache of analysis | any lighthouse crate |
 | [model](../crates/lighthouse-model/README.md) | 0 | every data shape Lighthouse speaks, and how a document is read and stored | processes, network, the store |
 | [plugin](../crates/lighthouse-plugin/README.md) | 1 | the plugin SPI (traits, manifests) and the Registry | spec and config |
+| [logic](../crates/lighthouse-logic/README.md) | 1 | the rules of a catalog read as logic: queries that say when a rule fires and whether two rules agree | checks, engines and plugins |
 | [spec](../crates/lighthouse-spec/README.md) | 1 | the kinds, the Catalog, the Project config and the CEL environment | plugins and libraries |
 | [engine](../crates/lighthouse-engine/README.md) | 2 | the orchestration of one run: index, analyze, check, suppress inSource, fix rounds | store and frontends |
-| [checks](../crates/lighthouse-checks/README.md) | 2 | the builtin, cel and command checks, the bundled pack plugins and the composition logic | a concrete plugin |
+| [checks](../crates/lighthouse-checks/README.md) | 2 | the cel and command checks, the bundled pack plugins and the composition logic | a concrete plugin |
 | [rpc](../crates/lighthouse-rpc/README.md) | 2 | the process-plugin adapter, wire to core | engine |
 | [ml](../crates/lighthouse-ml/README.md) | 3 | the mlops host pipeline: labels, dataset, train, grade, attach | project and catalog |
 | [report](../crates/lighthouse-report/README.md) | 3 | reporters, docs rendering and descriptors | store |
@@ -944,7 +944,7 @@ Each flow is the path of one operation, as `crate::symbol`; a hop that only forw
 - **model.** `cli::surface::model` → `session::model::{eval, train, attach, rebuild}` (project, records and the model client from the engine) → `ml::{eval, train, attach, rebuild}` (labels, dataset, grading; no project) → `session` writes the revision to the log through `store`.
 - **signals.** `cli::terminal::hook` → `session::signal::capture_prompt` (strip, classify) → `store::Store::add_signal` → `Store::signals` (`SignalClass::SAID` is the one list of the classes worth surfacing) → `session::signal::{prompt_context, stop_context, digest}`.
 
-Two suppressions, by design. The engine applies the suppressions written in the source (`lighthouse:disable` annotations), which are part of the code being analyzed; the store applies the external ones (judgments in the judgment log), which belong to the project's memory. The first needs no store, so a run without one still honors annotations.
+Two suppressions, by design. The engine applies the suppressions written in the source (`lighthouse:disable` directives), which are part of the code being analyzed; the store applies the external ones (judgments in the judgment log), which belong to the project's memory. The first needs no store, so a run without one still honors directives.
 
 The wire model is not the core model. A plugin's `index` result is converted in `rpc::convert` to the UCM, so a plugin in another language can change its wire types and the core can change the UCM without either breaking the other.
 

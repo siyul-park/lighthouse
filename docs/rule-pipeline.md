@@ -19,10 +19,10 @@ says what exists today (see [Status](#status)).
 
 | Concept | Is | Absorbs |
 | --- | --- | --- |
-| Rule | what was decided and why, and how it is evaluated (`Rule` resource) | rule, pattern, proposal (a rule with `status: proposed`) |
+| Rule | what was decided and why, and how it is evaluated (`Rule` resource) | guideline, pattern, proposal (a rule with `status: proposed`) |
 | Evidence | what was observed, with provenance; carries no result | signal, snapshot, incident, mined edit |
 | Judgment | a recorded result on one subject for one meaning version, drawn from evidence: conformance (`pass`/`fail`) or applicability (`notApplicable`) | label, example (an authored judgment on an example subject), audit and exploration samples |
-| Suppression | a recorded reason not to act on a `fail` (SARIF suppression) | annotation (`inSource`), intentional exception and won't-fix (`external`) |
+| Suppression | a recorded reason not to act on a `fail` (SARIF suppression) | directive (`inSource`), intentional exception and won't-fix (`external`) |
 | Revision | a change to a rule, with its evaluation and approval | promotion, demotion, narrowing, widening, model attachment |
 
 **Meaning version and check revision are the central axis.**
@@ -49,7 +49,7 @@ A rule is a `Rule` resource committed with the catalog (see
 
 - `status` follows MADR: `proposed`, `accepted`, `rejected`, `deprecated`, `superseded`.
 - `supersedes` is a list: one rule superseding several is a merge; several superseding one is a split.
-- Grouping (pack, section, preset membership) is `metadata.labels`, not spec fields.
+- Grouping (pack, section, preset membership) is the pack's `sections`, not spec fields.
 
 Severity belongs to the meaning. An authored `error` is *definitive*: it needs no judgment,
 and only a suppression waives it.
@@ -135,7 +135,7 @@ only for `classification`; the other tasks bind once per project):
 | Layer | Where | Set by |
 | --- | --- | --- |
 | 1. Trained for this rule | a `Revision` record in `judgments.jsonl` naming the model id and version; the artifact is local and rebuildable | Lighthouse trains on request (`lighthouse model train <rule>`); a person or agent approves the revision |
-| 2. Project, per rule | `[rules."<id>"] model = "…"` (one model or a route) | the project |
+| 2. Project, per rule | `[rules."<id>"] classification = "…"` (one model or a route) | the project |
 | 3. Project default | `[models] classification = "…"` (one model or a route), `embedding = "…"` | the project |
 | 4. Agent | a review task | always available |
 
@@ -190,11 +190,11 @@ timeout = "120s"
 
 [models.providers.work]           # a plugin that offers models; its handshake says what it serves
 plugin = "model-local"
-# `local` is built in and needs no declaration: model = "local/learned@sha256:<hex>"
+# `local` is built in and needs no declaration: classification = "local/learned@sha256:<hex>"
 
 [rules."design/no-redundant-qualifier-result"]
 level = "info"
-model = "ollama/qwen3-coder:30b"  # a cheaper model for this rule only
+classification = "ollama/qwen3-coder:30b"  # a cheaper model for this rule only
 evaluation = { precision = 0.9 }          # recall = 0.8 optional
 ```
 
@@ -215,7 +215,7 @@ evaluation = { precision = 0.9 }          # recall = 0.8 optional
 - `lighthouse rule eval <rule> --model <ref>` grades a model as layer 1 beside the check: the base run leaves layer 1 out, and the model is asked only about the labelled subjects the check leaves for review, a P(fail) at or above `upper` turning them to `fail`. A model fitted on labels is not graded on them as it is: each label it learned from is graded by a refit on the other folds (the folds the trainer cross-validates by), so the answer is one the model never saw.
 - `lighthouse model attach <rule> --model <ref>` runs that evaluation and appends a `Revision` only when the candidate meets the policy, loses no recall, newly fails none of the rule's valid examples and decides a labelled subject the check leaves for review; otherwise it exits 1 with the reasons and writes nothing, and nothing forces it. The revision records the numbers and the dataset the model learned from; `approval` is `--attributed-to`: the repository's git user or, through MCP, the agent.
 - While a model is attached, `rule eval` grades it as layer 1 and proposes `detach` when it misses the policy. Nothing is written until `lighthouse model detach <rule>` appends a revision without a model; a proposal is never applied by itself.
-- **`local`** is the built-in provider of the `model-local` plugin (cost 0, deterministic, never abstains), which must be listed in `plugins`. Its one model, `learned`, is trained from the labels, never prompted: `lighthouse model train <rule> --model local/learned` embeds the labelled subjects with EmbeddingGemma-300M, fits a rate, nearest neighbours (k = 5) and an L2 logistic regression, judges each by its out-of-fold Brier score (folds by file, so a file is never on both sides), keeps the simplest within one standard error of the best, and calibrates it by Platt scaling. Below 10 labels in a class only the rate is trained. The model is the file `.lighthouse/models/sha256/<hex>.json`, named by the digest of its canonical form (RFC 8785); `train` prints its card (rows, candidates with their scores, the chosen one, Brier, AUROC, the band of probabilities that is surely a fail or a pass) and the reference `local/learned@sha256:<hex>`. Bind that reference like any model (`model = "local/learned@sha256:<hex>"`); a plain `local/learned` is an error telling to train first, and a missing or altered file is an error naming its path and the digest expected. Training the same dataset twice gives the same digest, and the answer cache keys on the digest. The first train downloads the embedder's weights (large, to `FASTEMBED_CACHE_DIR`, else `$XDG_CACHE_HOME/lighthouse/fastembed`, else `~/.cache/lighthouse/fastembed`); it is not done below 10 labels in a class, nor to classify with a rate.
+- **`local`** is the built-in provider of the `model-local` plugin (cost 0, deterministic, never abstains), which must be listed in `plugins`. Its one model, `learned`, is trained from the labels, never prompted: `lighthouse model train <rule> --model local/learned` embeds the labelled subjects with EmbeddingGemma-300M, fits a rate, nearest neighbours (k = 5) and an L2 logistic regression, judges each by its out-of-fold Brier score (folds by file, so a file is never on both sides), keeps the simplest within one standard error of the best, and calibrates it by Platt scaling. Below 10 labels in a class only the rate is trained. The model is the file `.lighthouse/models/sha256/<hex>.json`, named by the digest of its canonical form (RFC 8785); `train` prints its card (rows, candidates with their scores, the chosen one, Brier, AUROC, the band of probabilities that is surely a fail or a pass) and the reference `local/learned@sha256:<hex>`. Bind that reference like any model (`classification = "local/learned@sha256:<hex>"`); a plain `local/learned` is an error telling to train first, and a missing or altered file is an error naming its path and the digest expected. Training the same dataset twice gives the same digest, and the answer cache keys on the digest. The first train downloads the embedder's weights (large, to `FASTEMBED_CACHE_DIR`, else `$XDG_CACHE_HOME/lighthouse/fastembed`, else `~/.cache/lighthouse/fastembed`); it is not done below 10 labels in a class, nor to classify with a rate.
 
 - A cheap model that abstains in front of an expensive one is just layer 1 or 2 over layer 3. It is not a separate mechanism.
 - If a layer-1 artifact is missing on a machine (a fresh clone, say), the model is skipped with a notice that names `lighthouse model rebuild`, and the case falls through; `check` never trains.
@@ -340,7 +340,7 @@ Versioning but is not SemVer: it says which version of the rule moved.
 
 | `change` | When | Examples | Evaluation | Judgments |
 | --- | --- | --- | --- | --- |
-| `major` | the meaning version changed | a stricter requirement, a new option default | required | reused only as evidence, revalidated |
+| `major` | the meaning version changed | a stricter requirement, a new param default | required | reused only as evidence, revalidated |
 | `minor` | only the check revision changed | replace `type: model` with a `cel` check, bind or retrain a rule-level model, narrow or widen a selector | required, against the current revision | kept |
 | `patch` | neither changed | wording, rationale | none | kept |
 
@@ -382,7 +382,7 @@ Names follow an existing standard wherever one fits, with the standard's meaning
 | Revision change class | `major`, `minor`, `patch` | inspired by Semantic Versioning |
 | Evaluation | precision, recall, false-positive rate, coverage | classification metrics |
 | Editor and provider protocol | `initialize`, `textDocument/*`, `window/logMessage`, capabilities in the manifest | Language Server Protocol |
-| Options | JSON Schema 2020-12 | JSON Schema |
+| Params | JSON Schema 2020-12 | JSON Schema |
 
 Lighthouse-specific terms remain only where no standard fits: rule, check, evidence,
 judgment, meaning version and check revision.

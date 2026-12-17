@@ -27,7 +27,7 @@ subject with up to 32 questions (one per rule), so that a subject is sent once h
 rules ask about it. The engine resolves the rule's bindings (Revision, rule, project
 default), asks each model in turn for the subjects the previous one left open, applies the budget
 and the report scope to models that cost, keeps every answer in the result cache (the raw `noul`)
-under the model's reference and version, and returns for each subject a rule or the reason it
+under the model's reference and version, and returns for each subject a verdict or the reason it
 stays open. The host owns the band: `noul` at or above `FAIL_AT` (0.9) fails the subject with
 confidence `max(p, 1 - p)`; anything else is left to review. Open subjects come back as
 diagnostics marked `review`; the engine reports them apart from findings (`Run::reviews`), and
@@ -240,7 +240,7 @@ machine that wrote this, so `-` rests on those docs alone.
   non-text file rejects the whole attempt (class `out-of-scope`, the reason names the first path). A
   non-zero exit, a timeout or a signal is a model error: the route fails over, else the findings are
   declined `unanswered`.
-- **Safety.** Trusted projects only. A provider whose `sandbox.network` lists a host is remote; otherwise it is a local
+- **Safety.** A provider whose `sandbox.network` lists a host is remote; otherwise it is a local
   process, and the agent's own configuration decides where code is sent. Lighthouse writes nothing
   outside the scratch copy; the files are written by the fix run after verification, as for any fix.
   An agent that logs in through a file in the home of the user does not find it in the home of its own: give it the key in `env`.

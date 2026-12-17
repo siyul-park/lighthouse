@@ -1,8 +1,8 @@
 # Roadmap
 
-Lighthouse is an architecture rule compiler: it turns engineering rules into
+Lighthouse is an architecture decision compiler: it turns engineering decisions into
 executable rules and keeps learning which rules can be enforced deterministically.
-Lint executes rules; Lighthouse makes rules from rules.
+Lint executes rules; Lighthouse makes rules from decisions.
 
 The core primitive is **rule → judgment → evidence → rule evolution**. Turning an ADR
 into a check is not enough on its own: ADR-as-code tools already do it. What Lighthouse
@@ -54,25 +54,18 @@ languages and editors are added.
 | Hooks report the session's own changes | the first edit of a file records its findings; later hooks report only the findings the session introduced, and a turn with no edit is silent |
 | Stability signals | the stability and reach measures of modules and symbols (`metrics::propagation`) and a stability probe on the reference repositories; no rule reads them, so they are no attributes |
 | One concept model | a check abstains (the CEL field `abstain`); a provider names the `protocol` it speaks and its reach (`url`, `command` or `plugin`); chat classification always reads logprobs; the core is free of the code model, with `design/layers` keeping `lighthouse_model::ucm` out of core, store, ml, report and session; plugin protocol 0.4: `lighthouse/index`, `initialize` in MCP and LSP vocabulary (`workspaceFolders`, `serverInfo`, `capabilities`), LSP error codes, one method table with its HTTP twins, conformance transcripts replayed by every plugin and the Go sdk |
+| Fixes by models | a `model` fix: an agent edits a scratch copy of the workspace within the scope `symbol` or `files`, and the change is verified (apply, format, re-check, roll back) and always `unsafe`; without an agent the finding stays a review task |
+| Languages | TypeScript and Python providers; YAML, TOML and Markdown as hosts of embedded code |
+| Incremental graph | one incremental query graph and its store is the only cache of analysis, with early cutoff and a result cache keyed by each rule's declared reach |
+| Attributes | derived values are `Attribute` resources, `native` or `cel`, and checks and fixes can differ per language in `languages.<id>` blocks |
+| Suppressions | in-source `lighthouse:` directives for every commentable target, external suppressions and `review accept` |
+| Pre-release archives | release archives per platform with their plugins, an install script and a GitHub Action ([install](install.md)) |
 
 ## Next
 
 Rule accuracy and checking cost are measured; the [baseline](baseline.md) is the yardstick.
 What is checked by hand is automated first where the result can be verified, then models
 where rules fall short, then reach. Each step below comes before the ones that build on it.
-
-### Fixes by models, verified
-
-The biggest direct cut in agent work, and it needs no labels: the verifier already exists.
-
-- **A `type: model` fix** for the rules `[fix] rules` lists, once `[models] agent`
-  is bound: an agent edit of a scratch workspace (`agent`: a headless agent CLI, later an ACP
-  agent), within the scope `symbol` or `files`. Without an agent the finding stays a review task
-  carrying the brief.
-  - Headless agent CLIs are `agent` providers (a `command` without a protocol); chat models serve
-    classification only.
-  - The fixer's output is always verified (apply, format, re-check, roll back) and is always `unsafe`.
-  - `[fix] unsafe` (false by default) says whether a verified change is applied without a person; `[rules."<id>"] safety` says it per rule.
 
 ### Local models
 
@@ -125,7 +118,7 @@ This adds findings, so it waits until automation exists to absorb them.
   - type-check edited packages from source over dependency export data;
   - cache failed units.
 - **Target:** a one-file edit costs under 40% of a cold run, reported per repository.
-- **Protocol 0.2, the rest:** LSP lifecycle, text sync, UTF-8 positions, and
+- **Protocol, later:** LSP lifecycle, text sync, UTF-8 positions, and
   `lighthouse/check` for `rpc` checks.
 
 ### The rule loop, completed
@@ -154,9 +147,8 @@ This adds findings, so it waits until automation exists to absorb them.
 
 Public adoption waits until the loop has been shown working.
 
-- Prebuilt binaries that bundle the Go and Rust providers and the local model plugin
-  (model weights download on first use), plus a one-command install. Verified on clean
-  machines. Not yet a public release.
+- Prebuilt binaries are done as pre-releases (see [install](install.md)); the public
+  release stays.
 - `lighthouse init` detects languages and proposes a starter set, including mined
   rules.
 - Public release, and a docs pass: each document holds only what its reader needs.
@@ -165,9 +157,10 @@ Public adoption waits until the loop has been shown working.
 
 | Step | Scope |
 | --- | --- |
-| Artifact graph | domain-neutral nodes and edges; a markdown provider as the first non-code domain, then the shared artifact and relation graph extracted from what the second domain shows is common |
-| Breadth | `lsp-bridge` (any off-the-shelf language server, at lower capability), then native TypeScript and Python providers |
+| Artifact graph | domain-neutral nodes and edges; the Markdown provider exists; the shared artifact and relation graph, extracted from what the second domain shows is common, does not |
+| Breadth | `lsp-bridge` (any off-the-shelf language server, at lower capability) |
 | Ecosystem | `lighthouse lsp` for editors (diagnostics, fixes, judgments); external rule plugins over RPC that ship their rule specs; `plugin add` with a lockfile |
+| ACP agent | an agent for the `model` fix that speaks ACP, besides the headless agent CLIs |
 | Session domain | rules about agent actions; a PreToolUse gate that allows, asks or denies |
 | More API specs | Anthropic Messages API; session-domain models |
 | Remote models | training and classification on a server declared by base URL, through the published model APIs only: TypeSafe System One for classification, OpenAI Embeddings, Models, Files and Fine-tuning for the rest; a reference server serving both; one conformance suite for in-process, stdio and HTTP; local stays the default |

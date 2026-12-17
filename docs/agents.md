@@ -370,7 +370,7 @@ come into play.
 ### Signals
 
 What a session says about design decisions is recorded as **signals**, in the
-local store (`.lighthouse/lighthouse.db`), never in git and never in the rule
+local store (`.lighthouse/lighthouse.db`), never in git and never in the judgment
 log. Only the rules an agent records are committed.
 
 - **From prompts.** The `user-prompt-submit` hook cuts out what is not the

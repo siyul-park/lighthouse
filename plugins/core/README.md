@@ -1,6 +1,6 @@
 # core
 
-The bundled declarative plugin of the language-independent rules: size limits, source annotations, rule naming and the formats of configuration files. Its pack `core` is in `rules/core`; the code that runs its checks is in `lighthouse-checks`, and the plugin also provides the plain-text fallback language.
+The bundled declarative plugin of the language-independent rules: size limits, source directives, rule naming and the formats of configuration files. Its pack `core` is in `rules/core`; the code that runs its checks is in `lighthouse-checks`, and the plugin also provides the plain-text fallback language.
 
 **Layer.** Bundled: it has no process, the binary embeds `rules/` and compiles the checks in.
 

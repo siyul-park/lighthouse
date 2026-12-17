@@ -10,8 +10,6 @@ Lighthouse is the `lighthouse` executable and its plugins. A release archive hol
 - uses: siyul-park/lighthouse@v0.0.0-0123456789ab
   with: { version: 0.0.0-0123456789ab }
 - run: lighthouse check
-  env:
-    LIGHTHOUSE_TRUST: "1"
 ```
 
 `version` is required and is the tag without its `v`. The action downloads the archive of the runner and `SHA256SUMS` from the release, checks the sum, unpacks to `$RUNNER_TOOL_CACHE/lighthouse/<version>/<target>` and adds that directory to `PATH`. A later run of the same version finds it in the tool cache. It never fetches `latest`.

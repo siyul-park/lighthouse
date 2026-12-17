@@ -36,7 +36,7 @@ fields. Fields of protocol messages are camelCase (`protocolVersion`,
 
 `extent` on symbols, `site` on edges and the capabilities `extent` and
 `reference-sites` were added to 0.1 before 1.0, as optional fields: a plugin that
-sends none of them remains valid in 0.9, and hosts ignore what they do not
+sends none of them remains valid, and hosts ignore what they do not
 know. They make fixes possible (see "Fixing" in [architecture.md](architecture.md)).
 
 `context.overlays` is real: a list of `{ path, text }` that stand in for requested
@@ -46,7 +46,7 @@ run verifies candidate edits this way, and writes only after they pass. `lang-go
 passes them to `go/packages` as its `Overlay`, `lang-rust` reads them in place of the
 files.
 
-Protocol 0.9 indexes by unit. A request carries `units`: each is the files of one unit of the language (`files`, with `source_ast` asking for the selectable AST of a file) or the host files whose selected regions the core sends (`regions`). The provider answers one result per unit it was sent, the regions' facts merged into the fragment of their host file, in the unit with the id `#regions`. A provider MUST reject unsupported region inputs as incomplete rather than silently dropping them.
+The protocol indexes by unit. A request carries `units`: each is the files of one unit of the language (`files`, with `source_ast` asking for the selectable AST of a file) or the host files whose selected regions the core sends (`regions`). The provider answers one result per unit it was sent, the regions' facts merged into the fragment of their host file, in the unit with the id `#regions`. A provider MUST reject unsupported region inputs as incomplete rather than silently dropping them.
 
 The host keeps each answer: a run sends a provider only the units whose key changed (their files, the provider's settings files, its identity), or whose `imports` moved: a unit lists the units whose `api` it read, and is asked again when one of those `api` is no longer what it was when the unit was answered. A run with every unit current starts no provider process. A provider keeps nothing between requests; it answers from what the request holds and from the disk.
 
@@ -74,7 +74,7 @@ plugin. A future method, added with its first consumer: `lighthouse/embed` (`POS
 The shape is MCP's, with LSP's names for the workspace. Params:
 
 ```json
-{ "protocolVersion": "0.5",
+{ "protocolVersion": "0.12",
   "clientInfo": { "name": "lighthouse", "version": "0.1.0" },
   "workspaceFolders": [{ "uri": "file:///abs/root", "name": "root" }] }
 ```
@@ -84,7 +84,7 @@ percent-encoded as RFC 8089 and RFC 3986 say. A plugin turns the URI back into a
 in Rust, `net/url` in Go) and refuses anything else. Result:
 
 ```json
-{ "protocolVersion": "0.5",
+{ "protocolVersion": "0.12",
   "serverInfo": { "name": "lang-go", "version": "0.1.0" },
   "capabilities": {
     "languages": [{ "id": "go", "globs": ["**/*.go"], "priority": 0,
@@ -165,7 +165,7 @@ in Rust, `net/url` in Go) and refuses anything else. Result:
   order-free package scope). The host then never moves a declaration above a binding that
   code needs as the file loads (see `when` of an edge), and rejects a fix that does.
 
-### Common source selection (protocol 0.5)
+### Common source selection
 
 A provider that advertises `source-ast` supports the shared AST contract. For each
 file input whose `source_ast` is true, the provider MUST return a `Source` in
