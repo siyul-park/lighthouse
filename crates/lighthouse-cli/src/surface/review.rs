@@ -301,7 +301,11 @@ fn entry(f: &FindingRecord) -> Entry {
     }
     match f.standing {
         Some(Standing::Allowed) => {
-            attributes.insert("kind".to_owned(), json!(SuppressionKind::InSource));
+            let kind = f
+                .allowance
+                .as_ref()
+                .map_or(SuppressionKind::InSource, |a| a.kind);
+            attributes.insert("kind".to_owned(), json!(kind));
         }
         Some(Standing::Suppressed) => {
             attributes.insert("kind".to_owned(), json!(SuppressionKind::External));

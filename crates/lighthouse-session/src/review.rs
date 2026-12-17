@@ -181,7 +181,14 @@ pub fn suppressions(root: &Path, rule: &str) -> Result<Option<Suppressions>> {
         rule: Some(rule.to_owned()),
         status: StatusFilter::Suppressed,
     })?;
-    let in_source = found.iter().filter(|f| f.allowance.is_some()).count();
+    let in_source = found
+        .iter()
+        .filter(|f| {
+            f.allowance
+                .as_ref()
+                .is_some_and(|a| a.kind == SuppressionKind::InSource)
+        })
+        .count();
     Ok(Some(Suppressions {
         in_source,
         external: found.len() - in_source,
