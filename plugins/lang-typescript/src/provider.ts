@@ -39,6 +39,7 @@ export class Provider implements sdk.Provider {
           constructor_prefixes: ["new", "create"],
           test_naming: { prefix: "", snake_case: false, variants: false, ancestors: false },
         },
+        comments: { line_comment: "//", block_comment: ["/*", "*/"] },
         capabilities: ["semantic-edges", "extent", "reference-sites", "overlays"],
         ordered_declarations: true,
         units: { by: "file", settings: ["tsconfig.json", "jsconfig.json", "package.json"] },

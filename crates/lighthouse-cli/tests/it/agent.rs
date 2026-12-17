@@ -318,6 +318,10 @@ fn init_for_claude_code_merges_without_overwriting_and_is_idempotent() {
     assert_eq!(before[0]["hooks"][0]["timeout"], 120);
     assert_eq!(post[1]["hooks"][0]["timeout"], 120);
     assert_eq!(settings["hooks"]["Stop"][0]["hooks"][0]["timeout"], 300);
+    assert_eq!(
+        settings["env"]["LIGHTHOUSE_ATTRIBUTED_TO"], "agent:claude-code",
+        "the agent's own commands are the agent's, not the person's"
+    );
     let skill = fs::read_to_string(dir.path().join(".claude/skills/lighthouse/SKILL.md")).unwrap();
     assert!(skill.starts_with("---\nname: lighthouse"));
     assert!(dir.path().join("lighthouse.toml").is_file());

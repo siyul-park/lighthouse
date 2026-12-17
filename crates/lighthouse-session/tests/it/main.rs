@@ -6,6 +6,7 @@ mod baseline;
 mod check;
 mod cofiring;
 mod consistency;
+mod convert;
 mod descriptor;
 mod environment;
 mod fix;

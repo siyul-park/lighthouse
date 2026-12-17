@@ -92,6 +92,52 @@
           "items": {
             "description": "A finding as stored: its latest sighting, its history and its standing.",
             "properties": {
+              "allowance": {
+                "description": "The directive that allows the finding, as the last run saw it.",
+                "properties": {
+                  "file": {
+                    "description": "The file of the directive and its line.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "justification": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "description": "How a suppression was declared, in the words of SARIF.",
+                    "oneOf": [
+                      {
+                        "const": "inSource",
+                        "description": "By a directive in the code.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "external",
+                        "description": "Outside the code: a recorded rule to leave the finding in place.",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "line": {
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "justification"
+                ],
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
               "attributes": {
                 "description": "What the analysis knew about the subject: language, symbol shape,\nmeasures. Frozen into a judgment's feature snapshot."
               },
@@ -223,6 +269,74 @@
                 "description": "The artifact, project-relative with `/` separators.",
                 "type": "string"
               },
+              "proposal": {
+                "description": "The suppression an agent proposed that awaits review.",
+                "properties": {
+                  "by": {
+                    "description": "`prov:wasAttributedTo`: who a record is attributed to, with the role the\nagent had (`prov:hadRole`).",
+                    "properties": {
+                      "hadRole": {
+                        "anyOf": [
+                          {
+                            "description": "The role a software agent had in a record, PROV's `hadRole`.",
+                            "oneOf": [
+                              {
+                                "const": "agent",
+                                "description": "A coding agent that reviewed the finding.",
+                                "type": "string"
+                              },
+                              {
+                                "const": "model",
+                                "description": "A model that classified the subject.",
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "type": {
+                        "description": "What kind of agent a record is attributed to, a W3C PROV class.",
+                        "oneOf": [
+                          {
+                            "const": "Person",
+                            "description": "A human.",
+                            "type": "string"
+                          },
+                          {
+                            "const": "SoftwareAgent",
+                            "description": "A program, such as a coding agent or a model.",
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ],
+                    "type": "object"
+                  },
+                  "justification": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "by",
+                  "justification"
+                ],
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
               "reopened": {
                 "description": "How many times it came back after being resolved.",
                 "format": "uint32",
@@ -274,6 +388,11 @@
                       {
                         "const": "suppressed",
                         "description": "The finding stays out of reports.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "allowed",
+                        "description": "A directive in the code allows the finding; the [`Allowance`] says\nwhich.",
                         "type": "string"
                       },
                       {

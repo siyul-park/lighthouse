@@ -53,7 +53,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   },
   "directive.form": "disable-next-line",
   "directive.line": 2,
-  "directive.marker": "lighthouse-disable-next-line",
+  "directive.marker": "lighthouse:disable-next-line",
   "directive.place": {
     "end": {
       "col": 1,
@@ -66,7 +66,15 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   },
   "directive.range": false,
   "directive.reason": "shown",
-  "directive.rule": "local/event",
+  "directive.rule": {
+    "file": "",
+    "kind": "Rule",
+    "labels": [],
+    "line": 0,
+    "name": "local/event",
+    "pack": "local",
+    "uid": ""
+  },
   "directive.rule_extent": {
     "end": {
       "col": 53,
@@ -77,11 +85,12 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       "line": 2
     }
   },
-  "directive.rules": [
+  "directive.rule_id": "local/event",
+  "directive.rule_ids": [
     "local/event"
   ],
   "directive.settled": true,
-  "directive.snippet": "// lighthouse-disable-next-line local/event -- shown",
+  "directive.snippet": "// lighthouse:disable-next-line local/event -- shown",
   "directive.used": false,
   "edge.from": {
     "id": "m::Store#type",
@@ -215,7 +224,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
         }
       },
       "standalone": true,
-      "text": "// lighthouse-disable-next-line local/event -- shown",
+      "text": "// lighthouse:disable-next-line local/event -- shown",
       "top": false
     }
   ],
@@ -234,7 +243,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       },
       "form": "disable-next-line",
       "line": 2,
-      "marker": "lighthouse-disable-next-line",
+      "marker": "lighthouse:disable-next-line",
       "place": {
         "end": {
           "col": 1,
@@ -247,7 +256,15 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       },
       "range": false,
       "reason": "shown",
-      "rule": "local/event",
+      "rule": {
+        "file": "",
+        "kind": "Rule",
+        "labels": [],
+        "line": 0,
+        "name": "local/event",
+        "pack": "local",
+        "uid": ""
+      },
       "rule_extent": {
         "end": {
           "col": 53,
@@ -258,11 +275,12 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
           "line": 2
         }
       },
-      "rules": [
+      "rule_id": "local/event",
+      "rule_ids": [
         "local/event"
       ],
       "settled": true,
-      "snippet": "// lighthouse-disable-next-line local/event -- shown",
+      "snippet": "// lighthouse:disable-next-line local/event -- shown",
       "used": false
     }
   ],

@@ -392,3 +392,21 @@ fn core_names_the_files_of_the_version_managers_that_serve_any_language() {
         [".tool-versions", "mise.toml", ".mise.toml"]
     );
 }
+
+#[test]
+fn the_directive_rules_need_a_language_that_declares_its_comments() {
+    let catalog = lighthouse_test_support::bundled();
+    let cel = lighthouse_test_support::cel();
+    for id in ["core/allow-reason", "core/no-unused-allow"] {
+        let rule = catalog
+            .rule(id)
+            .unwrap_or_else(|| panic!("{id} is bundled"));
+        let needs = rule.check_requirements(Some("go"), Some(&cel));
+        assert!(
+            needs
+                .capabilities()
+                .any(|c| c == lighthouse_model::ucm::Capability::Comments),
+            "{id} reads directives, which only a language with comments has"
+        );
+    }
+}

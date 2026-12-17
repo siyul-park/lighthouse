@@ -10,15 +10,18 @@ use rusqlite::{
 use serde_json::{Value, json};
 
 use crate::{
-    Error, FindingRecord, JudgmentEvent, JudgmentSpec, NewJudgment, Observed, Standing, State,
-    Subject, SuppressionEvent, SuppressionSpec, Versions, standings::Standings,
+    Allowance, Error, FindingRecord, JudgmentEvent, JudgmentSpec, NewJudgment, Observed, Standing,
+    State, Subject, SuppressionEvent, SuppressionSpec, Versions, standings::Standings,
 };
 
 use super::{JUDGMENT_COLUMNS, MAX_CANDIDATES, SNAPSHOT_VERSION};
 
 /// The columns of a finding with its last sighting, and the tables they come from.
-pub(super) const FINDING_COLUMNS: &str = "f.*, s.last_seen, s.last_commit, s.last_dirty \
-     FROM findings f JOIN sightings s ON s.fingerprint = f.fingerprint";
+pub(super) const FINDING_COLUMNS: &str = "f.*, s.last_seen, s.last_commit, s.last_dirty, \
+     a.kind AS allow_kind, a.file AS allow_file, a.line AS allow_line, \
+     a.justification AS allow_justification \
+     FROM findings f JOIN sightings s ON s.fingerprint = f.fingerprint \
+     LEFT JOIN allowances a ON a.fingerprint = f.fingerprint";
 
 /// The full fingerprint that `prefix` names, among findings and judgments: a
 /// whole fingerprint, or a unique prefix of at least [`Fingerprint::MIN_PREFIX`] characters.
@@ -242,11 +245,16 @@ pub(super) fn finding_record(row: &Row, standings: &Standings) -> rusqlite::Resu
             .get::<_, Option<String>>("evidence_digest")?
             .unwrap_or_default(),
     };
+    let allowance = allowance(row)?;
     let ruling = standings.ruling(&subject);
-    let standing = ruling.as_ref().map(|r| r.standing);
+    let standing = if allowance.is_some() {
+        Some(Standing::Allowed)
+    } else {
+        ruling.as_ref().map(|r| r.standing)
+    };
     let resolved_at: Option<String> = row.get("resolved_at")?;
     let inactive_at: Option<String> = row.get("inactive_at")?;
-    let state = if standing == Some(Standing::Suppressed) {
+    let state = if matches!(standing, Some(Standing::Suppressed | Standing::Allowed)) {
         State::Suppressed
     } else if inactive_at.is_some() {
         State::Inactive
@@ -273,6 +281,7 @@ pub(super) fn finding_record(row: &Row, standings: &Standings) -> rusqlite::Resu
             check_revision: row.get("check_revision")?,
             model_version: row.get("model_version")?,
             rule_hash: row.get("rule_hash")?,
+            allowance: None,
         },
         first_seen: row.get("first_seen")?,
         last_seen: row.get("last_seen")?,
@@ -287,6 +296,8 @@ pub(super) fn finding_record(row: &Row, standings: &Standings) -> rusqlite::Resu
         judgment: ruling.as_ref().map(|r| r.judgment),
         standing,
         justification: ruling.as_ref().and_then(|r| r.justification.clone()),
+        proposal: ruling.as_ref().and_then(|r| r.proposal.clone()),
+        allowance,
         narrowing: ruling
             .as_ref()
             .is_some_and(|r| r.judgment == Judgment::NotApplicable),
@@ -353,4 +364,17 @@ fn severity(row: &Row, name: &str) -> rusqlite::Result<Severity> {
 fn json_column(row: &Row, name: &str) -> rusqlite::Result<Value> {
     let text: String = row.get(name)?;
     serde_json::from_str(&text).map_err(conversion)
+}
+
+/// The directive that allows the finding of `row`, if the last run found one.
+fn allowance(row: &Row) -> rusqlite::Result<Option<Allowance>> {
+    let Some(kind) = row.get::<_, Option<String>>("allow_kind")? else {
+        return Ok(None);
+    };
+    Ok(Some(Allowance {
+        kind: parse(&kind)?,
+        file: row.get("allow_file")?,
+        line: row.get("allow_line")?,
+        justification: row.get("allow_justification")?,
+    }))
 }

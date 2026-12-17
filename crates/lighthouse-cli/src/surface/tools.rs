@@ -24,9 +24,9 @@ use crate::surface::{
     Result,
     args::{
         CheckArgs, ConfigShowArgs, DocumentArgs, FingerprintArgs, FixArgs, ModelAttachArgs,
-        ModelDetachArgs, ModelListArgs, ModelTrainArgs, ReviewListArgs, ReviewResolveArgs,
-        ReviewShowArgs, RuleAskArgs, RuleCheckArgs, RuleEvalArgs, RuleListArgs, RuleShowArgs,
-        RuleSignalsArgs, RuleTestArgs, SignalDismissArgs,
+        ModelDetachArgs, ModelListArgs, ModelTrainArgs, ReviewAcceptArgs, ReviewListArgs,
+        ReviewResolveArgs, ReviewShowArgs, RuleAskArgs, RuleCheckArgs, RuleEvalArgs, RuleListArgs,
+        RuleShowArgs, RuleSignalsArgs, RuleTestArgs, SignalDismissArgs,
     },
     check,
     commands::{self, CheckCommand},
@@ -46,7 +46,7 @@ const FIX_DESCRIPTION: &str = "Fix findings with the fixers the rules name (`fix
 const REBUILD_KIND: &str = "ModelRebuild";
 
 /// The tools, in the order they are listed.
-pub const TOOLS: [Tool; 21] = [
+pub const TOOLS: [Tool; 22] = [
     Tool::new::<CheckArgs, CheckReport>(
         "check",
         &["check"],
@@ -162,6 +162,13 @@ pub const TOOLS: [Tool; 21] = [
         "ReviewResolve",
         Hints::WRITE,
         |ctx, args| review::resolve(ctx, &parse(args)?, Format::Json),
+    ),
+    Tool::new::<ReviewAcceptArgs, Recorded>(
+        "review_accept",
+        &["review", "accept"],
+        "ReviewResolve",
+        Hints::WRITE,
+        |ctx, args| review::accept(ctx, &parse(args)?, Format::Json),
     ),
     Tool::new::<FingerprintArgs, JudgmentHistory>(
         "review_history",

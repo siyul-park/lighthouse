@@ -16,7 +16,9 @@ use lighthouse_session::{
     consistency::{self, Refused, RuleCheck, Target},
     create_rule, explain,
     model::{self, EvalReport, EvalRequest, Side},
-    replace_rule, rule_rows,
+    replace_rule,
+    review::{self, Suppressions},
+    rule_rows,
     signal::{self, Support},
     test_rules,
 };
@@ -70,6 +72,10 @@ pub(super) struct RuleShow {
     /// none.
     #[serde(skip_serializing_if = "Option::is_none")]
     support: Option<Support>,
+    /// What keeps findings of the rule out of reports; absent before a check
+    /// recorded anything.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    suppressions: Option<Suppressions>,
 }
 
 /// The `RuleTest` kind: the examples of the checked rules, run.
@@ -162,11 +168,20 @@ pub fn show(ctx: &Context, args: &RuleShowArgs, format: Format) -> Result<Reply>
     if let Some(support) = &support {
         let _ = writeln!(markdown, "support: {}", support.line());
     }
+    let suppressions = review::suppressions(&session.root, &args.id)?;
+    if let Some(s) = &suppressions {
+        let _ = writeln!(
+            markdown,
+            "suppressions: {} inSource, {} external",
+            s.in_source, s.external
+        );
+    }
     let shown = RuleShow {
         id: args.id.clone(),
         markdown: markdown.clone(),
         descriptor,
         support,
+        suppressions,
     };
     Reply::data(format, &shown, || markdown)
 }

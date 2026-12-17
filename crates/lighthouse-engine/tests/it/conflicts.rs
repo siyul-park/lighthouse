@@ -131,3 +131,21 @@ fn engine_language_of() {
         "the fallback claims what no language does"
     );
 }
+
+#[test]
+fn engine_comments() {
+    let config = Config::parse_inline(&format!(
+        "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\n",
+        lighthouse_test_support::lang_rust().display().to_string()
+    ))
+    .unwrap();
+    let registry = lighthouse_test_support::pooled(registry, &config)();
+    let config = config.enabling(registry.manifests().iter().map(|m| m.id.as_str()));
+    let dir = tempfile::tempdir().unwrap();
+    let engine = Engine::new(registry, config, bundled(), dir.path()).unwrap();
+
+    let rust = engine.comments("rust").expect("rust declares comments");
+
+    assert_eq!(rust.line_comment.as_deref(), Some("//"));
+    assert!(engine.comments("no-such-language").is_none());
+}

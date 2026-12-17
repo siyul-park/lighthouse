@@ -1,12 +1,18 @@
 //! The natives the host observes, one row for each field of each subject the
 //! builder makes: the registry the rules' reads are checked against.
 
+use lighthouse_model::ucm::Capability;
 use lighthouse_spec::{AttributeSubject, Languages, Native, Observer};
 use serde_json::Value;
 
 /// The meaning of a field with no standard behind it: this repository's own
 /// definition.
 const DEFINED: &str = "docs/rules/attributes.md";
+
+/// ESLint reports a directive for a rule that is not defined, and a lint
+/// message names the rule it is about as `ruleId`.
+const UNKNOWN_RULE: &str = "https://eslint-community.github.io/eslint-plugin-eslint-comments/rules/no-unknown-disable.html";
+const RULE_ID: &str = "https://eslint.org/docs/latest/integrate/nodejs-api#-lintmessage-type";
 
 /// Every native of the host.
 pub(super) const HOST: &[HostNative] = &[
@@ -966,16 +972,24 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Directive,
         "rule",
+        r##"{"$ref":"#/$defs/rule"}"##,
+        "the rule of the catalog the claim names; absent when the catalog has no such rule",
+        UNKNOWN_RULE,
+    )
+    .revised(2),
+    row(
+        AttributeSubject::Directive,
+        "rule_id",
         r#"{"type":"string"}"#,
-        "the rule the claim names",
-        DEFINED,
+        "the id of the rule the claim names, as written",
+        RULE_ID,
     ),
     row(
         AttributeSubject::Directive,
-        "rules",
+        "rule_ids",
         r#"{"type":"array","items":{"type":"string"}}"#,
-        "every rule the directive names",
-        DEFINED,
+        "every id the directive names, as written",
+        RULE_ID,
     ),
     row(
         AttributeSubject::Directive,
@@ -988,7 +1002,7 @@ pub(super) const HOST: &[HostNative] = &[
         AttributeSubject::Directive,
         "marker",
         r#"{"type":"string"}"#,
-        "the marker word, such as `lighthouse-allow`",
+        "the marker word, such as `lighthouse:disable-line`",
         DEFINED,
     ),
     row(
@@ -1094,7 +1108,10 @@ pub(super) fn natives() -> Vec<Native> {
             description: row.description.to_owned(),
             schema: serde_json::from_str::<Value>(row.schema).unwrap_or(Value::Null),
             version: row.version,
-            capability: None,
+            // A directive is read from a comment, which only a language that
+            // declares its comment syntax has.
+            capability: (row.subject == AttributeSubject::Directive)
+                .then_some(Capability::Comments),
             languages: Languages::All,
             citation: row.citation.to_owned(),
             by: Observer::Host,

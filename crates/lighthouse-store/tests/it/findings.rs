@@ -3,9 +3,11 @@
 use std::thread;
 
 use crate::support::*;
+use lighthouse_model::SuppressionKind;
 use lighthouse_model::{Diagnostic, Fingerprint, Judgment, Label, Position, Severity, Span};
 use lighthouse_store::{
-    Error, Filter, Observed, Run, RunSummary, Standing, State, StatusFilter, Store, Unchecked,
+    Allowance, Error, Filter, Observed, Run, RunSummary, Standing, State, StatusFilter, Store,
+    Unchecked,
 };
 use serde_json::json;
 
@@ -389,4 +391,70 @@ fn a_finding_listed_twice_by_a_run_is_opened_once() {
     let finding = observed("twice", "design/a", "a.go");
     let summary = store.record(&run(vec![finding.clone(), finding])).unwrap();
     assert_eq!(summary.opened, 1);
+}
+
+fn allowed(fingerprint: &str, line: u32) -> Observed {
+    Observed {
+        allowance: Some(Allowance {
+            kind: SuppressionKind::InSource,
+            file: Some("a.go".to_owned()),
+            line: Some(line),
+            justification: "generated".to_owned(),
+        }),
+        ..observed(fingerprint, "design/a", "a.go")
+    }
+}
+
+#[test]
+fn an_allowed_finding_is_recorded_with_its_directive() {
+    let mut store = Store::open_in_memory().unwrap();
+    store.record(&run(vec![allowed("f1", 3)])).unwrap();
+    let found = store.finding("f1").unwrap();
+    assert_eq!(found.standing, Some(Standing::Allowed));
+    assert_eq!(found.state, State::Suppressed);
+    let allowance = found.allowance.unwrap();
+    assert_eq!(allowance.line, Some(3));
+    assert_eq!(allowance.justification, "generated");
+    let listed = store
+        .list(&Filter {
+            rule: None,
+            status: StatusFilter::Suppressed,
+        })
+        .unwrap();
+    assert_eq!(listed.len(), 1);
+    let open = store
+        .list(&Filter {
+            rule: None,
+            status: StatusFilter::Open,
+        })
+        .unwrap();
+    assert!(open.is_empty());
+}
+
+#[test]
+fn a_moved_directive_updates_and_a_removed_one_reopens_the_finding() {
+    let mut store = Store::open_in_memory().unwrap();
+    store.record(&run(vec![allowed("f1", 3)])).unwrap();
+    store.record(&run(vec![allowed("f1", 9)])).unwrap();
+    assert_eq!(
+        store.finding("f1").unwrap().allowance.unwrap().line,
+        Some(9)
+    );
+    store
+        .record(&run(vec![observed("f1", "design/a", "a.go")]))
+        .unwrap();
+    let found = store.finding("f1").unwrap();
+    assert_eq!(found.allowance, None);
+    assert_eq!(found.standing, None);
+    assert_eq!(found.state, State::Open);
+}
+
+#[test]
+fn a_resolved_finding_keeps_no_allowance() {
+    let mut store = Store::open_in_memory().unwrap();
+    store.record(&run(vec![allowed("f1", 3)])).unwrap();
+    store.record(&run(vec![])).unwrap();
+    let found = store.finding("f1").unwrap();
+    assert_eq!(found.allowance, None);
+    assert_eq!(found.state, State::Resolved);
 }

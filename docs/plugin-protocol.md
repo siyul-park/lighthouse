@@ -1,10 +1,10 @@
-# Plugin protocol 0.11
+# Plugin protocol 0.12
 
 Normative contract between Lighthouse (the host) and a language plugin: a
 separate process that analyzes source in its own language with native tools.
 Rules and analyzers stay in the host; a plugin only turns files into
 the code model. The wire types are defined by
-[`protocol/schema/lighthouse-protocol-0.11.json`](../protocol/schema/lighthouse-protocol-0.11.json),
+[`protocol/schema/lighthouse-protocol-0.12.json`](../protocol/schema/lighthouse-protocol-0.12.json),
 generated from the `lighthouse-protocol` crate and checked in; where this text
 and the schema disagree, the schema wins. The wire model is separate from the
 host's internal model: internal changes are not protocol changes.
@@ -27,7 +27,7 @@ Key words MUST, SHOULD and MAY are used as in RFC 2119.
 
 ## Versioning
 
-`protocolVersion` is `"0.11"`. Host and plugin MUST agree exactly; a plugin that
+`protocolVersion` is `"0.12"`. Host and plugin MUST agree exactly; a plugin that
 receives another version answers `initialize` with an error, a host that
 receives another version refuses the plugin. Receivers MUST ignore unknown
 fields. Fields of protocol messages are camelCase (`protocolVersion`,
@@ -118,7 +118,7 @@ in Rust, `net/url` in Go) and refuses anything else. Result:
   has Go's convention. A project replaces any part in
   `[languages.<id>] testNaming = { prefix, snakeCase, variants, ancestors }`.
 - Each entry of `capabilities.languages` is the language's **language manifest**
-  (`LanguageManifest`): `id`, `aliases` (the names a document gives the language, in any case; no two languages of a registry share one), `globs`, `ignores`, `priority`, `fallback`, `conventions`, `capabilities` and
+  (`LanguageManifest`): `id`, `aliases` (the names a document gives the language, in any case; no two languages of a registry share one), `globs`, `ignores`, `priority`, `fallback`, `conventions`, `comments`, `capabilities` and
   `ordered_declarations` and `units`. It is what the host's `LanguageProvider::manifest()` returns, field
   for field; the plugin's own identity (`serverInfo`) is the plugin manifest.
 - The `capabilities` of a language list what its provider guarantees. `semantic-edges`: `calls`,
@@ -138,10 +138,22 @@ in Rust, `net/url` in Go) and refuses anything else. Result:
   `extent`: every declaration symbol carries its `extent`. `reference-sites`: every
   edge that comes from a use in code, and every `imports` edge, carries its `site`. A fix that needs a capability
   the file's provider lacks is declined, never guessed.
+  `comments`: the language declares its comment syntax. It is derived by the host from
+  the `comments` of the manifest and is not a value a plugin lists: a manifest that lists it is refused.
   Hosts ignore capability names they do not know. A provider without
   `semantic-edges` is syntactic: its edges come from names (and, where marked,
   guesses), which makes its caller and reference sets lower bounds; no separate
   capability announces that.
+- `comments` is the comment syntax of the language, in the shape of VS Code's language
+  configuration (`comments.lineComment`, `comments.blockComment`): `line_comment` is the
+  token that starts a comment to the end of the line, `block_comment` the pair
+  `[open, close]` of a comment that may span lines, and `directive` the exact text the host
+  writes before `lighthouse:` when it adds a suppression directive (by default the line
+  token and a space, else the block open and a space, and a space and the close after it;
+  Go declares `//`, because godoc leaves out only the tight `//lighthouse:`). The host
+  reads suppression directives from the comments of a language that declares a token
+  and from no other. A provider emits every comment of its files as a `Comment` with its
+  source text, markers included. There is one line token and one block pair at most.
 - `units` is how the host groups the files of the language into units: `by` is `directory`
   (a Go package), `file` (a module) or `manifest` (the directory of the nearest file named
   `manifest`, a crate). `settings` names the files that decide how every file is read

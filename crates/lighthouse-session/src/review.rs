@@ -7,7 +7,7 @@ use lighthouse_engine::{
     FixPlan,
     brief::{self, Target},
 };
-use lighthouse_model::{AgentKind, Attribution, Severity};
+use lighthouse_model::{AgentKind, Attribution, Judgment, Severity, SuppressionKind};
 use lighthouse_plugin::FixRule;
 use lighthouse_report::{Aim, Detail, FixInfo};
 use lighthouse_spec::{Catalog, Rule};
@@ -21,7 +21,11 @@ use crate::{
     why,
 };
 
-pub use crate::why::{Hiding, Precedent, Precedents};
+use crate::suppress;
+pub use crate::{
+    suppress::Placed,
+    why::{Hiding, Precedent, Precedents},
+};
 pub use lighthouse_spec::{Stage, Step};
 pub use lighthouse_store::{
     FindingRecord, JudgmentEvent, NewJudgment, Standing, StatusFilter, SuppressionEvent,
@@ -44,6 +48,9 @@ pub struct Recorded {
     pub standing: Option<Standing>,
     /// The catalog could not be read, so rule versions were not recorded.
     pub catalog_error: Option<String>,
+    /// Where the suppression of a `fail` went, when it came with one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub suppression: Option<Placed>,
 }
 
 /// Which remembered findings [`list`] gives.
@@ -86,13 +93,24 @@ pub struct Shown {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub precedence: Option<Vec<Step>>,
     /// The judgment that hides the finding or does not, and why. A finding an
-    /// in-source directive hides is not remembered, so none is told here. At
-    /// full detail.
+    /// in-source directive allows has no judgment; its `allowance` says which
+    /// directive. At full detail.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub suppressions: Option<Vec<Hiding>>,
     /// The judgments on the other findings of its rule. At full detail.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub precedents: Option<Precedents>,
+}
+
+/// How many findings of a rule each kind of suppression keeps out of the
+/// report.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Suppressions {
+    /// Allowed by a directive in the code.
+    pub in_source: usize,
+    /// Kept out by a recorded judgment.
+    pub external: usize,
 }
 
 /// Who a record is attributed to (PROV `wasAttributedTo`): `spec` is
@@ -153,6 +171,30 @@ pub fn list(root: &Path, query: &Query) -> Result<Option<Listed>> {
     }))
 }
 
+/// The suppressions of `rule`, as the store remembers them; `None` when no
+/// check has recorded anything yet.
+pub fn suppressions(root: &Path, rule: &str) -> Result<Option<Suppressions>> {
+    let Some(store) = Store::open_existing(root)? else {
+        return Ok(None);
+    };
+    let found = store.list(&Filter {
+        rule: Some(rule.to_owned()),
+        status: StatusFilter::Suppressed,
+    })?;
+    let in_source = found
+        .iter()
+        .filter(|f| {
+            f.allowance
+                .as_ref()
+                .is_some_and(|a| a.kind == SuppressionKind::InSource)
+        })
+        .count();
+    Ok(Some(Suppressions {
+        in_source,
+        external: found.len() - in_source,
+    }))
+}
+
 /// The finding whose fingerprint starts with `fingerprint`, as remembered.
 pub fn show(root: &Path, fingerprint: &str) -> Result<FindingRecord> {
     long_enough(fingerprint)?;
@@ -199,6 +241,95 @@ pub fn resolve(root: &Path, review: &NewJudgment) -> Result<Recorded> {
     resolve_all(root, std::slice::from_ref(review))?.remove(0)
 }
 
+/// Records the judgment like [`resolve`], and puts the suppression that goes
+/// with a `fail` where the finding is. A person's `--suppress` is written as
+/// a directive in the code when the target holds one and the write verifies,
+/// and recorded in the judgment log otherwise, the answer saying which and
+/// why. An agent's is a proposal: recorded `underReview`, hiding nothing,
+/// until someone else accepts it with [`accept`]. `session` is needed when
+/// there is a directive to write.
+pub fn resolve_placed(
+    root: &Path,
+    session: Option<&Session>,
+    review: &NewJudgment,
+) -> Result<Recorded> {
+    if review.suppress.is_none() {
+        return resolve(root, review);
+    }
+    let proposes =
+        review.judgment == Judgment::Fail && review.attribution.kind == AgentKind::SoftwareAgent;
+    if proposes {
+        let mut recorded = resolve(
+            root,
+            &NewJudgment {
+                proposed: true,
+                ..review.clone()
+            },
+        )?;
+        recorded.suppression = Some(Placed::proposal());
+        return Ok(recorded);
+    }
+    settle(root, session, review)
+}
+
+/// Refuses an agent that names no id: whoever stands behind a suppression
+/// is someone `--attributed-to` names.
+pub(crate) fn named(by: &Attribution, what: &str) -> Result<()> {
+    if by.kind == AgentKind::SoftwareAgent && by.id.is_none() {
+        return Err(
+            format!("an agent must name itself to {what} (`--attributed-to agent:<id>`)").into(),
+        );
+    }
+    Ok(())
+}
+
+/// Accepts the suppression an agent proposed for the finding `review` names:
+/// a `fail` by the acceptor, with the proposed justification, placed like a
+/// person's: written in the code when the target holds a directive, else
+/// recorded as an accepted external suppression. The proposer cannot accept
+/// its own proposal, and an agent that names no id cannot accept at all, so
+/// that a second reviewer is always someone else.
+pub fn accept(root: &Path, session: &Session, review: &NewJudgment) -> Result<Recorded> {
+    long_enough(&review.fingerprint)?;
+    let by = &review.attribution;
+    named(by, "accept a suppression")?;
+    let finding = show(root, &review.fingerprint)?;
+    let fingerprint = finding.fingerprint.clone();
+    let proposal = finding.proposal.clone().ok_or_else(|| {
+        format!("no suppression is proposed for {fingerprint}: it is not awaiting review")
+    })?;
+    if proposal.by.kind == by.kind && proposal.by.id == by.id {
+        return Err(format!(
+            "{} proposed this suppression and cannot accept it: another reviewer must (`--attributed-to` names who)",
+            who(&proposal.by)
+        )
+        .into());
+    }
+    settle(
+        root,
+        Some(session),
+        &NewJudgment {
+            judgment: Judgment::Fail,
+            suppress: Some(proposal.justification),
+            proposed: false,
+            fingerprint,
+            ..review.clone()
+        },
+    )
+}
+
+/// An attribution as `--attributed-to` writes it.
+pub fn who(by: &Attribution) -> String {
+    let kind = match by.kind {
+        AgentKind::Person => "person",
+        AgentKind::SoftwareAgent => "agent",
+    };
+    match &by.id {
+        Some(id) => format!("{kind}:{id}"),
+        None => kind.to_owned(),
+    }
+}
+
 /// Records the judgments one after the other, opening the store and reading
 /// the catalog once. Each judgment succeeds or fails by itself.
 pub fn resolve_all(root: &Path, reviews: &[NewJudgment]) -> Result<Vec<Result<Recorded>>> {
@@ -216,12 +347,35 @@ pub fn resolve_all(root: &Path, reviews: &[NewJudgment]) -> Result<Vec<Result<Re
             finding: resolved.finding,
             standing,
             catalog_error: catalog_error.clone(),
+            suppression: None,
         })
     };
     Ok(reviews
         .iter()
         .map(|review| record(&mut store, review))
         .collect())
+}
+
+/// Places the accepted suppression of a `fail` and records the judgment: the
+/// directive when it can be written (the judgment is then alone), else the
+/// external suppression with it.
+fn settle(root: &Path, session: Option<&Session>, review: &NewJudgment) -> Result<Recorded> {
+    let why = review.suppress.as_deref().unwrap_or_default();
+    long_enough(&review.fingerprint)?;
+    let placed = if review.judgment == Judgment::Fail {
+        let session = session.ok_or("placing a suppression needs the project's session")?;
+        let finding = show(root, &review.fingerprint)?;
+        suppress::place(session, &finding, why)?
+    } else {
+        Placed::external(None)
+    };
+    let recorded = NewJudgment {
+        suppress: (placed.kind == SuppressionKind::External).then(|| why.to_owned()),
+        ..review.clone()
+    };
+    let mut recorded = resolve(root, &recorded)?;
+    recorded.suppression = Some(placed);
+    Ok(recorded)
 }
 
 /// `finding` with how its fix runs and its brief.
@@ -289,6 +443,8 @@ fn brief_of(session: &Session, rule: &Rule, finding: &FindingRecord) -> Result<S
 fn waits(finding: &FindingRecord, status: StatusFilter) -> bool {
     if status == StatusFilter::Open {
         finding.needs_review()
+    } else if finding.allowance.is_some() {
+        true
     } else {
         finding.authored_severity != Severity::Error
     }

@@ -30,7 +30,7 @@ type answer struct {
 const testModule = "module example.com/m\n\ngo 1.22\n"
 
 const (
-	schemaPath = "../../../protocol/schema/lighthouse-protocol-0.11.json"
+	schemaPath = "../../../protocol/schema/lighthouse-protocol-0.12.json"
 	casesGlob  = "../../../crates/lighthouse-rpc/tests/conformance/go/*"
 )
 
@@ -380,4 +380,16 @@ func goFiles(t *testing.T, root string) []sdk.FileRef {
 	require.NoError(t, err)
 	sort.Slice(files, func(i, j int) bool { return files[i].Path < files[j].Path })
 	return files
+}
+
+// godoc and go/ast leave out only the tight `//lighthouse:` of a doc comment,
+// so the provider says it writes that form.
+func TestManifestDeclaresTheCommentSyntaxOfGo(t *testing.T) {
+	manifest := provider.New("lang-go", "test").Manifest()[0]
+
+	require.NotNil(t, manifest.Comments)
+	require.Equal(t, "//", manifest.Comments.LineComment)
+	require.Equal(t, []string{"/*", "*/"}, manifest.Comments.BlockComment)
+	require.Equal(t, "//", manifest.Comments.Directive)
+	require.NotContains(t, manifest.Capabilities, "comments")
 }

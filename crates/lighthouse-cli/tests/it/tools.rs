@@ -29,7 +29,7 @@ const CLI_ONLY: [&str; 13] = [
 ];
 
 /// Housekeeping commands: CLI only, as the design lists them.
-const CLI_ONLY_COMMANDS: [&str; 2] = ["review_prune", "model_rebuild"];
+const CLI_ONLY_COMMANDS: [&str; 3] = ["review_prune", "review_convert", "model_rebuild"];
 
 /// The leaf commands of the tree, as paths.
 fn leaves(command: &Command, path: &mut Vec<String>, found: &mut Vec<Vec<String>>) {

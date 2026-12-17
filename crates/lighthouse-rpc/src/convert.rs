@@ -6,7 +6,7 @@ use std::{
 };
 
 use lighthouse_model::{Incomplete, Position, Span, ucm as core};
-use lighthouse_plugin::{Fragments, Indexed, LanguageManifest, Source, Unit};
+use lighthouse_plugin::{Comments, Fragments, Indexed, LanguageManifest, Source, Unit};
 use lighthouse_protocol as wire;
 use lighthouse_spec::NativeSpec;
 
@@ -38,7 +38,7 @@ variants! {
 
 /// The core manifest of a language a plugin declared in `initialize`.
 pub(crate) fn language_manifest(language: &wire::LanguageManifest) -> LanguageManifest {
-    LanguageManifest {
+    let manifest = LanguageManifest {
         id: language.id.clone(),
         aliases: language.aliases.clone(),
         globs: language.globs.clone(),
@@ -54,7 +54,9 @@ pub(crate) fn language_manifest(language: &wire::LanguageManifest) -> LanguageMa
         priority: language.priority,
         ordered_declarations: language.ordered_declarations,
         units: language.units.clone(),
-    }
+        comments: Comments::default(),
+    };
+    manifest.with_comments(language.comments.clone())
 }
 
 /// Converts a result against the units that were requested. A unit nobody

@@ -25,11 +25,12 @@ Options:
           [possible values: auto, always, never]
 
       --status <STATUS>
-          Which findings: `open` is still reported and not suppressed
+          Which findings: `open` is still reported and not suppressed; `suppressed` lists those a judgment or a directive in the code keeps out, each with its `kind` (`external` or `inSource`)
 
           Possible values:
           - open:       Still reported and not suppressed
           - suppressed: Kept out of reports by a judgment
+          - proposed:   A suppression an agent proposed, awaiting `review accept`
           - narrowing:  Judged `notApplicable`, so the rule is too broad
           - inactive:   Of a rule the configuration no longer enables
           - resolved:   No longer reported by a complete run

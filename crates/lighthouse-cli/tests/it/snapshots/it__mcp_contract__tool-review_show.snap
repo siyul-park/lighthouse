@@ -9,7 +9,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "Show one finding: where it is, its evidence and its latest review.\n\nWith --detail full, also why it is as it is: how its severity was reached layer by layer (the rule's own, the projects it extends, the project's `rules`, the `[[overrides]]` that matched), the judgment that hides it or does not, and the judgments on other findings of its rule. A finding that an in-source directive hides is not remembered and is not shown.",
+  "description": "Show one finding: where it is, its evidence and its latest review.\n\nWith --detail full, also why it is as it is: how its severity was reached layer by layer (the rule's own, the projects it extends, the project's `rules`, the `[[overrides]]` that matched), the judgment that hides it or does not, and the judgments on other findings of its rule. A finding an in-source directive allows is shown with the directive's file, line and reason.",
   "inputSchema": {
     "additionalProperties": false,
     "description": "`review show`.",
@@ -46,6 +46,52 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "description": "A finding as `review show` gives it: the record, how its fix runs, and the\nbrief for whoever fixes it by hand or with an agent of their own when its\nfix is absent, `unsafe` or not running (the `Finding` kind).",
     "properties": {
+      "allowance": {
+        "description": "The directive that allows the finding, as the last run saw it.",
+        "properties": {
+          "file": {
+            "description": "The file of the directive and its line.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "justification": {
+            "type": "string"
+          },
+          "kind": {
+            "description": "How a suppression was declared, in the words of SARIF.",
+            "oneOf": [
+              {
+                "const": "inSource",
+                "description": "By a directive in the code.",
+                "type": "string"
+              },
+              {
+                "const": "external",
+                "description": "Outside the code: a recorded rule to leave the finding in place.",
+                "type": "string"
+              }
+            ]
+          },
+          "line": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "justification"
+        ],
+        "type": [
+          "object",
+          "null"
+        ]
+      },
       "attributes": {
         "description": "What the analysis knew about the subject: language, symbol shape,\nmeasures. Frozen into a judgment's feature snapshot."
       },
@@ -363,6 +409,12 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       "precedents": {
         "description": "The judgments on the other findings of its rule. At full detail.",
         "properties": {
+          "allowed": {
+            "description": "Findings a directive in the code allows.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
           "fail": {
             "format": "uint",
             "minimum": 0,
@@ -433,7 +485,76 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           "pass",
           "fail",
           "notApplicable",
+          "allowed",
           "recent"
+        ],
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "proposal": {
+        "description": "The suppression an agent proposed that awaits review.",
+        "properties": {
+          "by": {
+            "description": "`prov:wasAttributedTo`: who a record is attributed to, with the role the\nagent had (`prov:hadRole`).",
+            "properties": {
+              "hadRole": {
+                "anyOf": [
+                  {
+                    "description": "The role a software agent had in a record, PROV's `hadRole`.",
+                    "oneOf": [
+                      {
+                        "const": "agent",
+                        "description": "A coding agent that reviewed the finding.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "model",
+                        "description": "A model that classified the subject.",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": {
+                "description": "What kind of agent a record is attributed to, a W3C PROV class.",
+                "oneOf": [
+                  {
+                    "const": "Person",
+                    "description": "A human.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "SoftwareAgent",
+                    "description": "A program, such as a coding agent or a model.",
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          "justification": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "by",
+          "justification"
         ],
         "type": [
           "object",
@@ -494,6 +615,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                 "type": "string"
               },
               {
+                "const": "allowed",
+                "description": "A directive in the code allows the finding; the [`Allowance`] says\nwhich.",
+                "type": "string"
+              },
+              {
                 "const": "judged",
                 "description": "The finding is judged and stays in the report (`fail` with no\nsuppression).",
                 "type": "string"
@@ -532,7 +658,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         "type": "string"
       },
       "suppressions": {
-        "description": "The judgment that hides the finding or does not, and why. A finding an\nin-source directive hides is not remembered, so none is told here. At\nfull detail.",
+        "description": "The judgment that hides the finding or does not, and why. A finding an\nin-source directive allows has no judgment; its `allowance` says which\ndirective. At full detail.",
         "items": {
           "description": "The latest judgment on a finding, and what it does to the finding now.",
           "properties": {
@@ -627,6 +753,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                 {
                   "const": "suppressed",
                   "description": "The finding stays out of reports.",
+                  "type": "string"
+                },
+                {
+                  "const": "allowed",
+                  "description": "A directive in the code allows the finding; the [`Allowance`] says\nwhich.",
                   "type": "string"
                 },
                 {

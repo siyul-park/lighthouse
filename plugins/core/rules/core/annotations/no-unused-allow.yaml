@@ -8,20 +8,25 @@ spec:
   title: Allow annotations suppress something
   context: >-
     An exception that no longer applies is noise that hides the next real
-    one. A `lighthouse-disable` range that covers no finding is as stale as a
-    single directive, and so is a `lighthouse-enable` that closes no range, or
-    a directive that names no rule (there is no form without ids).
+    one. A `lighthouse:disable` range that covers no finding is as stale as a
+    single directive, and so is a `lighthouse:enable` that closes no range, or
+    a directive that names no rule (there is no form without ids). An id that
+    names no rule of the catalog is a typo or a rule that was renamed or
+    removed (ESLint reports it as a definition not found): it is reported
+    apart, and its fix is left to the author, since nothing says what the id
+    should have been.
   scope:
     subject: file
-    generated: true
     tests: include
     examples: exclude
   languages:
     go: {}
+    markdown: {}
     python: {}
     rust: {}
     toml: {}
     typescript: {}
+    yaml: {}
   requirement: >-
     An allow annotation SHOULD suppress a finding; one whose rule no longer
     fires there, or is not enabled, SHOULD be removed.
@@ -32,28 +37,34 @@ spec:
     variables:
       - name: said
         expression: >-
-          object.rules.size() == 0
+          object.rule_ids.size() == 0
             ? '`' + object.marker + '` names no rule; there is no form without ids, name the rules it is for'
+            : !has(object.rule)
+            ? '`' + object.marker + ' ' + object.rule_id + '` names no rule of the catalog; fix the id'
             : object.form == 'enable'
-              ? '`' + object.marker + ' ' + object.rule + '` has no matching `lighthouse-disable`; remove it'
-              : '`' + object.marker + ' ' + object.rule + '` suppresses nothing ' +
+              ? '`' + object.marker + ' ' + object.rule_id + '` has no matching `lighthouse:disable`; remove it'
+              : '`' + object.marker + ' ' + object.rule_id + '` suppresses nothing ' +
                 (object.range ? 'in its range' : 'here') + '; remove it'
-    # A directive that names no rule, an `enable` that ends no range, or a
-    # claim whose rule could have fired and that suppressed nothing.
+    # A directive that names no rule, one that names a rule the catalog does
+    # not have, an `enable` that ends no range, or a claim whose rule could
+    # have fired and that suppressed nothing.
     where: >-
-      object.rules.size() == 0 ||
+      object.rule_ids.size() == 0 ||
+      (object.rule_id != '' && !has(object.rule)) ||
       (object.form == 'enable'
         ? !object.closes
         : object.reason != null && object.settled && !object.used)
     message: "{{ variables.said }}"
     evidence:
-      rules: object.rules
+      rules: object.rule_ids
       reason: object.reason
       annotation: object.rule_extent
+      known: has(object.rule)
   fix:
     safety: unsafe
     type: cel
-    edits: "[remove(request.finding.evidence.annotation)]"
+    # An id the catalog does not know is mistyped or stale: no edit says which.
+    edits: "request.finding.evidence.known ? [remove(request.finding.evidence.annotation)] : []"
   provenance:
     wasDerivedFrom:
       - "Martin, Clean Code (2008), G4 Overridden Safeties"
@@ -68,7 +79,7 @@ spec:
       files:
         - path: example.toml
           body: |-
-            # lighthouse-disable-next-line design/exported-doc -- stale
+            # lighthouse:disable-next-line design/exported-doc -- stale
             key = 'value'
       expect:
         - line: 1
@@ -95,7 +106,7 @@ spec:
           body: |-
             package sample
 
-            // lighthouse-disable-next-line design/exported-doc -- stale
+            // lighthouse:disable-next-line design/exported-doc -- stale
             func open() {}
       expect:
         - line: 3
@@ -119,7 +130,7 @@ spec:
       files:
         - path: src/lib.rs
           body: |-
-            // lighthouse-disable-next-line design/exported-doc -- stale
+            // lighthouse:disable-next-line design/exported-doc -- stale
             fn open() {}
       expect:
         - line: 1
@@ -143,7 +154,7 @@ spec:
       files:
         - path: src/lib.rs
           body: |-
-            // lighthouse-disable design/exported-doc -- stale
+            // lighthouse:disable design/exported-doc -- stale
             /// Documented.
             pub fn open() {}
       expect:
@@ -157,7 +168,7 @@ spec:
       files:
         - path: src/lib.rs
           body: |-
-            // lighthouse-enable design/exported-doc
+            // lighthouse:enable design/exported-doc
             fn open() {}
       expect:
         - line: 1
@@ -171,7 +182,7 @@ spec:
       files:
       - path: example.ts
         body: |-
-          // lighthouse-disable-next-line design/exported-doc -- stale
+          // lighthouse:disable-next-line design/exported-doc -- stale
           function open(): void {}
       expect:
       - line: 1
@@ -194,7 +205,7 @@ spec:
       files:
       - path: example.js
         body: |-
-          // lighthouse-disable-next-line design/exported-doc -- stale
+          // lighthouse:disable-next-line design/exported-doc -- stale
           function open() {}
       expect:
       - line: 1
@@ -209,7 +220,7 @@ spec:
       files:
         - path: example.py
           body: |-
-            # lighthouse-disable-next-line design/exported-doc -- stale
+            # lighthouse:disable-next-line design/exported-doc -- stale
             def open() -> None:
                 """Opens the file."""
       expect:
@@ -224,3 +235,49 @@ spec:
             # open is not exported.
             def _open() -> None:
                 pass
+    - name: markdown-stale-allow
+      language: markdown
+      kind: invalid
+      fixed:
+        - path: example.md
+          body: "# Title"
+      files:
+        - path: example.md
+          body: |-
+            <!-- lighthouse:disable-next-line core/max-lines -- stale -->
+            # Title
+      expect:
+        - line: 1
+    - name: markdown-plain-comment
+      language: markdown
+      kind: valid
+      files:
+        - path: example.md
+          body: |-
+            <!-- the next section is generated -->
+            # Title
+    - name: yaml-stale-allow
+      language: yaml
+      kind: invalid
+      fixed:
+        - path: example.yaml
+          body: "key: value"
+      files:
+        - path: example.yaml
+          body: |-
+            # lighthouse:disable-next-line core/max-lines -- stale
+            key: value
+      expect:
+        - line: 1
+    - name: go-unknown-id
+      language: go
+      kind: invalid
+      files:
+        - path: example.go
+          body: |-
+            package sample
+
+            // lighthouse:disable-next-line no-such/rule -- documented elsewhere
+            func open() {}
+      expect:
+        - line: 3

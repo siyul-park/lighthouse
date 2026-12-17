@@ -1,6 +1,7 @@
 //! `lighthouse init --agent claude-code`: registers the MCP server, the
-//! hooks and the skill in the project. Existing content is merged, never
-//! overwritten, and a second run changes nothing.
+//! hooks, the attribution of the agent's judgments and the skill in the
+//! project. Existing content is merged, never overwritten, and a second run
+//! changes nothing.
 
 use std::path::Path;
 
@@ -19,6 +20,9 @@ const SKILL_FILE: &str = ".claude/skills/lighthouse/SKILL.md";
 /// Seconds a hook may run: it analyzes the whole project, so allow a large
 /// one time; the Stop hook checks every file the session edited.
 const PRE_TIMEOUT: u64 = 120;
+/// The variable `--attributed-to` reads, and what it says for Claude Code.
+const ATTRIBUTED_TO: &str = "LIGHTHOUSE_ATTRIBUTED_TO";
+const AGENT: &str = "agent:claude-code";
 const POST_TIMEOUT: u64 = 120;
 const STOP_TIMEOUT: u64 = 300;
 /// The prompt and session hooks run no check: they read the catalog and the
@@ -29,6 +33,7 @@ const SIGNAL_TIMEOUT: u64 = 10;
 pub fn claude_code(config: Option<&Path>, root: &Path) -> Result<()> {
     mcp(&root.join(MCP_FILE))?;
     hooks(&root.join(SETTINGS_FILE))?;
+    attribution(&root.join(SETTINGS_FILE))?;
     skill(config, root)
 }
 
@@ -90,6 +95,30 @@ fn hooks(path: &Path) -> Result<()> {
     }
     write_json(path, &doc)?;
     println!("{}: added {} hook(s)", path.display(), added.join(" and "));
+    Ok(())
+}
+
+/// Who the agent's own `lighthouse` commands are attributed to: Claude Code
+/// sets `env` of its settings for the commands it runs, so that a judgment
+/// made through Bash is the agent's and not the person's at the keyboard.
+fn attribution(path: &Path) -> Result<()> {
+    let mut doc = read_json(path)?;
+    let env = object(&mut doc, "env", path)?;
+    match env.get(ATTRIBUTED_TO) {
+        Some(existing) if existing == AGENT => println!("{}: unchanged", path.display()),
+        Some(_) => println!(
+            "{}: kept your `{ATTRIBUTED_TO}` (it is not `{AGENT}`)",
+            path.display()
+        ),
+        None => {
+            env.insert(ATTRIBUTED_TO.to_owned(), json!(AGENT));
+            write_json(path, &doc)?;
+            println!(
+                "{}: attributed the agent's judgments to `{AGENT}`",
+                path.display()
+            );
+        }
+    }
     Ok(())
 }
 

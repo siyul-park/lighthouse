@@ -137,6 +137,29 @@ struct SarifSuppression<'a> {
     /// Left out when empty.
     #[serde(skip_serializing_if = "Option::is_none")]
     justification: Option<&'a str>,
+    /// Where the directive of an `inSource` suppression is.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    location: Option<SuppressionLocation>,
+}
+
+/// The place of a directive: its file and line.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SuppressionLocation {
+    physical_location: DirectivePlace,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DirectivePlace {
+    artifact_location: Artifact,
+    region: Line,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Line {
+    start_line: u32,
 }
 
 /// A SARIF `fix`: what to change, as replacements of regions per artifact.
@@ -352,6 +375,12 @@ fn result<'a>(
                 kind: s.kind.as_str(),
                 status: (!s.in_force()).then(|| s.status.as_str()),
                 justification: Some(s.justification.as_str()).filter(|j| !j.trim().is_empty()),
+                location: s.line.map(|start_line| SuppressionLocation {
+                    physical_location: DirectivePlace {
+                        artifact_location: artifact(&d.file),
+                        region: Line { start_line },
+                    },
+                }),
             })
             .into_iter()
             .collect(),

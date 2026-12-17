@@ -15,7 +15,7 @@ use lighthouse_model::{
     },
 };
 use lighthouse_plugin::{
-    Conventions, Error, Fragments, Indexed, LanguageManifest, LanguageProvider, Plugin,
+    Comments, Conventions, Error, Fragments, Indexed, LanguageManifest, LanguageProvider, Plugin,
     PluginManifest, Registry, TestNaming, Unit, Workspace,
 };
 use lighthouse_spec::Catalog;
@@ -79,7 +79,8 @@ impl Plugin for Fixture {
                 ..Conventions::default()
             },
             ..LanguageManifest::new("go", vec!["**/*.ucm".to_owned()])
-        };
+        }
+        .with_comments(Comments::line("//").with_block("/*", "*/"));
         let python = LanguageManifest {
             capabilities: vec![Capability::Steps],
             conventions: Conventions {

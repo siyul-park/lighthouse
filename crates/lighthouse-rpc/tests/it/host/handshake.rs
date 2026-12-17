@@ -124,7 +124,7 @@ fn handshake_refuses_other_protocol_versions_and_identities() {
         Err(e) => e.to_string(),
         Ok(_) => panic!("{mode} connected"),
     };
-    assert!(message("version").contains("speaks protocol 9.9, lighthouse speaks 0.11"));
+    assert!(message("version").contains("speaks protocol 9.9, lighthouse speaks 0.12"));
     assert!(message("identity").contains("identifies itself as `other`"));
     let early = message("crash_at_init");
     assert!(early.contains("plugin `fake`"), "{early}");
@@ -209,4 +209,35 @@ fn a_kept_answer_is_not_taken_for_a_plugin_that_was_rebuilt() {
     drop(fake.connect_kept(cache.path()).unwrap());
 
     assert_ne!(fake.log(), asked, "the rebuilt plugin was asked again");
+}
+
+#[test]
+fn a_language_that_declares_comments_has_the_capability_the_host_derives() {
+    use lighthouse_model::ucm::Capability;
+
+    let fake = Fake::new("comments");
+    let provider = fake.provider(T);
+    let manifest = provider.manifest();
+    assert_eq!(manifest.comments.line_comment.as_deref(), Some("//"));
+    assert_eq!(manifest.comments.directive.as_deref(), Some("//"));
+    assert!(manifest.capabilities.contains(&Capability::Comments));
+
+    let plain = Fake::new("ok").provider(T);
+    assert!(plain.manifest().comments.is_empty());
+    assert!(
+        !plain
+            .manifest()
+            .capabilities
+            .contains(&Capability::Comments)
+    );
+}
+
+#[test]
+fn a_plugin_that_lists_the_derived_capability_or_declares_empty_tokens_is_refused() {
+    let message = |mode: &str| match Fake::new(mode).connect(T) {
+        Err(e) => e.to_string(),
+        Ok(_) => panic!("{mode} connected"),
+    };
+    assert!(message("comments_listed").contains("lists the capability `comments`"));
+    assert!(message("comments_empty").contains("`line_comment` is empty"));
 }

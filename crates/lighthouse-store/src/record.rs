@@ -1,6 +1,8 @@
 use std::{fmt, path::Path};
 
-use lighthouse_model::{Attribution, Diagnostic, Judgment, Severity, evidence_digest};
+use lighthouse_model::{
+    Attribution, Diagnostic, Judgment, Severity, SuppressionKind, evidence_digest,
+};
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -104,6 +106,24 @@ pub struct Observed {
     /// a record does not show it.
     #[serde(skip)]
     pub rule_hash: Option<String>,
+    /// Set when a directive in the code allows the finding: the run saw it,
+    /// and the directive kept it out of the report.
+    #[serde(skip)]
+    pub allowance: Option<Allowance>,
+}
+
+/// What allows a finding, other than a judgment: the directive in the code
+/// that suppresses it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Allowance {
+    pub kind: SuppressionKind,
+    /// The file of the directive and its line.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<u32>,
+    pub justification: String,
 }
 
 impl Observed {
@@ -128,6 +148,7 @@ impl Observed {
             check_revision: None,
             model_version: diagnostic.model_version.clone(),
             rule_hash: None,
+            allowance: None,
         }
     }
 
@@ -173,6 +194,8 @@ pub enum StatusFilter {
     Suppressed,
     /// Judged `notApplicable`: the rule should be narrowed.
     Narrowing,
+    /// A suppression proposed and awaiting `review accept`.
+    Proposed,
     /// Of a rule the configuration no longer enables.
     Inactive,
     /// No longer reported by a complete run.
@@ -183,10 +206,14 @@ pub enum StatusFilter {
 impl StatusFilter {
     /// Whether a finding belongs to a listing of this status.
     pub(crate) fn includes(self, finding: &FindingRecord) -> bool {
-        let hidden = finding.standing == Some(Standing::Suppressed);
+        let hidden = matches!(
+            finding.standing,
+            Some(Standing::Suppressed | Standing::Allowed)
+        );
         match self {
             Self::Open => finding.resolved_at.is_none() && finding.inactive_at.is_none() && !hidden,
             Self::Suppressed => hidden,
+            Self::Proposed => finding.proposal.is_some() && !hidden,
             Self::Narrowing => hidden && finding.narrowing,
             Self::Inactive => finding.inactive_at.is_some() && !hidden,
             Self::Resolved => finding.resolved_at.is_some(),
@@ -202,6 +229,16 @@ pub struct Ruling {
     pub judgment: Judgment,
     /// The justification of the suppression that goes with it, if any.
     pub justification: Option<String>,
+    /// The suppression proposed with it, if it awaits review.
+    pub proposal: Option<Proposed>,
+}
+
+/// A suppression an agent proposed and nobody accepted yet.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Proposed {
+    pub by: Attribution,
+    pub justification: String,
 }
 
 /// What the latest judgment does to a finding now.
@@ -210,6 +247,9 @@ pub struct Ruling {
 pub enum Standing {
     /// The finding stays out of reports.
     Suppressed,
+    /// A directive in the code allows the finding; the [`Allowance`] says
+    /// which.
+    Allowed,
     /// The finding is judged and stays in the report (`fail` with no
     /// suppression).
     Judged,
@@ -227,6 +267,7 @@ impl Standing {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Suppressed => "suppressed",
+            Self::Allowed => "allowed",
             Self::Judged => "judged",
             Self::RuleChanged => "rule-changed",
             Self::EvidenceChanged => "evidence-changed",
@@ -237,7 +278,7 @@ impl Standing {
     /// Whether the judgment still stands for the finding: it neither expired
     /// nor was refused.
     pub fn stands(self) -> bool {
-        matches!(self, Self::Suppressed | Self::Judged)
+        matches!(self, Self::Suppressed | Self::Allowed | Self::Judged)
     }
 }
 
@@ -250,6 +291,8 @@ pub struct NewJudgment {
     pub reason: Option<String>,
     /// The justification of an external suppression recorded with a `fail`.
     pub suppress: Option<String>,
+    /// The suppression is a proposal, `underReview` until someone accepts it.
+    pub proposed: bool,
     pub attribution: Attribution,
     /// The commit the judged code was at, when known.
     pub commit: Option<String>,
@@ -311,6 +354,12 @@ pub struct FindingRecord {
     /// The justification of the suppression that goes with the judgment.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub justification: Option<String>,
+    /// The suppression an agent proposed that awaits review.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub proposal: Option<Proposed>,
+    /// The directive that allows the finding, as the last run saw it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub allowance: Option<Allowance>,
     /// The judgment said the rule does not apply here.
     pub narrowing: bool,
 }

@@ -10,9 +10,10 @@ use crate::surface::{
     Result,
     args::{
         CheckArgs, ConfigShowArgs, DocumentArgs, FingerprintArgs, FixOptions, ModelAttachArgs,
-        ModelDetachArgs, ModelListArgs, ModelRebuildArgs, ModelTrainArgs, ReviewListArgs,
-        ReviewResolveArgs, ReviewShowArgs, RuleAskArgs, RuleCheckArgs, RuleEvalArgs, RuleListArgs,
-        RuleShowArgs, RuleSignalsArgs, RuleTestArgs, SignalDismissArgs,
+        ModelDetachArgs, ModelListArgs, ModelRebuildArgs, ModelTrainArgs, ReviewAcceptArgs,
+        ReviewConvertArgs, ReviewListArgs, ReviewResolveArgs, ReviewShowArgs, RuleAskArgs,
+        RuleCheckArgs, RuleEvalArgs, RuleListArgs, RuleShowArgs, RuleSignalsArgs, RuleTestArgs,
+        SignalDismissArgs,
     },
     check, config, model,
     reply::{CheckFormat, Context, FormatArg, Reply},
@@ -31,6 +32,12 @@ Examples:
   lighthouse review resolve 3fa9c1e --judgment pass --reason 'the helper is generated'
   lighthouse review resolve 3fa9c1e --judgment fail --suppress 'tracked in #214'
   lighthouse review resolve 3fa9c1e --judgment notApplicable --attributed-to agent:claude";
+
+const ACCEPT_EXAMPLES: &str = "\
+Examples:
+  lighthouse review list --status proposed
+  lighthouse review accept 3fa9c1e --reason 'tracked in #214'
+  lighthouse review accept 3fa9c1e --attributed-to agent:opus-review";
 
 const EVAL_EXAMPLES: &str = "\
 Examples:
@@ -330,8 +337,8 @@ pub enum ReviewCommand {
     /// reached layer by layer (the rule's own, the projects it extends,
     /// the project's `rules`, the `[[overrides]]` that matched), the judgment
     /// that hides it or does not, and the judgments on other findings of its
-    /// rule. A finding that an in-source directive hides is not remembered
-    /// and is not shown.
+    /// rule. A finding an in-source directive allows is shown with the
+    /// directive's file, line and reason.
     Show {
         #[command(flatten)]
         args: ReviewShowArgs,
@@ -356,6 +363,37 @@ pub enum ReviewCommand {
     Resolve {
         #[command(flatten)]
         args: ReviewResolveArgs,
+        #[command(flatten)]
+        output: FormatArg,
+    },
+    /// Accept the suppression an agent proposed for a finding.
+    ///
+    /// An agent's `review resolve --judgment fail --suppress` is a proposal:
+    /// it hides nothing until another reviewer accepts it here. Accepting
+    /// records a `fail` by you with the proposed justification, and puts the
+    /// suppression where the finding is (a directive in the code when the
+    /// target holds one, else an external suppression). The proposer cannot
+    /// accept its own proposal, and an agent must name itself with
+    /// --attributed-to agent:<id>.
+    #[command(after_long_help = ACCEPT_EXAMPLES)]
+    Accept {
+        #[command(flatten)]
+        args: ReviewAcceptArgs,
+        #[command(flatten)]
+        output: FormatArg,
+    },
+    /// Move the external suppressions of a project into the code, once.
+    ///
+    /// Each finding a judgment keeps out of the report, on a file that can
+    /// hold a directive, gets one; a file is converted whole or not at all,
+    /// and a refused file is listed. The suppression records of what was
+    /// converted leave the log, every judgment stays, and the decisions of
+    /// agents are attributed to --attributed-to. Temporary: removed after the
+    /// conversion of the projects that need it.
+    #[command(hide = true)]
+    Convert {
+        #[command(flatten)]
+        args: ReviewConvertArgs,
         #[command(flatten)]
         output: FormatArg,
     },
@@ -567,6 +605,8 @@ pub fn run(ctx: &Context, action: &Action) -> Result<Reply> {
             ReviewCommand::List { args, output } => review::list(ctx, args, output.format),
             ReviewCommand::Show { args, output } => review::show(ctx, args, output.format),
             ReviewCommand::Resolve { args, output } => review::resolve(ctx, args, output.format),
+            ReviewCommand::Accept { args, output } => review::accept(ctx, args, output.format),
+            ReviewCommand::Convert { args, output } => review::convert(ctx, args, output.format),
             ReviewCommand::History { args, output } => review::history(ctx, args, output.format),
             ReviewCommand::Prune { older_than } => review::prune(ctx, *older_than),
         },

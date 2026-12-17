@@ -142,7 +142,7 @@ generators of its ecosystem write `@generated` (protobuf-es, Relay) or the Go ma
 | **rule** | What was decided and why: the catalog entry (`Rule`), with its severity, check, params, examples and fix. The one authored concept. |
 | **rule** | The executable form the engine compiles from a rule's `check`: the `Rule` trait, the rule ids that findings carry (a rule id is the id of its rule). |
 | **judgment** | A recorded label on one subject, as SARIF's `result.kind` says it: `pass`, `fail` or `notApplicable`. Not ground truth. It belongs to a rule's meaning version and is attributed (PROV `wasAttributedTo`, `generatedAtTime`). |
-| **suppression** | A finding that is right and is left in place on purpose, as SARIF says it: `inSource` (a directive in the code: `lighthouse-disable-next-line <rule> -- <reason>` or another form) or `external` (recorded with a `fail`), with a `justification`; `status` is `accepted` unless said otherwise. |
+| **suppression** | A finding that is right and is left in place on purpose, as SARIF says it: `inSource` (a directive in the code: `lighthouse:disable-next-line <rule> -- <reason>` or another form) or `external` (recorded with a `fail`), with a `justification`; `status` is `accepted` unless said otherwise. |
 
 ## Resource model
 
@@ -525,10 +525,19 @@ the finding was seen (`seenAt`), the commit and dirtiness at that sighting and t
 Lighthouse version. The snapshot is the single owner of the frozen evidence.
 
 A `fail` may go with a **suppression**: the finding is right and is left in place on
-purpose. `review resolve --judgment fail --suppress <justification>` records an `external`
-suppression, with status `accepted`, in the same transaction and the same breath as the
-judgment; a suppression goes with a `fail` only. A directive in the code is the
-`inSource` kind of the same type.
+purpose. A suppression goes with a `fail` only. `review resolve --judgment fail --suppress
+<justification>` by a person puts it where the finding is: when the finding's file is source
+of a language that declares comments (not generated, not code embedded in a document, not
+the interior of a Markdown paragraph), Lighthouse writes one new directive line
+(`lighthouse:disable-next-line <rule> -- <justification>`, or `lighthouse:disable` for a
+file-level finding) and appends the `fail` judgment alone: the directive is the record and
+git blame its attribution. The write is verified first, by checking the project again with
+the file as it would be: the directive must reach the finding and change nothing else (a
+file at its line limit would start to report `core/max-lines`, so it is refused). A target
+that cannot hold a directive, and a write that does not verify, record an `external`
+suppression with status `accepted`, in the same transaction and the same breath as the
+judgment, and the answer says why (`suppression.refused`). The log never holds an `inSource`
+record: it refuses one at read.
 
 | Judgment | Suppression | Effect |
 | --- | --- | --- |
@@ -608,16 +617,22 @@ the marker (the description follows ESLint's ` -- `):
 
 | Directive | Reaches |
 | --- | --- |
-| `lighthouse-disable-next-line <id>[, <id>] -- <reason>` | the symbol it documents, the line after it and its own line |
-| `lighthouse-disable-line <id>[, <id>] -- <reason>` | its own line |
-| `lighthouse-disable <id>[, <id>] -- <reason>` | from the comment to a matching `lighthouse-enable`, or to the end of the file; above the first symbol of a file, the whole file |
-| `lighthouse-enable <id>[, <id>]` | ends the ranges of the named ids |
+| `lighthouse:disable-next-line <id>[, <id>] -- <reason>` | the symbol it documents, the line after it and its own line |
+| `lighthouse:disable-line <id>[, <id>] -- <reason>` | its own line |
+| `lighthouse:disable <id>[, <id>] -- <reason>` | from the comment to a matching `lighthouse:enable`, or to the end of the file; above the first symbol of a file, the whole file |
+| `lighthouse:enable <id>[, <id>]` | ends the ranges of the named ids |
 
 Ids are separated by commas and the reason follows ` -- `, as in ESLint
-(`lighthouse-disable-next-line design/a, design/b -- why`). "The top of a file"
+(`lighthouse:disable-next-line design/a, design/b -- why`). "The top of a file"
 is above the first line that is neither blank nor a comment, so a header
 comment may precede the directive and an import may not. A documentation
-comment (`///`, `//!`, `/** */`) never holds a directive. `-next-line` counts
+comment (`///`, `//!`, `/** */`) never holds a directive. A directive is a comment of the
+language it is in, so the tokens are the language's own: `//` in Go, Rust and TypeScript, `#` in
+Python, TOML and YAML, and in Markdown an HTML comment on a line of its own, above the block it is about
+(`<!-- lighthouse:disable-next-line <id> -- <reason> -->`); an inline `<!-- … -- why -->` is not a comment
+under GFM 0.29 (a comment's text does not contain `--`), and GitHub shows it as text. A language
+that declares no comment syntax has no directive. The code a Markdown document embeds in a
+fence is read with the syntax of its own language. `-next-line` counts
 from the directive's own line; stacked directives each look at the line below
 themselves, and only one on the last line of its comment reaches the symbol
 declared there.
@@ -628,11 +643,12 @@ it is a suppression of kind `inSource`, the same type a reviewer's `external` on
 SARIF lists the suppressed finding with it. The reason is required on every form that disables: a
 directive without one is ignored and reported by the error rule
 `core/allow-reason`. A directive or range whose rule no longer fires there, or is not
-enabled, an `lighthouse-enable` that closes nothing and a directive that names no id are
-reported by `core/no-unused-allow` so annotations do not rot (when `--rule` leaves the
-annotated rule out of the run, nothing is said). A second `lighthouse-disable` of an id
+enabled, an `lighthouse:enable` that closes nothing, a directive that names no id and an id that
+names no rule of the catalog (its own message, and no fix: nothing says what it should have been)
+are reported by `core/no-unused-allow` so annotations do not rot (when `--rule` leaves the
+annotated rule out of the run, nothing is said). A second `lighthouse:disable` of an id
 inside its open range is redundant and reported the same way. Both rules belong to
-the `core` pack, so `core/recommended` enables them; they are `cel` checks that `select: directive` (one subject per rule a directive names, with its `rule`, `reason`, `used`, `settled`, `form`, `marker`, `closes`, and the place and extent of the directive), and the engine runs them after every other rule, because
+the `core` pack, so `core/recommended` enables them; they are `cel` checks that `select: directive` (one subject per rule a directive names, with its `rule` (the rule of the catalog it names, absent when the catalog has none, so `has(object.rule)` says it is known), `rule_id` and `rule_ids` (the ids as written), `reason`, `used`, `settled`, `form`, `marker`, `closes`, and the place and extent of the directive), and the engine runs them after every other rule, because
 whether a directive is used depends on every other rule's findings (`request.file.directives` is the same list, and a rule that reads it is judged after the rest and never cached). Prose that merely
 mentions a marker mid-line is not a directive. The comments come from the language
 providers, which report them with their text and the symbol they document; a comment
@@ -928,7 +944,7 @@ Each flow is the path of one operation, as `crate::symbol`; a hop that only forw
 - **model.** `cli::surface::model` → `session::model::{eval, train, attach, rebuild}` (project, records and the model client from the engine) → `ml::{eval, train, attach, rebuild}` (labels, dataset, grading; no project) → `session` writes the revision to the log through `store`.
 - **signals.** `cli::terminal::hook` → `session::signal::capture_prompt` (strip, classify) → `store::Store::add_signal` → `Store::signals` (`SignalClass::SAID` is the one list of the classes worth surfacing) → `session::signal::{prompt_context, stop_context, digest}`.
 
-Two suppressions, by design. The engine applies the suppressions written in the source (`lighthouse-disable` annotations), which are part of the code being analyzed; the store applies the external ones (judgments in the judgment log), which belong to the project's memory. The first needs no store, so a run without one still honors annotations.
+Two suppressions, by design. The engine applies the suppressions written in the source (`lighthouse:disable` annotations), which are part of the code being analyzed; the store applies the external ones (judgments in the judgment log), which belong to the project's memory. The first needs no store, so a run without one still honors annotations.
 
 The wire model is not the core model. A plugin's `index` result is converted in `rpc::convert` to the UCM, so a plugin in another language can change its wire types and the core can change the UCM without either breaking the other.
 

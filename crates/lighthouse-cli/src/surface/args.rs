@@ -385,7 +385,9 @@ pub struct ReviewListArgs {
     /// Only the findings of these rules: ids or globs.
     #[arg(long, value_delimiter = ',', value_name = "ID")]
     pub rule: Vec<String>,
-    /// Which findings: `open` is still reported and not suppressed.
+    /// Which findings: `open` is still reported and not suppressed;
+    /// `suppressed` lists those a judgment or a directive in the code keeps
+    /// out, each with its `kind` (`external` or `inSource`).
     #[arg(long, value_enum, default_value_t)]
     pub status: StatusFilter,
     /// Also list findings that do not ask for review (errors, and judged
@@ -413,6 +415,8 @@ pub enum StatusFilter {
     Open,
     /// Kept out of reports by a judgment.
     Suppressed,
+    /// A suppression an agent proposed, awaiting `review accept`.
+    Proposed,
     /// Judged `notApplicable`, so the rule is too broad.
     Narrowing,
     /// Of a rule the configuration no longer enables.
@@ -428,6 +432,7 @@ impl From<StatusFilter> for lighthouse_session::review::StatusFilter {
         match status {
             StatusFilter::Open => Self::Open,
             StatusFilter::Suppressed => Self::Suppressed,
+            StatusFilter::Proposed => Self::Proposed,
             StatusFilter::Narrowing => Self::Narrowing,
             StatusFilter::Inactive => Self::Inactive,
             StatusFilter::Resolved => Self::Resolved,
@@ -447,8 +452,10 @@ pub struct ReviewResolveArgs {
     /// the rule does not apply here.
     #[arg(long, value_enum)]
     pub judgment: JudgmentArg,
-    /// With `fail`: why the finding stays, recorded as an external
-    /// suppression that keeps it out of later reports.
+    /// With `fail`: why the finding stays. A person's is written as a
+    /// directive in the code when the target holds one and the write
+    /// verifies, else recorded as an external suppression; the answer says
+    /// which. Either keeps it out of later reports.
     #[arg(long, value_name = "JUSTIFICATION")]
     pub suppress: Option<String>,
     /// Why, written for the next reader.
@@ -473,12 +480,56 @@ impl ReviewResolveArgs {
             judgment: self.judgment.into(),
             reason: self.reason.clone(),
             suppress: self.suppress.clone(),
+            proposed: false,
             attribution: ctx.attribution(self.attributed.attributed_to.as_deref())?,
             commit: head(&ctx.root()?),
             expect_seen: self.seen.clone(),
             lighthouse_version: env!("CARGO_PKG_VERSION").to_owned(),
         })
     }
+}
+
+/// `review accept`.
+#[derive(Debug, Clone, Args, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewAcceptArgs {
+    #[command(flatten)]
+    #[serde(flatten)]
+    pub finding: FingerprintArgs,
+    /// Why you accept it, written for the next reader.
+    #[arg(long)]
+    pub reason: Option<String>,
+    #[command(flatten)]
+    #[serde(flatten)]
+    pub attributed: Attributed,
+}
+
+impl ReviewAcceptArgs {
+    /// The judgment that accepts, attributed by `ctx` and made at the
+    /// project's current commit. The suppression is the proposed one.
+    pub fn judgment(&self, ctx: &Context) -> Result<NewJudgment> {
+        Ok(NewJudgment {
+            fingerprint: self.finding.fingerprint.clone(),
+            judgment: Judgment::Fail,
+            reason: self.reason.clone(),
+            suppress: None,
+            proposed: false,
+            attribution: ctx.attribution(self.attributed.attributed_to.as_deref())?,
+            commit: head(&ctx.root()?),
+            expect_seen: None,
+            lighthouse_version: env!("CARGO_PKG_VERSION").to_owned(),
+        })
+    }
+}
+
+/// `review convert`: the one-time move of external suppressions into the code.
+#[derive(Debug, Clone, Args, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewConvertArgs {
+    /// Who stands behind the decisions an agent made: `person:<id>` or
+    /// `agent:<id>`. Required, never defaulted.
+    #[arg(long, value_name = "WHO", required = true)]
+    pub attributed_to: String,
 }
 
 /// `review show` and `review history`.

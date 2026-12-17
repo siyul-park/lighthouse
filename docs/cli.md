@@ -556,6 +556,7 @@ Commands:
   list     List the findings that ask for review
   show     Show one finding: where it is, its evidence and its latest review
   resolve  Record a judgment on a finding
+  accept   Accept the suppression an agent proposed for a finding
   history  Show every judgment recorded on a finding, oldest first
   prune    Delete resolved and inactive findings that nobody judged
   help     Print this message or the help of the given subcommand(s)
@@ -579,11 +580,12 @@ Options:
           Only the findings of these rules: ids or globs
 
       --status <STATUS>
-          Which findings: `open` is still reported and not suppressed
+          Which findings: `open` is still reported and not suppressed; `suppressed` lists those a judgment or a directive in the code keeps out, each with its `kind` (`external` or `inSource`)
 
           Possible values:
           - open:       Still reported and not suppressed
           - suppressed: Kept out of reports by a judgment
+          - proposed:   A suppression an agent proposed, awaiting `review accept`
           - narrowing:  Judged `notApplicable`, so the rule is too broad
           - inactive:   Of a rule the configuration no longer enables
           - resolved:   No longer reported by a complete run
@@ -624,7 +626,7 @@ Options:
 ```text
 Show one finding: where it is, its evidence and its latest review.
 
-With --detail full, also why it is as it is: how its severity was reached layer by layer (the rule's own, the projects it extends, the project's `rules`, the `[[overrides]]` that matched), the judgment that hides it or does not, and the judgments on other findings of its rule. A finding that an in-source directive hides is not remembered and is not shown.
+With --detail full, also why it is as it is: how its severity was reached layer by layer (the rule's own, the projects it extends, the project's `rules`, the `[[overrides]]` that matched), the judgment that hides it or does not, and the judgments on other findings of its rule. A finding an in-source directive allows is shown with the directive's file, line and reason.
 
 Usage: lighthouse review show [OPTIONS] <FP>
 
@@ -680,7 +682,7 @@ Options:
           - notApplicable: The rule does not apply here; a hint to narrow it
 
       --suppress <JUSTIFICATION>
-          With `fail`: why the finding stays, recorded as an external suppression that keeps it out of later reports
+          With `fail`: why the finding stays. A person's is written as a directive in the code when the target holds one and the write verifies, else recorded as an external suppression; the answer says which. Either keeps it out of later reports
 
       --reason <REASON>
           Why, written for the next reader
@@ -709,6 +711,46 @@ Examples:
   lighthouse review resolve 3fa9c1e --judgment pass --reason 'the helper is generated'
   lighthouse review resolve 3fa9c1e --judgment fail --suppress 'tracked in #214'
   lighthouse review resolve 3fa9c1e --judgment notApplicable --attributed-to agent:claude
+```
+
+## `lighthouse review accept`
+
+```text
+Accept the suppression an agent proposed for a finding.
+
+An agent's `review resolve --judgment fail --suppress` is a proposal: it hides nothing until another reviewer accepts it here. Accepting records a `fail` by you with the proposed justification, and puts the suppression where the finding is (a directive in the code when the target holds one, else an external suppression). The proposer cannot accept its own proposal, and an agent must name itself with --attributed-to agent:<id>.
+
+Usage: lighthouse review accept [OPTIONS] <FP>
+
+Arguments:
+  <FP>
+          A fingerprint, or the start of one (at least 7 characters)
+
+Options:
+      --reason <REASON>
+          Why you accept it, written for the next reader
+
+      --attributed-to <WHO>
+          Who this is attributed to: `person` or `agent`, with an id after a colon (`agent:claude`). Default: the person from `git config user.name` on the command line, the client's name through MCP
+          
+          [env: LIGHTHOUSE_ATTRIBUTED_TO=]
+
+      --format <FORMAT>
+          `text` for people, `json` for programs (its schema: `lighthouse schema`)
+
+          Possible values:
+          - text: The human form
+          - json: One JSON document on one line
+          
+          [default: text]
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Examples:
+  lighthouse review list --status proposed
+  lighthouse review accept 3fa9c1e --reason 'tracked in #214'
+  lighthouse review accept 3fa9c1e --attributed-to agent:opus-review
 ```
 
 ## `lighthouse review history`

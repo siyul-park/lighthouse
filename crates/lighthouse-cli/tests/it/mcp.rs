@@ -23,20 +23,28 @@ pub(crate) struct Client {
 
 impl Client {
     pub(crate) fn start(dir: &Path) -> Self {
-        Self::open(dir)
+        Self::open(dir, None)
     }
 
-    fn open(dir: &Path) -> Self {
+    /// A server whose environment names who judgments are attributed to.
+    pub(crate) fn start_attributed(dir: &Path, attributed_to: &str) -> Self {
+        Self::open(dir, Some(attributed_to))
+    }
+
+    fn open(dir: &Path, attributed_to: Option<&str>) -> Self {
         let mut command = Command::new(env!("CARGO_BIN_EXE_lighthouse"));
         command
             .arg("mcp")
             .current_dir(dir)
             .env("XDG_CONFIG_HOME", dir.join(".home"))
             .env("XDG_DATA_HOME", dir.join(".home"))
-            .env_remove("LIGHTHOUSE_ATTRIBUTED_TO")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
+        match attributed_to {
+            Some(spec) => command.env("LIGHTHOUSE_ATTRIBUTED_TO", spec),
+            None => command.env_remove("LIGHTHOUSE_ATTRIBUTED_TO"),
+        };
         let mut child = command.spawn().unwrap();
         let input = child.stdin.take().unwrap();
         let output = BufReader::new(child.stdout.take().unwrap());
@@ -210,6 +218,7 @@ fn the_server_lists_its_tools_and_resources() {
             "model_detach",
             "model_list",
             "model_train",
+            "review_accept",
             "review_history",
             "review_list",
             "review_resolve",
@@ -383,8 +392,31 @@ fn a_judgment_recorded_through_mcp_is_attributed_to_the_agent_and_later_checks_h
     assert_eq!(done["recorded"]["wasAttributedTo"]["type"], "SoftwareAgent");
     assert_eq!(done["recorded"]["wasAttributedTo"]["id"], "test-agent");
     assert_eq!(done["recorded"]["suppressions"][0]["kind"], "external");
+    assert_eq!(done["recorded"]["suppressions"][0]["status"], "underReview");
+    assert_eq!(done["suppression"]["status"], "underReview");
     assert_eq!(done["recorded"]["fingerprint"], fingerprint);
-    assert_eq!(done["standing"], "suppressed");
+    assert_eq!(done["standing"], "judged", "a proposal hides nothing");
+    let waiting = client.tool("check", json!({})).unwrap();
+    assert!(rules_of(&waiting).contains(&"design/no-panic"), "{waiting}");
+
+    let own = client.tool(
+        "review_accept",
+        json!({ "fingerprint": prefix, "attributedTo": "agent:test-agent" }),
+    );
+    assert!(own.unwrap_err().contains("cannot accept it"));
+    let accepted = client
+        .tool(
+            "review_accept",
+            json!({ "fingerprint": prefix, "reason": "named policy",
+                    "attributedTo": "agent:opus-review" }),
+        )
+        .unwrap();
+    assert_eq!(accepted["suppression"]["kind"], "inSource", "{accepted}");
+    assert_eq!(accepted["recorded"]["wasAttributedTo"]["id"], "opus-review");
+
+    let after = client.tool("check", json!({})).unwrap();
+    let still = rules_of(&after);
+    assert!(!still.contains(&"design/no-panic"), "{still:?}");
 
     let why = client
         .tool(
@@ -402,11 +434,11 @@ fn a_judgment_recorded_through_mcp_is_attributed_to_the_agent_and_later_checks_h
     );
     assert_eq!(last["level"], why["severity"]);
     assert_eq!(why["suppressions"][0]["judgment"], "fail");
+    assert_eq!(why["standing"], "allowed", "{why}");
     assert_eq!(
-        why["suppressions"][0]["suppression"],
-        "intentional-exception"
+        why["allowance"]["justification"], "intentional-exception",
+        "the directive's reason is the proposed justification"
     );
-    assert_eq!(why["suppressions"][0]["standing"], "suppressed");
     assert_eq!(why["precedents"]["fail"], 0);
     let plain = client
         .tool("review_show", json!({ "fingerprint": prefix }))
@@ -416,18 +448,15 @@ fn a_judgment_recorded_through_mcp_is_attributed_to_the_agent_and_later_checks_h
     let history = client
         .tool("review_history", json!({ "fingerprint": prefix }))
         .unwrap();
-    let event = &history["events"][0];
-    assert_eq!(event["wasAttributedTo"]["type"], "SoftwareAgent");
-    assert_eq!(event["reason"], "named policy");
+    let events = history["events"].as_array().unwrap();
+    assert_eq!(events.len(), 2, "the proposal and its acceptance");
+    assert_eq!(events[0]["wasAttributedTo"]["type"], "SoftwareAgent");
+    assert_eq!(events[0]["reason"], "named policy");
     assert_eq!(
-        event["suppressions"][0]["justification"],
+        events[0]["suppressions"][0]["justification"],
         "intentional-exception"
     );
-
-    let after = client.tool("check", json!({})).unwrap();
-    let still = rules_of(&after);
-    assert!(!still.contains(&"design/no-panic"), "{still:?}");
-    assert_eq!(after["counts"]["suppressed"], 1);
+    assert_eq!(events[1]["wasAttributedTo"]["id"], "opus-review");
 }
 
 #[test]

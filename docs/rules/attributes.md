@@ -254,32 +254,34 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 | field | type | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `closes` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `extent` | native | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `form` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `marker` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `place` | native | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `range` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `reason` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `rule` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `rule_extent` | native | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `rules` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `settled` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `snippet` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `used` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `closes` | native | `{"type":"boolean"}` | all | comments | docs/rules/attributes.md | 1 | host |
+| `extent` | native | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all | comments | docs/rules/attributes.md | 2 | host |
+| `form` | native | `{"type":"string"}` | all | comments | docs/rules/attributes.md | 1 | host |
+| `line` | native | `{"type":"integer"}` | all | comments | docs/rules/attributes.md | 1 | host |
+| `marker` | native | `{"type":"string"}` | all | comments | docs/rules/attributes.md | 1 | host |
+| `place` | native | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all | comments | docs/rules/attributes.md | 2 | host |
+| `range` | native | `{"type":"boolean"}` | all | comments | docs/rules/attributes.md | 1 | host |
+| `reason` | native | `{"type":"string"}` | all | comments | docs/rules/attributes.md | 1 | host |
+| `rule` | native | `{"$ref":"#/$defs/rule"}` | all | comments | https://eslint-community.github.io/eslint-plugin-eslint-comments/rules/no-unknown-disable.html | 2 | host |
+| `rule_extent` | native | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all | comments | docs/rules/attributes.md | 2 | host |
+| `rule_id` | native | `{"type":"string"}` | all | comments | https://eslint.org/docs/latest/integrate/nodejs-api#-lintmessage-type | 1 | host |
+| `rule_ids` | native | `{"items":{"type":"string"},"type":"array"}` | all | comments | https://eslint.org/docs/latest/integrate/nodejs-api#-lintmessage-type | 1 | host |
+| `settled` | native | `{"type":"boolean"}` | all | comments | docs/rules/attributes.md | 1 | host |
+| `snippet` | native | `{"type":"string"}` | all | comments | docs/rules/attributes.md | 1 | host |
+| `used` | native | `{"type":"boolean"}` | all | comments | docs/rules/attributes.md | 1 | host |
 
 - `closes`: whether it closes a range
 - `extent`: the whole directive
 - `form`: the form of the directive
 - `line`: the line it is on
-- `marker`: the marker word, such as `lighthouse-allow`
+- `marker`: the marker word, such as `lighthouse:disable-line`
 - `place`: where a finding about it is reported
 - `range`: whether it opens a range
 - `reason`: the reason given
-- `rule`: the rule the claim names
+- `rule`: the rule of the catalog the claim names; absent when the catalog has no such rule
 - `rule_extent`: the span a fix removes for one rule
-- `rules`: every rule the directive names
+- `rule_id`: the id of the rule the claim names, as written
+- `rule_ids`: every id the directive names, as written
 - `settled`: whether the engine has judged it
 - `snippet`: what identifies it between runs
 - `used`: whether a finding was suppressed by it

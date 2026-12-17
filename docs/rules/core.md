@@ -94,9 +94,9 @@ A finding that is right to leave in place can be allowed where it happens, in a 
 
 ### Allow a finding in source, with a reason
 
-`core/allow-reason` · file · error · cel · go, python, rust, toml, typescript
+`core/allow-reason` · file · error · cel · go, markdown, python, rust, toml, typescript, yaml
 
-*A rule to accept a finding belongs next to the code it is about, where a reviewer sees it change, and an exception without a reason cannot be reviewed or revisited. A silenced check is the smell Martin calls Overridden Safeties, so the way to silence one is narrow and explained. The forms are ESLint's directives, with ESLint's `--` before the description, which is required here on every form that disables, and there is no form without ids (ESLint `eslint-comments/require-description`, golangci `nolintlint` with `require-explanation`, clippy `allow_attributes_without_reason`). `lighthouse-disable-next-line <id>[, <id>] -- <reason>` covers the next line and the symbol declared there, `lighthouse-disable-line <id> -- <reason>` its own line, and `lighthouse-disable <id> -- <reason>` everything from the comment to a matching `lighthouse-enable <id>` or to the end of the file (the whole file above the first line that is neither blank nor a comment; imports are code). ` -- ` separates the ids from the reason, as in ESLint, and ids are separated by commas: `lighthouse-disable a/b, c/d -- why`. A documentation comment (`///`, `//!`, `/** */`) never holds a directive. The check reports a directive that gives no reason (kind `reason`); the directive is then ignored. One that suppresses nothing is `core/no-unused-allow`. A finding that is right to leave in place MAY be allowed this way: the comment suppresses the named rules there, whatever their severity, and allowed findings are counted in the report.*
+*A rule to accept a finding belongs next to the code it is about, where a reviewer sees it change, and an exception without a reason cannot be reviewed or revisited. A silenced check is the smell Martin calls Overridden Safeties, so the way to silence one is narrow and explained. The forms are ESLint's directives, with ESLint's `--` before the description, which is required here on every form that disables, and there is no form without ids (ESLint `eslint-comments/require-description`, golangci `nolintlint` with `require-explanation`, clippy `allow_attributes_without_reason`). `lighthouse:disable-next-line <id>[, <id>] -- <reason>` covers the next line and the symbol declared there, `lighthouse:disable-line <id> -- <reason>` its own line, and `lighthouse:disable <id> -- <reason>` everything from the comment to a matching `lighthouse:enable <id>` or to the end of the file (the whole file above the first line that is neither blank nor a comment; imports are code). ` -- ` separates the ids from the reason, as in ESLint, and ids are separated by commas: `lighthouse:disable a/b, c/d -- why`. A documentation comment (`///`, `//!`, `/** */`) never holds a directive. A directive is a comment of the language it is in: `//` in Go, Rust and TypeScript, `#` in Python, TOML and YAML, and in Markdown an HTML comment on a line of its own, above the block it is about (`<!-- lighthouse:disable-next-line <id> -- <reason> -->`). The ` -- ` that gives the reason is not allowed in an HTML comment that is inline in a paragraph (GFM 0.29: the text of a comment does not contain `--`), which GitHub shows as text, so Markdown has the own-line form only. The check reports a directive that gives no reason (kind `reason`); the directive is then ignored. One that suppresses nothing is `core/no-unused-allow`. A finding that is right to leave in place MAY be allowed this way: the comment suppresses the named rules there, whatever their severity, and allowed findings are counted in the report.*
 
 An allow annotation MUST give a reason after `--`; an annotation without one is ignored and reported.
 
@@ -105,24 +105,24 @@ Derived from: ESLint eslint-comments/require-description: https://eslint-communi
 ```go invalid
 package sample
 
-// lighthouse-disable-next-line design/exported-doc
+// lighthouse:disable-next-line design/exported-doc
 func Open() {}
 ```
 
 ```go valid
 package sample
 
-// lighthouse-disable-next-line design/exported-doc -- generated shim
+// lighthouse:disable-next-line design/exported-doc -- generated shim
 func Open() {}
 ```
 
-Also: rust, toml, typescript, python
+Also: rust, toml, typescript, python, markdown, yaml
 
 ### Allow annotations suppress something
 
-`core/no-unused-allow` · file · warn · cel · fix: unsafe · go, python, rust, toml, typescript
+`core/no-unused-allow` · file · warn · cel · fix: unsafe · go, markdown, python, rust, toml, typescript, yaml
 
-*An exception that no longer applies is noise that hides the next real one. A `lighthouse-disable` range that covers no finding is as stale as a single directive, and so is a `lighthouse-enable` that closes no range, or a directive that names no rule (there is no form without ids).*
+*An exception that no longer applies is noise that hides the next real one. A `lighthouse:disable` range that covers no finding is as stale as a single directive, and so is a `lighthouse:enable` that closes no range, or a directive that names no rule (there is no form without ids). An id that names no rule of the catalog is a typo or a rule that was renamed or removed (ESLint reports it as a definition not found): it is reported apart, and its fix is left to the author, since nothing says what the id should have been.*
 
 An allow annotation SHOULD suppress a finding; one whose rule no longer fires there, or is not enabled, SHOULD be removed.
 
@@ -132,10 +132,10 @@ Derived from: Martin, Clean Code (2008), G4 Overridden Safeties; Martin, Clean C
 --- a/example.toml
 +++ b/example.toml
 @@ -1 +0,0 @@
--# lighthouse-disable-next-line design/exported-doc -- stale
+-# lighthouse:disable-next-line design/exported-doc -- stale
 ```
 
-Also: go, rust, typescript, python
+Also: go, rust, typescript, python, markdown, yaml
 
 ## Naming
 

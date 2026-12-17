@@ -262,6 +262,33 @@ fn a_judgment_with_a_field_this_build_does_not_know_is_still_read() {
 }
 
 #[test]
+fn an_in_source_suppression_is_never_a_record_of_the_log() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = Store::open(dir.path()).unwrap();
+    store
+        .record(&run(vec![observed("f1", "design/a", "a.go")]))
+        .unwrap();
+    judge_suppressed(&mut store, "f1", "named policy");
+    drop(store);
+    let path = Store::log_path_in(dir.path());
+    let lines: Vec<String> = log_of(dir.path()).lines().map(str::to_owned).collect();
+    let mut record: serde_json::Value = serde_json::from_str(&lines[1]).unwrap();
+    record["spec"]["kind"] = "inSource".into();
+    let canonical = serde_json::to_string(&record["spec"]).unwrap();
+    record["metadata"]["name"] = lighthouse_protocol::hash::short(&canonical, 16).into();
+    fs::write(&path, format!("{}\n{record}\n", lines[0])).unwrap();
+
+    let error = Store::open(dir.path()).err().unwrap();
+
+    assert!(
+        error
+            .to_string()
+            .contains("inSource suppression is never recorded"),
+        "{error}"
+    );
+}
+
+#[test]
 fn suppression_event() {
     let dir = tempfile::tempdir().unwrap();
     let mut store = Store::open(dir.path()).unwrap();
@@ -608,4 +635,45 @@ fn store_refresh() {
     fs::write(Store::log_path_in(tree.path()), "").unwrap();
     store.refresh().unwrap();
     assert_eq!(standing_of(&store, "f1"), None, "the judgment left the log");
+}
+
+#[test]
+fn retire_suppressions() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = Store::open(dir.path()).unwrap();
+    store
+        .record(&run(vec![
+            observed("f1", "design/a", "a.go"),
+            observed("f2", "design/a", "b.go"),
+        ]))
+        .unwrap();
+    judge_suppressed(&mut store, "f1", "named policy");
+    judge_suppressed(&mut store, "f2", "another");
+    assert_eq!(log_of(dir.path()).lines().count(), 4);
+
+    let gone = std::collections::BTreeSet::from(["f1".to_owned()]);
+    let dropped = store.retire_suppressions(&gone).unwrap();
+
+    assert_eq!(dropped, 1);
+    assert_eq!(
+        log_of(dir.path()).lines().count(),
+        3,
+        "only f1's suppression"
+    );
+    assert_eq!(standing_of(&store, "f1"), Some(Standing::Judged));
+    assert_eq!(standing_of(&store, "f2"), Some(Standing::Suppressed));
+    assert_eq!(store.history("f1").unwrap().len(), 1, "the judgment stays");
+    drop(store);
+    let reopened = Store::open(dir.path()).unwrap();
+    assert_eq!(standing_of(&reopened, "f1"), Some(Standing::Judged));
+    assert_eq!(store_none(&reopened), 0);
+}
+
+fn store_none(store: &Store) -> usize {
+    store
+        .history("f1")
+        .unwrap()
+        .iter()
+        .map(|e| e.suppressions.len())
+        .sum()
 }

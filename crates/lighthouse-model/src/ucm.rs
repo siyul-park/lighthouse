@@ -68,6 +68,9 @@ pub enum Capability {
     /// The provider reads the source of the files of its language, so that a
     /// file is judged by what it holds.
     SourceAst,
+    /// The language declares its comment syntax. The host derives it from the
+    /// declaration; a provider does not list it.
+    Comments,
 }
 
 vocabulary!(Capability, "capability" {
@@ -78,6 +81,7 @@ vocabulary!(Capability, "capability" {
     Overlays => "overlays",
     Steps => "steps",
     SourceAst => "source-ast",
+    Comments => "comments",
 });
 
 vocabulary!(SymbolKind, "symbol kind" {

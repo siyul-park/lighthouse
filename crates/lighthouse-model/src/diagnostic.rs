@@ -75,12 +75,23 @@ pub struct Suppression {
     pub status: SuppressionStatus,
     /// Why the finding stays.
     pub justification: String,
+    /// The line of the directive that declares it, in the finding's file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<u32>,
 }
 
 impl Suppression {
     /// An accepted suppression a directive in the code declares.
     pub fn in_source(justification: impl Into<String>) -> Self {
         Self::new(SuppressionKind::InSource, justification)
+    }
+
+    /// An accepted suppression the directive on `line` declares.
+    pub fn in_source_at(justification: impl Into<String>, line: u32) -> Self {
+        Self {
+            line: Some(line),
+            ..Self::in_source(justification)
+        }
     }
 
     /// An accepted suppression recorded outside the code.
@@ -94,6 +105,7 @@ impl Suppression {
             kind,
             status: SuppressionStatus::Accepted,
             justification: justification.into(),
+            line: None,
         }
     }
 

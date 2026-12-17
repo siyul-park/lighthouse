@@ -1,0 +1,51 @@
+---
+source: crates/lighthouse-cli/tests/it/surface.rs
+expression: "printed(dir.path(), &args)"
+---
+Accept the suppression an agent proposed for a finding.
+
+An agent's `review resolve --judgment fail --suppress` is a proposal: it hides nothing until another reviewer accepts it here. Accepting records a `fail` by you with the proposed justification, and puts the suppression where the finding is (a directive in the code when the target holds one, else an external suppression). The proposer cannot accept its own proposal, and an agent must name itself with --attributed-to agent:<id>.
+
+Usage: lighthouse review accept [OPTIONS] <FP>
+
+Arguments:
+  <FP>
+          A fingerprint, or the start of one (at least 7 characters)
+
+Options:
+      --config <FILE>
+          The project file; the project root is then the current directory
+          
+          [env: LIGHTHOUSE_CONFIG=]
+
+      --reason <REASON>
+          Why you accept it, written for the next reader
+
+      --attributed-to <WHO>
+          Who this is attributed to: `person` or `agent`, with an id after a colon (`agent:claude`). Default: the person from `git config user.name` on the command line, the client's name through MCP
+          
+          [env: LIGHTHOUSE_ATTRIBUTED_TO=]
+
+      --color <COLOR>
+          Color of help and messages. `auto` honours NO_COLOR and CLICOLOR_FORCE
+          
+          [env: LIGHTHOUSE_COLOR=]
+          [default: auto]
+          [possible values: auto, always, never]
+
+      --format <FORMAT>
+          `text` for people, `json` for programs (its schema: `lighthouse schema`)
+
+          Possible values:
+          - text: The human form
+          - json: One JSON document on one line
+          
+          [default: text]
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Examples:
+  lighthouse review list --status proposed
+  lighthouse review accept 3fa9c1e --reason 'tracked in #214'
+  lighthouse review accept 3fa9c1e --attributed-to agent:opus-review

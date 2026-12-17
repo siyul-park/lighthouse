@@ -61,7 +61,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
         ]
       },
       "suppress": {
-        "description": "With `fail`: why the finding stays, recorded as an external\nsuppression that keeps it out of later reports.",
+        "description": "With `fail`: why the finding stays. A person's is written as a\ndirective in the code when the target holds one and the write\nverifies, else recorded as an external suppression; the answer says\nwhich. Either keeps it out of later reports.",
         "type": [
           "string",
           "null"
@@ -102,6 +102,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                 "type": "string"
               },
               {
+                "const": "allowed",
+                "description": "A directive in the code allows the finding; the [`Allowance`] says\nwhich.",
+                "type": "string"
+              },
+              {
                 "const": "judged",
                 "description": "The finding is judged and stays in the report (`fail` with no\nsuppression).",
                 "type": "string"
@@ -128,6 +133,82 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           }
         ],
         "description": "What the judgment does to the finding now."
+      },
+      "suppression": {
+        "description": "Where the suppression of a `fail` went, when it came with one.",
+        "properties": {
+          "alsoAllowed": {
+            "description": "How many other findings of the rule the directive allows as well.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "file": {
+            "description": "The file of the directive written and its line.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "description": "`inSource` when a directive was written, else `external`.",
+            "oneOf": [
+              {
+                "const": "inSource",
+                "description": "By a directive in the code.",
+                "type": "string"
+              },
+              {
+                "const": "external",
+                "description": "Outside the code: a recorded rule to leave the finding in place.",
+                "type": "string"
+              }
+            ]
+          },
+          "line": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "refused": {
+            "description": "Why the suppression is not in the code: the target cannot hold a\ndirective, or the directive would have changed something else.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "description": "Whether a suppression is in force, in the words of SARIF.",
+            "oneOf": [
+              {
+                "const": "accepted",
+                "description": "In force.",
+                "type": "string"
+              },
+              {
+                "const": "underReview",
+                "description": "Proposed, not yet in force.",
+                "type": "string"
+              },
+              {
+                "const": "rejected",
+                "description": "Refused.",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "status"
+        ],
+        "type": [
+          "object",
+          "null"
+        ]
       },
       "warnings": {
         "items": {

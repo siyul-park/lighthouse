@@ -5,6 +5,7 @@ use std::io::{self, BufReader};
 
 use lighthouse_protocol::language::{self, HostProvider};
 
+mod comments;
 mod provider;
 mod regions;
 

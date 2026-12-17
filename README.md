@@ -34,10 +34,13 @@ lighthouse review resolve 395d1985afe8 --judgment fail --suppress intentional-ex
 - **Shared, not local.** Judgments and suppressions are appended to `.lighthouse/judgments.jsonl`, which
   is committed with the code (`merge=union`, so branches merge cleanly). Teammates and
   CI see the same rules.
-- **At the code, when it belongs there.** A rule about one place can be written
+- **At the code, when it belongs there.** `--suppress` by a person writes the directive in
+  the code when the file is source of a language that declares comments and the write
+  verifies (the project checked again with the directive changes nothing else); otherwise
+  it is recorded in the log, and the answer says which and why. A rule about one place can be written
   where it happens and reviewed in the diff:
-  `// lighthouse-disable-next-line design/complexity -- composition root wires every service`
-  (ESLint's directive forms; `-line`, and `lighthouse-disable` / `lighthouse-enable` ranges too).
+  `// lighthouse:disable-next-line design/complexity -- composition root wires every service`
+  (ESLint's directive forms; `-line`, and `lighthouse:disable` / `lighthouse:enable` ranges too).
   Directives that stop matching anything are reported, so they cannot rot.
 - **Valid while it still applies.** A judgment holds while the rule's meaning and the
   finding's evidence stay the same. Change the code materially or redefine the rule, and

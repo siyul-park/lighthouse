@@ -163,6 +163,39 @@ fn a_result_the_tool_suppressed_in_the_code_is_an_in_source_suppression() {
 }
 
 #[test]
+fn a_result_the_tool_suppressed_outside_the_code_stays_external() {
+    let mut tool_log = log(2, 3);
+    tool_log["runs"][0]["results"][1]["suppressions"][0]["kind"] = json!("external");
+    let dir = wrapped("", &tool_log);
+    lighthouse(dir.path()).arg("check").output().unwrap();
+
+    let listed = crate::review::listing(&dir, "suppressed");
+    assert_eq!(listed.len(), 1, "{listed:?}");
+    assert_eq!(listed[0]["allowance"]["kind"], "external", "{listed:?}");
+    let compact = lighthouse(dir.path())
+        .args([
+            "review",
+            "list",
+            "--status",
+            "suppressed",
+            "--format",
+            "json",
+        ])
+        .output()
+        .unwrap();
+    let compact = String::from_utf8_lossy(&compact.stdout).into_owned();
+    assert!(compact.contains("\"kind\":\"external\""), "{compact}");
+
+    let rule = lighthouse(dir.path())
+        .args(["rule", "show", "local/probe", "--format", "json"])
+        .output()
+        .unwrap();
+    let rule: Value = serde_json::from_slice(&rule.stdout).unwrap();
+    assert_eq!(rule["suppressions"]["external"], 1, "{rule}");
+    assert_eq!(rule["suppressions"]["inSource"], 0, "{rule}");
+}
+
+#[test]
 fn a_finding_keeps_its_identity_when_its_line_and_the_numbers_in_its_message_move() {
     let select = "    sarif: { rules: [errcheck, \"style:*\"] }\n";
     let fingerprints = |line: u32, count: u32| {

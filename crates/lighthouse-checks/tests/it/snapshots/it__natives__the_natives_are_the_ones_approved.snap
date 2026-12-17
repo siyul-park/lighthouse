@@ -134,8 +134,9 @@ rule.file v1 {"type":"string"}
 rule.line v1 {"type":"integer"}
 rule.conflicts v2 {"items":{"additionalProperties":false,"properties":{"basis":{"type":"string"},"kind":{"type":"string"},"names":{"items":{"type":"string"},"type":"array"},"resolved":{"type":"boolean"},"uids":{"items":{"type":"string"},"type":"array"},"with":{"items":{"type":"string"},"type":"array"},"witness":{"type":"object"}},"type":"object"},"type":"array"}
 rule.candidates v2 {"items":{"additionalProperties":false,"properties":{"basis":{"type":"string"},"kind":{"type":"string"},"resolved":{"type":"boolean"},"with":{"items":{"type":"string"},"type":"array"},"witness":{"type":"object"}},"type":"object"},"type":"array"}
-directive.rule v1 {"type":"string"}
-directive.rules v1 {"items":{"type":"string"},"type":"array"}
+directive.rule v2 {"$ref":"#/$defs/rule"}
+directive.rule_id v1 {"type":"string"}
+directive.rule_ids v1 {"items":{"type":"string"},"type":"array"}
 directive.reason v1 {"type":"string"}
 directive.marker v1 {"type":"string"}
 directive.form v1 {"type":"string"}

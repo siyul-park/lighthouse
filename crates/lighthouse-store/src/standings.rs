@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 use lighthouse_model::{Judgment, Severity, SuppressionStatus};
 
-use crate::{JudgmentEvent, Ruling, Standing, Subject};
+use crate::{JudgmentEvent, Proposed, Ruling, Standing, Subject};
 
 /// Every judgment of the cache, by fingerprint.
 pub(crate) struct Standings(BTreeMap<String, Vec<JudgmentEvent>>);
@@ -72,8 +72,18 @@ impl Standings {
         } else {
             Standing::Judged
         };
+        let proposal = top
+            .suppressions
+            .iter()
+            .find(|s| s.spec.status == SuppressionStatus::UnderReview)
+            .filter(|_| accepted.is_none())
+            .map(|s| Proposed {
+                by: s.spec.was_attributed_to.clone(),
+                justification: s.spec.justification.clone(),
+            });
         Some(Ruling {
             standing,
+            proposal,
             judgment: top.spec.judgment,
             justification: accepted
                 .map(|s| s.spec.justification.clone())

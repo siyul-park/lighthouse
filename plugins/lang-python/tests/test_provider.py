@@ -15,6 +15,11 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(ALIASES, declared["aliases"])
         self.assertEqual(declared["capabilities"], ["semantic-edges", "extent", "reference-sites", "overlays"])
 
+    def test_the_manifest_declares_hash_comments_and_not_the_derived_capability(self):
+        declared = language()
+        self.assertEqual(declared["comments"], {"line_comment": "#"})
+        self.assertNotIn("comments", declared["capabilities"])
+
     def test_language(self):
         naming = language()["conventions"]["test_naming"]
         self.assertEqual(naming, {"prefix": "test_", "snake_case": True, "variants": False, "ancestors": False})

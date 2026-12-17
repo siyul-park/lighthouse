@@ -28,6 +28,11 @@ fn remember(session: &Session) -> Vec<String> {
         .collect()
 }
 
+/// The fingerprint of the one finding of a checked project.
+pub(crate) fn remember_one(root: &Path) -> String {
+    remember(&session(root)).remove(0)
+}
+
 fn kim() -> Attribution {
     Attribution::new(AgentKind::Person, Some("kim".to_owned()))
 }
@@ -38,6 +43,7 @@ fn judgment(fingerprint: &str, judgment: Judgment) -> NewJudgment {
         judgment,
         reason: Some("checked by hand".to_owned()),
         suppress: None,
+        proposed: false,
         attribution: kim(),
         commit: None,
         expect_seen: None,
@@ -144,6 +150,21 @@ fn list() {
 }
 
 #[test]
+fn suppressions() {
+    let dir = project("warn");
+    assert_eq!(
+        review::suppressions(dir.path(), "local/short").unwrap(),
+        None
+    );
+
+    remember(&session(dir.path()));
+    let counted = review::suppressions(dir.path(), "local/short")
+        .unwrap()
+        .unwrap();
+    assert_eq!((counted.in_source, counted.external), (0, 0));
+}
+
+#[test]
 fn show() {
     let dir = project("warn");
     let fingerprint = remember(&session(dir.path())).remove(0);
@@ -242,6 +263,105 @@ fn resolve() {
         late.warnings.iter().any(|w| w.contains("already resolved")),
         "{:?}",
         late.warnings
+    );
+}
+
+#[test]
+fn resolve_placed() {
+    let dir = project("warn");
+    let fingerprint = remember(&session(dir.path())).remove(0);
+
+    let plain =
+        review::resolve_placed(dir.path(), None, &judgment(&fingerprint, Judgment::Pass)).unwrap();
+    assert!(plain.suppression.is_none(), "nothing to place");
+
+    let mut suppressed = judgment(&fingerprint, Judgment::Fail);
+    suppressed.suppress = Some("kept".to_owned());
+    suppressed.attribution = Attribution::new(AgentKind::Person, Some("kim".to_owned()));
+    let error = review::resolve_placed(dir.path(), None, &suppressed).unwrap_err();
+    assert!(
+        error.to_string().contains("needs the project's session"),
+        "{error}"
+    );
+
+    suppressed.attribution = Attribution::new(AgentKind::SoftwareAgent, Some("ci".to_owned()));
+    let recorded = review::resolve_placed(dir.path(), None, &suppressed).unwrap();
+    let placed = recorded.suppression.expect("an agent's goes to the log");
+    assert_eq!(placed.kind, lighthouse_model::SuppressionKind::External);
+}
+
+#[test]
+fn accept() {
+    let dir = project("warn");
+    let fingerprint = remember(&session(dir.path())).remove(0);
+    let session = session(dir.path());
+    let mut proposal = judgment(&fingerprint, Judgment::Fail);
+    proposal.suppress = Some("kept".to_owned());
+    proposal.attribution = Attribution::new(AgentKind::SoftwareAgent, Some("ci".to_owned()));
+    let proposed = review::resolve_placed(dir.path(), None, &proposal).unwrap();
+    assert_eq!(
+        proposed.suppression.as_ref().map(|p| p.status),
+        Some(lighthouse_model::SuppressionStatus::UnderReview)
+    );
+    assert_eq!(
+        review::list(
+            dir.path(),
+            &Query {
+                rules: Vec::new(),
+                status: StatusFilter::Proposed,
+                all_tiers: true
+            }
+        )
+        .unwrap()
+        .unwrap()
+        .findings
+        .len(),
+        1
+    );
+
+    let mut accepting = judgment(&fingerprint, Judgment::Fail);
+    accepting.attribution = Attribution::new(AgentKind::SoftwareAgent, Some("ci".to_owned()));
+    let own = review::accept(dir.path(), &session, &accepting).unwrap_err();
+    assert!(own.to_string().contains("cannot accept it"), "{own}");
+    accepting.attribution = Attribution::new(AgentKind::SoftwareAgent, None);
+    let nameless = review::accept(dir.path(), &session, &accepting).unwrap_err();
+    assert!(
+        nameless.to_string().contains("must name itself"),
+        "{nameless}"
+    );
+
+    accepting.attribution = Attribution::new(AgentKind::Person, Some("kim".to_owned()));
+    let accepted = review::accept(dir.path(), &session, &accepting).unwrap();
+    let placed = accepted.suppression.expect("placed");
+    assert_eq!(
+        placed.kind,
+        lighthouse_model::SuppressionKind::External,
+        "a text file holds no directive"
+    );
+    assert!(
+        placed
+            .refused
+            .is_some_and(|r| r.contains("no comment syntax"))
+    );
+    let after = review::show(dir.path(), &fingerprint).unwrap();
+    assert!(after.proposal.is_none());
+    assert!(
+        review::accept(dir.path(), &session, &accepting)
+            .unwrap_err()
+            .to_string()
+            .contains("no suppression is proposed")
+    );
+}
+
+#[test]
+fn who() {
+    assert_eq!(
+        review::who(&Attribution::new(AgentKind::Person, Some("kim".to_owned()))),
+        "person:kim"
+    );
+    assert_eq!(
+        review::who(&Attribution::new(AgentKind::SoftwareAgent, None)),
+        "agent"
     );
 }
 

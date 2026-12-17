@@ -3,14 +3,17 @@
 use std::collections::BTreeMap;
 
 use lighthouse_protocol::{
-    Mapping,
+    Comments, Mapping,
     language::{HostError, HostLanguage, HostParser, HostTree},
     pointer_child,
 };
 use saphyr::{LoadableYamlNode, MarkedYaml, Scalar, YamlData};
 use serde_json::{Number, Value, json};
 
-use crate::regions::{self, MappedScalar};
+use crate::{
+    comments,
+    regions::{self, MappedScalar},
+};
 
 /// A walk over the nodes of a document, which records where each lies.
 pub(crate) struct Yaml;
@@ -29,6 +32,10 @@ impl HostParser for Yaml {
 
     fn parse(&self, text: &str) -> Result<HostTree, HostError> {
         parse(text)
+    }
+
+    fn comments(&self) -> Comments {
+        Comments::line("#")
     }
 }
 
@@ -187,10 +194,11 @@ pub(crate) fn parse(text: &str) -> Result<HostTree, HostError> {
         let pointer = pointer_child("/documents", &index.to_string());
         values.push(walk.value(root, &pointer).map_err(HostError::Tree)?);
     }
+    let comments = comments::of(text, &walk, &documents).map_err(HostError::Tree)?;
     Ok(HostTree {
         ast: json!({"kind": "Stream", "documents": values}),
         mapping: walk.mapping,
-        comments: Vec::new(),
+        comments,
     })
 }
 

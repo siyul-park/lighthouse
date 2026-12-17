@@ -3,10 +3,10 @@
 
 use std::fmt::Write;
 
-use lighthouse_model::Fingerprint;
+use lighthouse_model::{Fingerprint, SuppressionKind, SuppressionStatus};
 use lighthouse_report::{Entry, GroupOptions, Grouped, Groups};
 use lighthouse_session::{
-    Fixing, catalog_at,
+    Conversion, Fixing, catalog_at, head,
     review::{self, FindingRecord, JudgmentEvent, Query, Recorded, Shown, Standing, Step},
 };
 use schemars::JsonSchema;
@@ -15,7 +15,10 @@ use serde_json::{Map, json};
 
 use crate::surface::{
     Result,
-    args::{Detail, FingerprintArgs, ReviewListArgs, ReviewResolveArgs, ReviewShowArgs},
+    args::{
+        Detail, FingerprintArgs, ReviewAcceptArgs, ReviewConvertArgs, ReviewListArgs,
+        ReviewResolveArgs, ReviewShowArgs,
+    },
     list::{omitted_line, page},
     reply::{Context, Format, Reply},
 };
@@ -178,9 +181,57 @@ pub fn prune(ctx: &Context, older_than: Option<u32>) -> Result<Reply> {
     )))
 }
 
+/// `review accept`.
+pub fn accept(ctx: &Context, args: &ReviewAcceptArgs, format: Format) -> Result<Reply> {
+    let recorded = review::accept(&ctx.root()?, &ctx.session()?, &args.judgment(ctx)?)?;
+    reply_of(&recorded, format)
+}
+
+/// `review convert`.
+pub fn convert(ctx: &Context, args: &ReviewConvertArgs, format: Format) -> Result<Reply> {
+    let by = ctx.attribution(Some(&args.attributed_to))?;
+    let done = lighthouse_session::convert(&ctx.session()?, &by, head(&ctx.root()?))?;
+    Reply::data(format, &done, || converted_text(&done))
+}
+
 /// `review resolve`.
 pub fn resolve(ctx: &Context, args: &ReviewResolveArgs, format: Format) -> Result<Reply> {
-    let recorded = review::resolve(&ctx.root()?, &args.judgment(ctx)?)?;
+    let judgment = args.judgment(ctx)?;
+    let session = judgment
+        .suppress
+        .is_some()
+        .then(|| ctx.session())
+        .transpose()?;
+    let recorded = review::resolve_placed(&ctx.root()?, session.as_ref(), &judgment)?;
+    reply_of(&recorded, format)
+}
+
+fn converted_text(done: &Conversion) -> String {
+    let mut out = String::new();
+    for file in &done.converted {
+        let _ = writeln!(
+            out,
+            "converted {}: {} directive(s)",
+            file.file, file.directives
+        );
+    }
+    for file in &done.kept {
+        let _ = writeln!(
+            out,
+            "kept {}: {} finding(s) stay external: {}",
+            file.file, file.findings, file.reason
+        );
+    }
+    let _ = writeln!(
+        out,
+        "suppressed {:+}, allowed {:+}; {} suppression record(s) left the log; {} decision(s) attributed to the acceptor",
+        done.suppressed, done.allowed, done.retired, done.reattributed
+    );
+    out
+}
+
+/// What recording a judgment says: the record, and what the user should know.
+fn reply_of(recorded: &Recorded, format: Format) -> Result<Reply> {
     let mut notes = Vec::new();
     if let Some(e) = &recorded.catalog_error {
         notes.push(format!(
@@ -188,28 +239,41 @@ pub fn resolve(ctx: &Context, args: &ReviewResolveArgs, format: Format) -> Resul
         ));
     }
     notes.extend(recorded.warnings.iter().map(|w| format!("warning: {w}")));
-    let reply = Reply::data(format, &recorded, || resolved_text(&recorded))?;
+    let reply = Reply::data(format, recorded, || resolved_text(recorded))?;
     Ok(reply.with_messages(&notes))
 }
 
 fn resolved_text(recorded: &Recorded) -> String {
     let event = &recorded.event;
-    let suppressed = event
-        .suppressions
-        .first()
-        .map(|s| {
-            format!(
-                " and an {} suppression ({})",
-                s.spec.kind, s.spec.justification
-            )
-        })
-        .unwrap_or_default();
+    let suppressed = match (&recorded.suppression, event.suppressions.first()) {
+        (_, Some(s)) if s.spec.status == SuppressionStatus::UnderReview => format!(
+            " and a proposed suppression ({}) that hides nothing until another reviewer runs `lighthouse review accept`",
+            s.spec.justification
+        ),
+        (_, Some(s)) => format!(
+            " and an {} suppression ({})",
+            s.spec.kind, s.spec.justification
+        ),
+        (Some(placed), None) => format!(
+            " and an inSource suppression (the directive at {}:{})",
+            placed.file.as_deref().unwrap_or_default(),
+            placed.line.unwrap_or_default()
+        ),
+        (None, None) => String::new(),
+    };
     let mut out = format!(
         "recorded {}{suppressed} for {} {}\n",
         event.spec.judgment,
         &event.spec.fingerprint[..Fingerprint::MIN_PREFIX],
         event.spec.rule
     );
+    if let Some(refused) = recorded
+        .suppression
+        .as_ref()
+        .and_then(|p| p.refused.as_deref())
+    {
+        let _ = writeln!(out, "not written in the code: {refused}");
+    }
     match recorded.standing {
         Some(Standing::Suppressed) => out.push_str(
             "later checks keep this finding out of the report while its rule and evidence stay as they are; `lighthouse review list --status suppressed` lists it\n",
@@ -234,6 +298,19 @@ fn entry(f: &FindingRecord) -> Entry {
     }
     if let Some(judgment) = f.judgment {
         attributes.insert("judgment".to_owned(), json!(judgment));
+    }
+    match f.standing {
+        Some(Standing::Allowed) => {
+            let kind = f
+                .allowance
+                .as_ref()
+                .map_or(SuppressionKind::InSource, |a| a.kind);
+            attributes.insert("kind".to_owned(), json!(kind));
+        }
+        Some(Standing::Suppressed) => {
+            attributes.insert("kind".to_owned(), json!(SuppressionKind::External));
+        }
+        _ => {}
     }
     Entry {
         rule: f.rule.clone(),
@@ -271,9 +348,19 @@ fn row(finding: &FindingRecord, fingerprint: &str) -> String {
 
 /// The latest judgment and, when it no longer applies, why.
 fn review_text(finding: &FindingRecord) -> String {
+    if let Some(allowance) = &finding.allowance {
+        return format!("allowed:{}", allowance.justification);
+    }
     let Some(judgment) = finding.judgment else {
         return "-".to_owned();
     };
+    if let Some(proposal) = &finding.proposal {
+        return format!(
+            "fail (suppression proposed by {}: {})",
+            review::who(&proposal.by),
+            proposal.justification
+        );
+    }
     let base = match &finding.justification {
         Some(justification) => format!("{judgment}:{justification}"),
         None => judgment.to_string(),
@@ -320,7 +407,19 @@ fn detail(shown: &Shown) -> String {
         let pairs: Vec<String> = evidence.iter().map(|(k, v)| format!("{k}={v}")).collect();
         field("evidence:", pairs.join(" "));
     }
-    if finding.judgment.is_some() {
+    if let Some(allowance) = &finding.allowance {
+        let at = allowance.file.as_deref().map_or_else(
+            || "the code".to_owned(),
+            |file| format!("{file}:{}", allowance.line.unwrap_or_default()),
+        );
+        field(
+            "allowed:",
+            format!(
+                "{} directive at {at}: {}; delete the directive to report the finding again",
+                allowance.kind, allowance.justification
+            ),
+        );
+    } else if finding.judgment.is_some() {
         field("judgment:", review_text(finding));
     }
     why_text(shown, &mut field);
@@ -354,8 +453,8 @@ fn why_text(shown: &Shown, field: &mut impl FnMut(&str, String)) {
     }
     if let Some(p) = &shown.precedents {
         let counts = format!(
-            "{} pass, {} fail, {} notApplicable",
-            p.pass, p.fail, p.not_applicable
+            "{} pass, {} fail, {} notApplicable, {} allowed",
+            p.pass, p.fail, p.not_applicable, p.allowed
         );
         field(
             "precedents:",

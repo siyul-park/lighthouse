@@ -255,12 +255,16 @@ impl JsonSchema for JudgmentEvent {
 impl SuppressionEvent {
     /// The external suppression that goes with `judgment`, written by whoever
     /// wrote the judgment, at the same time.
-    pub(crate) fn external(judgment: &JudgmentEvent, justification: &str) -> Result<Self, Error> {
+    pub(crate) fn external(
+        judgment: &JudgmentEvent,
+        justification: &str,
+        status: SuppressionStatus,
+    ) -> Result<Self, Error> {
         let spec = SuppressionSpec {
             judgment: judgment.id.clone(),
             fingerprint: judgment.spec.fingerprint.clone(),
             kind: SuppressionKind::External,
-            status: SuppressionStatus::Accepted,
+            status,
             justification: justification.to_owned(),
             was_attributed_to: judgment.spec.was_attributed_to.clone(),
             generated_at_time: judgment.spec.generated_at_time.clone(),
@@ -408,6 +412,42 @@ pub(crate) fn append(path: &Path, lines: &[String]) -> Result<(), Error> {
         .map_err(|source| io(path, source))
 }
 
+/// Rewrites the log without the `Suppression` records of `fingerprints`, and
+/// says how many it dropped. Every other line is kept as it is. This is the
+/// one place the log is edited: the conversion of external suppressions to
+/// directives in the code removes what the directive now says.
+pub(crate) fn drop_suppressions(
+    path: &Path,
+    fingerprints: &BTreeSet<String>,
+) -> Result<usize, Error> {
+    let text = match fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(0),
+        Err(source) => return Err(io(path, source)),
+    };
+    let mut dropped = 0;
+    let mut kept = String::with_capacity(text.len());
+    for line in text.split_inclusive('\n') {
+        let gone = serde_json::from_str::<Value>(line).ok().is_some_and(|v| {
+            v["kind"] == SuppressionSpec::KIND
+                && v["spec"]["fingerprint"]
+                    .as_str()
+                    .is_some_and(|f| fingerprints.contains(f))
+        });
+        if gone {
+            dropped += 1;
+        } else {
+            kept.push_str(line);
+        }
+    }
+    if dropped > 0 {
+        let scratch = path.with_extension("jsonl.tmp");
+        fs::write(&scratch, kept).map_err(|source| io(&scratch, source))?;
+        fs::rename(&scratch, path).map_err(|source| io(path, source))?;
+    }
+    Ok(dropped)
+}
+
 /// The record a log line holds.
 fn decode(value: Value) -> Result<Record, String> {
     let Some(kind) = value.get("kind").and_then(Value::as_str) else {
@@ -448,10 +488,13 @@ fn decode(value: Value) -> Result<Record, String> {
             id: name,
             spec: spec_of(value)?,
         })),
-        _ => Record::Suppression(Box::new(SuppressionEvent {
-            id: name,
-            spec: spec_of(value)?,
-        })),
+        _ => {
+            let spec: SuppressionSpec = spec_of(value)?;
+            if spec.kind == SuppressionKind::InSource {
+                return Err("an inSource suppression is never recorded: the directive in the code is the record".to_owned());
+            }
+            Record::Suppression(Box::new(SuppressionEvent { id: name, spec }))
+        }
     })
 }
 

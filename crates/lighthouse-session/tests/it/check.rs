@@ -268,6 +268,7 @@ fn remembered() {
             judgment: lighthouse_session::Judgment::Pass,
             reason: Some("short notes are optional here".to_owned()),
             suppress: None,
+            proposed: false,
             attribution: lighthouse_session::Attribution::new(
                 lighthouse_session::AgentKind::Person,
                 Some("kim".to_owned()),

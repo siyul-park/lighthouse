@@ -678,9 +678,7 @@ fn a_run_without_the_store_still_honors_the_committed_rules() {
             "resolve",
             fingerprint,
             "--judgment",
-            "fail",
-            "--suppress",
-            "intentional-exception",
+            "pass",
             "--reason",
             "the banner is a map for readers",
         ])

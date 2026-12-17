@@ -236,7 +236,7 @@ impl<'a> Builder<'a> {
                 "+build",
                 "nolint",
                 "lint:",
-                "lighthouse-",
+                "lighthouse:",
                 "#!",
                 "Code generated",
             ]

@@ -24,12 +24,17 @@ pub(crate) fn lighthouse(dir: &Path) -> Command {
 /// A one-crate Rust project whose config enables the design rules, review
 /// advice included.
 pub(crate) fn rust_project(files: &[(&str, &str)]) -> TempDir {
+    rust_project_with("", files)
+}
+
+/// `rust_project`, with `rules` more lines of rule configuration.
+pub(crate) fn rust_project_with(rules: &str, files: &[(&str, &str)]) -> TempDir {
     let dir = tempfile::tempdir().unwrap();
     let plugin = lighthouse_test_support::lang_rust();
     fs::write(
         dir.path().join("lighthouse.toml"),
         lighthouse_test_support::project(&format!(
-            "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\nextends = [\"design/recommended\", \"design/strict\"]\n[rules]\n\"design/no-panic\" = \"info\"\n",
+            "plugins = [{{ id = \"lang-rust\", path = {:?} }}]\nextends = [\"design/recommended\", \"design/strict\"]\n[rules]\n\"design/no-panic\" = \"info\"\n{rules}",
             plugin.to_str().unwrap()
         )),
     )
@@ -73,6 +78,16 @@ pub(crate) fn shown(dir: &TempDir, fingerprint: &str) -> Value {
     let out =
         stdout(lighthouse(dir.path()).args(["review", "show", fingerprint, "--format", "json"]));
     records(&out).remove(0)
+}
+
+/// The fingerprint of the finding of `rule` in `file`, among every finding.
+pub(crate) fn fingerprint_of_in(dir: &TempDir, rule: &str, file: &str) -> String {
+    let all = listing(dir, "all");
+    let found = all
+        .iter()
+        .find(|f| f["rule"] == rule && f["path"] == file)
+        .unwrap_or_else(|| panic!("no {rule} finding in {file}: {all:?}"));
+    found["fingerprint"].as_str().unwrap().to_owned()
 }
 
 pub(crate) fn fingerprint_of(dir: &TempDir, rule: &str) -> String {
@@ -128,19 +143,19 @@ fn check_remembers_findings_and_marks_fixed_ones_resolved() {
 
 #[test]
 fn a_suppressed_judgment_keeps_the_finding_out_of_later_reports() {
-    let dir = rust_project(&[("src/lib.rs", HELPER)]);
+    // The file is at its line limit, so a directive would make it report
+    // `core/max-lines`: the suppression is recorded in the log.
+    let dir = rust_project_with(
+        "\"core/max-lines\" = { level = \"warn\", params = { max = 3 } }\n",
+        &[("src/lib.rs", HELPER)],
+    );
     lighthouse(dir.path()).arg("check").assert().success();
     let fingerprint = fingerprint_of(&dir, "design/no-panic");
 
     lighthouse(dir.path())
         .args(["review", "resolve", &fingerprint[..12]])
         .args(["--judgment", "fail", "--suppress", "intentional-exception"])
-        .args([
-            "--reason",
-            "named policy",
-            "--attributed-to",
-            "agent:claude",
-        ])
+        .args(["--reason", "named policy", "--attributed-to", "person:kim"])
         .assert()
         .success();
 
@@ -159,7 +174,10 @@ fn a_suppressed_judgment_keeps_the_finding_out_of_later_reports() {
     assert_eq!(report["counts"]["suppressed"], 1, "{report}");
 
     assert_eq!(rules(&listing(&dir, "suppressed")), ["design/no-panic"]);
-    assert_eq!(rules(&listing(&dir, "open")), ["design/exported-doc"]);
+    let tasks = listing(&dir, "open");
+    let mut open = rules(&tasks);
+    open.retain(|rule| *rule != "core/max-lines");
+    assert_eq!(open, ["design/exported-doc"]);
 
     let history = records(&stdout(lighthouse(dir.path()).args([
         "review",
@@ -178,8 +196,8 @@ fn a_suppressed_judgment_keeps_the_finding_out_of_later_reports() {
         event["suppressions"][0]["justification"],
         "intentional-exception"
     );
-    assert_eq!(event["wasAttributedTo"]["type"], "SoftwareAgent");
-    assert_eq!(event["wasAttributedTo"]["id"], "claude");
+    assert_eq!(event["wasAttributedTo"]["type"], "Person");
+    assert_eq!(event["wasAttributedTo"]["id"], "kim");
     assert!(event["generatedAtTime"].is_string());
     assert_eq!(event["language"], "rust");
     assert_eq!(event["scope"], "symbol");
@@ -409,7 +427,7 @@ fn every(dir: &TempDir, status: &str) -> Vec<Value> {
 
 #[test]
 fn an_error_stays_reported_whatever_the_judgment() {
-    let source = "// lighthouse-disable-next-line design/exported-doc\npub fn run() {}\n";
+    let source = "// lighthouse:disable-next-line design/exported-doc\npub fn run() {}\n";
     let dir = rust_project(&[("src/lib.rs", source)]);
     let plugin = lighthouse_test_support::lang_rust();
     fs::write(
@@ -587,14 +605,14 @@ fn the_rule_log_carries_a_judgment_to_a_clone_without_the_cache() {
             "resolve",
             &fingerprint,
             "--judgment",
-            "fail",
-            "--suppress",
+            "pass",
+            "--reason",
             "project-allowed",
         ])
         .assert()
         .success();
     let log = fs::read_to_string(author.path().join(".lighthouse/judgments.jsonl")).unwrap();
-    assert_eq!(log.lines().count(), 2, "a judgment and its suppression");
+    assert_eq!(log.lines().count(), 1, "one judgment");
 
     let clone = rust_project(&[("src/lib.rs", HELPER)]);
     fs::create_dir_all(clone.path().join(".lighthouse")).unwrap();
@@ -614,10 +632,7 @@ fn the_rule_log_carries_a_judgment_to_a_clone_without_the_cache() {
         "--format",
         "json",
     ])));
-    assert_eq!(
-        history[0]["events"][0]["suppressions"][0]["justification"],
-        "project-allowed"
-    );
+    assert_eq!(history[0]["events"][0]["reason"], "project-allowed");
 }
 
 #[test]
@@ -750,7 +765,7 @@ fn changed_resolves_the_findings_of_a_deleted_file() {
 
 #[test]
 fn source_annotations_allow_findings_and_are_counted() {
-    let allowed = "// lighthouse-disable-next-line design/exported-doc -- documented at its origin\npub fn run() {}\n";
+    let allowed = "// lighthouse:disable-next-line design/exported-doc -- documented at its origin\npub fn run() {}\n";
     let dir = rust_project(&[("src/lib.rs", allowed)]);
     let out = lighthouse(dir.path())
         .args(["check", "--strict"])
@@ -778,7 +793,7 @@ fn source_annotations_allow_findings_and_are_counted() {
         )),
     )
     .unwrap();
-    let stale = "// lighthouse-disable-next-line design/exported-doc -- stale\n/// Runs.\npub fn run() {}\n";
+    let stale = "// lighthouse:disable-next-line design/exported-doc -- stale\n/// Runs.\npub fn run() {}\n";
     write(&dir, "src/lib.rs", stale);
     let text = stdout(lighthouse(dir.path()).arg("check"));
     assert!(text.contains("warn core/no-unused-allow"), "{text}");

@@ -173,9 +173,15 @@ pub struct LanguageManifest {
     pub fallback: bool,
     #[serde(default)]
     pub conventions: Conventions,
+    /// The comment syntax of the language, as an editor's language
+    /// configuration declares it. The host reads suppression directives from
+    /// the comments of a language that declares one and writes them in it.
+    #[serde(default, skip_serializing_if = "Comments::is_empty")]
+    pub comments: Comments,
     /// Known values: `semantic-edges`, `extent`, `reference-sites`,
     /// `complete-references`, `overlays`, `source-ast` and `steps`.
-    /// Hosts ignore unknown values.
+    /// Hosts ignore unknown values. `comments` is not one: it is derived from
+    /// `comments` above, and a manifest that lists it is refused.
     #[serde(default)]
     pub capabilities: Vec<String>,
     /// The language evaluates a file's declarations in the order they are
@@ -190,6 +196,95 @@ pub struct LanguageManifest {
     /// imports' `api`, changed.
     #[serde(default)]
     pub units: Units,
+}
+
+/// The comment tokens of a language, in the shape of VS Code's language
+/// configuration (`comments.lineComment`, `comments.blockComment`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct Comments {
+    /// What starts a comment that runs to the end of the line.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line_comment: Option<String>,
+    /// What opens and what closes a comment that may span lines.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub block_comment: Option<[String; 2]>,
+    /// The exact text the host writes before `lighthouse:` when it adds a
+    /// directive; by default the line token and a space, else the block open
+    /// and a space (the block close follows the directive, after a space). Go
+    /// declares `//`, because godoc leaves out only `//lighthouse:`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub directive: Option<String>,
+}
+
+impl Comments {
+    /// A language whose comments run from `token` to the end of the line.
+    pub fn line(token: &str) -> Self {
+        Self {
+            line_comment: Some(token.to_owned()),
+            ..Self::default()
+        }
+    }
+
+    /// The same syntax, with comments that open with `open` and close with
+    /// `close`.
+    #[must_use]
+    pub fn with_block(self, open: &str, close: &str) -> Self {
+        Self {
+            block_comment: Some([open.to_owned(), close.to_owned()]),
+            ..self
+        }
+    }
+
+    /// The same syntax, with the text that is written before a directive.
+    #[must_use]
+    pub fn with_directive(self, directive: &str) -> Self {
+        Self {
+            directive: Some(directive.to_owned()),
+            ..self
+        }
+    }
+
+    /// The comment that holds `directive` (text that starts with
+    /// `lighthouse:`) as the host writes it: the declared prefix, or the line
+    /// token and a space, or else a block comment around it. `None` when the
+    /// language declares no comment token.
+    pub fn comment_of(&self, directive: &str) -> Option<String> {
+        if let Some(token) = &self.line_comment {
+            let prefix = self
+                .directive
+                .clone()
+                .unwrap_or_else(|| format!("{token} "));
+            return Some(format!("{prefix}{directive}"));
+        }
+        let [open, close] = self.block_comment.as_ref()?;
+        let prefix = self.directive.clone().unwrap_or_else(|| format!("{open} "));
+        Some(format!("{prefix}{directive} {close}"))
+    }
+
+    /// Whether the language declares no comment token.
+    pub fn is_empty(&self) -> bool {
+        self.line_comment.is_none() && self.block_comment.is_none()
+    }
+
+    /// What is wrong with the declaration: an empty token.
+    pub fn problem(&self) -> Option<&'static str> {
+        let empty = |token: &String| token.trim().is_empty();
+        if self.line_comment.as_ref().is_some_and(empty) {
+            return Some("`line_comment` is empty");
+        }
+        if let Some([open, close]) = &self.block_comment
+            && (empty(open) || empty(close))
+        {
+            return Some("`block_comment` has an empty token");
+        }
+        if self.directive.as_ref().is_some_and(empty) {
+            return Some("`directive` is empty");
+        }
+        if self.is_empty() && self.directive.is_some() {
+            return Some("`directive` needs a comment token");
+        }
+        None
+    }
 }
 
 /// The mapping from files to units, declared by the language as Bazel and
