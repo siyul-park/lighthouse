@@ -114,8 +114,15 @@ fn judgments_and_suppressions_hide_and_show_findings_the_same_in_every_run() {
     );
     assert_eq!(
         reported(&dir, &["--no-store"]).len(),
-        4,
-        "a run without the store applies no judgment"
+        3,
+        "a run without the store applies no judgment, but c's suppression is a directive now"
+    );
+    let source = fs::read_to_string(dir.path().join("src/lib.rs")).unwrap();
+    assert!(
+        source.contains(
+            "// lighthouse:disable-next-line design/exported-doc -- named policy\npub fn c() {}"
+        ),
+        "{source}"
     );
     assert_eq!(
         listing(&dir, "suppressed").len(),
@@ -151,7 +158,11 @@ fn judgments_and_suppressions_hide_and_show_findings_the_same_in_every_run() {
     assert_eq!(
         suppressions("function c "),
         [serde_json::json!({
-            "kind": "external", "justification": "named policy"
+            "kind": "inSource", "justification": "named policy",
+            "location": {"physicalLocation": {
+                "artifactLocation": {"uri": "src/lib.rs", "uriBaseId": "%SRCROOT%"},
+                "region": {"startLine": 3}
+            }}
         })]
     );
     assert_eq!(
@@ -160,7 +171,7 @@ fn judgments_and_suppressions_hide_and_show_findings_the_same_in_every_run() {
             "kind": "inSource", "justification": "documented at its origin",
             "location": {"physicalLocation": {
                 "artifactLocation": {"uri": "src/lib.rs", "uriBaseId": "%SRCROOT%"},
-                "region": {"startLine": 6}
+                "region": {"startLine": 7}
             }}
         })]
     );
@@ -172,8 +183,12 @@ fn judgments_and_suppressions_hide_and_show_findings_the_same_in_every_run() {
 
     // A clone with the committed log and no cache reaches the same standings.
     let log = fs::read_to_string(dir.path().join(".lighthouse/judgments.jsonl")).unwrap();
-    assert_eq!(log.lines().count(), 5, "four judgments and one suppression");
-    let clone = rust_project(&[("src/lib.rs", SEVERAL)]);
+    assert_eq!(
+        log.lines().count(),
+        4,
+        "four judgments, and no suppression: c's is a directive"
+    );
+    let clone = rust_project(&[("src/lib.rs", &source)]);
     fs::create_dir_all(clone.path().join(".lighthouse")).unwrap();
     fs::write(clone.path().join(".lighthouse/judgments.jsonl"), &log).unwrap();
     assert_eq!(reported(&clone, &[]), shown);

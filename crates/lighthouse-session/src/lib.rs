@@ -20,6 +20,7 @@ mod project;
 mod rules;
 mod scope;
 mod selector;
+mod suppress;
 mod validate;
 mod warm;
 mod why;

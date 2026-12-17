@@ -262,6 +262,33 @@ fn a_judgment_with_a_field_this_build_does_not_know_is_still_read() {
 }
 
 #[test]
+fn an_in_source_suppression_is_never_a_record_of_the_log() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = Store::open(dir.path()).unwrap();
+    store
+        .record(&run(vec![observed("f1", "design/a", "a.go")]))
+        .unwrap();
+    judge_suppressed(&mut store, "f1", "named policy");
+    drop(store);
+    let path = Store::log_path_in(dir.path());
+    let lines: Vec<String> = log_of(dir.path()).lines().map(str::to_owned).collect();
+    let mut record: serde_json::Value = serde_json::from_str(&lines[1]).unwrap();
+    record["spec"]["kind"] = "inSource".into();
+    let canonical = serde_json::to_string(&record["spec"]).unwrap();
+    record["metadata"]["name"] = lighthouse_protocol::hash::short(&canonical, 16).into();
+    fs::write(&path, format!("{}\n{record}\n", lines[0])).unwrap();
+
+    let error = Store::open(dir.path()).err().unwrap();
+
+    assert!(
+        error
+            .to_string()
+            .contains("inSource suppression is never recorded"),
+        "{error}"
+    );
+}
+
+#[test]
 fn suppression_event() {
     let dir = tempfile::tempdir().unwrap();
     let mut store = Store::open(dir.path()).unwrap();

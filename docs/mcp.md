@@ -284,7 +284,7 @@ Result: [ReviewResolve](../schema/review-resolve.schema.json).
 | `judgment` (required) | pass \| fail \| notApplicable |  | `fail`: the finding is right. `pass`: the code conforms. `notApplicable`: the rule does not apply here. |
 | `reason` | string \| null |  | Why, written for the next reader. |
 | `seen` | string \| null |  | The `last seen` time of the finding as you read it (its `seen` evidence); refuses the judgment if the finding has been seen again since. |
-| `suppress` | string \| null |  | With `fail`: why the finding stays, recorded as an external suppression that keeps it out of later reports. |
+| `suppress` | string \| null |  | With `fail`: why the finding stays. A person's is written as a directive in the code when the target holds one and the write verifies, else recorded as an external suppression; the answer says which. Either keeps it out of later reports. |
 
 ## review_history
 

@@ -69,3 +69,23 @@ fn problem_names_an_empty_token_and_a_directive_without_a_token() {
         Some("`directive` needs a comment token")
     );
 }
+
+#[test]
+fn comment_of() {
+    let spaced = Comments::line("#");
+    assert_eq!(
+        spaced.comment_of("lighthouse:disable x -- why").as_deref(),
+        Some("# lighthouse:disable x -- why")
+    );
+    let tight = Comments::line("//").with_directive("//");
+    assert_eq!(
+        tight.comment_of("lighthouse:disable x -- why").as_deref(),
+        Some("//lighthouse:disable x -- why")
+    );
+    let block = Comments::default().with_block("<!--", "-->");
+    assert_eq!(
+        block.comment_of("lighthouse:disable x -- why").as_deref(),
+        Some("<!-- lighthouse:disable x -- why -->")
+    );
+    assert_eq!(Comments::default().comment_of("lighthouse:disable x"), None);
+}

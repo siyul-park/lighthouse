@@ -525,10 +525,19 @@ the finding was seen (`seenAt`), the commit and dirtiness at that sighting and t
 Lighthouse version. The snapshot is the single owner of the frozen evidence.
 
 A `fail` may go with a **suppression**: the finding is right and is left in place on
-purpose. `review resolve --judgment fail --suppress <justification>` records an `external`
-suppression, with status `accepted`, in the same transaction and the same breath as the
-judgment; a suppression goes with a `fail` only. A directive in the code is the
-`inSource` kind of the same type.
+purpose. A suppression goes with a `fail` only. `review resolve --judgment fail --suppress
+<justification>` by a person puts it where the finding is: when the finding's file is source
+of a language that declares comments (not generated, not code embedded in a document, not
+the interior of a Markdown paragraph), Lighthouse writes one new directive line
+(`lighthouse:disable-next-line <rule> -- <justification>`, or `lighthouse:disable` for a
+file-level finding) and appends the `fail` judgment alone: the directive is the record and
+git blame its attribution. The write is verified first, by checking the project again with
+the file as it would be: the directive must reach the finding and change nothing else (a
+file at its line limit would start to report `core/max-lines`, so it is refused). A target
+that cannot hold a directive, and a write that does not verify, record an `external`
+suppression with status `accepted`, in the same transaction and the same breath as the
+judgment, and the answer says why (`suppression.refused`). The log never holds an `inSource`
+record: it refuses one at read.
 
 | Judgment | Suppression | Effect |
 | --- | --- | --- |

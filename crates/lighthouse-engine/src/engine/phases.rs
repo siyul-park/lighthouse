@@ -4,6 +4,7 @@
 use std::sync::OnceLock;
 
 use lighthouse_model::ucm::{Capability, Unmet};
+use lighthouse_protocol::Comments;
 
 use rayon::ThreadPool;
 
@@ -153,6 +154,11 @@ impl Engine {
             .iter()
             .find(|&&i| self.languages[i].claims(rel))?;
         Some(self.provider(language).manifest().id.as_str())
+    }
+
+    /// The comment syntax the language `id` declares, if it is registered.
+    pub fn comments(&self, id: &str) -> Option<&Comments> {
+        self.language(id).map(|p| &p.manifest().comments)
     }
 
     pub(super) fn provider(&self, language: usize) -> &dyn LanguageProvider {

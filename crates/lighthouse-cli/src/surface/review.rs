@@ -180,7 +180,13 @@ pub fn prune(ctx: &Context, older_than: Option<u32>) -> Result<Reply> {
 
 /// `review resolve`.
 pub fn resolve(ctx: &Context, args: &ReviewResolveArgs, format: Format) -> Result<Reply> {
-    let recorded = review::resolve(&ctx.root()?, &args.judgment(ctx)?)?;
+    let judgment = args.judgment(ctx)?;
+    let session = judgment
+        .suppress
+        .is_some()
+        .then(|| ctx.session())
+        .transpose()?;
+    let recorded = review::resolve_placed(&ctx.root()?, session.as_ref(), &judgment)?;
     let mut notes = Vec::new();
     if let Some(e) = &recorded.catalog_error {
         notes.push(format!(
@@ -194,22 +200,31 @@ pub fn resolve(ctx: &Context, args: &ReviewResolveArgs, format: Format) -> Resul
 
 fn resolved_text(recorded: &Recorded) -> String {
     let event = &recorded.event;
-    let suppressed = event
-        .suppressions
-        .first()
-        .map(|s| {
-            format!(
-                " and an {} suppression ({})",
-                s.spec.kind, s.spec.justification
-            )
-        })
-        .unwrap_or_default();
+    let suppressed = match (&recorded.suppression, event.suppressions.first()) {
+        (_, Some(s)) => format!(
+            " and an {} suppression ({})",
+            s.spec.kind, s.spec.justification
+        ),
+        (Some(placed), None) => format!(
+            " and an inSource suppression (the directive at {}:{})",
+            placed.file.as_deref().unwrap_or_default(),
+            placed.line.unwrap_or_default()
+        ),
+        (None, None) => String::new(),
+    };
     let mut out = format!(
         "recorded {}{suppressed} for {} {}\n",
         event.spec.judgment,
         &event.spec.fingerprint[..Fingerprint::MIN_PREFIX],
         event.spec.rule
     );
+    if let Some(refused) = recorded
+        .suppression
+        .as_ref()
+        .and_then(|p| p.refused.as_deref())
+    {
+        let _ = writeln!(out, "not written in the code: {refused}");
+    }
     match recorded.standing {
         Some(Standing::Suppressed) => out.push_str(
             "later checks keep this finding out of the report while its rule and evidence stay as they are; `lighthouse review list --status suppressed` lists it\n",

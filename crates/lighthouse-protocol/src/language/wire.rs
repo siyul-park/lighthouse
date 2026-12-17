@@ -244,6 +244,23 @@ impl Comments {
         }
     }
 
+    /// The comment that holds `directive` (text that starts with
+    /// `lighthouse:`) as the host writes it: the declared prefix, or the line
+    /// token and a space, or else a block comment around it. `None` when the
+    /// language declares no comment token.
+    pub fn comment_of(&self, directive: &str) -> Option<String> {
+        if let Some(token) = &self.line_comment {
+            let prefix = self
+                .directive
+                .clone()
+                .unwrap_or_else(|| format!("{token} "));
+            return Some(format!("{prefix}{directive}"));
+        }
+        let [open, close] = self.block_comment.as_ref()?;
+        let prefix = self.directive.clone().unwrap_or_else(|| format!("{open} "));
+        Some(format!("{prefix}{directive} {close}"))
+    }
+
     /// Whether the language declares no comment token.
     pub fn is_empty(&self) -> bool {
         self.line_comment.is_none() && self.block_comment.is_none()

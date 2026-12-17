@@ -286,8 +286,9 @@ right but will not be acted on:
 | the finding is right | `fail` | — |
 | false positive | `pass` | — |
 | the rule should not apply here (scope too broad) | `notApplicable` | — |
-| the finding is right and stays (an intentional exception, the project allows it, won't fix) | `fail` | `external`, with a justification |
-| `lighthouse:disable-next-line <rule> -- <reason>` (or `-line`, or a `lighthouse:disable` range) in code | — | `inSource`, with the reason |
+| the finding is right and stays (an intentional exception, the project allows it, won't fix), said by a person | `fail` | a directive written in the code when the target holds one and the write verifies (nothing in the log but the `fail`); else `external`, with a justification and the reason it is not in the code |
+| `lighthouse:disable-next-line <rule> -- <reason>` (or `-line`, or a `lighthouse:disable` range) in code | — | `inSource`, with the reason; never a record of the log |
+| `pass` or `notApplicable` | — | stays in the log: a directive says "the finding is right and stays" only |
 | not sure yet | nothing is recorded (it stays `review`) | — |
 
 A judgment carries `wasAttributedTo` (a `Person` or a `SoftwareAgent`) and `generatedAtTime`

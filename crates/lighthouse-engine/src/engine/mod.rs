@@ -22,7 +22,7 @@ use lighthouse_graph::{Error as GraphError, Graph, Revision};
 use lighthouse_model::RunScope;
 use lighthouse_model::{
     Diagnostic, Fingerprint, Incomplete, Options, Severity, Suppressed,
-    ucm::{Applicability, File, Project},
+    ucm::{Applicability, File, Model, Project},
 };
 use lighthouse_plugin::{
     Analyses, Directives, EmbeddedFile, Findings, LanguageProvider, Registry, Rule, Source,
@@ -81,6 +81,13 @@ const MAX_FAILURES: usize = 3;
 pub struct Outcome {
     pub run: Run,
     pub project: Project,
+}
+
+impl Outcome {
+    /// The file of the project at the project-relative `path`, as the run read it.
+    pub fn file(&self, path: &Path) -> Option<&File> {
+        self.project.file(path)
+    }
 }
 
 impl std::ops::Deref for Outcome {

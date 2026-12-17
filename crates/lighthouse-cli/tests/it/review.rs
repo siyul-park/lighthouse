@@ -587,14 +587,14 @@ fn the_rule_log_carries_a_judgment_to_a_clone_without_the_cache() {
             "resolve",
             &fingerprint,
             "--judgment",
-            "fail",
-            "--suppress",
+            "pass",
+            "--reason",
             "project-allowed",
         ])
         .assert()
         .success();
     let log = fs::read_to_string(author.path().join(".lighthouse/judgments.jsonl")).unwrap();
-    assert_eq!(log.lines().count(), 2, "a judgment and its suppression");
+    assert_eq!(log.lines().count(), 1, "one judgment");
 
     let clone = rust_project(&[("src/lib.rs", HELPER)]);
     fs::create_dir_all(clone.path().join(".lighthouse")).unwrap();
@@ -614,10 +614,7 @@ fn the_rule_log_carries_a_judgment_to_a_clone_without_the_cache() {
         "--format",
         "json",
     ])));
-    assert_eq!(
-        history[0]["events"][0]["suppressions"][0]["justification"],
-        "project-allowed"
-    );
+    assert_eq!(history[0]["events"][0]["reason"], "project-allowed");
 }
 
 #[test]

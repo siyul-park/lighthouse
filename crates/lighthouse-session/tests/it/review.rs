@@ -261,6 +261,30 @@ fn resolve() {
 }
 
 #[test]
+fn resolve_placed() {
+    let dir = project("warn");
+    let fingerprint = remember(&session(dir.path())).remove(0);
+
+    let plain =
+        review::resolve_placed(dir.path(), None, &judgment(&fingerprint, Judgment::Pass)).unwrap();
+    assert!(plain.suppression.is_none(), "nothing to place");
+
+    let mut suppressed = judgment(&fingerprint, Judgment::Fail);
+    suppressed.suppress = Some("kept".to_owned());
+    suppressed.attribution = Attribution::new(AgentKind::Person, Some("kim".to_owned()));
+    let error = review::resolve_placed(dir.path(), None, &suppressed).unwrap_err();
+    assert!(
+        error.to_string().contains("needs the project's session"),
+        "{error}"
+    );
+
+    suppressed.attribution = Attribution::new(AgentKind::SoftwareAgent, Some("ci".to_owned()));
+    let recorded = review::resolve_placed(dir.path(), None, &suppressed).unwrap();
+    let placed = recorded.suppression.expect("an agent's goes to the log");
+    assert_eq!(placed.kind, lighthouse_model::SuppressionKind::External);
+}
+
+#[test]
 fn resolve_all() {
     let dir = project("warn");
     write(dir.path(), "b.txt", LONG);

@@ -448,10 +448,13 @@ fn decode(value: Value) -> Result<Record, String> {
             id: name,
             spec: spec_of(value)?,
         })),
-        _ => Record::Suppression(Box::new(SuppressionEvent {
-            id: name,
-            spec: spec_of(value)?,
-        })),
+        _ => {
+            let spec: SuppressionSpec = spec_of(value)?;
+            if spec.kind == SuppressionKind::InSource {
+                return Err("an inSource suppression is never recorded: the directive in the code is the record".to_owned());
+            }
+            Record::Suppression(Box::new(SuppressionEvent { id: name, spec }))
+        }
     })
 }
 

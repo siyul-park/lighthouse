@@ -349,6 +349,20 @@ fn outcome() {
 }
 
 #[test]
+fn outcome_file() {
+    let dir = project(&[("a/x.txt", b"1")]);
+    let engine = engine(&dir, "plugins = [\"fake\"]\n").unwrap();
+
+    let out = engine.check_project(&[], &[]).unwrap();
+
+    assert_eq!(
+        out.file(Path::new("a/x.txt")).map(|f| f.path.as_path()),
+        Some(Path::new("a/x.txt"))
+    );
+    assert!(out.file(Path::new("a/none.txt")).is_none());
+}
+
+#[test]
 fn identical_findings_get_distinct_fingerprints() {
     let dir = project(&[("x.txt", b"1")]);
     let engine = engine(

@@ -7,7 +7,7 @@ use lighthouse_engine::{
     FixPlan,
     brief::{self, Target},
 };
-use lighthouse_model::{AgentKind, Attribution, Severity};
+use lighthouse_model::{AgentKind, Attribution, Judgment, Severity, SuppressionKind};
 use lighthouse_plugin::FixRule;
 use lighthouse_report::{Aim, Detail, FixInfo};
 use lighthouse_spec::{Catalog, Rule};
@@ -21,7 +21,11 @@ use crate::{
     why,
 };
 
-pub use crate::why::{Hiding, Precedent, Precedents};
+use crate::suppress;
+pub use crate::{
+    suppress::Placed,
+    why::{Hiding, Precedent, Precedents},
+};
 pub use lighthouse_spec::{Stage, Step};
 pub use lighthouse_store::{
     FindingRecord, JudgmentEvent, NewJudgment, Standing, StatusFilter, SuppressionEvent,
@@ -44,6 +48,9 @@ pub struct Recorded {
     pub standing: Option<Standing>,
     /// The catalog could not be read, so rule versions were not recorded.
     pub catalog_error: Option<String>,
+    /// Where the suppression of a `fail` went, when it came with one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub suppression: Option<Placed>,
 }
 
 /// Which remembered findings [`list`] gives.
@@ -227,6 +234,37 @@ pub fn resolve(root: &Path, review: &NewJudgment) -> Result<Recorded> {
     resolve_all(root, std::slice::from_ref(review))?.remove(0)
 }
 
+/// Records the judgment like [`resolve`], and puts the suppression that goes
+/// with a `fail` where the finding is: a person's `--suppress` is written as
+/// a directive in the code when the target holds one and the write verifies,
+/// and recorded in the judgment log otherwise, the answer saying which and
+/// why. `session` is needed when there is a suppression to place.
+pub fn resolve_placed(
+    root: &Path,
+    session: Option<&Session>,
+    review: &NewJudgment,
+) -> Result<Recorded> {
+    let Some(why) = review.suppress.as_deref() else {
+        return resolve(root, review);
+    };
+    long_enough(&review.fingerprint)?;
+    let placed =
+        if review.judgment == Judgment::Fail && review.attribution.kind == AgentKind::Person {
+            let session = session.ok_or("placing a suppression needs the project's session")?;
+            let finding = show(root, &review.fingerprint)?;
+            suppress::place(session, &finding, why)?
+        } else {
+            Placed::external(None)
+        };
+    let recorded = NewJudgment {
+        suppress: (placed.kind == SuppressionKind::External).then(|| why.to_owned()),
+        ..review.clone()
+    };
+    let mut recorded = resolve(root, &recorded)?;
+    recorded.suppression = Some(placed);
+    Ok(recorded)
+}
+
 /// Records the judgments one after the other, opening the store and reading
 /// the catalog once. Each judgment succeeds or fails by itself.
 pub fn resolve_all(root: &Path, reviews: &[NewJudgment]) -> Result<Vec<Result<Recorded>>> {
@@ -244,6 +282,7 @@ pub fn resolve_all(root: &Path, reviews: &[NewJudgment]) -> Result<Vec<Result<Re
             finding: resolved.finding,
             standing,
             catalog_error: catalog_error.clone(),
+            suppression: None,
         })
     };
     Ok(reviews

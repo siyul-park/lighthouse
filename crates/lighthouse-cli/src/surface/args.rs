@@ -449,8 +449,10 @@ pub struct ReviewResolveArgs {
     /// the rule does not apply here.
     #[arg(long, value_enum)]
     pub judgment: JudgmentArg,
-    /// With `fail`: why the finding stays, recorded as an external
-    /// suppression that keeps it out of later reports.
+    /// With `fail`: why the finding stays. A person's is written as a
+    /// directive in the code when the target holds one and the write
+    /// verifies, else recorded as an external suppression; the answer says
+    /// which. Either keeps it out of later reports.
     #[arg(long, value_name = "JUSTIFICATION")]
     pub suppress: Option<String>,
     /// Why, written for the next reader.
