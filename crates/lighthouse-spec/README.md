@@ -23,4 +23,4 @@ The spec kinds (Rule, Pack, Project, check and fix specs, params schema) and the
 
 ## Tests
 
-`crates/lighthouse-spec/tests/it`, fixtures in `tests/sources`; `cargo test -p lighthouse-spec`.
+`crates/lighthouse-spec/tests/it`; `cargo test -p lighthouse-spec`.
