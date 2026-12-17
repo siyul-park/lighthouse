@@ -27,8 +27,6 @@ mod holding_attributes;
 mod ir_subjects;
 mod layout;
 mod layout_values;
-mod level_solve;
-mod levels;
 mod library;
 mod line_widths;
 mod meaning_versions;

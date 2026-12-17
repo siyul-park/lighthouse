@@ -40,7 +40,6 @@ pub mod metrics;
 #[doc(hidden)]
 pub mod probe;
 
-pub use builder::level;
 pub use bundled::{core_pack::version_files as core_version_files, ids, registry, registry_of};
 pub use checks::Checks;
 pub use compose::{Composition, Entry, compose, compose_from};

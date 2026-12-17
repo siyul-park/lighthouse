@@ -10,8 +10,7 @@ use lighthouse_model::{
     Position, Span,
     ucm::{
         Capability, Comment, Edge, EdgeKind, File, Flow, Fragment, FunctionSummary, Module, Node,
-        Place, Resolution, Step, Symbol, SymbolId, SymbolKind, Target, TestCase, TestStyle,
-        Visibility,
+        Place, Resolution, Symbol, SymbolId, SymbolKind, Target, TestCase, TestStyle, Visibility,
     },
 };
 use lighthouse_plugin::{
@@ -70,7 +69,7 @@ impl Plugin for Fixture {
     // when a test asks for them: rules apply to the languages they list.
     fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
         let go = LanguageManifest {
-            capabilities: vec![Capability::Steps, Capability::Overlays],
+            capabilities: vec![Capability::Overlays],
             conventions: Conventions {
                 test_globs: vec!["**/*_test.ucm".to_owned()],
                 constructor_prefixes: ["New", "new", "MustNew", "mustNew"]
@@ -82,7 +81,7 @@ impl Plugin for Fixture {
         }
         .with_comments(Comments::line("//").with_block("/*", "*/"));
         let python = LanguageManifest {
-            capabilities: vec![Capability::Steps],
+            capabilities: Vec::new(),
             conventions: Conventions {
                 test_globs: vec!["**/*_pytest.pyu".to_owned()],
                 test_naming: TestNaming {
@@ -224,19 +223,7 @@ impl World {
             constructs: false,
             configures: None,
             implements: None,
-            steps: Vec::new(),
         });
-    }
-
-    /// The top-level statements of a function with a summary.
-    pub fn steps(&mut self, symbol: &Symbol, steps: Vec<Step>) {
-        let summary = self
-            .summaries
-            .iter_mut()
-            .find(|s| s.symbol == symbol.id)
-            .unwrap();
-        summary.top_level = u32::try_from(steps.len()).unwrap();
-        summary.steps = steps;
     }
 
     pub fn edge(&mut self, kind: EdgeKind, from: &Symbol, to: &Symbol) {

@@ -54,7 +54,6 @@ fn function(name: &str, file: &str, result: &str) -> (Symbol, Place, FunctionSum
         constructs: false,
         configures: None,
         implements: None,
-        steps: Vec::new(),
     };
     (symbol, place, summary)
 }

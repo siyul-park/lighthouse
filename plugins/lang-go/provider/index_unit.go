@@ -213,7 +213,6 @@ func (u *unit) summarize(d *ast.FuncDecl, id string, isTestCase bool) {
 		Constructs:       u.constructs(d),
 		Configures:       u.configures(d),
 		ManualAssertions: manual,
-		Steps:            u.steps(d),
 	})
 	if isTestCase {
 		u.frag.Tests = append(u.frag.Tests, testCaseOf(d, id, usages, u.info()))

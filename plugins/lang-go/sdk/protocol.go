@@ -9,7 +9,7 @@ import (
 //go:generate go run ./gen
 
 // ProtocolVersion is the wire protocol version this package implements.
-const ProtocolVersion = "0.12"
+const ProtocolVersion = "0.13"
 
 // SemanticEdges names the capability of reporting type-resolved edges.
 const SemanticEdges = "semantic-edges"

@@ -45,7 +45,6 @@ fn summary(symbol: &Symbol, nesting: u32, statements: u32, flow: &[Flow]) -> Fun
         constructs: false,
         configures: None,
         implements: None,
-        steps: Vec::new(),
     }
 }
 

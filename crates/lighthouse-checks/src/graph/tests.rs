@@ -196,7 +196,6 @@ fn summary(symbol: SymbolId) -> FunctionSummary {
         constructs: false,
         configures: None,
         implements: None,
-        steps: Vec::new(),
     }
 }
 

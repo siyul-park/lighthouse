@@ -149,7 +149,6 @@ fn summary(symbol: &Symbol, forwards_to: Option<Target>) -> FunctionSummary {
         constructs: false,
         configures: None,
         implements: None,
-        steps: Vec::new(),
     }
 }
 

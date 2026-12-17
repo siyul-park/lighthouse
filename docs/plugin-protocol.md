@@ -1,10 +1,10 @@
-# Plugin protocol 0.12
+# Plugin protocol 0.13
 
 Normative contract between Lighthouse (the host) and a language plugin: a
 separate process that analyzes source in its own language with native tools.
 Rules and analyzers stay in the host; a plugin only turns files into
 the code model. The wire types are defined by
-[`protocol/schema/lighthouse-protocol-0.12.json`](../protocol/schema/lighthouse-protocol-0.12.json),
+[`protocol/schema/lighthouse-protocol-0.13.json`](../protocol/schema/lighthouse-protocol-0.13.json),
 generated from the `lighthouse-protocol` crate and checked in; where this text
 and the schema disagree, the schema wins. The wire model is separate from the
 host's internal model: internal changes are not protocol changes.
@@ -27,7 +27,7 @@ Key words MUST, SHOULD and MAY are used as in RFC 2119.
 
 ## Versioning
 
-`protocolVersion` is `"0.12"`. Host and plugin MUST agree exactly; a plugin that
+`protocolVersion` is `"0.13"`. Host and plugin MUST agree exactly; a plugin that
 receives another version answers `initialize` with an error, a host that
 receives another version refuses the plugin. Receivers MUST ignore unknown
 fields. Fields of protocol messages are camelCase (`protocolVersion`,
@@ -74,7 +74,7 @@ plugin. A future method, added with its first consumer: `lighthouse/embed` (`POS
 The shape is MCP's, with LSP's names for the workspace. Params:
 
 ```json
-{ "protocolVersion": "0.12",
+{ "protocolVersion": "0.13",
   "clientInfo": { "name": "lighthouse", "version": "0.1.0" },
   "workspaceFolders": [{ "uri": "file:///abs/root", "name": "root" }] }
 ```
@@ -84,7 +84,7 @@ percent-encoded as RFC 8089 and RFC 3986 say. A plugin turns the URI back into a
 in Rust, `net/url` in Go) and refuses anything else. Result:
 
 ```json
-{ "protocolVersion": "0.12",
+{ "protocolVersion": "0.13",
   "serverInfo": { "name": "lang-go", "version": "0.1.0" },
   "capabilities": {
     "languages": [{ "id": "go", "globs": ["**/*.go"], "priority": 0,
@@ -131,7 +131,6 @@ in Rust, `net/url` in Go) and refuses anything else. Result:
   `source-ast`: the provider can expose its serialized AST and per-pointer `mapping`
   when `source_ast` is requested. The provider parses and maps; core evaluates selectors,
   filters and context projections.
-  `steps`: every function with a body carries `steps`, one per top-level statement.
   `complete-references`: every reference to a symbol, in signatures, fields and
   receivers too, is an edge with a `site`, so a rename cannot miss one; no bundled
   provider declares it yet.
@@ -533,30 +532,6 @@ a body has events, and a plugin that reports none leaves the field out. Closures
 count for the function that contains them; functions declared inside a body have
 summaries of their own.
 
-`steps` (optional, capability `steps`) lists the top-level statements of a body in
-source order, each `{ span, kind, operators?, indexing?, literals?, calls?, nested?,
-guard? }`; items declared in the body and empty statements are not steps, so there are
-`top_level` steps and `statements = steps + sum(nested)`. The counts are of the syntax
-inside the statement, closure bodies included, and use no type information:
-`operators` are arithmetic, bitwise and shift operators (compound assignments, `++`,
-`--` too), unary minus and Go's `^`, not comparisons, `&&`, `||`, `!`, plain
-assignment or dereference; `indexing` index and slice expressions, not the
-instantiation of a generic; `literals` number, string, character and byte literals
-(not `true`, `false`, `nil`) and one per composite literal (a Go `T{..}`, a Rust array
-or struct expression or `vec!`); `nested` the statements strictly inside the step;
-`guard` an `if` with no `else` whose body only jumps. `calls` lists the calls of the
-step as `{ name, site }` in source order, a call being what a call expression names
-other than a conversion, a builtin or (Rust) a tuple struct or variant constructor,
-and every method call and macro but `vec!`: `name` is the qualified callee: Go `pkg.Func`, `pkg.Type.Method`
-(`error.Error`; `.Method` on a type parameter), `pkg.Var`; Rust `foo::bar`, `tracing::info!`, `.unwrap`
-and `site` the span of the identifier that names it, the `site` of the `calls` edge to
-a project callee. A step's `kind` is `assign` (an assignment, a definition, `++`, a
-`let` with a value), `declare` (Go `var`, `const`, `type`; a `let` without a value),
-`call` (a statement run for its effect, a send, a macro), `return` (and a Rust tail
-expression that is not an `if`, `match`, loop or block), `jump`, `defer` (`defer` and
-`go`), `if`, `switch` (`switch`, type switch, `select`, `match`), `loop` or `block`; a
-labeled statement has the kind of the statement it labels.
-
 | kind | maps |
 | --- | --- |
 | `panic` | Go: a call of the builtin `panic`. Rust: the `panic!`, `unreachable!`, `todo!` and `unimplemented!` macros; `detail` is the macro name |
@@ -677,7 +652,7 @@ built plugin and validates every result against the schema.
 
 The cases `comments`, `errors`, `extents`, `flow`, `generated`, `signatures`, `tests`
 and `visibility` exist under the same name in every language, and `events` in every provider that
-reports body events, `steps` in every provider that declares `steps`; each language adds its own beside them. A shared case a language cannot
+reports body events; each language adds its own beside them. A shared case a language cannot
 run is listed with its reason in `NOT_APPLICABLE` of `crates/lighthouse-rpc/tests/it/conformance.rs`.
 
 The exchanges of the protocol itself are recorded in `protocol/conformance/*.json`: each file

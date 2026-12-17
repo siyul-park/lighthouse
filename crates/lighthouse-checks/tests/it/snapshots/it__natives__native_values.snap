@@ -291,7 +291,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     {
       "exempt": false,
       "line": 1,
-      "width": 3351
+      "width": 3329
     }
   ],
   "file.lines": 1,

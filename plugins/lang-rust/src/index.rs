@@ -277,7 +277,6 @@ impl Extractor<'_> {
             implements: role.implements,
             configures: None,
             pending: None,
-            steps: measures.steps,
         });
         if let Some(attrs) = test {
             self.frag.tests.push(TestCase {

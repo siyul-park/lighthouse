@@ -5,7 +5,7 @@ import { Provider } from "../src/provider.ts";
 import { serve } from "../src/sdk/server.ts";
 
 const INITIALIZE = {
-  protocolVersion: "0.12",
+  protocolVersion: "0.13",
   clientInfo: { name: "test", version: "0" },
   workspaceFolders: [{ uri: "file:///workspace", name: "workspace" }],
 };

@@ -136,7 +136,6 @@ fn summary(symbol: SymbolId, statements: u32) -> FunctionSummary {
         constructs: false,
         configures: None,
         implements: None,
-        steps: Vec::new(),
     }
 }
 

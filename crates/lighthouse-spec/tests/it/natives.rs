@@ -160,7 +160,7 @@ fn a_rule_needs_what_its_provider_must_do_for_the_natives_it_reads_to_exist() {
         .cloned()
         .map(|mut n| {
             if n.subject == AttributeSubject::File && n.field == "lines" {
-                n.capability = Some(Capability::Steps);
+                n.capability = Some(Capability::Extent);
             }
             n
         })
@@ -171,11 +171,11 @@ fn a_rule_needs_what_its_provider_must_do_for_the_natives_it_reads_to_exist() {
         let rule = catalog.rule("p/a").unwrap();
         (
             rule.check_requirements(Some("go"), None)
-                .contains(&Requirement::Capability(Capability::Steps)),
+                .contains(&Requirement::Capability(Capability::Extent)),
             rule.check_requirements(None, None)
-                .contains(&Requirement::Capability(Capability::Steps)),
+                .contains(&Requirement::Capability(Capability::Extent)),
             rule.fix_requirements(None, None)
-                .contains(&Requirement::Capability(Capability::Steps)),
+                .contains(&Requirement::Capability(Capability::Extent)),
         )
     };
 

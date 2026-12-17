@@ -132,7 +132,6 @@ impl Metrics {
             constructs: false,
             configures: None,
             implements: None,
-            steps: Vec::new(),
         }
     }
 }

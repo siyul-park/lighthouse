@@ -179,7 +179,7 @@ pub struct LanguageManifest {
     #[serde(default, skip_serializing_if = "Comments::is_empty")]
     pub comments: Comments,
     /// Known values: `semantic-edges`, `extent`, `reference-sites`,
-    /// `complete-references`, `overlays`, `source-ast` and `steps`.
+    /// `complete-references`, `overlays` and `source-ast`.
     /// Hosts ignore unknown values. `comments` is not one: it is derived from
     /// `comments` above, and a manifest that lists it is refused.
     #[serde(default)]
@@ -885,85 +885,6 @@ pub struct FunctionSummary {
     /// host settles it from the interfaces of the language.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pending: Option<Pending>,
-    /// The top-level statements of the body, in source order (capability
-    /// `steps`); a function without a body has none. Added in 0.9.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub steps: Vec<Step>,
-}
-
-/// One top-level statement of a function body, with the counts of the syntax
-/// inside it, closure bodies included. Counts use syntax alone, so every
-/// language counts the same shapes.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct Step {
-    /// The whole statement, a compound statement with its block.
-    pub span: Span,
-    pub kind: StepKind,
-    /// Binary arithmetic, bitwise and shift operators, compound assignments,
-    /// increments and decrements, and unary minus and bitwise complement;
-    /// not comparisons, logical operators, plain assignment or dereference.
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub operators: u32,
-    /// Index and slice expressions; not the instantiation of a generic.
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub indexing: u32,
-    /// Number, string, character and byte literals, and one per composite
-    /// literal (a struct, array or slice value written out).
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub literals: u32,
-    /// The calls in the step in source order, conversions and builtins left
-    /// out.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub calls: Vec<StepCall>,
-    /// Statements strictly inside the step, counted as `statements` counts.
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub nested: u32,
-    /// `if`: no `else`, and a body that only jumps, as `guard` of a `flow` entry.
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub guard: bool,
-}
-
-/// A call in a step.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct StepCall {
-    /// The callee, qualified, without arguments. Go: `importpath.Func`,
-    /// `importpath.Type.Method` (pointer stripped; `error.Error`; `.Method` on a
-    /// type parameter or unnamed type), `importpath.Var` for a function value of
-    /// another package, else as written. Rust: a path as written (`foo::bar`,
-    /// `tracing::info!`), a method as `.method`. Empty when it has no name.
-    pub name: String,
-    /// The identifier that names the callee, as the `site` of the `calls` edge
-    /// to a project callee is.
-    pub site: Span,
-}
-
-/// What kind of statement a step is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub enum StepKind {
-    /// An assignment or definition with a value, a `let` with an initializer,
-    /// an increment.
-    Assign,
-    /// A declaration without a value: Go `var x T`, `const`, `type`; Rust
-    /// `let x;`.
-    Declare,
-    /// A statement run for its effect: an expression, a macro, a channel send.
-    Call,
-    /// `return`, and the tail expression of a Rust body that is not itself an
-    /// `if`, `match`, loop or block.
-    Return,
-    /// `break`, `continue`, `goto`.
-    Jump,
-    /// Go `defer` and `go`.
-    Defer,
-    /// A conditional, with its `else` chain.
-    If,
-    /// `switch`, type switch, `select`, `match`.
-    Switch,
-    /// Every loop form.
-    Loop,
-    /// A bare or labeled block, `unsafe`.
-    Block,
 }
 
 /// A method that implements an interface when some interface of the project

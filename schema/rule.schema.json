@@ -58,11 +58,6 @@
           "type": "string"
         },
         {
-          "const": "steps",
-          "description": "Functions carry the `steps` of their bodies.",
-          "type": "string"
-        },
-        {
           "const": "source-ast",
           "description": "The provider reads the source of the files of its language, so that a\nfile is judged by what it holds.",
           "type": "string"
