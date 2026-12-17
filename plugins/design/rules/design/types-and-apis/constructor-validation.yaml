@@ -22,7 +22,7 @@ spec:
     type: model
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, coding-patterns#types-and-apis-411f8630'
+    - 'Lighthouse, docs/principles/design.md#types-and-apis'
     - Martin, Clean Code (2008), ch. 11 Separate construction from use
   examples:
   - name: invalid-contract

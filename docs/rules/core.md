@@ -23,7 +23,7 @@ A file SHOULD stay at or below the configured line limit (option `max`).
 
 Derived from: revive file-length-limit: https://github.com/mgechev/revive/blob/master/RULES_DESCRIPTIONS.md#file-length-limit; Martin, Clean Code (2008), ch. 5 Vertical size and ordering; Ousterhout, A Philosophy of Software Design (2018), chs. 4 and 9; Fowler, Refactoring (2nd ed., 2018), Inline Function, Lazy Element, Middle Man
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `max` | `1000` | Largest number of lines a file may have. |
 
@@ -54,7 +54,7 @@ A line that can be wrapped SHOULD NOT be wider than the configured number of col
 
 Derived from: Martin, Clean Code (2008), ch. 5 Horizontal size; ESLint max-len: https://eslint.org/docs/latest/rules/max-len; Checkstyle LineLength: https://checkstyle.org/checks/sizes/linelength.html
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `enabled` | `false` | Enable line-width findings in the strict project. |
 | `max_width` | `120` | Widest a line may be, in characters. |

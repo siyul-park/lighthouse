@@ -28,7 +28,7 @@ A symbol SHOULD have one coherent responsibility and a narrow contract; a symbol
 
 Derived from: Martin, Clean Code (2008), ch. 10 Classes should be small; Martin, Clean Code (2008), ch. 10 Single responsibility and cohesion; Martin, Clean Code (2008), ch. 10 Organize for change; Martin, Clean Code (2008), G30 Functions Should Do One Thing; Hitz and Montazeri, Measuring Coupling and Cohesion in Object-Oriented Systems (1995): LCOM4; Ousterhout, A Philosophy of Software Design (2018), chs. 4 and 9; Fowler, Refactoring (2nd ed., 2018), Inline Function, Lazy Element, Middle Man
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `max_members` | `10` | Most public methods a type may have. |
 | `min_methods` | `4` | Fewest methods a type has to have for its cohesion to be judged. |
@@ -75,7 +75,7 @@ Also: rust, typescript, python
 
 A module SHOULD be separate from its users only when it provides an independent responsibility, invariant, lifecycle, or reusable abstraction.
 
-Derived from: Lighthouse, coding-patterns#structural-rules-dbd77a89; Lighthouse, coding-patterns#physical-cohesion-9cf2f03b; Martin, Clean Code (2008), ch. 10 Single responsibility and cohesion
+Derived from: Lighthouse, docs/principles/design.md#principles; Martin, Clean Code (2008), ch. 10 Single responsibility and cohesion
 
 ```go invalid main.go
 package main
@@ -107,7 +107,7 @@ Also: rust, typescript, python
 
 Modules SHOULD NOT be split when the parent and child share private implementation and call into each other.
 
-Derived from: Lighthouse, coding-patterns#structural-rules-dbd77a89; Lighthouse, coding-patterns#design-b19af147
+Derived from: Lighthouse, docs/principles/design.md#principles
 
 ```rust invalid src/lib.rs
 mod part;
@@ -145,7 +145,7 @@ Also: go, typescript, python
 
 Semantically equivalent behavior SHOULD have one implementation and one owner.
 
-Derived from: Lighthouse, coding-patterns#structural-rules-598c8922; Lighthouse, coding-patterns#structural-signals-e07fba6b; Martin, Clean Code (2008), G5 Duplication; Martin, Clean Code (2008), G5 Duplication; Martin, Clean Code (2008), ch. 3 DRY; Martin, Clean Code (2008), ch. 12 Beck's four rules
+Derived from: Lighthouse, docs/principles/design.md#principles; Martin, Clean Code (2008), G5 Duplication; Martin, Clean Code (2008), G5 Duplication; Martin, Clean Code (2008), ch. 3 DRY; Martin, Clean Code (2008), ch. 12 Beck's four rules
 
 ```go invalid
 package sample
@@ -179,7 +179,7 @@ Also: cel, python
 
 Existing symbols and composition SHOULD be preferred over new layers, extension points, policy knobs, aliases, and parallel mechanisms unless a distinct contract requires them.
 
-Derived from: Lighthouse, coding-patterns#structural-rules-8036b176
+Derived from: Lighthouse, docs/principles/design.md#principles
 
 ```go invalid
 package sample
@@ -208,7 +208,7 @@ Also: python
 
 An extracted symbol SHOULD express a reusable responsibility in the most general form that fully fits it, without caller-specific policy or lifecycle.
 
-Derived from: Lighthouse, coding-patterns#dependency-direction-53be7fb8; Martin, Clean Code (2008), G30 Functions Should Do One Thing; Fowler, Refactoring (2nd ed., 2018), Extract Function
+Derived from: Lighthouse, docs/principles/design.md#principles; Martin, Clean Code (2008), G30 Functions Should Do One Thing; Fowler, Refactoring (2nd ed., 2018), Extract Function
 
 ```go invalid
 package sample
@@ -237,7 +237,7 @@ A module's direct implementation files and its child modules SHOULD form one coh
 
 Derived from: Ousterhout, A Philosophy of Software Design, chs. 4 and 9
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `limits` | `{"direct_declarations":3}` | Direct declaration count above which code beside a language directory is a warning rather than a model-review candidate. |
 
@@ -292,7 +292,7 @@ A module MUST NOT depend on a module in a higher layer, and modules of one layer
 
 Derived from: import-linter, layers, independence and forbidden contracts; ArchUnit, layeredArchitecture; Martin, Stable Dependencies Principle; Tarjan 1972, strongly connected components; Martin, Clean Code (2008), G13 Artificial Coupling; Martin, Clean Code (2008), G22 Make Logical Dependencies Physical; Martin, Clean Code (2008), ch. 10 Isolate from change
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `forbidden` | `[]` | Imports that are never allowed, each an object `{from, to}` of the globs of the importing and the imported module. |
 | `ignore` | `[]` | Imports that are allowed although they break a contract, each an object `{from, to, reason}`: the globs of both modules and the reason it stays. |
@@ -343,7 +343,7 @@ Also: rust, typescript, python
 
 An interface SHOULD be defined at the point that consumes behavior, and SHOULD exist only when callers need to supply an implementation.
 
-Derived from: Lighthouse, coding-patterns#types-and-apis-99a0c39c
+Derived from: Lighthouse, docs/principles/design.md#dependency-direction
 
 ```gomod invalid go.mod
 module example.com/app
@@ -395,7 +395,7 @@ Also: python
 
 Lower-level or reusable symbols SHOULD express their responsibility in the most general form that fits it and SHOULD NOT depend on caller-specific policy, types, lifecycle, or semantics.
 
-Derived from: Lighthouse, coding-patterns#dependency-direction-278c4f1e
+Derived from: Lighthouse, docs/principles/design.md#dependency-direction
 
 ```gomod invalid go.mod
 module example.com/app
@@ -470,7 +470,7 @@ A function, with the helpers that only it calls, SHOULD stay within the configur
 
 Derived from: Lighthouse catalog: the CEL limits are the largest values among the expressions of the bundled rules when CEL was first measured; lower them as those expressions are simplified; funlen lines 60: https://golangci-lint.run/usage/linters/#funlen; clippy too_many_lines 100: https://doc.rust-lang.org/clippy/lint_configuration.html; ESLint max-lines-per-function: https://eslint.org/docs/latest/rules/max-lines-per-function; funlen statements 40: https://golangci-lint.run/usage/linters/#funlen; ESLint max-statements: https://eslint.org/docs/latest/rules/max-statements; McCabe 1976, A Complexity Measure; gocyclo min-complexity 30: https://golangci-lint.run/usage/linters/#gocyclo; ESLint complexity: https://eslint.org/docs/latest/rules/complexity; Sonar S1541, cyclop; Campbell 2018, Cognitive Complexity (SonarSource); gocognit min-complexity 30: https://golangci-lint.run/usage/linters/#gocognit; clippy cognitive_complexity 25: https://doc.rust-lang.org/clippy/lint_configuration.html; Sonar S3776; ESLint max-depth 4: https://eslint.org/docs/latest/rules/max-depth; Sonar S134; Henry and Kafura 1981, information flow; funlen: https://golangci-lint.run/usage/linters/#funlen; SonarSource, Cognitive Complexity (2017); Martin, Clean Code (2008), G6 Code at Wrong Level of Abstraction; Martin, Clean Code (2008), G16 Obscured Intent; Martin, Clean Code (2008), G30 Functions Should Do One Thing; Martin, Clean Code (2008), G34 Functions Should Descend Only One Level of Abstraction; Martin, Clean Code (2008), ch. 3 Small functions; Martin, Clean Code (2008), ch. 3 Do one thing; Martin, Clean Code (2008), ch. 3 One level of abstraction; Ousterhout, A Philosophy of Software Design (2018), chs. 4 and 9; Fowler, Refactoring (2nd ed., 2018), Inline Function, Lazy Element, Middle Man
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `ignore_dispatch` | `true` | Leave out a function that is a table in code form or a flat dispatch (see the context); `false` counts them like any other function. |
 | `kinds` | `["lines","statements","cyclomatic","cognitive","nesting"]` | What to report; a function is reported once, with every kind that matched in the evidence. |
@@ -534,7 +534,7 @@ A function SHOULD NOT be a high fan-in/fan-out dependency hub or an oversized co
 
 Derived from: funlen lines 60: https://golangci-lint.run/usage/linters/#funlen; clippy too_many_lines 100: https://doc.rust-lang.org/clippy/lint_configuration.html; ESLint max-lines-per-function: https://eslint.org/docs/latest/rules/max-lines-per-function; funlen statements 40: https://golangci-lint.run/usage/linters/#funlen; ESLint max-statements: https://eslint.org/docs/latest/rules/max-statements; McCabe 1976, A Complexity Measure; gocyclo min-complexity 30: https://golangci-lint.run/usage/linters/#gocyclo; ESLint complexity: https://eslint.org/docs/latest/rules/complexity; Sonar S1541, cyclop; Campbell 2018, Cognitive Complexity (SonarSource); gocognit min-complexity 30: https://golangci-lint.run/usage/linters/#gocognit; clippy cognitive_complexity 25: https://doc.rust-lang.org/clippy/lint_configuration.html; Sonar S3776; ESLint max-depth 4: https://eslint.org/docs/latest/rules/max-depth; Sonar S134; Henry and Kafura 1981, information flow; funlen: https://golangci-lint.run/usage/linters/#funlen; SonarSource, Cognitive Complexity (2017); Martin, Clean Code (2008), G6 Code at Wrong Level of Abstraction; Martin, Clean Code (2008), G16 Obscured Intent; Martin, Clean Code (2008), G30 Functions Should Do One Thing; Martin, Clean Code (2008), G34 Functions Should Descend Only One Level of Abstraction; Martin, Clean Code (2008), ch. 3 Small functions; Martin, Clean Code (2008), ch. 3 Do one thing; Martin, Clean Code (2008), ch. 3 One level of abstraction; Ousterhout, A Philosophy of Software Design (2018), chs. 4 and 9; Fowler, Refactoring (2nd ed., 2018), Inline Function, Lazy Element, Middle Man
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `hub` | `{"coordinator_fan_out":12,"coordinator_max_fan_in":1,"coordinator_statements":15,"fan_in":8,"fan_out":6,"statements":20}` | What marks a dependency hub or a high fan-out coordinator. `fan_in`: Callers that, with `fan_out` and `statements`, mark a dependency hub. `fan_out`: Callees of a dependency hub. `statements`: Statement count of a dependency hub. `coordinator_fan_out`: Callees that, with the other `coordinator*` options, mark a coordinator. `coordinator_max_fan_in`: Most callers a coordinator may have. `coordinator_statements`: Statement count of a coordinator. |
 
@@ -622,7 +622,7 @@ A function SHOULD NOT exceed the configured number of parameters or results for 
 
 Derived from: revive argument-limit 8: https://revive.run/r#argument-limit; clippy too_many_arguments 7: https://doc.rust-lang.org/clippy/lint_configuration.html; Sonar S107 7; detekt LongParameterList 5 and 6; ESLint max-params 3; revive function-result-limit 3: https://revive.run/r#function-result-limit; gocritic tooManyResultsChecker 5: https://go-critic.com/overview.html#toomanyresultschecker; revive unexported-return: https://github.com/mgechev/revive/blob/master/RULES_DESCRIPTIONS.md#unexported-return; rustc private_interfaces: https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#private-interfaces; Martin, Clean Code (2008), F1 Too Many Arguments; Martin, Clean Code (2008), G8 Too Much Information; Ousterhout, A Philosophy of Software Design (2018), chs. 4 and 9; Fowler, Refactoring (2nd ed., 2018), Introduce Parameter Object, Middle Man
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `allow_suffixes` | `["Options","Opts","Config"]` | Name endings of a struct that only carries settings: when a struct used only by one function ends in one of these, only its required fields (not a pointer, slice, map, function, channel or interface in Go; not an `Option`, `Vec` or map, or `#[serde(default)]`, in Rust) count toward the limit. |
 | `kinds` | `["params","results"]` | What to report; a function is reported once, with every kind that matched in the evidence. |
@@ -658,7 +658,7 @@ Also: rust, typescript, python
 
 An exported function or a method of an exported type SHOULD NOT expose an unexported type in its parameters or results.
 
-Derived from: Lighthouse, coding-patterns#types-and-apis-aed3aa66
+Derived from: Lighthouse, docs/principles/design.md#functions
 
 ```go invalid
 package sample
@@ -688,7 +688,7 @@ Also: typescript
 
 Public inputs SHOULD use the narrowest reusable abstraction that fully expresses the contract; outputs SHOULD use the most concrete public type unless polymorphism is part of the contract.
 
-Derived from: Lighthouse, coding-patterns#types-and-apis-f4a27ffd; Go proverb: accept interfaces, return structs; Postel, RFC 761: be conservative in what you send, liberal in what you accept
+Derived from: Lighthouse, docs/principles/design.md#functions; Go proverb: accept interfaces, return structs; Postel, RFC 761: be conservative in what you send, liberal in what you accept
 
 ```go invalid
 package api
@@ -716,7 +716,7 @@ Methods SHOULD express receiver-owned behavior; a private free function called o
 
 Derived from: Martin, Clean Code (2008), G14 Feature Envy; Martin, Clean Code (2008), G17 Misplaced Responsibility; Martin, Clean Code (2008), G18 Inappropriate Static
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `require_owner_param` | `false` | Report only functions that take a value of the owner type as a parameter, the strongest sign that the owner should be the receiver. By default a function that takes one or calls or references the owner or one of its members is reported; a function that does neither is a helper with no more to do with the owner than with any other type. |
 
@@ -771,7 +771,7 @@ A function SHOULD live with the type whose behavior it principally uses; a funct
 
 Derived from: Fowler, Refactoring 2nd ed., Feature Envy; Lanza and Marinescu, Object-Oriented Metrics in Practice, 2006, Feature Envy detection strategy; Fowler, Refactoring 2nd ed., Move Function; Lanza and Marinescu, Object-Oriented Metrics in Practice, 2006; Martin, Clean Code (2008), G14 Feature Envy; Martin, Clean Code (2008), G17 Misplaced Responsibility; Martin, Clean Code (2008), G18 Inappropriate Static
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `envy` | `{"include_exported":false,"min_members":3,"min_statements":3}` | What makes a function a candidate for `envy`. `min_members`: Fewest distinct members of the type the function must use. `min_statements`: Fewest statements a function must have to be judged. `include_exported`: Also judge exported functions, whose callers outside the module would have to change. |
 | `kinds` | `[]` | Review feature envy against a type (`type`). |
@@ -902,7 +902,7 @@ Also: rust
 
 A function SHOULD live in the file of the declarations it principally uses.
 
-Derived from: Martin, Clean Code (2008), G17 Misplaced Responsibility; Tsantalis and Chatzigeorgiou, Identification of Move Method Refactoring Opportunities, IEEE TSE 35(3), 2009; Lighthouse, coding-patterns#physical-cohesion-547f3a8e
+Derived from: Martin, Clean Code (2008), G17 Misplaced Responsibility; Tsantalis and Chatzigeorgiou, Identification of Move Method Refactoring Opportunities, IEEE TSE 35(3), 2009; Lighthouse, docs/principles/design.md#functions
 
 ```go invalid a.go
 package sample
@@ -964,7 +964,7 @@ An unused private function, method, variable or other configured symbol MUST be 
 
 Derived from: Martin, Clean Code (2008), G9 Dead Code; Martin, Clean Code (2008), F4 Dead Function; Martin, Clean Code (2008), G12 Clutter; Martin, Clean Code (2008), ch. 12 Beck's four rules; Ousterhout, A Philosophy of Software Design (2018), chs. 4 and 9; Fowler, Refactoring (2nd ed., 2018), Inline Function, Lazy Element, Middle Man
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `symbols` | `["function","method","var"]`; rust: `[]` | Private symbol kinds checked for dead code. |
 
@@ -999,7 +999,7 @@ A symbol SHOULD earn its existence by naming reusable behavior, a contract, an i
 
 Derived from: Martin, Clean Code (2008), G9 Dead Code; Martin, Clean Code (2008), F4 Dead Function; Martin, Clean Code (2008), G12 Clutter; Martin, Clean Code (2008), ch. 12 Beck's four rules; Ousterhout, A Philosophy of Software Design (2018), chs. 4 and 9; Fowler, Refactoring (2nd ed., 2018), Inline Function, Lazy Element, Middle Man
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `kinds` | `["wrapper","interface"]` | What to report. |
 
@@ -1103,7 +1103,7 @@ A symbol name SHOULD NOT repeat its package, module, or owner name when the call
 
 Derived from: Martin, Clean Code (2008), G20 Function Names Should Say What They Do; Martin, Clean Code (2008), N1 Choose Descriptive Names; Martin, Clean Code (2008), N2 Choose Names at the Appropriate Level of Abstraction; Martin, Clean Code (2008), N3 Use Standard Nomenclature Where Possible; Martin, Clean Code (2008), N4 Unambiguous Names; Martin, Clean Code (2008), N6 Avoid Encodings
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `affix` | `false` | Report an owner whose members all share one prefix or suffix word. |
 | `members` | `["variant"]` | Member kinds checked for a repeated owner name and for a shared affix; strict enables fields and methods. |
@@ -1140,7 +1140,7 @@ A name SHOULD contain no more than the configured number of words and SHOULD use
 
 Derived from: Martin, Clean Code (2008), G20 Function Names Should Say What They Do; Martin, Clean Code (2008), N1 Choose Descriptive Names; Martin, Clean Code (2008), N2 Choose Names at the Appropriate Level of Abstraction; Martin, Clean Code (2008), N3 Use Standard Nomenclature Where Possible; Martin, Clean Code (2008), N4 Unambiguous Names; Martin, Clean Code (2008), N6 Avoid Encodings
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `enabled` | `false` | Enable name-length findings in the strict project. |
 | `max_words` | `3` | Most words a name may have. |
@@ -1173,7 +1173,7 @@ A name SHOULD NOT encode its type, scope, or interface status in a prefix when t
 
 Derived from: Martin, Clean Code (2008), G20 Function Names Should Say What They Do; Martin, Clean Code (2008), N1 Choose Descriptive Names; Martin, Clean Code (2008), N2 Choose Names at the Appropriate Level of Abstraction; Martin, Clean Code (2008), N3 Use Standard Nomenclature Where Possible; Martin, Clean Code (2008), N4 Unambiguous Names; Martin, Clean Code (2008), N6 Avoid Encodings
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `enabled` | `false`; python: `true`; typescript: `true` | Enable type-encoding findings in the strict project. |
 | `encodings` | `[{"pattern":"^m_[A-Za-z]"},{"pattern":"^(str|sz|psz|lp|lpsz|arr|dw)[A-Z]"},{"kinds":["interface"],"pattern":"^I[A-Z][a-z]"}]` | Prefixes that encode the type or scope of a name: a `pattern`, and the `kinds` of symbol it applies to (all when absent). |
@@ -1208,7 +1208,7 @@ Also: rust, cel, typescript, python
 
 Names for collections and stores SHOULD be plural; names for a single capability or value SHOULD be singular.
 
-Derived from: Lighthouse, coding-patterns#naming-ab64e5fb
+Derived from: Lighthouse, docs/principles/design.md#naming
 
 ```go invalid
 package sample
@@ -1232,7 +1232,7 @@ Also: rust, python
 
 Predicate names SHOULD use HasX for containment, IsX for a state, MatchX for comparison or validation, AtX for position or time, and bare X for a direct boolean value.
 
-Derived from: Lighthouse, coding-patterns#naming-6cd80925; Lighthouse, coding-patterns#naming-88b5f6bb; Lighthouse, coding-patterns#naming-1daea9c6; Lighthouse, coding-patterns#naming-a0778391; Martin, Clean Code (2008), G20 Function Names Should Say What They Do
+Derived from: Lighthouse, docs/principles/design.md#naming; Martin, Clean Code (2008), G20 Function Names Should Say What They Do
 
 ```go invalid
 package sample
@@ -1258,9 +1258,9 @@ Also: rust, python
 
 Configured action verbs SHOULD name actions or state transitions, not queries that return a boolean or report current state.
 
-Derived from: Lighthouse, coding-patterns#naming-f81fdf16
+Derived from: Lighthouse, docs/principles/design.md#naming
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `verbs` | `["build","compile","publish","capture","use"]` | Action verbs reserved for actions and transitions, as lower-case words of a name. |
 
@@ -1293,7 +1293,7 @@ Also: rust, cel, typescript, python
 
 One-letter names SHOULD be limited to conventional receivers, indices, and genuinely tiny scopes.
 
-Derived from: Lighthouse, coding-patterns#naming-eb4a4ae5; Go Code Review Comments, Names: https://go.dev/wiki/CodeReviewComments#name; Rust API Guidelines, Naming: https://rust-lang.github.io/api-guidelines/naming.html
+Derived from: Lighthouse, docs/principles/design.md#naming; Go Code Review Comments, Names: https://go.dev/wiki/CodeReviewComments#name; Rust API Guidelines, Naming: https://rust-lang.github.io/api-guidelines/naming.html
 
 ```go invalid
 package sample
@@ -1318,9 +1318,9 @@ Also: rust, typescript, python
 
 Names SHOULD use standard abbreviations and initialisms in their conventional form, such as `HTTP`, `URL`, `ID`, and `JSON`.
 
-Derived from: Lighthouse, coding-patterns#naming-49da70c5; Google TypeScript Style Guide, Naming, Camel case: treat acronyms as words: https://google.github.io/styleguide/tsguide.html#naming-camel-case-defined
+Derived from: Lighthouse, docs/principles/design.md#naming; Google TypeScript Style Guide, Naming, Camel case: treat acronyms as words: https://google.github.io/styleguide/tsguide.html#naming-camel-case-defined
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `initialisms` | `["ACL","API","ASCII","CPU","CSS","DNS","EOF","GUID","HTML","HTTP","HTTPS","ID","IP","JSON","LHS","QPS","RAM","RHS","RPC","SLA","SMTP","SQL","SSH","TCP","TLS","TTL","UDP","UI","UID","UUID","URI","URL","UTF8","VM","XML","XMPP","XSRF","XSS"]`; rust: `[]` | Initialisms that must be written in capitals, as upper-case words. |
 | `style` | `"upper"`; cel: `"snake"`; typescript: `"lowerCamel"` | Whether initialisms must be uppercase, follow lowerCamelCase, or be all lower case in snake_case names. |
@@ -1351,7 +1351,7 @@ Also: typescript, rust, cel, python
 
 One term SHOULD represent one concept across packages, and one concept SHOULD have one term; unrelated exported types SHOULD NOT share a name.
 
-Derived from: Lighthouse, coding-patterns#naming-1fc2961d; Martin, Clean Code (2008), N3 Use Standard Nomenclature Where Possible; Martin, Clean Code (2008), N4 Unambiguous Names; Martin, Clean Code (2008), G11 Inconsistency
+Derived from: Lighthouse, docs/principles/design.md#naming; Martin, Clean Code (2008), N3 Use Standard Nomenclature Where Possible; Martin, Clean Code (2008), N4 Unambiguous Names; Martin, Clean Code (2008), G11 Inconsistency
 
 ```go invalid first/first.go
 package first
@@ -1407,7 +1407,7 @@ Public APIs are stable contracts: expose the minimum caller-facing abstraction a
 
 A constructor SHOULD reject invalid required inputs and establish the invariants that all constructed values rely on.
 
-Derived from: Lighthouse, coding-patterns#types-and-apis-411f8630; Martin, Clean Code (2008), ch. 11 Separate construction from use
+Derived from: Lighthouse, docs/principles/design.md#types-and-apis; Martin, Clean Code (2008), ch. 11 Separate construction from use
 
 ```go invalid
 package sample
@@ -1433,7 +1433,7 @@ Also: python
 
 Required constructor values SHOULD be explicit arguments; optional configuration SHOULD be grouped into a named options value or functional options.
 
-Derived from: Lighthouse, coding-patterns#types-and-apis-6bc1728e; Martin, Clean Code (2008), ch. 11 Dependency injection; Martin, Clean Code (2008), ch. 11 Separate construction from use
+Derived from: Lighthouse, docs/principles/design.md#types-and-apis; Martin, Clean Code (2008), ch. 11 Dependency injection; Martin, Clean Code (2008), ch. 11 Separate construction from use
 
 ```go invalid
 package sample
@@ -1490,7 +1490,7 @@ Also: typescript
 
 Each mutable state value SHOULD have one owner and one explicit synchronization strategy.
 
-Derived from: Lighthouse, coding-patterns#concurrency-ac98e6a0; Lighthouse, coding-patterns#ownership-b242fb18; Martin, Clean Code (2008), ch. 13 Concurrency: SRP, limit shared data
+Derived from: Lighthouse, docs/principles/design.md#types-and-apis; Martin, Clean Code (2008), ch. 13 Concurrency: SRP, limit shared data
 
 ```go invalid
 package sample
@@ -1518,7 +1518,7 @@ Also: python
 
 Private mutable state SHOULD be accessed through the owning type’s contract rather than by unrelated callers.
 
-Derived from: Lighthouse, coding-patterns#ownership-1b398d4a; Lighthouse, coding-patterns#types-and-apis-0e075b7e
+Derived from: Lighthouse, docs/principles/design.md#types-and-apis
 
 ```go invalid
 package sample
@@ -1544,7 +1544,7 @@ Also: python
 
 A type SHOULD NOT mix behavior-bearing object responsibilities with unrelated data-transfer structure.
 
-Derived from: Lighthouse, coding-patterns#types-and-apis-0e075b7e; Martin, Clean Code (2008), ch. 6 Hybrids; Martin, Clean Code (2008), ch. 6 Data/object anti-symmetry; Martin, Clean Code (2008), ch. 6 DTOs, active records; Martin, Clean Code (2008), ch. 6 Hybrids
+Derived from: Lighthouse, docs/principles/design.md#types-and-apis; Martin, Clean Code (2008), ch. 6 Hybrids; Martin, Clean Code (2008), ch. 6 Data/object anti-symmetry; Martin, Clean Code (2008), ch. 6 DTOs, active records; Martin, Clean Code (2008), ch. 6 Hybrids
 
 ```go invalid
 package sample
@@ -1571,7 +1571,7 @@ Also: python
 
 A resource SHOULD have one explicit owner responsible for releasing it exactly once on every exit path.
 
-Derived from: Lighthouse, coding-patterns#ownership-91d95023; Martin, Clean Code (2008), ch. 13 Concurrency: SRP, limit shared data
+Derived from: Lighthouse, docs/principles/design.md#types-and-apis; Martin, Clean Code (2008), ch. 13 Concurrency: SRP, limit shared data
 
 ```go invalid
 package sample
@@ -1595,7 +1595,7 @@ Also: python
 
 A borrowed value SHOULD NOT escape the lifetime or ownership boundary that makes its referent valid.
 
-Derived from: Lighthouse, coding-patterns#ownership-c85ed7a6
+Derived from: Lighthouse, docs/principles/design.md#types-and-apis
 
 ```rust invalid
 pub struct Parser { input: String }
@@ -1616,7 +1616,7 @@ pub fn view(p: &Parser) -> &str { p.input.as_str() }
 
 A layout or presentation declaration SHOULD NOT own mutable application state that belongs to its model or controller.
 
-Derived from: Lighthouse, coding-patterns#ownership-0b016255
+Derived from: Lighthouse, docs/principles/design.md#types-and-apis
 
 ```go invalid
 package sample
@@ -1640,7 +1640,7 @@ Also: python
 
 Generated files MUST be changed through their generator or source definition, not by editing generated output directly.
 
-Derived from: Lighthouse, coding-patterns#generated-and-platform-code-fc6a81b6
+Derived from: Lighthouse, docs/principles/design.md#types-and-apis
 
 ```go invalid
 // Code generated by "stringer -type=Kind"; DO NOT EDIT.
@@ -1669,7 +1669,7 @@ Also: python
 
 Platform-specific behavior SHOULD be isolated behind a narrow interface or implementation boundary.
 
-Derived from: Lighthouse, coding-patterns#generated-and-platform-code-0669c79d
+Derived from: Lighthouse, docs/principles/design.md#types-and-apis
 
 ```go invalid
 package sample
@@ -1705,7 +1705,7 @@ A Go function that accepts `context.Context` SHOULD take it as its first paramet
 
 Derived from: revive context-as-argument, option allow-types-before: https://github.com/mgechev/revive/blob/master/RULES_DESCRIPTIONS.md#context-as-argument; containedctx: https://github.com/sivchari/containedctx; revive context-as-argument: https://github.com/mgechev/revive/blob/master/RULES_DESCRIPTIONS.md#context-as-argument; Martin, Clean Code (2008), ch. 13 Concurrency: SRP, limit shared data; Martin, Clean Code (2008), ch. 13 Shared objects and shutdown
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `allow_types_before` | `[]` | Types, as written with their full package path (`*testing.T`), that may come before the context. |
 
@@ -1767,7 +1767,7 @@ func (w *Worker) Run(ctx context.Context) error { return ctx.Err() }
 
 A background task SHOULD have a defined cancellation signal and a way to wait for termination before its owner is released.
 
-Derived from: Lighthouse, coding-patterns#concurrency-c49e7b37; Martin, Clean Code (2008), ch. 13 Shared objects and shutdown
+Derived from: Lighthouse, docs/principles/design.md#concurrency; Martin, Clean Code (2008), ch. 13 Shared objects and shutdown
 
 ```go invalid
 package sample
@@ -1801,7 +1801,7 @@ Error checks SHOULD preserve and compare semantic identity: use errors.Is/errors
 
 Derived from: go-errorlint comparison, asserts, errorf: https://github.com/polyfloyd/go-errorlint#readme; golangci-lint errorlint: https://golangci-lint.run/usage/linters/#errorlint; forbidigo patterns: https://github.com/ashanbrown/forbidigo#readme; clippy panic: https://rust-lang.github.io/rust-clippy/master/index.html#panic; clippy unwrap_used: https://rust-lang.github.io/rust-clippy/master/index.html#unwrap_used; clippy expect_used: https://rust-lang.github.io/rust-clippy/master/index.html#expect_used; clippy todo, unimplemented, unreachable: https://rust-lang.github.io/rust-clippy/master/index.html#todo; errorlint: https://github.com/polyfloyd/go-errorlint; Martin, Clean Code (2008), G2 Obvious Behavior Is Unimplemented; Martin, Clean Code (2008), G26 Be Precise; Martin, Clean Code (2008), ch. 7 Provide context with exceptions; Martin, Clean Code (2008), ch. 7 Define exceptions by the caller's needs
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `kinds` | `["compare","assert","wrap"]` | What to report: Go errors compared with `==` (`compare`), asserted by type (`assert`) or formatted without `%w` (`wrap`), and the places production code can panic: a `panic` call or macro (`panic`) and a Rust `.unwrap()` or `.expect(..)` call (`unwrap`). |
 
@@ -1840,7 +1840,7 @@ Production code SHOULD return errors instead of panicking or unwrapping fallible
 
 Derived from: go-errorlint comparison, asserts, errorf: https://github.com/polyfloyd/go-errorlint#readme; golangci-lint errorlint: https://golangci-lint.run/usage/linters/#errorlint; forbidigo patterns: https://github.com/ashanbrown/forbidigo#readme; clippy panic: https://rust-lang.github.io/rust-clippy/master/index.html#panic; clippy unwrap_used: https://rust-lang.github.io/rust-clippy/master/index.html#unwrap_used; clippy expect_used: https://rust-lang.github.io/rust-clippy/master/index.html#expect_used; clippy todo, unimplemented, unreachable: https://rust-lang.github.io/rust-clippy/master/index.html#todo; errorlint: https://github.com/polyfloyd/go-errorlint; Martin, Clean Code (2008), G2 Obvious Behavior Is Unimplemented; Martin, Clean Code (2008), G26 Be Precise; Martin, Clean Code (2008), ch. 7 Provide context with exceptions; Martin, Clean Code (2008), ch. 7 Define exceptions by the caller's needs
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `allow_prefixes` | `["Must","must"]` | Name prefixes of functions that may panic. |
 | `kinds` | `[]` | What to report: panic-capable calls (`panic`) or fallible unwrap calls (`unwrap`). Both are enabled by the strict project. |
@@ -1884,7 +1884,7 @@ Also: rust
 
 Failures that callers must distinguish SHOULD use named error values or types rather than repeated ad hoc strings.
 
-Derived from: Lighthouse, coding-patterns#errors-b0da56b2; Martin, Clean Code (2008), ch. 7 Define exceptions by the caller's needs; Martin, Clean Code (2008), G2 Obvious Behavior Is Unimplemented
+Derived from: Lighthouse, docs/principles/design.md#errors; Martin, Clean Code (2008), ch. 7 Define exceptions by the caller's needs; Martin, Clean Code (2008), G2 Obvious Behavior Is Unimplemented
 
 ```go invalid
 package sample
@@ -1910,7 +1910,7 @@ Also: python
 
 A layer SHOULD add its own operation context when propagating an error and SHOULD NOT translate errors repeatedly in layers that do not own the boundary.
 
-Derived from: Lighthouse, coding-patterns#errors-2de6c4b7; Martin, Clean Code (2008), ch. 7 Provide context with exceptions
+Derived from: Lighthouse, docs/principles/design.md#errors; Martin, Clean Code (2008), ch. 7 Provide context with exceptions
 
 ```go invalid
 package sample
@@ -1932,7 +1932,7 @@ Also: python
 
 An error SHOULD expose the failed operation and cause, not secrets, mutable internal objects, or private implementation state.
 
-Derived from: Lighthouse, coding-patterns#errors-c039c75d
+Derived from: Lighthouse, docs/principles/design.md#errors
 
 ```go invalid
 package sample
@@ -1970,7 +1970,7 @@ A private function SHOULD be declared after the production callers that explain 
 
 Derived from: Martin, Clean Code (2008), G10 Vertical Separation; Martin, Clean Code (2008), G11 Inconsistency; Martin, Clean Code (2008), G32 Don't Be Arbitrary; Martin, Clean Code (2008), ch. 5 Vertical distance; Martin, Clean Code (2008), ch. 5 Vertical size and ordering; ESLint, no-use-before-define (TypeScript is unlisted, the default asks for callees first): https://eslint.org/docs/latest/rules/no-use-before-define
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `shared_after_last_caller` | `false` | Require a helper used by several functions of its file to follow all of them, not only the first. |
 
@@ -2020,7 +2020,7 @@ Also: rust
 
 Symbols with one owner and a cohesive responsibility SHOULD share a file.
 
-Derived from: Lighthouse, coding-patterns#physical-cohesion-547f3a8e
+Derived from: Lighthouse, docs/principles/design.md#file-order
 
 ```go invalid store.go
 package sample
@@ -2158,7 +2158,7 @@ Exported symbols SHOULD have doc comments in the language's standard form.
 
 Derived from: Martin, Clean Code (2008), ch. 4 Good comments
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `exempt_interface_methods` | `true` | Do not require docs on a method that implements an interface (or trait) method, since the interface fixes its name and contract. |
 | `include_internal` | `false` | Also require docs for symbols exported only inside the project, such as under an internal path. |
@@ -2196,7 +2196,7 @@ Comments SHOULD NOT label sections, preserve commented-out code, record history,
 
 Derived from: Martin, Clean Code (2008), C1 Inappropriate Information; Martin, Clean Code (2008), C2 Obsolete Comment; Martin, Clean Code (2008), C3 Redundant Comment; Martin, Clean Code (2008), C4 Poorly Written Comment; Martin, Clean Code (2008), C5 Commented-Out Code; Martin, Clean Code (2008), ch. 4 Position markers; Martin, Clean Code (2008), ch. 4 Redundant and noise comments; Martin, Clean Code (2008), ch. 4 Misleading comments; Martin, Clean Code (2008), ch. 4 Good comments; Martin, Clean Code (2008), ch. 4 TODO comments; Martin, Clean Code (2008), ch. 4 Journal comments; Martin, Clean Code (2008), ch. 4 Closing brace comments; Martin, Clean Code (2008), ch. 4 Commented-out code
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `code_patterns` | `["[;{]$|^}","^(if|for|switch|select|return|func|fn|let|var|const|import|package|use|match|defer|go|impl|pub|struct|type)\\b.*[({=;]","^[A-Za-z_][\\w.]*(\\[[^\\]]*\\])?\\s*(:=|=|\\+=|-=|\\*=)\\s*\\S","^[A-Za-z_][\\w.]*\\(.*[\"'`0-9].*\\)[;,]?$"]`; python: `["^(def|class|async def)\\s+\\w+.*:$","^(if|elif|else|for|while|with|try|except|finally)\\b.*:$","^(import|from)\\s+[\\w.]+(\\s+import\\s+\\S.*)?$","^[A-Za-z_][\\w.]*(\\[[^\\]]*\\])?\\s*(=|\\+=|-=|\\*=)\\s*[^=\\s]([^=]*[^.\\s=])?$","^[A-Za-z_][\\w.]*\\(.*[\"0-9].*\\)$"]`; typescript: `[";$|^}|[)\\]]\\s*\\{$|=>\\s*\\{$","^(if|for|while|switch|catch)\\s*\\(","^(const|let|var)\\s+[\\w$]+\\s*[:=]","^(function|class|interface|enum)\\s+[\\w$]+\\s*[({<]|^type\\s+[\\w$]+\\s*(<.*>)?\\s*=","^import\\b.*\\bfrom\\s*['\"]|^import\\s*['\"]|^export\\s+(default\\b|(const|let|var|function|class|interface|type|enum|async)\\s+[\\w$]+)","^[A-Za-z_][\\w.]*(\\[[^\\]]*\\])?\\s*(=|\\+=|-=|\\*=)\\s*\\S.*[;,({\\[]$","^[A-Za-z_][\\w.]*\\(.*[\"'`0-9].*\\)[;,]?$"]` | Regular expressions a line of commented-out code matches. |
 | `history_patterns` | `["(?i)^(changed|modified|added|removed|fixed|updated)\\s+(by|on)\\b","(?i)^(author|created by|modified by|written by)\\s*:","^\\d{4}-\\d{2}-\\d{2}\\b.*(?i:\\b(added|changed|fixed|removed|by)\\b)"]` | Regular expressions a line that records history matches. |
@@ -2225,7 +2225,7 @@ A comment that describes a declaration SHOULD be adjacent to it, without interve
 
 Derived from: clippy empty_line_after_doc_comments; clippy empty_line_after_outer_attr; Go documentation comments: https://go.dev/doc/comment; TSDoc: https://tsdoc.org/pages/spec/overview/ (a doc comment is a `/** */` block)
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `doc_prefix` | `""`; typescript: `"/**"` | What a comment starts with to document the declaration after it; comments that start otherwise are not judged. Empty judges every comment. |
 
@@ -2248,7 +2248,7 @@ TODO, FIXME, BUG, HACK and XXX comments SHOULD be completed, filed as actionable
 
 Derived from: Martin, Clean Code (2008), C1 Inappropriate Information; Martin, Clean Code (2008), C2 Obsolete Comment; Martin, Clean Code (2008), C3 Redundant Comment; Martin, Clean Code (2008), C4 Poorly Written Comment; Martin, Clean Code (2008), C5 Commented-Out Code; Martin, Clean Code (2008), ch. 4 Position markers; Martin, Clean Code (2008), ch. 4 Redundant and noise comments; Martin, Clean Code (2008), ch. 4 Misleading comments; Martin, Clean Code (2008), ch. 4 Good comments; Martin, Clean Code (2008), ch. 4 TODO comments; Martin, Clean Code (2008), ch. 4 Journal comments; Martin, Clean Code (2008), ch. 4 Closing brace comments; Martin, Clean Code (2008), ch. 4 Commented-out code
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `enabled` | `false` | Enable TODO-comment findings in the strict project. |
 | `todo_keywords` | `["TODO","FIXME","BUG","HACK","XXX"]` | Words that start a comment that defers work. |

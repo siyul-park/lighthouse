@@ -8,8 +8,8 @@ description: Use when writing or changing code in a project with a lighthouse.to
 # Lighthouse
 
 Lighthouse is the project's rule memory. A **rule** is what was
-decided and why; **rules** are the checks the engine compiles from rules;
-every change is checked against them. A **judgment** (`pass`, `fail` or
+decided and why, with the check that enforces it; every change is checked
+against the rules. A **judgment** (`pass`, `fail` or
 `notApplicable`) is a label on one finding; a **suppression** says a finding
 that is right is left in place on purpose, either in the code (a directive) or
 outside it (`external`, recorded with a justification). A finding someone

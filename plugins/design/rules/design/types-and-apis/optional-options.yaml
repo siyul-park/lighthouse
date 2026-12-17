@@ -23,7 +23,7 @@ spec:
     type: model
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, coding-patterns#types-and-apis-6bc1728e'
+    - 'Lighthouse, docs/principles/design.md#types-and-apis'
     - Martin, Clean Code (2008), ch. 11 Dependency injection
     - Martin, Clean Code (2008), ch. 11 Separate construction from use
   examples:

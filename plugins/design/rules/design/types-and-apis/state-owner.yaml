@@ -22,8 +22,7 @@ spec:
     type: model
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, coding-patterns#concurrency-ac98e6a0'
-    - 'Lighthouse, coding-patterns#ownership-b242fb18'
+    - 'Lighthouse, docs/principles/design.md#types-and-apis'
     - 'Martin, Clean Code (2008), ch. 13 Concurrency: SRP, limit shared data'
   examples:
   - name: invalid-contract

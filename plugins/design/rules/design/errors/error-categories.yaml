@@ -22,7 +22,7 @@ spec:
     type: model
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, coding-patterns#errors-b0da56b2'
+    - 'Lighthouse, docs/principles/design.md#errors'
     - Martin, Clean Code (2008), ch. 7 Define exceptions by the caller's needs
     - Martin, Clean Code (2008), G2 Obvious Behavior Is Unimplemented
   examples:

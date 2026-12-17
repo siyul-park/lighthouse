@@ -38,8 +38,7 @@ spec:
       subject: object.path
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, coding-patterns#structural-rules-dbd77a89'
-    - 'Lighthouse, coding-patterns#design-b19af147'
+    - 'Lighthouse, docs/principles/design.md#principles'
   examples:
   - name: conjoined-rust-invalid
     language: rust

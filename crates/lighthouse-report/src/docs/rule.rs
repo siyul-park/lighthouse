@@ -163,7 +163,7 @@ fn entry(rule: &Rule, level_of_title: usize, sources: Option<&str>) -> String {
 }
 
 fn options_table(out: &mut String, rule: &Rule, options: &OptionsSchema) {
-    let _ = writeln!(out, "| option | default | meaning |");
+    let _ = writeln!(out, "| param | default | meaning |");
     let _ = writeln!(out, "| --- | --- | --- |");
     for (name, property) in &options.properties {
         let mut default = format!("`{}`", property.default);

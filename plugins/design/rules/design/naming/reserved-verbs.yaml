@@ -39,7 +39,7 @@ spec:
       subject: object.id
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, coding-patterns#naming-f81fdf16'
+    - 'Lighthouse, docs/principles/design.md#naming'
   params:
     properties:
       verbs:

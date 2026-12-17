@@ -24,7 +24,7 @@ spec:
     type: model
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, testing#readability-71cbc25a'
+    - 'Lighthouse, docs/principles/testing.md#organization'
     - 'Martin, Clean Code (2008), ch. 9 Single concept per test'
     - Martin, Clean Code (2008), ch. 9 Clean tests
     - Martin, Clean Code (2008), ch. 9 Single concept per test

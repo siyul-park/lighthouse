@@ -19,7 +19,7 @@ spec:
     type: model
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, coding-patterns#ownership-c85ed7a6'
+    - 'Lighthouse, docs/principles/design.md#types-and-apis'
   examples:
   - name: invalid-contract
     language: rust

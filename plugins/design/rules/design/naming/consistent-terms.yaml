@@ -31,7 +31,7 @@ spec:
       subject: object.id
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, coding-patterns#naming-1fc2961d'
+    - 'Lighthouse, docs/principles/design.md#naming'
     - Martin, Clean Code (2008), N3 Use Standard Nomenclature Where Possible
     - Martin, Clean Code (2008), N4 Unambiguous Names
     - Martin, Clean Code (2008), G11 Inconsistency
