@@ -121,7 +121,7 @@ fn an_edit_with_errors_is_fed_back_as_a_block() {
     let (code, reply) = hook(dir.path(), &["post-tool-use"], &edit(dir.path(), "big.txt"));
     assert_eq!(code, 0);
     let reply = reply.unwrap();
-    assert_eq!(reply["rule"], "block");
+    assert_eq!(reply["decision"], "block");
     let reason = reply["reason"].as_str().unwrap();
     assert!(reason.contains("core/max-lines"), "{reason}");
     assert!(reason.contains("big.txt"), "{reason}");
@@ -197,7 +197,7 @@ fn incomplete_analysis_is_stated_and_blocks_only_without_allow_incomplete() {
     let dir = rust_project("", "fn (((\n");
     let payload = edit(dir.path(), "src/lib.rs");
     let (_, strict) = hook(dir.path(), &["post-tool-use"], &payload);
-    assert_eq!(strict.unwrap()["rule"], "block");
+    assert_eq!(strict.unwrap()["decision"], "block");
     let (code, lenient) = hook(
         dir.path(),
         &["post-tool-use", "--allow-incomplete"],
@@ -223,7 +223,7 @@ fn stop_blocks_on_errors_the_session_introduced_once() {
     let (code, reply) = hook(dir.path(), &["stop"], &stop(dir.path(), false));
     assert_eq!(code, 0);
     let reply = reply.unwrap();
-    assert_eq!(reply["rule"], "block");
+    assert_eq!(reply["decision"], "block");
     assert!(reply["reason"].as_str().unwrap().contains("small.txt"));
 
     let (_, forced) = hook(dir.path(), &["stop"], &stop(dir.path(), true));
@@ -422,7 +422,7 @@ fn a_broken_config_is_told_to_the_agent_not_swallowed() {
 
     let (_, blocked) = hook(dir.path(), &["stop"], &stop(dir.path(), false));
     let blocked = blocked.unwrap();
-    assert_eq!(blocked["rule"], "block");
+    assert_eq!(blocked["decision"], "block");
     assert!(
         blocked["reason"]
             .as_str()
@@ -443,7 +443,7 @@ fn stop_tells_the_agent_about_gaps_once_even_with_allow_incomplete() {
         &stop(dir.path(), false),
     );
     let first = first.unwrap();
-    assert_eq!(first["rule"], "block");
+    assert_eq!(first["decision"], "block");
     assert!(first["reason"].as_str().unwrap().contains("INCOMPLETE"));
     let (_, second) = hook(
         dir.path(),
