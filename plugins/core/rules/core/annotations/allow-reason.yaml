@@ -45,7 +45,6 @@ spec:
     allowed findings are counted in the report.
   scope:
     subject: file
-    generated: true
     tests: include
     examples: exclude
   languages:

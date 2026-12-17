@@ -17,7 +17,6 @@ spec:
     should have been.
   scope:
     subject: file
-    generated: true
     tests: include
     examples: exclude
   languages:

@@ -77,11 +77,6 @@ rules = { "core/max-lines" = "off", "design/complexity" = { level = "info", para
 files = ["docs/cli.md", "docs/rules/**", "schema/**", "protocol/schema/**", "crates/*/tests/it/snapshots/**"]
 rules = { "core/max-lines" = "off" }
 
-# The rule docs show directives as the examples of the directive rules do,
-# which they hold in fences that no rule of the project is about.
-[[spec.overrides]]
-files = ["docs/rules/**"]
-rules = { "core/no-unused-allow" = "off" }
 
 [[spec.overrides]]
 files = ["**/*.lock"]
