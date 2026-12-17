@@ -10,6 +10,7 @@
 //! log instead, and says why.
 
 use std::{
+    collections::{BTreeMap, HashSet},
     fs,
     path::{Path, PathBuf},
 };
@@ -196,7 +197,7 @@ pub(crate) struct Written {
 }
 
 /// What tells a finding apart across a run that inserted lines.
-#[derive(PartialEq, Eq)]
+#[derive(PartialEq, Eq, Hash)]
 struct Mark {
     rule: String,
     file: PathBuf,
@@ -344,6 +345,31 @@ pub(crate) fn verdict(
         }
     }
     Ok(removed.len().saturating_sub(findings.len()))
+}
+
+/// The first finding of `after` that `before` did not report, once the lines
+/// the directives moved are accounted for: `moves` has, for each file, the
+/// first line that moved down and by how many.
+pub(crate) fn appeared<'a>(
+    before: &Outcome,
+    after: &'a Outcome,
+    moves: &BTreeMap<String, Vec<(u32, u32)>>,
+) -> Option<&'a Diagnostic> {
+    let moved = |d: &Diagnostic| {
+        let file = d.file.to_string_lossy();
+        let down = moves.get(file.as_ref()).map_or(&[][..], Vec::as_slice);
+        key(d, (file.as_ref(), down))
+    };
+    let prints: HashSet<&str> = before
+        .diagnostics
+        .iter()
+        .map(|d| d.fingerprint.as_str())
+        .collect();
+    let marks: HashSet<Mark> = before.diagnostics.iter().map(moved).collect();
+    after
+        .diagnostics
+        .iter()
+        .find(|a| !prints.contains(a.fingerprint.as_str()) && !marks.contains(&key(a, ("", &[]))))
 }
 
 fn is_zero(n: &usize) -> bool {

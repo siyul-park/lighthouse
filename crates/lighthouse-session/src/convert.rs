@@ -22,8 +22,8 @@ use serde::Serialize;
 
 use crate::{
     Result, Session,
-    review::resolve,
-    suppress::{Target, verdict, write},
+    review::{named, resolve},
+    suppress::{Target, appeared, verdict, write},
 };
 
 /// What the conversion did.
@@ -61,6 +61,15 @@ pub struct Kept {
     pub reason: String,
 }
 
+/// What the files accepted so far add up to: the run over the project with
+/// all their directives (none before the first file), their texts, and where
+/// each file's lines moved.
+struct Accepted {
+    outcome: Option<Outcome>,
+    overlays: Overlays,
+    moves: BTreeMap<String, Vec<(u32, u32)>>,
+}
+
 /// Converts the suppressions the judgment log keeps out of the report, on
 /// files that can hold a directive. A suppression decided by an agent is
 /// attributed to `acceptor` from now on: the directive carries no
@@ -73,8 +82,9 @@ pub fn convert(
     acceptor: &Attribution,
     commit: Option<String>,
 ) -> Result<Conversion> {
+    named(acceptor, "convert suppressions")?;
     let root = session.root.as_path();
-    let mut store = Store::open_existing(root)?.ok_or("no judgment log: nothing to convert")?;
+    let store = Store::open_existing(root)?.ok_or("no judgment log: nothing to convert")?;
     let hidden: Vec<FindingRecord> = store
         .list(&Filter {
             rule: None,
@@ -100,8 +110,13 @@ pub fn convert(
     }
     let mut done = Conversion::default();
     let mut converted: Vec<&FindingRecord> = Vec::new();
+    let mut state = Accepted {
+        outcome: None,
+        overlays: Overlays::new(),
+        moves: BTreeMap::new(),
+    };
     for (file, findings) in by_file {
-        match convert_file(&engine, &before, root, (file, &findings)) {
+        match convert_file(&engine, &mut state, &before, root, (file, &findings)) {
             Ok(directives) => {
                 done.converted.push(Converted {
                     file: file.to_owned(),
@@ -116,14 +131,12 @@ pub fn convert(
             }),
         }
     }
+    for (file, text) in &state.overlays {
+        fs::write(root.join(file), text).map_err(|e| format!("{}: {e}", file.display()))?;
+    }
     let (rerun, _) = session.engine()?;
     let after = rerun.check_project(&[], &[])?;
-    if let Some(new) = after.diagnostics.iter().find(|a| {
-        !before
-            .diagnostics
-            .iter()
-            .any(|b| b.fingerprint == a.fingerprint)
-    }) {
+    if let Some(new) = appeared(&before, &after, &state.moves) {
         return Err(format!(
             "the conversion made {} report at {}:{}: {} (the files converted stay written; restore them from version control)",
             new.rule_id,
@@ -136,19 +149,32 @@ pub fn convert(
     done.suppressed = -i64::try_from(converted.len()).unwrap_or(0);
     done.allowed = i64::try_from(after.suppressed.len()).unwrap_or(0)
         - i64::try_from(before.suppressed.len()).unwrap_or(0);
-    let agents: Vec<String> = converted
+    (done.retired, done.reattributed) = leave_the_log(root, store, &converted, (acceptor, commit))?;
+    Ok(done)
+}
+
+/// The suppression records of `converted` leave the log, and each decision of
+/// an agent among them is recorded again as the acceptor's. How many records
+/// left and how many decisions moved.
+fn leave_the_log(
+    root: &Path,
+    mut store: Store,
+    converted: &[&FindingRecord],
+    (acceptor, commit): (&Attribution, Option<String>),
+) -> Result<(usize, usize)> {
+    let agents: Vec<&str> = converted
         .iter()
         .filter(|f| decided_by_agent(&store, f))
-        .map(|f| f.fingerprint.clone())
+        .map(|f| f.fingerprint.as_str())
         .collect();
     let fingerprints: BTreeSet<String> = converted.iter().map(|f| f.fingerprint.clone()).collect();
-    done.retired = store.retire_suppressions(&fingerprints)?;
+    let retired = store.retire_suppressions(&fingerprints)?;
     drop(store);
     for fingerprint in &agents {
         resolve(
             root,
             &NewJudgment {
-                fingerprint: fingerprint.clone(),
+                fingerprint: (*fingerprint).to_owned(),
                 judgment: Judgment::Fail,
                 reason: Some("converted to a directive in the code".to_owned()),
                 suppress: None,
@@ -160,31 +186,36 @@ pub fn convert(
             },
         )?;
     }
-    done.reattributed = agents.len();
-    Ok(done)
+    Ok((retired, agents.len()))
 }
 
-/// One file: every directive written in one trial, kept only if every finding
-/// is allowed and nothing else changes. The count of directives, or why the
-/// file stays as it is.
+/// One file: every directive written in one trial on top of the files
+/// accepted before it, kept only if every finding is allowed and nothing else
+/// changes. The count of directives, or why the file stays as it is. An
+/// accepted file is written by the caller, after the last trial.
 fn convert_file(
     engine: &Engine,
-    before: &Outcome,
+    state: &mut Accepted,
+    first: &Outcome,
     root: &Path,
     (file, findings): (&str, &[&FindingRecord]),
 ) -> std::result::Result<usize, String> {
+    let before = state.outcome.as_ref().unwrap_or(first);
     let mut targets = Vec::with_capacity(findings.len());
     for finding in findings {
         let why = finding.justification.as_deref().unwrap_or_default();
         targets.push(Target::build(engine, before, root, (finding, why))?);
     }
     let written = write(&targets)?;
-    let overlays = Overlays::from([(file.into(), written.text.clone())]);
+    let mut overlays = state.overlays.clone();
+    overlays.insert(file.into(), written.text);
     let after = engine
         .check_overlaid(&[], &[], &overlays)
         .map_err(|e| e.to_string())?;
     verdict((before, &after), findings, (file, &written.moves))?;
-    fs::write(root.join(file), &written.text).map_err(|e| format!("{file}: {e}"))?;
+    state.outcome = Some(after);
+    state.overlays = overlays;
+    state.moves.insert(file.to_owned(), written.moves);
     Ok(targets.len())
 }
 

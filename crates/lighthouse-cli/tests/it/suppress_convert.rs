@@ -12,7 +12,11 @@ use crate::review::{
 const AT_LIMIT: &str = "\"core/max-lines\" = { level = \"warn\", params = { max = 4 } }\n";
 
 fn resolve(dir: &tempfile::TempDir, file: &str, by: &str) {
-    let fingerprint = fingerprint_of_in(dir, "design/no-panic", file);
+    resolve_rule(dir, "design/no-panic", file, by);
+}
+
+fn resolve_rule(dir: &tempfile::TempDir, rule: &str, file: &str, by: &str) {
+    let fingerprint = fingerprint_of_in(dir, rule, file);
     lighthouse(dir.path())
         .args([
             "review",
@@ -166,4 +170,67 @@ fn the_acceptor_is_required() {
         .args(["review", "convert"])
         .assert()
         .failure();
+}
+
+#[test]
+fn two_files_with_two_rules_convert_each_against_the_files_written_before() {
+    let lib = format!("mod b;\n{HELPER}");
+    let module = format!("{HELPER}\n");
+    let dir = rust_project_with(AT_LIMIT, &[("src/lib.rs", &lib), ("src/b.rs", &module)]);
+    lighthouse(dir.path()).arg("check").assert().success();
+    resolve_rule(&dir, "design/no-panic", "src/b.rs", "person:kim");
+    resolve_rule(&dir, "design/exported-doc", "src/lib.rs", "person:kim");
+    assert_eq!(listing(&dir, "suppressed").len(), 2);
+    let config = fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap();
+    fs::write(
+        dir.path().join("lighthouse.toml"),
+        config.replace("\"max\" = 4", "\"max\" = 100"),
+    )
+    .unwrap();
+
+    let ran = lighthouse(dir.path())
+        .args([
+            "review",
+            "convert",
+            "--attributed-to",
+            "person:kim",
+            "--format",
+            "json",
+        ])
+        .output()
+        .unwrap();
+
+    assert!(
+        ran.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ran.stderr)
+    );
+    let done = records(&String::from_utf8_lossy(&ran.stdout)).remove(0);
+    assert_eq!(done["kept"].as_array().unwrap().len(), 0, "{done}");
+    assert_eq!(done["converted"].as_array().unwrap().len(), 2, "{done}");
+    assert_eq!(done["suppressed"], -2);
+    assert_eq!(done["allowed"], 2);
+    let lib_text = fs::read_to_string(dir.path().join("src/lib.rs")).unwrap();
+    assert!(
+        lib_text.contains("disable-next-line design/exported-doc"),
+        "{lib_text}"
+    );
+    assert!(
+        !lib_text.contains("disable-next-line design/no-panic"),
+        "{lib_text}"
+    );
+}
+
+#[test]
+fn an_agent_must_name_itself_to_convert() {
+    let dir = rust_project_with("", &[("src/lib.rs", HELPER)]);
+
+    let ran = lighthouse(dir.path())
+        .args(["review", "convert", "--attributed-to", "agent"])
+        .output()
+        .unwrap();
+
+    assert!(!ran.status.success());
+    let said = String::from_utf8_lossy(&ran.stderr).into_owned();
+    assert!(said.contains("an agent must name itself"), "{said}");
 }

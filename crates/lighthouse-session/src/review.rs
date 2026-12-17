@@ -272,6 +272,17 @@ pub fn resolve_placed(
     settle(root, session, review)
 }
 
+/// Refuses an agent that names no id: whoever stands behind a suppression
+/// is someone `--attributed-to` names.
+pub(crate) fn named(by: &Attribution, what: &str) -> Result<()> {
+    if by.kind == AgentKind::SoftwareAgent && by.id.is_none() {
+        return Err(
+            format!("an agent must name itself to {what} (`--attributed-to agent:<id>`)").into(),
+        );
+    }
+    Ok(())
+}
+
 /// Accepts the suppression an agent proposed for the finding `review` names:
 /// a `fail` by the acceptor, with the proposed justification, placed like a
 /// person's: written in the code when the target holds a directive, else
@@ -281,12 +292,7 @@ pub fn resolve_placed(
 pub fn accept(root: &Path, session: &Session, review: &NewJudgment) -> Result<Recorded> {
     long_enough(&review.fingerprint)?;
     let by = &review.attribution;
-    if by.kind == AgentKind::SoftwareAgent && by.id.is_none() {
-        return Err(
-            "an agent must name itself to accept a suppression (`--attributed-to agent:<id>`)"
-                .into(),
-        );
-    }
+    named(by, "accept a suppression")?;
     let finding = show(root, &review.fingerprint)?;
     let fingerprint = finding.fingerprint.clone();
     let proposal = finding.proposal.clone().ok_or_else(|| {
