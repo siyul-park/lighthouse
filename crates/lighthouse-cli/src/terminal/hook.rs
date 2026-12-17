@@ -11,7 +11,7 @@
 //! `source`, and for PreToolUse and PostToolUse `tool_name` and
 //! `tool_input` (`file_path` for Edit, Write and MultiEdit); for Stop
 //! `stop_hook_active` says a stop hook already forced the agent to continue. Exit 0 with a JSON
-//! object on stdout: `rule: "block"` with `reason` feeds the reason back to
+//! object on stdout: `decision: "block"` with `reason` feeds the reason back to
 //! the agent (after PostToolUse the edit already happened; at Stop it keeps the
 //! agent going), `hookSpecificOutput.additionalContext` adds context without
 //! blocking, `systemMessage` shows the user a note. Exit 2 is never used: a
@@ -291,7 +291,7 @@ fn record_findings(
 /// stop this hook already forced.
 ///
 /// The task is guidance, not an error, so it goes where the Claude Code hooks
-/// reference ("Stop rule control") puts it: `hookSpecificOutput.additionalContext`
+/// reference ("Stop decision control") puts it: `hookSpecificOutput.additionalContext`
 /// with `hookEventName: "Stop"`, which keeps the conversation going under the
 /// same loop protections (`stop_hook_active`, the cap on consecutive
 /// continuations). When the stop is already blocked for findings, the task
@@ -347,8 +347,10 @@ fn unchecked(event: Event, stop_hook_active: bool, error: &str) -> Option<Value>
 
 /// The answer that feeds `reason` back to the agent: after an edit it has
 /// happened, at Stop it keeps the agent going.
+// `decision` is the key of Claude Code's hook protocol, not a Lighthouse name:
+// a rename of the Decision kind must leave it alone.
 fn block(reason: String) -> Value {
-    json!({ "rule": "block", "reason": reason })
+    json!({ "decision": "block", "reason": reason })
 }
 
 /// The answer that adds `text` to the agent's context without blocking it.
