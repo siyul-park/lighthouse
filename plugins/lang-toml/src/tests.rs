@@ -151,3 +151,15 @@ fn escaped_unicode_keeps_a_non_linear_segment_separate() {
     assert_eq!(segments[1].text_range, [3, 4]);
     assert_eq!(segments[1].source_range, [7, 8]);
 }
+
+#[test]
+fn the_language_declares_its_comment_syntax() {
+    use lighthouse_protocol::{
+        Comments,
+        language::{HostProvider, Provider},
+    };
+
+    let manifest = HostProvider::new(provider::Toml).manifest();
+    assert_eq!(manifest[0].comments, Comments::line("#"));
+    assert!(manifest[0].capabilities.iter().all(|c| c != "comments"));
+}

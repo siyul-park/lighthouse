@@ -48,6 +48,7 @@ def language() -> LanguageManifest:
             "constructor_prefixes": CONSTRUCTOR_PREFIXES,
             "test_naming": {"prefix": "test_", "snake_case": True, "variants": False, "ancestors": False},
         },
+        "comments": {"line_comment": "#"},
         "capabilities": CAPABILITIES,
         "ordered_declarations": True,
         "units": {"by": "file", "settings": SETTINGS},

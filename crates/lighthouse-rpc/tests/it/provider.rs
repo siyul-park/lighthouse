@@ -25,7 +25,8 @@ fn provider_claims_go_files_and_offers_semantic_edges() {
             Capability::ReferenceSites,
             Capability::Overlays,
             Capability::SourceAst,
-            Capability::Steps
+            Capability::Steps,
+            Capability::Comments
         ]
     );
     assert!(!manifest.fallback);

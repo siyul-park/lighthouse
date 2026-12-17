@@ -10,6 +10,7 @@ mod checks;
 mod cli;
 mod command_sarif;
 mod contradictions;
+mod directives_comments;
 mod environment;
 mod explore;
 mod fix;

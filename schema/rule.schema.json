@@ -66,6 +66,11 @@
           "const": "source-ast",
           "description": "The provider reads the source of the files of its language, so that a\nfile is judged by what it holds.",
           "type": "string"
+        },
+        {
+          "const": "comments",
+          "description": "The language declares its comment syntax. The host derives it from the\ndeclaration; a provider does not list it.",
+          "type": "string"
         }
       ]
     },

@@ -40,6 +40,13 @@ struct Lang {
     test_globs: &'static [&'static str],
     constructor_prefixes: &'static [&'static str],
     capabilities: &'static [&'static str],
+    /// The `comments` of the manifest: the line token, the block pair and
+    /// the directive prefix.
+    comments: (
+        &'static str,
+        Option<[&'static str; 2]>,
+        Option<&'static str>,
+    ),
 }
 
 const GO: Lang = Lang {
@@ -60,6 +67,7 @@ const GO: Lang = Lang {
         "source-ast",
         "steps",
     ],
+    comments: ("//", Some(["/*", "*/"]), Some("//")),
 };
 
 const RUST: Lang = Lang {
@@ -79,6 +87,7 @@ const RUST: Lang = Lang {
         "source-ast",
         "steps",
     ],
+    comments: ("//", Some(["/*", "*/"]), None),
 };
 
 const TYPESCRIPT: Lang = Lang {
@@ -96,6 +105,7 @@ const TYPESCRIPT: Lang = Lang {
     ],
     constructor_prefixes: &["new", "create"],
     capabilities: &["semantic-edges", "extent", "reference-sites", "overlays"],
+    comments: ("//", Some(["/*", "*/"]), None),
 };
 
 const PYTHON: Lang = Lang {
@@ -115,6 +125,7 @@ const PYTHON: Lang = Lang {
     ],
     constructor_prefixes: &["new", "create", "from"],
     capabilities: &["semantic-edges", "extent", "reference-sites", "overlays"],
+    comments: ("#", None, None),
 };
 
 const LANGS: [&Lang; 4] = [&GO, &RUST, &TYPESCRIPT, &PYTHON];
@@ -416,6 +427,13 @@ fn initialize_declares_the_language_and_checks_the_protocol_version() {
             lang.constructor_prefixes
         );
         assert_eq!(declared.capabilities, lang.capabilities);
+        let (line, block, directive) = lang.comments;
+        assert_eq!(declared.comments.line_comment.as_deref(), Some(line));
+        assert_eq!(
+            declared.comments.block_comment,
+            block.map(|[open, close]| [open.to_owned(), close.to_owned()])
+        );
+        assert_eq!(declared.comments.directive.as_deref(), directive);
         assert!(!declared.fallback);
 
         let stale = plugin.request(

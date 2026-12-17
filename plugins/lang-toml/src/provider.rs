@@ -4,7 +4,7 @@
 use std::{collections::BTreeMap, ops::Range};
 
 use lighthouse_protocol::{
-    Mapping, TextMapSegment,
+    Comments, Mapping, TextMapSegment,
     language::{HostError, HostLanguage, HostParser, HostTree},
     pointer_child,
 };
@@ -29,6 +29,10 @@ impl HostParser for Toml {
 
     fn parse(&self, text: &str) -> Result<HostTree, HostError> {
         parse(text)
+    }
+
+    fn comments(&self) -> Comments {
+        Comments::line("#")
     }
 }
 

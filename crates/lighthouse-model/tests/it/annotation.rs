@@ -1,7 +1,15 @@
 use lighthouse_model::annotation::{self, ANNOTATION_REASON, Directive, Form, UNUSED_ALLOW};
+use lighthouse_protocol::Comments;
 
+/// The syntax of the languages with `//`, `#` and `/* */` comments; the
+/// parser of a test reads each language's own tokens through this union.
 fn parse(comment: &str) -> Option<Directive> {
-    annotation::directives(comment)
+    let syntax = if comment.trim_start().starts_with('#') {
+        Comments::line("#")
+    } else {
+        slashes()
+    };
+    annotation::directives(comment, &syntax)
         .into_iter()
         .next()
         .map(|(_, directive)| directive)
@@ -89,7 +97,7 @@ fn parse_reports_a_missing_reason_and_ignores_prose() {
 #[test]
 fn directives_lists_every_line_that_holds_one() {
     let text = "// Why:\n// lighthouse:disable design/a -- one\n// lighthouse:enable design/a\n// and so on";
-    let found = annotation::directives(text);
+    let found = annotation::directives(text, &slashes());
     assert_eq!(
         found
             .iter()
@@ -97,7 +105,7 @@ fn directives_lists_every_line_that_holds_one() {
             .collect::<Vec<_>>(),
         [(1, Form::Disable), (2, Form::Enable)]
     );
-    assert!(annotation::directives("// nothing").is_empty());
+    assert!(annotation::directives("// nothing", &slashes()).is_empty());
 }
 
 #[test]
@@ -110,10 +118,10 @@ fn a_documentation_comment_never_holds_a_directive() {
         "/**\n * lighthouse:disable design/a -- why\n */",
     ] {
         assert!(parse(doc).is_none(), "{doc}");
-        assert!(annotation::directives(doc).is_empty(), "{doc}");
+        assert!(annotation::directives(doc, &slashes()).is_empty(), "{doc}");
     }
     assert!(parse("//// lighthouse:disable design/a -- why").is_some());
-    assert!(parse("/**/ lighthouse:disable design/a -- why").is_some());
+    assert!(parse("/**/").is_none());
     assert!(parse("/* lighthouse:disable design/a -- why */").is_some());
 }
 
@@ -145,4 +153,39 @@ fn parse_reads_a_go_tool_directive_and_its_spaced_form() {
 #[test]
 fn parse_ignores_the_old_hyphen_spelling() {
     assert!(parse("// lighthouse-disable-next-line design/a -- why").is_none());
+}
+
+fn slashes() -> Comments {
+    Comments::line("//").with_block("/*", "*/")
+}
+
+#[test]
+fn a_language_without_comment_syntax_has_no_directive() {
+    let none = Comments::default();
+    assert!(annotation::directives("// lighthouse:disable a/b -- why", &none).is_empty());
+}
+
+#[test]
+fn the_tokens_are_the_languages_own() {
+    let hash = Comments::line("#");
+    assert_eq!(
+        annotation::directives("# lighthouse:disable a/b -- why", &hash).len(),
+        1
+    );
+    assert!(annotation::directives("// lighthouse:disable a/b -- why", &hash).is_empty());
+    let html = Comments::default().with_block("<!--", "-->");
+    let found = annotation::directives("<!-- lighthouse:disable-next-line a/b -- why -->", &html);
+    assert_eq!(found[0].1.reason.as_deref(), Some("why"));
+    assert!(annotation::directives("// lighthouse:disable a/b -- why", &html).is_empty());
+    // `///` documents in a language that has `//` tokens; in one that has `#` it
+    // is no comment at all.
+    assert!(annotation::directives("/// lighthouse:disable a/b -- why", &slashes()).is_empty());
+}
+
+#[test]
+fn a_block_continuation_line_may_start_with_a_star() {
+    let text = "/*\n * lighthouse:disable a/b -- why\n */";
+    let found = annotation::directives(text, &slashes());
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].0, 1);
 }

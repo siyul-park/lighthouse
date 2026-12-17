@@ -180,3 +180,15 @@ fn invalid_documents_and_non_string_keys_are_not_trees() {
         Err(HostError::Syntax(_))
     ));
 }
+
+#[test]
+fn the_language_declares_its_comment_syntax() {
+    use lighthouse_protocol::{
+        Comments,
+        language::{HostProvider, Provider},
+    };
+
+    let manifest = HostProvider::new(provider::Yaml).manifest();
+    assert_eq!(manifest[0].comments, Comments::line("#"));
+    assert!(manifest[0].capabilities.iter().all(|c| c != "comments"));
+}

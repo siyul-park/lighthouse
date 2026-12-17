@@ -19,7 +19,7 @@ fn a_rule_claim_removes_only_its_id_from_a_multi_rule_directive() {
         text: text.to_owned(),
         attached_to: None,
     };
-    let (index, directive) = annotation::directives(text).pop().unwrap();
+    let (index, directive) = annotation::directives(text, &slashes()).pop().unwrap();
     let at = Located {
         comment: &comment,
         index,
@@ -43,6 +43,7 @@ fn a_rule_that_did_not_finish_keeps_its_suppression_unsettled() {
         selected: &selected,
         unsettled: &unsettled,
         text: &text,
+        syntax: &|_| None,
     };
 
     assert!(!settled(&gate, "design/x", &file));
@@ -87,7 +88,7 @@ fn a_multi_rule_enable_annotation_removes_only_the_unmatched_id() {
         text: text.to_owned(),
         attached_to: None,
     };
-    let (index, directive) = annotation::directives(text).pop().unwrap();
+    let (index, directive) = annotation::directives(text, &slashes()).pop().unwrap();
     let at = Located {
         comment: &comment,
         index,
@@ -115,7 +116,7 @@ fn a_single_rule_claim_removes_the_whole_directive() {
         text: text.to_owned(),
         attached_to: None,
     };
-    let (index, directive) = annotation::directives(text).pop().unwrap();
+    let (index, directive) = annotation::directives(text, &slashes()).pop().unwrap();
     let at = Located {
         comment: &comment,
         index,
@@ -141,7 +142,7 @@ fn a_directive_has_exactly_the_natives_of_the_table() {
         text: text.to_owned(),
         attached_to: None,
     };
-    let (index, directive) = annotation::directives(text).pop().unwrap();
+    let (index, directive) = annotation::directives(text, &slashes()).pop().unwrap();
     let at = Located {
         comment: &comment,
         index,
@@ -158,4 +159,9 @@ fn a_directive_has_exactly_the_natives_of_the_table() {
         .collect();
 
     assert_eq!(emitted, table);
+}
+
+/// The syntax of the languages with `//` and `/* */` comments.
+fn slashes() -> lighthouse_protocol::Comments {
+    lighthouse_protocol::Comments::line("//").with_block("/*", "*/")
 }

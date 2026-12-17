@@ -9,7 +9,7 @@ use std::{
 };
 
 use lighthouse_protocol::{
-    Conventions, ErrorObject, FileInfo, Fragment, Incomplete, IndexParams, IndexResult,
+    Comments, Conventions, ErrorObject, FileInfo, Fragment, Incomplete, IndexParams, IndexResult,
     LanguageManifest, Source, TestNaming, UnitRef, UnitResult, Units, UnitsBy, language,
 };
 use serde::Deserialize;
@@ -74,6 +74,7 @@ impl language::Provider for Provider {
                     ancestors: true,
                 },
             },
+            comments: Comments::line("//").with_block("/*", "*/"),
             capabilities: [
                 "extent",
                 "reference-sites",

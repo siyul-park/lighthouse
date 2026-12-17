@@ -48,7 +48,7 @@ pub use findings::{
 };
 pub use fix::{FixRequest, FixRule, Fixer, FixerManifest, ValuesRequest};
 pub use lighthouse_protocol::{
-    Conventions, EmbeddedRegion, Mapping, TestNaming, TextMapSegment, Units, UnitsBy,
+    Comments, Conventions, EmbeddedRegion, Mapping, TestNaming, TextMapSegment, Units, UnitsBy,
 };
 pub use models::{
     Abstained, Answer, Answered, Ask, Capabilities, CreateFineTuningJobRequest, DATASETS_DIR,
@@ -244,6 +244,9 @@ pub struct LanguageManifest {
     /// still see them.
     pub ignores: Vec<String>,
     pub conventions: Conventions,
+    /// The comment syntax of the language; a language that declares one has
+    /// the capability `comments`, which the host derives and no provider lists.
+    pub comments: Comments,
     pub capabilities: Vec<Capability>,
     /// A fallback provider claims a file only when no other provider does.
     pub fallback: bool,
@@ -267,12 +270,26 @@ impl LanguageManifest {
             globs,
             ignores: Vec::new(),
             conventions: Conventions::default(),
+            comments: Comments::default(),
             capabilities: Vec::new(),
             fallback: false,
             priority: 0,
             ordered_declarations: false,
             units: Units::default(),
         }
+    }
+
+    /// The language with its comment syntax and, when the syntax names a
+    /// token, the capability `comments`.
+    #[must_use]
+    pub fn with_comments(mut self, comments: Comments) -> Self {
+        let declared = !comments.is_empty();
+        self.comments = comments;
+        self.capabilities.retain(|c| *c != Capability::Comments);
+        if declared {
+            self.capabilities.push(Capability::Comments);
+        }
+        self
     }
 }
 

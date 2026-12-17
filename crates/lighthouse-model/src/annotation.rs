@@ -1,3 +1,5 @@
+use lighthouse_protocol::Comments;
+
 /// Rule id of the finding for a directive that gives no reason.
 pub const ANNOTATION_REASON: &str = "core/allow-reason";
 /// Rule id of the finding for a directive that suppresses nothing.
@@ -60,36 +62,49 @@ pub enum Form {
 }
 
 /// Every directive of a comment's text with the index of its line in the text:
-/// adjacent line comments form one comment, and each line may hold one. Prose
-/// that merely mentions a marker mid-line is not a directive, and a
-/// documentation comment (`///`, `//!`, `/** */`, `/*! */`) never holds one.
-pub fn directives(comment: &str) -> Vec<(usize, Directive)> {
-    if documents(comment) {
+/// adjacent line comments form one comment, and each line may hold one. A
+/// language's `syntax` says which tokens a line starts after and ends before;
+/// a language that declares none has no directive. Prose that merely mentions a
+/// marker mid-line is not a directive, and a documentation comment (`///`,
+/// `//!`, `/** */`, `/*! */`) never holds one where the syntax has `//` or
+/// `/*`.
+pub fn directives(comment: &str, syntax: &Comments) -> Vec<(usize, Directive)> {
+    if syntax.is_empty() || documents(comment, syntax) {
         return Vec::new();
     }
     comment
         .lines()
         .enumerate()
-        .filter_map(|(at, line)| Some((at, parse_line(line)?)))
+        .filter_map(|(at, line)| Some((at, parse_line(line, syntax)?)))
         .collect()
 }
 
 /// Whether the comment documents an item rather than annotates code.
-fn documents(comment: &str) -> bool {
-    (comment.starts_with("/**") && !comment.starts_with("/**/")) || comment.starts_with("/*!")
+fn documents(comment: &str, syntax: &Comments) -> bool {
+    syntax.block_comment.as_ref().is_some_and(|[open, _]| {
+        open == "/*"
+            && ((comment.starts_with("/**") && !comment.starts_with("/**/"))
+                || comment.starts_with("/*!"))
+    })
 }
 
-fn parse_line(line: &str) -> Option<Directive> {
+fn parse_line(line: &str, syntax: &Comments) -> Option<Directive> {
     let start = line.trim_start();
-    if (start.starts_with("///") && !start.starts_with("////")) || start.starts_with("//!") {
+    if syntax.line_comment.as_deref() == Some("//")
+        && ((start.starts_with("///") && !start.starts_with("////")) || start.starts_with("//!"))
+    {
         return None;
     }
-    let line = line.trim_start_matches(|c: char| c.is_whitespace() || "/*#!".contains(c));
+    let (line, closed) = opened(start, syntax)?;
     let (marker, form, rest) = MARKERS.iter().find_map(|&(marker, form)| {
         let rest = line.strip_prefix(marker)?;
         (rest.is_empty() || rest.starts_with(char::is_whitespace)).then_some((marker, form, rest))
     })?;
-    let rest = rest.trim_end().trim_end_matches("*/").trim_end();
+    let rest = rest.trim_end();
+    let rest = closed
+        .and_then(|close| rest.strip_suffix(close))
+        .unwrap_or(rest)
+        .trim_end();
     let (rules, reason) = match rest.split_once(&format!(" {REASON_SEPARATOR}")) {
         Some((rules, reason)) => (rules, Some(reason.trim()).filter(|r| !r.is_empty())),
         None => (rest, None),
@@ -106,4 +121,33 @@ fn parse_line(line: &str) -> Option<Directive> {
         rules,
         reason: reason.map(str::to_owned),
     })
+}
+
+/// What follows the comment's opening token on `line` (already without its
+/// leading blanks), and the closing token the line may end with. A line
+/// token repeats (`////`), a continuation line of a block starts with
+/// the `*` of a `/* */` block, and a line with no token is a later line of a
+/// block; in a language that has no block comments such a line is no comment.
+fn opened<'a, 'c>(line: &'a str, syntax: &'c Comments) -> Option<(&'a str, Option<&'c str>)> {
+    let block = syntax.block_comment.as_ref();
+    let close = block.map(|[_, close]| close.as_str());
+    if let Some(token) = syntax.line_comment.as_deref()
+        && line.starts_with(token)
+    {
+        return Some((trimmed(line.trim_start_matches(token)), None));
+    }
+    if let Some([open, _]) = block {
+        if let Some(rest) = line.strip_prefix(open.as_str()) {
+            return Some((trimmed(rest), close));
+        }
+        if open.ends_with('*') {
+            let rest = line.trim_start_matches('*');
+            return Some((trimmed(rest), close));
+        }
+    }
+    block.map(|_| (line, close))
+}
+
+fn trimmed(text: &str) -> &str {
+    text.trim_start()
 }

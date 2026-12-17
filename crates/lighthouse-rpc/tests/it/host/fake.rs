@@ -27,7 +27,12 @@ pub(super) const SCRIPT: &str = r#"#!/bin/bash
       body=$(dd bs=1 count="$n" 2>/dev/null)
     }
     languages='[{"id":"fake","globs":["**/*.fake"],"capabilities":["semantic-edges","future-thing"]}]'
-    initialize() { send '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"'"${2:-0.11}"'","serverInfo":{"name":"'"${1:-fake}"'","version":"1.2"},"capabilities":{"languages":'"$languages"'}}}'; }
+    case "$mode" in
+      comments) languages='[{"id":"fake","globs":["**/*.fake"],"comments":{"line_comment":"//","block_comment":["/*","*/"],"directive":"//"}}]';;
+      comments_listed) languages='[{"id":"fake","globs":["**/*.fake"],"capabilities":["comments"],"comments":{"line_comment":"//"}}]';;
+      comments_empty) languages='[{"id":"fake","globs":["**/*.fake"],"comments":{"line_comment":""}}]';;
+    esac
+    initialize() { send '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"'"${2:-0.12}"'","serverInfo":{"name":"'"${1:-fake}"'","version":"1.2"},"capabilities":{"languages":'"$languages"'}}}'; }
     fragment='{"file":{"path":"a.fake"},"modules":[{"path":"m"}],"symbols":[],"edges":[],"functions":[],"tests":[]}'
     unit() { send '{"jsonrpc":"2.0","id":'"$id"',"result":{"units":[{"id":"u","body":"b","api":"a",'"$1"'}]}}'; }
     recv

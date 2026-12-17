@@ -10,6 +10,7 @@ use lighthouse_model::{
     squash,
     ucm::Comment,
 };
+use lighthouse_protocol::Comments;
 use serde_json::{Value, json};
 
 use crate::engine::Unsettled;
@@ -25,6 +26,9 @@ pub(crate) struct Gate<'a> {
     pub unsettled: &'a Unsettled,
     /// The text of a file of the run.
     pub text: &'a dyn Fn(&Path) -> Option<&'a str>,
+    /// The comment syntax of a language: the language of a file, which for the
+    /// code a document embeds is the language of that code.
+    pub syntax: &'a dyn Fn(&str) -> Option<&'a Comments>,
 }
 
 /// What applying the directives came to.
@@ -190,7 +194,14 @@ pub(crate) fn apply<'g>(
     let mut found: Vec<Option<Diagnostic>> = open.into_iter().map(Some).collect();
     let mut directives = BTreeMap::new();
     for file in project.files() {
-        let located = locate(project, &file.path);
+        // A file's comments are those of its own language and, in a document
+        // that embeds code, of the languages of that code.
+        let syntaxes: Vec<&Comments> = [file.lang.as_str(), file.analysis_language()]
+            .into_iter()
+            .chain(file.regions.iter().map(|region| region.language.as_str()))
+            .filter_map(|language| (gate.syntax)(language))
+            .collect();
+        let located = locate(project, &file.path, &syntaxes);
         if located.is_empty() {
             continue;
         }
@@ -230,11 +241,15 @@ pub(crate) fn apply<'g>(
 }
 
 /// The directives of the comments of `file`, in source order.
-fn locate<'a>(project: &'a dyn Model, file: &Path) -> Vec<Located<'a>> {
+fn locate<'a>(project: &'a dyn Model, file: &Path, syntaxes: &[&Comments]) -> Vec<Located<'a>> {
     project
         .comments_in(file)
         .flat_map(|comment| {
-            annotation::directives(&comment.text)
+            syntaxes
+                .iter()
+                .map(|syntax| annotation::directives(&comment.text, syntax))
+                .find(|found| !found.is_empty())
+                .unwrap_or_default()
                 .into_iter()
                 .map(move |(index, directive)| Located {
                     comment,

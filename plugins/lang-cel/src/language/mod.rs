@@ -39,7 +39,9 @@ impl Language {
             lighthouse_model::ucm::Capability::Overlays,
         ]
         .to_vec();
-        Self { manifest }
+        Self {
+            manifest: manifest.with_comments(lighthouse_plugin::Comments::line("//")),
+        }
     }
 }
 

@@ -124,6 +124,20 @@ impl RpcPlugin {
         let languages = result.capabilities.languages;
         let reported: Vec<&str> = languages.iter().map(|l| l.id.as_str()).collect();
         declared("languages", &provides.languages, &reported).map_err(failed)?;
+        for language in &languages {
+            if language.capabilities.iter().any(|c| c == "comments") {
+                return Err(failed(format!(
+                    "language `{}` lists the capability `comments`, which the host derives from its `comments`",
+                    language.id
+                )));
+            }
+            if let Some(problem) = language.comments.problem() {
+                return Err(failed(format!(
+                    "language `{}` declares comments wrongly: {problem}",
+                    language.id
+                )));
+            }
+        }
         let models = result.capabilities.models.data;
         let offered: Vec<&str> = models.iter().map(|m| m.id.as_str()).collect();
         declared("models", &provides.models, &offered).map_err(failed)?;

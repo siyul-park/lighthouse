@@ -5,7 +5,7 @@ import { Provider } from "../src/provider.ts";
 import { serve } from "../src/sdk/server.ts";
 
 const INITIALIZE = {
-  protocolVersion: "0.11",
+  protocolVersion: "0.12",
   clientInfo: { name: "test", version: "0" },
   workspaceFolders: [{ uri: "file:///workspace", name: "workspace" }],
 };
@@ -65,7 +65,13 @@ describe("the protocol loop", () => {
     const result = replies[0]!.result as {
       serverInfo: { name: string };
       capabilities: {
-        languages: { id: string; aliases: string[]; capabilities: string[]; ordered_declarations?: boolean }[];
+        languages: {
+          id: string;
+          aliases: string[];
+          capabilities: string[];
+          ordered_declarations?: boolean;
+          comments?: unknown;
+        }[];
       };
     };
     const [language] = result.capabilities.languages;
@@ -74,6 +80,7 @@ describe("the protocol loop", () => {
     assert.deepEqual(language?.aliases, ["typescript", "ts", "tsx", "typescriptreact", "javascript", "js", "node"]);
     assert.deepEqual(language?.capabilities, ["semantic-edges", "extent", "reference-sites", "overlays"]);
     assert.equal(language?.ordered_declarations, true);
+    assert.deepEqual(language?.comments, { line_comment: "//", block_comment: ["/*", "*/"] });
   });
 
   it("refuses a request before initialize, another protocol version and unknown methods", async () => {

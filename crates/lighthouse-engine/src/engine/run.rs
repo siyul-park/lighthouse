@@ -246,11 +246,13 @@ impl Engine {
             .map(|i| (i.file.path.as_path(), i.text.as_str()))
             .collect();
         let text = |path: &Path| texts.get(path).copied();
+        let syntax = |language: &str| self.language(language).map(|p| &p.manifest().comments);
         let gate = directives::Gate {
             active: &self.active,
             selected: ran,
             unsettled,
             text: &text,
+            syntax: &syntax,
         };
         let applied = directives::apply(found, model, &gate);
         let mut kept = applied.kept;

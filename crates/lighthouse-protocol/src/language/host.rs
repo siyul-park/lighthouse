@@ -11,8 +11,9 @@ use serde_json::Value;
 
 use super::provider::Provider;
 use crate::{
-    Comment, Conventions, EmbeddedFile, ErrorObject, FileInfo, FileRef, Fragment, Incomplete,
-    IndexParams, IndexResult, LanguageManifest, Mapping, Source, UnitRef, UnitResult, Units, hash,
+    Comment, Comments, Conventions, EmbeddedFile, ErrorObject, FileInfo, FileRef, Fragment,
+    Incomplete, IndexParams, IndexResult, LanguageManifest, Mapping, Source, UnitRef, UnitResult,
+    Units, hash,
 };
 
 /// The capability of a provider that exposes syntax trees.
@@ -49,6 +50,11 @@ pub enum HostError {
 pub trait HostParser {
     fn language(&self) -> HostLanguage;
     fn parse(&self, text: &str) -> Result<HostTree, HostError>;
+
+    /// The comment syntax of the language; none by default.
+    fn comments(&self) -> Comments {
+        Comments::default()
+    }
 }
 
 /// The [`Provider`] of a language that a parser reads.
@@ -195,6 +201,7 @@ impl<P: HostParser> Provider for HostProvider<P> {
             priority: PRIORITY,
             fallback: false,
             conventions: Conventions::default(),
+            comments: self.parser.comments(),
             capabilities: vec![SOURCE_AST.to_owned(), OVERLAYS.to_owned()],
             ordered_declarations: false,
             units: Units::default(),

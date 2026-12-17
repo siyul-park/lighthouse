@@ -8,7 +8,7 @@ use comrak::{
     parse_document,
 };
 use lighthouse_protocol::{
-    Mapping,
+    Comments, Mapping,
     language::{HostError, HostLanguage, HostParser, HostTree},
     pointer_child,
 };
@@ -35,6 +35,10 @@ impl HostParser for Markdown {
 
     fn parse(&self, text: &str) -> Result<HostTree, HostError> {
         parse(text)
+    }
+
+    fn comments(&self) -> Comments {
+        Comments::default().with_block("<!--", "-->")
     }
 }
 

@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use lighthouse_protocol::{
-    Mapping,
+    Comments, Mapping,
     language::{HostError, HostLanguage, HostParser, HostTree},
     pointer_child,
 };
@@ -29,6 +29,10 @@ impl HostParser for Yaml {
 
     fn parse(&self, text: &str) -> Result<HostTree, HostError> {
         parse(text)
+    }
+
+    fn comments(&self) -> Comments {
+        Comments::line("#")
     }
 }
 

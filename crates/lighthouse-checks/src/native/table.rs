@@ -1,6 +1,7 @@
 //! The natives the host observes, one row for each field of each subject the
 //! builder makes: the registry the rules' reads are checked against.
 
+use lighthouse_model::ucm::Capability;
 use lighthouse_spec::{AttributeSubject, Languages, Native, Observer};
 use serde_json::Value;
 
@@ -1094,7 +1095,10 @@ pub(super) fn natives() -> Vec<Native> {
             description: row.description.to_owned(),
             schema: serde_json::from_str::<Value>(row.schema).unwrap_or(Value::Null),
             version: row.version,
-            capability: None,
+            // A directive is read from a comment, which only a language that
+            // declares its comment syntax has.
+            capability: (row.subject == AttributeSubject::Directive)
+                .then_some(Capability::Comments),
             languages: Languages::All,
             citation: row.citation.to_owned(),
             by: Observer::Host,

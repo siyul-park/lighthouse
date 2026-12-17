@@ -224,3 +224,18 @@ fn every_range_is_inside_the_document_on_a_unicode_text() {
     let text = "# é中 title\n\n> quote é\n\n| a | b |\n|---|---|\n| é | 中 |\n\n- [ ] task\n";
     let _ = source(text);
 }
+
+#[test]
+fn the_language_declares_its_comment_syntax() {
+    use lighthouse_protocol::{
+        Comments,
+        language::{HostProvider, Provider},
+    };
+
+    let manifest = HostProvider::new(provider::Markdown).manifest();
+    assert_eq!(
+        manifest[0].comments,
+        Comments::default().with_block("<!--", "-->")
+    );
+    assert!(manifest[0].capabilities.iter().all(|c| c != "comments"));
+}
