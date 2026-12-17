@@ -10,7 +10,7 @@ use minijinja::{
     syntax::SyntaxConfig, value::Serde,
 };
 
-use super::{Context, NOTICE, RuleDoc};
+use super::{AGENT_LOOP, Context, NOTICE, RuleDoc, SKILL_MARKER};
 
 /// How much a template may do before the engine stops it. The largest bundled
 /// page uses about a fiftieth of it.
@@ -18,10 +18,11 @@ const FUEL: u64 = 1_000_000;
 
 /// The templates that render the generated docs. The name is the one a
 /// project's template extends or includes.
-const TEMPLATES: [(&str, &str); 3] = [
+const TEMPLATES: [(&str, &str); 4] = [
     ("rule", include_str!("templates/rule.md.j2")),
     ("params", include_str!("templates/params.md.j2")),
     ("pack", include_str!("templates/pack.md.j2")),
+    ("skill", include_str!("templates/skill.md.j2")),
 ];
 
 static ENGINE: LazyLock<Environment<'static>> = LazyLock::new(|| {
@@ -44,7 +45,9 @@ static ENGINE: LazyLock<Environment<'static>> = LazyLock::new(|| {
         serde_json::to_string(&value)
             .map_err(|e| Error::new(ErrorKind::InvalidOperation, e.to_string()))
     });
+    env.add_global("agent_loop", AGENT_LOOP.trim_end());
     env.add_global("notice", NOTICE);
+    env.add_global("skill_marker", SKILL_MARKER);
     for (name, text) in TEMPLATES {
         env.add_template(name, text)
             .expect("a bundled template parses");
@@ -57,12 +60,15 @@ static ENGINE: LazyLock<Environment<'static>> = LazyLock::new(|| {
 pub enum BuiltIn {
     /// The page of the first pack of the context.
     Pack,
+    /// The agent skill: the loop, and a digest of the rules the project checks.
+    Skill,
 }
 
 impl BuiltIn {
     fn name(self) -> &'static str {
         match self {
             Self::Pack => "pack",
+            Self::Skill => "skill",
         }
     }
 }
