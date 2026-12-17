@@ -58,7 +58,7 @@ pub(crate) fn sections(markdown: &str) -> BTreeSet<String> {
         match (fence, fence_marker(line)) {
             (None, Some(open)) => fence = Some(open),
             (Some((c, n)), Some((marker, len)))
-                if marker == c && len >= n && line.trim_start_matches(c).is_empty() =>
+                if marker == c && len >= n && line.trim_start_matches(c).trim().is_empty() =>
             {
                 fence = None;
             }
