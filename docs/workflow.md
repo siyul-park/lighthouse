@@ -87,7 +87,7 @@ evidence that blocks each meaningful candidate.
 
 ## Change a rule
 
-Edit the rule's YAML, run `lighthouse rule test <id>`, then `lighthouse docs generate`. A change of
+Edit the rule's YAML, run `lighthouse rule test <id>`, then `lighthouse docs generate --reference`. A change of
 requirement, severity, scope or params starts a new [meaning version](architecture.md#meaning-version).
 
 ## Report

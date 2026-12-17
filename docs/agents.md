@@ -421,8 +421,8 @@ The skill is generated, never hand-written: purpose (rule memory), the loop
 (check, understand, fix, recheck, judge with reasons), rules of conduct (never
 suppress a mechanical finding except through an annotated exception with a
 reason), how to look rules up (resources and `rule_show`, not the rule text), and
-a digest of the active rules (id, authored severity, title). `lighthouse docs generate`
-writes `skills/lighthouse/SKILL.md` for this repository and `docs check` fails
+a digest of the active rules (id, authored severity, title). `lighthouse docs generate --reference`
+writes `skills/lighthouse/SKILL.md` for this repository and `docs check --reference` fails
 when it is stale; `init --agent claude-code` writes the project's copy from its
 own catalog and config.
 
