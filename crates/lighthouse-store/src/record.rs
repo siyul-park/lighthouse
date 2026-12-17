@@ -92,7 +92,7 @@ pub struct Observed {
     pub attributes: Value,
     /// The params the rule ran with, defaults included.
     pub params: Value,
-    /// Hash of what the rule's rule means; judgments expire when it moves.
+    /// Hash of what the rule means; judgments expire when it moves.
     pub meaning_version: Option<String>,
     /// Hash of how the rule is checked. Recorded, never compared to
     /// expire a judgment; a record does not show it.

@@ -83,7 +83,7 @@ var n = []string{
 
 Also: text, rust, yaml, toml, cel, markdown
 
-## Source annotations
+## Source directives
 
 A finding that is right to leave in place can be allowed where it happens, in a comment that a reviewer sees in the diff.
 

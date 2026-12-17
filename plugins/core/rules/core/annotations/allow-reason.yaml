@@ -66,7 +66,7 @@ spec:
     where: >-
       object.reason == null && object.form != 'enable' &&
       object.rule_ids.size() > 0 && object.rule_id == object.rule_ids[0]
-    message: "`{{ object.marker }}` needs a reason: write `{{ object.marker }} <rule> -- <why>`; the annotation is ignored"
+    message: "`{{ object.marker }}` needs a reason: write `{{ object.marker }} <rule> -- <why>`; the directive is ignored"
     evidence:
       rules: object.rule_ids
       reason: object.reason

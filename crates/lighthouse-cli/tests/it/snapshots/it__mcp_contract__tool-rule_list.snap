@@ -9,7 +9,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "List the rules that have a rule",
+  "description": "List the rules that are checked",
   "inputSchema": {
     "additionalProperties": false,
     "description": "`rule list`.",
@@ -273,5 +273,5 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "title": "RuleList",
     "type": "object"
   },
-  "title": "List the rules that have a rule"
+  "title": "List the rules that are checked"
 }

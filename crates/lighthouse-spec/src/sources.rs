@@ -33,8 +33,6 @@ pub struct SourceLine {
     /// Why no rule covers this line.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub omitted: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub note: Option<String>,
 }
 
 /// The slugs of the headings of a Markdown document, outside fenced code.

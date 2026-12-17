@@ -25,7 +25,7 @@ adds is:
 
 The stages from source to promoted rule are described in [rule-pipeline.md](rule-pipeline.md).
 
-Depth comes before breadth: the loop must work end to end on Go and Rust before more
+Depth comes before breadth: the loop must work end to end on the languages Lighthouse has before more
 languages and editors are added.
 
 ## Done
@@ -54,9 +54,9 @@ languages and editors are added.
 | Hooks report the session's own changes | the first edit of a file records its findings; later hooks report only the findings the session introduced, and a turn with no edit is silent |
 | Stability signals | the stability and reach measures of modules and symbols (`metrics::propagation`) and a stability probe on the reference repositories; no rule reads them, so they are no attributes |
 | One concept model | a check abstains (the CEL field `abstain`); a provider names the `protocol` it speaks and its reach (`url`, `command` or `plugin`); chat classification always reads logprobs; the core is free of the code model, with `design/layers` keeping `lighthouse_model::ucm` out of core, store, ml, report and session; plugin protocol 0.4: `lighthouse/index`, `initialize` in MCP and LSP vocabulary (`workspaceFolders`, `serverInfo`, `capabilities`), LSP error codes, one method table with its HTTP twins, conformance transcripts replayed by every plugin and the Go sdk |
-| Fixes by models | a `model` fix: an agent edits a scratch copy of the workspace within the scope `symbol` or `files`, and the change is verified (apply, format, re-check, roll back) and always `unsafe`; without an agent the finding stays a review task |
+| Fixes by models | a `model` fix: an agent edits a scratch copy of the workspace within the scope `symbol` or `files`, and the change is verified (apply, format, re-check, roll back) and `unsafe` unless the project says `safety = "safe"`; without an agent the finding stays a review task |
 | Languages | TypeScript and Python providers; YAML, TOML and Markdown as hosts of embedded code |
-| Incremental graph | one incremental query graph and its store is the only cache of analysis, with early cutoff and a result cache keyed by each rule's declared reach |
+| Incremental graph | one incremental query graph and its store is the only cache of analysis: work stops early when an output did not change, and a rule's result is keyed by the reach the rule declares |
 | Attributes | derived values are `Attribute` resources, `native` or `cel`, and checks and fixes can differ per language in `languages.<id>` blocks |
 | Suppressions | in-source `lighthouse:` directives for every commentable target, external suppressions and `review accept` |
 | Pre-release archives | release archives per platform with their plugins, an install script and a GitHub Action ([install](install.md)) |
@@ -77,7 +77,7 @@ Free, local and calibrated, run in process; evaluation is the promotion gate.
   against the per-rule constant, zero- and few-shot; implemented only if an arm
   earns it. No arm tried so far (hosted logprobs models, free chat models, the local
   learner) beats that constant.
-- Remote rule models stay behind the published APIs: System One models answer yes/no
+- Remote models stay behind the published APIs: System One models answer yes/no
   questions with a probability through TypeSafe's protocol, and `:free` chat models label
   candidates on request.
 
@@ -131,7 +131,7 @@ This adds findings, so it waits until automation exists to absorb them.
 ### Rule search
 
 - One `search` tool over rules, judgments, findings, examples, symbols and
-  revisions, for rules that rules cannot capture precisely.
+  revisions, for decisions that rules cannot capture precisely.
 - **Ranking:** a structured filter, then BM25 (FTS5), the project's embedding model and
   structural signals, fused with Reciprocal Rank Fusion.
 - **Hooks** search when a task starts and before a file's first edit, first in shadow
@@ -147,11 +147,10 @@ This adds findings, so it waits until automation exists to absorb them.
 
 Public adoption waits until the loop has been shown working.
 
-- Prebuilt binaries are done as pre-releases (see [install](install.md)); the public
-  release stays.
+- Prebuilt binaries are done as pre-releases (see [install](install.md)).
 - `lighthouse init` detects languages and proposes a starter set, including mined
   rules.
-- Public release, and a docs pass: each document holds only what its reader needs.
+- Public release (still to come), and a docs pass: each document holds only what its reader needs.
 
 ### Later
 

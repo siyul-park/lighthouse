@@ -67,7 +67,7 @@ struct Planting<'a> {
 /// rules and the catalog the rules.
 pub type Plant<'a> = Box<dyn Fn(Files) -> Result<Planted, String> + Send + Sync + 'a>;
 
-/// The rules and rules an example plants.
+/// The compiled rules and the catalog an example plants.
 pub struct Planted {
     pub registry: Registry,
     pub catalog: Catalog,
@@ -717,7 +717,7 @@ fn rules_config(
     for (rule, example) in rules {
         let level = rule
             .severity
-            .ok_or_else(|| "a rule without severity has no rule".to_owned())?;
+            .ok_or_else(|| "a rule without severity has no level".to_owned())?;
         let mut own = toml::Table::new();
         for (key, value) in example.iter().flat_map(|options| options.iter()) {
             own.insert(key.clone(), toml_value(value)?);

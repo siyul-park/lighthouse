@@ -44,8 +44,8 @@ pub struct RuleRow {
     pub status: Implementation,
     pub severity: String,
     pub title: String,
-    /// How far the rule can be reasoned about, and why; absent for a rule
-    /// with no rule in the catalog.
+    /// How far the rule can be reasoned about, and why; absent for a compiled
+    /// rule with no catalog rule.
     #[serde(flatten)]
     pub tier: Option<Classified>,
 }
@@ -259,7 +259,7 @@ pub fn rule_text(session: &Session, id: &str) -> Result<String> {
     Ok(rule_markdown(rule, ENTRY))
 }
 
-/// The text that explains a rule or rule: context, requirement, examples and
+/// The text that explains a rule: context, requirement, examples and
 /// status, then the rule's analyzers and capabilities.
 pub fn explain(catalog: &Catalog, registry: &Registry, id: &str) -> Result<String> {
     let rule = catalog.rule(id);

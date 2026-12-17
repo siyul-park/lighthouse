@@ -7,8 +7,8 @@ Inspect, author, test and evaluate rules
 Usage: lighthouse rule [OPTIONS] <COMMAND>
 
 Commands:
-  list     List the rules that have a rule
-  show     Show a rule or rule: context, requirement, examples and status
+  list     List the rules that are checked
+  show     Show a rule: context, requirement, examples and status
   create   Add a project-local rule from a Rule document
   update   Replace a project-local rule with a Rule document
   signals  List the session signals: what the hooks heard of design decisions

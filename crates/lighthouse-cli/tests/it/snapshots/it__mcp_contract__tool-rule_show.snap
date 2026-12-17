@@ -9,13 +9,13 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "Show a rule or rule: context, requirement, examples and status",
+  "description": "Show a rule: context, requirement, examples and status",
   "inputSchema": {
     "additionalProperties": false,
     "description": "`rule show`.",
     "properties": {
       "id": {
-        "description": "A rule or rule id such as `design/exported-doc`.",
+        "description": "A rule id such as `design/exported-doc`.",
         "type": "string"
       }
     },
@@ -245,5 +245,5 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
     "title": "RuleShow",
     "type": "object"
   },
-  "title": "Show a rule or rule: context, requirement, examples and status"
+  "title": "Show a rule: context, requirement, examples and status"
 }

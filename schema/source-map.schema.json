@@ -39,12 +39,6 @@
       "additionalProperties": false,
       "description": "One sentence of a source document and where it went.",
       "properties": {
-        "note": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "omitted": {
           "description": "Why no rule covers this line.",
           "type": [

@@ -42,11 +42,11 @@ target/release/lighthouse docs generate              # rewrite the generated doc
 
 ## Conventions
 
-- One behaviour has one implementation. Search for an existing owner and extend it before adding a symbol.
+- One behavior has one implementation. Search for an existing owner and extend it before adding a symbol.
 - The incremental graph (`lighthouse-graph`) is the only cache of analysis. Do not add another.
 - Nothing falls back silently. What was not checked is reported as incomplete, never as passed.
 - Fix a finding on this repository in the code, or fix the rule that is wrong. Do not add a `lighthouse:` directive, a suppression or an override.
-- A rule's id and uid never change. Changing its requirement, severity, scope or params expires its judgments: say so in the commit.
+- A rule's uid never changes, also when the rule is renamed. Changing its requirement, severity, scope or params expires its judgments: say so in the commit.
 - Generated files change through their generator: `docs/cli.md`, `docs/mcp.md`, `docs/rules/`, `skills/lighthouse/SKILL.md` (`lighthouse docs generate`) and `schema/` (`lighthouse schema --write schema`).
 - A change to the wire bumps the protocol version and updates every plugin's SDK in the same commit.
 - Resource keys are lowerCamelCase; names an author defines and CEL reads (`params`, variables, attribute fields) are snake_case.
@@ -60,7 +60,7 @@ Write the failing test first; the steps are in [docs/workflow.md](docs/workflow.
 
 - `lighthouse check` fails until `target/plugins` exists, because `lighthouse.toml` names the plugins there. Each worktree has its own.
 - The pre-commit hook checks the staged files with the `lighthouse` on `PATH`. Enable it once per clone with `git config core.hooksPath .githooks`, and put this tree's build first: `export PATH="$PWD/target/release:$PWD/target/tools:$PATH"`.
-- `make lint` and `make rules` fail on a skipped example. They need `lychee`, `markdownlint-cli2`, `prettier` and `ruff`; the versions are in `.github/workflows/ci.yml`.
+- `make lint` and `make rules` fail on a skipped example. They need `lychee`, `markdownlint-cli2`, `prettier` and `ruff`; the versions CI uses, except ruff's, are in `.github/workflows/ci.yml`.
 - Programs that rules run are sandboxed without network, so Go modules must already be cached. `make plugins tools` does that.
 - The Go tools are pinned in `scripts/tools/go.mod` and installed into `target/tools`.
 

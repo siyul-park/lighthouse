@@ -2,13 +2,13 @@
 source: crates/lighthouse-cli/tests/it/surface.rs
 expression: "printed(dir.path(), &args)"
 ---
-Show a rule or rule: context, requirement, examples and status
+Show a rule: context, requirement, examples and status
 
 Usage: lighthouse rule show [OPTIONS] <ID>
 
 Arguments:
   <ID>
-          A rule or rule id such as `design/exported-doc`
+          A rule id such as `design/exported-doc`
 
 Options:
       --config <FILE>

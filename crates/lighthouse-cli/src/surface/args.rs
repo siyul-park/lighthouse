@@ -189,7 +189,7 @@ pub struct RuleListArgs {
 #[derive(Debug, Default, Clone, Args, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RuleShowArgs {
-    /// A rule or rule id such as `design/exported-doc`.
+    /// A rule id such as `design/exported-doc`.
     #[arg(value_name = "ID")]
     pub id: String,
 }

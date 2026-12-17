@@ -14,7 +14,7 @@ spec:
     - max-lines
     - max-len
   - name: annotations
-    title: Source annotations
+    title: Source directives
     intro: A finding that is right to leave in place can be allowed where it happens,
       in a comment that a reviewer sees in the diff.
     rules:

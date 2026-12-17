@@ -135,14 +135,14 @@ pub struct Process {
 /// `rule <verb>`.
 #[derive(Debug, Subcommand)]
 pub enum RuleCommand {
-    /// List the rules that have a rule.
+    /// List the rules that are checked.
     List {
         #[command(flatten)]
         args: RuleListArgs,
         #[command(flatten)]
         output: FormatArg,
     },
-    /// Show a rule or rule: context, requirement, examples and status.
+    /// Show a rule: context, requirement, examples and status.
     Show {
         #[command(flatten)]
         args: RuleShowArgs,

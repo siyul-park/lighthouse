@@ -33,7 +33,8 @@ simplify the affected design until its scope reaches a fixed point
 
 1. **Scope.** Start from the requirement, not from the diff: list the affected files, entry points,
    owners and constraints, and state the changed responsibility in one sentence. Review within a
-   file, across the files of a package, then across the packages of a module. In repository-wide
+   file, across the files of a package, then across the packages of a module. At each level look at
+   cohesion, ownership, dependency direction and whether each boundary is needed. In repository-wide
    work take lower-dependency packages before their consumers. A fixed point at one level is not one
    at the next.
 2. **Top Down.** From the owning scope (a file, package or module), review in this order: its
@@ -46,13 +47,18 @@ simplify the affected design until its scope reaches a fixed point
    merge, narrow, make private, rename or replace it when a simpler existing structure gives the same
    contract. Look for dead fields, stale parameters, wrappers, aliases, shims, one-call
    indirections, duplicate state and duplicate ownership.
-4. **Simplify.** Make five passes in order: remove or merge dead symbols, duplicate state or
-   helpers and redundant owners; narrow visibility, fields, operations, lifetime and ownership;
-   simplify control flow (branches, state transitions, temporaries, delegation); simplify mechanics
-   (redundant work, allocation, conversion, traversal, lookup) while behavior and required
-   performance stay intact; keep the contract tests, remove the structure-only tests and describe
-   the final state in the docs. Extract a symbol only on the evidence in
+4. **Simplify.** Make five passes, in this order:
+   1. Remove or merge dead symbols, duplicate state or helpers, and redundant owners.
+   2. Narrow visibility, fields, operations, lifetime and ownership.
+   3. Simplify control flow: branches, state transitions, temporaries, delegation.
+   4. Simplify mechanics: redundant work, allocation, conversion, traversal, lookup. Behavior and
+      required performance stay intact.
+   5. Keep the contract tests, remove the structure-only ones, and make the docs describe the final
+      state.
+
+   Extract a symbol only on the evidence in
    [When to extract](principles/refactoring.md#when-to-extract).
+
 5. **Restart.** After a structural change to ownership, control flow, interfaces, abstractions or
    package boundaries, go back to Top Down.
 
@@ -86,11 +92,13 @@ requirement, severity, scope or params starts a new [meaning version](architectu
 
 ## Report
 
-End with seven headings: **Top Down**, **Bottom Up** and **Validation** hold findings or PASS;
-**Simplification** holds the remaining safe improvements or FIXED POINT; **Changes** holds the
-meaningful structural simplifications; **Rejected** holds each candidate that was considered with
-the evidence that blocks it (an invariant, compatibility, ownership or measured cost), and leaves
-out what is speculative or trivial; **Risk** holds unresolved concerns of correctness,
-compatibility, lifecycle, concurrency or performance.
+End with these seven headings:
+
+- **Top Down**, **Bottom Up**, **Validation**: the findings of each, or PASS.
+- **Simplification**: the safe improvements that remain, or FIXED POINT.
+- **Changes**: the structural simplifications that matter.
+- **Rejected**: each candidate that was considered, with the evidence that blocks it: an invariant,
+  compatibility, ownership or a measured cost. Leave out the speculative and the trivial.
+- **Risk**: unresolved concerns of correctness, compatibility, lifecycle, concurrency or performance.
 
 Do not report completion while a known safe structural improvement or an unresolved finding remains.
