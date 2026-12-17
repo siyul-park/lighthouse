@@ -415,6 +415,8 @@ pub enum StatusFilter {
     Open,
     /// Kept out of reports by a judgment.
     Suppressed,
+    /// A suppression an agent proposed, awaiting `review accept`.
+    Proposed,
     /// Judged `notApplicable`, so the rule is too broad.
     Narrowing,
     /// Of a rule the configuration no longer enables.
@@ -430,6 +432,7 @@ impl From<StatusFilter> for lighthouse_session::review::StatusFilter {
         match status {
             StatusFilter::Open => Self::Open,
             StatusFilter::Suppressed => Self::Suppressed,
+            StatusFilter::Proposed => Self::Proposed,
             StatusFilter::Narrowing => Self::Narrowing,
             StatusFilter::Inactive => Self::Inactive,
             StatusFilter::Resolved => Self::Resolved,
@@ -477,9 +480,43 @@ impl ReviewResolveArgs {
             judgment: self.judgment.into(),
             reason: self.reason.clone(),
             suppress: self.suppress.clone(),
-            attribution: ctx.attribution(self.attributed.attributed_to.as_deref())?,
+            proposed: false,
+            attribution: ctx.review_attribution(self.attributed.attributed_to.as_deref())?,
             commit: head(&ctx.root()?),
             expect_seen: self.seen.clone(),
+            lighthouse_version: env!("CARGO_PKG_VERSION").to_owned(),
+        })
+    }
+}
+
+/// `review accept`.
+#[derive(Debug, Clone, Args, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewAcceptArgs {
+    #[command(flatten)]
+    #[serde(flatten)]
+    pub finding: FingerprintArgs,
+    /// Why you accept it, written for the next reader.
+    #[arg(long)]
+    pub reason: Option<String>,
+    #[command(flatten)]
+    #[serde(flatten)]
+    pub attributed: Attributed,
+}
+
+impl ReviewAcceptArgs {
+    /// The judgment that accepts, attributed by `ctx` and made at the
+    /// project's current commit. The suppression is the proposed one.
+    pub fn judgment(&self, ctx: &Context) -> Result<NewJudgment> {
+        Ok(NewJudgment {
+            fingerprint: self.finding.fingerprint.clone(),
+            judgment: Judgment::Fail,
+            reason: self.reason.clone(),
+            suppress: None,
+            proposed: false,
+            attribution: ctx.review_attribution(self.attributed.attributed_to.as_deref())?,
+            commit: head(&ctx.root()?),
+            expect_seen: None,
             lighthouse_version: env!("CARGO_PKG_VERSION").to_owned(),
         })
     }

@@ -50,6 +50,7 @@ pub fn review(fingerprint: &str, judgment: Judgment) -> NewJudgment {
         judgment,
         reason: None,
         suppress: None,
+        proposed: false,
         attribution: Attribution::new(AgentKind::SoftwareAgent, Some("claude".to_owned())),
         commit: Some("def456".to_owned()),
         expect_seen: None,

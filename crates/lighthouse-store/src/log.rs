@@ -255,12 +255,16 @@ impl JsonSchema for JudgmentEvent {
 impl SuppressionEvent {
     /// The external suppression that goes with `judgment`, written by whoever
     /// wrote the judgment, at the same time.
-    pub(crate) fn external(judgment: &JudgmentEvent, justification: &str) -> Result<Self, Error> {
+    pub(crate) fn external(
+        judgment: &JudgmentEvent,
+        justification: &str,
+        status: SuppressionStatus,
+    ) -> Result<Self, Error> {
         let spec = SuppressionSpec {
             judgment: judgment.id.clone(),
             fingerprint: judgment.spec.fingerprint.clone(),
             kind: SuppressionKind::External,
-            status: SuppressionStatus::Accepted,
+            status,
             justification: justification.to_owned(),
             was_attributed_to: judgment.spec.was_attributed_to.clone(),
             generated_at_time: judgment.spec.generated_at_time.clone(),

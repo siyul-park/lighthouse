@@ -296,6 +296,7 @@ pub(super) fn finding_record(row: &Row, standings: &Standings) -> rusqlite::Resu
         judgment: ruling.as_ref().map(|r| r.judgment),
         standing,
         justification: ruling.as_ref().and_then(|r| r.justification.clone()),
+        proposal: ruling.as_ref().and_then(|r| r.proposal.clone()),
         allowance,
         narrowing: ruling
             .as_ref()

@@ -12,6 +12,7 @@ Commands:
   list     List the findings that ask for review
   show     Show one finding: where it is, its evidence and its latest review
   resolve  Record a judgment on a finding
+  accept   Accept the suppression an agent proposed for a finding
   history  Show every judgment recorded on a finding, oldest first
   prune    Delete resolved and inactive findings that nobody judged
   help     Print this message or the help of the given subcommand(s)

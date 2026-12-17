@@ -556,6 +556,7 @@ Commands:
   list     List the findings that ask for review
   show     Show one finding: where it is, its evidence and its latest review
   resolve  Record a judgment on a finding
+  accept   Accept the suppression an agent proposed for a finding
   history  Show every judgment recorded on a finding, oldest first
   prune    Delete resolved and inactive findings that nobody judged
   help     Print this message or the help of the given subcommand(s)
@@ -584,6 +585,7 @@ Options:
           Possible values:
           - open:       Still reported and not suppressed
           - suppressed: Kept out of reports by a judgment
+          - proposed:   A suppression an agent proposed, awaiting `review accept`
           - narrowing:  Judged `notApplicable`, so the rule is too broad
           - inactive:   Of a rule the configuration no longer enables
           - resolved:   No longer reported by a complete run
@@ -709,6 +711,46 @@ Examples:
   lighthouse review resolve 3fa9c1e --judgment pass --reason 'the helper is generated'
   lighthouse review resolve 3fa9c1e --judgment fail --suppress 'tracked in #214'
   lighthouse review resolve 3fa9c1e --judgment notApplicable --attributed-to agent:claude
+```
+
+## `lighthouse review accept`
+
+```text
+Accept the suppression an agent proposed for a finding.
+
+An agent's `review resolve --judgment fail --suppress` is a proposal: it hides nothing until another reviewer accepts it here. Accepting records a `fail` by you with the proposed justification, and puts the suppression where the finding is (a directive in the code when the target holds one, else an external suppression). The proposer cannot accept its own proposal, and an agent must name itself with --attributed-to agent:<id>.
+
+Usage: lighthouse review accept [OPTIONS] <FP>
+
+Arguments:
+  <FP>
+          A fingerprint, or the start of one (at least 7 characters)
+
+Options:
+      --reason <REASON>
+          Why you accept it, written for the next reader
+
+      --attributed-to <WHO>
+          Who this is attributed to: `person` or `agent`, with an id after a colon (`agent:claude`). Default: the person from `git config user.name` on the command line, the client's name through MCP
+          
+          [env: LIGHTHOUSE_ATTRIBUTED_TO=]
+
+      --format <FORMAT>
+          `text` for people, `json` for programs (its schema: `lighthouse schema`)
+
+          Possible values:
+          - text: The human form
+          - json: One JSON document on one line
+          
+          [default: text]
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Examples:
+  lighthouse review list --status proposed
+  lighthouse review accept 3fa9c1e --reason 'tracked in #214'
+  lighthouse review accept 3fa9c1e --attributed-to agent:opus-review
 ```
 
 ## `lighthouse review history`

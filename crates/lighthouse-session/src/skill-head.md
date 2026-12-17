@@ -42,7 +42,10 @@ judged is remembered with its reason and is not raised again.
    rules that authored `warn` or `info`, whatever level the configuration
    reports them at): fix them, or record a judgment with `review_resolve`.
    `fail` means the finding is right; add `suppress: {justification}` to leave
-   it in place on purpose. `pass` means the code conforms (a false positive).
+   it in place on purpose: yours is a proposal that hides nothing until another
+   reviewer accepts it with `review_accept` (pass a distinct `attributedTo:
+   "agent:<id>"`; you cannot accept your own, and a person is refused through
+   MCP). `pass` means the code conforms (a false positive).
    `notApplicable` means the rule does not apply here, a hint to narrow
    it. Give a `reason` that says why, written for the next reader. Pass `seen`
    (the `seen` evidence of a review task) so a judgment is refused if the

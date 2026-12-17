@@ -235,34 +235,86 @@ pub fn resolve(root: &Path, review: &NewJudgment) -> Result<Recorded> {
 }
 
 /// Records the judgment like [`resolve`], and puts the suppression that goes
-/// with a `fail` where the finding is: a person's `--suppress` is written as
+/// with a `fail` where the finding is. A person's `--suppress` is written as
 /// a directive in the code when the target holds one and the write verifies,
 /// and recorded in the judgment log otherwise, the answer saying which and
-/// why. `session` is needed when there is a suppression to place.
+/// why. An agent's is a proposal: recorded `underReview`, hiding nothing,
+/// until someone else accepts it with [`accept`]. `session` is needed when
+/// there is a directive to write.
 pub fn resolve_placed(
     root: &Path,
     session: Option<&Session>,
     review: &NewJudgment,
 ) -> Result<Recorded> {
-    let Some(why) = review.suppress.as_deref() else {
+    if review.suppress.is_none() {
         return resolve(root, review);
-    };
+    }
+    let proposes =
+        review.judgment == Judgment::Fail && review.attribution.kind == AgentKind::SoftwareAgent;
+    if proposes {
+        let mut recorded = resolve(
+            root,
+            &NewJudgment {
+                proposed: true,
+                ..review.clone()
+            },
+        )?;
+        recorded.suppression = Some(Placed::proposal());
+        return Ok(recorded);
+    }
+    settle(root, session, review)
+}
+
+/// Accepts the suppression an agent proposed for the finding `review` names:
+/// a `fail` by the acceptor, with the proposed justification, placed like a
+/// person's: written in the code when the target holds a directive, else
+/// recorded as an accepted external suppression. The proposer cannot accept
+/// its own proposal, and an agent that names no id cannot accept at all, so
+/// that a second reviewer is always someone else.
+pub fn accept(root: &Path, session: &Session, review: &NewJudgment) -> Result<Recorded> {
     long_enough(&review.fingerprint)?;
-    let placed =
-        if review.judgment == Judgment::Fail && review.attribution.kind == AgentKind::Person {
-            let session = session.ok_or("placing a suppression needs the project's session")?;
-            let finding = show(root, &review.fingerprint)?;
-            suppress::place(session, &finding, why)?
-        } else {
-            Placed::external(None)
-        };
-    let recorded = NewJudgment {
-        suppress: (placed.kind == SuppressionKind::External).then(|| why.to_owned()),
-        ..review.clone()
+    let by = &review.attribution;
+    if by.kind == AgentKind::SoftwareAgent && by.id.is_none() {
+        return Err(
+            "an agent must name itself to accept a suppression (`--attributed-to agent:<id>`)"
+                .into(),
+        );
+    }
+    let finding = show(root, &review.fingerprint)?;
+    let fingerprint = finding.fingerprint.clone();
+    let proposal = finding.proposal.clone().ok_or_else(|| {
+        format!("no suppression is proposed for {fingerprint}: it is not awaiting review")
+    })?;
+    if proposal.by.kind == by.kind && proposal.by.id == by.id {
+        return Err(format!(
+            "{} proposed this suppression and cannot accept it: another reviewer must (`--attributed-to` names who)",
+            who(&proposal.by)
+        )
+        .into());
+    }
+    settle(
+        root,
+        Some(session),
+        &NewJudgment {
+            judgment: Judgment::Fail,
+            suppress: Some(proposal.justification),
+            proposed: false,
+            fingerprint,
+            ..review.clone()
+        },
+    )
+}
+
+/// An attribution as `--attributed-to` writes it.
+pub fn who(by: &Attribution) -> String {
+    let kind = match by.kind {
+        AgentKind::Person => "person",
+        AgentKind::SoftwareAgent => "agent",
     };
-    let mut recorded = resolve(root, &recorded)?;
-    recorded.suppression = Some(placed);
-    Ok(recorded)
+    match &by.id {
+        Some(id) => format!("{kind}:{id}"),
+        None => kind.to_owned(),
+    }
 }
 
 /// Records the judgments one after the other, opening the store and reading
@@ -289,6 +341,28 @@ pub fn resolve_all(root: &Path, reviews: &[NewJudgment]) -> Result<Vec<Result<Re
         .iter()
         .map(|review| record(&mut store, review))
         .collect())
+}
+
+/// Places the accepted suppression of a `fail` and records the judgment: the
+/// directive when it can be written (the judgment is then alone), else the
+/// external suppression with it.
+fn settle(root: &Path, session: Option<&Session>, review: &NewJudgment) -> Result<Recorded> {
+    let why = review.suppress.as_deref().unwrap_or_default();
+    long_enough(&review.fingerprint)?;
+    let placed = if review.judgment == Judgment::Fail {
+        let session = session.ok_or("placing a suppression needs the project's session")?;
+        let finding = show(root, &review.fingerprint)?;
+        suppress::place(session, &finding, why)?
+    } else {
+        Placed::external(None)
+    };
+    let recorded = NewJudgment {
+        suppress: (placed.kind == SuppressionKind::External).then(|| why.to_owned()),
+        ..review.clone()
+    };
+    let mut recorded = resolve(root, &recorded)?;
+    recorded.suppression = Some(placed);
+    Ok(recorded)
 }
 
 /// `finding` with how its fix runs and its brief.

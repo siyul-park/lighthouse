@@ -172,6 +172,7 @@ fn note(standing: Standing, judgment: Judgment, justification: Option<String>) -
             standing: other,
             judgment,
             justification,
+            proposal: None,
         })
         .unwrap_or_default(),
     }

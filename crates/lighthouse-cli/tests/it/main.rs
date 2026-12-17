@@ -60,6 +60,7 @@ mod sarif_places;
 mod serve;
 mod skill;
 mod spec;
+mod suppress_propose;
 mod suppress_write;
 mod surface;
 mod tools;

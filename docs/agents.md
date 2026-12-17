@@ -66,7 +66,8 @@ output as `structuredContent` (validated by the tool's `outputSchema`, the schem
 | `rule_check` | `rule check` | `RuleCheck`: whether a rule holds together with the rules in force |
 | `review_list` | `review list` | `ReviewList` |
 | `review_show` | `review show` | `Finding`: one finding in full; `detail: "full"` adds why it is as it is: `precedence` (the layers its severity went through), `suppressions` (the judgment that hides it or not) and `precedents` (judgments on other findings of its rule) |
-| `review_resolve` | `review resolve` | `ResolveReport` |
+| `review_resolve` | `review resolve` | `ResolveReport`: `suppression` says where a `fail`'s suppression went (`inSource` with `file` and `line`, `external`, or a proposal `underReview`), and `refused` why it is not in the code |
+| `review_accept` | `review accept` | `ResolveReport`: accepts the suppression an agent proposed |
 | `review_history` | `review history` | `JudgmentHistory` |
 | `model_list`, `model_train` | `model list`, `model train` | `ModelList`, `TrainReport` |
 
@@ -237,6 +238,28 @@ Every judgment recorded through the server is attributed to a `SoftwareAgent`. T
 client sent in `clientInfo` at `initialize`, else `mcp-agent`. The CLI keeps its own rule
 (`--attributed-to person|agent[:<id>]`, `$LIGHTHOUSE_ATTRIBUTED_TO`, then the person
 configured for the repository or `$USER`).
+
+A `person` is refused for `review_resolve` and `review_accept`: a person's judgment
+outranks every agent's, so an agent that named itself a person would outrank any
+judgment it disagrees with. `lighthouse init --agent claude-code` writes
+`LIGHTHOUSE_ATTRIBUTED_TO=agent:claude-code` into the `env` of `.claude/settings.json`, so
+that the commands the agent runs through Bash are the agent's too. Attribution stays
+self-declared: these guards catch a slip, not a determined caller.
+
+### Suppressions an agent proposes
+
+An agent's `review_resolve` with `judgment: "fail"` and `suppress` is a proposal: the
+suppression is recorded `underReview`, hides nothing, and the finding stays reported with
+the note `suppression proposed by agent:<id>, awaiting review`. `review_list` with
+`status: "proposed"` lists the proposals. Another reviewer settles one with
+`review_accept` (`lighthouse review accept <fingerprint>`): a `fail` by the acceptor with
+the proposed justification, put where the finding is (a directive in the code when the
+target holds one, else an `accepted` external suppression). The proposer cannot accept
+its own proposal, and an agent that names no id cannot accept: in Claude Code the
+proposer and the client are both `claude-code`, so the reviewer passes a distinct id
+(`attributedTo: "agent:opus-review"`). A person may always accept. There is no reject
+verb: a later `fail` without `suppress` by an equal or stronger reviewer outranks the
+proposal.
 
 ### Authoring rules
 

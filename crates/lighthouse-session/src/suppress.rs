@@ -58,6 +58,14 @@ impl Placed {
         }
     }
 
+    /// A suppression an agent proposed, awaiting review.
+    pub fn proposal() -> Self {
+        Self {
+            status: SuppressionStatus::UnderReview,
+            ..Self::external(None)
+        }
+    }
+
     fn written(file: &str, line: u32, also_allowed: usize) -> Self {
         Self {
             kind: SuppressionKind::InSource,

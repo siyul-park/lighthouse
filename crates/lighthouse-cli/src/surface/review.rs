@@ -3,7 +3,7 @@
 
 use std::fmt::Write;
 
-use lighthouse_model::{Fingerprint, SuppressionKind};
+use lighthouse_model::{Fingerprint, SuppressionKind, SuppressionStatus};
 use lighthouse_report::{Entry, GroupOptions, Grouped, Groups};
 use lighthouse_session::{
     Fixing, catalog_at,
@@ -15,7 +15,10 @@ use serde_json::{Map, json};
 
 use crate::surface::{
     Result,
-    args::{Detail, FingerprintArgs, ReviewListArgs, ReviewResolveArgs, ReviewShowArgs},
+    args::{
+        Detail, FingerprintArgs, ReviewAcceptArgs, ReviewListArgs, ReviewResolveArgs,
+        ReviewShowArgs,
+    },
     list::{omitted_line, page},
     reply::{Context, Format, Reply},
 };
@@ -178,6 +181,12 @@ pub fn prune(ctx: &Context, older_than: Option<u32>) -> Result<Reply> {
     )))
 }
 
+/// `review accept`.
+pub fn accept(ctx: &Context, args: &ReviewAcceptArgs, format: Format) -> Result<Reply> {
+    let recorded = review::accept(&ctx.root()?, &ctx.session()?, &args.judgment(ctx)?)?;
+    reply_of(&recorded, format)
+}
+
 /// `review resolve`.
 pub fn resolve(ctx: &Context, args: &ReviewResolveArgs, format: Format) -> Result<Reply> {
     let judgment = args.judgment(ctx)?;
@@ -187,6 +196,11 @@ pub fn resolve(ctx: &Context, args: &ReviewResolveArgs, format: Format) -> Resul
         .then(|| ctx.session())
         .transpose()?;
     let recorded = review::resolve_placed(&ctx.root()?, session.as_ref(), &judgment)?;
+    reply_of(&recorded, format)
+}
+
+/// What recording a judgment says: the record, and what the user should know.
+fn reply_of(recorded: &Recorded, format: Format) -> Result<Reply> {
     let mut notes = Vec::new();
     if let Some(e) = &recorded.catalog_error {
         notes.push(format!(
@@ -194,13 +208,17 @@ pub fn resolve(ctx: &Context, args: &ReviewResolveArgs, format: Format) -> Resul
         ));
     }
     notes.extend(recorded.warnings.iter().map(|w| format!("warning: {w}")));
-    let reply = Reply::data(format, &recorded, || resolved_text(&recorded))?;
+    let reply = Reply::data(format, recorded, || resolved_text(recorded))?;
     Ok(reply.with_messages(&notes))
 }
 
 fn resolved_text(recorded: &Recorded) -> String {
     let event = &recorded.event;
     let suppressed = match (&recorded.suppression, event.suppressions.first()) {
+        (_, Some(s)) if s.spec.status == SuppressionStatus::UnderReview => format!(
+            " and a proposed suppression ({}) that hides nothing until another reviewer runs `lighthouse review accept`",
+            s.spec.justification
+        ),
         (_, Some(s)) => format!(
             " and an {} suppression ({})",
             s.spec.kind, s.spec.justification
@@ -301,6 +319,13 @@ fn review_text(finding: &FindingRecord) -> String {
     let Some(judgment) = finding.judgment else {
         return "-".to_owned();
     };
+    if let Some(proposal) = &finding.proposal {
+        return format!(
+            "fail (suppression proposed by {}: {})",
+            review::who(&proposal.by),
+            proposal.justification
+        );
+    }
     let base = match &finding.justification {
         Some(justification) => format!("{judgment}:{justification}"),
         None => judgment.to_string(),

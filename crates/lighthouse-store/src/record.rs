@@ -194,6 +194,8 @@ pub enum StatusFilter {
     Suppressed,
     /// Judged `notApplicable`: the rule should be narrowed.
     Narrowing,
+    /// A suppression proposed and awaiting `review accept`.
+    Proposed,
     /// Of a rule the configuration no longer enables.
     Inactive,
     /// No longer reported by a complete run.
@@ -211,6 +213,7 @@ impl StatusFilter {
         match self {
             Self::Open => finding.resolved_at.is_none() && finding.inactive_at.is_none() && !hidden,
             Self::Suppressed => hidden,
+            Self::Proposed => finding.proposal.is_some() && !hidden,
             Self::Narrowing => hidden && finding.narrowing,
             Self::Inactive => finding.inactive_at.is_some() && !hidden,
             Self::Resolved => finding.resolved_at.is_some(),
@@ -226,6 +229,16 @@ pub struct Ruling {
     pub judgment: Judgment,
     /// The justification of the suppression that goes with it, if any.
     pub justification: Option<String>,
+    /// The suppression proposed with it, if it awaits review.
+    pub proposal: Option<Proposed>,
+}
+
+/// A suppression an agent proposed and nobody accepted yet.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Proposed {
+    pub by: Attribution,
+    pub justification: String,
 }
 
 /// What the latest judgment does to a finding now.
@@ -278,6 +291,8 @@ pub struct NewJudgment {
     pub reason: Option<String>,
     /// The justification of an external suppression recorded with a `fail`.
     pub suppress: Option<String>,
+    /// The suppression is a proposal, `underReview` until someone accepts it.
+    pub proposed: bool,
     pub attribution: Attribution,
     /// The commit the judged code was at, when known.
     pub commit: Option<String>,
@@ -339,6 +354,9 @@ pub struct FindingRecord {
     /// The justification of the suppression that goes with the judgment.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub justification: Option<String>,
+    /// The suppression an agent proposed that awaits review.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub proposal: Option<Proposed>,
     /// The directive that allows the finding, as the last run saw it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub allowance: Option<Allowance>,

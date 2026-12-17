@@ -6,7 +6,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use lighthouse_model::{Judgment, STATE_DIR};
+use lighthouse_model::{Judgment, STATE_DIR, SuppressionStatus};
 use rayon::prelude::*;
 use rusqlite::{
     Connection, ErrorCode, OptionalExtension, Transaction, TransactionBehavior, named_params,
@@ -271,7 +271,15 @@ impl Store {
             lighthouse_model::now(),
         )?;
         if let Some(justification) = &review.suppress {
-            let suppression = SuppressionEvent::external(&event, justification)?;
+            let suppression = SuppressionEvent::external(
+                &event,
+                justification,
+                if review.proposed {
+                    SuppressionStatus::UnderReview
+                } else {
+                    SuppressionStatus::Accepted
+                },
+            )?;
             event.suppressions.push(suppression);
         }
         if let Some(path) = &self.log {

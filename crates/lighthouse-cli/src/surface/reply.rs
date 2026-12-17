@@ -132,6 +132,23 @@ impl Context {
         attribute_to(spec, &default)
     }
 
+    /// Who a judgment is attributed to. Through MCP the person is never
+    /// accepted: a person outranks every agent, so an agent that wrote
+    /// `person:<name>` would outrank any judgment it disagrees with. The
+    /// command line is a person's, and attributes to the person unless told
+    /// otherwise. Attribution is self-declared: this keeps out a slip, not a
+    /// determined caller.
+    pub fn review_attribution(&self, spec: Option<&str>) -> Result<Attribution> {
+        let by = self.attribution(spec)?;
+        if self.confined() && by.kind == AgentKind::Person {
+            return Err(
+                "a person's judgment cannot be recorded through MCP: attribute it to `agent:<id>`"
+                    .into(),
+            );
+        }
+        Ok(by)
+    }
+
     /// The paths, canonical, each required to lie under the project root when
     /// the caller is confined.
     pub fn paths(&self, root: &Path, paths: &[PathBuf]) -> Result<Vec<PathBuf>> {

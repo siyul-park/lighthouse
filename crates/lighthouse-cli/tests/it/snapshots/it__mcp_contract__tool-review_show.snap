@@ -493,6 +493,74 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           "null"
         ]
       },
+      "proposal": {
+        "description": "The suppression an agent proposed that awaits review.",
+        "properties": {
+          "by": {
+            "description": "`prov:wasAttributedTo`: who a record is attributed to, with the role the\nagent had (`prov:hadRole`).",
+            "properties": {
+              "hadRole": {
+                "anyOf": [
+                  {
+                    "description": "The role a software agent had in a record, PROV's `hadRole`.",
+                    "oneOf": [
+                      {
+                        "const": "agent",
+                        "description": "A coding agent that reviewed the finding.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "model",
+                        "description": "A model that classified the subject.",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": {
+                "description": "What kind of agent a record is attributed to, a W3C PROV class.",
+                "oneOf": [
+                  {
+                    "const": "Person",
+                    "description": "A human.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "SoftwareAgent",
+                    "description": "A program, such as a coding agent or a model.",
+                    "type": "string"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          "justification": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "by",
+          "justification"
+        ],
+        "type": [
+          "object",
+          "null"
+        ]
+      },
       "reopened": {
         "description": "How many times it came back after being resolved.",
         "format": "uint32",

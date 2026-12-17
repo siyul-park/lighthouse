@@ -10,9 +10,9 @@ use crate::surface::{
     Result,
     args::{
         CheckArgs, ConfigShowArgs, DocumentArgs, FingerprintArgs, FixOptions, ModelAttachArgs,
-        ModelDetachArgs, ModelListArgs, ModelRebuildArgs, ModelTrainArgs, ReviewListArgs,
-        ReviewResolveArgs, ReviewShowArgs, RuleAskArgs, RuleCheckArgs, RuleEvalArgs, RuleListArgs,
-        RuleShowArgs, RuleSignalsArgs, RuleTestArgs, SignalDismissArgs,
+        ModelDetachArgs, ModelListArgs, ModelRebuildArgs, ModelTrainArgs, ReviewAcceptArgs,
+        ReviewListArgs, ReviewResolveArgs, ReviewShowArgs, RuleAskArgs, RuleCheckArgs,
+        RuleEvalArgs, RuleListArgs, RuleShowArgs, RuleSignalsArgs, RuleTestArgs, SignalDismissArgs,
     },
     check, config, model,
     reply::{CheckFormat, Context, FormatArg, Reply},
@@ -31,6 +31,12 @@ Examples:
   lighthouse review resolve 3fa9c1e --judgment pass --reason 'the helper is generated'
   lighthouse review resolve 3fa9c1e --judgment fail --suppress 'tracked in #214'
   lighthouse review resolve 3fa9c1e --judgment notApplicable --attributed-to agent:claude";
+
+const ACCEPT_EXAMPLES: &str = "\
+Examples:
+  lighthouse review list --status proposed
+  lighthouse review accept 3fa9c1e --reason 'tracked in #214'
+  lighthouse review accept 3fa9c1e --attributed-to agent:opus-review";
 
 const EVAL_EXAMPLES: &str = "\
 Examples:
@@ -359,6 +365,22 @@ pub enum ReviewCommand {
         #[command(flatten)]
         output: FormatArg,
     },
+    /// Accept the suppression an agent proposed for a finding.
+    ///
+    /// An agent's `review resolve --judgment fail --suppress` is a proposal:
+    /// it hides nothing until another reviewer accepts it here. Accepting
+    /// records a `fail` by you with the proposed justification, and puts the
+    /// suppression where the finding is (a directive in the code when the
+    /// target holds one, else an external suppression). The proposer cannot
+    /// accept its own proposal, and an agent must name itself with
+    /// --attributed-to agent:<id>.
+    #[command(after_long_help = ACCEPT_EXAMPLES)]
+    Accept {
+        #[command(flatten)]
+        args: ReviewAcceptArgs,
+        #[command(flatten)]
+        output: FormatArg,
+    },
     /// Show every judgment recorded on a finding, oldest first.
     History {
         #[command(flatten)]
@@ -567,6 +589,7 @@ pub fn run(ctx: &Context, action: &Action) -> Result<Reply> {
             ReviewCommand::List { args, output } => review::list(ctx, args, output.format),
             ReviewCommand::Show { args, output } => review::show(ctx, args, output.format),
             ReviewCommand::Resolve { args, output } => review::resolve(ctx, args, output.format),
+            ReviewCommand::Accept { args, output } => review::accept(ctx, args, output.format),
             ReviewCommand::History { args, output } => review::history(ctx, args, output.format),
             ReviewCommand::Prune { older_than } => review::prune(ctx, *older_than),
         },

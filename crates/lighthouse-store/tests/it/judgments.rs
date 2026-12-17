@@ -3,8 +3,8 @@
 use std::{fs, thread};
 
 use crate::support::*;
-use lighthouse_model::{Judgment, Severity};
-use lighthouse_store::{Error, Standing, State, StatusFilter, Store};
+use lighthouse_model::{AgentKind, Attribution, Judgment, Severity, SuppressionStatus};
+use lighthouse_store::{Error, Filter, Standing, State, StatusFilter, Store};
 use rusqlite::Connection;
 use serde_json::json;
 
@@ -354,4 +354,48 @@ fn a_suppression_needs_a_justification() {
         assert!(matches!(error, Error::EmptyJustification), "{blank:?}");
     }
     assert!(store.history("f1").unwrap().is_empty());
+}
+
+#[test]
+fn a_proposed_suppression_hides_nothing_until_another_reviewer_accepts_it() {
+    let mut store = memory_with(&[observed("f1", "design/a", "a.go")]);
+    let mut proposal = review("f1", Judgment::Fail);
+    proposal.suppress = Some("wire name".to_owned());
+    proposal.proposed = true;
+
+    let event = store.resolve(&proposal, stamp("sem1")).unwrap().event;
+
+    assert_eq!(
+        event.suppressions[0].spec.status,
+        SuppressionStatus::UnderReview
+    );
+    let waiting = store.finding("f1").unwrap();
+    assert_eq!(waiting.standing, Some(Standing::Judged), "still reported");
+    let proposed = waiting.proposal.expect("awaiting review");
+    assert_eq!(proposed.justification, "wire name");
+    assert_eq!(proposed.by.id.as_deref(), Some("claude"));
+    let listed = store
+        .list(&Filter {
+            rule: None,
+            status: StatusFilter::Proposed,
+        })
+        .unwrap();
+    assert_eq!(listed.len(), 1);
+
+    thread::sleep(std::time::Duration::from_millis(2));
+    let mut accepted = review("f1", Judgment::Fail);
+    accepted.suppress = Some("wire name".to_owned());
+    accepted.attribution = Attribution::new(AgentKind::Person, Some("kim".to_owned()));
+    store.resolve(&accepted, stamp("sem1")).unwrap();
+
+    let after = store.finding("f1").unwrap();
+    assert_eq!(after.standing, Some(Standing::Suppressed));
+    assert!(after.proposal.is_none());
+    let none = store
+        .list(&Filter {
+            rule: None,
+            status: StatusFilter::Proposed,
+        })
+        .unwrap();
+    assert!(none.is_empty());
 }

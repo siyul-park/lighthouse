@@ -144,6 +144,15 @@ pub fn remember(
             }
             Standing::Judged => {
                 remembered.judged.insert(d.fingerprint.clone());
+                if let Some(proposal) = &ruling.proposal {
+                    remembered.notes.insert(
+                        d.fingerprint.clone(),
+                        format!(
+                            "suppression proposed by {}, awaiting review (`lighthouse review accept`)",
+                            crate::review::who(&proposal.by)
+                        ),
+                    );
+                }
                 kept.push(d);
             }
             _ => {

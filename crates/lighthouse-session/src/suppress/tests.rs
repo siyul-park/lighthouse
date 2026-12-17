@@ -132,3 +132,12 @@ fn placed_external() {
     assert_eq!(refused.refused.as_deref(), Some("generated"));
     assert_eq!((refused.file, refused.line), (None, None));
 }
+
+#[test]
+fn placed_proposal() {
+    let proposed = Placed::proposal();
+
+    assert_eq!(proposed.kind, SuppressionKind::External);
+    assert_eq!(proposed.status, SuppressionStatus::UnderReview);
+    assert_eq!(proposed.refused, None);
+}

@@ -459,6 +459,7 @@ fn record_model_labels(root: &Path, run: &Run) -> Vec<String> {
                 judgment: lighthouse_model::Judgment::Fail,
                 reason: Some(format!("model {model} P(fail)={confidence:.2}")),
                 suppress: None,
+                proposed: false,
                 attribution: lighthouse_model::Attribution::model(model),
                 commit: None,
                 expect_seen: None,

@@ -26,8 +26,8 @@ pub use log::{
     SuppressionSpec,
 };
 pub use record::{
-    Allowance, Filter, FindingRecord, NewJudgment, Observed, Resolved, Ruling, Run, RunSummary,
-    Standing, State, StatusFilter, Subject, Unchecked, Versions,
+    Allowance, Filter, FindingRecord, NewJudgment, Observed, Proposed, Resolved, Ruling, Run,
+    RunSummary, Standing, State, StatusFilter, Subject, Unchecked, Versions,
 };
 pub use records::{Records, append_revision};
 pub use signal::{NewSignal, Proposal, Signal, SignalFilter};
