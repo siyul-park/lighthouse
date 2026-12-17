@@ -204,3 +204,44 @@ fn a_directive_in_a_fence_that_suppresses_nothing_is_reported_like_any_other() {
         "{said:?}"
     );
 }
+
+#[test]
+fn a_finding_a_directive_allows_is_remembered_and_listed_with_its_directive() {
+    let Some(dir) = project(&[(
+        "a.go",
+        "package sample\n\nfunc Open() {} // lighthouse:disable-line design/exported-doc -- kept for the wire\n",
+    )]) else {
+        return;
+    };
+    let mut client = Client::start(dir.path());
+    let found = client
+        .tool(
+            "check",
+            json!({"rule": ["design/exported-doc"], "detail": "full"}),
+        )
+        .unwrap();
+    assert_eq!(found["summary"]["allowed"], 1, "{found}");
+
+    let listed = client
+        .tool("review_list", json!({"status": "suppressed"}))
+        .unwrap();
+    let text = listed.to_string();
+    assert!(text.contains("inSource"), "{listed}");
+    assert!(text.contains("design/exported-doc"), "{listed}");
+
+    let fingerprint = listed["groups"][0]["files"]["a.go"][0][2]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let shown = client
+        .tool("review_show", json!({"fingerprint": fingerprint}))
+        .unwrap();
+    assert_eq!(shown["standing"], "allowed", "{shown}");
+    assert_eq!(shown["allowance"]["line"], 3, "{shown}");
+    assert_eq!(shown["allowance"]["justification"], "kept for the wire");
+
+    let rule = client
+        .tool("rule_show", json!({"id": "design/exported-doc"}))
+        .unwrap();
+    assert_eq!(rule["suppressions"]["inSource"], 1, "{rule}");
+}

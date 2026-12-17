@@ -86,13 +86,24 @@ pub struct Shown {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub precedence: Option<Vec<Step>>,
     /// The judgment that hides the finding or does not, and why. A finding an
-    /// in-source directive hides is not remembered, so none is told here. At
-    /// full detail.
+    /// in-source directive allows has no judgment; its `allowance` says which
+    /// directive. At full detail.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub suppressions: Option<Vec<Hiding>>,
     /// The judgments on the other findings of its rule. At full detail.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub precedents: Option<Precedents>,
+}
+
+/// How many findings of a rule each kind of suppression keeps out of the
+/// report.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Suppressions {
+    /// Allowed by a directive in the code.
+    pub in_source: usize,
+    /// Kept out by a recorded judgment.
+    pub external: usize,
 }
 
 /// Who a record is attributed to (PROV `wasAttributedTo`): `spec` is
@@ -150,6 +161,23 @@ pub fn list(root: &Path, query: &Query) -> Result<Option<Listed>> {
             .filter(|f| query.all_tiers || waits(f, query.status))
             .collect(),
         notices: store.notices().to_vec(),
+    }))
+}
+
+/// The suppressions of `rule`, as the store remembers them; `None` when no
+/// check has recorded anything yet.
+pub fn suppressions(root: &Path, rule: &str) -> Result<Option<Suppressions>> {
+    let Some(store) = Store::open_existing(root)? else {
+        return Ok(None);
+    };
+    let found = store.list(&Filter {
+        rule: Some(rule.to_owned()),
+        status: StatusFilter::Suppressed,
+    })?;
+    let in_source = found.iter().filter(|f| f.allowance.is_some()).count();
+    Ok(Some(Suppressions {
+        in_source,
+        external: found.len() - in_source,
     }))
 }
 
@@ -289,6 +317,8 @@ fn brief_of(session: &Session, rule: &Rule, finding: &FindingRecord) -> Result<S
 fn waits(finding: &FindingRecord, status: StatusFilter) -> bool {
     if status == StatusFilter::Open {
         finding.needs_review()
+    } else if finding.allowance.is_some() {
+        true
     } else {
         finding.authored_severity != Severity::Error
     }

@@ -3,7 +3,7 @@
 
 use std::fmt::Write;
 
-use lighthouse_model::Fingerprint;
+use lighthouse_model::{Fingerprint, SuppressionKind};
 use lighthouse_report::{Entry, GroupOptions, Grouped, Groups};
 use lighthouse_session::{
     Fixing, catalog_at,
@@ -235,6 +235,15 @@ fn entry(f: &FindingRecord) -> Entry {
     if let Some(judgment) = f.judgment {
         attributes.insert("judgment".to_owned(), json!(judgment));
     }
+    match f.standing {
+        Some(Standing::Allowed) => {
+            attributes.insert("kind".to_owned(), json!(SuppressionKind::InSource));
+        }
+        Some(Standing::Suppressed) => {
+            attributes.insert("kind".to_owned(), json!(SuppressionKind::External));
+        }
+        _ => {}
+    }
     Entry {
         rule: f.rule.clone(),
         severity: f.severity,
@@ -271,6 +280,9 @@ fn row(finding: &FindingRecord, fingerprint: &str) -> String {
 
 /// The latest judgment and, when it no longer applies, why.
 fn review_text(finding: &FindingRecord) -> String {
+    if let Some(allowance) = &finding.allowance {
+        return format!("allowed:{}", allowance.justification);
+    }
     let Some(judgment) = finding.judgment else {
         return "-".to_owned();
     };
@@ -320,7 +332,19 @@ fn detail(shown: &Shown) -> String {
         let pairs: Vec<String> = evidence.iter().map(|(k, v)| format!("{k}={v}")).collect();
         field("evidence:", pairs.join(" "));
     }
-    if finding.judgment.is_some() {
+    if let Some(allowance) = &finding.allowance {
+        let at = allowance.file.as_deref().map_or_else(
+            || "the code".to_owned(),
+            |file| format!("{file}:{}", allowance.line.unwrap_or_default()),
+        );
+        field(
+            "allowed:",
+            format!(
+                "{} directive at {at}: {}; delete the directive to report the finding again",
+                allowance.kind, allowance.justification
+            ),
+        );
+    } else if finding.judgment.is_some() {
         field("judgment:", review_text(finding));
     }
     why_text(shown, &mut field);
@@ -354,8 +378,8 @@ fn why_text(shown: &Shown, field: &mut impl FnMut(&str, String)) {
     }
     if let Some(p) = &shown.precedents {
         let counts = format!(
-            "{} pass, {} fail, {} notApplicable",
-            p.pass, p.fail, p.not_applicable
+            "{} pass, {} fail, {} notApplicable, {} allowed",
+            p.pass, p.fail, p.not_applicable, p.allowed
         );
         field(
             "precedents:",

@@ -25,7 +25,7 @@ Options:
           [possible values: auto, always, never]
 
       --status <STATUS>
-          Which findings: `open` is still reported and not suppressed
+          Which findings: `open` is still reported and not suppressed; `suppressed` lists those a judgment or a directive in the code keeps out, each with its `kind` (`external` or `inSource`)
 
           Possible values:
           - open:       Still reported and not suppressed

@@ -579,7 +579,7 @@ Options:
           Only the findings of these rules: ids or globs
 
       --status <STATUS>
-          Which findings: `open` is still reported and not suppressed
+          Which findings: `open` is still reported and not suppressed; `suppressed` lists those a judgment or a directive in the code keeps out, each with its `kind` (`external` or `inSource`)
 
           Possible values:
           - open:       Still reported and not suppressed
@@ -624,7 +624,7 @@ Options:
 ```text
 Show one finding: where it is, its evidence and its latest review.
 
-With --detail full, also why it is as it is: how its severity was reached layer by layer (the rule's own, the projects it extends, the project's `rules`, the `[[overrides]]` that matched), the judgment that hides it or does not, and the judgments on other findings of its rule. A finding that an in-source directive hides is not remembered and is not shown.
+With --detail full, also why it is as it is: how its severity was reached layer by layer (the rule's own, the projects it extends, the project's `rules`, the `[[overrides]]` that matched), the judgment that hides it or does not, and the judgments on other findings of its rule. A finding an in-source directive allows is shown with the directive's file, line and reason.
 
 Usage: lighthouse review show [OPTIONS] <FP>
 

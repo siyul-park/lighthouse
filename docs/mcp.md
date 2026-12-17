@@ -247,13 +247,13 @@ Result: [ReviewList](../schema/review-list.schema.json).
 | `detail` | compact \| full | `"compact"` | With `--format json`: compact groups findings by rule; full gives one record per finding with its full fingerprint and `lastSeen`. |
 | `limit` | integer \| null | `null` | List at most this many findings, errors first, and say how many were left out. Default: 50 with `--format json`, all otherwise. |
 | `rule` | string[] | `[]` | Only the findings of these rules: ids or globs. |
-| `status` | open \| suppressed \| narrowing \| inactive \| resolved \| all | `"open"` | Which findings: `open` is still reported and not suppressed. |
+| `status` | open \| suppressed \| narrowing \| inactive \| resolved \| all | `"open"` | Which findings: `open` is still reported and not suppressed; `suppressed` lists those a judgment or a directive in the code keeps out, each with its `kind` (`external` or `inSource`). |
 
 ## review_show
 
 Show one finding: where it is, its evidence and its latest review.
 
-With --detail full, also why it is as it is: how its severity was reached layer by layer (the rule's own, the projects it extends, the project's `rules`, the `[[overrides]]` that matched), the judgment that hides it or does not, and the judgments on other findings of its rule. A finding that an in-source directive hides is not remembered and is not shown.
+With --detail full, also why it is as it is: how its severity was reached layer by layer (the rule's own, the projects it extends, the project's `rules`, the `[[overrides]]` that matched), the judgment that hides it or does not, and the judgments on other findings of its rule. A finding an in-source directive allows is shown with the directive's file, line and reason.
 
 Result: [Finding](../schema/finding.schema.json).
 

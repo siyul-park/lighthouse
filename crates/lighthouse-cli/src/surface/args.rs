@@ -385,7 +385,9 @@ pub struct ReviewListArgs {
     /// Only the findings of these rules: ids or globs.
     #[arg(long, value_delimiter = ',', value_name = "ID")]
     pub rule: Vec<String>,
-    /// Which findings: `open` is still reported and not suppressed.
+    /// Which findings: `open` is still reported and not suppressed;
+    /// `suppressed` lists those a judgment or a directive in the code keeps
+    /// out, each with its `kind` (`external` or `inSource`).
     #[arg(long, value_enum, default_value_t)]
     pub status: StatusFilter,
     /// Also list findings that do not ask for review (errors, and judged

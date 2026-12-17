@@ -26,6 +26,7 @@ pub fn observed(fingerprint: &str, rule: &str, path: &str) -> Observed {
         check_revision: None,
         model_version: None,
         rule_hash: Some("full1".to_owned()),
+        allowance: None,
     }
 }
 

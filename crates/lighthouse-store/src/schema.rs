@@ -6,7 +6,7 @@ use crate::Error;
 /// is a cache of the judgment log and of what runs saw, so it has no migration
 /// chain: one with another version is dropped and built again, and the
 /// judgments come back from `judgments.jsonl`.
-pub(crate) const VERSION: i64 = 16;
+pub(crate) const VERSION: i64 = 17;
 
 /// Findings with the judgments and suppressions on them. Locators, evidence and
 /// attributes are JSON text, so nothing here assumes the artifact is code.
@@ -61,6 +61,16 @@ CREATE TABLE meta (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+
+-- The directives in the code that allow a finding, as the last run saw them:
+-- a cache of the code, rewritten by every run, not of the judgment log.
+CREATE TABLE allowances (
+    fingerprint   TEXT PRIMARY KEY,
+    kind          TEXT NOT NULL CHECK (kind IN ('inSource', 'external')),
+    file          TEXT,
+    line          INTEGER,
+    justification TEXT NOT NULL
+) WITHOUT ROWID;
 
 CREATE TABLE judgments (
     judgment_id        TEXT PRIMARY KEY,

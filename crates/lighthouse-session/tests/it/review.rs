@@ -144,6 +144,21 @@ fn list() {
 }
 
 #[test]
+fn suppressions() {
+    let dir = project("warn");
+    assert_eq!(
+        review::suppressions(dir.path(), "local/short").unwrap(),
+        None
+    );
+
+    remember(&session(dir.path()));
+    let counted = review::suppressions(dir.path(), "local/short")
+        .unwrap()
+        .unwrap();
+    assert_eq!((counted.in_source, counted.external), (0, 0));
+}
+
+#[test]
 fn show() {
     let dir = project("warn");
     let fingerprint = remember(&session(dir.path())).remove(0);

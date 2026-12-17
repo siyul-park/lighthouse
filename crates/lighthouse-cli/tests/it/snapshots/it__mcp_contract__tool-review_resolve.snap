@@ -102,6 +102,11 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                 "type": "string"
               },
               {
+                "const": "allowed",
+                "description": "A directive in the code allows the finding; the [`Allowance`] says\nwhich.",
+                "type": "string"
+              },
+              {
                 "const": "judged",
                 "description": "The finding is judged and stays in the report (`fail` with no\nsuppression).",
                 "type": "string"

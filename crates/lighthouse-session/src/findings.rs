@@ -9,7 +9,7 @@ use std::{
 use lighthouse_engine as engine;
 use lighthouse_model::{Diagnostic, Fingerprint, Incomplete, Suppressed, Suppression, slashed};
 use lighthouse_spec::{Catalog, Rule, authored_severity};
-use lighthouse_store::{Observed, Ruling, Run, Standing, Store, Subject, Unchecked};
+use lighthouse_store::{Allowance, Observed, Ruling, Run, Standing, Store, Subject, Unchecked};
 use serde_json::{Value, json};
 
 use crate::git;
@@ -182,7 +182,7 @@ pub fn apply_judgments(
 /// Why a judged finding is reported anyway; `None` when nothing needs saying.
 pub(crate) fn note(ruling: &Ruling) -> Option<String> {
     match ruling.standing {
-        Standing::Suppressed | Standing::Judged => None,
+        Standing::Suppressed | Standing::Allowed | Standing::Judged => None,
         Standing::RuleChanged => Some("judgment expired: rule changed".to_owned()),
         Standing::EvidenceChanged => Some("judgment expired: evidence changed".to_owned()),
         Standing::Unsuppressible => Some(format!(
@@ -244,7 +244,7 @@ fn observed_all(catalog: &Catalog, run: &engine::Run) -> Vec<Observed> {
 fn run_of(root: &Path, catalog: &Catalog, run: &engine::Run) -> Run {
     let (commit, dirty) = git::state(root);
     Run {
-        observed: observed_all(catalog, run),
+        observed: observed_with_allowed(catalog, run),
         reported: run.reported.iter().map(|p| slashed(p)).collect(),
         ran: run.ran.clone(),
         active: run.active.clone(),
@@ -254,6 +254,24 @@ fn run_of(root: &Path, catalog: &Catalog, run: &engine::Run) -> Run {
         catalog_version: Some(catalog.version().to_owned()),
         lighthouse_version: env!("CARGO_PKG_VERSION").to_owned(),
     }
+}
+
+/// Every finding of the run as the store records it, and those a directive
+/// in the code allows, with the directive that does.
+fn observed_with_allowed(catalog: &Catalog, run: &engine::Run) -> Vec<Observed> {
+    let mut seen = Seen::default();
+    let mut all = observed_all(catalog, run);
+    all.extend(run.suppressed.iter().map(|a| {
+        let mut record = observed(&a.diagnostic, catalog, run, &mut seen);
+        record.allowance = Some(Allowance {
+            kind: a.suppression.kind,
+            file: Some(slashed(&a.diagnostic.file)),
+            line: a.suppression.line,
+            justification: a.suppression.justification.clone(),
+        });
+        record
+    }));
+    all
 }
 
 fn observed(d: &Diagnostic, catalog: &Catalog, run: &engine::Run, seen: &mut Seen) -> Observed {

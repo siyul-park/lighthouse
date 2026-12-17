@@ -3,6 +3,52 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "A finding as `review show` gives it: the record, how its fix runs, and the\nbrief for whoever fixes it by hand or with an agent of their own when its\nfix is absent, `unsafe` or not running (the `Finding` kind).",
   "properties": {
+    "allowance": {
+      "description": "The directive that allows the finding, as the last run saw it.",
+      "properties": {
+        "file": {
+          "description": "The file of the directive and its line.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "justification": {
+          "type": "string"
+        },
+        "kind": {
+          "description": "How a suppression was declared, in the words of SARIF.",
+          "oneOf": [
+            {
+              "const": "inSource",
+              "description": "By a directive in the code.",
+              "type": "string"
+            },
+            {
+              "const": "external",
+              "description": "Outside the code: a recorded rule to leave the finding in place.",
+              "type": "string"
+            }
+          ]
+        },
+        "line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "justification"
+      ],
+      "type": [
+        "object",
+        "null"
+      ]
+    },
     "attributes": {
       "description": "What the analysis knew about the subject: language, symbol shape,\nmeasures. Frozen into a judgment's feature snapshot."
     },
@@ -320,6 +366,12 @@
     "precedents": {
       "description": "The judgments on the other findings of its rule. At full detail.",
       "properties": {
+        "allowed": {
+          "description": "Findings a directive in the code allows.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
         "fail": {
           "format": "uint",
           "minimum": 0,
@@ -390,6 +442,7 @@
         "pass",
         "fail",
         "notApplicable",
+        "allowed",
         "recent"
       ],
       "type": [
@@ -451,6 +504,11 @@
               "type": "string"
             },
             {
+              "const": "allowed",
+              "description": "A directive in the code allows the finding; the [`Allowance`] says\nwhich.",
+              "type": "string"
+            },
+            {
               "const": "judged",
               "description": "The finding is judged and stays in the report (`fail` with no\nsuppression).",
               "type": "string"
@@ -489,7 +547,7 @@
       "type": "string"
     },
     "suppressions": {
-      "description": "The judgment that hides the finding or does not, and why. A finding an\nin-source directive hides is not remembered, so none is told here. At\nfull detail.",
+      "description": "The judgment that hides the finding or does not, and why. A finding an\nin-source directive allows has no judgment; its `allowance` says which\ndirective. At full detail.",
       "items": {
         "description": "The latest judgment on a finding, and what it does to the finding now.",
         "properties": {
@@ -584,6 +642,11 @@
               {
                 "const": "suppressed",
                 "description": "The finding stays out of reports.",
+                "type": "string"
+              },
+              {
+                "const": "allowed",
+                "description": "A directive in the code allows the finding; the [`Allowance`] says\nwhich.",
                 "type": "string"
               },
               {

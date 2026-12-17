@@ -117,7 +117,11 @@ fn judgments_and_suppressions_hide_and_show_findings_the_same_in_every_run() {
         4,
         "a run without the store applies no judgment"
     );
-    assert_eq!(listing(&dir, "suppressed").len(), 3);
+    assert_eq!(
+        listing(&dir, "suppressed").len(),
+        4,
+        "three judgments and the directive that hides e"
+    );
     assert!(
         listing(&dir, "open").is_empty(),
         "the confirmed finding is judged, so it is no review task"
@@ -153,7 +157,11 @@ fn judgments_and_suppressions_hide_and_show_findings_the_same_in_every_run() {
     assert_eq!(
         suppressions("function e "),
         [serde_json::json!({
-            "kind": "inSource", "justification": "documented at its origin"
+            "kind": "inSource", "justification": "documented at its origin",
+            "location": {"physicalLocation": {
+                "artifactLocation": {"uri": "src/lib.rs", "uriBaseId": "%SRCROOT%"},
+                "region": {"startLine": 6}
+            }}
         })]
     );
     assert_eq!(
@@ -169,7 +177,7 @@ fn judgments_and_suppressions_hide_and_show_findings_the_same_in_every_run() {
     fs::create_dir_all(clone.path().join(".lighthouse")).unwrap();
     fs::write(clone.path().join(".lighthouse/judgments.jsonl"), &log).unwrap();
     assert_eq!(reported(&clone, &[]), shown);
-    assert_eq!(listing(&clone, "suppressed").len(), 3);
+    assert_eq!(listing(&clone, "suppressed").len(), 4);
 }
 
 #[test]

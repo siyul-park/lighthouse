@@ -211,6 +211,31 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           "object",
           "null"
         ]
+      },
+      "suppressions": {
+        "description": "What keeps findings of the rule out of reports; absent before a check\nrecorded anything.",
+        "properties": {
+          "external": {
+            "description": "Kept out by a recorded judgment.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "inSource": {
+            "description": "Allowed by a directive in the code.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "inSource",
+          "external"
+        ],
+        "type": [
+          "object",
+          "null"
+        ]
       }
     },
     "required": [

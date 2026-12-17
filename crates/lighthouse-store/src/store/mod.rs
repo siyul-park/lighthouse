@@ -182,6 +182,7 @@ impl Store {
             sight(&tx, fingerprint, run, &now)?;
         }
         summary.resolved = resolve_absent(&tx, run, &now)?;
+        reconcile_allowances(&tx, run)?;
         summary.deactivated = reconcile_inactive(&tx, run, &now)?;
         LastRun::write(&tx, &digest, &now)?;
         tx.commit()?;
@@ -510,6 +511,12 @@ fn observation(observed: &Observed, run: &Run) -> String {
     part(observed.rule_hash.as_deref().unwrap_or_default());
     part(&run.lighthouse_version);
     part(run.catalog_version.as_deref().unwrap_or_default());
+    if let Some(allowance) = &observed.allowance {
+        part(allowance.kind.as_str());
+        part(allowance.file.as_deref().unwrap_or_default());
+        part(&allowance.line.map(|l| l.to_string()).unwrap_or_default());
+        part(&allowance.justification);
+    }
     part(&observed.severity.to_string());
     part(&observed.authored_severity.to_string());
     for value in [
@@ -641,6 +648,35 @@ fn resolve_absent(tx: &Transaction, run: &Run, now: &str) -> Result<usize, Error
         )?;
     }
     Ok(gone.len())
+}
+
+/// Makes the allowances hold what the run saw: those of the findings it saw
+/// are replaced by the directives it found, and a finding no longer open has
+/// none.
+fn reconcile_allowances(tx: &Transaction, run: &Run) -> Result<(), Error> {
+    let mut clear = tx.prepare_cached("DELETE FROM allowances WHERE fingerprint = ?1")?;
+    let mut put = tx.prepare_cached(
+        "INSERT OR REPLACE INTO allowances (fingerprint, kind, file, line, justification) \
+         VALUES (?1, ?2, ?3, ?4, ?5)",
+    )?;
+    for observed in &run.observed {
+        clear.execute(params![observed.fingerprint])?;
+        if let Some(a) = &observed.allowance {
+            put.execute(params![
+                observed.fingerprint,
+                a.kind.as_str(),
+                a.file,
+                a.line,
+                a.justification
+            ])?;
+        }
+    }
+    tx.execute(
+        "DELETE FROM allowances WHERE fingerprint IN \
+         (SELECT fingerprint FROM findings WHERE resolved_at IS NOT NULL)",
+        [],
+    )?;
+    Ok(())
 }
 
 /// Marks open findings of rules the configuration no longer enables as

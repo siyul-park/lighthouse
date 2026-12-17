@@ -92,6 +92,52 @@
           "items": {
             "description": "A finding as stored: its latest sighting, its history and its standing.",
             "properties": {
+              "allowance": {
+                "description": "The directive that allows the finding, as the last run saw it.",
+                "properties": {
+                  "file": {
+                    "description": "The file of the directive and its line.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "justification": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "description": "How a suppression was declared, in the words of SARIF.",
+                    "oneOf": [
+                      {
+                        "const": "inSource",
+                        "description": "By a directive in the code.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "external",
+                        "description": "Outside the code: a recorded rule to leave the finding in place.",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "line": {
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "justification"
+                ],
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
               "attributes": {
                 "description": "What the analysis knew about the subject: language, symbol shape,\nmeasures. Frozen into a judgment's feature snapshot."
               },
@@ -274,6 +320,11 @@
                       {
                         "const": "suppressed",
                         "description": "The finding stays out of reports.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "allowed",
+                        "description": "A directive in the code allows the finding; the [`Allowance`] says\nwhich.",
                         "type": "string"
                       },
                       {

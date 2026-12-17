@@ -330,8 +330,8 @@ pub enum ReviewCommand {
     /// reached layer by layer (the rule's own, the projects it extends,
     /// the project's `rules`, the `[[overrides]]` that matched), the judgment
     /// that hides it or does not, and the judgments on other findings of its
-    /// rule. A finding that an in-source directive hides is not remembered
-    /// and is not shown.
+    /// rule. A finding an in-source directive allows is shown with the
+    /// directive's file, line and reason.
     Show {
         #[command(flatten)]
         args: ReviewShowArgs,

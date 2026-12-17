@@ -40,6 +40,8 @@ pub struct Precedents {
     pub pass: usize,
     pub fail: usize,
     pub not_applicable: usize,
+    /// Findings a directive in the code allows.
+    pub allowed: usize,
     /// The most recent that gave a reason, newest first.
     pub recent: Vec<Precedent>,
 }
@@ -127,6 +129,9 @@ pub fn precedents(store: &Store, finding: &FindingRecord) -> Result<Precedents> 
         .into_iter()
         .filter(|other| other.fingerprint != finding.fingerprint)
     {
+        if other.allowance.is_some() {
+            out.allowed += 1;
+        }
         let Some(judgment) = other.judgment else {
             continue;
         };
@@ -158,6 +163,9 @@ fn note(standing: Standing, judgment: Judgment, justification: Option<String>) -
     match standing {
         Standing::Suppressed => {
             "hidden: the judgment stands while its rule and evidence stay as they are".to_owned()
+        }
+        Standing::Allowed => {
+            "hidden: a directive in the code allows it, whatever the judgment says".to_owned()
         }
         Standing::Judged => "reported: a `fail` hides nothing without a suppression".to_owned(),
         other => findings::note(&Ruling {

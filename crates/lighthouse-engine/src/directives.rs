@@ -271,7 +271,7 @@ pub(crate) fn apply<'g>(
             let reason = claim.at.directive.reason.clone().unwrap_or_default();
             allowed.extend(taken.into_iter().map(|diagnostic| Suppressed {
                 diagnostic,
-                suppression: Suppression::in_source(reason.clone()),
+                suppression: Suppression::in_source_at(reason.clone(), claim.at.line),
             }));
         }
         directives.insert(file.path.clone(), said);

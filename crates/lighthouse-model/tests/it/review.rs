@@ -32,6 +32,17 @@ fn finding() -> Diagnostic {
 }
 
 #[test]
+fn in_source_at() {
+    let at = Suppression::in_source_at("known", 7);
+    assert_eq!(at.line, Some(7));
+    assert_eq!(
+        serde_json::to_value(&at).unwrap(),
+        serde_json::json!({ "kind": "inSource", "justification": "known", "line": 7 })
+    );
+    assert_eq!(Suppression::in_source("known").line, None);
+}
+
+#[test]
 fn diagnostic_suppression_round_trips_and_is_left_out_when_absent() {
     let plain = serde_json::to_value(finding()).unwrap();
     assert!(plain.get("suppression").is_none());
