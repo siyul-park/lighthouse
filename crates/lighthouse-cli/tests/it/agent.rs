@@ -183,7 +183,7 @@ fn review_findings_are_context_not_a_block() {
     );
     assert_eq!(code, 0);
     let reply = reply.unwrap();
-    assert!(reply.get("rule").is_none(), "{reply}");
+    assert!(reply.get("decision").is_none(), "{reply}");
     let context = reply["hookSpecificOutput"]["additionalContext"]
         .as_str()
         .unwrap();
@@ -205,7 +205,7 @@ fn incomplete_analysis_is_stated_and_blocks_only_without_allow_incomplete() {
     );
     assert_eq!(code, 0);
     let lenient = lenient.unwrap();
-    assert!(lenient.get("rule").is_none(), "{lenient}");
+    assert!(lenient.get("decision").is_none(), "{lenient}");
     assert!(
         lenient["hookSpecificOutput"]["additionalContext"]
             .as_str()
@@ -228,7 +228,7 @@ fn stop_blocks_on_errors_the_session_introduced_once() {
 
     let (_, forced) = hook(dir.path(), &["stop"], &stop(dir.path(), true));
     let forced = forced.unwrap();
-    assert!(forced.get("rule").is_none(), "no loop: {forced}");
+    assert!(forced.get("decision").is_none(), "no loop: {forced}");
     assert!(forced["systemMessage"].as_str().unwrap().contains("remain"));
 
     fs::remove_file(dir.path().join("small.txt")).unwrap();
@@ -414,7 +414,7 @@ fn a_broken_config_is_told_to_the_agent_not_swallowed() {
     let (code, reply) = hook(dir.path(), &["post-tool-use"], &edit(dir.path(), "big.txt"));
     assert_eq!(code, 0);
     let reply = reply.unwrap();
-    assert!(reply.get("rule").is_none(), "{reply}");
+    assert!(reply.get("decision").is_none(), "{reply}");
     let context = reply["hookSpecificOutput"]["additionalContext"]
         .as_str()
         .unwrap();
@@ -430,7 +430,7 @@ fn a_broken_config_is_told_to_the_agent_not_swallowed() {
             .contains("nothing was checked")
     );
     let (_, forced) = hook(dir.path(), &["stop"], &stop(dir.path(), true));
-    assert!(forced.unwrap().get("rule").is_none());
+    assert!(forced.unwrap().get("decision").is_none());
 }
 
 #[test]
@@ -451,7 +451,7 @@ fn stop_tells_the_agent_about_gaps_once_even_with_allow_incomplete() {
         &stop(dir.path(), true),
     );
     let second = second.unwrap();
-    assert!(second.get("rule").is_none());
+    assert!(second.get("decision").is_none());
     assert!(
         second["systemMessage"]
             .as_str()
