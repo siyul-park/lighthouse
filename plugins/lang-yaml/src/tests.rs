@@ -192,3 +192,65 @@ fn the_language_declares_its_comment_syntax() {
     assert_eq!(manifest[0].comments, Comments::line("#"));
     assert!(manifest[0].capabilities.iter().all(|c| c != "comments"));
 }
+
+fn comments_of(host: &str) -> Vec<(u32, u32, String)> {
+    tree_of(host)
+        .comments
+        .iter()
+        .map(|c| (c.span.start.line, c.span.start.col, c.text.clone()))
+        .collect()
+}
+
+#[test]
+fn a_hash_after_a_blank_outside_every_scalar_is_a_comment() {
+    let host = "# top\nkey: value # trailing\nlist:\n  # inside\n  - a\n";
+
+    assert_eq!(
+        comments_of(host),
+        [
+            (1, 1, "# top".to_owned()),
+            (2, 12, "# trailing".to_owned()),
+            (4, 3, "# inside".to_owned()),
+        ]
+    );
+}
+
+#[test]
+fn adjacent_line_comments_are_one_comment_and_a_blank_line_ends_it() {
+    let host = "# one\n# two\n\n# three\nkey: 1\n";
+
+    let found = comments_of(host);
+
+    assert_eq!(found[0], (1, 1, "# one\n# two".to_owned()));
+    assert_eq!(found[1], (4, 1, "# three".to_owned()));
+}
+
+#[test]
+fn a_hash_in_a_block_scalar_is_its_text() {
+    let host = "script: |\n  # not a comment\n  echo hi\nafter: 1 # yes\n";
+
+    assert_eq!(comments_of(host), [(4, 10, "# yes".to_owned())]);
+}
+
+#[test]
+fn a_hash_in_a_quoted_or_flow_scalar_is_its_text() {
+    let host = "a: \"x # y\"\nb: 'x # y'\nc: [\"p # q\", r] # real\n";
+
+    assert_eq!(comments_of(host), [(3, 17, "# real".to_owned())]);
+}
+
+#[test]
+fn a_hash_inside_a_plain_scalar_is_its_text_but_one_after_a_blank_is_a_comment() {
+    let host = "a: b#c\nd: e #f\n";
+
+    assert_eq!(comments_of(host), [(2, 6, "#f".to_owned())]);
+}
+
+#[test]
+fn comments_before_the_document_start_and_a_directive_are_read() {
+    let host = "# first\n%YAML 1.2 # version\n---\nkey: 1\n";
+
+    let found: Vec<String> = comments_of(host).into_iter().map(|c| c.2).collect();
+
+    assert_eq!(found, ["# first", "# version"]);
+}

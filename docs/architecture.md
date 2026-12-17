@@ -617,7 +617,13 @@ Ids are separated by commas and the reason follows ` -- `, as in ESLint
 (`lighthouse:disable-next-line design/a, design/b -- why`). "The top of a file"
 is above the first line that is neither blank nor a comment, so a header
 comment may precede the directive and an import may not. A documentation
-comment (`///`, `//!`, `/** */`) never holds a directive. `-next-line` counts
+comment (`///`, `//!`, `/** */`) never holds a directive. A directive is a comment of the
+language it is in, so the tokens are the language's own: `//` in Go, Rust and TypeScript, `#` in
+Python, TOML and YAML, and in Markdown an HTML comment on a line of its own, above the block it is about
+(`<!-- lighthouse:disable-next-line <id> -- <reason> -->`); an inline `<!-- … -- why -->` is not a comment
+under GFM 0.29 (a comment's text does not contain `--`), and GitHub shows it as text. A language
+that declares no comment syntax has no directive. The code a Markdown document embeds in a
+fence is read with the syntax of its own language. `-next-line` counts
 from the directive's own line; stacked directives each look at the line below
 themselves, and only one on the last line of its comment reaches the symbol
 declared there.
@@ -628,11 +634,12 @@ it is a suppression of kind `inSource`, the same type a reviewer's `external` on
 SARIF lists the suppressed finding with it. The reason is required on every form that disables: a
 directive without one is ignored and reported by the error rule
 `core/allow-reason`. A directive or range whose rule no longer fires there, or is not
-enabled, an `lighthouse:enable` that closes nothing and a directive that names no id are
-reported by `core/no-unused-allow` so annotations do not rot (when `--rule` leaves the
+enabled, an `lighthouse:enable` that closes nothing, a directive that names no id and an id that
+names no rule of the catalog (its own message, and no fix: nothing says what it should have been)
+are reported by `core/no-unused-allow` so annotations do not rot (when `--rule` leaves the
 annotated rule out of the run, nothing is said). A second `lighthouse:disable` of an id
 inside its open range is redundant and reported the same way. Both rules belong to
-the `core` pack, so `core/recommended` enables them; they are `cel` checks that `select: directive` (one subject per rule a directive names, with its `rule`, `reason`, `used`, `settled`, `form`, `marker`, `closes`, and the place and extent of the directive), and the engine runs them after every other rule, because
+the `core` pack, so `core/recommended` enables them; they are `cel` checks that `select: directive` (one subject per rule a directive names, with its `rule` (the rule of the catalog it names, absent when the catalog has none, so `has(object.rule)` says it is known), `rule_id` and `rule_ids` (the ids as written), `reason`, `used`, `settled`, `form`, `marker`, `closes`, and the place and extent of the directive), and the engine runs them after every other rule, because
 whether a directive is used depends on every other rule's findings (`request.file.directives` is the same list, and a rule that reads it is judged after the rest and never cached). Prose that merely
 mentions a marker mid-line is not a directive. The comments come from the language
 providers, which report them with their text and the symbol they document; a comment

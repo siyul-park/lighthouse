@@ -278,3 +278,26 @@ fn next_line_is_counted_from_its_own_line_not_from_the_end_of_the_comment() {
     );
     assert!(outcome.suppressed.is_empty());
 }
+
+#[test]
+fn an_id_the_catalog_does_not_know_is_reported_apart_and_has_no_fix() {
+    let outcome = check(
+        "// lighthouse:disable-next-line design/exported-docs -- a typo\npub fn open() {}\n",
+        DOC_RULE,
+    );
+
+    let said = message_of(&outcome, "core/no-unused-allow");
+    assert!(said.contains("names no rule of the catalog"), "{said}");
+    assert!(!said.contains("suppresses nothing"), "{said}");
+}
+
+#[test]
+fn an_id_the_catalog_knows_is_unused_when_it_suppresses_nothing() {
+    let outcome = check(
+        "// lighthouse:disable-next-line design/exported-doc -- stale\n/// Documented.\npub fn open() {}\n",
+        DOC_RULE,
+    );
+
+    let said = message_of(&outcome, "core/no-unused-allow");
+    assert!(said.contains("suppresses nothing"), "{said}");
+}

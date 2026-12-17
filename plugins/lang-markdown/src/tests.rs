@@ -239,3 +239,64 @@ fn the_language_declares_its_comment_syntax() {
     );
     assert!(manifest[0].capabilities.iter().all(|c| c != "comments"));
 }
+
+fn comments_of(text: &str) -> Vec<(u32, u32, u32, u32, String)> {
+    tree_of(text)
+        .comments
+        .iter()
+        .map(|c| {
+            (
+                c.span.start.line,
+                c.span.start.col,
+                c.span.end.line,
+                c.span.end.col,
+                c.text.clone(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn an_html_comment_on_its_own_lines_is_a_comment_with_its_markers() {
+    let text =
+        "# Title\n\n<!-- lighthouse:disable-next-line markdown/gfm -- why -->\nA paragraph.\n";
+
+    assert_eq!(
+        comments_of(text),
+        [(
+            3,
+            1,
+            3,
+            58,
+            "<!-- lighthouse:disable-next-line markdown/gfm -- why -->".to_owned()
+        )]
+    );
+}
+
+#[test]
+fn a_comment_that_spans_lines_keeps_its_lines_and_ends_on_the_last() {
+    let text = "<!--\nlighthouse:disable a/b -- why\n-->\n\ntext\n";
+
+    let found = comments_of(text);
+
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].0, 1);
+    assert_eq!(found[0].2, 3);
+    assert_eq!(found[0].4, "<!--\nlighthouse:disable a/b -- why\n-->");
+}
+
+#[test]
+fn an_inline_html_comment_and_one_in_a_list_item_are_comments() {
+    let text = "A word <!-- note --> and more.\n\n- item\n\n  <!-- inner -->\n";
+
+    let found: Vec<String> = comments_of(text).into_iter().map(|c| c.4).collect();
+
+    assert_eq!(found, ["<!-- note -->", "<!-- inner -->"]);
+}
+
+#[test]
+fn other_html_and_code_are_no_comments() {
+    let text = "<div>x</div>\n\n```html\n<!-- in a fence -->\n```\n\n`<!-- in code -->`\n";
+
+    assert!(comments_of(text).is_empty());
+}

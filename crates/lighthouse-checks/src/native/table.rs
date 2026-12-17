@@ -9,6 +9,11 @@ use serde_json::Value;
 /// definition.
 const DEFINED: &str = "docs/rules/attributes.md";
 
+/// ESLint reports a directive for a rule that is not defined, and a lint
+/// message names the rule it is about as `ruleId`.
+const UNKNOWN_RULE: &str = "https://eslint-community.github.io/eslint-plugin-eslint-comments/rules/no-unknown-disable.html";
+const RULE_ID: &str = "https://eslint.org/docs/latest/integrate/nodejs-api#-lintmessage-type";
+
 /// Every native of the host.
 pub(super) const HOST: &[HostNative] = &[
     row(
@@ -967,16 +972,24 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Directive,
         "rule",
+        r##"{"$ref":"#/$defs/rule"}"##,
+        "the rule of the catalog the claim names; absent when the catalog has no such rule",
+        UNKNOWN_RULE,
+    )
+    .revised(2),
+    row(
+        AttributeSubject::Directive,
+        "rule_id",
         r#"{"type":"string"}"#,
-        "the rule the claim names",
-        DEFINED,
+        "the id of the rule the claim names, as written",
+        RULE_ID,
     ),
     row(
         AttributeSubject::Directive,
-        "rules",
+        "rule_ids",
         r#"{"type":"array","items":{"type":"string"}}"#,
-        "every rule the directive names",
-        DEFINED,
+        "every id the directive names, as written",
+        RULE_ID,
     ),
     row(
         AttributeSubject::Directive,

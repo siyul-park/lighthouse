@@ -28,6 +28,14 @@ spec:
     separated by commas: `lighthouse:disable a/b, c/d -- why`. A documentation
     comment (`///`, `//!`, `/** */`) never holds a directive.
 
+    A directive is a comment of the language it is in: `//` in Go, Rust and
+    TypeScript, `#` in Python, TOML and YAML, and in Markdown an HTML comment
+    on a line of its own, above the block it is about
+    (`<!-- lighthouse:disable-next-line <id> -- <reason> -->`). The ` -- `
+    that gives the reason is not allowed in an HTML comment that is inline in
+    a paragraph (GFM 0.29: the text of a comment does not contain `--`), which
+    GitHub shows as text, so Markdown has the own-line form only.
+
     The check reports a directive that gives no reason (kind `reason`); the
     directive is then ignored. One that suppresses nothing is
     `core/no-unused-allow`.
@@ -42,10 +50,12 @@ spec:
     examples: exclude
   languages:
     go: {}
+    markdown: {}
     python: {}
     rust: {}
     toml: {}
     typescript: {}
+    yaml: {}
   requirement: >-
     An allow annotation MUST give a reason after `--`; an annotation without
     one is ignored and reported.
@@ -56,10 +66,10 @@ spec:
     # One finding per directive that names rules: at the first of them.
     where: >-
       object.reason == null && object.form != 'enable' &&
-      object.rules.size() > 0 && object.rule == object.rules[0]
+      object.rule_ids.size() > 0 && object.rule_id == object.rule_ids[0]
     message: "`{{ object.marker }}` needs a reason: write `{{ object.marker }} <rule> -- <why>`; the annotation is ignored"
     evidence:
-      rules: object.rules
+      rules: object.rule_ids
       reason: object.reason
       annotation: object.extent
   provenance:
@@ -292,3 +302,41 @@ spec:
         def close() -> None:
             pass
         # lighthouse:enable design/exported-doc
+  - name: markdown-missing-reason
+    language: markdown
+    kind: invalid
+    files:
+    - path: example.md
+      body: |-
+        <!-- lighthouse:disable-next-line markdown/gfm -->
+        # Title
+    expect:
+    - line: 1
+  - name: markdown-with-reason
+    language: markdown
+    kind: valid
+    canonical: true
+    files:
+    - path: example.md
+      body: |-
+        <!-- lighthouse:disable-next-line markdown/gfm -- generated table -->
+        # Title
+  - name: yaml-missing-reason
+    language: yaml
+    kind: invalid
+    files:
+    - path: example.yaml
+      body: |-
+        # lighthouse:disable-next-line core/max-lines
+        key: value
+    expect:
+    - line: 1
+  - name: yaml-with-reason
+    language: yaml
+    kind: valid
+    canonical: true
+    files:
+    - path: example.yaml
+      body: |-
+        # lighthouse:disable-next-line core/max-lines -- generated file
+        key: value

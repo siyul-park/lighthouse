@@ -65,3 +65,138 @@ fn a_directive_in_a_fence_is_read_with_the_syntax_of_the_fence() {
         "{found}"
     );
 }
+
+fn messages(found: &Value, rule: &str) -> Vec<String> {
+    found["findings"]
+        .as_array()
+        .map(|all| {
+            all.iter()
+                .filter(|f| f["rule"] == rule)
+                .filter_map(|f| f["message"].as_str().map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+#[test]
+fn a_rule_of_the_pack_of_a_listed_plugin_is_a_rule_of_the_catalog() {
+    let Some(dir) = project(&[(
+        "main.go",
+        "package main\n\n// lighthouse:disable-next-line go/cross-build -- builds elsewhere\nfunc main() {}\n\n// lighthouse:disable-next-line go/no-such-rule -- a typo\nfunc other() {}\n",
+    )]) else {
+        return;
+    };
+
+    let said = messages(&check(&dir), "core/no-unused-allow");
+
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert!(
+        said[0].contains("go/cross-build` suppresses nothing"),
+        "{said:?}"
+    );
+    assert!(
+        said[1].contains("go/no-such-rule` names no rule of the catalog"),
+        "{said:?}"
+    );
+}
+
+/// A project of Markdown and YAML files whose limit is three lines.
+fn documents(files: &[(&str, &str)]) -> TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "lighthouse.toml",
+        &lighthouse_test_support::project(&format!(
+            "plugins = [{{ id = \"lang-markdown\", path = {:?} }}, {{ id = \"lang-yaml\", path = {:?} }}]\nextends = [\"core/recommended\"]\n[rules]\n\"core/max-lines\" = {{ level = \"warn\", params = {{ max = 3 }} }}\n",
+            lighthouse_test_support::lang_markdown().to_str().unwrap(),
+            lighthouse_test_support::lang_yaml().to_str().unwrap(),
+        )),
+    );
+    for (name, text) in files {
+        write(dir.path(), name, text);
+    }
+    dir
+}
+
+#[test]
+fn a_directive_in_an_html_comment_or_a_yaml_comment_suppresses_a_finding_of_the_file() {
+    let dir = documents(&[
+        (
+            "a.md",
+            "<!-- lighthouse:disable core/max-lines -- a long reference -->\n# Title\n\nline\nline\nline\n",
+        ),
+        (
+            "b.yaml",
+            "# lighthouse:disable core/max-lines -- a long table\na: 1\nb: 2\nc: 3\nd: 4\n",
+        ),
+        ("c.yaml", "a: 1\nb: 2\nc: 3\nd: 4\n"),
+    ]);
+
+    let found = check_rules(&dir, &["core/max-lines"]);
+
+    assert_eq!(found["summary"]["allowed"], 2, "{found}");
+    let files: Vec<&str> = found["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|f| f["location"]["path"].as_str())
+        .collect();
+    assert!(files.contains(&"c.yaml"), "{found}");
+    assert!(
+        !files.contains(&"a.md") && !files.contains(&"b.yaml"),
+        "{found}"
+    );
+}
+
+#[test]
+fn a_directive_of_a_document_without_a_reason_or_with_nothing_to_suppress_is_reported() {
+    let dir = documents(&[
+        (
+            "a.md",
+            "<!-- lighthouse:disable-next-line core/max-lines -->\n# Title\n",
+        ),
+        (
+            "b.yaml",
+            "# lighthouse:disable-next-line core/max-lines -- stale\nkey: value\n",
+        ),
+    ]);
+
+    let found = check_rules(
+        &dir,
+        &[
+            "core/allow-reason",
+            "core/no-unused-allow",
+            "core/max-lines",
+        ],
+    );
+
+    // lighthouse.toml is over the limit of three lines too.
+    let mut rules = rules(&found);
+    rules.retain(|rule| *rule != "core/max-lines");
+    rules.sort_unstable();
+    assert_eq!(
+        rules,
+        ["core/allow-reason", "core/no-unused-allow"],
+        "{found}"
+    );
+}
+
+fn check_rules(dir: &TempDir, ids: &[&str]) -> Value {
+    Client::start(dir.path())
+        .tool("check", json!({"rule": ids, "detail": "full"}))
+        .unwrap()
+}
+
+#[test]
+fn a_directive_in_a_fence_is_an_example_the_rules_that_judge_directives_do_not_see() {
+    let Some(dir) = project(&[(
+        "README.md",
+        "# Doc\n\n```go\npackage sample\n\n// lighthouse:disable-next-line design/exported-doc -- shown\nfunc Open() {}\n\n// Close is documented.\nfunc Close() {}\n```\n",
+    )]) else {
+        return;
+    };
+
+    let found = check(&dir);
+
+    assert!(!rules(&found).contains(&"core/no-unused-allow"), "{found}");
+}

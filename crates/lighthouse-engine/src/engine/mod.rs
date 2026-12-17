@@ -332,6 +332,9 @@ pub struct Engine {
     /// Rules whose rule is about the project's own documents (the `spec`
     /// domain): a run that selects one finds those documents first.
     documented: BTreeSet<String>,
+    /// The rules of the catalog as the nodes a suppression directive refers
+    /// to, by id.
+    rule_nodes: BTreeMap<String, Value>,
     /// The attributes of the catalog by id, whose params a run resolves for
     /// the rules that read them.
     attributes: BTreeMap<String, Attribute>,
@@ -467,6 +470,10 @@ impl Engine {
                 .rules()
                 .filter(|d| !d.enforced())
                 .map(|d| d.id().to_owned())
+                .collect(),
+            rule_nodes: catalog
+                .rules()
+                .map(|rule| (rule.id().to_owned(), rule_node(rule)))
                 .collect(),
             documented: catalog
                 .rules()
@@ -627,4 +634,20 @@ fn rotation_start(routing: Routing, len: usize, turn: &AtomicUsize) -> usize {
         (Routing::RoundRobin, len) if len > 0 => turn.fetch_add(1, Ordering::SeqCst) % len,
         _ => 0,
     }
+}
+
+/// A rule of the catalog as a node of the `rule` subject: the rule has no file
+/// of the project to be in, so it has no place.
+fn rule_node(rule: &lighthouse_spec::Rule) -> Value {
+    let id = rule.id();
+    let pack = id.split_once('/').map_or(id, |(pack, _)| pack);
+    serde_json::json!({
+        "name": id,
+        "kind": "Rule",
+        "pack": pack,
+        "labels": rule.metadata().labels.keys().collect::<Vec<_>>(),
+        "uid": rule.uid().unwrap_or_default(),
+        "file": "",
+        "line": 0,
+    })
 }

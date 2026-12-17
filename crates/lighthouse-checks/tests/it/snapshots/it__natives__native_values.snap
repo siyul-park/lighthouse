@@ -66,7 +66,15 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   },
   "directive.range": false,
   "directive.reason": "shown",
-  "directive.rule": "local/event",
+  "directive.rule": {
+    "file": "",
+    "kind": "Rule",
+    "labels": [],
+    "line": 0,
+    "name": "local/event",
+    "pack": "local",
+    "uid": ""
+  },
   "directive.rule_extent": {
     "end": {
       "col": 53,
@@ -77,7 +85,8 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       "line": 2
     }
   },
-  "directive.rules": [
+  "directive.rule_id": "local/event",
+  "directive.rule_ids": [
     "local/event"
   ],
   "directive.settled": true,
@@ -247,7 +256,15 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       },
       "range": false,
       "reason": "shown",
-      "rule": "local/event",
+      "rule": {
+        "file": "",
+        "kind": "Rule",
+        "labels": [],
+        "line": 0,
+        "name": "local/event",
+        "pack": "local",
+        "uid": ""
+      },
       "rule_extent": {
         "end": {
           "col": 53,
@@ -258,7 +275,8 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
           "line": 2
         }
       },
-      "rules": [
+      "rule_id": "local/event",
+      "rule_ids": [
         "local/event"
       ],
       "settled": true,

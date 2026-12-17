@@ -26,6 +26,9 @@ pub(crate) struct Gate<'a> {
     pub unsettled: &'a Unsettled,
     /// The text of a file of the run.
     pub text: &'a dyn Fn(&Path) -> Option<&'a str>,
+    /// The rules of the catalog the run is judged by, as the nodes a directive
+    /// refers to, by id.
+    pub rules: &'a BTreeMap<String, Value>,
     /// The comment syntax of a language: the language of a file, which for the
     /// code a document embeds is the language of that code.
     pub syntax: &'a dyn Fn(&str) -> Option<&'a Comments>,
@@ -45,6 +48,8 @@ pub(crate) struct Applied {
 /// The directives of one file read in source order: what each disables, which
 /// ranges are open, and the findings about directives that are wrong.
 struct Reader<'a> {
+    /// The rules of the catalog, by id.
+    rules: &'a BTreeMap<String, Value>,
     /// The line of the file's first code; a `lighthouse:disable` above it is
     /// at the top of the file.
     first_code: u32,
@@ -59,7 +64,7 @@ impl<'a> Reader<'a> {
     fn read(&mut self, at: &'a Located<'a>) {
         let directive = &at.directive;
         if directive.rules.is_empty() {
-            self.directives.push(directive_value(at, "", None, None));
+            self.say(at, directive_value(at, "", None, None, self.rules));
             return;
         }
         if directive.form == Form::Enable {
@@ -69,8 +74,10 @@ impl<'a> Reader<'a> {
         if directive.reason.is_none() {
             // Ignored: it claims nothing, so it is neither used nor unused.
             for (rule_index, rule) in directive.rules.iter().enumerate() {
-                self.directives
-                    .push(directive_value(at, rule, None, Some(rule_index)));
+                self.say(
+                    at,
+                    directive_value(at, rule, None, Some(rule_index), self.rules),
+                );
             }
             return;
         }
@@ -105,18 +112,31 @@ impl<'a> Reader<'a> {
         }
     }
 
+    /// What the rules that judge directives are told of `at`: nothing of a
+    /// directive in the code a document embeds, which suppresses what it
+    /// reaches and is an example of the document, not a directive of it.
+    fn say(&mut self, at: &Located, value: Value) {
+        if at.judged {
+            self.directives.push(value);
+        }
+    }
+
     /// `lighthouse:enable` ends the open ranges of the rules it names; one
     /// that closes nothing is reported.
     fn enable(&mut self, at: &'a Located<'a>) {
         for (rule_index, id) in at.directive.rules.iter().enumerate() {
             let rule = id.clone();
             let closed = self.open.remove(&rule);
-            self.directives.push(directive_value(
+            self.say(
                 at,
-                &rule,
-                Some(closed.is_some()),
-                Some(rule_index),
-            ));
+                directive_value(
+                    at,
+                    &rule,
+                    Some(closed.is_some()),
+                    Some(rule_index),
+                    self.rules,
+                ),
+            );
             for range in closed.into_iter().flatten() {
                 if let Coverage::Range { to, .. } = &mut self.claims[range].coverage {
                     *to = Some(at.line);
@@ -144,6 +164,9 @@ struct Located<'a> {
     /// The directive's line in the file.
     line: u32,
     directive: Directive,
+    /// Whether the rules that judge directives see it: it is written in a
+    /// comment of the language of the file, not of the code the file embeds.
+    judged: bool,
 }
 
 /// Which findings a claim reaches.
@@ -157,6 +180,30 @@ enum Coverage {
     /// From a line to the matching `lighthouse:enable` (exclusive), or to the
     /// end of the file.
     Range { from: u32, to: Option<u32> },
+}
+
+/// The comment syntaxes of a file: its own language's, and the languages of
+/// the code it embeds.
+struct Syntaxes<'a> {
+    own: Vec<&'a Comments>,
+    embedded: Vec<&'a Comments>,
+}
+
+impl Syntaxes<'_> {
+    /// The directives of a comment's text, and whether they are written in the
+    /// language of the file: the first syntax that finds any decides.
+    fn read(&self, text: &str) -> (Vec<(usize, Directive)>, bool) {
+        let attempt = |syntaxes: &[&Comments]| {
+            syntaxes
+                .iter()
+                .map(|syntax| annotation::directives(text, syntax))
+                .find(|found| !found.is_empty())
+        };
+        match attempt(&self.own) {
+            Some(found) => (found, true),
+            None => (attempt(&self.embedded).unwrap_or_default(), false),
+        }
+    }
 }
 
 /// Applies the suppression directives of the project to `found`: a finding of
@@ -196,11 +243,17 @@ pub(crate) fn apply<'g>(
     for file in project.files() {
         // A file's comments are those of its own language and, in a document
         // that embeds code, of the languages of that code.
-        let syntaxes: Vec<&Comments> = [file.lang.as_str(), file.analysis_language()]
-            .into_iter()
-            .chain(file.regions.iter().map(|region| region.language.as_str()))
-            .filter_map(|language| (gate.syntax)(language))
-            .collect();
+        let syntaxes = Syntaxes {
+            own: [file.lang.as_str(), file.analysis_language()]
+                .into_iter()
+                .filter_map(|language| (gate.syntax)(language))
+                .collect(),
+            embedded: file
+                .regions
+                .iter()
+                .filter_map(|region| (gate.syntax)(&region.language))
+                .collect(),
+        };
         let located = locate(project, &file.path, &syntaxes);
         if located.is_empty() {
             continue;
@@ -208,6 +261,7 @@ pub(crate) fn apply<'g>(
         let first_code = (gate.text)(&file.path)
             .map_or(u32::MAX, |text| first_code_line(project, &file.path, text));
         let mut reader = Reader {
+            rules: gate.rules,
             first_code,
             claims: Vec::new(),
             open: BTreeMap::new(),
@@ -224,7 +278,9 @@ pub(crate) fn apply<'g>(
         let here = index.get(&file.path);
         for claim in &claims {
             let taken = take(&mut found, here, claim);
-            said.push(claimed(gate, claim, &file.path, !taken.is_empty()));
+            if claim.at.judged {
+                said.push(claimed(gate, claim, &file.path, !taken.is_empty()));
+            }
             let reason = claim.at.directive.reason.clone().unwrap_or_default();
             allowed.extend(taken.into_iter().map(|diagnostic| Suppressed {
                 diagnostic,
@@ -241,22 +297,18 @@ pub(crate) fn apply<'g>(
 }
 
 /// The directives of the comments of `file`, in source order.
-fn locate<'a>(project: &'a dyn Model, file: &Path, syntaxes: &[&Comments]) -> Vec<Located<'a>> {
+fn locate<'a>(project: &'a dyn Model, file: &Path, syntaxes: &Syntaxes) -> Vec<Located<'a>> {
     project
         .comments_in(file)
         .flat_map(|comment| {
-            syntaxes
-                .iter()
-                .map(|syntax| annotation::directives(&comment.text, syntax))
-                .find(|found| !found.is_empty())
-                .unwrap_or_default()
-                .into_iter()
-                .map(move |(index, directive)| Located {
-                    comment,
-                    index,
-                    line: comment.span.start.line + count(index),
-                    directive,
-                })
+            let (found, judged) = syntaxes.read(&comment.text);
+            found.into_iter().map(move |(index, directive)| Located {
+                comment,
+                index,
+                line: comment.span.start.line + count(index),
+                directive,
+                judged,
+            })
         })
         .collect()
 }
@@ -265,7 +317,13 @@ fn locate<'a>(project: &'a dyn Model, file: &Path, syntaxes: &[&Comments]) -> Ve
 /// whether it suppressed a finding (`used`), and whether its rule could have
 /// fired (`settled`), so that a claim that suppressed nothing is stale.
 fn claimed(gate: &Gate, claim: &Claim, file: &Path, used: bool) -> Value {
-    let mut value = directive_value(claim.at, &claim.rule, None, Some(claim.rule_index));
+    let mut value = directive_value(
+        claim.at,
+        &claim.rule,
+        None,
+        Some(claim.rule_index),
+        gate.rules,
+    );
     value["used"] = json!(used);
     value["settled"] = json!(settled(gate, &claim.rule, file));
     value["range"] = json!(matches!(claim.coverage, Coverage::Range { .. }));
@@ -322,8 +380,10 @@ fn settled(gate: &Gate, rule: &str, file: &Path) -> bool {
     ran || !gate.active.contains(rule)
 }
 
-/// What one rule named by a directive, or a directive that names none (`rule`
-/// is empty), says: the rule and all the directive's rules, the reason (null
+/// What one rule named by a directive, or a directive that names none (`rule_id`
+/// is empty), says: the rule as written (`rule_id`) and the rule of the catalog
+/// it names (`rule`, which is left out when the catalog has no such rule), all
+/// the ids the directive names (`rule_ids`), the reason (null
 /// when it gives none), the marker and form as written, and where it is. A
 /// claim is `used` when it suppressed something, `settled` when its rule could
 /// have fired, `range` when it covers a range; `closes` is for `enable`, true
@@ -335,15 +395,16 @@ fn directive_value(
     rule: &str,
     closes: Option<bool>,
     rule_index: Option<usize>,
+    rules: &BTreeMap<String, Value>,
 ) -> Value {
     let comment = at.comment;
     let mut snippet = squash(&comment.text);
     if at.index > 0 {
         snippet.push_str(&format!(" #{}", at.index));
     }
-    json!({
-        "rule": rule,
-        "rules": at.directive.rules,
+    let mut value = json!({
+        "rule_id": rule,
+        "rule_ids": at.directive.rules,
         "reason": at.directive.reason,
         "marker": at.directive.marker,
         "form": at.directive.form.as_str(),
@@ -356,7 +417,11 @@ fn directive_value(
         "place": place(at),
         "extent": directive_span(at),
         "rule_extent": rule_span(at, rule_index),
-    })
+    });
+    if let Some(node) = rules.get(rule) {
+        value["rule"] = node.clone();
+    }
+    value
 }
 
 /// The span to remove for one rule claim. With multiple rules, remove only

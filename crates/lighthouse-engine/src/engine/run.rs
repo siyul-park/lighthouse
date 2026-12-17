@@ -252,6 +252,7 @@ impl Engine {
             selected: ran,
             unsettled,
             text: &text,
+            rules: &self.rule_nodes,
             syntax: &syntax,
         };
         let applied = directives::apply(found, model, &gate);

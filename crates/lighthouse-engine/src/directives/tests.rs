@@ -25,6 +25,7 @@ fn a_rule_claim_removes_only_its_id_from_a_multi_rule_directive() {
         index,
         line: 1,
         directive,
+        judged: true,
     };
 
     assert_eq!(slice(text, rule_span(&at, Some(0))), "a/x, ");
@@ -43,6 +44,7 @@ fn a_rule_that_did_not_finish_keeps_its_suppression_unsettled() {
         selected: &selected,
         unsettled: &unsettled,
         text: &text,
+        rules: &BTreeMap::new(),
         syntax: &|_| None,
     };
 
@@ -94,8 +96,9 @@ fn a_multi_rule_enable_annotation_removes_only_the_unmatched_id() {
         index,
         line: 1,
         directive,
+        judged: true,
     };
-    let finding = directive_value(&at, "b/y", Some(false), Some(1));
+    let finding = directive_value(&at, "b/y", Some(false), Some(1), &BTreeMap::new());
     let span: Span = serde_json::from_value(finding["rule_extent"].clone()).unwrap();
 
     assert_eq!(slice(text, span), ", b/y");
@@ -122,6 +125,7 @@ fn a_single_rule_claim_removes_the_whole_directive() {
         index,
         line: 1,
         directive,
+        judged: true,
     };
 
     assert_eq!(slice(text, rule_span(&at, Some(0))), text);
@@ -148,8 +152,10 @@ fn a_directive_has_exactly_the_natives_of_the_table() {
         index,
         line: 1,
         directive,
+        judged: true,
     };
-    let value = directive_value(&at, "a/x", None, Some(0));
+    let known = BTreeMap::from([("a/x".to_owned(), json!({"name": "a/x"}))]);
+    let value = directive_value(&at, "a/x", None, Some(0), &known);
     let emitted: BTreeSet<String> = value.as_object().unwrap().keys().cloned().collect();
     let table: BTreeSet<String> = lighthouse_test_support::cel()
         .natives()
@@ -164,4 +170,44 @@ fn a_directive_has_exactly_the_natives_of_the_table() {
 /// The syntax of the languages with `//` and `/* */` comments.
 fn slashes() -> lighthouse_protocol::Comments {
     lighthouse_protocol::Comments::line("//").with_block("/*", "*/")
+}
+
+#[test]
+fn a_directive_that_names_no_rule_of_the_catalog_has_no_rule_node() {
+    let text = "// lighthouse:disable-next-line a/x -- reason";
+    let comment = Comment {
+        file: PathBuf::from("x.go"),
+        span: Span {
+            start: Position { line: 1, col: 1 },
+            end: Position {
+                line: 1,
+                col: count(text.len()) + 1,
+            },
+        },
+        text: text.to_owned(),
+        attached_to: None,
+    };
+    let (index, directive) = annotation::directives(text, &slashes()).pop().unwrap();
+    let at = Located {
+        comment: &comment,
+        index,
+        line: 1,
+        directive,
+        judged: true,
+    };
+    let catalog = BTreeMap::from([("b/y".to_owned(), json!({"name": "b/y"}))]);
+
+    let value = directive_value(&at, "a/x", None, Some(0), &catalog);
+
+    assert_eq!(value["rule_id"], "a/x");
+    assert_eq!(value["rule_ids"], json!(["a/x"]));
+    assert!(value.get("rule").is_none());
+    let known = directive_value(
+        &at,
+        "a/x",
+        None,
+        Some(0),
+        &BTreeMap::from([("a/x".to_owned(), json!({"name": "a/x"}))]),
+    );
+    assert_eq!(known["rule"]["name"], "a/x");
 }

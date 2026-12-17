@@ -8,7 +8,7 @@ use comrak::{
     parse_document,
 };
 use lighthouse_protocol::{
-    Comments, Mapping,
+    Comment, Comments, Mapping, Position, Span,
     language::{HostError, HostLanguage, HostParser, HostTree},
     pointer_child,
 };
@@ -45,6 +45,8 @@ impl HostParser for Markdown {
 struct Walk<'t> {
     lines: Lines<'t>,
     mapping: BTreeMap<String, Mapping>,
+    /// The HTML comments of the document, in source order.
+    comments: Vec<Comment>,
 }
 
 impl Walk<'_> {
@@ -65,6 +67,14 @@ impl Walk<'_> {
         );
         let mut entry = Mapping::default();
         match &data.value {
+            NodeValue::HtmlBlock(html) if html.literal.trim_start().starts_with("<!--") => {
+                self.comment(range, sourcepos.start.line, sourcepos.start.column);
+                fields(&mut object, &data.value);
+            }
+            NodeValue::HtmlInline(html) if html.starts_with("<!--") => {
+                self.comment(range, sourcepos.start.line, sourcepos.start.column);
+                fields(&mut object, &data.value);
+            }
             NodeValue::CodeBlock(code) => {
                 let body =
                     self.code_block(&mut object, code, sourcepos.start.line, sourcepos.end.line);
@@ -98,6 +108,39 @@ impl Walk<'_> {
             self.mapping.insert(pointer.to_owned(), entry);
         }
         Ok(Value::Object(object))
+    }
+
+    /// Keeps the HTML comment that lies in `range` and starts at the one-based
+    /// `line` and byte `column`: its source text with the markers, which is
+    /// what a directive is read from.
+    fn comment(&mut self, range: Option<[usize; 2]>, line: usize, column: usize) {
+        let Some([from, to]) = range else { return };
+        let Some(source) = self.lines.text().get(from..to) else {
+            return;
+        };
+        let text = source.trim_end_matches(['\n', '\r']);
+        let (line, column) = (line as u32, column as u32);
+        let breaks = text.matches('\n').count() as u32;
+        let tail = text.rsplit('\n').next().unwrap_or_default().len() as u32;
+        let end = if breaks == 0 {
+            Position {
+                line,
+                col: column + tail,
+            }
+        } else {
+            Position {
+                line: line + breaks,
+                col: tail + 1,
+            }
+        };
+        self.comments.push(Comment {
+            span: Span {
+                start: Position { line, col: column },
+                end,
+            },
+            text: text.to_owned(),
+            attached_to: None,
+        });
     }
 
     /// The fields of a code block, and where its body lies.
@@ -200,6 +243,7 @@ pub(crate) fn parse(text: &str) -> Result<HostTree, HostError> {
     let mut walk = Walk {
         lines: Lines::new(text),
         mapping: BTreeMap::new(),
+        comments: Vec::new(),
     };
     let ast = walk.node(root, "", 0)?;
     walk.mapping.insert(
@@ -213,7 +257,7 @@ pub(crate) fn parse(text: &str) -> Result<HostTree, HostError> {
     Ok(HostTree {
         ast,
         mapping: walk.mapping,
-        comments: Vec::new(),
+        comments: walk.comments,
     })
 }
 
