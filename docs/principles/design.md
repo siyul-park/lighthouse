@@ -1,7 +1,7 @@
 # Design principles
 
 This page gives the reasons behind the design rules, in the order of the catalog. The requirements
-and their checks are in [rules/design.md](../rules/design.md); the steps of a change are in
+and their checks are in [rules](../rules.md); the steps of a change are in
 [workflow.md](../workflow.md).
 
 ## Principles
@@ -24,7 +24,7 @@ Size is never a reason to split: a split by size moves the complexity to the sea
 boundary to maintain, and one long module with one responsibility is cheaper to read than three that
 have to be read together.
 
-Rules: [Principles](../rules/design.md#principles).
+Rules: [Principles](../rules.md#principles).
 
 ## Dependency Direction
 
@@ -37,7 +37,7 @@ carries its caller's policy with it to a place where more code depends on that p
 belongs to the code that consumes it: defined there, it names only what that consumer needs, and
 defined earlier it is an abstraction nobody asked for.
 
-Rules: [Dependency Direction](../rules/design.md#dependency-direction).
+Rules: [Dependency Direction](../rules.md#dependency-direction).
 
 ## Functions
 
@@ -57,7 +57,7 @@ look and proves nothing. The rules built on size, complexity and coupling theref
 thresholds and ask for a review; none of them is an error. What can be decided mechanically is
 checked mechanically, and the rest is a question for a reviewer.
 
-Rules: [Functions](../rules/design.md#functions).
+Rules: [Functions](../rules.md#functions).
 
 ## Naming
 
@@ -72,7 +72,7 @@ conventional form because readers already know it, and a second spelling of a kn
 concept look like two. A plural name tells a reader that a value is a collection without inspecting
 its type.
 
-Rules: [Naming](../rules/design.md#naming).
+Rules: [Naming](../rules.md#naming).
 
 ## Types and APIs
 
@@ -94,7 +94,7 @@ rendering order and reuse change behavior. Generated and platform code sit behin
 owns them because an edit elsewhere is lost at the next generation, and platform mechanics outside
 their owner leak into code that should run anywhere.
 
-Rules: [Types and APIs](../rules/design.md#types-and-apis).
+Rules: [Types and APIs](../rules.md#types-and-apis).
 
 ## Concurrency
 
@@ -104,7 +104,7 @@ can verify; with two, each is correct alone and the state is still raced. A requ
 belongs to that request: stored in a long-lived object it outlives the request and cancels, or keeps
 alive, what it should not.
 
-Rules: [Concurrency](../rules/design.md#concurrency).
+Rules: [Concurrency](../rules.md#concurrency).
 
 ## Errors
 
@@ -116,7 +116,7 @@ decision away from the caller, who can neither handle the failure nor choose ano
 An error is logged and passed across boundaries its author does not see, so private or sensitive
 state put into it escapes with it.
 
-Rules: [Errors](../rules/design.md#errors).
+Rules: [Errors](../rules.md#errors).
 
 ## File Order
 
@@ -126,7 +126,7 @@ order also removes a choice from every edit and every review. It serves reading;
 a split of a file or a copy of a helper. Files are what a reader navigates by, so splitting an owner
 from its closely related methods adds indirection unless the split marks a real boundary.
 
-Rules: [File Order](../rules/design.md#file-order).
+Rules: [File Order](../rules.md#file-order).
 
 ## Comments
 
@@ -136,4 +136,4 @@ alternative that was tried and rejected. It is not worth taking for what the cod
 where a better name or type does the same work without the risk. History belongs to version control,
 which keeps it correct.
 
-Rules: [Comments](../rules/design.md#comments).
+Rules: [Comments](../rules.md#comments).

@@ -32,10 +32,6 @@ Derived from: {{ rule.derived_from | join("; ") }}
 
 {% endfor %}
 {% if rule.example_also %}
-Also: {% for also in rule.example_also %}
-{{ also.language }}
-{%- if also.sources %} ({% for source in also.sources %}[{{ source.kind }}]({{ source.url }}){{ ", " if not loop.last }}{% endfor %}){% endif %}
-{{- ", " if not loop.last }}
-{%- endfor +%}
+Also: {{ rule.example_also | join(", ") }}
 
 {% endif %}

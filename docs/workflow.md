@@ -1,7 +1,7 @@
 # Workflow
 
 The steps of a change, from the first read to the report. The requirements the steps check are in
-[rules](rules/design.md); the reasons behind them are in [principles](principles/design.md).
+[rules](rules.md); the reasons behind them are in [principles](principles/design.md).
 
 ## Change
 

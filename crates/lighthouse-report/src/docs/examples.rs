@@ -20,30 +20,8 @@ pub struct ExampleBlock {
     pub text: String,
 }
 
-/// A language that has examples besides the canonical one.
-#[derive(Debug, Clone, Serialize, JsonSchema)]
-pub struct ExampleLanguage {
-    /// The language id.
-    pub language: String,
-    /// Links to the files of its examples; empty without a source directory.
-    pub sources: Vec<ExampleSource>,
-}
-
-/// A link to the file of an example.
-#[derive(Debug, Clone, Serialize, JsonSchema)]
-pub struct ExampleSource {
-    /// `valid` or `invalid`.
-    pub kind: String,
-    /// The path of the file, relative to the page.
-    pub url: String,
-}
-
-/// The canonical pair as blocks, the other languages beside it. `sources` is
-/// the directory the files of the examples are linked from.
-pub(super) fn examples(
-    examples: &[Example],
-    sources: Option<&str>,
-) -> (Vec<ExampleBlock>, Vec<ExampleLanguage>) {
+/// The canonical pair as blocks, and the other languages that have examples.
+pub(super) fn examples(examples: &[Example]) -> (Vec<ExampleBlock>, Vec<String>) {
     let Some(invalid) = pick(examples, ExampleKind::Invalid, None) else {
         return (Vec::new(), Vec::new());
     };
@@ -66,27 +44,7 @@ pub(super) fn examples(
             others.push(&example.language);
         }
     }
-    let also = others
-        .into_iter()
-        .map(|other| ExampleLanguage {
-            language: other.to_owned(),
-            sources: sources
-                .into_iter()
-                .flat_map(|dir| {
-                    examples
-                        .iter()
-                        .filter(move |example| example.language == other)
-                        .filter_map(move |example| {
-                            let source = example.files.iter().find_map(ExampleFile::source)?;
-                            Some(ExampleSource {
-                                kind: example.kind.to_string(),
-                                url: format!("{dir}/{source}"),
-                            })
-                        })
-                })
-                .collect(),
-        })
-        .collect();
+    let also = others.into_iter().map(str::to_owned).collect();
     (blocks, also)
 }
 

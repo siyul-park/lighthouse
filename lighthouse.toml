@@ -24,8 +24,13 @@ injections = [
 # purpose, and checked against their goldens instead of by lint.
 ignores = ["crates/lighthouse-rpc/tests/conformance/*/*/project/"]
 
+[[spec.docs]]
+path = "docs/rules.md"
+template = "docs/templates/rules.md.j2"
+packs = ["design", "testing", "go", "markdown", "core"]
+
 [spec.generated]
-# What `lighthouse docs generate` writes: edited in its generator.
+# What `lighthouse docs generate --reference` writes: edited in its generator.
 files = ["docs/cli.md", "docs/mcp.md", "docs/rules/**", "skills/lighthouse/SKILL.md"]
 
 [spec.rules]

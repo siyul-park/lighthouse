@@ -5,7 +5,10 @@ use std::{collections::BTreeMap, fmt::Write};
 
 use lighthouse_spec::{Attribute, AttributeSubject, Languages, Native, Observer};
 
-use super::{NOTICE, render::cell};
+use super::{
+    AttributeDoc, NOTICE, Standing,
+    render::{cell, render_params},
+};
 
 /// What the columns mean.
 const GLOSSARY: &str = "## Columns\n\n\
@@ -28,6 +31,8 @@ struct Row {
     version: String,
     defined_by: String,
     description: String,
+    /// The attribute's id and the table of its params, for a `cel` attribute that has some.
+    params: Option<(String, String)>,
 }
 
 /// The page of the natives and the attributes, by the kind of node.
@@ -80,6 +85,9 @@ pub fn attributes_markdown(natives: &[Native], attributes: &[Attribute]) -> Stri
             let _ = writeln!(out, "- `{}`: {}", row.field, row.description);
         }
         out.push('\n');
+        for (id, table) in rows.iter().filter_map(|row| row.params.as_ref()) {
+            let _ = write!(out, "### `{id}`\n\n{table}");
+        }
     }
     out.push_str(GLOSSARY);
     out
@@ -104,23 +112,15 @@ fn row_of_native(native: &Native) -> Row {
             Observer::Provider(plugin) => plugin.clone(),
         },
         description: cell(&native.description),
+        params: None,
     }
 }
 
 fn row_of_attribute(attribute: &Attribute) -> Row {
     let spec = attribute.spec();
-    let params = spec.params.as_ref().map_or_else(String::new, |p| {
-        p.properties
-            .iter()
-            .map(|(name, property)| format!("{name} = {}", property.default))
-            .collect::<Vec<_>>()
-            .join(", ")
-    });
+    let doc = AttributeDoc::new(attribute, &Standing::default());
+    let table = render_params(&doc.params);
     let languages: Vec<&str> = spec.languages.keys().map(String::as_str).collect();
-    let mut description = cell(&spec.description);
-    if !params.is_empty() {
-        let _ = write!(description, " Params: `{params}`.");
-    }
     Row {
         field: spec.field.clone(),
         kind: "cel",
@@ -134,6 +134,7 @@ fn row_of_attribute(attribute: &Attribute) -> Row {
         citation: String::new(),
         version: String::new(),
         defined_by: attribute.id().to_owned(),
-        description,
+        description: cell(&spec.description),
+        params: (!table.is_empty()).then(|| (attribute.id().to_owned(), table)),
     }
 }

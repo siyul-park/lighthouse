@@ -367,7 +367,7 @@ fn docs_check_fails_until_generated_and_after_edits() {
         .assert()
         .success();
 
-    let page = dir.path().join("docs/rules/design.md");
+    let page = dir.path().join("docs/rules/core/max-lines.md");
     fs::write(&page, "edited\n").unwrap();
     lighthouse(dir.path())
         .args(["docs", "check", "--reference"])
@@ -499,7 +499,7 @@ fn docs_generate_removes_orphans_and_check_flags_them() {
 #[test]
 fn docs_check_reports_unreadable_output_as_an_error() {
     let dir = tempfile::tempdir().unwrap();
-    fs::create_dir_all(dir.path().join("docs/rules/design.md")).unwrap();
+    fs::create_dir_all(dir.path().join("docs/rules/core/max-lines.md")).unwrap();
     lighthouse(dir.path())
         .args(["docs", "check", "--reference"])
         .assert()

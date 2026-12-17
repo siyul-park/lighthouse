@@ -61,45 +61,6 @@
       ],
       "type": "object"
     },
-    "ExampleLanguage": {
-      "description": "A language that has examples besides the canonical one.",
-      "properties": {
-        "language": {
-          "description": "The language id.",
-          "type": "string"
-        },
-        "sources": {
-          "description": "Links to the files of its examples; empty without a source directory.",
-          "items": {
-            "$ref": "#/$defs/ExampleSource"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "language",
-        "sources"
-      ],
-      "type": "object"
-    },
-    "ExampleSource": {
-      "description": "A link to the file of an example.",
-      "properties": {
-        "kind": {
-          "description": "`valid` or `invalid`.",
-          "type": "string"
-        },
-        "url": {
-          "description": "The path of the file, relative to the page.",
-          "type": "string"
-        }
-      },
-      "required": [
-        "kind",
-        "url"
-      ],
-      "type": "object"
-    },
     "LanguageDefault": {
       "description": "The default a language gives a param.",
       "properties": {
@@ -193,10 +154,6 @@
     "RuleDoc": {
       "description": "One rule, as a document shows it.",
       "properties": {
-        "anchor": {
-          "description": "The anchor of the entry heading.",
-          "type": "string"
-        },
         "check": {
           "description": "The kind of the primary check; null without a check or a severity.",
           "type": [
@@ -222,14 +179,10 @@
           },
           "type": "array"
         },
-        "entry": {
-          "description": "Whether the rule has an entry of its own on its pack page, not a row.",
-          "type": "boolean"
-        },
         "example_also": {
-          "description": "The other languages that have examples, with links to their files.",
+          "description": "The other languages that have examples.",
           "items": {
-            "$ref": "#/$defs/ExampleLanguage"
+            "type": "string"
           },
           "type": "array"
         },
@@ -248,7 +201,7 @@
           ]
         },
         "help_url": {
-          "description": "The page that explains the rule; null for a rule of the project's own layer.",
+          "description": "The page of the rule; null for a rule of the project's own layer.",
           "type": [
             "string",
             "null"
@@ -325,9 +278,7 @@
         "state",
         "params",
         "example_blocks",
-        "example_also",
-        "entry",
-        "anchor"
+        "example_also"
       ],
       "type": "object"
     },

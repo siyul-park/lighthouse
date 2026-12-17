@@ -146,7 +146,7 @@ fn sarif_describes_a_rule_by_the_rule_it_cites_and_links_its_docs() {
     assert_eq!(rules[0]["properties"]["status"], "accepted");
     assert_eq!(
         rules[0]["helpUri"],
-        "https://github.com/siyul-park/lighthouse/blob/main/docs/rules/core.md#files-stay-small-and-cohesive"
+        "https://github.com/siyul-park/lighthouse/blob/main/docs/rules/core/max-lines.md"
     );
     assert_eq!(rules[1]["id"], "demo/boom");
     assert!(

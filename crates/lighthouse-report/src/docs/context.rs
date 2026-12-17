@@ -6,14 +6,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use lighthouse_model::{Options, Spec};
-use lighthouse_spec::{Attribute, Catalog, OptionsSchema, Rule, anchor};
+use lighthouse_spec::{Attribute, Catalog, OptionsSchema, Rule};
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
 use super::{
     DOCS_URL_BASE,
-    examples::{ExampleBlock, ExampleLanguage, examples},
+    examples::{ExampleBlock, examples},
     help_url,
 };
 
@@ -94,13 +94,9 @@ pub struct RuleDoc {
     pub params: Vec<ParamDoc>,
     /// The canonical example as fenced blocks.
     pub example_blocks: Vec<ExampleBlock>,
-    /// The other languages that have examples, with links to their files.
-    pub example_also: Vec<ExampleLanguage>,
-    /// Whether the rule has an entry of its own on its pack page, not a row.
-    pub entry: bool,
-    /// The anchor of the entry heading.
-    pub anchor: String,
-    /// The page that explains the rule; null for a rule of the project's own layer.
+    /// The other languages that have examples.
+    pub example_also: Vec<String>,
+    /// The page of the rule; null for a rule of the project's own layer.
     pub help_url: Option<String>,
 }
 
@@ -173,14 +169,8 @@ impl Spec for Context {
 
 impl Context {
     /// The context of the packs named by `packs`, in that order; an unknown id
-    /// is skipped. `sources` gives, for a pack id, the directory its example
-    /// files are linked from, or none for text without links.
-    pub fn new(
-        catalog: &Catalog,
-        packs: &[&str],
-        sources: &dyn Fn(&str) -> Option<String>,
-        standing: &Standing,
-    ) -> Self {
+    /// is skipped.
+    pub fn new(catalog: &Catalog, packs: &[&str], standing: &Standing) -> Self {
         let packs: Vec<PackDoc> = packs
             .iter()
             .filter_map(|id| catalog.packs().iter().find(|pack| pack.id == *id))
@@ -191,27 +181,23 @@ impl Context {
                 sections: pack
                     .sections
                     .iter()
-                    .map(|section| {
-                        let dir = sources(&pack.id)
-                            .map(|home| format!("{home}/{}/{}", pack.id, section.id));
-                        SectionDoc {
-                            id: section.id.clone(),
-                            title: section.title.clone(),
-                            intro: section.intro.clone(),
-                            why_url: catalog.why(section).and_then(why_url),
-                            rules: section
-                                .rules
-                                .iter()
-                                .map(|rule| RuleDoc::new(rule, dir.as_deref(), standing))
-                                .collect(),
-                        }
+                    .map(|section| SectionDoc {
+                        id: section.id.clone(),
+                        title: section.title.clone(),
+                        intro: section.intro.clone(),
+                        why_url: catalog.why(section).and_then(why_url),
+                        rules: section
+                            .rules
+                            .iter()
+                            .map(|rule| RuleDoc::new(rule, standing))
+                            .collect(),
                     })
                     .collect(),
                 attributes: catalog
                     .attributes()
                     .iter()
                     .filter(|attribute| attribute.pack() == pack.id)
-                    .map(|a| attribute(a, standing))
+                    .map(|a| AttributeDoc::new(a, standing))
                     .collect(),
             })
             .collect();
@@ -225,10 +211,9 @@ impl Context {
 }
 
 impl RuleDoc {
-    /// `rule` as a document shows it; `sources` is the directory the files of
-    /// its examples are linked from.
-    pub fn new(rule: &Rule, sources: Option<&str>, standing: &Standing) -> Self {
-        let (example_blocks, example_also) = examples(&rule.examples, sources);
+    /// `rule` as a document shows it.
+    pub fn new(rule: &Rule, standing: &Standing) -> Self {
+        let (example_blocks, example_also) = examples(&rule.examples);
         Self {
             id: rule.id().to_owned(),
             pack: rule.pack().to_owned(),
@@ -257,9 +242,25 @@ impl RuleDoc {
             ),
             example_blocks,
             example_also,
-            entry: !is_row(rule),
-            anchor: anchor(&rule.title),
             help_url: help_url(rule),
+        }
+    }
+}
+
+impl AttributeDoc {
+    /// `attribute` as a document shows it.
+    pub fn new(attribute: &Attribute, standing: &Standing) -> Self {
+        let spec = attribute.spec();
+        Self {
+            id: attribute.id().to_owned(),
+            field: spec.field.clone(),
+            subject: spec.subject.name().to_owned(),
+            description: spec.description.clone(),
+            params: params(
+                spec.params.as_ref(),
+                standing.params.get(attribute.id()),
+                spec.languages.iter().map(|(name, set)| (name, &set.params)),
+            ),
         }
     }
 }
@@ -276,38 +277,10 @@ impl Standing {
     }
 }
 
-/// A rule enforced by review or not at all, with nothing beyond its
-/// requirement: a row of its pack page, not an entry.
-pub(super) fn is_row(rule: &Rule) -> bool {
-    !rule.automated()
-        && rule.status.is_default()
-        && rule.supersedes.is_empty()
-        && rule.consequences.is_none()
-        && rule.params.as_ref().is_none_or(|o| o.properties.is_empty())
-        && rule.examples.is_empty()
-        && rule.fixes().next().is_none()
-        && rule.provenance.is_empty()
-}
-
 /// The page of the principles a section cites, `<page>#<heading>`, as a URL.
 fn why_url(reference: &str) -> Option<String> {
     let (page, heading) = reference.split_once('#')?;
     Some(format!("{DOCS_URL_BASE}/docs/{page}.md#{heading}"))
-}
-
-fn attribute(attribute: &Attribute, standing: &Standing) -> AttributeDoc {
-    let spec = attribute.spec();
-    AttributeDoc {
-        id: attribute.id().to_owned(),
-        field: spec.field.clone(),
-        subject: spec.subject.name().to_owned(),
-        description: spec.description.clone(),
-        params: params(
-            spec.params.as_ref(),
-            standing.params.get(attribute.id()),
-            spec.languages.iter().map(|(name, set)| (name, &set.params)),
-        ),
-    }
 }
 
 fn params<'a>(

@@ -10,7 +10,7 @@ use minijinja::{
     syntax::SyntaxConfig, value::Serde,
 };
 
-use super::{AGENT_LOOP, Context, NOTICE, RuleDoc, SKILL_MARKER};
+use super::{AGENT_LOOP, Context, NOTICE, ParamDoc, RuleDoc, SKILL_MARKER};
 
 /// How much a template may do before the engine stops it. The largest bundled
 /// page uses about a fiftieth of it.
@@ -18,10 +18,9 @@ const FUEL: u64 = 1_000_000;
 
 /// The templates that render the generated docs. The name is the one a
 /// project's template extends or includes.
-const TEMPLATES: [(&str, &str); 4] = [
+const TEMPLATES: [(&str, &str); 3] = [
     ("rule", include_str!("templates/rule.md.j2")),
     ("params", include_str!("templates/params.md.j2")),
-    ("pack", include_str!("templates/pack.md.j2")),
     ("skill", include_str!("templates/skill.md.j2")),
 ];
 
@@ -41,24 +40,6 @@ static ENGINE: LazyLock<Environment<'static>> = LazyLock::new(|| {
 /// The templates of a project: the same language, and no template of
 /// Lighthouse's to extend or include.
 static PROJECT: LazyLock<Environment<'static>> = LazyLock::new(environment);
-
-/// A template of the bundled set.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BuiltIn {
-    /// The page of the first pack of the context.
-    Pack,
-    /// The agent skill: the loop, and a digest of the rules the project checks.
-    Skill,
-}
-
-impl BuiltIn {
-    fn name(self) -> &'static str {
-        match self {
-            Self::Pack => "pack",
-            Self::Skill => "skill",
-        }
-    }
-}
 
 /// Why a template of a project could not be rendered, with where.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -109,25 +90,38 @@ impl fmt::Display for TemplateError {
 
 impl std::error::Error for TemplateError {}
 
-/// The document `template` renders from `context`, ending in one newline.
+/// The agent skill of the context: the loop, and a digest of the rules the
+/// project checks. It ends in one newline.
 ///
 /// # Panics
 ///
-/// When a bundled template fails: that is a bug in the template, which its
+/// When the bundled template fails: that is a bug in the template, which its
 /// tests catch.
-pub fn render_builtin(template: BuiltIn, context: &Context) -> String {
+pub fn render_skill(context: &Context) -> String {
     let rendered = ENGINE
-        .get_template(template.name())
+        .get_template("skill")
         .and_then(|t| t.render(Value::from(Serde(context))))
-        .unwrap_or_else(|e| panic!("the {} template failed: {e:#}", template.name()));
+        .unwrap_or_else(|e| panic!("the skill template failed: {e:#}"));
     format!("{}\n", rendered.trim_end())
+}
+
+/// The table of params, or nothing for none; it ends in a blank line.
+///
+/// # Panics
+///
+/// As [`render_skill`].
+pub fn render_params(params: &[ParamDoc]) -> String {
+    ENGINE
+        .get_template("params")
+        .and_then(|t| t.render(context!(params => Serde(params))))
+        .unwrap_or_else(|e| panic!("the params template failed: {e:#}"))
 }
 
 /// The entry of one rule, titled at heading 1, with a trailing newline.
 ///
 /// # Panics
 ///
-/// As [`render_builtin`].
+/// As [`render_skill`].
 pub fn render_rule(rule: &RuleDoc) -> String {
     ENGINE
         .get_template("rule")

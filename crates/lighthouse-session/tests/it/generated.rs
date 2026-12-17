@@ -14,9 +14,9 @@ fn pack_docs() {
     let attributes = &docs[&format!("{dir}/attributes.md")];
     assert!(attributes.contains("## symbol"));
     assert!(attributes.contains("| `name_key` | native"), "{attributes}");
-    // A page for each pack of the bundled catalog.
+    // A page for each rule of the bundled catalog.
     assert!(
-        docs.keys().any(|k| k.ends_with("core.md")),
+        docs.contains_key(&format!("{dir}/core/max-lines.md")),
         "{:?}",
         docs.keys()
     );

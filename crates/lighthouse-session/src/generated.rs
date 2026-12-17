@@ -7,8 +7,8 @@ use std::{collections::BTreeMap, path::Path};
 use lighthouse_checks::Composition;
 use lighthouse_model::{Schema, schema_file};
 use lighthouse_report::docs::{
-    BuiltIn, Context, DOCS_DIR, FunctionDoc, Standing, attributes_markdown, cel_functions_markdown,
-    fix_operations_markdown, pages, render_builtin,
+    Context, DOCS_DIR, FunctionDoc, Standing, attributes_markdown, cel_functions_markdown,
+    fix_operations_markdown, pages, render_skill,
 };
 
 use crate::{Result, Session};
@@ -18,13 +18,8 @@ use crate::{Result, Session};
 /// operations and the CEL functions.
 pub fn pack_docs(root: &Path) -> Result<BTreeMap<String, String>> {
     let comp = crate::compose()?;
-    let (catalog, homes, comp) = crate::project::repository_catalog(&comp, root)?;
-    let mut pages = pages(&catalog, &|pack| {
-        homes
-            .get(pack)
-            .cloned()
-            .unwrap_or_else(|| format!("plugins/{pack}/rules"))
-    });
+    let (catalog, comp) = crate::project::repository_catalog(&comp, root)?;
+    let mut pages = pages(&catalog);
     pages.insert(
         format!("{DOCS_DIR}/fix-operations.md"),
         fix_operations_markdown(),
@@ -73,8 +68,8 @@ pub fn skill_for(session: &Session) -> Result<String> {
         .iter()
         .map(|pack| pack.id.as_str())
         .collect();
-    let context = Context::new(catalog, &packs, &|_| None, &standing(session)?);
-    Ok(render_builtin(BuiltIn::Skill, &context))
+    let context = Context::new(catalog, &packs, &standing(session)?);
+    Ok(render_skill(&context))
 }
 
 /// What the project says of the rules of its catalog: the ones it checks,

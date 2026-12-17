@@ -510,14 +510,13 @@ pub(crate) fn shipped(comp: &Composition, plugins: &[PluginCatalog]) -> Result<C
 }
 
 /// The bundled catalog with the catalogs of the plugins found in
-/// `<root>/plugins` that the binary does not embed, and where the catalog of
-/// each of their packs lies in the repository: what the docs of a repository
+/// `<root>/plugins` that the binary does not embed: what the docs of a repository
 /// that develops plugins are generated from, with the composition whose
 /// registry holds the natives their manifests declare.
 pub(crate) fn repository_catalog(
     comp: &Composition,
     root: &Path,
-) -> Result<(Catalog, BTreeMap<String, String>, Composition)> {
+) -> Result<(Catalog, Composition)> {
     let bundled = lighthouse_checks::ids(comp, &crate::libraries()?)?;
     let found = lighthouse_rpc::discover(&[root.join("plugins")])?.found;
     let mut natives = Vec::new();
@@ -526,7 +525,6 @@ pub(crate) fn repository_catalog(
     }
     let comp = &comp.with_natives(natives)?;
     let mut plugins = Vec::new();
-    let mut homes = BTreeMap::new();
     for one in found
         .iter()
         .filter(|one| !bundled.iter().any(|id| id == one.id()))
@@ -534,20 +532,13 @@ pub(crate) fn repository_catalog(
         let Some(dir) = one.catalog_dir() else {
             continue;
         };
-        let home = format!("plugins/{}/rules", one.id());
-        for pack in Catalog::read_files(&dir)?
-            .keys()
-            .filter_map(|p| p.split_once('/'))
-        {
-            homes.insert(pack.0.to_owned(), home.clone());
-        }
         plugins.push(PluginCatalog {
             plugin: one.id().to_owned(),
             dir,
             local: true,
         });
     }
-    Ok((shipped(comp, &plugins)?, homes, comp.clone()))
+    Ok((shipped(comp, &plugins)?, comp.clone()))
 }
 
 /// The files inside the project that the programs it would run name: the

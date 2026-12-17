@@ -231,7 +231,7 @@ fn sarif_links_a_rule_to_its_rule_page() {
         rule["helpUri"]
             .as_str()
             .unwrap()
-            .ends_with("docs/rules/core.md#files-stay-small-and-cohesive")
+            .ends_with("docs/rules/core/max-lines.md")
     );
     assert_eq!(sarif["runs"][0]["results"][0]["level"], "warning");
 }

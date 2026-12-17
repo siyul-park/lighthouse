@@ -34,13 +34,21 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `holding`: The holding graph of the types of a file: a type holds another when one of its fields names it as its type, pointer, slice, map or generic argument included. `ids` are the types on an edge, ascending; `holders` the ids holding each (itself left out); `cycles` the cycles of the graph (a type holding itself is a cycle of one).
 - `inline_bodies`: The functions of the file whose non-empty body sits between braces of one line: the declaration line, the positions after the opening and of the closing brace, the statements as written, and whether no comment sits in the body.
 - `language`: the language the file is analyzed as
-- `layout`: The layout of the declarations a file-order rule places: the declarations in file order, the owner block, block rank and group place of each, and the private members that follow their users. The group order, the hook names and the block layout are the params. What it says of one declaration is read through the attributes `design/declaration-rank`, `design/declaration-group` and `design/declaration-block`. Params: `blocks = "type", groups = ["public-type","private-type","public-const","private-const","var","init","public-function","method","private-function"], hooks = ["Clone","String","GoString","Error","Unwrap","MarshalJSON","UnmarshalJSON","MarshalText","UnmarshalText","MarshalBinary","UnmarshalBinary"]`.
+- `layout`: The layout of the declarations a file-order rule places: the declarations in file order, the owner block, block rank and group place of each, and the private members that follow their users. The group order, the hook names and the block layout are the params. What it says of one declaration is read through the attributes `design/declaration-rank`, `design/declaration-group` and `design/declaration-block`.
 - `line_widths`: the width of each line
 - `lines`: the number of lines
 - `pair`: the source file a test file is named after
 - `path`: the path of the file
 - `symbols`: the symbols declared in the file, in order
 - `test`: whether the file is a test file
+
+### `design/layout`
+
+| param | default | meaning |
+| --- | --- | --- |
+| `blocks` | `"type"` | How the members of the `method` group are laid out. `type`: one block per owner type, each with its option builders, constructors, exported methods, hooks and unexported methods (the last of them when `private` is not named). `kind`: by rank first, then by owner: all option builders, then all constructors, and so on. |
+| `groups` | `["public-type","private-type","public-const","private-const","var","init","public-function","method","private-function"]`; rust: `["const","var","type","public-function","private-function"]` | The group order of a file, first to last. A declaration belongs to the first of its candidate groups that this list names; one the list does not name is not ordered. Groups: `public-type`, `private-type`, `type` (types and the members of a type together, in the order they are written), `public-const`, `private-const`, `const`, `var`, `init`, `method` (the members of the types, one block per type, in the order the types are declared, each with the option builders of the type first, then the constructors of the type (`NewType` or `newType`, any visibility), then its exported methods, its hooks and its unexported methods), `public-function`, `private-function`, `private` (the private functions and the unexported methods together, each after every private declaration that calls it, else in file order, a cycle of them together after its users; it takes the unexported methods and the unexported constructors out of `method` and of their type's block, and is meant for `blocks: kind`; an unexported constructor precedes the unexported methods of its type, and follows the exported ones, as `private` comes after `method`). |
+| `hooks` | `["Clone","String","GoString","Error","Unwrap","MarshalJSON","UnmarshalJSON","MarshalText","UnmarshalText","MarshalBinary","UnmarshalBinary"]`; rust: `[]` | Exported methods that implement clone, conversion or interface hooks; they follow the other exported methods of their type. Names are kept to ones that are never ordinary behavior. |
 
 ## symbol
 
@@ -118,7 +126,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `col`: the first column of the declaration
 - `configures`: what the declaration configures, when it is a setter or option
 - `constructor_named`: whether the name reads as a constructor
-- `conventional_method`: Whether the symbol is a method whose name a language's standard protocol dictates (`String`, `Error`, `MarshalJSON`, `toJSON`, `__init__`), which a rule about names or documentation leaves as the protocol has it. Params: `methods = ["String","Error","Unwrap"]`.
+- `conventional_method`: Whether the symbol is a method whose name a language's standard protocol dictates (`String`, `Error`, `MarshalJSON`, `toJSON`, `__init__`), which a rule about names or documentation leaves as the protocol has it.
 - `data_only`: A type that declares no method (Fowler, "Data Class").
 - `declaration`: whether the declaration states a signature without a body
 - `declaration_block`: The owner type whose block a declaration belongs to (a method, a constructor or an option builder of it: Uber Go Style Guide, Function Grouping and Ordering); empty when it joins no block.
@@ -175,6 +183,12 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `uses`: the symbols this one uses
 - `visibility`: `public` or `private`
 - `words`: the words of the name
+
+### `design/conventional-method`
+
+| param | default | meaning |
+| --- | --- | --- |
+| `methods` | `["String","Error","Unwrap"]`; python: `["__init__"]`; typescript: `["toString","toJSON","valueOf"]` | Method names that implement well-known interfaces, when the provider cannot tell they do. |
 
 ## function
 

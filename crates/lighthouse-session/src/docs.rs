@@ -87,7 +87,7 @@ fn render(session: &Session, standing: &Standing, at: usize, doc: &DocSpec) -> R
     let template = contained(&session.root, &doc.template)?;
     let source = fs::read_to_string(&template)
         .map_err(|e| format!("{}: {}", doc.template, os_message(&e)))?;
-    let context = Context::new(catalog, &packs, &|_| None, standing);
+    let context = Context::new(catalog, &packs, standing);
     Ok(render_source(&doc.template, &source, &context)?)
 }
 
