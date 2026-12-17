@@ -3,9 +3,11 @@
 //! list, and there are no maps, so a template never depends on the data for
 //! which keys exist.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
+use lighthouse_model::{Options, Spec};
 use lighthouse_spec::{Attribute, Catalog, OptionsSchema, Rule, anchor};
+use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
@@ -15,8 +17,9 @@ use super::{
     help_url,
 };
 
-/// The packs of a document and every rule they hold.
-#[derive(Debug, Clone, Serialize)]
+/// What a docs template reads: the packs of the document and every rule they
+/// hold.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct Context {
     /// The packs, in the order asked for.
     pub packs: Vec<PackDoc>,
@@ -25,7 +28,7 @@ pub struct Context {
 }
 
 /// One pack with its sections and the attributes its rules read.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct PackDoc {
     /// The pack id.
     pub id: String,
@@ -40,7 +43,7 @@ pub struct PackDoc {
 }
 
 /// One section of a pack.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct SectionDoc {
     /// The section id.
     pub id: String,
@@ -55,7 +58,7 @@ pub struct SectionDoc {
 }
 
 /// One rule, as a document shows it.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct RuleDoc {
     /// The rule id, `<pack>/<name>`.
     pub id: String,
@@ -102,7 +105,7 @@ pub struct RuleDoc {
 }
 
 /// Whether a project checks a rule.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum State {
     /// The project runs the rule.
@@ -114,7 +117,7 @@ pub enum State {
 }
 
 /// One param of a rule or an attribute.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct ParamDoc {
     /// The param name.
     pub name: String,
@@ -122,12 +125,15 @@ pub struct ParamDoc {
     pub description: String,
     /// The value without a setting.
     pub default: Value,
+    /// The value for the project: what it sets, else the default. Before the
+    /// overrides, which apply to some files only.
+    pub value: Value,
     /// The defaults that languages set for themselves.
     pub language_defaults: Vec<LanguageDefault>,
 }
 
 /// The default a language gives a param.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct LanguageDefault {
     /// The language id.
     pub language: String,
@@ -136,7 +142,7 @@ pub struct LanguageDefault {
 }
 
 /// One attribute and the params that tune it.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct AttributeDoc {
     /// The attribute id.
     pub id: String,
@@ -157,6 +163,12 @@ pub struct Standing {
     pub checked: BTreeSet<String>,
     /// The ids of the rules the project turned off.
     pub off: BTreeSet<String>,
+    /// The params the project resolved, by id of a rule or an attribute.
+    pub params: BTreeMap<String, Options>,
+}
+
+impl Spec for Context {
+    const KIND: &'static str = "DocsContext";
 }
 
 impl Context {
@@ -199,7 +211,7 @@ impl Context {
                     .attributes()
                     .iter()
                     .filter(|attribute| attribute.pack() == pack.id)
-                    .map(attribute)
+                    .map(|a| attribute(a, standing))
                     .collect(),
             })
             .collect();
@@ -240,6 +252,7 @@ impl RuleDoc {
             state: standing.state(rule.id()),
             params: params(
                 rule.params.as_ref(),
+                standing.params.get(rule.id()),
                 rule.languages.iter().map(|(name, set)| (name, &set.params)),
             ),
             example_blocks,
@@ -282,7 +295,7 @@ fn why_url(reference: &str) -> Option<String> {
     Some(format!("{DOCS_URL_BASE}/docs/{page}.md#{heading}"))
 }
 
-fn attribute(attribute: &Attribute) -> AttributeDoc {
+fn attribute(attribute: &Attribute, standing: &Standing) -> AttributeDoc {
     let spec = attribute.spec();
     AttributeDoc {
         id: attribute.id().to_owned(),
@@ -291,6 +304,7 @@ fn attribute(attribute: &Attribute) -> AttributeDoc {
         description: spec.description.clone(),
         params: params(
             spec.params.as_ref(),
+            standing.params.get(attribute.id()),
             spec.languages.iter().map(|(name, set)| (name, &set.params)),
         ),
     }
@@ -298,6 +312,7 @@ fn attribute(attribute: &Attribute) -> AttributeDoc {
 
 fn params<'a>(
     schema: Option<&OptionsSchema>,
+    set: Option<&Options>,
     languages: impl Iterator<Item = (&'a String, &'a Map<String, Value>)> + Clone,
 ) -> Vec<ParamDoc> {
     schema
@@ -307,6 +322,10 @@ fn params<'a>(
             name: name.clone(),
             description: property.description.clone(),
             default: property.default.clone(),
+            value: set
+                .and_then(|set| set.get(name))
+                .unwrap_or(&property.default)
+                .clone(),
             language_defaults: languages
                 .clone()
                 .filter_map(|(language, set)| {

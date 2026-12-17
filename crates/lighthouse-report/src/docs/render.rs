@@ -2,7 +2,7 @@
 //! reads one [`Context`] and nothing else: it has no files, environment, clock
 //! or network, and the fuel bounds its time and memory.
 
-use std::sync::LazyLock;
+use std::{fmt, sync::LazyLock};
 
 use lighthouse_model::squash;
 use minijinja::{
@@ -25,26 +25,9 @@ const TEMPLATES: [(&str, &str); 4] = [
     ("skill", include_str!("templates/skill.md.j2")),
 ];
 
+/// The bundled templates, with the globals of Lighthouse's own output.
 static ENGINE: LazyLock<Environment<'static>> = LazyLock::new(|| {
-    let mut env = Environment::new();
-    env.set_syntax(
-        SyntaxConfig::builder()
-            .trim_blocks(true)
-            .lstrip_blocks(true)
-            .keep_trailing_newline(true)
-            .build()
-            .expect("the syntax of the templates is valid"),
-    );
-    env.set_auto_escape_callback(|_| AutoEscape::None);
-    env.set_undefined_behavior(UndefinedBehavior::Strict);
-    env.set_debug(true);
-    env.set_fuel(Some(FUEL));
-    env.add_filter("squash", |text: &str| squash(text));
-    env.add_filter("cell", |text: &str| cell(text));
-    env.add_filter("json", |value: Value| {
-        serde_json::to_string(&value)
-            .map_err(|e| Error::new(ErrorKind::InvalidOperation, e.to_string()))
-    });
+    let mut env = environment();
     env.add_global("agent_loop", AGENT_LOOP.trim_end());
     env.add_global("notice", NOTICE);
     env.add_global("skill_marker", SKILL_MARKER);
@@ -54,6 +37,10 @@ static ENGINE: LazyLock<Environment<'static>> = LazyLock::new(|| {
     }
     env
 });
+
+/// The templates of a project: the same language, and no template of
+/// Lighthouse's to extend or include.
+static PROJECT: LazyLock<Environment<'static>> = LazyLock::new(environment);
 
 /// A template of the bundled set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,10 +60,54 @@ impl BuiltIn {
     }
 }
 
-/// `text` on one line, safe inside a table cell.
-pub(super) fn cell(text: &str) -> String {
-    squash(text).replace('|', "\\|")
+/// Why a template of a project could not be rendered, with where.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TemplateError {
+    name: String,
+    line: Option<usize>,
+    column: Option<usize>,
+    kind: String,
+    detail: Option<String>,
 }
+
+impl TemplateError {
+    fn new(name: &str, error: &Error) -> Self {
+        let column = match (error.template_source(), error.range()) {
+            (Some(source), Some(range)) => {
+                let start = range.start.min(source.len());
+                let line_start = source[..start].rfind('\n').map_or(0, |at| at + 1);
+                Some(source[line_start..start].chars().count() + 1)
+            }
+            _ => None,
+        };
+        Self {
+            name: name.to_owned(),
+            line: error.line(),
+            column: error.line().and(column),
+            kind: error.kind().to_string(),
+            detail: error.detail().map(str::to_owned),
+        }
+    }
+}
+
+impl fmt::Display for TemplateError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.name)?;
+        if let Some(line) = self.line {
+            write!(f, ":{line}")?;
+            if let Some(column) = self.column {
+                write!(f, ":{column}")?;
+            }
+        }
+        write!(f, ": {}", self.kind)?;
+        if let Some(detail) = &self.detail {
+            write!(f, ": {detail}")?;
+        }
+        Ok(())
+    }
+}
+
+impl std::error::Error for TemplateError {}
 
 /// The document `template` renders from `context`, ending in one newline.
 ///
@@ -102,4 +133,42 @@ pub fn render_rule(rule: &RuleDoc) -> String {
         .get_template("rule")
         .and_then(|t| t.render(context!(rule => Serde(rule), depth => 1)))
         .unwrap_or_else(|e| panic!("the rule template failed: {e:#}"))
+}
+
+/// The document a project's template renders from `context`, ending in one
+/// newline. `name` is the path that errors show.
+pub fn render_source(name: &str, text: &str, context: &Context) -> Result<String, TemplateError> {
+    PROJECT
+        .render_named_str(name, text, Value::from(Serde(context)))
+        .map(|rendered| format!("{}\n", rendered.trim_end()))
+        .map_err(|e| TemplateError::new(name, &e))
+}
+
+/// `text` on one line, safe inside a table cell.
+pub(super) fn cell(text: &str) -> String {
+    squash(text).replace('|', "\\|")
+}
+
+/// The syntax, filters and limits every template runs under.
+fn environment() -> Environment<'static> {
+    let mut env = Environment::new();
+    env.set_syntax(
+        SyntaxConfig::builder()
+            .trim_blocks(true)
+            .lstrip_blocks(true)
+            .keep_trailing_newline(true)
+            .build()
+            .expect("the syntax of the templates is valid"),
+    );
+    env.set_auto_escape_callback(|_| AutoEscape::None);
+    env.set_undefined_behavior(UndefinedBehavior::Strict);
+    env.set_debug(true);
+    env.set_fuel(Some(FUEL));
+    env.add_filter("squash", |text: &str| squash(text));
+    env.add_filter("cell", |text: &str| cell(text));
+    env.add_filter("json", |value: Value| {
+        serde_json::to_string(&value)
+            .map_err(|e| Error::new(ErrorKind::InvalidOperation, e.to_string()))
+    });
+    env
 }

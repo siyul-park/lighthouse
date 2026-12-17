@@ -3,13 +3,14 @@
 //! languages that have examples.
 
 use lighthouse_spec::{Example, ExampleFile, ExampleKind};
+use schemars::JsonSchema;
 use serde::Serialize;
 use similar::TextDiff;
 
 const CONTEXT_LINES: usize = 0;
 
 /// One fenced block of the canonical example.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct ExampleBlock {
     /// What the example runs with, on the first block of its example.
     pub note: Option<String>,
@@ -20,7 +21,7 @@ pub struct ExampleBlock {
 }
 
 /// A language that has examples besides the canonical one.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct ExampleLanguage {
     /// The language id.
     pub language: String,
@@ -29,7 +30,7 @@ pub struct ExampleLanguage {
 }
 
 /// A link to the file of an example.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct ExampleSource {
     /// `valid` or `invalid`.
     pub kind: String,

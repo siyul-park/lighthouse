@@ -44,6 +44,7 @@ pub fn pack_docs(root: &Path) -> Result<BTreeMap<String, String>> {
 pub fn schemas() -> BTreeMap<&'static str, Schema> {
     [
         lighthouse_spec::descriptors(),
+        vec![Schema::bare::<Context>()],
         lighthouse_rpc::descriptors(),
         lighthouse_store::descriptors(),
     ]
@@ -78,7 +79,7 @@ pub fn skill_for(session: &Session) -> Result<String> {
 
 /// What the project says of the rules of its catalog: the ones it checks,
 /// and the ones it turned off and no override turns on.
-pub fn standing(session: &Session) -> Result<Standing> {
+pub(crate) fn standing(session: &Session) -> Result<Standing> {
     let checked = crate::active_rules(session)?;
     let resolved = session
         .config
@@ -88,7 +89,11 @@ pub fn standing(session: &Session) -> Result<Standing> {
         .filter(|(id, rule)| rule.level.is_none() && !checked.contains(*id))
         .map(|(id, _)| id.clone())
         .collect();
-    Ok(Standing { checked, off })
+    Ok(Standing {
+        checked,
+        off,
+        ..Standing::default()
+    })
 }
 
 /// The function catalog of the bundled CEL libraries, as the docs page shows it.

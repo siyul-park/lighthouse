@@ -19,9 +19,6 @@ const VERSION: &str = match option_env!("LIGHTHOUSE_VERSION") {
     None => concat!(env!("CARGO_PKG_VERSION"), "-dev"),
 };
 
-/// Where `docs generate` writes the agent skill.
-pub const SKILL_PATH: &str = "skills/lighthouse/SKILL.md";
-
 #[derive(Debug, Parser)]
 #[command(name = "lighthouse", version = VERSION, about = "Design-quality linter")]
 pub struct Cli {
@@ -215,20 +212,18 @@ pub enum SpecCommand {
 
 #[derive(Debug, Subcommand)]
 pub enum DocsCommand {
-    /// Write the rule docs, the command and tool references, and the skill.
+    /// Write the documents the project configures in `[[spec.docs]]`.
     Generate {
-        #[arg(long, default_value = "docs")]
-        out: PathBuf,
-        /// Where the generated agent skill goes.
-        #[arg(long, default_value = SKILL_PATH)]
-        skill: PathBuf,
+        /// Also write Lighthouse's own reference: the rule pages, the command
+        /// and tool references, and the skill.
+        #[arg(long)]
+        reference: bool,
     },
-    /// Exit 1 when a generated doc or the agent skill is stale.
+    /// Exit 1 when a generated document is stale or missing.
     Check {
-        #[arg(long, default_value = "docs")]
-        out: PathBuf,
-        #[arg(long, default_value = SKILL_PATH)]
-        skill: PathBuf,
+        /// Also check Lighthouse's own reference.
+        #[arg(long)]
+        reference: bool,
     },
 }
 

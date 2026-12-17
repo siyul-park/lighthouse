@@ -5,33 +5,61 @@ use std::{
 };
 
 use lighthouse_model::{read_optional, write_atomic};
-use lighthouse_session::{DOCS_DIR, Session, pack_docs, project_root, skill_for};
+use lighthouse_session::{DOCS_DIR, Session, configured_docs, contained, pack_docs, skill_for};
 
 use crate::terminal::{Result, reference};
 
-pub fn generate(config: Option<&Path>, out: &Path, skill: &Path) -> Result<u8> {
-    let docs = generated(config)?;
-    for orphan in orphans(out, &docs)? {
-        fs::remove_file(&orphan)?;
-        println!("removed {}", orphan.display());
+/// Where the skill of Lighthouse's own reference lies.
+const SKILL_DOC: &str = "skills/lighthouse/SKILL.md";
+
+/// The documents of a project by path relative to its root, and the root.
+struct Outputs {
+    root: PathBuf,
+    files: BTreeMap<PathBuf, String>,
+}
+
+pub fn generate(config: Option<&Path>, reference: bool) -> Result<u8> {
+    let Some(outputs) = outputs(config, reference)? else {
+        return Ok(0);
+    };
+    if reference {
+        for orphan in orphans(&outputs)? {
+            fs::remove_file(outputs.root.join(&orphan))?;
+            println!("removed {}", orphan.display());
+        }
     }
-    for (path, text) in &docs {
-        let target = out.join(path);
-        write_atomic(&target, text)?;
-        println!("wrote {}", target.display());
+    for (path, text) in &outputs.files {
+        write_atomic(&contained(&outputs.root, &slashed(path))?, text)?;
+        println!("wrote {}", path.display());
     }
-    write_atomic(skill, &skill_text(config)?)?;
-    println!("wrote {}", skill.display());
     Ok(0)
 }
 
-/// The docs `out` holds, by path under it: the rule docs of the catalog,
-/// and the references of the commands and of the tools.
-fn generated(config: Option<&Path>) -> Result<BTreeMap<String, String>> {
-    let mut docs = pack_docs(&project_root(config)?)?;
-    docs.insert(reference::CLI_DOC.to_owned(), reference::cli());
-    docs.insert(reference::MCP_DOC.to_owned(), reference::mcp());
-    Ok(docs)
+pub fn check(config: Option<&Path>, reference: bool) -> Result<u8> {
+    let Some(outputs) = outputs(config, reference)? else {
+        return Ok(0);
+    };
+    let mut problems = Vec::new();
+    for (path, text) in &outputs.files {
+        match read_optional(&contained(&outputs.root, &slashed(path))?)? {
+            Some(current) if current == *text => {}
+            Some(_) => problems.push(format!("{} is stale", path.display())),
+            None => problems.push(format!("{} is missing", path.display())),
+        }
+    }
+    if reference {
+        for orphan in orphans(&outputs)? {
+            problems.push(format!("{} is not generated", orphan.display()));
+        }
+    }
+    for problem in &problems {
+        eprintln!("lighthouse: {problem}");
+    }
+    if !problems.is_empty() {
+        let flag = if reference { " --reference" } else { "" };
+        eprintln!("lighthouse: run `lighthouse docs generate{flag}` to refresh");
+    }
+    Ok(u8::from(!problems.is_empty()))
 }
 
 /// The agent skill of this project: its catalog and configuration.
@@ -39,53 +67,69 @@ pub fn skill_text(config: Option<&Path>) -> Result<String> {
     skill_for(&Session::load_or_default(config)?)
 }
 
-pub fn check(config: Option<&Path>, out: &Path, skill: &Path) -> Result<u8> {
-    let docs = generated(config)?;
-    let mut problems = Vec::new();
-    for (path, text) in &docs {
-        let target = out.join(path);
-        match read_optional(&target)? {
-            Some(current) if current == *text => {}
-            Some(_) => problems.push(format!("{} is stale", target.display())),
-            None => problems.push(format!("{} is missing", target.display())),
-        }
+/// Every document `generate` writes and `check` compares, rendered before
+/// the first is written so that an error leaves the files as they are; `None`
+/// after saying that nothing is configured.
+fn outputs(config: Option<&Path>, reference: bool) -> Result<Option<Outputs>> {
+    let session = Session::load_or_default(config)?;
+    let mut files = configured_docs(&session)?;
+    if reference {
+        files.extend(reference_docs(&session)?);
     }
-    for orphan in orphans(out, &docs)? {
-        problems.push(format!("{} is not generated", orphan.display()));
+    if files.is_empty() {
+        println!(
+            "nothing to generate: configure `[[spec.docs]]` in lighthouse.toml, or pass `--reference` for Lighthouse's own reference"
+        );
+        return Ok(None);
     }
-    match read_optional(skill)? {
-        Some(current) if current == skill_text(config)? => {}
-        Some(_) => problems.push(format!("{} is stale", skill.display())),
-        None => problems.push(format!("{} is missing", skill.display())),
-    }
-    for problem in &problems {
-        eprintln!("lighthouse: {problem}");
-    }
-    if !problems.is_empty() {
-        eprintln!("lighthouse: run `lighthouse docs generate` to refresh");
-    }
-    Ok(u8::from(!problems.is_empty()))
+    Ok(Some(Outputs {
+        root: session.root.clone(),
+        files,
+    }))
 }
 
-/// Files in the generated directory that no pack produces.
-fn orphans(out: &Path, docs: &BTreeMap<String, String>) -> Result<Vec<PathBuf>> {
-    let dir = out.join(DOCS_DIR);
-    let entries = match fs::read_dir(&dir) {
-        Ok(entries) => entries,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(e) => return Err(format!("cannot read {}: {e}", dir.display()).into()),
-    };
+/// Lighthouse's own reference: the rule pages, the references of the commands
+/// and of the tools, and the skill.
+fn reference_docs(session: &Session) -> Result<BTreeMap<PathBuf, String>> {
+    let mut docs: BTreeMap<PathBuf, String> = pack_docs(&session.root)?
+        .into_iter()
+        .map(|(path, text)| (Path::new("docs").join(path), text))
+        .collect();
+    docs.insert(Path::new("docs").join(reference::CLI_DOC), reference::cli());
+    docs.insert(Path::new("docs").join(reference::MCP_DOC), reference::mcp());
+    docs.insert(PathBuf::from(SKILL_DOC), skill_for(session)?);
+    Ok(docs)
+}
+
+/// The files under the generated rule pages that nothing produces, relative
+/// to the root.
+fn orphans(outputs: &Outputs) -> Result<Vec<PathBuf>> {
     let mut found = Vec::new();
-    for entry in entries {
-        let path = entry?.path();
-        let name = path
-            .file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or_default();
-        if !docs.contains_key(&format!("{DOCS_DIR}/{name}")) {
-            found.push(path);
+    let mut pending = vec![PathBuf::from("docs").join(DOCS_DIR)];
+    while let Some(dir) = pending.pop() {
+        let entries = match fs::read_dir(outputs.root.join(&dir)) {
+            Ok(entries) => entries,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(format!("cannot read {}: {e}", dir.display()).into()),
+        };
+        for entry in entries {
+            let entry = entry?;
+            let path = dir.join(entry.file_name());
+            if entry.file_type()?.is_dir() {
+                pending.push(path);
+            } else if !outputs.files.contains_key(&path) {
+                found.push(path);
+            }
         }
     }
     found.sort();
     Ok(found)
+}
+
+/// `path` with `/` between its parts, as a project writes it.
+fn slashed(path: &Path) -> String {
+    path.iter()
+        .map(|part| part.to_string_lossy())
+        .collect::<Vec<_>>()
+        .join("/")
 }

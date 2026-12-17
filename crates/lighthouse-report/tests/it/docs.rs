@@ -154,6 +154,7 @@ fn context_new() {
     let standing = Standing {
         checked: ["demo/alpha".to_owned()].into(),
         off: ["demo/beta".to_owned()].into(),
+        ..Standing::default()
     };
 
     let context = Context::new(&catalog, &["demo", "absent"], &|_| None, &standing);
@@ -253,6 +254,122 @@ fn help_url() {
 }
 
 #[test]
+fn render_source() {
+    let base = guide_fixture();
+    let catalog = Catalog::overlay(&base, &local_catalog()).unwrap();
+    let standing = Standing {
+        checked: ["demo/alpha".to_owned(), "local/probe".to_owned()].into(),
+        off: ["demo/module".to_owned()].into(),
+        ..Standing::default()
+    };
+    let context = Context::new(&catalog, &["demo", "local"], &|_| None, &standing);
+    let example = fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/templates/rules.md.j2"),
+    )
+    .unwrap();
+
+    let document =
+        lighthouse_report::docs::render_source("docs/templates/rules.md.j2", &example, &context)
+            .unwrap();
+
+    // A checked, an unchecked and a local rule are listed; the one turned off is not.
+    insta::assert_snapshot!(document);
+}
+
+#[test]
+fn template_error() {
+    let context = Context::new(&fixture(), &["demo"], &|_| None, &Standing::default());
+    let error = |text: &str| {
+        lighthouse_report::docs::render_source("docs/x.md.j2", text, &context)
+            .unwrap_err()
+            .to_string()
+    };
+
+    assert_eq!(
+        error("one\nHello {{ packs[0].titel }}\n"),
+        "docs/x.md.j2:2:10: undefined value: `packs[0].titel` is undefined"
+    );
+    assert!(
+        error("{% if %}").starts_with("docs/x.md.j2:1:"),
+        "{}",
+        error("{% if %}")
+    );
+    assert!(error("{{ 1 | nope }}").contains("unknown filter"));
+    assert!(
+        error("{% for i in range(1000) %}{% for j in range(1000) %}{% for k in range(1000) %}x{% endfor %}{% endfor %}{% endfor %}").contains("ran out of fuel"),
+        "{}",
+        error("{% for i in range(1000) %}{% for j in range(1000) %}{% for k in range(1000) %}x{% endfor %}{% endfor %}{% endfor %}")
+    );
+    // The templates of Lighthouse's own output are not for a project to extend.
+    assert!(error("{% extends \"pack\" %}").contains("not found"));
+    assert!(error("{% include \"rule\" %}").contains("not found"));
+}
+
+#[test]
+fn the_context_has_every_key_of_its_schema() {
+    let schema = lighthouse_model::Schema::bare::<Context>().schema;
+    let definitions = &schema["$defs"];
+    let context = Context::new(
+        lighthouse_test_support::bundled(),
+        &["design"],
+        &|_| None,
+        &Standing::default(),
+    );
+    let value = serde_json::to_value(&context).unwrap();
+    let keys = |sample: &serde_json::Value| -> Vec<String> {
+        let mut keys: Vec<String> = sample.as_object().unwrap().keys().cloned().collect();
+        keys.sort();
+        keys
+    };
+    let declared = |name: &str| -> Vec<String> {
+        let mut keys: Vec<String> = definitions[name]["properties"]
+            .as_object()
+            .unwrap_or_else(|| panic!("{name} has no properties: {definitions}"))
+            .keys()
+            .cloned()
+            .collect();
+        keys.sort();
+        keys
+    };
+    let all = |path: &[&str]| -> Vec<serde_json::Value> {
+        let mut found = vec![value.clone()];
+        for key in path {
+            found = found
+                .iter()
+                .flat_map(|v| match &v[*key] {
+                    serde_json::Value::Array(items) => items.clone(),
+                    other => vec![other.clone()],
+                })
+                .collect();
+        }
+        found
+    };
+    let samples = [
+        ("PackDoc", all(&["packs"])),
+        ("SectionDoc", all(&["packs", "sections"])),
+        ("RuleDoc", all(&["rules"])),
+        ("ParamDoc", all(&["rules", "params"])),
+        (
+            "LanguageDefault",
+            all(&["rules", "params", "language_defaults"]),
+        ),
+        ("AttributeDoc", all(&["packs", "attributes"])),
+        ("ExampleBlock", all(&["rules", "example_blocks"])),
+        ("ExampleLanguage", all(&["rules", "example_also"])),
+    ];
+    assert_eq!(keys(&value), ["packs", "rules"]);
+    for (name, found) in samples {
+        assert!(
+            !found.is_empty(),
+            "the design pack has no {name} to compare"
+        );
+        for sample in found {
+            assert_eq!(keys(&sample), declared(name), "{name}");
+        }
+    }
+}
+
+#[test]
 fn rule_text_is_data_and_never_a_template() {
     let text = BETA.replace(
         "Beta SHOULD be considered.",
@@ -318,6 +435,26 @@ fn local_catalog() -> Catalog {
 ";
     Catalog::from_local(
         files(&[("probe.yaml", rule("local/probe", probe))]),
+        &lighthouse_test_support::cel(),
+    )
+    .unwrap()
+}
+
+fn guide_fixture() -> Catalog {
+    let demo = pack("demo", &[("one", &["alpha", "beta", "module"])])
+        .replace("title: DEMO", "title: Demo Rules")
+        .replace("title: ONE", "title: One")
+        .replace(
+            "intro: x\n      rules",
+            "intro: Intro of the section.\n      rules",
+        );
+    Catalog::from_files(
+        files(&[
+            ("demo/pack.yaml", demo),
+            ("demo/one/alpha.yaml", rule("demo/alpha", ALPHA)),
+            ("demo/one/beta.yaml", rule("demo/beta", BETA)),
+            ("demo/one/module.yaml", rule("demo/module", MODULE)),
+        ]),
         &lighthouse_test_support::cel(),
     )
     .unwrap()
@@ -426,7 +563,7 @@ fn the_fix_operations_page_documents_every_operation_and_the_orders() {
     assert!(page.contains("returns a list of edits"));
     assert!(page.contains("`rpc` type"));
     assert!(page.contains("type: command"));
-    assert!(page.starts_with("<!-- Generated by `lighthouse docs generate`"));
+    assert!(page.starts_with("<!-- Generated by `lighthouse docs generate --reference`"));
 }
 
 #[test]
@@ -444,7 +581,7 @@ fn cel_functions_markdown() {
     assert!(page.contains("## `p/lib` 1.2.3"));
     assert!(page.contains("### `f.go` (step 3)"));
     assert!(page.contains("- `f.go(int) -> int`"));
-    assert!(page.starts_with("<!-- Generated by `lighthouse docs generate`"));
+    assert!(page.starts_with("<!-- Generated by `lighthouse docs generate --reference`"));
 }
 
 /// Where the catalog of the demo fixtures lies in their repository.

@@ -51,14 +51,14 @@ fn no_color_wins_over_a_forced_color_and_the_flag_wins_over_both() {
 fn docs_check_covers_the_command_and_tool_references() {
     let dir = tempfile::tempdir().unwrap();
     lighthouse(dir.path())
-        .args(["docs", "generate"])
+        .args(["docs", "generate", "--reference"])
         .assert()
         .success();
     for page in ["docs/cli.md", "docs/mcp.md"] {
         assert!(dir.path().join(page).is_file(), "{page}");
     }
     lighthouse(dir.path())
-        .args(["docs", "check"])
+        .args(["docs", "check", "--reference"])
         .assert()
         .success();
     let cli = fs::read_to_string(dir.path().join("docs/cli.md")).unwrap();
@@ -71,12 +71,12 @@ fn docs_check_covers_the_command_and_tool_references() {
         let text = fs::read_to_string(&path).unwrap();
         write(dir.path(), page, "stale\n");
         lighthouse(dir.path())
-            .args(["docs", "check"])
+            .args(["docs", "check", "--reference"])
             .assert()
             .code(1);
         fs::write(&path, text).unwrap();
         lighthouse(dir.path())
-            .args(["docs", "check"])
+            .args(["docs", "check", "--reference"])
             .assert()
             .success();
     }

@@ -1,8 +1,6 @@
 //! What Lighthouse generates from the catalog: the docs and the agent skill.
 
-use lighthouse_report::docs::State;
-
-use crate::fixture::{project, project_with, session};
+use crate::fixture::{project, session};
 
 #[test]
 fn pack_docs() {
@@ -49,36 +47,4 @@ fn skill_for() {
     // What the project does not check is not listed.
     assert!(!text.contains("core/max-lines"), "{text}");
     assert!(text.ends_with('\n') && !text.ends_with("\n\n"), "{text:?}");
-}
-
-#[test]
-fn standing() {
-    // `local/short` is set; `core/max-lines` is turned off; `core/max-len` is
-    // off but for the files an override names; `core/allow-reason` is not
-    // mentioned.
-    let dir = project_with(
-        "warn",
-        "\"core/max-lines\" = \"off\"\n\"core/max-len\" = \"off\"\n[[overrides]]\nfiles = [\"a.*\"]\nrules = { \"core/max-len\" = \"warn\" }\n",
-    );
-    let session = session(dir.path());
-
-    let standing = lighthouse_session::standing(&session).unwrap();
-
-    let state = |id: &str| {
-        let context = lighthouse_report::docs::Context::new(
-            &session.catalog,
-            &[id.split('/').next().unwrap()],
-            &|_| None,
-            &standing,
-        );
-        context.rules.iter().find(|r| r.id == id).unwrap().state
-    };
-    assert_eq!(state("local/short"), State::Checked);
-    assert_eq!(state("core/max-lines"), State::Off);
-    assert_eq!(
-        state("core/max-len"),
-        State::Checked,
-        "an override turns it on"
-    );
-    assert_eq!(state("core/allow-reason"), State::Unchecked);
 }
