@@ -316,7 +316,7 @@ Contract used (Claude Code hooks reference): the payload has `session_id`, `cwd`
 `hook_event_name`, and for PreToolUse and PostToolUse `tool_name` and
 `tool_input.file_path`; for UserPromptSubmit `prompt`; for SessionStart `source`;
 for Stop `stop_hook_active`. Output is exit 0 with a JSON object on stdout:
-`rule: "block"` plus `reason` is fed back to the agent (after PostToolUse the
+`decision: "block"` plus `reason` is fed back to the agent (after PostToolUse the
 edit already happened; at Stop it keeps the agent working),
 `hookSpecificOutput.additionalContext` adds context without blocking, and
 `systemMessage` shows the user a note. Exit 2 is never used, so a failing hook
@@ -339,7 +339,7 @@ session.
 | Event | Scope | Behavior |
 | ------- | ------- | ---------- |
 | `pre-tool-use` | the file to be touched (`Edit`, `Write`, `MultiEdit` only) | records the baseline if the session has none for the file; silent |
-| `post-tool-use` | the edited file (`Edit`, `Write`, `MultiEdit` only) | new or updated error or warn findings: `rule: block` with up to 5 findings in the text form of the findings; new or updated info findings that ask for review only: `additionalContext` with the count and how to resolve them through MCP; incomplete analysis is stated and, without `--allow-incomplete`, blocks; nothing new and complete: silent. Without a session or a baseline for the file, every finding of the file is reported with a note that the PreToolUse hook is missing |
+| `post-tool-use` | the edited file (`Edit`, `Write`, `MultiEdit` only) | new or updated error or warn findings: `decision: block` with up to 5 findings in the text form of the findings; new or updated info findings that ask for review only: `additionalContext` with the count and how to resolve them through MCP; incomplete analysis is stated and, without `--allow-incomplete`, blocks; nothing new and complete: silent. Without a session or a baseline for the file, every finding of the file is reported with a note that the PreToolUse hook is missing |
 | `stop` | the files with a baseline in the session that still exist | new or updated errors, or an incomplete analysis (with or without `--allow-incomplete`; the flag only changes the wording), block once with up to 10 findings and the gaps; otherwise allowed, with a `systemMessage` when new warnings, infos, findings asking for review or gaps remain. No baseline in the session, or no session: silent, and no check runs |
 
 | `user-prompt-submit` | the prompt | classified by the `rule-signal` rules and recorded as a signal, whatever the class (see below); with `[signals] surface = "on"` and a directive, correction or preference, `additionalContext`: "this reads like a design decision", up to 3 existing rules that may already say it, and how to record or link it. Runs no check and starts no provider; never blocks |

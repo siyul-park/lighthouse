@@ -29,7 +29,7 @@ fn a_project_with_the_sandbox_off_is_checked_by_its_hooks() {
     let (code, told) = hook(dir.path(), &["post-tool-use"], &edit(dir.path(), "big.txt"));
     let told = told.expect("the hook blocks on the finding");
     assert_eq!(code, 0);
-    assert_eq!(told["rule"], "block", "{told}");
+    assert_eq!(told["decision"], "block", "{told}");
     assert!(
         told["reason"].as_str().unwrap().contains("core/max-lines"),
         "{told}"
@@ -39,13 +39,16 @@ fn a_project_with_the_sandbox_off_is_checked_by_its_hooks() {
     // once-per-session notice anymore.
     let (code, told) = hook(dir.path(), &["post-tool-use"], &edit(dir.path(), "big.txt"));
     assert_eq!(code, 0);
-    assert_eq!(told.expect("the hook blocks again")["rule"], "block");
+    assert_eq!(told.expect("the hook blocks again")["decision"], "block");
 
     let mut other = edit(dir.path(), "big.txt");
     other["session_id"] = json!("s2");
     let (code, told) = hook(dir.path(), &["post-tool-use"], &other);
     assert_eq!(code, 0);
-    assert_eq!(told.expect("another session blocks too")["rule"], "block");
+    assert_eq!(
+        told.expect("another session blocks too")["decision"],
+        "block"
+    );
 }
 
 #[test]
@@ -81,5 +84,5 @@ fn the_prompt_and_session_start_hooks_run_and_the_check_blocks() {
     assert_eq!(hook(dir.path(), &["user-prompt-submit"], &prompt).0, 0);
     assert_eq!(hook(dir.path(), &["session-start"], &start).0, 0);
     let (_, told) = hook(dir.path(), &["post-tool-use"], &edit(dir.path(), "big.txt"));
-    assert_eq!(told.expect("the check blocks")["rule"], "block");
+    assert_eq!(told.expect("the check blocks")["decision"], "block");
 }
