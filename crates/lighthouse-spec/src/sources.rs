@@ -35,22 +35,40 @@ pub struct SourceLine {
     pub omitted: Option<String>,
 }
 
-/// The slugs of the headings of a Markdown document, outside fenced code.
+/// The GitHub anchor of a heading: lowercase, spaces as hyphens, and only
+/// letters, digits, `_` and `-` kept.
+pub fn anchor(title: &str) -> String {
+    title
+        .trim()
+        .to_lowercase()
+        .chars()
+        .filter_map(|c| match c {
+            ' ' | '-' => Some('-'),
+            c if c.is_alphanumeric() || c == '_' => Some(c),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The anchors of the headings of a Markdown document, outside fenced code.
 pub(crate) fn sections(markdown: &str) -> BTreeSet<String> {
-    let mut fence: Option<char> = None;
-    let mut slugs = BTreeSet::new();
+    let mut fence: Option<(char, usize)> = None;
+    let mut anchors = BTreeSet::new();
     for line in markdown.lines().map(str::trim) {
-        if let Some(marker) = fence_marker(line) {
-            fence = match fence {
-                None => Some(marker),
-                Some(f) if f == marker => None,
-                other => other,
-            };
-        } else if fence.is_none() && line.starts_with('#') {
-            slugs.insert(slug(line.trim_start_matches('#')));
+        match (fence, fence_marker(line)) {
+            (None, Some(open)) => fence = Some(open),
+            (Some((c, n)), Some((marker, len)))
+                if marker == c && len >= n && line.trim_start_matches(c).is_empty() =>
+            {
+                fence = None;
+            }
+            (None, None) if line.starts_with('#') => {
+                anchors.insert(anchor(line.trim_start_matches('#')));
+            }
+            _ => {}
         }
     }
-    slugs
+    anchors
 }
 
 pub(crate) fn has_keyword(line: &str) -> bool {
@@ -58,21 +76,9 @@ pub(crate) fn has_keyword(line: &str) -> bool {
         .any(|word| KEYWORDS.contains(&word))
 }
 
-fn fence_marker(line: &str) -> Option<char> {
-    if line.starts_with("```") {
-        Some('`')
-    } else if line.starts_with("~~~") {
-        Some('~')
-    } else {
-        None
-    }
-}
-
-fn slug(heading: &str) -> String {
-    let words: Vec<_> = heading
-        .split(|c: char| !c.is_ascii_alphanumeric())
-        .filter(|w| !w.is_empty())
-        .map(str::to_ascii_lowercase)
-        .collect();
-    words.join("-")
+/// The character and length of a code fence that `line` opens or closes.
+fn fence_marker(line: &str) -> Option<(char, usize)> {
+    let marker = line.chars().next().filter(|c| matches!(c, '`' | '~'))?;
+    let len = line.chars().take_while(|c| *c == marker).count();
+    (len >= 3).then_some((marker, len))
 }

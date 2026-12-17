@@ -37,8 +37,8 @@ lighthouse review resolve 395d1985afe8 --judgment fail --suppress intentional-ex
 - **At the code, when it belongs there.** `--suppress` by a person writes the directive in
   the code when the file is source of a language that declares comments and the write
   verifies (the project checked again with the directive changes nothing else); otherwise
-  it is recorded in the log, and the answer says which and why. A decision about one place can be written
-  where it happens and reviewed in the diff:
+  it is recorded in the log, and the answer says which and why. A decision about one place can be
+  written where it happens and reviewed in the diff:
   `// lighthouse:disable-next-line design/complexity -- composition root wires every service`
   (ESLint's directive forms; `-line`, and `lighthouse:disable` / `lighthouse:enable` ranges too).
   Directives that stop matching anything are reported, so they cannot rot.
@@ -168,8 +168,7 @@ incomplete. "Not checked" never counts as "passed".
 ## Built from plugins
 
 The core only coordinates. Every capability is a plugin kind with one interface and
-any number of providers: languages, analyzers, rules, fixers and
-models. Bundled capabilities use the same contracts as third-party ones. A plugin is a
+any number of providers: languages, analyzers, rules, fixers and models. Bundled capabilities use the same contracts as third-party ones. A plugin is a
 contract boundary, not necessarily a process: language plugins run as separate
 processes written in their own language (the Go plugin uses `go/packages` and
 `go/types`) and speak a small [JSON-RPC protocol](docs/plugin-protocol.md), so supporting

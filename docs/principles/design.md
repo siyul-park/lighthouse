@@ -65,7 +65,12 @@ A name is read far more often than it is written, so it pays to make it short an
 and the owner are already in view where a name is used, and repeating them adds length and no
 information. One word for one concept across packages is what makes search and review work: when two
 names mean one thing a reader assumes there are two. The form of a predicate or a verb tells a
-reader, without opening the body, whether a call asks about state or performs an action.
+reader, without opening the body, whether a call asks about state or performs an action. A name that
+escapes a small scope has to be readable without the code that defined it, so a one-letter name is
+kept for conventional receivers, indices and tiny scopes. A standard abbreviation is kept in its
+conventional form because readers already know it, and a second spelling of a known term makes one
+concept look like two. A plural name tells a reader that a value is a collection without inspecting
+its type.
 
 Rules: [Naming](../rules/design.md#naming).
 
@@ -74,14 +79,20 @@ Rules: [Naming](../rules/design.md#naming).
 A public symbol is a promise to every caller, so each one added is a promise to keep and fewer are
 cheaper. A function accepts the narrowest input that expresses its contract and returns the most
 concrete output, because callers can widen what they receive but cannot recover what an abstract
-type hid, and a narrow input is one more callers can supply. Required values go in as arguments so
-that an invalid object cannot be built by leaving something out, while optional values stay
-optional, so a caller writes only what differs from the default.
+type hid, and a narrow input is one more callers can supply. Required values go in as arguments,
+checked where they enter, so that an invalid object cannot be built by leaving something out or
+escape to depend on every caller to validate it, while optional values stay optional, so a caller
+writes only what differs from the default.
 
 One owner for each piece of mutable state and each resource is what makes it checkable that the
-resource is released exactly once; with two owners neither is responsible. Generated and platform
-code sit behind the mechanism that owns them because an edit elsewhere is lost at the next
-generation, and platform mechanics outside their owner leak into code that should run anywhere.
+resource is released exactly once; with two owners neither is responsible. An owner keeps private
+state behind its contract so that one place preserves the invariants and callers do not learn how
+the state is stored, and a type that both owns behavior and exposes unrelated data couples its
+callers to how it is built. A borrowed value that outlives the boundary that makes its referent
+valid points at state nobody owns, and a layout declaration that owns application state makes
+rendering order and reuse change behavior. Generated and platform code sit behind the mechanism that
+owns them because an edit elsewhere is lost at the next generation, and platform mechanics outside
+their owner leak into code that should run anywhere.
 
 Rules: [Types and APIs](../rules/design.md#types-and-apis).
 
@@ -112,7 +123,8 @@ Rules: [Errors](../rules/design.md#errors).
 A file is read from top to bottom, so it reads best when the contract comes before the mechanics and
 a caller before its helpers: the reader can stop as soon as they have what they came for. A fixed
 order also removes a choice from every edit and every review. It serves reading; it never justifies
-a split of a file or a copy of a helper.
+a split of a file or a copy of a helper. Files are what a reader navigates by, so splitting an owner
+from its closely related methods adds indirection unless the split marks a real boundary.
 
 Rules: [File Order](../rules/design.md#file-order).
 

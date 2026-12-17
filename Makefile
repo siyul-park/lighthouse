@@ -32,8 +32,8 @@ export CARGO_INCREMENTAL := 0
 
 # `rule test` of the rules $(1) (all when empty), which fails when it
 # fails and also when it skipped an example: the gate lists every plugin, so a skip is an example
-# that never ran here. The command itself exits 0 on a skip, as `cargo test` does on an ignored test; the
-# summary line is what says `0 skipped`.
+# that never ran here. The command itself exits 0 on a skip, as `cargo test` does on an ignored
+# test; the summary line is what says `0 skipped`.
 define test-examples
 out=$$($(LIGHTHOUSE) rule test $(1)) || { printf '%s\n' "$$out"; exit 1; }; \
 printf '%s\n' "$$out"; \
@@ -45,8 +45,8 @@ endef
 # the layout plugin discovery expects. Binaries are replaced by rename, never overwritten in place: macOS caches a binary's
 # code signature per file, and new bytes under the old file are killed on launch.
 # `-trimpath -buildvcs=false` makes the binary the same in every checkout and
-# commit of the same sources: the cache key of a unit holds its digest, so a rebuild of the
-# same sources keeps the cached units. `go mod tidy -diff`
+# commit of the same sources: the cache key of a unit holds its digest, so a rebuild of the same
+# sources keeps the cached units. `go mod tidy -diff`
 # caches lang-go's module graph beyond its build (its dependencies' tests), so
 # the sandboxed go/mod-tidy judges plugins/lang-go/go.mod offline.
 plugins: $(BUILT)

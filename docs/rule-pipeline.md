@@ -49,7 +49,7 @@ A rule is a `Rule` resource committed with the catalog (see
 
 - `status` follows MADR: `proposed`, `accepted`, `rejected`, `deprecated`, `superseded`.
 - `supersedes` is a list: one rule superseding several is a merge; several superseding one is a split.
-- Grouping (pack, section, preset membership) is the pack's `sections`, not spec fields.
+- Grouping (pack, section) is the pack's `sections`, not spec fields. Preset membership is derived: `<pack>/recommended` holds each enforced rule whose check runs as a program, so not a model check, at its authored severity, and `<pack>/strict` also enables the params marked `strictDefault`.
 
 Severity belongs to the meaning. An authored `error` is *definitive*: it needs no judgment,
 and only a suppression waives it.
@@ -192,7 +192,7 @@ timeout = "120s"
 plugin = "model-local"
 # `local` is built in and needs no declaration: classification = "local/learned@sha256:<hex>"
 
-[rules."design/no-redundant-qualifier-result"]
+[rules."design/no-redundant-qualifier"]
 level = "info"
 classification = "ollama/qwen3-coder:30b"  # a cheaper model for this rule only
 evaluation = { precision = 0.9 }          # recall = 0.8 optional

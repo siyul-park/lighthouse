@@ -3,7 +3,7 @@
 use std::{collections::BTreeMap, fmt::Write};
 
 use lighthouse_model::squash;
-use lighthouse_spec::{Catalog, Example, ExampleFile, ExampleKind, OptionsSchema, Rule};
+use lighthouse_spec::{Catalog, Example, ExampleFile, ExampleKind, OptionsSchema, Rule, anchor};
 use similar::TextDiff;
 
 use super::pack;
@@ -90,19 +90,6 @@ pub(super) fn is_row(rule: &Rule) -> bool {
 /// `text` on one line, safe inside a table cell.
 pub(super) fn cell(text: &str) -> String {
     squash(text).replace('|', "\\|")
-}
-
-/// The GitHub heading anchor of `title`.
-fn anchor(title: &str) -> String {
-    title
-        .to_lowercase()
-        .chars()
-        .filter_map(|c| match c {
-            ' ' | '-' => Some('-'),
-            c if c.is_alphanumeric() || c == '_' => Some(c),
-            _ => None,
-        })
-        .collect()
 }
 
 fn row(rule: &Rule) -> String {

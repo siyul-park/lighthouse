@@ -1,6 +1,6 @@
 use std::{collections::BTreeMap, fs, path::PathBuf};
 
-use lighthouse_spec::Catalog;
+use lighthouse_spec::{Catalog, anchor};
 
 const PAGES: [&str; 4] = [
     "principles/design",
@@ -57,6 +57,21 @@ fn catalog_verify_sources() {
     catalog_citing("p#part-one")
         .verify_sources(&fenced)
         .unwrap_err();
+
+    let longer = "````\n```\n## Hidden\n````\n## Real\n".to_owned();
+    let longer = BTreeMap::from([("p".to_owned(), longer)]);
+    catalog_citing("p#real").verify_sources(&longer).unwrap();
+    catalog_citing("p#hidden")
+        .verify_sources(&longer)
+        .unwrap_err();
+
+    let apostrophe = BTreeMap::from([("p".to_owned(), "## Don't panic\n".to_owned())]);
+    catalog_citing("p#dont-panic")
+        .verify_sources(&apostrophe)
+        .unwrap();
+    catalog_citing("p#don-t-panic")
+        .verify_sources(&apostrophe)
+        .unwrap_err();
 }
 
 #[test]
@@ -88,5 +103,17 @@ fn principles_and_workflow_state_no_requirement() {
             .split(|c: char| !c.is_ascii_alphanumeric())
             .find(|word| matches!(*word, "MUST" | "SHOULD" | "MAY"));
         assert_eq!(keyword, None, "{page} states a requirement");
+    }
+}
+
+#[test]
+fn anchor_is_what_github_renders_for_a_heading() {
+    for (title, want) in [
+        ("Types and APIs", "types-and-apis"),
+        ("Don't panic", "dont-panic"),
+        (" F.I.R.S.T ", "first"),
+        ("Snake_case - and more", "snake_case---and-more"),
+    ] {
+        assert_eq!(anchor(title), want, "{title}");
     }
 }
