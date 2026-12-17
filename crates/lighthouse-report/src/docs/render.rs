@@ -2,11 +2,11 @@
 //! reads one [`Context`] and nothing else: it has no files, environment, clock
 //! or network, and the fuel bounds its time and memory.
 
-use std::{fmt, sync::LazyLock, thread};
+use std::{fmt, io, sync::LazyLock, thread};
 
 use lighthouse_model::squash;
 use minijinja::{
-    AutoEscape, Environment, Error, ErrorKind, UndefinedBehavior, Value, context,
+    AutoEscape, Environment, Error, ErrorKind, UndefinedBehavior, Value, context, escape_formatter,
     syntax::SyntaxConfig, value::Serde,
 };
 
@@ -23,6 +23,11 @@ pub const MAX_TEMPLATE_BYTES: usize = 64 * 1024;
 /// The stack a project template renders on: room for the deepest expression
 /// of a template of [`MAX_TEMPLATE_BYTES`].
 const RENDER_STACK_BYTES: usize = 128 * 1024 * 1024;
+
+/// The most text one value may print as, in bytes. Values share what they
+/// contain, so a few lines of template can build one that prints as a
+/// gibibyte; the fuel is charged only after the text exists.
+const MAX_TEXT_BYTES: usize = 1024 * 1024;
 
 /// The templates of Lighthouse's own output, by the name they are included
 /// under. A project's template cannot reach them.
@@ -118,6 +123,59 @@ impl fmt::Display for TemplateError {
 
 impl std::error::Error for TemplateError {}
 
+/// The text of one value, which refuses to grow past [`MAX_TEXT_BYTES`].
+#[derive(Default)]
+struct BoundedText {
+    bytes: Vec<u8>,
+    over: bool,
+}
+
+impl BoundedText {
+    fn push(&mut self, bytes: &[u8]) -> bool {
+        if self.bytes.len() + bytes.len() > MAX_TEXT_BYTES {
+            self.over = true;
+            return false;
+        }
+        self.bytes.extend_from_slice(bytes);
+        true
+    }
+
+    fn finish(self) -> Result<String, Error> {
+        if self.over {
+            return Err(Error::new(
+                ErrorKind::InvalidOperation,
+                "the text of a value is larger than 1 MiB",
+            ));
+        }
+        String::from_utf8(self.bytes)
+            .map_err(|e| Error::new(ErrorKind::InvalidOperation, e.to_string()))
+    }
+}
+
+impl fmt::Write for BoundedText {
+    fn write_str(&mut self, text: &str) -> fmt::Result {
+        if self.push(text.as_bytes()) {
+            Ok(())
+        } else {
+            Err(fmt::Error)
+        }
+    }
+}
+
+impl io::Write for BoundedText {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        if self.push(bytes) {
+            Ok(bytes.len())
+        } else {
+            Err(io::Error::other("the text is too large"))
+        }
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
 /// The agent skill of the context: the loop, and a digest of the rules the
 /// project checks. It ends in one newline.
 ///
@@ -182,7 +240,7 @@ pub fn render_source(name: &str, text: &str, context: &Context) -> Result<String
 
 /// `text` on one line, safe inside a table cell.
 pub(super) fn cell(text: &str) -> String {
-    squash(text).replace('|', "\\|")
+    pipes(&squash(text))
 }
 
 /// The syntax, filters and limits every template runs under.
@@ -202,9 +260,63 @@ fn environment() -> Environment<'static> {
     env.set_fuel(Some(FUEL));
     env.add_filter("squash", |text: &str| squash(text));
     env.add_filter("cell", |text: &str| cell(text));
+    env.add_filter("pipes", |text: &str| pipes(text));
     env.add_filter("json", |value: Value| {
-        serde_json::to_string(&value)
-            .map_err(|e| Error::new(ErrorKind::InvalidOperation, e.to_string()))
+        let mut out = BoundedText::default();
+        if let Err(e) = serde_json::to_writer(&mut out, &value)
+            && !out.over
+        {
+            return Err(Error::new(ErrorKind::InvalidOperation, e.to_string()));
+        }
+        out.finish()
+    });
+    // What prints a value as text, bounded the same way: `{{ }}`, `string`
+    // and `join`.
+    env.set_formatter(|out, state, value| {
+        if value.as_str().is_some() || value.is_undefined() || value.is_none() {
+            return escape_formatter(out, state, value);
+        }
+        out.write_str(&text(value)?)
+            .map_err(|e| Error::new(ErrorKind::WriteFailure, e.to_string()))
+    });
+    env.add_filter("string", |value: Value| -> Result<String, Error> {
+        match value.as_str() {
+            Some(plain) => Ok(plain.to_owned()),
+            None => text(&value),
+        }
+    });
+    env.add_filter("join", |items: Value, separator: Option<&str>| {
+        let mut joined = String::new();
+        for (at, item) in items.try_iter()?.enumerate() {
+            if at > 0 {
+                joined.push_str(separator.unwrap_or(""));
+            }
+            match item.as_str() {
+                Some(plain) => joined.push_str(plain),
+                None => joined.push_str(&text(&item)?),
+            }
+            if joined.len() > MAX_TEXT_BYTES {
+                return Err(Error::new(
+                    ErrorKind::InvalidOperation,
+                    "the text of a value is larger than 1 MiB",
+                ));
+            }
+        }
+        Ok(joined)
     });
     env
+}
+
+/// `text` with each `|` escaped, so that it keeps its cell in a table row.
+fn pipes(text: &str) -> String {
+    text.replace('|', "\\|")
+}
+
+/// What a value prints as, or an error when that is larger than
+/// [`MAX_TEXT_BYTES`]; the printing stops at the limit.
+fn text(value: &Value) -> Result<String, Error> {
+    use fmt::Write as _;
+    let mut out = BoundedText::default();
+    let _ = write!(out, "{value}");
+    out.finish()
 }

@@ -13,7 +13,7 @@ Derived from: Martin, Clean Code (2008), G20 Function Names Should Say What They
 | param | default | meaning |
 | --- | --- | --- |
 | `enabled` | `false`; python: `true`; typescript: `true` | Enable type-encoding findings in the strict project. |
-| `encodings` | `[{"pattern":"^m_[A-Za-z]"},{"pattern":"^(str|sz|psz|lp|lpsz|arr|dw)[A-Z]"},{"kinds":["interface"],"pattern":"^I[A-Z][a-z]"}]` | Prefixes that encode the type or scope of a name: a `pattern`, and the `kinds` of symbol it applies to (all when absent). |
+| `encodings` | `[{"pattern":"^m_[A-Za-z]"},{"pattern":"^(str\|sz\|psz\|lp\|lpsz\|arr\|dw)[A-Z]"},{"kinds":["interface"],"pattern":"^I[A-Z][a-z]"}]` | Prefixes that encode the type or scope of a name: a `pattern`, and the `kinds` of symbol it applies to (all when absent). |
 
 invalid with `enabled: true`:
 

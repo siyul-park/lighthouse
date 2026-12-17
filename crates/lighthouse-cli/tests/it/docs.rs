@@ -161,6 +161,29 @@ fn a_document_the_project_configures_cannot_be_one_of_the_reference() {
     assert_eq!(read(dir.path(), "docs/cli.md"), "mine\n");
 }
 
+#[test]
+fn a_document_behind_an_alias_directory_is_still_a_page_of_the_reference() {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "lighthouse.toml",
+        &lighthouse_test_support::project(
+            "[[docs]]\npath = \"alias/cli.md\"\ntemplate = \"t.j2\"\npacks = [\"core\"]\n",
+        ),
+    );
+    write(dir.path(), "t.j2", "mine\n");
+    std::fs::create_dir(dir.path().join("docs")).unwrap();
+    std::os::unix::fs::symlink(dir.path().join("docs"), dir.path().join("alias")).unwrap();
+
+    lighthouse(dir.path())
+        .args(["docs", "generate", "--reference"])
+        .assert()
+        .code(2)
+        .stderr(predicate::str::contains("`docs/cli.md` is a document of"));
+
+    assert!(!dir.path().join("docs/cli.md").exists(), "nothing written");
+}
+
 /// The rows of the review: each tries to make a document overwrite a file
 /// that is not one, and each is refused with nothing written.
 #[test]

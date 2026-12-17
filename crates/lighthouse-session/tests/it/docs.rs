@@ -186,6 +186,23 @@ fn a_document_cannot_be_a_link_or_lie_behind_one_or_be_the_file_of_another() {
 }
 
 #[test]
+fn a_template_that_is_a_link_to_a_file_not_ending_in_j2_is_refused() {
+    let dir = documented("", STATES);
+    fs::write(dir.path().join("docs/plain.txt"), STATES).unwrap();
+    fs::remove_file(dir.path().join("docs/out.md.j2")).unwrap();
+    std::os::unix::fs::symlink(
+        dir.path().join("docs/plain.txt"),
+        dir.path().join("docs/out.md.j2"),
+    )
+    .unwrap();
+
+    assert_eq!(
+        render(dir.path()).unwrap_err(),
+        "docs/out.md.j2: resolves to `plain.txt`, which does not end in .j2"
+    );
+}
+
+#[test]
 fn a_template_over_64_kib_is_refused_before_it_is_read_whole() {
     let dir = documented("", &" ".repeat(64 * 1024 + 1));
 

@@ -262,6 +262,27 @@ fn render_params() {
 }
 
 #[test]
+fn a_bar_in_a_default_is_escaped_so_the_table_row_keeps_its_cells() {
+    let param = |default: serde_json::Value| lighthouse_report::docs::ParamDoc {
+        name: "patterns".to_owned(),
+        description: "Which | where.".to_owned(),
+        value: default.clone(),
+        default,
+        language_defaults: vec![lighthouse_report::docs::LanguageDefault {
+            language: "go".to_owned(),
+            value: serde_json::json!("a|b"),
+        }],
+    };
+
+    let table = lighthouse_report::docs::render_params(&[param(serde_json::json!(["x|y", "z"]))]);
+
+    assert!(
+        table.contains(r#"| `patterns` | `["x\|y","z"]`; go: `"a\|b"` | Which \| where. |"#),
+        "{table}"
+    );
+}
+
+#[test]
 fn render_skill() {
     let catalog = fixture();
     let standing = Standing {
@@ -401,6 +422,38 @@ fn a_template_is_limited_to_64_kib_and_one_of_that_size_cannot_overflow_the_stac
         assert!(text.len() <= 64 * 1024, "{}", text.len());
         let _ = render(&text);
     }
+}
+
+#[test]
+fn a_value_that_prints_larger_than_a_mebibyte_is_an_error_not_an_allocation() {
+    let context = Context::new(&fixture(), &["demo"], &Standing::default());
+    // Each line doubles the value by sharing it: 18 lines print as 1.5 MiB,
+    // 30 would print as 1 GiB.
+    let doubled = |lines: usize, rest: &str| {
+        format!(
+            "{{% set a = [1] %}}{}{rest}",
+            "{% set a = [a, a] %}".repeat(lines)
+        )
+    };
+    let render = |text: String| lighthouse_report::docs::render_source("x.j2", &text, &context);
+
+    for rest in [
+        "{{ a }}",
+        "{{ a | json }}",
+        "{{ a | string }}",
+        "{{ a | join(',') }}",
+    ] {
+        let error = render(doubled(18, rest)).unwrap_err().to_string();
+        assert!(error.contains("larger than 1 MiB"), "{rest}: {error}");
+    }
+    assert_eq!(
+        render(doubled(
+            3,
+            "{{ a }} {{ a | json }} {{ a | string }} {{ a | join('-') }}"
+        ))
+        .unwrap(),
+        "[[[[1], [1]], [[1], [1]]], [[[1], [1]], [[1], [1]]]] [[[[1],[1]],[[1],[1]]],[[[1],[1]],[[1],[1]]]] [[[[1], [1]], [[1], [1]]], [[[1], [1]], [[1], [1]]]] [[[1], [1]], [[1], [1]]]-[[[1], [1]], [[1], [1]]]\n"
+    );
 }
 
 #[test]
