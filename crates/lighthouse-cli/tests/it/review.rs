@@ -80,6 +80,16 @@ pub(crate) fn shown(dir: &TempDir, fingerprint: &str) -> Value {
     records(&out).remove(0)
 }
 
+/// The fingerprint of the finding of `rule` in `file`, among every finding.
+pub(crate) fn fingerprint_of_in(dir: &TempDir, rule: &str, file: &str) -> String {
+    let all = listing(dir, "all");
+    let found = all
+        .iter()
+        .find(|f| f["rule"] == rule && f["path"] == file)
+        .unwrap_or_else(|| panic!("no {rule} finding in {file}: {all:?}"));
+    found["fingerprint"].as_str().unwrap().to_owned()
+}
+
 pub(crate) fn fingerprint_of(dir: &TempDir, rule: &str) -> String {
     let all = listing(dir, "all");
     let found = all.iter().find(|f| f["rule"] == rule).unwrap();

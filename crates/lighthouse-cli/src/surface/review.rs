@@ -6,7 +6,7 @@ use std::fmt::Write;
 use lighthouse_model::{Fingerprint, SuppressionKind, SuppressionStatus};
 use lighthouse_report::{Entry, GroupOptions, Grouped, Groups};
 use lighthouse_session::{
-    Fixing, catalog_at,
+    Conversion, Fixing, catalog_at, head,
     review::{self, FindingRecord, JudgmentEvent, Query, Recorded, Shown, Standing, Step},
 };
 use schemars::JsonSchema;
@@ -16,8 +16,8 @@ use serde_json::{Map, json};
 use crate::surface::{
     Result,
     args::{
-        Detail, FingerprintArgs, ReviewAcceptArgs, ReviewListArgs, ReviewResolveArgs,
-        ReviewShowArgs,
+        Detail, FingerprintArgs, ReviewAcceptArgs, ReviewConvertArgs, ReviewListArgs,
+        ReviewResolveArgs, ReviewShowArgs,
     },
     list::{omitted_line, page},
     reply::{Context, Format, Reply},
@@ -187,6 +187,13 @@ pub fn accept(ctx: &Context, args: &ReviewAcceptArgs, format: Format) -> Result<
     reply_of(&recorded, format)
 }
 
+/// `review convert`.
+pub fn convert(ctx: &Context, args: &ReviewConvertArgs, format: Format) -> Result<Reply> {
+    let by = ctx.attribution(Some(&args.attributed_to))?;
+    let done = lighthouse_session::convert(&ctx.session()?, &by, head(&ctx.root()?))?;
+    Reply::data(format, &done, || converted_text(&done))
+}
+
 /// `review resolve`.
 pub fn resolve(ctx: &Context, args: &ReviewResolveArgs, format: Format) -> Result<Reply> {
     let judgment = args.judgment(ctx)?;
@@ -197,6 +204,30 @@ pub fn resolve(ctx: &Context, args: &ReviewResolveArgs, format: Format) -> Resul
         .transpose()?;
     let recorded = review::resolve_placed(&ctx.root()?, session.as_ref(), &judgment)?;
     reply_of(&recorded, format)
+}
+
+fn converted_text(done: &Conversion) -> String {
+    let mut out = String::new();
+    for file in &done.converted {
+        let _ = writeln!(
+            out,
+            "converted {}: {} directive(s)",
+            file.file, file.directives
+        );
+    }
+    for file in &done.kept {
+        let _ = writeln!(
+            out,
+            "kept {}: {} finding(s) stay external: {}",
+            file.file, file.findings, file.reason
+        );
+    }
+    let _ = writeln!(
+        out,
+        "suppressed {:+}, allowed {:+}; {} suppression record(s) left the log; {} decision(s) attributed to the acceptor",
+        done.suppressed, done.allowed, done.retired, done.reattributed
+    );
+    out
 }
 
 /// What recording a judgment says: the record, and what the user should know.

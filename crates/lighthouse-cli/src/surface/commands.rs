@@ -11,8 +11,9 @@ use crate::surface::{
     args::{
         CheckArgs, ConfigShowArgs, DocumentArgs, FingerprintArgs, FixOptions, ModelAttachArgs,
         ModelDetachArgs, ModelListArgs, ModelRebuildArgs, ModelTrainArgs, ReviewAcceptArgs,
-        ReviewListArgs, ReviewResolveArgs, ReviewShowArgs, RuleAskArgs, RuleCheckArgs,
-        RuleEvalArgs, RuleListArgs, RuleShowArgs, RuleSignalsArgs, RuleTestArgs, SignalDismissArgs,
+        ReviewConvertArgs, ReviewListArgs, ReviewResolveArgs, ReviewShowArgs, RuleAskArgs,
+        RuleCheckArgs, RuleEvalArgs, RuleListArgs, RuleShowArgs, RuleSignalsArgs, RuleTestArgs,
+        SignalDismissArgs,
     },
     check, config, model,
     reply::{CheckFormat, Context, FormatArg, Reply},
@@ -381,6 +382,21 @@ pub enum ReviewCommand {
         #[command(flatten)]
         output: FormatArg,
     },
+    /// Move the external suppressions of a project into the code, once.
+    ///
+    /// Each finding a judgment keeps out of the report, on a file that can
+    /// hold a directive, gets one; a file is converted whole or not at all,
+    /// and a refused file is listed. The suppression records of what was
+    /// converted leave the log, every judgment stays, and the decisions of
+    /// agents are attributed to --attributed-to. Temporary: removed after the
+    /// conversion of the projects that need it.
+    #[command(hide = true)]
+    Convert {
+        #[command(flatten)]
+        args: ReviewConvertArgs,
+        #[command(flatten)]
+        output: FormatArg,
+    },
     /// Show every judgment recorded on a finding, oldest first.
     History {
         #[command(flatten)]
@@ -590,6 +606,7 @@ pub fn run(ctx: &Context, action: &Action) -> Result<Reply> {
             ReviewCommand::Show { args, output } => review::show(ctx, args, output.format),
             ReviewCommand::Resolve { args, output } => review::resolve(ctx, args, output.format),
             ReviewCommand::Accept { args, output } => review::accept(ctx, args, output.format),
+            ReviewCommand::Convert { args, output } => review::convert(ctx, args, output.format),
             ReviewCommand::History { args, output } => review::history(ctx, args, output.format),
             ReviewCommand::Prune { older_than } => review::prune(ctx, *older_than),
         },

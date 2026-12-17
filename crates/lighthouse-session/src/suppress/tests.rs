@@ -80,13 +80,13 @@ fn a_target_writes_its_comment_with_the_indentation_of_the_line() {
         tight: None,
     };
 
-    let written = target.write();
+    let written = write(&[target]).unwrap();
 
     assert_eq!(
         written.text,
         "mod m {\n    // lighthouse:disable-next-line x/y -- why\n    fn f() {}\n}\n"
     );
-    assert_eq!((written.line, written.from, written.added), (2, 2, 1));
+    assert_eq!((written.line, written.moves.as_slice()), (2, &[(2, 1)][..]));
 }
 
 #[test]
@@ -101,13 +101,13 @@ fn a_tight_comment_after_a_doc_adds_a_blank_comment_line() {
         tight: Some("//".to_owned()),
     };
 
-    let written = target.write();
+    let written = write(&[target]).unwrap();
 
     assert_eq!(
         written.text,
         "package p\r\n\r\n// F does.\r\n//\r\n//lighthouse:disable-next-line x/y -- why\r\nfunc F() {}\r\n"
     );
-    assert_eq!((written.line, written.from, written.added), (5, 4, 2));
+    assert_eq!((written.line, written.moves.as_slice()), (5, &[(4, 2)][..]));
 }
 
 #[test]
@@ -140,4 +140,27 @@ fn placed_proposal() {
     assert_eq!(proposed.kind, SuppressionKind::External);
     assert_eq!(proposed.status, SuppressionStatus::UnderReview);
     assert_eq!(proposed.refused, None);
+}
+
+#[test]
+fn several_directives_are_written_in_one_text_and_two_before_one_line_are_refused() {
+    let at = |at: usize, comment: &str| Target {
+        file: "a.rs".to_owned(),
+        text: "fn a() {}\nfn b() {}\nfn c() {}\n".to_owned(),
+        line_end: "\n",
+        comment: comment.to_owned(),
+        at,
+        indent: String::new(),
+        tight: None,
+    };
+
+    let written = write(&[at(2, "// two"), at(0, "// zero")]).unwrap();
+
+    assert_eq!(
+        written.text,
+        "// zero\nfn a() {}\nfn b() {}\n// two\nfn c() {}\n"
+    );
+    assert_eq!(written.moves, [(1, 1), (3, 1)]);
+    assert_eq!(written.line, 1);
+    assert!(write(&[at(1, "// x"), at(1, "// y")]).is_err());
 }

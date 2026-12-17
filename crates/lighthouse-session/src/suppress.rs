@@ -79,8 +79,8 @@ impl Placed {
 }
 
 /// The file and form a directive is written in.
-struct Target {
-    file: String,
+pub(crate) struct Target {
+    pub(crate) file: String,
     text: String,
     line_end: &'static str,
     /// The comment of the directive.
@@ -93,19 +93,9 @@ struct Target {
     tight: Option<String>,
 }
 
-/// What was written: the new text, the line the directive is on and how many
-/// lines were added.
-struct Written {
-    text: String,
-    line: u32,
-    /// The first line that moved down, and by how many.
-    from: u32,
-    added: u32,
-}
-
 impl Target {
     /// The target of the directive for `finding`, or why it has none.
-    fn build(
+    pub(crate) fn build(
         engine: &Engine,
         before: &Outcome,
         root: &Path,
@@ -184,38 +174,25 @@ impl Target {
         })
     }
 
-    /// The text with the directive inserted.
-    fn write(&self) -> Written {
-        let lines: Vec<&str> = self.text.split_inclusive('\n').collect();
+    /// The lines of the directive: the comment, after a blank comment line
+    /// when a doc comment directly above wants one.
+    fn lines(&self, above: &[&str]) -> Vec<String> {
         let mut added = vec![format!("{}{}", self.indent, self.comment)];
         if let Some(token) = &self.tight
-            && wants_blank(&lines[..self.at], token)
+            && wants_blank(above, token)
         {
             added.insert(0, format!("{}{token}", self.indent));
         }
-        let blank = u32::try_from(added.len() - 1).unwrap_or(0);
-        let mut text = String::with_capacity(self.text.len() + 80);
-        for line in &lines[..self.at] {
-            text.push_str(line);
-        }
-        if self.at > 0 && !lines[self.at - 1].ends_with('\n') {
-            text.push_str(self.line_end);
-        }
-        for line in &added {
-            text.push_str(line);
-            text.push_str(self.line_end);
-        }
-        for line in &lines[self.at..] {
-            text.push_str(line);
-        }
-        let inserted = u32::try_from(added.len()).unwrap_or(1);
-        Written {
-            text,
-            line: u32::try_from(self.at).unwrap_or(0) + 1 + blank,
-            from: u32::try_from(self.at).unwrap_or(0) + 1,
-            added: inserted,
-        }
+        added
     }
+}
+
+/// What was written: the new text and, for each insertion, the first line
+/// that moved down and by how many, and where the first directive is.
+pub(crate) struct Written {
+    pub(crate) text: String,
+    pub(crate) moves: Vec<(u32, u32)>,
+    pub(crate) line: u32,
 }
 
 /// What tells a finding apart across a run that inserted lines.
@@ -249,13 +226,16 @@ pub(crate) fn place(session: &Session, finding: &FindingRecord, why: &str) -> Re
         Ok(target) => target,
         Err(refused) => return Ok(Placed::external(Some(refused))),
     };
-    let written = target.write();
+    let written = match write(std::slice::from_ref(&target)) {
+        Ok(written) => written,
+        Err(refused) => return Ok(Placed::external(Some(refused))),
+    };
     let overlays = Overlays::from([(target.file.clone().into(), written.text.clone())]);
     let after = engine.check_overlaid(&[], &[], &overlays)?;
     match verdict(
         (&before, &after),
-        finding,
-        (&target.file, written.from, written.added),
+        &[finding],
+        (&target.file, &written.moves),
     ) {
         Err(refused) => Ok(Placed::external(Some(refused))),
         Ok(also) => {
@@ -263,6 +243,107 @@ pub(crate) fn place(session: &Session, finding: &FindingRecord, why: &str) -> Re
             Ok(Placed::written(&target.file, written.line, also))
         }
     }
+}
+
+/// `targets`, all in the same file, written into its text. Two directives
+/// before the same line are refused: their order would be a guess.
+pub(crate) fn write(targets: &[Target]) -> std::result::Result<Written, String> {
+    let first = targets.first().ok_or("nothing to write")?;
+    let lines: Vec<&str> = first.text.split_inclusive('\n').collect();
+    let mut insertions: Vec<(usize, Vec<String>)> = targets
+        .iter()
+        .map(|t| (t.at, t.lines(&lines[..t.at])))
+        .collect();
+    insertions.sort_by_key(|(at, _)| *at);
+    if insertions.windows(2).any(|pair| pair[0].0 == pair[1].0) {
+        return Err(
+            "two findings start at the same line, and their directives would compete for it"
+                .to_owned(),
+        );
+    }
+    let mut text = String::with_capacity(first.text.len() + 80 * insertions.len());
+    let mut moves = Vec::new();
+    let mut at_first = 0;
+    let mut pending = insertions.iter().peekable();
+    for (index, line) in lines
+        .iter()
+        .enumerate()
+        .chain(std::iter::once((lines.len(), &"")))
+    {
+        while let Some((_, added)) = pending.next_if(|(at, _)| *at == index) {
+            if index > 0 && !lines[index - 1].ends_with('\n') {
+                text.push_str(first.line_end);
+            }
+            for added in added {
+                text.push_str(added);
+                text.push_str(first.line_end);
+            }
+            let from = u32::try_from(index).unwrap_or(0) + 1;
+            if moves.is_empty() {
+                at_first = from + u32::try_from(added.len() - 1).unwrap_or(0);
+            }
+            moves.push((from, u32::try_from(added.len()).unwrap_or(1)));
+        }
+        text.push_str(line);
+    }
+    Ok(Written {
+        text,
+        moves,
+        line: at_first,
+    })
+}
+
+/// What checking again with the directives in place says: every finding is
+/// allowed, nothing else changed except findings of their rules the
+/// directives reach as well (their number is the answer), and nothing new is
+/// reported. `moved` is the file the directives went into and, for each, the
+/// first line that moved down and by how many.
+pub(crate) fn verdict(
+    (before, after): (&Outcome, &Outcome),
+    findings: &[&FindingRecord],
+    moved: (&str, &[(u32, u32)]),
+) -> std::result::Result<usize, String> {
+    let held = |b: &Diagnostic, a: &Diagnostic| {
+        b.fingerprint == a.fingerprint || key(b, moved) == key(a, (moved.0, &[]))
+    };
+    let removed: Vec<&Diagnostic> = before
+        .diagnostics
+        .iter()
+        .filter(|b| !after.diagnostics.iter().any(|a| held(b, a)))
+        .collect();
+    if let Some(new) = after
+        .diagnostics
+        .iter()
+        .find(|a| !before.diagnostics.iter().any(|b| held(b, a)))
+    {
+        return Err(format!(
+            "the directive would make {} report at {}:{}: {}",
+            new.rule_id,
+            new.file.display(),
+            new.span.start.line,
+            new.message
+        ));
+    }
+    let reached = |f: &FindingRecord| {
+        removed
+            .iter()
+            .any(|d| d.fingerprint.as_str() == f.fingerprint)
+    };
+    if !findings.iter().all(|f| reached(f)) {
+        return Err("the directive does not reach the finding".to_owned());
+    }
+    for d in &removed {
+        let allowed = after.suppressed.iter().any(|a| held(d, &a.diagnostic));
+        if !findings.iter().any(|f| f.rule == d.rule_id) || !allowed {
+            return Err(format!(
+                "the directive would also hide {} at {}:{}",
+                d.rule_id,
+                d.file.display(),
+                d.span.start.line
+            ));
+        }
+    }
+    Ok(removed.len().saturating_sub(findings.len()))
 }
 
 fn is_zero(n: &usize) -> bool {
@@ -347,69 +428,25 @@ fn wants_blank(above: &[&str], token: &str) -> bool {
     group.first().is_some_and(|last| !directive(last)) && group.iter().any(|l| !directive(l))
 }
 
-/// What checking again with the directive in place says: the finding is
-/// allowed, nothing else changed except findings of its rule the directive
-/// reaches as well (their number is the answer), and nothing new is reported.
-/// `moved` is the file the directive went into, the first line that moved
-/// down and by how many.
-fn verdict(
-    (before, after): (&Outcome, &Outcome),
-    finding: &FindingRecord,
-    moved: (&str, u32, u32),
-) -> std::result::Result<usize, String> {
-    let (file, from, added) = moved;
-    let held = |b: &Diagnostic, a: &Diagnostic| {
-        b.fingerprint == a.fingerprint || key(b, (file, from, added)) == key(a, (file, 0, 0))
-    };
-    let removed: Vec<&Diagnostic> = before
-        .diagnostics
-        .iter()
-        .filter(|b| !after.diagnostics.iter().any(|a| held(b, a)))
-        .collect();
-    if let Some(new) = after
-        .diagnostics
-        .iter()
-        .find(|a| !before.diagnostics.iter().any(|b| held(b, a)))
-    {
-        return Err(format!(
-            "the directive would make {} report at {}:{}: {}",
-            new.rule_id,
-            new.file.display(),
-            new.span.start.line,
-            new.message
-        ));
-    }
-    if !removed
-        .iter()
-        .any(|d| d.fingerprint.as_str() == finding.fingerprint)
-    {
-        return Err("the directive does not reach the finding".to_owned());
-    }
-    for d in &removed {
-        let allowed = after.suppressed.iter().any(|a| held(d, &a.diagnostic));
-        if d.rule_id != finding.rule || !allowed {
-            return Err(format!(
-                "the directive would also hide {} at {}:{}",
-                d.rule_id,
-                d.file.display(),
-                d.span.start.line
-            ));
-        }
-    }
-    Ok(removed.len() - 1)
-}
-
 /// What tells a finding apart across a run that inserted lines in a file: the
 /// rule, the place and the message, the line moved down by what was inserted
-/// above it (`(file, first line moved, lines added)`).
-fn key(d: &Diagnostic, (file, from, added): (&str, u32, u32)) -> Mark {
+/// above it (`(file, [(first line moved, lines added)])`).
+fn key(d: &Diagnostic, (file, moves): (&str, &[(u32, u32)])) -> Mark {
     let line = d.span.start.line;
-    let moved = d.file == Path::new(file) && line >= from;
+    let down: u32 = if d.file == Path::new(file) {
+        moves
+            .iter()
+            .filter(|(from, _)| line >= *from)
+            .map(|(_, added)| added)
+            .sum()
+    } else {
+        0
+    };
     Mark {
         rule: d.rule_id.clone(),
         file: d.file.clone(),
         message: d.message.clone(),
-        line: if moved { line + added } else { line },
+        line: line + down,
     }
 }
 

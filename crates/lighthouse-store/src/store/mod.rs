@@ -298,6 +298,19 @@ impl Store {
         Ok(Resolved { event, finding })
     }
 
+    /// Removes the suppression records of `fingerprints` from the judgment log
+    /// and the cache: the suppression now lives in the code. The judgments
+    /// stay. Returns how many records were removed.
+    pub fn retire_suppressions(&mut self, fingerprints: &BTreeSet<String>) -> Result<usize, Error> {
+        let Some(path) = self.log.clone() else {
+            return Ok(0);
+        };
+        let dropped = log::drop_suppressions(&path, fingerprints)?;
+        self.notices.clear();
+        self.sync()?;
+        Ok(dropped)
+    }
+
     /// Deletes findings that are resolved or inactive, were never judged and
     /// have been so for at least `older_than_days` days (any time when `None`).
     /// Judged findings stay: their judgments are labels. Returns how many

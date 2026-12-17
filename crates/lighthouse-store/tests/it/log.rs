@@ -636,3 +636,44 @@ fn store_refresh() {
     store.refresh().unwrap();
     assert_eq!(standing_of(&store, "f1"), None, "the judgment left the log");
 }
+
+#[test]
+fn retire_suppressions() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = Store::open(dir.path()).unwrap();
+    store
+        .record(&run(vec![
+            observed("f1", "design/a", "a.go"),
+            observed("f2", "design/a", "b.go"),
+        ]))
+        .unwrap();
+    judge_suppressed(&mut store, "f1", "named policy");
+    judge_suppressed(&mut store, "f2", "another");
+    assert_eq!(log_of(dir.path()).lines().count(), 4);
+
+    let gone = std::collections::BTreeSet::from(["f1".to_owned()]);
+    let dropped = store.retire_suppressions(&gone).unwrap();
+
+    assert_eq!(dropped, 1);
+    assert_eq!(
+        log_of(dir.path()).lines().count(),
+        3,
+        "only f1's suppression"
+    );
+    assert_eq!(standing_of(&store, "f1"), Some(Standing::Judged));
+    assert_eq!(standing_of(&store, "f2"), Some(Standing::Suppressed));
+    assert_eq!(store.history("f1").unwrap().len(), 1, "the judgment stays");
+    drop(store);
+    let reopened = Store::open(dir.path()).unwrap();
+    assert_eq!(standing_of(&reopened, "f1"), Some(Standing::Judged));
+    assert_eq!(store_none(&reopened), 0);
+}
+
+fn store_none(store: &Store) -> usize {
+    store
+        .history("f1")
+        .unwrap()
+        .iter()
+        .map(|e| e.suppressions.len())
+        .sum()
+}
