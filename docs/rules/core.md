@@ -137,7 +137,7 @@ Derived from: Martin, Clean Code (2008), G4 Overridden Safeties; Martin, Clean C
 
 Also: go, rust, typescript, python, markdown, yaml
 
-## Naming
+## Rule Names
 
 A name is read in findings, configuration and directives for as long as the rule lives; the first rule over documents rather than code keeps rule names consistent.
 

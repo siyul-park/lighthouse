@@ -10,7 +10,7 @@ use rayon::prelude::*;
 
 use crate::{
     Attribute, Env, Error, Pack, ProjectSpec, Projects, Rule, RuleSpec, Section, project,
-    sources::{SourceLine, sections},
+    sources::{SourceLine, anchor, sections},
     validate,
 };
 
@@ -400,6 +400,27 @@ impl Catalog {
                 missing.into_iter().collect::<Vec<_>>().join(", ")
             ),
         ))
+    }
+
+    /// The `<page>#<heading>` that gives the reason for `section`: the first
+    /// ref, among the source lines that cover one of its rules, whose heading
+    /// is the section's title. Matching through the rules keeps a section
+    /// from taking the page of another that has the same title.
+    pub fn why(&self, section: &Section) -> Option<&str> {
+        let heading = anchor(&section.title);
+        self.sources
+            .iter()
+            .filter(|line| {
+                line.rules
+                    .iter()
+                    .any(|id| section.rules.iter().any(|rule| rule.id() == id))
+            })
+            .map(|line| line.reference.as_str())
+            .find(|reference| {
+                reference
+                    .split_once('#')
+                    .is_some_and(|(_, at)| at == heading)
+            })
     }
 
     /// Every rule in pack, section and file order.

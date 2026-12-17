@@ -10,6 +10,10 @@
 
 {{ section.intro | squash }}
 
+{% if section.why_url %}
+Why: [{{ section.title }}]({{ section.why_url }}).
+
+{% endif %}
 | id | title | check | fix | requirement |
 | --- | --- | --- | --- | --- |
 {% for rule in section.rules %}

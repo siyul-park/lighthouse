@@ -72,12 +72,23 @@ pub fn skill_for(session: &Session) -> Result<String> {
         .iter()
         .map(|pack| pack.id.as_str())
         .collect();
-    let standing = Standing {
-        checked: crate::active_rules(session)?,
-        ..Standing::default()
-    };
-    let context = Context::new(catalog, &packs, &|_| None, &standing);
+    let context = Context::new(catalog, &packs, &|_| None, &standing(session)?);
     Ok(render_builtin(BuiltIn::Skill, &context))
+}
+
+/// What the project says of the rules of its catalog: the ones it checks,
+/// and the ones it turned off and no override turns on.
+pub fn standing(session: &Session) -> Result<Standing> {
+    let checked = crate::active_rules(session)?;
+    let resolved = session
+        .config
+        .resolve(Path::new(""), "", session.catalog.projects())?;
+    let off = resolved
+        .iter()
+        .filter(|(id, rule)| rule.level.is_none() && !checked.contains(*id))
+        .map(|(id, _)| id.clone())
+        .collect();
+    Ok(Standing { checked, off })
 }
 
 /// The function catalog of the bundled CEL libraries, as the docs page shows it.

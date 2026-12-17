@@ -42,7 +42,7 @@ pub use convert::{Conversion, Converted, Kept, convert};
 pub use descriptor::Fixing;
 pub use extends::{AUTHORING, Extended, ensure_extends};
 pub use findings::Remembered;
-pub use generated::{pack_docs, schema_of, schemas, skill_for};
+pub use generated::{pack_docs, schema_of, schemas, skill_for, standing};
 pub use git::head;
 pub use lighthouse_engine::{FailOn, ModelOptions, Overlays, Timings, cache};
 pub use lighthouse_model::schema_file;

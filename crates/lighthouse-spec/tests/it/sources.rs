@@ -97,6 +97,47 @@ fn every_section_of_the_design_and_testing_packs_has_its_principles() {
 }
 
 #[test]
+fn catalog_why() {
+    let catalog = lighthouse_test_support::bundled();
+    for pack in catalog
+        .packs()
+        .iter()
+        .filter(|pack| matches!(pack.id.as_str(), "design" | "testing"))
+    {
+        for section in &pack.sections {
+            assert_eq!(
+                catalog.why(section),
+                Some(format!("principles/{}#{}", pack.id, anchor(&section.title)).as_str()),
+                "{}/{}",
+                pack.id,
+                section.id
+            );
+        }
+    }
+    // `core` has a section titled `Rule Names`, and `design` has `naming`:
+    // matching through the rules keeps the one from finding the other's page.
+    for pack in catalog.packs().iter().filter(|pack| pack.id == "core") {
+        for section in &pack.sections {
+            assert_eq!(catalog.why(section), None, "core/{}", section.id);
+        }
+    }
+}
+
+#[test]
+fn section_titles_of_the_bundled_packs_are_unique() {
+    let mut seen = std::collections::BTreeSet::new();
+    for pack in lighthouse_test_support::bundled().packs() {
+        for section in &pack.sections {
+            assert!(
+                seen.insert(&section.title),
+                "`{}` titles two sections: a guide would repeat its heading",
+                section.title
+            );
+        }
+    }
+}
+
+#[test]
 fn principles_and_workflow_state_no_requirement() {
     for (page, text) in pages() {
         let keyword = text

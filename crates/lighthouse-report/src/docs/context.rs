@@ -9,7 +9,11 @@ use lighthouse_spec::{Attribute, Catalog, OptionsSchema, Rule, anchor};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use super::examples::{ExampleBlock, ExampleLanguage, examples};
+use super::{
+    DOCS_URL_BASE,
+    examples::{ExampleBlock, ExampleLanguage, examples},
+    help_url,
+};
 
 /// The packs of a document and every rule they hold.
 #[derive(Debug, Clone, Serialize)]
@@ -44,6 +48,8 @@ pub struct SectionDoc {
     pub title: String,
     /// What the section is for, as authored.
     pub intro: String,
+    /// The page that gives the reason for the section, when the catalog cites one.
+    pub why_url: Option<String>,
     /// The rules of the section, in reading order.
     pub rules: Vec<RuleDoc>,
 }
@@ -91,6 +97,8 @@ pub struct RuleDoc {
     pub entry: bool,
     /// The anchor of the entry heading.
     pub anchor: String,
+    /// The page that explains the rule; null for a rule of the project's own layer.
+    pub help_url: Option<String>,
 }
 
 /// Whether a project checks a rule.
@@ -178,6 +186,7 @@ impl Context {
                             id: section.id.clone(),
                             title: section.title.clone(),
                             intro: section.intro.clone(),
+                            why_url: catalog.why(section).and_then(why_url),
                             rules: section
                                 .rules
                                 .iter()
@@ -237,6 +246,7 @@ impl RuleDoc {
             example_also,
             entry: !is_row(rule),
             anchor: anchor(&rule.title),
+            help_url: help_url(rule),
         }
     }
 }
@@ -264,6 +274,12 @@ pub(super) fn is_row(rule: &Rule) -> bool {
         && rule.examples.is_empty()
         && rule.fixes().next().is_none()
         && rule.provenance.is_empty()
+}
+
+/// The page of the principles a section cites, `<page>#<heading>`, as a URL.
+fn why_url(reference: &str) -> Option<String> {
+    let (page, heading) = reference.split_once('#')?;
+    Some(format!("{DOCS_URL_BASE}/docs/{page}.md#{heading}"))
 }
 
 fn attribute(attribute: &Attribute) -> AttributeDoc {

@@ -8,6 +8,8 @@ Tests are the executable specification of a feature. They define the contracts, 
 
 Test structure should provide one obvious owner for each public contract and keep case structure shallow, direct and readable.
 
+Why: [Organization](https://github.com/siyul-park/lighthouse/blob/main/docs/principles/testing.md#organization).
+
 | id | title | check | fix | requirement |
 | --- | --- | --- | --- | --- |
 | [`testing/no-missing-owner`](#every-public-symbol-has-an-owner-test) | Every public symbol has an owner test | warn · cel |  |  |
@@ -594,6 +596,8 @@ func TestGet(t *testing.T) {
 
 Contract tests should prove behavior through the same public boundary available to callers.
 
+Why: [Public Boundary](https://github.com/siyul-park/lighthouse/blob/main/docs/principles/testing.md#public-boundary).
+
 | id | title | check | fix | requirement |
 | --- | --- | --- | --- | --- |
 | [`testing/public-boundary`](#contract-tests-live-outside-the-target) | Contract tests live outside the target | error · cel |  |  |
@@ -654,6 +658,8 @@ Also: rust
 ## Evidence
 
 Tests are reliable evidence, different test layers prove different facts, and validation starts with the smallest useful falsification and expands only as far as the affected contract requires.
+
+Why: [Evidence](https://github.com/siyul-park/lighthouse/blob/main/docs/principles/testing.md#evidence).
 
 | id | title | check | fix | requirement |
 | --- | --- | --- | --- | --- |

@@ -230,6 +230,29 @@ fn render_rule_titles_the_entry_at_heading_one() {
 }
 
 #[test]
+fn help_url() {
+    let catalog = fixture();
+
+    let alpha = lighthouse_report::docs::help_url(catalog.rule("demo/alpha").unwrap());
+    let beta = lighthouse_report::docs::help_url(catalog.rule("demo/beta").unwrap());
+
+    assert_eq!(
+        alpha.as_deref(),
+        Some("https://github.com/siyul-park/lighthouse/blob/main/docs/rules/demo.md#alpha-holds")
+    );
+    assert_eq!(
+        beta.as_deref(),
+        Some("https://github.com/siyul-park/lighthouse/blob/main/docs/rules/demo.md"),
+        "a row has no entry to link"
+    );
+    let local = local_catalog();
+    assert_eq!(
+        lighthouse_report::docs::help_url(local.rule("local/probe").unwrap()),
+        None
+    );
+}
+
+#[test]
 fn rule_text_is_data_and_never_a_template() {
     let text = BETA.replace(
         "Beta SHOULD be considered.",
@@ -269,6 +292,35 @@ fn committed_docs_match_the_bundled_catalog() {
             "{path} is stale: run `lighthouse docs generate`"
         );
     }
+}
+
+fn local_catalog() -> Catalog {
+    let probe = "  title: Probe
+  context: i
+  scope: { subject: symbol }
+  requirement: A MUST b.
+  severity: error
+  check:
+    type: cel
+    select: symbol
+    where: 'true'
+    message: x
+  examples:
+    - name: bad
+      language: text
+      kind: invalid
+      files: [{ path: a.txt, body: x }]
+      expect: [{ line: 1 }]
+    - name: good
+      language: text
+      kind: valid
+      files: [{ path: a.txt, body: x }]
+";
+    Catalog::from_local(
+        files(&[("probe.yaml", rule("local/probe", probe))]),
+        &lighthouse_test_support::cel(),
+    )
+    .unwrap()
 }
 
 fn fixed_fixture() -> Catalog {
