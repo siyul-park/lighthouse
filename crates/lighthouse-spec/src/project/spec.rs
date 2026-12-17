@@ -9,6 +9,7 @@ use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use serde_json::Value;
 
 use super::{
+    docs::DocSpec,
     fixing::FixSpec,
     models::ModelsSpec,
     rules::{AttributeSetting, RuleSetting},
@@ -20,7 +21,7 @@ use super::{
 /// names any project, the way an ESLint config extends a shareable config.
 /// An extended project contributes its `extends`, `rules`, `overrides`,
 /// `injections`, `ignores`, `generated` and `plugins`, the way an ESLint shareable config brings its
-/// `plugins`. Its `languages` belong to the project that is run.
+/// `plugins`. Its `languages` and `docs` belong to the project that is run.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ProjectSpec {
@@ -84,6 +85,9 @@ pub struct ProjectSpec {
         skip_serializing_if = "Vec::is_empty"
     )]
     pub version_files: Vec<String>,
+    /// Documents generated from the catalog by templates of the project.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub docs: Vec<DocSpec>,
     /// Which files are generated code, beyond what `.gitattributes` and the
     /// listed plugins say.
     #[serde(default, skip_serializing_if = "GeneratedSpec::is_empty")]

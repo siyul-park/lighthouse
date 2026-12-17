@@ -77,11 +77,11 @@ pub use program::{
     Sarif, SarifColumns, Stdin, Stream, file_attribute, request,
 };
 pub use project::{
-    BUNDLED, CommandProtocol, Config, Entry, EnvironmentRule, EnvironmentSpec, Evaluation,
+    BUNDLED, CommandProtocol, Config, DocSpec, Entry, EnvironmentRule, EnvironmentSpec, Evaluation,
     EventsSpec, FILE_NAME, FILE_NAMES, FixEnvironment, FixPolicy, FixSpec, GlobSet, InjectionSpec,
     Layer, Layers, Level, ModelProvider, Models, OverrideSpec, PluginRef, ProjectSpec, Projects,
     RESERVED_PROVIDERS, Routing, RuleConfig, RuleSetting, Rules, SandboxSpec, SignalsSpec, Stage,
-    Step, Surface, TestNamingSpec, Trace, glob_set,
+    Step, Surface, TestNamingSpec, Trace, glob_set, is_relative,
 };
 pub use rule::RuleStatus;
 pub use rule::{LanguageSpec, Provenance, Rule, RuleSpec, authored_severity};

@@ -5,7 +5,7 @@
 use std::{
     collections::BTreeMap,
     env, fs,
-    path::{Component, Path, PathBuf},
+    path::{Path, PathBuf},
     sync::Arc,
     time::{Duration, Instant},
 };
@@ -243,10 +243,7 @@ impl Session {
         names.extend(self.config.version_files().iter().cloned());
         let mut found = BTreeMap::new();
         for name in names {
-            if !Path::new(&name)
-                .components()
-                .all(|c| matches!(c, Component::Normal(_)))
-            {
+            if !lighthouse_spec::is_relative(&name) {
                 return Err(format!("`versionFiles` `{name}` is not relative to the root").into());
             }
             if let Ok(text) = fs::read_to_string(self.root.join(&name)) {
