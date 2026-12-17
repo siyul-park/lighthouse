@@ -23,7 +23,7 @@ cargo test -p lighthouse-spec --test it sources      # one crate, one area
 (cd plugins/lang-python && python3 -I -m unittest discover -s tests -t .)
 target/release/lighthouse check .
 target/release/lighthouse rule test design/complexity
-target/release/lighthouse docs generate              # rewrite the generated docs
+target/release/lighthouse docs generate --reference  # rewrite the generated docs, Lighthouse's own reference too
 ```
 
 ## Where to look
@@ -31,8 +31,9 @@ target/release/lighthouse docs generate              # rewrite the generated doc
 | Task | Read | Focused check |
 | --- | --- | --- |
 | Any change: steps, review, report | [docs/workflow.md](docs/workflow.md) | `make fast` |
-| Design or test structure, and why | [docs/principles](docs/principles), then [docs/rules](docs/rules) | `lighthouse check .` |
+| Design or test structure, and why | [docs/principles](docs/principles), then [docs/rules.md](docs/rules.md) | `lighthouse check .` |
 | A rule, its check or examples | [docs/rule-pipeline.md](docs/rule-pipeline.md), [docs/rules/attributes.md](docs/rules/attributes.md), [docs/rules/cel-functions.md](docs/rules/cel-functions.md) | `lighthouse rule test <id>` |
+| A generated document, its template | [docs/templates.md](docs/templates.md) | `lighthouse docs check` |
 | A fix | [docs/fixer-spec.md](docs/fixer-spec.md), [docs/rules/fix-operations.md](docs/rules/fix-operations.md) | `cargo test -p lighthouse-engine` |
 | A crate | its `README.md`; layers in [docs/architecture.md](docs/architecture.md#crates) | `cargo test -p <crate>` |
 | A language plugin or the wire | [docs/plugin-protocol.md](docs/plugin-protocol.md), the plugin's `README.md` | `cargo test -p lighthouse-rpc` |
@@ -47,7 +48,7 @@ target/release/lighthouse docs generate              # rewrite the generated doc
 - Nothing falls back silently. What was not checked is reported as incomplete, never as passed.
 - Fix a finding on this repository in the code, or fix the rule that is wrong. Do not add a `lighthouse:` directive, a suppression or an override.
 - A rule's uid never changes, also when the rule is renamed. Changing its requirement, severity, scope or params expires its judgments: say so in the commit.
-- Generated files change through their generator: `docs/cli.md`, `docs/mcp.md`, `docs/rules/`, `skills/lighthouse/SKILL.md` (`lighthouse docs generate`) and `schema/` (`lighthouse schema --write schema`).
+- Generated files change through their generator: `docs/rules.md` (`lighthouse docs generate`), `docs/cli.md`, `docs/mcp.md`, `docs/rules/`, `skills/lighthouse/SKILL.md` (`lighthouse docs generate --reference`) and `schema/` (`lighthouse schema --write schema`). The templates of the generated rule pages and of the skill are in `crates/lighthouse-report/src/docs/templates`.
 - A change to the wire bumps the protocol version and updates every plugin's SDK in the same commit.
 - Resource keys are lowerCamelCase; names an author defines and CEL reads (`params`, variables, attribute fields) are snake_case.
 - Each document holds what its reader needs, once. Link to the owner of a statement instead of repeating it.

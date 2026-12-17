@@ -9,16 +9,13 @@ use lighthouse_model::{
 };
 use lighthouse_spec::{Catalog, Rule};
 
-use crate::docs::help_path;
+use crate::docs::help_url;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
 const SCHEMA: &str = "https://json.schemastore.org/sarif-2.1.0.json";
 const FINGERPRINT_KEY: &str = "lighthouse/v1";
 const SRCROOT: &str = "%SRCROOT%";
-/// Where the generated rule pages are served; a rule's `helpUri` is a
-/// page below it.
-const DOCS_URL_BASE: &str = "https://github.com/siyul-park/lighthouse/blob/main";
 
 #[derive(Serialize)]
 struct Log<'a> {
@@ -332,7 +329,7 @@ fn rule_ref<'a>(id: &'a str, rule: Option<&'a Rule>) -> RuleRef<'a> {
         full_description: Some(Message {
             text: &rule.requirement,
         }),
-        help_uri: Some(format!("{DOCS_URL_BASE}/{}", help_path(rule))),
+        help_uri: help_url(rule),
         default_configuration: rule.severity.map(|s| Configuration { level: level(s) }),
         properties: Some(RuleProperties {
             status: rule.status.to_string(),

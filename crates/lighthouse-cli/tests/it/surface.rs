@@ -92,7 +92,7 @@ fn exit_1_is_a_finding_over_the_threshold() {
 fn exit_1_is_also_a_stale_doc_and_a_failed_test() {
     let dir = tempfile::tempdir().unwrap();
     lighthouse(dir.path())
-        .args(["docs", "check"])
+        .args(["docs", "check", "--reference"])
         .assert()
         .code(1);
 }

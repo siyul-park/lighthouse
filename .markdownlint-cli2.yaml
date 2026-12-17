@@ -6,4 +6,4 @@ config:
     punctuation: ",;:!"
 ignores:
   # A prompt the agent reads, not a document: it begins with a list.
-  - crates/lighthouse-session/src/agent-loop.md
+  - crates/lighthouse-report/src/docs/agent-loop.md

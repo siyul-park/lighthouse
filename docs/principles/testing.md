@@ -1,7 +1,7 @@
 # Testing principles
 
 This page gives the reasons behind the testing rules, in the order of the catalog. The requirements
-and their checks are in [rules/testing.md](../rules/testing.md); the steps of a change, tests first,
+and their checks are in [rules](../rules.md); the steps of a change, tests first,
 are in [workflow.md](../workflow.md#test-first).
 
 ## Organization
@@ -21,7 +21,7 @@ what the target does is the thing the test is there to show. A failed preconditi
 since what follows it would assert on a state the case never reached and bury the real failure under
 noise.
 
-Rules: [Organization](../rules/testing.md#organization).
+Rules: [Organization](../rules.md#organization).
 
 ## Public Boundary
 
@@ -29,7 +29,7 @@ A test that reaches the target through private symbols fails on a refactoring th
 and then argues against the refactoring. A test through the public symbols fails only when the
 contract changes, and shows a reader how the target is used.
 
-Rules: [Public Boundary](../rules/testing.md#public-boundary).
+Rules: [Public Boundary](../rules.md#public-boundary).
 
 ## Evidence
 
@@ -54,4 +54,4 @@ structure changes. Each contract is proved at the lowest layer that can show it,
 there is closest to its cause and cheapest to find. A generic test can prove behavior and still miss
 the module, platform or lifecycle condition that defines an architecture-specific contract.
 
-Rules: [Evidence](../rules/testing.md#evidence).
+Rules: [Evidence](../rules.md#evidence).

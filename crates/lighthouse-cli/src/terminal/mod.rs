@@ -104,8 +104,8 @@ fn run(cli: &Cli, io: &mut Io<'_>, warm: Option<&Arc<Mutex<Warm>>>) -> Result<u8
         } => spec::validate(config, paths, *examples),
         Command::Schema { kind, write } => spec::schema(kind.as_deref(), write.as_deref()),
         Command::Docs { command } => match command {
-            DocsCommand::Generate { out, skill } => docs::generate(config, out, skill),
-            DocsCommand::Check { out, skill } => docs::check(config, out, skill),
+            DocsCommand::Generate { reference } => docs::generate(config, *reference),
+            DocsCommand::Check { reference } => docs::check(config, *reference),
         },
         Command::Completions { shell } => {
             reference::completions((*shell).into());

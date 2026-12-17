@@ -20,7 +20,7 @@ The `lighthouse` binary and the frontends over the session: one table of operati
 - Noun-verb commands and one meaning per flag. Operations return a `Reply` and never print; only `terminal/` writes to stdout and stderr.
 - Frontends import session, report and L0 vocabulary only; session re-exports the rest.
 - Hooks never fix. A judgment recorded over MCP is attributed to a software agent.
-- [docs/cli.md](../../docs/cli.md) and [docs/mcp.md](../../docs/mcp.md) are generated from these definitions; `lighthouse docs check` fails when they are stale.
+- [docs/cli.md](../../docs/cli.md) and [docs/mcp.md](../../docs/mcp.md) are generated from these definitions; `lighthouse docs check --reference` fails when they are stale.
 
 ## Tests
 

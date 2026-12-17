@@ -1,0 +1,369 @@
+{
+  "$defs": {
+    "AttributeDoc": {
+      "description": "One attribute and the params that tune it.",
+      "properties": {
+        "description": {
+          "description": "What the attribute computes.",
+          "type": "string"
+        },
+        "field": {
+          "description": "The field of the subject that carries the value.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The attribute id.",
+          "type": "string"
+        },
+        "params": {
+          "description": "The params of the attribute.",
+          "items": {
+            "$ref": "#/$defs/ParamDoc"
+          },
+          "type": "array"
+        },
+        "subject": {
+          "description": "The subject the field belongs to.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "field",
+        "subject",
+        "description",
+        "params"
+      ],
+      "type": "object"
+    },
+    "ExampleBlock": {
+      "description": "One fenced block of the canonical example.",
+      "properties": {
+        "info": {
+          "description": "The info string of the fence: language, kind and file, or `diff`.",
+          "type": "string"
+        },
+        "note": {
+          "description": "What the example runs with, on the first block of its example.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "description": "The text of the block, without a trailing newline.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "info",
+        "text"
+      ],
+      "type": "object"
+    },
+    "LanguageDefault": {
+      "description": "The default a language gives a param.",
+      "properties": {
+        "language": {
+          "description": "The language id.",
+          "type": "string"
+        },
+        "value": {
+          "description": "The value for that language."
+        }
+      },
+      "required": [
+        "language",
+        "value"
+      ],
+      "type": "object"
+    },
+    "PackDoc": {
+      "description": "One pack with its sections and the attributes its rules read.",
+      "properties": {
+        "attributes": {
+          "description": "The attributes defined by the pack.",
+          "items": {
+            "$ref": "#/$defs/AttributeDoc"
+          },
+          "type": "array"
+        },
+        "id": {
+          "description": "The pack id.",
+          "type": "string"
+        },
+        "intro": {
+          "description": "What the pack is for, as authored.",
+          "type": "string"
+        },
+        "sections": {
+          "description": "The sections, in reading order.",
+          "items": {
+            "$ref": "#/$defs/SectionDoc"
+          },
+          "type": "array"
+        },
+        "title": {
+          "description": "The title of the pack.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "intro",
+        "sections",
+        "attributes"
+      ],
+      "type": "object"
+    },
+    "ParamDoc": {
+      "description": "One param of a rule or an attribute.",
+      "properties": {
+        "default": {
+          "description": "The value without a setting."
+        },
+        "description": {
+          "description": "What the param tunes.",
+          "type": "string"
+        },
+        "language_defaults": {
+          "description": "The defaults that languages set for themselves.",
+          "items": {
+            "$ref": "#/$defs/LanguageDefault"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "The param name.",
+          "type": "string"
+        },
+        "value": {
+          "description": "The value for the project: what it sets, else the default. Before the\noverrides, which apply to some files only."
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "default",
+        "value",
+        "language_defaults"
+      ],
+      "type": "object"
+    },
+    "RuleDoc": {
+      "description": "One rule, as a document shows it.",
+      "properties": {
+        "check": {
+          "description": "The kind of the primary check; null without a check or a severity.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "consequences": {
+          "description": "What follows from the rule, when authored.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "context": {
+          "description": "Why the rule exists.",
+          "type": "string"
+        },
+        "derived_from": {
+          "description": "The sources the rule was derived from.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "example_also": {
+          "description": "The other languages that have examples.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "example_blocks": {
+          "description": "The canonical example as fenced blocks.",
+          "items": {
+            "$ref": "#/$defs/ExampleBlock"
+          },
+          "type": "array"
+        },
+        "fix": {
+          "description": "The safety of the fix; null without a fixer.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "help_url": {
+          "description": "The page of the rule; null for a rule of the project's own layer.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The rule id, `<pack>/<name>`.",
+          "type": "string"
+        },
+        "languages": {
+          "description": "The languages the rule has settings for; empty means every language.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "pack": {
+          "description": "The id of the pack that holds the rule.",
+          "type": "string"
+        },
+        "params": {
+          "description": "The params of the rule.",
+          "items": {
+            "$ref": "#/$defs/ParamDoc"
+          },
+          "type": "array"
+        },
+        "requirement": {
+          "description": "What the rule requires, trimmed, with its RFC 2119 keyword.",
+          "type": "string"
+        },
+        "severity": {
+          "description": "The authored severity.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state": {
+          "$ref": "#/$defs/State",
+          "description": "Whether the project checks the rule."
+        },
+        "status": {
+          "description": "The status of the rule; `accepted` is the default.",
+          "type": "string"
+        },
+        "subject": {
+          "description": "What the rule is about: its scope subject.",
+          "type": "string"
+        },
+        "supersedes": {
+          "description": "The ids of the rules this one replaces.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "title": {
+          "description": "The title of the rule.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "pack",
+        "title",
+        "requirement",
+        "context",
+        "derived_from",
+        "status",
+        "supersedes",
+        "subject",
+        "languages",
+        "state",
+        "params",
+        "example_blocks",
+        "example_also"
+      ],
+      "type": "object"
+    },
+    "SectionDoc": {
+      "description": "One section of a pack.",
+      "properties": {
+        "id": {
+          "description": "The section id.",
+          "type": "string"
+        },
+        "intro": {
+          "description": "What the section is for, as authored.",
+          "type": "string"
+        },
+        "rules": {
+          "description": "The rules of the section, in reading order.",
+          "items": {
+            "$ref": "#/$defs/RuleDoc"
+          },
+          "type": "array"
+        },
+        "title": {
+          "description": "The section title.",
+          "type": "string"
+        },
+        "why_url": {
+          "description": "The page that gives the reason for the section, when the catalog cites one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "intro",
+        "rules"
+      ],
+      "type": "object"
+    },
+    "State": {
+      "description": "Whether a project checks a rule.",
+      "oneOf": [
+        {
+          "const": "checked",
+          "description": "The project runs the rule.",
+          "type": "string"
+        },
+        {
+          "const": "unchecked",
+          "description": "The project says nothing of the rule: it holds by review.",
+          "type": "string"
+        },
+        {
+          "const": "off",
+          "description": "The project turned the rule off.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/siyul-park/lighthouse/main/schema/docs-context.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "What a docs template reads: the packs of the document and every rule they\nhold.",
+  "properties": {
+    "packs": {
+      "description": "The packs, in the order asked for.",
+      "items": {
+        "$ref": "#/$defs/PackDoc"
+      },
+      "type": "array"
+    },
+    "rules": {
+      "description": "The rules of `packs`, in reading order.",
+      "items": {
+        "$ref": "#/$defs/RuleDoc"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "packs",
+    "rules"
+  ],
+  "title": "DocsContext",
+  "type": "object"
+}

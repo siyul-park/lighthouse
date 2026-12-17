@@ -53,5 +53,5 @@ elif [ -n "$rules" ]; then
     # shellcheck disable=SC2086
     step "$lighthouse" rule test $rules
 fi
-step "$lighthouse" docs check
+step "$lighthouse" docs check --reference
 echo "fast gate passed"

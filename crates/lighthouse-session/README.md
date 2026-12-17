@@ -14,7 +14,7 @@ The operations every frontend shares, and the composition root that wires store,
 - `create_rule`, `replace_rule`, `test_rules`, `validate_paths`: authoring.
 - `model::{eval, train, rebuild, attach, detach, list}`: models (they feed ml and convert store records for it). One store (the first repository's) keeps the datasets and models of a run over several.
 - `baseline`: what a hook reports, the findings the agent's session introduced.
-- `skill`, `bundled_docs`.
+- `skill_for`, `pack_docs`, `configured_docs`, `contained`: the skill, the reference pages and the documents a project configures.
 
 ## Invariants
 

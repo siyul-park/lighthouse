@@ -1,0 +1,12 @@
+# Generated files are reviewed through their generators, not line by line, and
+# they would put a pull request over the number of files CodeRabbit reviews.
+reviews:
+  path_filters:
+    - "!docs/rules/**"
+    - "!docs/rules.md"
+    - "!docs/cli.md"
+    - "!docs/mcp.md"
+    - "!skills/lighthouse/SKILL.md"
+    - "!schema/**"
+    - "!protocol/schema/**"
+    - "!**/snapshots/**"

@@ -1,7 +1,5 @@
 //! What Lighthouse generates from the catalog: the docs and the agent skill.
 
-use std::collections::BTreeSet;
-
 use crate::fixture::{project, session};
 
 #[test]
@@ -16,9 +14,9 @@ fn pack_docs() {
     let attributes = &docs[&format!("{dir}/attributes.md")];
     assert!(attributes.contains("## symbol"));
     assert!(attributes.contains("| `name_key` | native"), "{attributes}");
-    // A page for each pack of the bundled catalog.
+    // A page for each rule of the bundled catalog.
     assert!(
-        docs.keys().any(|k| k.ends_with("core.md")),
+        docs.contains_key(&format!("{dir}/core/max-lines.md")),
         "{:?}",
         docs.keys()
     );
@@ -26,21 +24,27 @@ fn pack_docs() {
 }
 
 #[test]
-fn skill() {
+fn skill_for() {
     let dir = project("warn");
     let session = session(dir.path());
-    let active = BTreeSet::from(["local/short".to_owned()]);
 
-    let text = lighthouse_session::skill(&session.catalog, &active);
-    assert!(text.contains("## Active rules (1)"), "{text}");
+    let text = lighthouse_session::skill_for(&session).unwrap();
+
+    assert!(text.starts_with("---\nname: lighthouse\n"), "{text}");
+    assert!(
+        text.contains(lighthouse_session::SKILL_MARKER),
+        "init --agent finds its own file by this line"
+    );
+    // The loop an agent follows is stated in it once, from the shared text.
+    assert!(text.contains(lighthouse_session::AGENT_LOOP.lines().next().unwrap()));
+    // The digest lists what the project checks, with the authored severity and fix.
+    assert!(text.contains("## Active rules ("), "{text}");
     assert!(
         text.contains("- `local/short` (warn, fixable: unsafe) Notes are short"),
         "{text}"
     );
-    assert!(text.contains("### local"));
-    // The loop an agent follows is stated in it once, from the shared text.
-    assert!(text.contains(lighthouse_session::AGENT_LOOP.lines().next().unwrap()));
-    // What is not active is not listed.
-    assert!(!text.contains("core/max-lines"));
-    assert!(lighthouse_session::skill(&session.catalog, &BTreeSet::new()).contains("(0)"));
+    assert!(text.contains("### local"), "{text}");
+    // What the project does not check is not listed.
+    assert!(!text.contains("core/max-lines"), "{text}");
+    assert!(text.ends_with('\n') && !text.ends_with("\n\n"), "{text:?}");
 }

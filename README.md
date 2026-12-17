@@ -52,7 +52,7 @@ lighthouse review resolve 395d1985afe8 --judgment fail --suppress intentional-ex
 ## Rule Catalog
 
 Each rule has one canonical specification. The checks, the rendered docs
-([docs/rules](docs/rules)) and the guidance agents read are all generated from it,
+([docs/rules.md](docs/rules.md)) and the guidance agents read are all generated from it,
 so docs, linter and agent cannot disagree.
 
 ```yaml
@@ -198,7 +198,8 @@ documents and design files can follow.
 
 ## Documentation
 
-- [Rule catalog, rendered](docs/rules): every rule Lighthouse knows
+- [Rule catalog, rendered](docs/rules.md): the rules of this project by section, and a page for each rule
+- [Document templates](docs/templates.md): generate your own document of the rules from a template
 - [Architecture](docs/architecture.md): code model, scopes, incomplete analysis, memory and shared judgments
 - [Plugin protocol](docs/plugin-protocol.md): writing a language plugin in any language
 - [Wrapping linters](docs/wrapping-linters.md): turning a linter's SARIF output into findings

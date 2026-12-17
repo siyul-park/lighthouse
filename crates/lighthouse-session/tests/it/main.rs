@@ -8,6 +8,7 @@ mod cofiring;
 mod consistency;
 mod convert;
 mod descriptor;
+mod docs;
 mod environment;
 mod fix;
 mod fixture;

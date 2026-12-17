@@ -58,6 +58,7 @@ languages and editors are added.
 | Languages | TypeScript and Python providers; YAML, TOML and Markdown as hosts of embedded code |
 | Incremental graph | one incremental query graph and its store is the only cache of analysis: work stops early when an output did not change, and a rule's result is keyed by the reach the rule declares |
 | Attributes | derived values are `Attribute` resources, `native` or `cel`, and checks and fixes can differ per language in `languages.<id>` blocks |
+| Document templates | `[[spec.docs]]`: a project renders its own document of the rules from a MiniJinja template, and this repository reads one `docs/rules.md` with a page for each rule ([templates](templates.md)) |
 | Suppressions | in-source `lighthouse:` directives for every commentable target, external suppressions and `review accept` |
 | Pre-release archives | release archives per platform with their plugins, an install script and a GitHub Action ([install](install.md)) |
 

@@ -166,7 +166,7 @@ spec: { ... }
 | `Attribute` | a named value computed for each node of one subject kind and read like a native: `subject field description params value languages` | `plugins/<plugin>/rules/<pack>/<section>/<name>.yaml`, `.lighthouse/rules/` |
 | `Pack` | title, intro and the ordered sections, each listing its rules | `plugins/<plugin>/rules/<pack>/pack.yaml` |
 | `SourceMap` | which rule covers each sentence the catalog came from, and where its reason is ([principles](principles/design.md), [workflow](workflow.md)) | `plugins/<plugin>/rules/<pack>/sources.yaml` |
-| `Project` | `lighthouse.toml`: `plugins extends injections ignores versionFiles languages rules attributes overrides generated`; also a shareable configuration, which `extends` names like an ESLint shareable config and which brings its `rules`, `attributes`, `overrides`, `injections`, `ignores`, `versionFiles`, `generated` files and `plugins` (the union of the `plugins`, `ignores`, `versionFiles` and `generated` files over the chain; a later `injections` entry of the same `id` replaces the earlier). `<pack>/recommended` and `<pack>/strict` are Projects derived from the rules (`strict` also switches on every kind of a rule whose `kinds` option enables only some by default); a catalog layer may hold more | project root, `.lighthouse/rules/` |
+| `Project` | `lighthouse.toml`: `plugins extends injections ignores versionFiles languages rules attributes overrides docs generated`; its `languages` and `docs` belong to the project that is run, whose documents are written by `docs generate` ([templates](templates.md)); also a shareable configuration, which `extends` names like an ESLint shareable config and which brings its `rules`, `attributes`, `overrides`, `injections`, `ignores`, `versionFiles`, `generated` files and `plugins` (the union of the `plugins`, `ignores`, `versionFiles` and `generated` files over the chain; a later `injections` entry of the same `id` replaces the earlier). `<pack>/recommended` and `<pack>/strict` are Projects derived from the rules (`strict` also switches on every kind of a rule whose `kinds` option enables only some by default); a catalog layer may hold more | project root, `.lighthouse/rules/` |
 | `Plugin` | `lighthouse-plugin.toml`: `runtime {command, args}` and `provides` | plugin directory |
 | `Judgment`, `Suppression` | records of the judgment log | `.lighthouse/judgments.jsonl` |
 
@@ -834,15 +834,6 @@ provider does not declare the `overlays` capability. Language plugins never veri
 verification is the re-check on the code model (UCM). An applied fix is not recorded: it records what happened to this checkout, not a judgment.
 The run that ends the fixing resolves the findings the fixes removed.
 
-Bundled fixes: `design/declaration-groups` (a `move` of a declaration before the first one it
-must precede, or a `reorder` of the file in the order of the declarations' places) and
-`testing/file-layout` (a `reorder` of the file that puts the fixtures above, and the helpers below, the tests) are safe;
-`design/vertical-distance` (a `move` next to the related symbol or the caller),
-`design/no-noise-comment` and `core/no-unused-allow` (a `delete` of the comment or the
-directive line) are unsafe. An `impl` block is not a symbol, so
-reordering a Rust file cannot move one: such findings are declined and fixed by hand.
-`lighthouse check .` on this repository is clean, and `check --fix` brought it there.
-
 ## Sandbox
 
 Every external program Lighthouse runs through `lighthouse_process::run` runs in an OS sandbox
@@ -986,11 +977,7 @@ local layer in memory, compile its rules and run every example through the whole
 engine; the file under `.lighthouse/rules` is written (through a temporary name)
 only when all of that passes, so a rejection leaves the project untouched.
 
-The agent skill is generated from the catalog and the configuration
-(`lighthouse docs generate` writes `skills/lighthouse/SKILL.md`, `docs check`
-covers it; `init --agent claude-code` writes the project's own copy): the loop,
-rules of conduct, how to query rules, and a digest of the active rules.
-See [agents.md](agents.md).
+The agent skill is generated from the catalog and the configuration; see [agents.md](agents.md#skill).
 
 ## Dogfooding
 

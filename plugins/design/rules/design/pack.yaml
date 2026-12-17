@@ -4,7 +4,7 @@ kind: Pack
 metadata:
   name: design
 spec:
-  title: design decisions
+  title: Design Rules
   intro: >-
     Language-neutral rules for structure, naming, APIs, ownership, errors and
     comments. Each rule states its requirement and how it is enforced;

@@ -1,0 +1,37 @@
+# {{ rule.title }}
+
+`{{ rule.id }}` · {{ rule.subject }} · {{ rule.severity ~ " · " ~ rule.check if rule.check else "doc" }}
+{%- if rule.fix %} · fix: {{ rule.fix }}{% endif %}
+{%- if rule.languages %} · {{ rule.languages | join(", ") }}{% endif %}
+{%- if rule.status != "accepted" %} · {{ rule.status }}{% endif %}
+{%- if rule.supersedes %} · supersedes {{ rule.supersedes | join(", ") }}{% endif +%}
+
+*{{ rule.context | squash }}*
+
+{{ rule.requirement }}
+
+{% if rule.consequences %}
+Consequences: {{ rule.consequences | squash }}
+
+{% endif %}
+{% if rule.derived_from %}
+Derived from: {{ rule.derived_from | join("; ") }}
+
+{% endif %}
+{% with params = rule.params %}
+{% include "params" %}
+{% endwith %}
+{% for block in rule.example_blocks %}
+{% if block.note %}
+{{ block.note }}
+
+{% endif %}
+```{{ block.info }}
+{{ block.text }}
+```
+
+{% endfor %}
+{% if rule.example_also %}
+Also: {{ rule.example_also | join(", ") }}
+
+{% endif %}

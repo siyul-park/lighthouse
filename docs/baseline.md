@@ -91,7 +91,7 @@ Sample files are `plugins/<pack>/labels/<rule>.tsv` (fingerprint, repo, location
 Rule ids are those of the review's time. The catalog split of wave 5b renamed them: `design/errors` is now
 `design/error-identity` and `design/no-panic`, `testing/owner` is `testing/no-missing-owner` and
 `testing/no-duplicate-owner`, `design/naming` is `design/no-redundant-qualifier` and its siblings, `design/layout` is
-`design/top-down-order` and `design/vertical-distance` (see [rules](rules/design.md)).
+`design/top-down-order` and `design/vertical-distance` (see [rules](rules.md)).
 
 | rule | review | TP / sample | precision | Wilson 95% | samples |
 | --- | --- | ---: | ---: | --- | --- |

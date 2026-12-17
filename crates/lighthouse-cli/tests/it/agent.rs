@@ -386,23 +386,23 @@ fn init_without_the_flag_is_unchanged_and_a_broken_settings_file_is_left_alone()
 fn docs_generate_writes_the_skill_and_check_covers_it() {
     let dir = tempfile::tempdir().unwrap();
     lighthouse(dir.path())
-        .args(["docs", "check"])
+        .args(["docs", "check", "--reference"])
         .assert()
         .code(1);
     lighthouse(dir.path())
-        .args(["docs", "generate"])
+        .args(["docs", "generate", "--reference"])
         .assert()
         .success();
     let skill = dir.path().join("skills/lighthouse/SKILL.md");
     let text = fs::read_to_string(&skill).unwrap();
     assert!(text.contains("## Active rules"));
     lighthouse(dir.path())
-        .args(["docs", "check"])
+        .args(["docs", "check", "--reference"])
         .assert()
         .success();
     fs::write(&skill, format!("{text}edit\n")).unwrap();
     lighthouse(dir.path())
-        .args(["docs", "check"])
+        .args(["docs", "check", "--reference"])
         .assert()
         .code(1);
 }

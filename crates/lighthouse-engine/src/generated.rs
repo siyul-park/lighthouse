@@ -3,9 +3,13 @@
 //! marks it `linguist-generated`, or a `generated.markers` regular expression
 //! is found in a comment at its head. The patterns and the markers are the
 //! listed plugins', then the extended projects' and the project's own; no
-//! marker belongs to a language.
+//! marker belongs to a language. The documents a project configures with
+//! `docs` are generated too.
 
-use std::path::Path;
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+};
 
 use ignore::gitignore::Gitignore;
 use lighthouse_model::ucm::Markers;
@@ -17,6 +21,8 @@ use crate::Error;
 /// The files and the markers that tell generated code apart.
 pub(crate) struct Generated {
     files: Gitignore,
+    /// The paths of the documents the project generates.
+    docs: BTreeSet<PathBuf>,
     pub markers: Markers,
 }
 
@@ -34,16 +40,24 @@ impl Generated {
         markers.extend(config.generated_markers().iter().cloned());
         Ok(Self {
             files: ignore_matcher(root, &files)?,
+            docs: config
+                .docs()
+                .iter()
+                .map(|doc| PathBuf::from(&doc.path))
+                .collect(),
             markers: Markers::new(markers)
                 .map_err(|e| lighthouse_spec::Error::Config(format!("`generated.markers`: {e}")))?,
         })
     }
 
-    /// Whether a `files` pattern names the project-relative `path`.
+    /// Whether the project-relative `path` is a configured document, or a
+    /// `files` pattern names it.
     pub(crate) fn names(&self, path: &Path) -> bool {
-        self.files
-            .matched_path_or_any_parents(path, false)
-            .is_ignore()
+        self.docs.contains(path)
+            || self
+                .files
+                .matched_path_or_any_parents(path, false)
+                .is_ignore()
     }
 }
 
@@ -193,5 +207,17 @@ mod tests {
         assert!(found.names(Path::new("api/x.pb.go")));
         assert!(found.names(Path::new("gen/a/b.go")));
         assert!(!found.names(Path::new("api/x.go")));
+    }
+
+    #[test]
+    fn a_document_the_project_configures_is_generated_code() {
+        let found = generated("[[docs]]\npath = 'docs/rules.md'\ntemplate = 'docs/rules.md.j2'\n");
+
+        assert!(found.names(Path::new("docs/rules.md")));
+        assert!(!found.names(Path::new("docs/other.md")));
+        assert!(
+            !found.names(Path::new("docs/rules.md.j2")),
+            "its template is the project's own code"
+        );
     }
 }

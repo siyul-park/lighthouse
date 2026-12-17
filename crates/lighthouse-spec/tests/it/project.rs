@@ -911,3 +911,148 @@ fn projects_injecting_a_language_are_those_whose_own_injections_produce_it() {
     );
     assert_eq!(projects.injecting("go").count(), 0);
 }
+
+fn docs(entries: &[&str]) -> String {
+    entries
+        .iter()
+        .map(|entry| format!("[[docs]]\n{entry}\n"))
+        .collect()
+}
+
+#[test]
+fn config_docs() {
+    let config = Config::parse_inline(&docs(&[
+        "path = \"docs/rules.md\"\ntemplate = \"docs/rules.md.j2\"\npacks = [\"design\", \"go\"]",
+        "path = \"docs/all.md\"\ntemplate = \"docs/all.md.j2\"",
+    ]))
+    .unwrap();
+
+    let docs = config.docs();
+
+    assert_eq!(docs.len(), 2);
+    assert_eq!(docs[0].path, "docs/rules.md");
+    assert_eq!(docs[0].template, "docs/rules.md.j2");
+    assert_eq!(
+        docs[0].packs.as_deref(),
+        Some(&["design".to_owned(), "go".to_owned()][..])
+    );
+    assert_eq!(docs[1].packs, None, "every pack with a checked rule");
+    assert!(Config::parse_inline("").unwrap().docs().is_empty());
+}
+
+#[test]
+fn a_document_the_project_configures_is_checked_when_it_is_read() {
+    let error = |entries: &[&str]| {
+        Config::parse_inline(&docs(entries))
+            .unwrap_err()
+            .to_string()
+    };
+    let at = |path: &str, template: &str| format!("path = \"{path}\"\ntemplate = \"{template}\"");
+
+    for (entries, message) in [
+        (
+            vec![at("../x.md", "t.j2")],
+            "`docs[0].path` `../x.md` is not relative to the root",
+        ),
+        (
+            vec![at("/x.md", "t.j2")],
+            "`docs[0].path` `/x.md` is not relative to the root",
+        ),
+        (vec![at("a\\\\b.md", "t.j2")], "is not relative to the root"),
+        (
+            vec![at("./x.md", "t.j2")],
+            "`docs[0].path` `./x.md` is not relative to the root",
+        ),
+        (
+            vec![at("docs//a.md", "t.j2")],
+            "`docs[0].path` `docs//a.md` is not relative to the root",
+        ),
+        (
+            vec![at("docs/./a.md", "t.j2")],
+            "`docs[0].path` `docs/./a.md` is not relative to the root",
+        ),
+        (
+            vec![at("lighthouse.toml/", "t.j2")],
+            "`docs[0].path` `lighthouse.toml/` is not relative to the root",
+        ),
+        (
+            vec![at("", "t.j2")],
+            "`docs[0].path` `` is not relative to the root",
+        ),
+        (
+            vec![at("x.md", "../t.j2")],
+            "`docs[0].template` `../t.j2` is not relative to the root",
+        ),
+        (
+            vec![at("lighthouse.toml", "t.j2")],
+            "`docs[0].path` `lighthouse.toml` must end in `.md`",
+        ),
+        (
+            vec![at("LIGHTHOUSE.toml", "t.j2")],
+            "`docs[0].path` `LIGHTHOUSE.toml` must end in `.md`",
+        ),
+        (
+            vec![at(".git/hooks/pre-commit", "t.j2")],
+            "`docs[0].path` `.git/hooks/pre-commit` must end in `.md`",
+        ),
+        (
+            vec![at("b.j2", "t.j2")],
+            "`docs[0].path` `b.j2` must end in `.md`",
+        ),
+        (
+            vec![at("x.md", ".git/config")],
+            "`docs[0].template` `.git/config` must end in `.j2`",
+        ),
+        (
+            vec![at("x.md", "t.md")],
+            "`docs[0].template` `t.md` must end in `.j2`",
+        ),
+        (
+            vec![at("docs/a.md", "a.j2"), at("docs/a.md", "b.j2")],
+            "`docs[1].path` `docs/a.md` is written twice",
+        ),
+        (
+            vec![at("docs/a.md", "a.j2"), at("docs/A.md", "b.j2")],
+            "`docs[1].path` `docs/A.md` is written twice",
+        ),
+        (
+            vec!["path = \"x.md\"".to_owned()],
+            "missing field `template`",
+        ),
+    ] {
+        let entries: Vec<&str> = entries.iter().map(String::as_str).collect();
+        let text = error(&entries);
+        assert!(text.contains(message), "{message}: {text}");
+    }
+}
+
+#[test]
+fn an_extended_project_gives_the_documents_to_the_project_that_is_run() {
+    let mut base = shared("p/base", &[], Rules::new());
+    base.spec.docs = vec![lighthouse_spec::DocSpec {
+        path: "docs/base.md".to_owned(),
+        template: "base.j2".to_owned(),
+        packs: None,
+    }];
+    let projects = Projects::new([base]).unwrap();
+    let config = Config::parse_inline("extends = [\"p/base\"]").unwrap();
+
+    let inheriting = config.inheriting(&projects).unwrap();
+
+    assert!(
+        inheriting.docs().is_empty(),
+        "docs belong to the project that is run"
+    );
+}
+
+#[test]
+fn is_relative() {
+    for relative in ["a", "a/b.md", ".hidden/x"] {
+        assert!(lighthouse_spec::is_relative(relative), "{relative}");
+    }
+    for other in [
+        "", ".", "./a", "../a", "a/../b", "/a", "a/", "a//b", "a/./b",
+    ] {
+        assert!(!lighthouse_spec::is_relative(other), "{other}");
+    }
+}

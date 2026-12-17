@@ -126,7 +126,7 @@ rules: plugins cli tools
 	cargo test --release -p lighthouse-engine --test it -- --ignored witness_catalog::the_bundled_catalog
 
 docs: cli
-	$(LIGHTHOUSE) docs check
+	$(LIGHTHOUSE) docs check --reference
 
 # The full gate.
 ci: test lint rules docs

@@ -26,6 +26,35 @@
         }
       ]
     },
+    "DocSpec": {
+      "additionalProperties": false,
+      "description": "One generated document: `template`, a file of the project, rendered over\nthe rules of `packs`.",
+      "properties": {
+        "packs": {
+          "description": "The packs the template reads, in this order. Default: every pack with\na checked rule, in catalog order.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "path": {
+          "description": "The file written, relative to the project root. The analysis treats it\nas generated code.",
+          "type": "string"
+        },
+        "template": {
+          "description": "The template that renders it, a file of the project relative to the\nroot.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "template"
+      ],
+      "type": "object"
+    },
     "Evaluation": {
       "additionalProperties": false,
       "description": "How a rule's check is judged by `lighthouse eval`. A policy, not a\nmeaning: changing it moves no meaning version.",
@@ -520,7 +549,7 @@
     },
     "ProjectSpec": {
       "additionalProperties": false,
-      "description": "A project's configuration, and the shape of a shareable one: `extends`\nnames any project, the way an ESLint config extends a shareable config.\nAn extended project contributes its `extends`, `rules`, `overrides`,\n`injections`, `ignores`, `generated` and `plugins`, the way an ESLint shareable config brings its\n`plugins`. Its `languages` belong to the project that is run.",
+      "description": "A project's configuration, and the shape of a shareable one: `extends`\nnames any project, the way an ESLint config extends a shareable config.\nAn extended project contributes its `extends`, `rules`, `overrides`,\n`injections`, `ignores`, `generated` and `plugins`, the way an ESLint shareable config brings its\n`plugins`. Its `languages` and `docs` belong to the project that is run.",
       "properties": {
         "attributes": {
           "additionalProperties": {
@@ -528,6 +557,13 @@
           },
           "description": "Values for the params of attributes, by attribute id.",
           "type": "object"
+        },
+        "docs": {
+          "description": "Documents generated from the catalog by templates of the project.",
+          "items": {
+            "$ref": "#/$defs/DocSpec"
+          },
+          "type": "array"
         },
         "extends": {
           "description": "Projects whose rules apply first, in order: the `recommended` and\n`strict` projects of each pack (`core/recommended`), or any `Project`\ndocument of the catalog.",

@@ -140,8 +140,8 @@ fn the_docs_cover_the_packs_of_the_plugins_of_the_repository() {
 
     let docs = lighthouse_session::pack_docs(dir.path()).unwrap();
 
-    assert!(docs.contains_key("rules/x.md"), "{:?}", docs.keys());
-    assert!(docs.contains_key("rules/core.md"));
+    assert!(docs.contains_key("rules/x/a.md"), "{:?}", docs.keys());
+    assert!(docs.contains_key("rules/core/max-lines.md"));
 }
 
 #[test]

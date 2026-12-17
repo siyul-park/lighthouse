@@ -1,0 +1,9 @@
+{% if params %}
+| param | default | meaning |
+| --- | --- | --- |
+{% for param in params %}
+| `{{ param.name }}` | `{{ param.default | json }}`
+{%- for own in param.language_defaults %}; {{ own.language }}: `{{ own.value | json }}`{% endfor %} | {{ param.description | cell }} |
+{% endfor %}
+
+{% endif %}

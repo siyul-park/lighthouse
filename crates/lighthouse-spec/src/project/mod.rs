@@ -3,6 +3,7 @@
 //! `strict` projects of a pack derive from its rules, and a catalog may
 //! hold more.
 
+mod docs;
 mod environment;
 mod events;
 mod fixing;
@@ -30,6 +31,7 @@ use std::{
 
 pub use globset::GlobSet;
 
+pub use docs::{DocSpec, is_relative};
 pub use environment::{EnvironmentRule, EnvironmentSpec};
 pub use events::EventsSpec;
 pub use fixing::{FixEnvironment, FixPolicy, FixSpec};
@@ -188,6 +190,9 @@ pub struct Config {
     required: BTreeMap<String, String>,
     ignores: Vec<String>,
     version_files: Vec<String>,
+    /// The documents the project generates; they are the project's own and
+    /// no extended project brings any.
+    docs: Vec<DocSpec>,
     generated_files: Vec<String>,
     generated_markers: Vec<String>,
     models: Models,
@@ -270,6 +275,7 @@ impl Config {
             })
             .collect::<Result<_, Error>>()?;
         validate_injections(&spec.injections)?;
+        docs::validate(&spec.docs)?;
         crate::ignores::matcher(Path::new("/"), &spec.ignores)?;
         crate::ignores::matcher(Path::new("/"), &spec.generated.files)?;
         crate::generated::markers(&spec.generated.markers)?;
@@ -297,6 +303,7 @@ impl Config {
             required: BTreeMap::new(),
             ignores: spec.ignores,
             version_files: spec.version_files,
+            docs: spec.docs,
             generated_files: spec.generated.files,
             generated_markers: spec.generated.markers,
             models: Models::new(&spec.models),
@@ -412,6 +419,12 @@ impl Config {
     /// resolved it, those of the projects it extends, extended first.
     pub fn version_files(&self) -> &[String] {
         &self.version_files
+    }
+
+    /// The documents the project generates, in the order it lists them. They
+    /// belong to the project that is run: [`Config::inheriting`] adds none.
+    pub fn docs(&self) -> &[DocSpec] {
+        &self.docs
     }
 
     /// The project's `generated.files` and, once [`Config::inheriting`] has

@@ -29,8 +29,8 @@ or means something of its own. Until then it moves lines from one place to anoth
 fan-in, fan-out, duplication and a one-call indirection tell a reviewer where to look, and each has
 an innocent explanation, so none is evidence. The evidence is distinct ownership, reuse, an
 invariant, a different level of abstraction, or behavior that can be tested on its own. Without one
-of these the extraction waits. What can be checked is ruled in [Functions](../rules/design.md#functions)
-and [Principles](../rules/design.md#principles).
+of these the extraction waits. What can be checked is ruled in [Functions](../rules.md#functions)
+and [Principles](../rules.md#principles).
 
 ## Why review to a fixed point
 

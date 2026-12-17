@@ -146,7 +146,7 @@ fn sarif_describes_a_rule_by_the_rule_it_cites_and_links_its_docs() {
     assert_eq!(rules[0]["properties"]["status"], "accepted");
     assert_eq!(
         rules[0]["helpUri"],
-        "https://github.com/siyul-park/lighthouse/blob/main/docs/rules/core.md#files-stay-small-and-cohesive"
+        "https://github.com/siyul-park/lighthouse/blob/main/docs/rules/core/max-lines.md"
     );
     assert_eq!(rules[1]["id"], "demo/boom");
     assert!(
@@ -161,6 +161,59 @@ fn sarif_describes_a_rule_by_the_rule_it_cites_and_links_its_docs() {
             .as_str()
             .is_some_and(|f| f.len() == 64)
     );
+}
+
+#[test]
+fn sarif_gives_a_local_rule_no_help_uri_because_it_has_no_page() {
+    let probe = "  title: Probe
+  context: i
+  scope: { subject: symbol }
+  requirement: A MUST b.
+  severity: error
+  check:
+    type: cel
+    select: symbol
+    where: 'true'
+    message: x
+  examples:
+    - name: bad
+      language: text
+      kind: invalid
+      files: [{ path: a.txt, body: x }]
+      expect: [{ line: 1 }]
+    - name: good
+      language: text
+      kind: valid
+      files: [{ path: a.txt, body: x }]
+";
+    let local = lighthouse_spec::Catalog::from_local(
+        lighthouse_test_support::catalog::files(&[(
+            "probe.yaml",
+            lighthouse_test_support::catalog::rule("local/probe", probe),
+        )]),
+        &lighthouse_test_support::cel(),
+    )
+    .unwrap();
+    let finding = Diagnostic::new(
+        "local/probe",
+        Severity::Error,
+        "m",
+        "a.txt",
+        span(1, 1, 1),
+        Fingerprint::new("local/probe", "a.txt", ""),
+    );
+    let briefing = Briefing {
+        catalog: Some(&local),
+        ..Briefing::default()
+    };
+
+    let sarif: serde_json::Value =
+        serde_json::from_str(&render(Format::Sarif, &[finding], &[], &briefing)).unwrap();
+
+    let rule = &sarif["runs"][0]["tool"]["driver"]["rules"][0];
+    assert_eq!(rule["id"], "local/probe");
+    assert_eq!(rule["shortDescription"]["text"], "Probe");
+    assert!(rule.get("helpUri").is_none(), "{rule}");
 }
 
 #[test]

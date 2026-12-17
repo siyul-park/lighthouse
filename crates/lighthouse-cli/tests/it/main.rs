@@ -11,6 +11,7 @@ mod cli;
 mod command_sarif;
 mod contradictions;
 mod directives_comments;
+mod docs;
 mod environment;
 mod explore;
 mod fix;
