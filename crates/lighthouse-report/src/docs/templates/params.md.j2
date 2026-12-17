@@ -2,8 +2,8 @@
 | param | default | meaning |
 | --- | --- | --- |
 {% for param in params %}
-| `{{ param.name }}` | `{{ param.default | json }}`
-{%- for own in param.language_defaults %}; {{ own.language }}: `{{ own.value | json }}`{% endfor %} | {{ param.description | cell }} |
+| `{{ param.name }}` | {{ param.default | json | code }}
+{%- for own in param.language_defaults %}; {{ own.language }}: {{ own.value | json | code }}{% endfor %} | {{ param.description | cell }} |
 {% endfor %}
 
 {% endif %}

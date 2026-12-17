@@ -1,6 +1,7 @@
 //! The engine that renders the generated docs from their templates. A template
 //! reads one [`Context`] and nothing else: it has no files, environment, clock
-//! or network, and the fuel bounds its time and memory.
+//! or network. The fuel bounds the work of a template; a list nested into
+//! itself many times can still print as a very large text.
 
 use std::{fmt, sync::LazyLock, thread};
 
@@ -182,7 +183,7 @@ pub fn render_source(name: &str, text: &str, context: &Context) -> Result<String
 
 /// `text` on one line, safe inside a table cell.
 pub(super) fn cell(text: &str) -> String {
-    squash(text).replace('|', "\\|")
+    pipes(&squash(text))
 }
 
 /// The syntax, filters and limits every template runs under.
@@ -202,9 +203,40 @@ fn environment() -> Environment<'static> {
     env.set_fuel(Some(FUEL));
     env.add_filter("squash", |text: &str| squash(text));
     env.add_filter("cell", |text: &str| cell(text));
+    env.add_filter("code", |text: &str| code(text));
     env.add_filter("json", |value: Value| {
         serde_json::to_string(&value)
             .map_err(|e| Error::new(ErrorKind::InvalidOperation, e.to_string()))
     });
     env
+}
+
+/// `text` with each `|` escaped, so that it keeps its cell in a table row.
+fn pipes(text: &str) -> String {
+    text.replace('|', "\\|")
+}
+
+/// `text` as one Markdown code span that stays in its cell and reads back as
+/// the text: nothing for empty text, which has no code span; each line ending
+/// a space; a delimiter one backtick longer than the longest run; and a space
+/// of padding where a renderer would strip one, at a backtick or at a space
+/// on both ends of text that is not all spaces.
+fn code(text: &str) -> String {
+    let text = text.replace("\r\n", " ").replace(['\n', '\r'], " ");
+    if text.is_empty() {
+        return text;
+    }
+    let longest = text
+        .split(|c| c != '`')
+        .map(str::len)
+        .max()
+        .unwrap_or_default();
+    let fence = "`".repeat(longest + 1);
+    let spaced = text.starts_with(' ') && text.ends_with(' ') && !text.trim_matches(' ').is_empty();
+    let pad = if text.starts_with('`') || text.ends_with('`') || spaced {
+        " "
+    } else {
+        ""
+    };
+    format!("{fence}{pad}{}{pad}{fence}", pipes(&text))
 }

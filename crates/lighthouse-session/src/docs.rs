@@ -96,6 +96,16 @@ fn render(session: &Session, standing: &Standing, at: usize, doc: &DocSpec) -> R
             .collect(),
     };
     let template = contained(&session.root, &doc.template)?;
+    if template.extension().is_none_or(|e| e != "j2") {
+        let name = template
+            .file_name()
+            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+        return Err(format!(
+            "{}: resolves to `{name}`, which does not end in .j2",
+            doc.template
+        )
+        .into());
+    }
     let size = fs::metadata(&template)
         .map_err(|e| format!("{}: {}", doc.template, os_message(&e)))?
         .len();

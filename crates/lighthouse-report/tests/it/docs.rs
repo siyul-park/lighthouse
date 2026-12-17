@@ -262,6 +262,111 @@ fn render_params() {
 }
 
 #[test]
+fn a_default_with_backticks_and_bars_stays_one_code_span_in_one_cell() {
+    let param =
+        |default: serde_json::Value, own: serde_json::Value| lighthouse_report::docs::ParamDoc {
+            name: "patterns".to_owned(),
+            description: "Which | where.".to_owned(),
+            value: default.clone(),
+            default,
+            language_defaults: vec![lighthouse_report::docs::LanguageDefault {
+                language: "go".to_owned(),
+                value: own,
+            }],
+        };
+
+    let table = lighthouse_report::docs::render_params(&[
+        param(serde_json::json!(["x|y", "z"]), serde_json::json!("a|b")),
+        param(serde_json::json!(["`a`|b"]), serde_json::json!("`")),
+        param(serde_json::json!(["a``b"]), serde_json::json!("``x``")),
+    ]);
+
+    let rows: Vec<&str> = table.lines().skip(2).filter(|l| !l.is_empty()).collect();
+    assert_eq!(
+        rows,
+        [
+            r#"| `patterns` | `["x\|y","z"]`; go: `"a\|b"` | Which \| where. |"#,
+            r#"| `patterns` | ``["`a`\|b"]``; go: ``"`"`` | Which \| where. |"#,
+            r#"| `patterns` | ```["a``b"]```; go: ```"``x``"``` | Which \| where. |"#,
+        ],
+        "{table}"
+    );
+}
+
+#[test]
+fn code() {
+    let context = Context::new(&fixture(), &["demo"], &Standing::default());
+    let render = |text: &str| {
+        let literal = serde_json::to_string(text).unwrap();
+        lighthouse_report::docs::render_source(
+            "x.j2",
+            &format!("{{{{ {literal} | code }}}}"),
+            &context,
+        )
+        .unwrap()
+    };
+
+    assert_eq!(render("a|b"), "`a\\|b`\n", "no backtick, as before");
+    assert_eq!(render("`a"), "`` `a ``\n", "padded at the start");
+    assert_eq!(render("a`"), "`` a` ``\n", "padded at the end");
+    assert_eq!(
+        render("a``b"),
+        "```a``b```\n",
+        "longer than the longest run"
+    );
+    assert_eq!(render(""), "\n", "Markdown has no empty code span");
+    assert_eq!(
+        render(" a "),
+        "`  a  `\n",
+        "a renderer strips one space of each end"
+    );
+    assert_eq!(render("   "), "`   `\n", "all spaces are not stripped");
+    assert_eq!(
+        render("a\r\nb\nc\rd"),
+        "`a b c d`\n",
+        "one space for a line ending"
+    );
+
+    // A parser reads each row back as exactly the text, line endings as spaces.
+    // Except a backslash right before a bar: a table drops one backslash of
+    // `\\|` before it reads the span, so no source holds exactly that text.
+    let rows = [
+        "a|b", "\\", "a\\b", "`a", "a`", "`", "``", "a``b", " a ", "  a  ", " ", "   ", " ` ",
+        "a  b", "a\nb", "a\r\nb", "a\rb", " a\n", "\n a", "\n", "|", "||", "`|`",
+    ];
+    for text in rows {
+        let expected = text.replace("\r\n", " ").replace(['\n', '\r'], " ");
+        assert_eq!(cell_code(&render(text)), expected, "{text:?}");
+    }
+}
+
+/// The code the second cell of a one-row table holds when `span` is that
+/// cell, with the parser asked for tables; it is an error for the cell to
+/// hold anything else, or for the row to have more cells than two.
+fn cell_code(span: &str) -> String {
+    use comrak::nodes::NodeValue;
+    let markdown = format!("| a | b |\n| --- | --- |\n| x | {} |\n", span.trim_end());
+    let mut options = comrak::Options::default();
+    options.extension.table = true;
+    let arena = comrak::Arena::new();
+    let root = comrak::parse_document(&arena, &markdown, &options);
+    let cells: Vec<_> = root
+        .descendants()
+        .filter(|n| matches!(n.data.borrow().value, NodeValue::TableCell))
+        .collect();
+    assert_eq!(cells.len(), 4, "{markdown}");
+    let children: Vec<_> = cells[3].children().collect();
+    match children.as_slice() {
+        [] => String::new(),
+        [only] => match &only.data.borrow().value {
+            NodeValue::Code(code) => code.literal.clone(),
+            other => panic!("{other:?} in {markdown}"),
+        },
+        more => panic!("{} nodes in {markdown}", more.len()),
+    }
+}
+
+#[test]
 fn render_skill() {
     let catalog = fixture();
     let standing = Standing {

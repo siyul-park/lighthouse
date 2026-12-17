@@ -70,13 +70,14 @@ newline after a block tag is dropped, so a block tag at the end of a line joins 
 
 The filters are those MiniJinja
 [builds in](https://docs.rs/minijinja/3.1.0/minijinja/filters/index.html), not the ones of its
-`minijinja-contrib` crate (`truncate` is one), and three of Lighthouse's:
+`minijinja-contrib` crate (`truncate` is one), and four of Lighthouse's:
 
-| Filter   | Does                                          |
-| -------- | --------------------------------------------- |
-| `squash` | text on one line                              |
-| `cell`   | `squash`, safe inside a table cell            |
-| `json`   | the value as JSON, as the pages print a param |
+| Filter   | Does                                              |
+| -------- | ------------------------------------------------- |
+| `squash` | text on one line                                  |
+| `cell`   | `squash`, safe inside a table cell                |
+| `json`   | the value as JSON, as the pages print a param     |
+| `code`   | the text as a code span, safe inside a table cell |
 
 Text of a rule is data: `{{ x }}` in a requirement prints as it is.
 

@@ -96,9 +96,15 @@ fn outputs(config: Option<&Path>, reference: bool) -> Result<Option<Outputs>> {
     let mut own = BTreeSet::new();
     if reference {
         contained(&session.root, &format!("docs/{DOCS_DIR}"))?;
+        // Compared by the file each path leads to, so that a link inside the
+        // root does not hide that two paths are one file.
+        let mut targets = BTreeSet::new();
+        for path in files.keys() {
+            targets.insert(contained(&session.root, &slashed(path))?);
+        }
         for (path, text) in reference_docs(&session)? {
-            contained(&session.root, &slashed(&path))?;
-            if files.contains_key(&path) {
+            let target = contained(&session.root, &slashed(&path))?;
+            if files.contains_key(&path) || targets.contains(&target) {
                 return Err(format!(
                     "`{}` is a document of `[[spec.docs]]` and of Lighthouse's own reference",
                     path.display()
