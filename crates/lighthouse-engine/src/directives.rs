@@ -64,7 +64,7 @@ impl<'a> Reader<'a> {
     fn read(&mut self, at: &'a Located<'a>) {
         let directive = &at.directive;
         if directive.rules.is_empty() {
-            self.say(at, directive_value(at, "", None, None, self.rules));
+            self.say(directive_value(at, "", None, None, self.rules));
             return;
         }
         if directive.form == Form::Enable {
@@ -74,10 +74,13 @@ impl<'a> Reader<'a> {
         if directive.reason.is_none() {
             // Ignored: it claims nothing, so it is neither used nor unused.
             for (rule_index, rule) in directive.rules.iter().enumerate() {
-                self.say(
+                self.say(directive_value(
                     at,
-                    directive_value(at, rule, None, Some(rule_index), self.rules),
-                );
+                    rule,
+                    None,
+                    Some(rule_index),
+                    self.rules,
+                ));
             }
             return;
         }
@@ -112,13 +115,9 @@ impl<'a> Reader<'a> {
         }
     }
 
-    /// What the rules that judge directives are told of `at`: nothing of a
-    /// directive in the code a document embeds, which suppresses what it
-    /// reaches and is an example of the document, not a directive of it.
-    fn say(&mut self, at: &Located, value: Value) {
-        if at.judged {
-            self.directives.push(value);
-        }
+    /// What the rules that judge directives are told of `at`.
+    fn say(&mut self, value: Value) {
+        self.directives.push(value);
     }
 
     /// `lighthouse:enable` ends the open ranges of the rules it names; one
@@ -127,16 +126,13 @@ impl<'a> Reader<'a> {
         for (rule_index, id) in at.directive.rules.iter().enumerate() {
             let rule = id.clone();
             let closed = self.open.remove(&rule);
-            self.say(
+            self.say(directive_value(
                 at,
-                directive_value(
-                    at,
-                    &rule,
-                    Some(closed.is_some()),
-                    Some(rule_index),
-                    self.rules,
-                ),
-            );
+                &rule,
+                Some(closed.is_some()),
+                Some(rule_index),
+                self.rules,
+            ));
             for range in closed.into_iter().flatten() {
                 if let Coverage::Range { to, .. } = &mut self.claims[range].coverage {
                     *to = Some(at.line);
@@ -164,9 +160,6 @@ struct Located<'a> {
     /// The directive's line in the file.
     line: u32,
     directive: Directive,
-    /// Whether the rules that judge directives see it: it is written in a
-    /// comment of the language of the file, not of the code the file embeds.
-    judged: bool,
 }
 
 /// Which findings a claim reaches.
@@ -190,19 +183,15 @@ struct Syntaxes<'a> {
 }
 
 impl Syntaxes<'_> {
-    /// The directives of a comment's text, and whether they are written in the
-    /// language of the file: the first syntax that finds any decides.
-    fn read(&self, text: &str) -> (Vec<(usize, Directive)>, bool) {
-        let attempt = |syntaxes: &[&Comments]| {
-            syntaxes
-                .iter()
-                .map(|syntax| annotation::directives(text, syntax))
-                .find(|found| !found.is_empty())
-        };
-        match attempt(&self.own) {
-            Some(found) => (found, true),
-            None => (attempt(&self.embedded).unwrap_or_default(), false),
-        }
+    /// The directives of a comment's text: the first syntax that finds any
+    /// decides.
+    fn read(&self, text: &str) -> Vec<(usize, Directive)> {
+        self.own
+            .iter()
+            .chain(&self.embedded)
+            .map(|syntax| annotation::directives(text, syntax))
+            .find(|found| !found.is_empty())
+            .unwrap_or_default()
     }
 }
 
@@ -278,9 +267,7 @@ pub(crate) fn apply<'g>(
         let here = index.get(&file.path);
         for claim in &claims {
             let taken = take(&mut found, here, claim);
-            if claim.at.judged {
-                said.push(claimed(gate, claim, &file.path, !taken.is_empty()));
-            }
+            said.push(claimed(gate, claim, &file.path, !taken.is_empty()));
             let reason = claim.at.directive.reason.clone().unwrap_or_default();
             allowed.extend(taken.into_iter().map(|diagnostic| Suppressed {
                 diagnostic,
@@ -301,14 +288,15 @@ fn locate<'a>(project: &'a dyn Model, file: &Path, syntaxes: &Syntaxes) -> Vec<L
     project
         .comments_in(file)
         .flat_map(|comment| {
-            let (found, judged) = syntaxes.read(&comment.text);
-            found.into_iter().map(move |(index, directive)| Located {
-                comment,
-                index,
-                line: comment.span.start.line + count(index),
-                directive,
-                judged,
-            })
+            syntaxes
+                .read(&comment.text)
+                .into_iter()
+                .map(move |(index, directive)| Located {
+                    comment,
+                    index,
+                    line: comment.span.start.line + count(index),
+                    directive,
+                })
         })
         .collect()
 }

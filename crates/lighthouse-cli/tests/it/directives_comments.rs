@@ -188,15 +188,19 @@ fn check_rules(dir: &TempDir, ids: &[&str]) -> Value {
 }
 
 #[test]
-fn a_directive_in_a_fence_is_an_example_the_rules_that_judge_directives_do_not_see() {
+fn a_directive_in_a_fence_that_suppresses_nothing_is_reported_like_any_other() {
     let Some(dir) = project(&[(
         "README.md",
-        "# Doc\n\n```go\npackage sample\n\n// lighthouse:disable-next-line design/exported-doc -- shown\nfunc Open() {}\n\n// Close is documented.\nfunc Close() {}\n```\n",
+        "# Doc\n\n```go\npackage sample\n\n// lighthouse:disable-next-line design/exported-doc -- shown\n\nfunc Open() {}\n```\n",
     )]) else {
         return;
     };
 
-    let found = check(&dir);
+    let said = messages(&check(&dir), "core/no-unused-allow");
 
-    assert!(!rules(&found).contains(&"core/no-unused-allow"), "{found}");
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(
+        said[0].contains("design/exported-doc` suppresses nothing"),
+        "{said:?}"
+    );
 }

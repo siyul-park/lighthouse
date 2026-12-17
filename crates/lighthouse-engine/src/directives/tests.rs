@@ -25,7 +25,6 @@ fn a_rule_claim_removes_only_its_id_from_a_multi_rule_directive() {
         index,
         line: 1,
         directive,
-        judged: true,
     };
 
     assert_eq!(slice(text, rule_span(&at, Some(0))), "a/x, ");
@@ -96,7 +95,6 @@ fn a_multi_rule_enable_annotation_removes_only_the_unmatched_id() {
         index,
         line: 1,
         directive,
-        judged: true,
     };
     let finding = directive_value(&at, "b/y", Some(false), Some(1), &BTreeMap::new());
     let span: Span = serde_json::from_value(finding["rule_extent"].clone()).unwrap();
@@ -125,7 +123,6 @@ fn a_single_rule_claim_removes_the_whole_directive() {
         index,
         line: 1,
         directive,
-        judged: true,
     };
 
     assert_eq!(slice(text, rule_span(&at, Some(0))), text);
@@ -152,7 +149,6 @@ fn a_directive_has_exactly_the_natives_of_the_table() {
         index,
         line: 1,
         directive,
-        judged: true,
     };
     let known = BTreeMap::from([("a/x".to_owned(), json!({"name": "a/x"}))]);
     let value = directive_value(&at, "a/x", None, Some(0), &known);
@@ -193,7 +189,6 @@ fn a_directive_that_names_no_rule_of_the_catalog_has_no_rule_node() {
         index,
         line: 1,
         directive,
-        judged: true,
     };
     let catalog = BTreeMap::from([("b/y".to_owned(), json!({"name": "b/y"}))]);
 
