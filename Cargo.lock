@@ -2100,6 +2100,7 @@ dependencies = [
 name = "lighthouse-report"
 version = "0.1.0"
 dependencies = [
+ "comrak",
  "insta",
  "lighthouse-model",
  "lighthouse-spec",

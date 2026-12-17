@@ -216,20 +216,27 @@ fn pipes(text: &str) -> String {
     text.replace('|', "\\|")
 }
 
-/// `text` as one Markdown code span that stays in its table cell: the
-/// delimiter is one backtick longer than the longest run in the text, and a
-/// space pads a text that starts or ends with a backtick.
+/// `text` as one Markdown code span that stays in its cell and reads back as
+/// the text: nothing for empty text, which has no code span; each line ending
+/// a space; a delimiter one backtick longer than the longest run; and a space
+/// of padding where a renderer would strip one, at a backtick or at a space
+/// on both ends of text that is not all spaces.
 fn code(text: &str) -> String {
+    let text = text.replace("\r\n", " ").replace(['\n', '\r'], " ");
+    if text.is_empty() {
+        return text;
+    }
     let longest = text
         .split(|c| c != '`')
         .map(str::len)
         .max()
         .unwrap_or_default();
     let fence = "`".repeat(longest + 1);
-    let pad = if text.starts_with('`') || text.ends_with('`') {
+    let spaced = text.starts_with(' ') && text.ends_with(' ') && !text.trim_matches(' ').is_empty();
+    let pad = if text.starts_with('`') || text.ends_with('`') || spaced {
         " "
     } else {
         ""
     };
-    format!("{fence}{pad}{}{pad}{fence}", pipes(text))
+    format!("{fence}{pad}{}{pad}{fence}", pipes(&text))
 }
