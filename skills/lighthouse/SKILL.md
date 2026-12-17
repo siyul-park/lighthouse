@@ -96,7 +96,7 @@ A rule declares the severity of its findings: `error` is definitive, so it needs
 
 - `core/max-lines` (info) Files stay small and cohesive
 - `core/allow-reason` (error) Allow a finding in source, with a reason
-- `core/no-unused-allow` (warn, fixable: unsafe) Allow annotations suppress something
+- `core/no-unused-allow` (warn, fixable: unsafe) Allow directives suppress something
 - `core/rule-naming` (warn) Rule names follow the ESLint convention
 - `core/no-contradictory-rules` (error) Rules do not contradict each other
 - `core/no-conflicting-rules` (warn) Rules do not conflict with each other

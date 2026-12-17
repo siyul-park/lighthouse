@@ -56,7 +56,7 @@ spec:
     typescript: {}
     yaml: {}
   requirement: >-
-    An allow annotation MUST give a reason after `--`; an annotation without
+    An allow directive MUST give a reason after `--`; a directive without
     one is ignored and reported.
   severity: error
   check:
