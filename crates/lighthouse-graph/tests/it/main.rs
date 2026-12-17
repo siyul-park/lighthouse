@@ -4,6 +4,7 @@ mod decided;
 mod differential;
 mod fanout;
 mod persistence;
+mod pool;
 mod reads;
 mod retained;
 mod scenarios;
