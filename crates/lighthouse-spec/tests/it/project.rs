@@ -964,6 +964,18 @@ fn a_document_the_project_configures_is_checked_when_it_is_read() {
             "`docs[0].path` `./x.md` is not relative to the root",
         ),
         (
+            vec![at("docs//a.md", "t.j2")],
+            "`docs[0].path` `docs//a.md` is not relative to the root",
+        ),
+        (
+            vec![at("docs/./a.md", "t.j2")],
+            "`docs[0].path` `docs/./a.md` is not relative to the root",
+        ),
+        (
+            vec![at("lighthouse.toml/", "t.j2")],
+            "`docs[0].path` `lighthouse.toml/` is not relative to the root",
+        ),
+        (
             vec![at("", "t.j2")],
             "`docs[0].path` `` is not relative to the root",
         ),
@@ -973,15 +985,35 @@ fn a_document_the_project_configures_is_checked_when_it_is_read() {
         ),
         (
             vec![at("lighthouse.toml", "t.j2")],
-            "`docs[0].path` `lighthouse.toml` is not a document",
+            "`docs[0].path` `lighthouse.toml` must end in `.md`",
         ),
         (
-            vec![at("t.j2", "t.j2")],
-            "`docs[0].path` `t.j2` is not a document",
+            vec![at("LIGHTHOUSE.toml", "t.j2")],
+            "`docs[0].path` `LIGHTHOUSE.toml` must end in `.md`",
+        ),
+        (
+            vec![at(".git/hooks/pre-commit", "t.j2")],
+            "`docs[0].path` `.git/hooks/pre-commit` must end in `.md`",
+        ),
+        (
+            vec![at("b.j2", "t.j2")],
+            "`docs[0].path` `b.j2` must end in `.md`",
+        ),
+        (
+            vec![at("x.md", ".git/config")],
+            "`docs[0].template` `.git/config` must end in `.j2`",
+        ),
+        (
+            vec![at("x.md", "t.md")],
+            "`docs[0].template` `t.md` must end in `.j2`",
         ),
         (
             vec![at("docs/a.md", "a.j2"), at("docs/a.md", "b.j2")],
             "`docs[1].path` `docs/a.md` is written twice",
+        ),
+        (
+            vec![at("docs/a.md", "a.j2"), at("docs/A.md", "b.j2")],
+            "`docs[1].path` `docs/A.md` is written twice",
         ),
         (
             vec!["path = \"x.md\"".to_owned()],
@@ -1018,7 +1050,9 @@ fn is_relative() {
     for relative in ["a", "a/b.md", ".hidden/x"] {
         assert!(lighthouse_spec::is_relative(relative), "{relative}");
     }
-    for other in ["", ".", "./a", "../a", "a/../b", "/a"] {
+    for other in [
+        "", ".", "./a", "../a", "a/../b", "/a", "a/", "a//b", "a/./b",
+    ] {
         assert!(!lighthouse_spec::is_relative(other), "{other}");
     }
 }

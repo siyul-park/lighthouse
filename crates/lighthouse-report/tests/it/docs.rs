@@ -370,6 +370,40 @@ fn template_error() {
 }
 
 #[test]
+fn a_template_is_limited_to_64_kib_and_one_of_that_size_cannot_overflow_the_stack() {
+    let context = Context::new(&fixture(), &["demo"], &Standing::default());
+    let render = |text: &str| lighthouse_report::docs::render_source("x.j2", text, &context);
+
+    let too_big = render(&" ".repeat(64 * 1024 + 1)).unwrap_err().to_string();
+    assert_eq!(too_big, "x.j2: the template is larger than 64 KiB");
+
+    // The deepest nesting the limit allows: chained operators, filters,
+    // parentheses and blocks. Each ends in an error, none in an abort.
+    let fill = |open: &str, close: &str| {
+        let unit = open.len() + close.len();
+        format!(
+            "{}{}",
+            open.repeat(64 * 1024 / unit),
+            close.repeat(64 * 1024 / unit)
+        )
+    };
+    for text in [
+        format!("{{{{ 1{} }}}}", "+1".repeat(32 * 1024 - 4)),
+        format!("{{{{ 1{} }}}}", "|abs".repeat(16 * 1024 - 2)),
+        format!(
+            "{{{{ {}1{} }}}}",
+            "(".repeat(32 * 1024 - 4),
+            ")".repeat(32 * 1024 - 4)
+        ),
+        fill("{% if 1 %}", "{% endif %}"),
+        fill("[", "]"),
+    ] {
+        assert!(text.len() <= 64 * 1024, "{}", text.len());
+        let _ = render(&text);
+    }
+}
+
+#[test]
 fn the_context_has_every_key_of_its_schema() {
     let schema = lighthouse_model::Schema::bare::<Context>().schema;
     let definitions = &schema["$defs"];
@@ -466,7 +500,7 @@ fn committed_docs_match_the_bundled_catalog() {
         let committed = fs::read_to_string(root.join(&path)).unwrap_or_default();
         assert!(
             committed == text,
-            "{path} is stale: run `lighthouse docs generate`"
+            "{path} is stale: run `lighthouse docs generate --reference`"
         );
     }
 }

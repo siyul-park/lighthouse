@@ -32,7 +32,7 @@ pub struct Context {
 pub struct PackDoc {
     /// The pack id.
     pub id: String,
-    /// The title of the pack page.
+    /// The title of the pack.
     pub title: String,
     /// What the pack is for, as authored.
     pub intro: String,

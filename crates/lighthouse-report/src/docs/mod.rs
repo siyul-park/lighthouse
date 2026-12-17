@@ -20,7 +20,9 @@ pub use context::{
 pub use examples::ExampleBlock;
 pub use functions::{FunctionDoc, cel_functions_markdown};
 pub use operations::{OPERATIONS, Operation, Param, fix_operations_markdown};
-pub use render::{TemplateError, render_params, render_rule, render_skill, render_source};
+pub use render::{
+    MAX_TEMPLATE_BYTES, TemplateError, render_params, render_rule, render_skill, render_source,
+};
 
 /// Where the generated rule pages live, relative to the docs root.
 pub const DOCS_DIR: &str = "rules";

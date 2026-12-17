@@ -198,7 +198,7 @@ documents and design files can follow.
 
 ## Documentation
 
-- [Rule catalog, rendered](docs/rules.md): every rule Lighthouse knows, and a page for each
+- [Rule catalog, rendered](docs/rules.md): the rules of this project by section, and a page for each rule
 - [Document templates](docs/templates.md): generate your own document of the rules from a template
 - [Architecture](docs/architecture.md): code model, scopes, incomplete analysis, memory and shared judgments
 - [Plugin protocol](docs/plugin-protocol.md): writing a language plugin in any language

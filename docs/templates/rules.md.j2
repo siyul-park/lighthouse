@@ -12,8 +12,12 @@ The rules of this project, by section. Each links to a page with its reasons, pa
 A rule marked *unchecked* is not checked automatically here; reviewers apply it.
 
 {% for pack in packs %}
+## {{ pack.title }}
+
+{{ pack.intro | squash }}
+
 {% for section in pack.sections if section.rules | rejectattr("state", "eq", "off") | list %}
-## {{ section.title }}
+### {{ section.title }}
 
 {{ section.intro | squash }}{% if section.why_url %} [Why]({{ section.why_url | replace("https://github.com/siyul-park/lighthouse/blob/main/docs/", "") }}){% endif %}
 

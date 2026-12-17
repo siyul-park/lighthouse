@@ -9,14 +9,22 @@ expression: document
 The rules of this project, by section. Each links to a page with its reasons, params and examples.
 A rule marked *unchecked* is not checked automatically here; reviewers apply it.
 
-## One
+## Demo Rules
+
+x
+
+### One
 
 Intro of the section.
 
 - Alpha MUST hold. ([`demo/alpha`](rules/demo/alpha.md))
 - Beta SHOULD be considered. ([`demo/beta`](rules/demo/beta.md), *unchecked*)
 
-## Rules
+## Local rules
+
+Rules of this project, from `.lighthouse/rules`.
+
+### Rules
 
 Project-local rules with CEL checks.
 

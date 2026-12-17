@@ -104,7 +104,7 @@
           "type": "array"
         },
         "title": {
-          "description": "The title of the pack page.",
+          "description": "The title of the pack.",
           "type": "string"
         }
       },

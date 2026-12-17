@@ -7,7 +7,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use lighthouse_report::docs::{Context, Standing, render_source};
+use lighthouse_report::docs::{Context, MAX_TEMPLATE_BYTES, Standing, render_source};
 use lighthouse_spec::DocSpec;
 
 use crate::{Result, Session, generated::standing};
@@ -25,9 +25,20 @@ pub fn configured_docs(session: &Session) -> Result<BTreeMap<PathBuf, String>> {
         ..standing(session)?
     };
     let mut rendered = BTreeMap::new();
+    let mut files = BTreeMap::new();
     for (at, doc) in docs.iter().enumerate() {
         let text = render(session, &standing, at, doc)?;
-        contained(&session.root, &doc.path)?;
+        let file = contained(&session.root, &doc.path)?;
+        if fs::symlink_metadata(session.root.join(&doc.path)).is_ok_and(|m| m.is_symlink()) {
+            return Err(format!("`docs[{at}].path` `{}` is a link", doc.path).into());
+        }
+        if let Some(first) = files.insert(file, at) {
+            return Err(format!(
+                "`docs[{at}].path` `{}` is the file of `docs[{first}]`",
+                doc.path
+            )
+            .into());
+        }
         rendered.insert(PathBuf::from(&doc.path), text);
     }
     Ok(rendered)
@@ -85,6 +96,12 @@ fn render(session: &Session, standing: &Standing, at: usize, doc: &DocSpec) -> R
             .collect(),
     };
     let template = contained(&session.root, &doc.template)?;
+    let size = fs::metadata(&template)
+        .map_err(|e| format!("{}: {}", doc.template, os_message(&e)))?
+        .len();
+    if size > MAX_TEMPLATE_BYTES as u64 {
+        return Err(format!("{}: the template is larger than 64 KiB", doc.template).into());
+    }
     let source = fs::read_to_string(&template)
         .map_err(|e| format!("{}: {}", doc.template, os_message(&e)))?;
     let context = Context::new(catalog, &packs, standing);

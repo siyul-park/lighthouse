@@ -13,9 +13,9 @@ use lighthouse_report::docs::{
 
 use crate::{Result, Session};
 
-/// Every generated page by path under the docs directory: one per pack of the
+/// Every generated page by path under the docs directory: one per rule of the
 /// bundled plugins and of the plugins found in `<root>/plugins`, and the fix
-/// operations and the CEL functions.
+/// operations, the attributes and the CEL functions.
 pub fn pack_docs(root: &Path) -> Result<BTreeMap<String, String>> {
     let comp = crate::compose()?;
     let (catalog, comp) = crate::project::repository_catalog(&comp, root)?;

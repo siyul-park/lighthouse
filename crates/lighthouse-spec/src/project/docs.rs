@@ -1,12 +1,9 @@
 //! The documents a project generates from its catalog: each is rendered from
 //! a template of the project.
 
-use std::path::{Component, Path};
-
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::FILE_NAMES;
 use crate::Error;
 
 /// One generated document: `template`, a file of the project, rendered over
@@ -26,34 +23,40 @@ pub struct DocSpec {
     pub packs: Option<Vec<String>>,
 }
 
-/// Whether `path` is a plain relative path: a name or names joined by `/`,
-/// with no root, `.`, `..` or prefix.
+/// Whether `path` is a plain relative path: names joined by `/`, none of them
+/// empty, `.` or `..`, so that a root, a prefix, a trailing or a doubled `/`
+/// are refused.
 pub fn is_relative(path: &str) -> bool {
-    !path.is_empty()
-        && Path::new(path)
-            .components()
-            .all(|c| matches!(c, Component::Normal(_)))
+    path.split('/')
+        .all(|name| !name.is_empty() && name != "." && name != "..")
 }
 
-/// Fails when an entry of `docs` cannot be read or written safely: a path that
-/// leaves the root, a file that is not a document, or two entries that write
-/// one file.
+/// Fails when an entry of `docs` cannot be read or written safely. A `path`
+/// ending in `.md` can never be the configuration, a template or a git hook,
+/// and a `template` ending in `.j2` can never be a git file; two entries that
+/// write one file, also one that differs by letter case, are refused.
 pub(super) fn validate(docs: &[DocSpec]) -> Result<(), Error> {
     for (at, doc) in docs.iter().enumerate() {
-        for (field, value) in [("path", &doc.path), ("template", &doc.template)] {
+        for (field, value, suffix) in [
+            ("path", &doc.path, ".md"),
+            ("template", &doc.template, ".j2"),
+        ] {
             if !is_relative(value) || value.contains('\\') {
                 return Err(Error::Config(format!(
                     "`docs[{at}].{field}` `{value}` is not relative to the root"
                 )));
             }
+            if !value.ends_with(suffix) {
+                return Err(Error::Config(format!(
+                    "`docs[{at}].{field}` `{value}` must end in `{suffix}`"
+                )));
+            }
         }
-        if FILE_NAMES.contains(&doc.path.as_str()) || doc.path == doc.template {
-            return Err(Error::Config(format!(
-                "`docs[{at}].path` `{}` is not a document",
-                doc.path
-            )));
-        }
-        if docs[..at].iter().any(|earlier| earlier.path == doc.path) {
+        let path = doc.path.to_lowercase();
+        if docs[..at]
+            .iter()
+            .any(|earlier| earlier.path.to_lowercase() == path)
+        {
             return Err(Error::Config(format!(
                 "`docs[{at}].path` `{}` is written twice",
                 doc.path

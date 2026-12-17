@@ -2,7 +2,7 @@
 //! reads one [`Context`] and nothing else: it has no files, environment, clock
 //! or network, and the fuel bounds its time and memory.
 
-use std::{fmt, sync::LazyLock};
+use std::{fmt, sync::LazyLock, thread};
 
 use lighthouse_model::squash;
 use minijinja::{
@@ -16,8 +16,16 @@ use super::{AGENT_LOOP, Context, NOTICE, ParamDoc, RuleDoc, SKILL_MARKER};
 /// page uses about a fiftieth of it.
 const FUEL: u64 = 1_000_000;
 
-/// The templates that render the generated docs. The name is the one a
-/// project's template extends or includes.
+/// The largest template a project may write, in bytes: the parser of the
+/// engine recurses, so a template of unbounded size can overflow the stack.
+pub const MAX_TEMPLATE_BYTES: usize = 64 * 1024;
+
+/// The stack a project template renders on: room for the deepest expression
+/// of a template of [`MAX_TEMPLATE_BYTES`].
+const RENDER_STACK_BYTES: usize = 128 * 1024 * 1024;
+
+/// The templates of Lighthouse's own output, by the name they are included
+/// under. A project's template cannot reach them.
 const TEMPLATES: [(&str, &str); 3] = [
     ("rule", include_str!("templates/rule.md.j2")),
     ("params", include_str!("templates/params.md.j2")),
@@ -52,6 +60,26 @@ pub struct TemplateError {
 }
 
 impl TemplateError {
+    fn failed(name: &str, why: &dyn fmt::Display) -> Self {
+        Self {
+            name: name.to_owned(),
+            line: None,
+            column: None,
+            kind: why.to_string(),
+            detail: None,
+        }
+    }
+
+    fn too_large(name: &str) -> Self {
+        Self {
+            name: name.to_owned(),
+            line: None,
+            column: None,
+            kind: "the template is larger than 64 KiB".to_owned(),
+            detail: None,
+        }
+    }
+
     fn new(name: &str, error: &Error) -> Self {
         let column = match (error.template_source(), error.range()) {
             (Some(source), Some(range)) => {
@@ -125,17 +153,31 @@ pub fn render_params(params: &[ParamDoc]) -> String {
 pub fn render_rule(rule: &RuleDoc) -> String {
     ENGINE
         .get_template("rule")
-        .and_then(|t| t.render(context!(rule => Serde(rule), depth => 1)))
+        .and_then(|t| t.render(context!(rule => Serde(rule))))
         .unwrap_or_else(|e| panic!("the rule template failed: {e:#}"))
 }
 
 /// The document a project's template renders from `context`, ending in one
 /// newline. `name` is the path that errors show.
 pub fn render_source(name: &str, text: &str, context: &Context) -> Result<String, TemplateError> {
-    PROJECT
-        .render_named_str(name, text, Value::from(Serde(context)))
-        .map(|rendered| format!("{}\n", rendered.trim_end()))
-        .map_err(|e| TemplateError::new(name, &e))
+    if text.len() > MAX_TEMPLATE_BYTES {
+        return Err(TemplateError::too_large(name));
+    }
+    // The parser and the evaluator recurse with the depth of an expression, so
+    // a template of the largest size runs on a stack of its own, whatever
+    // the stack of the caller is.
+    let rendered = thread::scope(|scope| {
+        thread::Builder::new()
+            .stack_size(RENDER_STACK_BYTES)
+            .spawn_scoped(scope, || {
+                PROJECT.render_named_str(name, text, Value::from(Serde(context)))
+            })
+            .map_err(|e| TemplateError::failed(name, &e))?
+            .join()
+            .map_err(|_| TemplateError::failed(name, &"the renderer panicked"))?
+            .map_err(|e| TemplateError::new(name, &e))
+    })?;
+    Ok(format!("{}\n", rendered.trim_end()))
 }
 
 /// `text` on one line, safe inside a table cell.

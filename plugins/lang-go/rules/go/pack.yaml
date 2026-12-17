@@ -4,11 +4,10 @@ kind: Pack
 metadata:
   name: go
 spec:
-  title: Go Language Guide
-  intro: Go-specific analysis is supplied by the Go language provider; shared formatting
-    and design decisions live in the common packs. The rules that wrap Go tools
-    need them on `PATH`; a project without them has an incomplete analysis, never
-    a clean one.
+  title: Go Rules
+  intro: Rules for Go code, checked by the Go language provider. The rules that wrap Go
+    tools need those tools on `PATH`; without them the analysis is incomplete, never
+    clean.
   sections:
   - name: compiler
     title: Compiler

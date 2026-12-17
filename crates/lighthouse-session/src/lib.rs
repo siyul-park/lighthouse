@@ -49,7 +49,7 @@ pub use git::head;
 pub use lighthouse_engine::{FailOn, ModelOptions, Overlays, Timings, cache};
 pub use lighthouse_model::schema_file;
 pub use lighthouse_model::{AgentKind, Attribution, Judgment, Severity};
-pub use lighthouse_report::docs::{AGENT_LOOP, DOCS_DIR, SKILL_MARKER};
+pub use lighthouse_report::docs::{AGENT_LOOP, DOCS_DIR, NOTICE, SKILL_MARKER};
 pub use lighthouse_spec::{FILE_NAME, local_dir};
 pub use project::{DEFAULT_CONFIG, Session, catalog_at, config_file, project_root};
 pub use rules::{

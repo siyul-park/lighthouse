@@ -834,15 +834,6 @@ provider does not declare the `overlays` capability. Language plugins never veri
 verification is the re-check on the code model (UCM). An applied fix is not recorded: it records what happened to this checkout, not a judgment.
 The run that ends the fixing resolves the findings the fixes removed.
 
-Bundled fixes: `design/declaration-groups` (a `move` of a declaration before the first one it
-must precede, or a `reorder` of the file in the order of the declarations' places) and
-`testing/file-layout` (a `reorder` of the file that puts the fixtures above, and the helpers below, the tests) are safe;
-`design/vertical-distance` (a `move` next to the related symbol or the caller),
-`design/no-noise-comment` and `core/no-unused-allow` (a `delete` of the comment or the
-directive line) are unsafe. An `impl` block is not a symbol, so
-reordering a Rust file cannot move one: such findings are declined and fixed by hand.
-`lighthouse check .` on this repository is clean, and `check --fix` brought it there.
-
 ## Sandbox
 
 Every external program Lighthouse runs through `lighthouse_process::run` runs in an OS sandbox
@@ -986,11 +977,7 @@ local layer in memory, compile its rules and run every example through the whole
 engine; the file under `.lighthouse/rules` is written (through a temporary name)
 only when all of that passes, so a rejection leaves the project untouched.
 
-The agent skill is generated from the catalog and the configuration
-(`lighthouse docs generate --reference` writes `skills/lighthouse/SKILL.md`, and
-`docs check --reference` covers it; `init --agent claude-code` writes the project's own copy): the loop,
-rules of conduct, how to query rules, and a digest of the active rules.
-See [agents.md](agents.md).
+The agent skill is generated from the catalog and the configuration; see [agents.md](agents.md#skill).
 
 ## Dogfooding
 

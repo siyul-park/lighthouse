@@ -1,4 +1,4 @@
-{{ "#" * depth }} {{ rule.title }}
+# {{ rule.title }}
 
 `{{ rule.id }}` · {{ rule.subject }} · {{ rule.severity ~ " · " ~ rule.check if rule.check else "doc" }}
 {%- if rule.fix %} · fix: {{ rule.fix }}{% endif %}

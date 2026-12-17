@@ -5,7 +5,11 @@
 The rules of this project, by section. Each links to a page with its reasons, params and examples.
 A rule marked *unchecked* is not checked automatically here; reviewers apply it.
 
-## Principles
+## Design Rules
+
+Language-neutral rules for structure, naming, APIs, ownership, errors and comments. Each rule states its requirement and how it is enforced; language-specific wording lives in its tuning.
+
+### Principles
 
 Design minimizes conceptual surface while keeping responsibility and ownership boundaries explicit. [Why](principles/design.md#principles)
 
@@ -17,7 +21,7 @@ Design minimizes conceptual surface while keeping responsibility and ownership b
 - An extracted symbol SHOULD express a reusable responsibility in the most general form that fully fits it, without caller-specific policy or lifecycle. ([`design/general-extraction`](rules/design/general-extraction.md), *unchecked*)
 - A module's direct implementation files and its child modules SHOULD form one coherent abstraction level. ([`design/module-layout`](rules/design/module-layout.md))
 
-## Dependency Direction
+### Dependency Direction
 
 Dependency direction keeps stable, general code independent from specific policy and context. [Why](principles/design.md#dependency-direction)
 
@@ -25,7 +29,7 @@ Dependency direction keeps stable, general code independent from specific policy
 - An interface SHOULD be defined at the point that consumes behavior, and SHOULD exist only when callers need to supply an implementation. ([`design/consumer-interfaces`](rules/design/consumer-interfaces.md), *unchecked*)
 - Lower-level or reusable symbols SHOULD express their responsibility in the most general form that fits it and SHOULD NOT depend on caller-specific policy, types, lifecycle, or semantics. ([`design/no-caller-dependency`](rules/design/no-caller-dependency.md), *unchecked*)
 
-## Functions
+### Functions
 
 Function structure should make meaningful behavior reusable and readable, not merely make functions smaller. Structural metrics are review signals, not proof of a design violation. [Why](principles/design.md#functions)
 
@@ -44,7 +48,7 @@ Function structure should make meaningful behavior reusable and readable, not me
 - A symbol SHOULD earn its existence by naming reusable behavior, a contract, an invariant, or a real abstraction; a forwarding wrapper or one-implementation private interface SHOULD be consolidated when it adds no distinct responsibility. ([`design/no-redundant-symbol`](rules/design/no-redundant-symbol.md))
 - A symbol SHOULD NOT expose generic options, extension points, aliases, or parallel mechanisms without a distinct contract and a current use that needs them. ([`design/no-speculative-generality`](rules/design/no-speculative-generality.md), *unchecked*)
 
-## Naming
+### Naming
 
 Names should expose role, contract, or ownership with the smallest vocabulary that preserves the required distinction. [Why](principles/design.md#naming)
 
@@ -58,7 +62,7 @@ Names should expose role, contract, or ownership with the smallest vocabulary th
 - Names SHOULD use standard abbreviations and initialisms in their conventional form, such as `HTTP`, `URL`, `ID`, and `JSON`. ([`design/abbreviations`](rules/design/abbreviations.md))
 - One term SHOULD represent one concept across packages, and one concept SHOULD have one term; unrelated exported types SHOULD NOT share a name. ([`design/consistent-terms`](rules/design/consistent-terms.md))
 
-## Types and APIs
+### Types and APIs
 
 Public APIs are stable contracts: expose the minimum caller-facing abstraction and keep implementation state, and the ownership of mutable state and resources, behind its owner. [Why](principles/design.md#types-and-apis)
 
@@ -74,7 +78,7 @@ Public APIs are stable contracts: expose the minimum caller-facing abstraction a
 - Generated files MUST be changed through their generator or source definition, not by editing generated output directly. ([`design/no-generated-edits`](rules/design/no-generated-edits.md), *unchecked*)
 - Platform-specific behavior SHOULD be isolated behind a narrow interface or implementation boundary. ([`design/encapsulated-platform`](rules/design/encapsulated-platform.md), *unchecked*)
 
-## Concurrency
+### Concurrency
 
 Concurrency rules prevent races and leaks by making shared state and shutdown ownership explicit. [Why](principles/design.md#concurrency)
 
@@ -82,7 +86,7 @@ Concurrency rules prevent races and leaks by making shared state and shutdown ow
 - A type SHOULD NOT store `context.Context` in a field; pass the context to the operation that uses it. ([`design/no-stored-context`](rules/design/no-stored-context.md))
 - A background task SHOULD have a defined cancellation signal and a way to wait for termination before its owner is released. ([`design/task-shutdown`](rules/design/task-shutdown.md), *unchecked*)
 
-## Errors
+### Errors
 
 Errors are contracts: callers should be able to classify failures, preserve causes, and avoid leaking implementation state. [Why](principles/design.md#errors)
 
@@ -92,7 +96,7 @@ Errors are contracts: callers should be able to classify failures, preserve caus
 - A layer SHOULD add its own operation context when propagating an error and SHOULD NOT translate errors repeatedly in layers that do not own the boundary. ([`design/error-translation`](rules/design/error-translation.md), *unchecked*)
 - An error SHOULD expose the failed operation and cause, not secrets, mutable internal objects, or private implementation state. ([`design/no-state-in-errors`](rules/design/no-state-in-errors.md), *unchecked*)
 
-## File Order
+### File Order
 
 Declaration order should let a reader follow ownership and behavior from public concepts to implementation mechanics. [Why](principles/design.md#file-order)
 
@@ -102,7 +106,7 @@ Declaration order should let a reader follow ownership and behavior from public 
 - Top-level declarations in a file MUST follow the language's ownership-group order, from public contract to private mechanics. Initializers MUST stay together and MUST precede non-initializer functions and methods. An option builder MUST precede the constructors of its type; a constructor MUST precede the other methods of its type; where methods are grouped by owner, exported methods MUST precede unexported ones. ([`design/declaration-groups`](rules/design/declaration-groups.md))
 - Top-level `const` and `var` declarations that share a type MUST be declared in one block of their keyword (`const ( ... )`, `var ( ... )`). ([`design/declaration-blocks`](rules/design/declaration-blocks.md))
 
-## Comments
+### Comments
 
 Comments preserve facts that code cannot express; they should not narrate code that is already visible. [Why](principles/design.md#comments)
 
@@ -111,7 +115,11 @@ Comments preserve facts that code cannot express; they should not narrate code t
 - A comment that describes a declaration SHOULD be adjacent to it, without intervening blank lines. ([`design/no-detached-comment`](rules/design/no-detached-comment.md))
 - TODO, FIXME, BUG, HACK and XXX comments SHOULD be completed, filed as actionable work, or removed rather than left without a disposition. ([`design/no-todo`](rules/design/no-todo.md))
 
-## Organization
+## Testing Rules
+
+Tests are the executable specification of a feature. They define the contracts, structure, evidence, and validation required to establish correct behavior.
+
+### Organization
 
 Test structure should provide one obvious owner for each public contract and keep case structure shallow, direct and readable. [Why](principles/testing.md#organization)
 
@@ -129,13 +137,13 @@ Test structure should provide one obvious owner for each public contract and kee
 - A test file MUST declare its fixtures (test types, constants, variables and the functions that build them without the test framework's handle) above its tests, and its test helpers (functions that take the test framework's handle and are called from tests) below the tests that use them. Fixtures keep the declaration-group order among themselves and sit next to the fixtures they compose. Its owner tests SHOULD follow the declaration order of their targets in the source file. ([`testing/file-layout`](rules/testing/file-layout.md))
 - The tests of a source file's symbols MUST live in that file's test file, and a test file MUST be named after a source file of its package. ([`testing/owner-file`](rules/testing/owner-file.md))
 
-## Public Boundary
+### Public Boundary
 
 Contract tests should prove behavior through the same public boundary available to callers. [Why](principles/testing.md#public-boundary)
 
 - Contract tests MUST live outside the target's private scope and MUST NOT reference its private symbols. ([`testing/public-boundary`](rules/testing/public-boundary.md))
 
-## Evidence
+### Evidence
 
 Tests are reliable evidence, different test layers prove different facts, and validation starts with the smallest useful falsification and expands only as far as the affected contract requires. [Why](principles/testing.md#evidence)
 
@@ -150,63 +158,75 @@ Tests are reliable evidence, different test layers prove different facts, and va
 - Golden tests SHOULD define expected low-level output independently of the implementation that produced it. ([`testing/independent-golden`](rules/testing/independent-golden.md), *unchecked*)
 - Tests SHOULD NOT be added solely to exercise implementation structure when they cannot establish an externally meaningful contract. ([`testing/no-structure-tests`](rules/testing/no-structure-tests.md), *unchecked*)
 
-## Compiler
+## Go Rules
+
+Rules for Go code, checked by the Go language provider. The rules that wrap Go tools need those tools on `PATH`; without them the analysis is incomplete, never clean.
+
+### Compiler
 
 What the compiler decides is stated where the code is and held.
 
 - Every `//gcassert:inline` and `//gcassert:bce` directive MUST hold. ([`go/compiler-assertions`](rules/go/compiler-assertions.md))
 
-## Modules
+### Modules
 
 The module files say what the code imports.
 
 - go.mod and go.sum MUST equal what `go mod tidy` writes. ([`go/mod-tidy`](rules/go/mod-tidy.md))
 
-## Build
+### Build
 
 Code builds on every platform the project supports.
 
 - Packages and their tests MUST compile for every platform the project lists. ([`go/cross-build`](rules/go/cross-build.md))
 
-## Format
+## Markdown Rules
+
+Documentation is read where it is rendered, so it is checked against the format its renderer reads and against the files it points to. The checks wrap the tools that own those rules and need them installed; a project without them has an incomplete analysis, never a clean one.
+
+### Format
 
 A Markdown file is valid GitHub Flavored Markdown.
 
 - A Markdown file MUST pass markdownlint-cli2. ([`markdown/gfm`](rules/markdown/gfm.md))
 
-## Links
+### Links
 
 A link in a document leads somewhere that exists.
 
 - A relative link, and the heading it points to, MUST exist. ([`markdown/links`](rules/markdown/links.md))
 
-## Limits
+## Core Rules
+
+Language-independent checks that need nothing beyond file contents.
+
+### Limits
 
 Size limits that keep files reviewable.
 
 - A file SHOULD stay at or below the configured line limit (option `max`). ([`core/max-lines`](rules/core/max-lines.md))
 
-## Source directives
+### Source directives
 
 A finding that is right to leave in place can be allowed where it happens, in a comment that a reviewer sees in the diff.
 
 - An allow directive MUST give a reason after `--`; a directive without one is ignored and reported. ([`core/allow-reason`](rules/core/allow-reason.md))
 - An allow directive SHOULD suppress a finding; one whose rule no longer fires there, or is not enabled, SHOULD be removed. ([`core/no-unused-allow`](rules/core/no-unused-allow.md))
 
-## Rule Names
+### Rule Names
 
 A name is read in findings, configuration and directives for as long as the rule lives; the first rule over documents rather than code keeps rule names consistent.
 
 - A rule name SHOULD be kebab-case with at most three words, not counting a `no-`, `max-` or `prefer-` prefix; SHOULD contain none of the words `is`, `are`, `be`, `should`, `must`, `when` or `not`; and SHOULD NOT repeat the name of its pack in a word. `no-<thing>` names a prohibition, `max-<thing>` a limit and `prefer-<thing>` a preference; any other name is a noun phrase naming what is required. ([`core/rule-naming`](rules/core/rule-naming.md))
 
-## Consistency
+### Consistency
 
 Rules that are each reasonable can still be impossible to satisfy together; the engine looks for the smallest code that shows it.
 
 - The order rules in force together MUST be satisfiable: for every set of up to two declarations some order must exist that none of them flags. ([`core/no-contradictory-rules`](rules/core/no-contradictory-rules.md))
 - A rule SHOULD NOT be known to conflict with another rule that does not supersede it: a conflict declared by an example is settled by superseding one rule or by changing one of the two. ([`core/no-conflicting-rules`](rules/core/no-conflicting-rules.md))
 
-## Formatting
+### Formatting
 
 Source formatting is decided by the language standard, not by review.
 

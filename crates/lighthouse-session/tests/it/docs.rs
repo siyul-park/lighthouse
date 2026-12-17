@@ -152,3 +152,51 @@ fn contained() {
             .contains("outside the project root")
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn a_document_cannot_be_a_link_or_lie_behind_one_or_be_the_file_of_another() {
+    let outside = tempfile::tempdir().unwrap();
+    let dir = documented("", STATES);
+    let root = dir.path();
+    let write_with = |entries: &str| {
+        let config = lighthouse_test_support::project(&format!(
+            "[rules]\n\"local/short\" = \"warn\"\n{entries}"
+        ));
+        fs::write(root.join("lighthouse.toml"), config).unwrap();
+    };
+    let entry = |path: &str| {
+        format!("[[docs]]\npath = \"{path}\"\ntemplate = \"docs/out.md.j2\"\npacks = [\"local\"]\n")
+    };
+    std::os::unix::fs::symlink(root.join("lighthouse.toml"), root.join("tolink.md")).unwrap();
+    std::os::unix::fs::symlink(outside.path(), root.join("away")).unwrap();
+    std::os::unix::fs::symlink(root.join("docs"), root.join("alias")).unwrap();
+    let error = |entries: String| {
+        write_with(&entries);
+        render_all(root).unwrap_err()
+    };
+
+    assert!(error(entry("tolink.md")).contains("`docs[0].path` `tolink.md` is a link"));
+    assert!(error(entry("away/out.md")).contains("outside the project root"));
+    let twice = error(entry("docs/out.md") + &entry("alias/out.md"));
+    assert!(
+        twice.contains("`docs[1].path` `alias/out.md` is the file of `docs[0]`"),
+        "{twice}"
+    );
+}
+
+#[test]
+fn a_template_over_64_kib_is_refused_before_it_is_read_whole() {
+    let dir = documented("", &" ".repeat(64 * 1024 + 1));
+
+    assert_eq!(
+        render(dir.path()).unwrap_err(),
+        "docs/out.md.j2: the template is larger than 64 KiB"
+    );
+}
+
+fn render_all(dir: &Path) -> Result<(), String> {
+    lighthouse_session::configured_docs(&session(dir))
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
