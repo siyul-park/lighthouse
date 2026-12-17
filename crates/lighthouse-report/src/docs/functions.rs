@@ -4,7 +4,7 @@
 
 use std::{collections::BTreeMap, fmt::Write};
 
-use super::rule::NOTICE;
+use super::NOTICE;
 
 /// One function of the catalog, as the page shows it.
 pub struct FunctionDoc {

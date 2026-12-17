@@ -5,7 +5,7 @@ use std::{collections::BTreeMap, fmt::Write};
 
 use lighthouse_spec::{Attribute, AttributeSubject, Languages, Native, Observer};
 
-use super::rule::{NOTICE, cell};
+use super::{NOTICE, render::cell};
 
 /// What the columns mean.
 const GLOSSARY: &str = "## Columns\n\n\

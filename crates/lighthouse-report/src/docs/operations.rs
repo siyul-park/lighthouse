@@ -3,7 +3,7 @@
 
 use std::fmt::Write;
 
-use super::rule::NOTICE;
+use super::NOTICE;
 
 /// The constructors an `edits` expression builds its list from.
 pub const OPERATIONS: &[Operation] = &[

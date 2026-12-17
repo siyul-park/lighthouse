@@ -12,7 +12,7 @@ use std::{
 use lighthouse_engine::{Bounded, Contradicted, Interference};
 use lighthouse_logic::Classified;
 use lighthouse_plugin::Registry;
-use lighthouse_report::docs::{Density, rule_markdown};
+use lighthouse_report::docs::rule_markdown;
 use lighthouse_rpc::{StartOptions, Started};
 use lighthouse_spec::{Catalog, Rule, authored_severity};
 use schemars::JsonSchema;
@@ -20,12 +20,6 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::{Result, Selector, Session, config_file, examples};
-
-/// A rule shown on its own: titled at heading 1, examples named without links.
-const ENTRY: Density<'static> = Density::Entry {
-    level: 1,
-    sources: None,
-};
 
 /// The language examples without a provider run in.
 const NEUTRAL: &str = "text";
@@ -256,7 +250,7 @@ pub fn rule_text(session: &Session, id: &str) -> Result<String> {
         .catalog
         .rule(id)
         .ok_or_else(|| format!("unknown rule `{id}`"))?;
-    Ok(rule_markdown(rule, ENTRY))
+    Ok(rule_markdown(rule))
 }
 
 /// The text that explains a rule: context, requirement, examples and
@@ -267,7 +261,7 @@ pub fn explain(catalog: &Catalog, registry: &Registry, id: &str) -> Result<Strin
     let mut out = String::new();
     match (rule, runtime) {
         (Some(rule), _) => {
-            out.push_str(&rule_markdown(rule, ENTRY));
+            out.push_str(&rule_markdown(rule));
             let _ = writeln!(out, "Status: {}", status(rule, registry));
             may_not_apply(&mut out, catalog, rule);
         }
