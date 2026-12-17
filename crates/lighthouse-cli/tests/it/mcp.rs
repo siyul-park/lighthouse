@@ -23,20 +23,28 @@ pub(crate) struct Client {
 
 impl Client {
     pub(crate) fn start(dir: &Path) -> Self {
-        Self::open(dir)
+        Self::open(dir, None)
     }
 
-    fn open(dir: &Path) -> Self {
+    /// A server whose environment names who judgments are attributed to.
+    pub(crate) fn start_attributed(dir: &Path, attributed_to: &str) -> Self {
+        Self::open(dir, Some(attributed_to))
+    }
+
+    fn open(dir: &Path, attributed_to: Option<&str>) -> Self {
         let mut command = Command::new(env!("CARGO_BIN_EXE_lighthouse"));
         command
             .arg("mcp")
             .current_dir(dir)
             .env("XDG_CONFIG_HOME", dir.join(".home"))
             .env("XDG_DATA_HOME", dir.join(".home"))
-            .env_remove("LIGHTHOUSE_ATTRIBUTED_TO")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
+        match attributed_to {
+            Some(spec) => command.env("LIGHTHOUSE_ATTRIBUTED_TO", spec),
+            None => command.env_remove("LIGHTHOUSE_ATTRIBUTED_TO"),
+        };
         let mut child = command.spawn().unwrap();
         let input = child.stdin.take().unwrap();
         let output = BufReader::new(child.stdout.take().unwrap());

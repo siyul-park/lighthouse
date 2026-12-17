@@ -217,3 +217,67 @@ fn a_refused_attach_is_a_result_and_a_detach_is_attributed_to_the_agent() {
     let nothing = called(&mut client, "model_detach", json!({ "id": RULE }));
     assert_eq!(nothing["isError"], json!(true), "{nothing}");
 }
+
+/// The text of the error a tool call returns.
+fn refusal(client: &mut Client, name: &str, arguments: Value) -> String {
+    let result = called(client, name, arguments);
+    assert_eq!(result["isError"], json!(true), "{name}: {result}");
+    result["content"][0]["text"].as_str().unwrap().to_owned()
+}
+
+#[test]
+fn the_mcp_never_records_a_person_for_a_model_or_a_signal() {
+    let dir = project(&declared());
+    label_table(dir.path());
+    let mut client = Client::start(dir.path());
+    let person = "person:kim";
+
+    for (tool, arguments) in [
+        (
+            "model_attach",
+            json!({ "id": RULE, "model": MODEL, "labels": "labels.tsv", "attributedTo": person }),
+        ),
+        (
+            "model_detach",
+            json!({ "id": RULE, "attributedTo": person }),
+        ),
+        (
+            "rule_signal_dismiss",
+            json!({ "id": "0000000", "reason": "x", "attributedTo": person }),
+        ),
+    ] {
+        let refused = refusal(&mut client, tool, arguments);
+        assert!(
+            refused.contains("a person's judgment cannot be recorded through MCP"),
+            "{tool}: {refused}"
+        );
+    }
+    assert!(Records::read(dir.path()).unwrap().revisions.is_empty());
+}
+
+#[test]
+fn a_rule_is_never_written_as_a_person_through_the_mcp() {
+    let dir = text_project();
+    let mut client = Client::start_attributed(dir.path(), "person:kim");
+    let document = json!({
+        "kind": "Rule",
+        "metadata": { "name": "local/short-notes" },
+        "spec": {
+            "title": "Notes stay short",
+            "context": "Notes are read in one glance.",
+            "scope": { "subject": "file" },
+            "requirement": "A note file MUST NOT exceed three lines.",
+            "severity": "error",
+            "check": { "type": "cel", "select": "file", "where": "object.lines > 3",
+                       "message": "{{ object.path }} is too long", "evidence": { "path": "object.path" } }
+        }
+    });
+
+    for tool in ["rule_create", "rule_update"] {
+        let refused = refusal(&mut client, tool, json!({ "document": document }));
+        assert!(
+            refused.contains("a person's judgment cannot be recorded through MCP"),
+            "{tool}: {refused}"
+        );
+    }
+}
