@@ -217,7 +217,7 @@ fn world() -> crate::support::World {
     w.comment(
         "m/a.ucm",
         2,
-        "// lighthouse-disable-next-line local/event -- shown",
+        "// lighthouse:disable-next-line local/event -- shown",
     );
     w
 }

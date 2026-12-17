@@ -6,7 +6,7 @@ fn slice(text: &str, span: Span) -> &str {
 
 #[test]
 fn a_rule_claim_removes_only_its_id_from_a_multi_rule_directive() {
-    let text = "// lighthouse-disable-next-line a/x, b/y -- reason";
+    let text = "// lighthouse:disable-next-line a/x, b/y -- reason";
     let comment = Comment {
         file: PathBuf::from("x.go"),
         span: Span {
@@ -51,7 +51,7 @@ fn a_rule_that_did_not_finish_keeps_its_suppression_unsettled() {
 #[test]
 fn non_ascii_code_before_a_comment_does_not_panic_when_finding_the_file_top() {
     let path = PathBuf::from("x.rs");
-    let comment_text = "          // lighthouse-disable-next-line a/x -- reason";
+    let comment_text = "          // lighthouse:disable-next-line a/x -- reason";
     let project = lighthouse_model::ucm::Project::merge([lighthouse_model::ucm::Fragment {
         comments: vec![Comment {
             file: path.clone(),
@@ -68,13 +68,13 @@ fn non_ascii_code_before_a_comment_does_not_panic_when_finding_the_file_top() {
         ..Default::default()
     }]);
     let text =
-        "let s = \"é\";\n          // lighthouse-disable-next-line a/x -- reason\nfn f() {}\n";
+        "let s = \"é\";\n          // lighthouse:disable-next-line a/x -- reason\nfn f() {}\n";
     assert_eq!(first_code_line(&project, &path, text), 1);
 }
 
 #[test]
 fn a_multi_rule_enable_annotation_removes_only_the_unmatched_id() {
-    let text = "// lighthouse-enable a/x, b/y";
+    let text = "// lighthouse:enable a/x, b/y";
     let comment = Comment {
         file: PathBuf::from("x.go"),
         span: Span {
@@ -102,7 +102,7 @@ fn a_multi_rule_enable_annotation_removes_only_the_unmatched_id() {
 
 #[test]
 fn a_single_rule_claim_removes_the_whole_directive() {
-    let text = "// lighthouse-disable-next-line a/x -- reason";
+    let text = "// lighthouse:disable-next-line a/x -- reason";
     let comment = Comment {
         file: PathBuf::from("x.go"),
         span: Span {
@@ -128,7 +128,7 @@ fn a_single_rule_claim_removes_the_whole_directive() {
 
 #[test]
 fn a_directive_has_exactly_the_natives_of_the_table() {
-    let text = "// lighthouse-disable-next-line a/x -- reason";
+    let text = "// lighthouse:disable-next-line a/x -- reason";
     let comment = Comment {
         file: PathBuf::from("x.go"),
         span: Span {

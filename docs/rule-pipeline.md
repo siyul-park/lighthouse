@@ -287,7 +287,7 @@ right but will not be acted on:
 | false positive | `pass` | — |
 | the rule should not apply here (scope too broad) | `notApplicable` | — |
 | the finding is right and stays (an intentional exception, the project allows it, won't fix) | `fail` | `external`, with a justification |
-| `lighthouse-disable-next-line <rule> -- <reason>` (or `-line`, or a `lighthouse-disable` range) in code | — | `inSource`, with the reason |
+| `lighthouse:disable-next-line <rule> -- <reason>` (or `-line`, or a `lighthouse:disable` range) in code | — | `inSource`, with the reason |
 | not sure yet | nothing is recorded (it stays `review`) | — |
 
 A judgment carries `wasAttributedTo` (a `Person` or a `SoftwareAgent`) and `generatedAtTime`

@@ -988,7 +988,7 @@ pub(super) const HOST: &[HostNative] = &[
         AttributeSubject::Directive,
         "marker",
         r#"{"type":"string"}"#,
-        "the marker word, such as `lighthouse-allow`",
+        "the marker word, such as `lighthouse:disable-line`",
         DEFINED,
     ),
     row(

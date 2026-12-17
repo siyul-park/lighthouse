@@ -53,7 +53,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   },
   "directive.form": "disable-next-line",
   "directive.line": 2,
-  "directive.marker": "lighthouse-disable-next-line",
+  "directive.marker": "lighthouse:disable-next-line",
   "directive.place": {
     "end": {
       "col": 1,
@@ -81,7 +81,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "local/event"
   ],
   "directive.settled": true,
-  "directive.snippet": "// lighthouse-disable-next-line local/event -- shown",
+  "directive.snippet": "// lighthouse:disable-next-line local/event -- shown",
   "directive.used": false,
   "edge.from": {
     "id": "m::Store#type",
@@ -215,7 +215,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
         }
       },
       "standalone": true,
-      "text": "// lighthouse-disable-next-line local/event -- shown",
+      "text": "// lighthouse:disable-next-line local/event -- shown",
       "top": false
     }
   ],
@@ -234,7 +234,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       },
       "form": "disable-next-line",
       "line": 2,
-      "marker": "lighthouse-disable-next-line",
+      "marker": "lighthouse:disable-next-line",
       "place": {
         "end": {
           "col": 1,
@@ -262,7 +262,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
         "local/event"
       ],
       "settled": true,
-      "snippet": "// lighthouse-disable-next-line local/event -- shown",
+      "snippet": "// lighthouse:disable-next-line local/event -- shown",
       "used": false
     }
   ],

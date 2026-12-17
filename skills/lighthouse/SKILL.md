@@ -64,8 +64,8 @@ judged is remembered with its reason and is not raised again.
 
 - Never suppress an error to make it go away. Fix the code.
   The only exception is an inline directive
-  `lighthouse-disable-next-line <rule> -- <reason>` (or `-line`, or a
-  `lighthouse-disable` ... `lighthouse-enable` range) with a real reason; it
+  `lighthouse:disable-next-line <rule> -- <reason>` (or `-line`, or a
+  `lighthouse:disable` ... `lighthouse:enable` range) with a real reason; it
   is reviewed in the diff.
 - A judgment never hides an error; if the rule is wrong, narrow it with
   `rule_update` (it is tested before it is written).

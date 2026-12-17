@@ -166,7 +166,7 @@ pub enum Select {
     Test,
     /// A comment of a file, with its text and position.
     Comment,
-    /// A suppression directive of a comment (`lighthouse-disable ...`), one
+    /// A suppression directive of a comment (`lighthouse:disable ...`), one
     /// per rule it names: its `rule`, `reason`, whether it suppressed a
     /// finding (`used`) and the text and place of the directive. Judged after
     /// the other rules, so that what a directive suppressed is known.

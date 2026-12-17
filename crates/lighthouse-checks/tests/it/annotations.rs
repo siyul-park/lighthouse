@@ -52,7 +52,7 @@ pub(crate) fn rules_of(outcome: &Run) -> Vec<&str> {
 #[test]
 fn an_allow_annotation_suppresses_the_finding_it_is_attached_to() {
     let outcome = check(
-        "// lighthouse-disable-next-line design/exported-doc -- documented at its origin\npub fn open() {}\n",
+        "// lighthouse:disable-next-line design/exported-doc -- documented at its origin\npub fn open() {}\n",
         DOC_RULE,
     );
     assert!(outcome.diagnostics.is_empty(), "{:?}", outcome.diagnostics);
@@ -65,7 +65,7 @@ fn an_allow_annotation_suppresses_the_finding_it_is_attached_to() {
     );
 
     let elsewhere = check(
-        "// lighthouse-disable-next-line design/exported-doc -- only the next one\npub fn open() {}\n\npub fn close() {}\n",
+        "// lighthouse:disable-next-line design/exported-doc -- only the next one\npub fn open() {}\n\npub fn close() {}\n",
         DOC_RULE,
     );
     assert_eq!(rules_of(&elsewhere), ["design/exported-doc"]);
@@ -76,7 +76,7 @@ fn an_allow_annotation_suppresses_the_finding_it_is_attached_to() {
 #[test]
 fn an_allow_annotation_covers_every_severity_and_names_the_rules_it_does_not_use() {
     let outcome = check(
-        "// lighthouse-disable-next-line design/exported-doc, design/no-mutable-globals -- generated\npub fn open() {}\n",
+        "// lighthouse:disable-next-line design/exported-doc, design/no-mutable-globals -- generated\npub fn open() {}\n",
         "\"design/exported-doc\" = \"error\"\n\"design/no-mutable-globals\" = \"warn\"\n",
     );
     assert_eq!(rules_of(&outcome), ["core/no-unused-allow"]);
@@ -93,7 +93,7 @@ fn an_allow_annotation_covers_every_severity_and_names_the_rules_it_does_not_use
 #[test]
 fn an_annotation_without_a_reason_is_ignored_and_reported() {
     let outcome = check(
-        "// lighthouse-disable-next-line design/exported-doc\npub fn open() {}\n",
+        "// lighthouse:disable-next-line design/exported-doc\npub fn open() {}\n",
         DOC_RULE,
     );
     assert_eq!(
@@ -108,7 +108,7 @@ fn an_annotation_without_a_reason_is_ignored_and_reported() {
 #[test]
 fn an_annotation_that_suppresses_nothing_is_reported_as_unused() {
     let outcome = check(
-        "// lighthouse-disable-next-line design/exported-doc -- stale\n/// Documented.\npub fn open() {}\n",
+        "// lighthouse:disable-next-line design/exported-doc -- stale\n/// Documented.\npub fn open() {}\n",
         DOC_RULE,
     );
     assert_eq!(rules_of(&outcome), ["core/no-unused-allow"]);
@@ -120,7 +120,7 @@ fn an_annotation_that_suppresses_nothing_is_reported_as_unused() {
     );
 
     let disabled = check(
-        "// lighthouse-disable-next-line design/exported-doc -- the rule is off\npub fn open() {}\n",
+        "// lighthouse:disable-next-line design/exported-doc -- the rule is off\npub fn open() {}\n",
         "",
     );
     assert_eq!(rules_of(&disabled), ["core/no-unused-allow"]);
@@ -129,7 +129,7 @@ fn an_annotation_that_suppresses_nothing_is_reported_as_unused() {
 #[test]
 fn prose_mentioning_the_marker_is_not_an_annotation() {
     let outcome = check(
-        "// Write lighthouse-disable-next-line design/exported-doc -- why, to allow a finding.\npub fn open() {}\n",
+        "// Write lighthouse:disable-next-line design/exported-doc -- why, to allow a finding.\npub fn open() {}\n",
         DOC_RULE,
     );
     assert_eq!(rules_of(&outcome), ["design/exported-doc"]);

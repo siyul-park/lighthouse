@@ -41,7 +41,7 @@ pub(crate) struct Applied {
 /// The directives of one file read in source order: what each disables, which
 /// ranges are open, and the findings about directives that are wrong.
 struct Reader<'a> {
-    /// The line of the file's first code; a `lighthouse-disable` above it is
+    /// The line of the file's first code; a `lighthouse:disable` above it is
     /// at the top of the file.
     first_code: u32,
     claims: Vec<Claim<'a>>,
@@ -101,7 +101,7 @@ impl<'a> Reader<'a> {
         }
     }
 
-    /// `lighthouse-enable` ends the open ranges of the rules it names; one
+    /// `lighthouse:enable` ends the open ranges of the rules it names; one
     /// that closes nothing is reported.
     fn enable(&mut self, at: &'a Located<'a>) {
         for (rule_index, id) in at.directive.rules.iter().enumerate() {
@@ -150,7 +150,7 @@ enum Coverage {
     NextLine(u32),
     /// The directive's own line.
     Line(u32),
-    /// From a line to the matching `lighthouse-enable` (exclusive), or to the
+    /// From a line to the matching `lighthouse:enable` (exclusive), or to the
     /// end of the file.
     Range { from: u32, to: Option<u32> },
 }
@@ -450,7 +450,7 @@ fn directive_span(at: &Located) -> Span {
 }
 
 /// The line of the first thing in a file that is neither blank nor comment: a
-/// `lighthouse-disable` above it is at the top of the file. Imports are code.
+/// `lighthouse:disable` above it is at the top of the file. Imports are code.
 fn first_code_line(project: &dyn Model, file: &Path, text: &str) -> u32 {
     let comments: Vec<_> = project.comments_in(file).collect();
     let covered = |line: u32, content: &str| {

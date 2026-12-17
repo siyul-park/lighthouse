@@ -409,7 +409,7 @@ fn every(dir: &TempDir, status: &str) -> Vec<Value> {
 
 #[test]
 fn an_error_stays_reported_whatever_the_judgment() {
-    let source = "// lighthouse-disable-next-line design/exported-doc\npub fn run() {}\n";
+    let source = "// lighthouse:disable-next-line design/exported-doc\npub fn run() {}\n";
     let dir = rust_project(&[("src/lib.rs", source)]);
     let plugin = lighthouse_test_support::lang_rust();
     fs::write(
@@ -750,7 +750,7 @@ fn changed_resolves_the_findings_of_a_deleted_file() {
 
 #[test]
 fn source_annotations_allow_findings_and_are_counted() {
-    let allowed = "// lighthouse-disable-next-line design/exported-doc -- documented at its origin\npub fn run() {}\n";
+    let allowed = "// lighthouse:disable-next-line design/exported-doc -- documented at its origin\npub fn run() {}\n";
     let dir = rust_project(&[("src/lib.rs", allowed)]);
     let out = lighthouse(dir.path())
         .args(["check", "--strict"])
@@ -778,7 +778,7 @@ fn source_annotations_allow_findings_and_are_counted() {
         )),
     )
     .unwrap();
-    let stale = "// lighthouse-disable-next-line design/exported-doc -- stale\n/// Runs.\npub fn run() {}\n";
+    let stale = "// lighthouse:disable-next-line design/exported-doc -- stale\n/// Runs.\npub fn run() {}\n";
     write(&dir, "src/lib.rs", stale);
     let text = stdout(lighthouse(dir.path()).arg("check"));
     assert!(text.contains("warn core/no-unused-allow"), "{text}");

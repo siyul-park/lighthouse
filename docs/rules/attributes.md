@@ -273,7 +273,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `extent`: the whole directive
 - `form`: the form of the directive
 - `line`: the line it is on
-- `marker`: the marker word, such as `lighthouse-allow`
+- `marker`: the marker word, such as `lighthouse:disable-line`
 - `place`: where a finding about it is reported
 - `range`: whether it opens a range
 - `reason`: the reason given

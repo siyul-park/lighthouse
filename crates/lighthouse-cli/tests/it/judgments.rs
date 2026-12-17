@@ -17,7 +17,7 @@ fn findings_of(out: &str) -> Vec<Value> {
         .unwrap_or_default()
 }
 
-const SEVERAL: &str = "pub fn a() {}\npub fn b() {}\npub fn c() {}\npub fn d() {}\n\n// lighthouse-disable-next-line design/exported-doc -- documented at its origin\npub fn e() {}\n";
+const SEVERAL: &str = "pub fn a() {}\npub fn b() {}\npub fn c() {}\npub fn d() {}\n\n// lighthouse:disable-next-line design/exported-doc -- documented at its origin\npub fn e() {}\n";
 
 fn reported(dir: &TempDir, extra: &[&str]) -> Vec<String> {
     let out = stdout(

@@ -1,6 +1,6 @@
 //! The suppression directives in their ESLint forms, through the engine and
-//! the Rust provider: `lighthouse-disable` with `lighthouse-enable`,
-//! `lighthouse-disable-next-line` and `lighthouse-disable-line`.
+//! the Rust provider: `lighthouse:disable` with `lighthouse:enable`,
+//! `lighthouse:disable-next-line` and `lighthouse:disable-line`.
 
 use lighthouse_engine::Run;
 
@@ -28,7 +28,7 @@ fn message_of<'a>(outcome: &'a Run, rule: &str) -> &'a str {
 #[test]
 fn disable_next_line_covers_the_next_line_and_the_symbol_declared_there() {
     let outcome = check(
-        "// lighthouse-disable-next-line design/exported-doc -- documented at its origin\npub fn open() {}\n\npub fn close() {}\n",
+        "// lighthouse:disable-next-line design/exported-doc -- documented at its origin\npub fn open() {}\n\npub fn close() {}\n",
         DOC_RULE,
     );
 
@@ -44,7 +44,7 @@ fn disable_next_line_covers_the_next_line_and_the_symbol_declared_there() {
 #[test]
 fn disable_line_covers_its_own_line_only() {
     let outcome = check(
-        "pub fn open() {} // lighthouse-disable-line design/exported-doc -- shim\npub fn close() {}\n",
+        "pub fn open() {} // lighthouse:disable-line design/exported-doc -- shim\npub fn close() {}\n",
         DOC_RULE,
     );
 
@@ -56,7 +56,7 @@ fn disable_line_covers_its_own_line_only() {
 #[test]
 fn disable_runs_to_the_matching_enable() {
     let outcome = check(
-        "pub fn first() {}\n// lighthouse-disable design/exported-doc -- generated block\npub fn second() {}\n\npub fn third() {}\n// lighthouse-enable design/exported-doc\npub fn fourth() {}\n",
+        "pub fn first() {}\n// lighthouse:disable design/exported-doc -- generated block\npub fn second() {}\n\npub fn third() {}\n// lighthouse:enable design/exported-doc\npub fn fourth() {}\n",
         DOC_RULE,
     );
 
@@ -71,7 +71,7 @@ fn disable_runs_to_the_matching_enable() {
 #[test]
 fn disable_without_an_enable_runs_to_the_end_of_the_file() {
     let outcome = check(
-        "pub fn first() {}\n// lighthouse-disable design/exported-doc -- the rest is generated\npub fn second() {}\npub fn third() {}\n",
+        "pub fn first() {}\n// lighthouse:disable design/exported-doc -- the rest is generated\npub fn second() {}\npub fn third() {}\n",
         DOC_RULE,
     );
 
@@ -82,7 +82,7 @@ fn disable_without_an_enable_runs_to_the_end_of_the_file() {
 #[test]
 fn disable_at_the_top_of_a_file_waives_the_whole_file() {
     let outcome = check(
-        "// lighthouse-disable design/exported-doc -- a generated file\npub fn first() {}\npub fn second() {}\n",
+        "// lighthouse:disable design/exported-doc -- a generated file\npub fn first() {}\npub fn second() {}\n",
         DOC_RULE,
     );
 
@@ -93,18 +93,18 @@ fn disable_at_the_top_of_a_file_waives_the_whole_file() {
 #[test]
 fn ranges_of_different_rules_nest() {
     let source = "pub fn a() {}\n\
-        // lighthouse-disable design/exported-doc -- outer\n\
+        // lighthouse:disable design/exported-doc -- outer\n\
         pub fn b() {\n    \
-            // lighthouse-disable design/no-noise-comment -- inner\n    \
+            // lighthouse:disable design/no-noise-comment -- inner\n    \
             let _ = 1;\n    \
             // ======== helpers ========\n    \
             let _ = 2;\n    \
-            // lighthouse-enable design/no-noise-comment\n    \
+            // lighthouse:enable design/no-noise-comment\n    \
             let _ = 3;\n    \
             // ======== after ========\n    \
             let _ = 4;\n\
         }\n\
-        // lighthouse-enable design/exported-doc\n\
+        // lighthouse:enable design/exported-doc\n\
         pub fn c() {}\n";
     let outcome = check(source, &format!("{DOC_RULE}{BANNERS}"));
 
@@ -117,13 +117,13 @@ fn ranges_of_different_rules_nest() {
 #[test]
 fn an_enable_that_closes_nothing_is_reported() {
     let outcome = check(
-        "// lighthouse-enable design/exported-doc\n/// Documented.\npub fn open() {}\n",
+        "// lighthouse:enable design/exported-doc\n/// Documented.\npub fn open() {}\n",
         DOC_RULE,
     );
 
     assert_eq!(rules_of(&outcome), ["core/no-unused-allow"]);
     assert!(
-        message_of(&outcome, "core/no-unused-allow").contains("no matching `lighthouse-disable`"),
+        message_of(&outcome, "core/no-unused-allow").contains("no matching `lighthouse:disable`"),
         "{:?}",
         outcome.diagnostics
     );
@@ -132,7 +132,7 @@ fn an_enable_that_closes_nothing_is_reported() {
 #[test]
 fn a_range_that_suppresses_nothing_is_reported_as_unused() {
     let outcome = check(
-        "pub fn first() {}\n// lighthouse-disable design/exported-doc -- nothing below\n/// Documented.\npub fn second() {}\n",
+        "pub fn first() {}\n// lighthouse:disable design/exported-doc -- nothing below\n/// Documented.\npub fn second() {}\n",
         DOC_RULE,
     );
 
@@ -151,7 +151,7 @@ fn a_range_that_suppresses_nothing_is_reported_as_unused() {
 #[test]
 fn a_second_disable_inside_an_open_range_is_unused() {
     let outcome = check(
-        "// lighthouse-disable design/exported-doc -- the file\n// lighthouse-disable design/exported-doc -- again\npub fn open() {}\n",
+        "// lighthouse:disable design/exported-doc -- the file\n// lighthouse:disable design/exported-doc -- again\npub fn open() {}\n",
         DOC_RULE,
     );
 
@@ -163,9 +163,9 @@ fn a_second_disable_inside_an_open_range_is_unused() {
 #[test]
 fn every_disable_form_needs_a_reason() {
     for form in [
-        "lighthouse-disable",
-        "lighthouse-disable-next-line",
-        "lighthouse-disable-line",
+        "lighthouse:disable",
+        "lighthouse:disable-next-line",
+        "lighthouse:disable-line",
     ] {
         let outcome = check(
             &format!("// {form} design/exported-doc\npub fn open() {{}}\n"),
@@ -188,7 +188,7 @@ fn every_disable_form_needs_a_reason() {
 #[test]
 fn there_is_no_form_without_ids() {
     let outcome = check(
-        "// lighthouse-disable -- everything\npub fn open() {}\n",
+        "// lighthouse:disable -- everything\npub fn open() {}\n",
         DOC_RULE,
     );
 
@@ -202,7 +202,7 @@ fn there_is_no_form_without_ids() {
 #[test]
 fn two_directives_in_one_comment_each_count_and_only_the_last_reaches_the_symbol_below() {
     let outcome = check(
-        "// lighthouse-disable-next-line design/exported-doc -- one\n// lighthouse-disable-next-line design/no-noise-comment -- two\npub fn open() {}\n",
+        "// lighthouse:disable-next-line design/exported-doc -- one\n// lighthouse:disable-next-line design/no-noise-comment -- two\npub fn open() {}\n",
         &format!("{DOC_RULE}{BANNERS}"),
     );
 
@@ -221,7 +221,7 @@ fn two_directives_in_one_comment_each_count_and_only_the_last_reaches_the_symbol
 #[test]
 fn a_disable_after_code_is_not_the_top_of_the_file() {
     let outcome = check(
-        "use std::fmt;\npub fn early() {}\n// lighthouse-disable design/exported-doc -- from here\npub fn late() {}\n",
+        "use std::fmt;\npub fn early() {}\n// lighthouse:disable design/exported-doc -- from here\npub fn late() {}\n",
         DOC_RULE,
     );
 
@@ -232,7 +232,7 @@ fn a_disable_after_code_is_not_the_top_of_the_file() {
 #[test]
 fn a_disable_below_a_header_and_blank_lines_waives_the_whole_file() {
     let outcome = check(
-        "// Copyright.\n\n// lighthouse-disable design/exported-doc -- generated\nuse std::fmt;\npub fn a() {}\npub fn b() {}\n",
+        "// Copyright.\n\n// lighthouse:disable design/exported-doc -- generated\nuse std::fmt;\npub fn a() {}\npub fn b() {}\n",
         DOC_RULE,
     );
 
@@ -243,7 +243,7 @@ fn a_disable_below_a_header_and_blank_lines_waives_the_whole_file() {
 #[test]
 fn a_file_without_symbols_has_no_special_top() {
     let outcome = check(
-        "use std::fmt;\n// lighthouse-disable design/exported-doc -- nothing below\n",
+        "use std::fmt;\n// lighthouse:disable design/exported-doc -- nothing below\n",
         DOC_RULE,
     );
 
@@ -253,7 +253,7 @@ fn a_file_without_symbols_has_no_special_top() {
 #[test]
 fn a_documentation_comment_holds_no_directive() {
     let outcome = check(
-        "/// lighthouse-disable design/exported-doc\npub fn open() {}\n",
+        "/// lighthouse:disable design/exported-doc\npub fn open() {}\n",
         DOC_RULE,
     );
 
@@ -268,7 +268,7 @@ fn a_documentation_comment_holds_no_directive() {
 #[test]
 fn next_line_is_counted_from_its_own_line_not_from_the_end_of_the_comment() {
     let outcome = check(
-        "// lighthouse-disable-next-line design/exported-doc -- the next line is a comment\n// not the declaration\npub fn open() {}\n",
+        "// lighthouse:disable-next-line design/exported-doc -- the next line is a comment\n// not the declaration\npub fn open() {}\n",
         DOC_RULE,
     );
 

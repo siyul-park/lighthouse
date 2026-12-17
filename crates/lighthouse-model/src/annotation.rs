@@ -6,13 +6,13 @@ pub const UNUSED_ALLOW: &str = "core/no-unused-allow";
 const REASON_SEPARATOR: &str = "--";
 
 /// Every marker a directive can start with, longest first so that
-/// `lighthouse-disable-next-line` is not read as `lighthouse-disable`, with
+/// `lighthouse:disable-next-line` is not read as `lighthouse:disable`, with
 /// its form.
 const MARKERS: [(&str, Form); 4] = [
-    ("lighthouse-disable-next-line", Form::NextLine),
-    ("lighthouse-disable-line", Form::Line),
-    ("lighthouse-disable", Form::Disable),
-    ("lighthouse-enable", Form::Enable),
+    ("lighthouse:disable-next-line", Form::NextLine),
+    ("lighthouse:disable-line", Form::Line),
+    ("lighthouse:disable", Form::Disable),
+    ("lighthouse:enable", Form::Enable),
 ];
 
 vocabulary!(Form, "directive form" {
@@ -35,7 +35,7 @@ impl Form {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Directive {
     pub form: Form,
-    /// The marker as it was written, such as `lighthouse-disable-next-line`.
+    /// The marker as it was written, such as `lighthouse:disable-next-line`.
     pub marker: &'static str,
     pub rules: Vec<String>,
     /// Why the finding is acceptable here; a directive that disables without
@@ -46,16 +46,16 @@ pub struct Directive {
 /// What a directive does, in the ESLint forms.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Form {
-    /// `lighthouse-disable <id>[, <id>] -- <reason>`: from this comment to a
-    /// matching `lighthouse-enable`, or to the end of the file; at the top of
+    /// `lighthouse:disable <id>[, <id>] -- <reason>`: from this comment to a
+    /// matching `lighthouse:enable`, or to the end of the file; at the top of
     /// a file, the whole file.
     Disable,
-    /// `lighthouse-enable <id>[, <id>]`: ends a range.
+    /// `lighthouse:enable <id>[, <id>]`: ends a range.
     Enable,
-    /// `lighthouse-disable-next-line <id>[, <id>] -- <reason>`: the next line
+    /// `lighthouse:disable-next-line <id>[, <id>] -- <reason>`: the next line
     /// and the symbol declared there.
     NextLine,
-    /// `lighthouse-disable-line <id>[, <id>] -- <reason>`: this line.
+    /// `lighthouse:disable-line <id>[, <id>] -- <reason>`: this line.
     Line,
 }
 
