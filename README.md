@@ -194,7 +194,7 @@ documents and design files can follow.
 | Rule Evolution | `rule ask`, `rule check`, session signals | rule index and similarity, coverage analysis, rule proposals |
 | Rules | complexity, coupling, docs, wrappers, declaration order and layout, naming, banners, test contracts, dependency direction | cohesion, clones |
 | Languages | Go, Rust, TypeScript, Python; YAML, TOML, Markdown as hosts of embedded code | |
-| Fixing | verified `cel` and `command` fixes, fixes by an agent | an ACP agent |
+| Fixing | verified `cel` and `command` fixes, fixes by an agent | |
 | Editors | | LSP server |
 
 ## Documentation
@@ -207,6 +207,8 @@ documents and design files can follow.
 - [Roadmap](docs/roadmap.md): what is done, what comes next, and why
 - [Rule pipeline](docs/rule-pipeline.md): the rule model: meaning, check, evidence, judgment, revision
 - [Learning](docs/learning.md): methods behind learned checks and repository mining
+- [Principles](docs/principles): why the design and testing rules ask what they ask
+- [Workflow](docs/workflow.md): the steps of a change, from the first test to the report
 - [Agents](docs/agents.md): the MCP server, hooks and skill
 - [Programs](docs/programs.md): the external programs rules run and their sandbox
 - [Models](docs/models.md): model plugins for classification and training
