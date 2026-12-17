@@ -113,7 +113,7 @@ Consequences: Each module is compiled once for each platform on every run. A fin
 
 Derived from: Go, build constraints: https://pkg.go.dev/cmd/go#hdr-Build_constraints; go test: https://pkg.go.dev/cmd/go#hdr-Test_packages (`-exec`, `-vet=off`, `-run`; examples verified with Go 1.26.4); Go, environment variables `GOOS` and `GOARCH`: https://go.dev/doc/install/source#environment
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `platforms` | `[]` | The platforms to compile for, each an object of environment variables for `go` (`GOOS`, `GOARCH`, `CGO_ENABLED`), for example `{ GOOS: linux, GOARCH: arm64 }`. With none the rule runs nothing. |
 

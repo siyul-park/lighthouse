@@ -42,7 +42,7 @@ spec:
     - Martin, Clean Code (2008), G17 Misplaced Responsibility
     - Tsantalis and Chatzigeorgiou, Identification of Move Method Refactoring Opportunities,
       IEEE TSE 35(3), 2009
-    - Lighthouse, coding-patterns#physical-cohesion-547f3a8e
+    - 'Lighthouse, docs/principles/design.md#functions'
   fix:
     type: model
     safety: unsafe

@@ -27,7 +27,7 @@ Alpha MUST hold.
 
 Derived from: Someone 2001
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `limit` | `3`; go: `5` | How many. |
 

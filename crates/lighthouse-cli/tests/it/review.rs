@@ -776,7 +776,7 @@ fn source_annotations_allow_findings_and_are_counted() {
     assert!(
         String::from_utf8(out.stderr)
             .unwrap()
-            .contains("1 finding(s) allowed by source annotations")
+            .contains("1 finding(s) allowed by source directives")
     );
     let report = &records(&stdout(
         lighthouse(dir.path()).args(["check", "--format", "json"]),

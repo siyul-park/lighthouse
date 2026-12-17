@@ -19,7 +19,7 @@ spec:
     type: model
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, coding-patterns#concurrency-c49e7b37'
+    - 'Lighthouse, docs/principles/design.md#concurrency'
     - Martin, Clean Code (2008), ch. 13 Shared objects and shutdown
   examples:
   - name: invalid-contract

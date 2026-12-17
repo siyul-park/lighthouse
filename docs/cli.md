@@ -165,8 +165,8 @@ Inspect, author, test and evaluate rules
 Usage: lighthouse rule <COMMAND>
 
 Commands:
-  list     List the rules that have a rule
-  show     Show a rule or rule: context, requirement, examples and status
+  list     List the rules that are checked
+  show     Show a rule: context, requirement, examples and status
   create   Add a project-local rule from a Rule document
   update   Replace a project-local rule with a Rule document
   signals  List the session signals: what the hooks heard of design decisions
@@ -185,7 +185,7 @@ Options:
 ## `lighthouse rule list`
 
 ```text
-List the rules that have a rule
+List the rules that are checked
 
 Usage: lighthouse rule list [OPTIONS]
 
@@ -212,13 +212,13 @@ Options:
 ## `lighthouse rule show`
 
 ```text
-Show a rule or rule: context, requirement, examples and status
+Show a rule: context, requirement, examples and status
 
 Usage: lighthouse rule show [OPTIONS] <ID>
 
 Arguments:
   <ID>
-          A rule or rule id such as `design/exported-doc`
+          A rule id such as `design/exported-doc`
 
 Options:
       --format <FORMAT>

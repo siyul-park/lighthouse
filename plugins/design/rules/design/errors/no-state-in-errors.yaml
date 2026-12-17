@@ -22,7 +22,7 @@ spec:
     type: model
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, coding-patterns#errors-c039c75d'
+    - 'Lighthouse, docs/principles/design.md#errors'
   examples:
   - name: invalid-contract
     language: go

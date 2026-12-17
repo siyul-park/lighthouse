@@ -43,7 +43,7 @@ spec:
       subject: object.id
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, coding-patterns#naming-49da70c5'
+    - 'Lighthouse, docs/principles/design.md#naming'
     - 'Google TypeScript Style Guide, Naming, Camel case: treat acronyms as words: https://google.github.io/styleguide/tsguide.html#naming-camel-case-defined'
   params:
     properties:

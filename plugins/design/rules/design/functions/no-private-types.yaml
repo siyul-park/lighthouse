@@ -39,7 +39,7 @@ spec:
       subject: object.id
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, coding-patterns#types-and-apis-aed3aa66'
+    - 'Lighthouse, docs/principles/design.md#functions'
   examples:
   - name: unexported-invalid
     language: go

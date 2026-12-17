@@ -7,10 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
     Catalog, Check, Env, Error, Example, ExampleKind, Fix, FixScope, OptionType, Program, Rule,
-    RuleStatus, Select,
-    catalog::LOCAL_PACK,
-    options::KINDS,
-    sources::{SourceLine, has_keyword},
+    RuleStatus, Select, catalog::LOCAL_PACK, options::KINDS, sources::has_keyword,
 };
 
 /// Everything a single layer must satisfy on its own.
@@ -629,10 +626,10 @@ fn kebab(name: &str) -> Result<(), Error> {
 }
 
 fn sources(catalog: &Catalog) -> Result<(), Error> {
-    let mut seen: BTreeMap<&str, &SourceLine> = BTreeMap::new();
+    let mut seen: BTreeSet<(&str, &str)> = BTreeSet::new();
     for source in &catalog.sources {
         let fail = |reason: &str| Error::invalid(&source.reference, reason);
-        if seen.insert(&source.reference, source).is_some() {
+        if !seen.insert((&source.reference, &source.text)) {
             return Err(fail("listed twice"));
         }
         match (source.rules.is_empty(), &source.omitted) {

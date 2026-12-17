@@ -84,7 +84,7 @@ Result: [FixReport](../schema/fix-report.schema.json).
 
 ## rule_list
 
-List the rules that have a rule
+List the rules that are checked
 
 Result: [RuleList](../schema/rule-list.schema.json).
 
@@ -95,13 +95,13 @@ Result: [RuleList](../schema/rule-list.schema.json).
 
 ## rule_show
 
-Show a rule or rule: context, requirement, examples and status
+Show a rule: context, requirement, examples and status
 
 Result: [RuleShow](../schema/rule-show.schema.json).
 
 | Argument | Type | Default | Description |
 | --- | --- | --- | --- |
-| `id` (required) | string |  | A rule or rule id such as `design/exported-doc`. |
+| `id` (required) | string |  | A rule id such as `design/exported-doc`. |
 
 ## rule_create
 

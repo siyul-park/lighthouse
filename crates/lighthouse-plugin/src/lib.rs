@@ -427,9 +427,9 @@ pub struct AnalyzerManifest {
 pub struct RuleManifest {
     /// Fully qualified `plugin/name`.
     pub id: String,
-    /// The uid of the rule the rule enforces: what its findings'
+    /// The uid of the catalog rule this compiled rule enforces: what its findings'
     /// fingerprints are seeded with, so that renaming the rule moves none
-    /// of them. `None` for a rule no rule describes.
+    /// of them. `None` for a compiled rule no catalog rule describes.
     pub uid: Option<String>,
     pub severity: Severity,
     pub scope: RunScope,

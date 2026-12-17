@@ -9,12 +9,12 @@ and broken again, by humans and by coding agents that forget everything when the
 session ends.
 
 Lighthouse remembers them. It records each rule with its reasons, applies it to
-every later change, and turns the rules that keep coming back into rules.
+every later change, and turns the decisions that keep coming back into rules.
 
 ```text
  code ─▶ check ─▶ finding ─▶ review ─▶ judgment ─▶ memory
                                                     │
-        every change ◀── rule ◀── rule proposal ◀── recurring rule
+        every change ◀── rule ◀── rule proposal ◀── recurring decision
 ```
 
 It is not another multi-language linter and not an AI reviewer. What it adds is time:
@@ -33,12 +33,12 @@ lighthouse review resolve 395d1985afe8 --judgment fail --suppress intentional-ex
 
 - **Shared, not local.** Judgments and suppressions are appended to `.lighthouse/judgments.jsonl`, which
   is committed with the code (`merge=union`, so branches merge cleanly). Teammates and
-  CI see the same rules.
+  CI see the same judgments.
 - **At the code, when it belongs there.** `--suppress` by a person writes the directive in
   the code when the file is source of a language that declares comments and the write
   verifies (the project checked again with the directive changes nothing else); otherwise
-  it is recorded in the log, and the answer says which and why. A rule about one place can be written
-  where it happens and reviewed in the diff:
+  it is recorded in the log, and the answer says which and why. A decision about one place can be
+  written where it happens and reviewed in the diff:
   `// lighthouse:disable-next-line design/complexity -- composition root wires every service`
   (ESLint's directive forms; `-line`, and `lighthouse:disable` / `lighthouse:enable` ranges too).
   Directives that stop matching anything are reported, so they cannot rot.
@@ -47,7 +47,7 @@ lighthouse review resolve 395d1985afe8 --judgment fail --suppress intentional-ex
   the question comes back. Errors are never hidden by a judgment, only by a
   directive in the code, reviewed in the diff; `warn` and `info` findings can be, at any level.
 - **Evidence kept.** Every judgment stores a snapshot of what was judged: metrics, symbol
-  shape, rule options, commit. That history is what later turns rules into rules.
+  shape, rule params, commit. That history is what later turns decisions into rules.
 
 ## Rule Catalog
 
@@ -96,7 +96,7 @@ a wider one, or a narrower one. A proposal carries the occurrences, the judgment
 generated valid/invalid examples. It must pass every existing fixture before anyone
 approves it. Nothing is enabled automatically.
 
-Rules aim to be deterministic and explicit. Statistical models and rule models
+Rules aim to be deterministic and explicit. Statistical and language models
 assist, by finding similar code, estimating confidence and ranking proposals, but they
 do not replace the rule. The same evaluation pipeline is exposed to agents, so an agent
 writing a rule tests it exactly the way Lighthouse does.
@@ -118,7 +118,7 @@ design/no-panic  warn  src/lib.rs:2:7
   fingerprint: 395d1985afe8
 ```
 
-The agent fixes it, or records why not. Either way the rule is kept.
+The agent fixes it, or records why not. Either way the decision is kept.
 
 ## Why not another linter
 
@@ -127,8 +127,8 @@ The agent fixes it, or records why not. Either way the rule is kept.
 | Checks code against rules | yes | yes | yes |
 | Runs while an agent writes | no | yes | yes |
 | Design-level structure (ownership, dependency direction, cohesion, test contracts) | rarely | rarely | the focus |
-| Remembers every review rule, shared through git | no | no | yes |
-| Turns recurring rules into new or tighter rules | no | no | yes |
+| Remembers every review decision, shared through git | no | no | yes |
+| Turns recurring decisions into new or tighter rules | no | no | yes |
 | Rules, docs and agent guidance from one source | no | no | yes |
 
 ## Quick start
@@ -168,8 +168,7 @@ incomplete. "Not checked" never counts as "passed".
 ## Built from plugins
 
 The core only coordinates. Every capability is a plugin kind with one interface and
-any number of providers: languages, analyzers, rules, and next fixers and
-judges. Bundled capabilities use the same contracts as third-party ones. A plugin is a
+any number of providers: languages, analyzers, rules, fixers and models. Bundled capabilities use the same contracts as third-party ones. A plugin is a
 contract boundary, not necessarily a process: language plugins run as separate
 processes written in their own language (the Go plugin uses `go/packages` and
 `go/types`) and speak a small [JSON-RPC protocol](docs/plugin-protocol.md), so supporting
@@ -189,24 +188,30 @@ documents and design files can follow.
 
 | Area | Available now | Next |
 | --- | --- | --- |
-| Rule Memory | committed judgment log, expiring judgments with evidence snapshots, source directives, finding history | MCP tools for agents, hooks |
+| Rule Memory | committed judgment log, expiring judgments with evidence snapshots, source directives, finding history | |
 | Rule Catalog | `design` and `testing` packs, generated docs, JSON Schemas, SARIF, shareable projects, CEL checks, `rule test` | more executable examples |
-| Rule Evolution | | rule index and similarity, coverage analysis, rule proposals |
-| Rules | complexity, coupling, docs, wrappers, declaration order and layout, naming, banners, test contracts | dependency direction, cohesion, clones |
-| Languages | Go (semantic), Rust (syntactic) | TypeScript, Python |
-| Fixing | | one fixer interface: rule-based fixes first, then plugin and agent fixers |
+| Rule Evolution | `rule ask`, `rule check`, session signals | rule index and similarity, coverage analysis, rule proposals |
+| Rules | complexity, coupling, docs, wrappers, declaration order and layout, naming, banners, test contracts, dependency direction | cohesion, clones |
+| Languages | Go, Rust, TypeScript, Python; YAML, TOML, Markdown as hosts of embedded code | |
+| Fixing | verified `cel` and `command` fixes, fixes by an agent | |
 | Editors | | LSP server |
 
 ## Documentation
 
 - [Rule catalog, rendered](docs/rules): every rule Lighthouse knows
-- [Architecture](docs/architecture.md): code model, scopes, incomplete analysis, memory and shared rules
+- [Architecture](docs/architecture.md): code model, scopes, incomplete analysis, memory and shared judgments
 - [Plugin protocol](docs/plugin-protocol.md): writing a language plugin in any language
 - [Wrapping linters](docs/wrapping-linters.md): turning a linter's SARIF output into findings
 - [Baseline](docs/baseline.md): precision, timings and findings on the reference repositories
 - [Roadmap](docs/roadmap.md): what is done, what comes next, and why
 - [Rule pipeline](docs/rule-pipeline.md): the rule model: meaning, check, evidence, judgment, revision
 - [Learning](docs/learning.md): methods behind learned checks and repository mining
+- [Principles](docs/principles): why the design and testing rules ask what they ask
+- [Workflow](docs/workflow.md): the steps of a change, from the first test to the report
+- [Agents](docs/agents.md): the MCP server, hooks and skill
+- [Programs](docs/programs.md): the external programs rules run and their sandbox
+- [Models](docs/models.md): model plugins for classification and training
 
 Development: `make test` builds the plugins and runs the test suites, `make lint` runs
-formatters, clippy, `go vet` and Lighthouse on its own sources, and `make ci` runs both.
+formatters, clippy, `go vet` and Lighthouse on its own sources, and `make ci` runs these, every
+rule example and the docs check.

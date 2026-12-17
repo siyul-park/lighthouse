@@ -24,7 +24,7 @@ pub(super) const DEFAULT_EXPLORE: f64 = 0.05;
 #[serde(deny_unknown_fields)]
 pub struct ModelsSpec {
     /// The model (`<provider>/<model>`), or the route of several, that judges
-    /// a rule no rule binds and no trained model is attached to. A request
+    /// a rule nothing binds a model to and no trained model is attached to. A request
     /// moves to the next model of a route when one fails. When the route
     /// abstains, the subject is left to agent review.
     #[serde(default, skip_serializing_if = "Option::is_none")]

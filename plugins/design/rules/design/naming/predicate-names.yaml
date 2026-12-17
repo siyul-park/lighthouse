@@ -23,10 +23,7 @@ spec:
     type: model
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, coding-patterns#naming-6cd80925'
-    - 'Lighthouse, coding-patterns#naming-88b5f6bb'
-    - 'Lighthouse, coding-patterns#naming-1daea9c6'
-    - 'Lighthouse, coding-patterns#naming-a0778391'
+    - 'Lighthouse, docs/principles/design.md#naming'
     - Martin, Clean Code (2008), G20 Function Names Should Say What They Do
   examples:
   - name: invalid-contract

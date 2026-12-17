@@ -32,7 +32,7 @@ spec:
       subject: object.id
   provenance:
     wasDerivedFrom:
-    - "Lighthouse, testing#organization-c3e1ee9a"
+    - 'Lighthouse, docs/principles/testing.md#organization'
   examples:
   - name: invalid-contract
     language: go

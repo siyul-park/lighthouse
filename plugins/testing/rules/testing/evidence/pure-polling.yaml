@@ -24,7 +24,7 @@ spec:
     type: model
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, testing#organization-5dabb856'
+    - 'Lighthouse, docs/principles/testing.md#evidence'
     - Martin, Clean Code (2008), T9 Tests Should Be Fast
   examples:
   - name: invalid-contract

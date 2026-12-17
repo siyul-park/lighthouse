@@ -56,7 +56,7 @@ spec:
     typescript: {}
     yaml: {}
   requirement: >-
-    An allow annotation MUST give a reason after `--`; an annotation without
+    An allow directive MUST give a reason after `--`; a directive without
     one is ignored and reported.
   severity: error
   check:
@@ -66,7 +66,7 @@ spec:
     where: >-
       object.reason == null && object.form != 'enable' &&
       object.rule_ids.size() > 0 && object.rule_id == object.rule_ids[0]
-    message: "`{{ object.marker }}` needs a reason: write `{{ object.marker }} <rule> -- <why>`; the annotation is ignored"
+    message: "`{{ object.marker }}` needs a reason: write `{{ object.marker }} <rule> -- <why>`; the directive is ignored"
     evidence:
       rules: object.rule_ids
       reason: object.reason

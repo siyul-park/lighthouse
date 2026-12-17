@@ -342,7 +342,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
                   "description": "Where in the artifact: `{\"span\": {\"start\": {\"line\", \"col\"}, \"end\": ...}}`\nfor text."
                 },
                 "meaningVersion": {
-                  "description": "Hash of what the rule's rule means; judgments expire when it moves.",
+                  "description": "Hash of what the rule means; judgments expire when it moves.",
                   "type": [
                     "string",
                     "null"

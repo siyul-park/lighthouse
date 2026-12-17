@@ -1,5 +1,5 @@
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap},
     fs,
     path::Path,
 };
@@ -10,7 +10,7 @@ use rayon::prelude::*;
 
 use crate::{
     Attribute, Env, Error, Pack, ProjectSpec, Projects, Rule, RuleSpec, Section, project,
-    sources::{SourceLine, extract},
+    sources::{SourceLine, sections},
     validate,
 };
 
@@ -371,40 +371,33 @@ impl Catalog {
         Ok(write_atomic(&path, text)?)
     }
 
-    /// Fails unless `sources.yaml` lists exactly the normative lines of the
-    /// given documents, keyed by document name (`coding-patterns` for refs
-    /// like `coding-patterns#...`).
+    /// Fails unless every ref of `sources.yaml` names a page of `docs` (keyed
+    /// by its path under `docs/`, without `.md`) and a heading of that page.
     pub fn verify_sources(&self, docs: &BTreeMap<String, String>) -> Result<(), Error> {
-        let mut want: BTreeMap<String, String> = BTreeMap::new();
-        for (doc, markdown) in docs {
-            for bullet in extract(doc, markdown) {
-                want.insert(bullet.reference, bullet.text);
-            }
-        }
-        let have: BTreeMap<&str, &str> = self
+        let headings: BTreeMap<&str, BTreeSet<String>> = docs
+            .iter()
+            .map(|(page, markdown)| (page.as_str(), sections(markdown)))
+            .collect();
+        let missing: BTreeSet<&str> = self
             .sources
             .iter()
-            .map(|s| (s.reference.as_str(), s.text.as_str()))
+            .map(|source| source.reference.as_str())
+            .filter(|reference| {
+                !reference.split_once('#').is_some_and(|(page, section)| {
+                    headings
+                        .get(page)
+                        .is_some_and(|found| found.contains(section))
+                })
+            })
             .collect();
-        let missing: Vec<_> = want
-            .iter()
-            .filter(|(r, _)| !have.contains_key(r.as_str()))
-            .map(|(r, t)| format!("{r}: {t}"))
-            .collect();
-        let stale: Vec<_> = have
-            .keys()
-            .filter(|r| !want.contains_key(**r))
-            .copied()
-            .collect();
-        if missing.is_empty() && stale.is_empty() {
+        if missing.is_empty() {
             return Ok(());
         }
         Err(Error::invalid(
             SOURCES_FILE,
             format!(
-                "out of date with its documents; missing: [{}]; stale: [{}]",
-                missing.join("; "),
-                stale.join(", ")
+                "refs to a page or heading that is missing: {}",
+                missing.into_iter().collect::<Vec<_>>().join(", ")
             ),
         ))
     }

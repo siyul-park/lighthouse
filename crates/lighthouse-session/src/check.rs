@@ -404,7 +404,7 @@ pub(crate) fn check_with(
     messages.extend(remembered.messages.iter().cloned());
     if !run.suppressed.is_empty() {
         messages.push(format!(
-            "{} finding(s) allowed by source annotations",
+            "{} finding(s) allowed by source directives",
             run.suppressed.len()
         ));
     }

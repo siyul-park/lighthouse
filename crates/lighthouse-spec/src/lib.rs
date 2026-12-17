@@ -87,6 +87,7 @@ pub use rule::RuleStatus;
 pub use rule::{LanguageSpec, Provenance, Rule, RuleSpec, authored_severity};
 pub use scope::{Scope, Subject};
 pub(crate) use sources::SourceMapSpec;
+pub use sources::anchor;
 pub use walk::{Entries, Kind, RACY_NS, Raw, Stat, Walked, read_entries};
 
 /// The JSON Schema of every kind this crate defines.

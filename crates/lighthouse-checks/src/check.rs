@@ -26,7 +26,7 @@ use crate::{
     native::class_of,
 };
 
-/// A rule built from a rule and its check blocks.
+/// A compiled rule built from a catalog rule and its check blocks.
 #[derive(Clone)]
 pub(crate) struct Check {
     meta: RuleManifest,

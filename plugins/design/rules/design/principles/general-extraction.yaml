@@ -22,7 +22,7 @@ spec:
     type: model
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, coding-patterns#dependency-direction-53be7fb8'
+    - 'Lighthouse, docs/principles/design.md#principles'
     - 'Martin, Clean Code (2008), G30 Functions Should Do One Thing'
     - 'Fowler, Refactoring (2nd ed., 2018), Extract Function'
   examples:

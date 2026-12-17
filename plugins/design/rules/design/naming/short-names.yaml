@@ -33,7 +33,7 @@ spec:
       subject: object.id
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, coding-patterns#naming-eb4a4ae5'
+    - 'Lighthouse, docs/principles/design.md#naming'
     - 'Go Code Review Comments, Names: https://go.dev/wiki/CodeReviewComments#name'
     - 'Rust API Guidelines, Naming: https://rust-lang.github.io/api-guidelines/naming.html'
   examples:

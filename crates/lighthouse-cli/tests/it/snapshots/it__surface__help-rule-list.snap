@@ -2,7 +2,7 @@
 source: crates/lighthouse-cli/tests/it/surface.rs
 expression: "printed(dir.path(), &args)"
 ---
-List the rules that have a rule
+List the rules that are checked
 
 Usage: lighthouse rule list [OPTIONS]
 

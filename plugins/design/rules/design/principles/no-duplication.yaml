@@ -24,8 +24,7 @@ spec:
     type: model
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, coding-patterns#structural-rules-598c8922'
-    - 'Lighthouse, coding-patterns#structural-signals-e07fba6b'
+    - 'Lighthouse, docs/principles/design.md#principles'
     - 'Martin, Clean Code (2008), G5 Duplication'
     - Martin, Clean Code (2008), G5 Duplication
     - Martin, Clean Code (2008), ch. 3 DRY

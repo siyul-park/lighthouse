@@ -304,7 +304,7 @@ impl<'a> RunModels<'a> {
         notes
     }
 
-    /// The layers that judge the rule's rule, most specific binding first:
+    /// The layers that judge the rule, most specific binding first:
     /// the model a revision attached, the models the rule names, the
     /// project's. A reference that does not resolve, or whose model cannot
     /// classify, is skipped with a notice; a layer left with none abstains.

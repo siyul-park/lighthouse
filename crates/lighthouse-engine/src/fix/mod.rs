@@ -70,7 +70,7 @@ pub struct FixPlan {
 }
 
 impl FixPlan {
-    /// The fixer of every rule whose rule has a `fix` that is not by a
+    /// The fixer of every compiled rule whose catalog rule has a `fix` that is not by a
     /// model: the rule's id, under which its fixer is registered (a
     /// command is run by the fix run itself), with the cap its `safety` puts
     /// on what the fixer may claim.

@@ -34,7 +34,7 @@ A public symbol SHOULD have one top-level owner test function.
 
 Derived from: Martin, Clean Code (2008), T1 Insufficient Tests
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `exempt_methods` | `["String","Error","Unwrap","GoString"]`; python: `["__init__"]`; rust: `["fmt","source","from","try_from","from_str","default","drop","clone","eq","ne","partial_cmp","cmp","hash","deref","deref_mut","as_ref","as_mut","borrow","next","into_iter","index","index_mut","serialize","deserialize"]`; typescript: `["constructor","toString","toJSON","valueOf"]` | Method names that implement well-known interfaces. |
 | `include_data_types` | `false` | Also require owner tests for types that declare no method; such a type is specified by the functions that build and read it. |
@@ -90,7 +90,7 @@ A public symbol MUST NOT have multiple semantic owner test functions.
 
 Derived from: Martin, Clean Code (2008), T3 Don't Skip Trivial Tests
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `include_internal` | `false`; go: `true`; python: `true`; typescript: `true` | Also judge symbols public only inside the project. |
 
@@ -166,7 +166,7 @@ Tests SHOULD assert outcomes with the standard testing-library or language-nativ
 
 Derived from: Meszaros, xUnit Test Patterns, Obscure Test; Martin, Clean Code (2008), ch. 9 Clean tests; Martin, Clean Code (2008), ch. 9 Single concept per test; Martin, Clean Code (2008), ch. 9 One assert per test
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `libraries` | `["github.com/stretchr/testify"]`; python: `["pytest"]`; typescript: `["chai"]` | Import paths (or their prefixes) of the assertion libraries; project-local packages are named by their resolved module paths. A module that imports none of them is not judged. |
 
@@ -237,7 +237,7 @@ Also: rust, typescript, python
 
 A test case SHOULD specify one behavior and contain the actions and assertions that establish that behavior.
 
-Derived from: Lighthouse, testing#readability-71cbc25a; Martin, Clean Code (2008), ch. 9 Single concept per test; Martin, Clean Code (2008), ch. 9 Clean tests; Martin, Clean Code (2008), ch. 9 Single concept per test
+Derived from: Lighthouse, docs/principles/testing.md#organization; Martin, Clean Code (2008), ch. 9 Single concept per test; Martin, Clean Code (2008), ch. 9 Clean tests; Martin, Clean Code (2008), ch. 9 Single concept per test
 
 ```go invalid
 package sample
@@ -260,7 +260,7 @@ Also: python
 
 Assertions that belong to a scenario SHOULD be inside that scenario’s test case; setup outside cases SHOULD only establish shared preconditions.
 
-Derived from: Lighthouse, testing#organization-2aa48e36; Martin, Clean Code (2008), ch. 9 One assert per test; Martin, Clean Code (2008), ch. 9 One assert per test
+Derived from: Lighthouse, docs/principles/testing.md#organization; Martin, Clean Code (2008), ch. 9 One assert per test; Martin, Clean Code (2008), ch. 9 One assert per test
 
 ```go invalid
 package sample
@@ -282,7 +282,7 @@ Also: python
 
 A test level SHOULD use either data-driven table cases or individually named scenario cases, not a mixture for the same behavior.
 
-Derived from: Lighthouse, testing#organization-17ab163b
+Derived from: Lighthouse, docs/principles/testing.md#organization
 
 ```go invalid sample.go
 package sample
@@ -355,7 +355,7 @@ Also: typescript, python
 
 Nested test cases SHOULD be limited to two levels: a test function and its direct cases.
 
-Derived from: Lighthouse, testing#organization-c3e1ee9a
+Derived from: Lighthouse, docs/principles/testing.md#organization
 
 ```go invalid sample.go
 package sample
@@ -392,7 +392,7 @@ Also: typescript, python
 
 Tests of the same behavior with different inputs SHOULD use a named table of inputs and expected outputs.
 
-Derived from: Lighthouse, testing#organization-dac1a854
+Derived from: Lighthouse, docs/principles/testing.md#organization
 
 ```go invalid
 package sample
@@ -415,7 +415,7 @@ Also: python
 
 Each behaviorally distinct scenario SHOULD have its own named case rather than being hidden inside a long test body.
 
-Derived from: Lighthouse, testing#organization-bd4d8f2c
+Derived from: Lighthouse, docs/principles/testing.md#organization
 
 ```go invalid
 package sample
@@ -438,7 +438,7 @@ Also: python
 
 Test table data SHOULD be literal and easy to inspect; complex generation and builders SHOULD NOT hide the input/output specification.
 
-Derived from: Lighthouse, testing#readability-fa58951a
+Derived from: Lighthouse, docs/principles/testing.md#organization
 
 ```go invalid
 package sample
@@ -460,7 +460,7 @@ Also: python
 
 A test SHOULD make the production call and its asserted result visible; helpers SHOULD NOT hide the target call, result, or expected value.
 
-Derived from: Lighthouse, testing#readability-668c9a46; Lighthouse, testing#contract-31731df3; Meszaros, xUnit Test Patterns, Obscure Test
+Derived from: Lighthouse, docs/principles/testing.md#organization; Meszaros, xUnit Test Patterns, Obscure Test
 
 ```go invalid sample.go
 package sample
@@ -549,7 +549,7 @@ The tests of a source file's symbols MUST live in that file's test file, and a t
 
 Derived from: Go standard library layout: tests of x.go are in x_test.go (https://pkg.go.dev/cmd/go#hdr-Test_packages); Lighthouse design/owner-file and core/max-lines
 
-| option | default | meaning |
+| param | default | meaning |
 | --- | --- | --- |
 | `allow` | `["export","example","example_*","*_example","bench","*_bench","main"]` | Globs of the base names of test files that need no source file: Go's `export_test.go`, its example files (`example_test.go`, `example_*_test.go`, `*_example_test.go`) and benchmark files (`bench_test.go`, `*_bench_test.go`). |
 
@@ -676,7 +676,7 @@ Tests are reliable evidence, different test layers prove different facts, and va
 
 Each test SHOULD produce the same result regardless of execution order and SHOULD NOT depend on mutable state left by another test.
 
-Derived from: Lighthouse, testing#f-i-r-s-t-5e44df14; Martin, Clean Code (2008), ch. 9 F.I.R.S.T.; Martin, Clean Code (2008), ch. 9 F.I.R.S.T.
+Derived from: Lighthouse, docs/principles/testing.md#evidence; Martin, Clean Code (2008), ch. 9 F.I.R.S.T.; Martin, Clean Code (2008), ch. 9 F.I.R.S.T.
 
 ```go invalid
 package sample
@@ -701,7 +701,7 @@ Also: python
 
 A test SHOULD fail or pass from assertions over observable outcomes and SHOULD NOT require a person to inspect output manually.
 
-Derived from: Lighthouse, testing#f-i-r-s-t-05a59702; Martin, Clean Code (2008), ch. 9 F.I.R.S.T.
+Derived from: Lighthouse, docs/principles/testing.md#evidence; Martin, Clean Code (2008), ch. 9 F.I.R.S.T.
 
 ```go invalid
 package sample
@@ -723,7 +723,7 @@ Also: python
 
 A polling assertion SHOULD finish before the resource it observes is torn down, and teardown SHOULD NOT race with a still-running poll.
 
-Derived from: Lighthouse, testing#organization-05384f94
+Derived from: Lighthouse, docs/principles/testing.md#evidence
 
 ```go invalid
 package sample
@@ -745,7 +745,7 @@ Also: python
 
 A polling predicate SHOULD observe state without mutating it or consuming a one-shot result.
 
-Derived from: Lighthouse, testing#organization-5dabb856; Martin, Clean Code (2008), T9 Tests Should Be Fast
+Derived from: Lighthouse, docs/principles/testing.md#evidence; Martin, Clean Code (2008), T9 Tests Should Be Fast
 
 ```go invalid
 package sample
@@ -767,7 +767,7 @@ Also: python
 
 Tests SHOULD cover applicable success, failure, boundaries, ownership, lifecycle, and compatibility dimensions of each public contract.
 
-Derived from: Lighthouse, testing#tdd-f5c4ca98; Martin, Clean Code (2008), T1 Insufficient Tests; Martin, Clean Code (2008), T5 Test Boundary Conditions; Martin, Clean Code (2008), T1 Insufficient Tests; Martin, Clean Code (2008), T5 Test Boundary Conditions
+Derived from: Lighthouse, docs/principles/testing.md#evidence; Martin, Clean Code (2008), T1 Insufficient Tests; Martin, Clean Code (2008), T5 Test Boundary Conditions; Martin, Clean Code (2008), T1 Insufficient Tests; Martin, Clean Code (2008), T5 Test Boundary Conditions
 
 ```go invalid
 package sample
@@ -789,7 +789,7 @@ Also: python
 
 The lowest test layer that can prove a contract SHOULD be used, while integration tests remain for contracts that cross component boundaries.
 
-Derived from: Lighthouse, testing#tdd-9cd4d927
+Derived from: Lighthouse, docs/principles/testing.md#evidence
 
 ```go invalid
 package sample
@@ -811,7 +811,7 @@ Also: python
 
 Architecture-specific contracts SHOULD have evidence that exercises the relevant architecture boundary rather than only a generic success path.
 
-Derived from: Lighthouse, testing#completeness-f61f5237
+Derived from: Lighthouse, docs/principles/testing.md#evidence
 
 ```go invalid
 package sample
@@ -833,7 +833,7 @@ Also: python
 
 When multiple execution paths implement the same public contract, tests SHOULD prove parity across those paths.
 
-Derived from: Lighthouse, testing#native-jit-20e6de03
+Derived from: Lighthouse, docs/principles/testing.md#evidence
 
 ```go invalid
 package sample
@@ -855,7 +855,7 @@ Also: python
 
 Golden tests SHOULD define expected low-level output independently of the implementation that produced it.
 
-Derived from: Lighthouse, testing#native-jit-7e35f7e0
+Derived from: Lighthouse, docs/principles/testing.md#evidence
 
 ```go invalid
 package sample
@@ -877,7 +877,7 @@ Also: python
 
 Tests SHOULD NOT be added solely to exercise implementation structure when they cannot establish an externally meaningful contract.
 
-Derived from: Lighthouse, testing#tdd-64ebcce6
+Derived from: Lighthouse, docs/principles/testing.md#evidence
 
 ```go invalid
 package sample

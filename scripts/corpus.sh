@@ -97,7 +97,7 @@ check() {
 evicted() {
     dir=$1
     for _ in 1 2; do
-        (cd "$dir/tree" && LIGHTHOUSE_CACHE_LIMIT_MB=1 LIGHTHOUSE_TRUST=1 "$tip" check . --format json --detail full --limit 1000000 --no-store --config "$dir/config.toml" >"$dir/evicted.json" 2>/dev/null) || true
+        (cd "$dir/tree" && LIGHTHOUSE_CACHE_LIMIT_MB=1 "$tip" check . --format json --detail full --limit 1000000 --no-store --config "$dir/config.toml" >"$dir/evicted.json" 2>/dev/null) || true
     done
     cmp -s "$dir/tip.json" "$dir/evicted.json" ||
         { echo "$dir: a run over a cache limit of 1 MB differs from one without a cache" >>"$dir/summary.txt"; echo 1 >"$dir/differs"; }

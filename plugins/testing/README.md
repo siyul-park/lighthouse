@@ -8,7 +8,7 @@ The bundled declarative plugin of the testing rules: the public boundary, test o
 
 - `lighthouse-plugin.toml`: the manifest; `catalog = "rules"` names the catalog.
 - `rules/testing/pack.yaml`: the pack and its sections.
-- `rules/testing/sources.yaml`: the lines of the coding-patterns document the rules answer, or why one is omitted.
+- `rules/testing/sources.yaml`: the sentences the rules came from, each with its rules and the principles section that gives the reason, or why it has none.
 - `labels/<name>.tsv`: reviewed findings per rule.
 
 ## Invariants

@@ -5,7 +5,7 @@ metadata:
   name: core/no-unused-allow
   uid: e4844ffb-3e36-43c0-96fd-1c75662969bb
 spec:
-  title: Allow annotations suppress something
+  title: Allow directives suppress something
   context: >-
     An exception that no longer applies is noise that hides the next real
     one. A `lighthouse:disable` range that covers no finding is as stale as a
@@ -28,7 +28,7 @@ spec:
     typescript: {}
     yaml: {}
   requirement: >-
-    An allow annotation SHOULD suppress a finding; one whose rule no longer
+    An allow directive SHOULD suppress a finding; one whose rule no longer
     fires there, or is not enabled, SHOULD be removed.
   severity: warn
   check:

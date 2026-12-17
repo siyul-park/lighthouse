@@ -89,7 +89,7 @@ spec:
       subject: object.id
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, coding-patterns#physical-cohesion-547f3a8e'
+    - 'Lighthouse, docs/principles/design.md#file-order'
   examples:
   - name: go-invalid-owner-file
     language: go

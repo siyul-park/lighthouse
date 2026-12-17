@@ -341,7 +341,6 @@ session.
 | `pre-tool-use` | the file to be touched (`Edit`, `Write`, `MultiEdit` only) | records the baseline if the session has none for the file; silent |
 | `post-tool-use` | the edited file (`Edit`, `Write`, `MultiEdit` only) | new or updated error or warn findings: `decision: block` with up to 5 findings in the text form of the findings; new or updated info findings that ask for review only: `additionalContext` with the count and how to resolve them through MCP; incomplete analysis is stated and, without `--allow-incomplete`, blocks; nothing new and complete: silent. Without a session or a baseline for the file, every finding of the file is reported with a note that the PreToolUse hook is missing |
 | `stop` | the files with a baseline in the session that still exist | new or updated errors, or an incomplete analysis (with or without `--allow-incomplete`; the flag only changes the wording), block once with up to 10 findings and the gaps; otherwise allowed, with a `systemMessage` when new warnings, infos, findings asking for review or gaps remain. No baseline in the session, or no session: silent, and no check runs |
-
 | `user-prompt-submit` | the prompt | classified by the `rule-signal` rules and recorded as a signal, whatever the class (see below); with `[signals] surface = "on"` and a directive, correction or preference, `additionalContext`: "this reads like a design decision", up to 3 existing rules that may already say it, and how to record or link it. Runs no check and starts no provider; never blocks |
 | `session-start` | the project | with surfacing on, `additionalContext`: up to 6 accepted rules in force and the proposals waiting for a person, one line each, with how they were ranked; silent in shadow. Runs no check and starts no provider |
 
@@ -370,7 +369,7 @@ come into play.
 ### Signals
 
 What a session says about design decisions is recorded as **signals**, in the
-local store (`.lighthouse/lighthouse.db`), never in git and never in the rule
+local store (`.lighthouse/lighthouse.db`), never in git and never in the judgment
 log. Only the rules an agent records are committed.
 
 - **From prompts.** The `user-prompt-submit` hook cuts out what is not the

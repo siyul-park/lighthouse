@@ -13,7 +13,7 @@ const TOP_RULES: usize = 5;
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Timings {
     /// Loading the session before the run, part by part: the configuration,
-    /// the catalogs, the trust of the project; set by the session that ran it.
+    /// the catalogs; set by the session that ran it.
     pub session: Vec<(String, Duration)>,
     /// Loading the configuration and starting the plugins, before the engine
     /// runs; set by the session that ran it.
@@ -60,7 +60,7 @@ pub struct Timings {
     pub rule: Vec<(String, Duration)>,
     /// What each attribute cost: evaluations, nodes and what the graph held.
     pub attributes: BTreeMap<String, AttributeCounter>,
-    /// Applying source annotations, ordering the findings, giving them their
+    /// Applying source directives, ordering the findings, giving them their
     /// fingerprints and gathering what is known about each.
     pub fingerprints: Duration,
     /// Recording the run in the store and applying judgments; set by the

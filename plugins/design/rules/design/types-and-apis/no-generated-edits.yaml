@@ -23,7 +23,7 @@ spec:
     type: model
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, coding-patterns#generated-and-platform-code-fc6a81b6'
+    - 'Lighthouse, docs/principles/design.md#types-and-apis'
   examples:
   - name: hand-edited-generated-file
     language: go

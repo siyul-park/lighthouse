@@ -32,8 +32,7 @@ spec:
       subject: object.id
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, testing#readability-668c9a46'
-    - 'Lighthouse, testing#contract-31731df3'
+    - 'Lighthouse, docs/principles/testing.md#organization'
     - 'Meszaros, xUnit Test Patterns, Obscure Test'
   examples:
   - name: invalid-contract

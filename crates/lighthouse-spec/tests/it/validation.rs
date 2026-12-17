@@ -462,6 +462,14 @@ fn sources_map_to_rules_or_carry_a_reason() {
             "- ref: d#a-1\n      text: t\n      omitted: project-specific\n",
             true,
         ),
+        (
+            "- ref: d#a\n      text: t\n      rules: [p/a]\n    - ref: d#a\n      text: u\n      rules: [p/a]\n",
+            true,
+        ),
+        (
+            "- ref: d#a\n      text: t\n      rules: [p/a]\n    - ref: d#a\n      text: t\n      rules: [p/a]\n",
+            false,
+        ),
     ];
     for (sources, ok) in cases {
         let text = format!(

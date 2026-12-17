@@ -23,7 +23,7 @@ spec:
     type: model
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, coding-patterns#dependency-direction-278c4f1e'
+    - 'Lighthouse, docs/principles/design.md#dependency-direction'
   examples:
   - name: go-import-points-up
     language: go

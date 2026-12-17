@@ -13,7 +13,6 @@ set -efu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
-export LIGHTHOUSE_TRUST=1
 lighthouse=target/release/lighthouse
 
 step() {

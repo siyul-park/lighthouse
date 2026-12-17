@@ -230,7 +230,7 @@ impl Engine {
         Ok((found, applied.unsettled))
     }
 
-    /// Takes out what an `allow` annotation waives and what lies outside the
+    /// Takes out what an `allow` directive waives and what lies outside the
     /// reported paths; the waived findings go to the run.
     fn suppress(
         &self,

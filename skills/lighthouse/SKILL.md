@@ -8,8 +8,8 @@ description: Use when writing or changing code in a project with a lighthouse.to
 # Lighthouse
 
 Lighthouse is the project's rule memory. A **rule** is what was
-decided and why; **rules** are the checks the engine compiles from rules;
-every change is checked against them. A **judgment** (`pass`, `fail` or
+decided and why, with the check that enforces it; every change is checked
+against the rules. A **judgment** (`pass`, `fail` or
 `notApplicable`) is a label on one finding; a **suppression** says a finding
 that is right is left in place on purpose, either in the code (a directive) or
 outside it (`external`, recorded with a justification). A finding someone
@@ -96,7 +96,7 @@ A rule declares the severity of its findings: `error` is definitive, so it needs
 
 - `core/max-lines` (info) Files stay small and cohesive
 - `core/allow-reason` (error) Allow a finding in source, with a reason
-- `core/no-unused-allow` (warn, fixable: unsafe) Allow annotations suppress something
+- `core/no-unused-allow` (warn, fixable: unsafe) Allow directives suppress something
 - `core/rule-naming` (warn) Rule names follow the ESLint convention
 - `core/no-contradictory-rules` (error) Rules do not contradict each other
 - `core/no-conflicting-rules` (warn) Rules do not conflict with each other

@@ -26,7 +26,7 @@ spec:
     type: model
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, coding-patterns#types-and-apis-f4a27ffd'
+    - 'Lighthouse, docs/principles/design.md#functions'
     - 'Go proverb: accept interfaces, return structs'
     - 'Postel, RFC 761: be conservative in what you send, liberal in what you accept'
   examples:

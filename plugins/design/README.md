@@ -8,7 +8,7 @@ The bundled declarative plugin of the design decisions: naming, functions, types
 
 - `lighthouse-plugin.toml`: the manifest; `catalog = "rules"` names the catalog.
 - `rules/design/pack.yaml`: the pack and its sections.
-- `rules/design/sources.yaml`: the lines of the coding-patterns document the rules answer, or why one is omitted.
+- `rules/design/sources.yaml`: the sentences the rules came from, each with its rules and the principles section that gives the reason, or why it has none.
 - `labels/<name>.tsv`: reviewed findings per rule (`fingerprint repo location verdict reason`).
 
 ## Invariants

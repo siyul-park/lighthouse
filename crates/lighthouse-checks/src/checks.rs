@@ -15,7 +15,7 @@ use crate::{
     graph::Pulls,
 };
 
-/// A plugin whose rules and fixers are the rules of one catalog pack.
+/// A plugin whose compiled rules and fixers are the catalog rules of one pack.
 pub struct Checks {
     pulls: Arc<Pulls>,
     manifest: PluginManifest,

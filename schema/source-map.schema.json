@@ -37,14 +37,8 @@
     },
     "SourceLine": {
       "additionalProperties": false,
-      "description": "One normative line of a source document and where it went.",
+      "description": "One sentence of a source document and where it went.",
       "properties": {
-        "note": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "omitted": {
           "description": "Why no rule covers this line.",
           "type": [
@@ -53,7 +47,7 @@
           ]
         },
         "ref": {
-          "description": "`<doc>#<heading-slug>-<content hash>`; moving or reordering a bullet\nkeeps its ref, rewording it changes the ref.",
+          "description": "`<page>#<section>`: the page under `docs/`, without `.md`, and the\nheading that gives the reason.",
           "type": "string"
         },
         "rules": {
@@ -75,7 +69,7 @@
     },
     "SourceMapSpec": {
       "additionalProperties": false,
-      "description": "The spec of the `SourceMap` kind: the normative lines of the documents a\ncatalog was written from, and which rule covers each.",
+      "description": "The spec of the `SourceMap` kind: the sentences of the documents a catalog\nwas written from, and which rule covers each.",
       "properties": {
         "sources": {
           "items": {

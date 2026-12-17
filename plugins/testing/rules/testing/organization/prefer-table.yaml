@@ -24,7 +24,7 @@ spec:
     type: model
   provenance:
     wasDerivedFrom:
-    - 'Lighthouse, testing#organization-dac1a854'
+    - 'Lighthouse, docs/principles/testing.md#organization'
   examples:
   - name: invalid-contract
     language: go

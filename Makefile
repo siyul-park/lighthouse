@@ -31,12 +31,11 @@ export CARGO_INCREMENTAL := 0
 .PHONY: plugins tools cli test lint rules docs ci fast
 
 # `rule test` of the rules $(1) (all when empty), which fails when it
-# fails and also when it skipped an example: the gate lists every plugin and
-# trusts the project, so a skip is an example that never ran here. The command
-# itself exits 0 on a skip, as `cargo test` does on an ignored test; the
-# summary line is what says `0 skipped`.
+# fails and also when it skipped an example: the gate lists every plugin, so a skip is an example
+# that never ran here. The command itself exits 0 on a skip, as `cargo test` does on an ignored
+# test; the summary line is what says `0 skipped`.
 define test-examples
-out=$$(LIGHTHOUSE_TRUST=1 $(LIGHTHOUSE) rule test $(1)) || { printf '%s\n' "$$out"; exit 1; }; \
+out=$$($(LIGHTHOUSE) rule test $(1)) || { printf '%s\n' "$$out"; exit 1; }; \
 printf '%s\n' "$$out"; \
 printf '%s\n' "$$out" | grep -q ', 0 skipped,' || { echo 'the gate runs every example: some were skipped' >&2; exit 1; }
 endef
@@ -46,8 +45,8 @@ endef
 # the layout plugin discovery expects. Binaries are replaced by rename, never overwritten in place: macOS caches a binary's
 # code signature per file, and new bytes under the old file are killed on launch.
 # `-trimpath -buildvcs=false` makes the binary the same in every checkout and
-# commit of the same sources: trust hashes it, so a worktree of a trusted
-# repository builds the plugin its trust was given for. `go mod tidy -diff`
+# commit of the same sources: the cache key of a unit holds its digest, so a rebuild of the same
+# sources keeps the cached units. `go mod tidy -diff`
 # caches lang-go's module graph beyond its build (its dependencies' tests), so
 # the sandboxed go/mod-tidy judges plugins/lang-go/go.mod offline.
 plugins: $(BUILT)
@@ -113,8 +112,8 @@ lint: plugins cli tools
 	cargo clippy --workspace --all-targets -- -D warnings
 	cd plugins/lang-go && test -z "$$(gofmt -l .)" && go vet ./... && cd sdk && go run ./gen -check
 	cd plugins/lang-python && ruff format --check . && ruff check . && python3 -I scripts/wire.py --check
-	LIGHTHOUSE_TRUST=1 $(LIGHTHOUSE) check $(wildcard plugins/*/rules)
-	LIGHTHOUSE_TRUST=1 $(LIGHTHOUSE) check . --allow-incomplete
+	$(LIGHTHOUSE) check $(wildcard plugins/*/rules)
+	$(LIGHTHOUSE) check . --allow-incomplete
 	$(call test-examples,'markdown/*')
 
 # Every example of every checked rule, and the queries of the translated
@@ -127,7 +126,7 @@ rules: plugins cli tools
 	cargo test --release -p lighthouse-engine --test it -- --ignored witness_catalog::the_bundled_catalog
 
 docs: cli
-	LIGHTHOUSE_TRUST=1 $(LIGHTHOUSE) docs check
+	$(LIGHTHOUSE) docs check
 
 # The full gate.
 ci: test lint rules docs
