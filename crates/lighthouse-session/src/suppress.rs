@@ -113,11 +113,6 @@ impl Target {
             return Err("the file is generated: a directive would be overwritten".to_owned());
         }
         let language = known.lang.as_str();
-        if finding.symbol.is_some() && known.regions.iter().any(|r| r.language != language) {
-            return Err(format!(
-                "the file embeds code of other languages than {language}, and a comment there would be in the wrong syntax"
-            ));
-        }
         let syntax = engine
             .comments(language)
             .filter(|syntax| !syntax.is_empty())
@@ -142,6 +137,14 @@ impl Target {
         }
         let lines: Vec<&str> = text.split_inclusive('\n').collect();
         let line = finding.line() as usize;
+        if finding.symbol.is_some()
+            && known.regions.iter().any(|r| r.language != language)
+            && in_fence(&lines, line)
+        {
+            return Err(format!(
+                "the finding is in code of another language than {language} embedded in the file: a comment there would be in the wrong syntax and show in the example"
+            ));
+        }
         let at = if file_form {
             first_code(&lines, syntax)
         } else {
@@ -374,6 +377,31 @@ pub(crate) fn appeared<'a>(
 
 fn is_zero(n: &usize) -> bool {
     *n == 0
+}
+
+/// Whether the 1-based `line` lies in a fenced code block of `lines` (after
+/// its opening fence, up to and with its closing one), by the CommonMark
+/// rule: a run of at least three backticks or tildes opens, a run of the
+/// same character at least as long, and nothing else, closes.
+fn in_fence(lines: &[&str], line: usize) -> bool {
+    let mut open: Option<(char, usize)> = None;
+    for (at, text) in lines.iter().enumerate().take(line) {
+        if at + 1 == line {
+            return open.is_some();
+        }
+        let text = text.trim_end();
+        let indent = text.len() - text.trim_start_matches(' ').len();
+        let rest = &text[indent..];
+        let fence = rest.chars().next().filter(|c| matches!(c, '`' | '~'));
+        let run = fence.map_or(0, |c| rest.chars().take_while(|x| *x == c).count());
+        open = match open {
+            Some((c, n)) if indent < 4 && fence == Some(c) && run >= n && rest.len() == run => None,
+            Some(held) => Some(held),
+            None if indent < 4 && run >= 3 => fence.map(|c| (c, run)),
+            None => None,
+        };
+    }
+    false
 }
 
 /// The index of the first line that is neither blank nor comment; after the

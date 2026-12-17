@@ -11,6 +11,14 @@ fn markdown() -> Comments {
 }
 
 #[test]
+fn in_fence_is_true_after_the_opening_fence_up_to_and_with_the_closing_one() {
+    let text = lines("# T\n\n```go\nfunc a() {}\n```\n\nprose\n~~~~\n```\n~~~~\nend\n");
+    let inside: Vec<usize> = (1..=11).filter(|n| in_fence(&text, *n)).collect();
+
+    assert_eq!(inside, [4, 5, 9, 10]);
+}
+
+#[test]
 fn first_code_skips_blank_lines_and_comments_of_every_kind() {
     let hash = Comments::line("#");
     let text = lines("\n# a\n\n# b\nkey: 1\n");

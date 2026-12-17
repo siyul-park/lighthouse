@@ -181,6 +181,53 @@ fn a_directive_of_a_document_without_a_reason_or_with_nothing_to_suppress_is_rep
     );
 }
 
+#[test]
+fn an_id_the_catalog_does_not_know_is_not_removed_by_a_fix_and_a_known_one_is() {
+    let typo = "# lighthouse:disable-next-line core/max-linez -- a typo\nkey: value\n";
+    let stale = "# lighthouse:disable-next-line core/max-lines -- stale\nkey: value\n";
+    let dir = documents(&[("typo.yaml", typo), ("stale.yaml", stale)]);
+
+    let found = check_rules(&dir, &["core/no-unused-allow", "core/max-lines"]);
+    let known: Vec<(&str, &Value)> = found["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| {
+            (
+                f["location"]["path"].as_str().unwrap(),
+                &f["evidence"]["known"],
+            )
+        })
+        .collect();
+    assert!(known.contains(&("typo.yaml", &json!(false))), "{found}");
+    assert!(known.contains(&("stale.yaml", &json!(true))), "{found}");
+
+    crate::review::lighthouse(dir.path())
+        .args([
+            "check",
+            "--fix",
+            "--unsafe-fixes",
+            "--rule",
+            "core/no-unused-allow",
+            "--rule",
+            "core/max-lines",
+        ])
+        .output()
+        .unwrap();
+
+    let read = |name: &str| std::fs::read_to_string(dir.path().join(name)).unwrap();
+    assert_eq!(
+        read("typo.yaml"),
+        typo,
+        "no edit says what the id should be"
+    );
+    assert_eq!(
+        read("stale.yaml"),
+        "key: value\n",
+        "the stale directive is removed"
+    );
+}
+
 fn check_rules(dir: &TempDir, ids: &[&str]) -> Value {
     Client::start(dir.path())
         .tool("check", json!({"rule": ids, "detail": "full"}))

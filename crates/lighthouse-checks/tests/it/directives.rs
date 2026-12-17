@@ -289,6 +289,15 @@ fn an_id_the_catalog_does_not_know_is_reported_apart_and_has_no_fix() {
     let said = message_of(&outcome, "core/no-unused-allow");
     assert!(said.contains("names no rule of the catalog"), "{said}");
     assert!(!said.contains("suppresses nothing"), "{said}");
+    let found = outcome
+        .diagnostics
+        .iter()
+        .find(|d| d.rule_id == "core/no-unused-allow")
+        .unwrap();
+    assert_eq!(
+        found.evidence["known"], false,
+        "its fix is empty: {found:?}"
+    );
 }
 
 #[test]

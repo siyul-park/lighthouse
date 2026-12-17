@@ -287,7 +287,7 @@ fn a_finding_in_code_embedded_in_a_document_is_suppressed_in_the_log() {
 
     assert_eq!(said["suppression"]["kind"], "external", "{said}");
     let refused = said["suppression"]["refused"].as_str().unwrap();
-    assert!(refused.contains("embeds code"), "{refused}");
+    assert!(refused.contains("embedded in the file"), "{refused}");
 }
 
 #[test]
@@ -310,5 +310,68 @@ fn a_python_finding_gets_a_comment_line_with_the_indentation_of_its_declaration(
     assert_eq!(
         read(&dir, "a.py"),
         "class Box:\n    # lighthouse:disable-next-line design/max-name-words -- a wire name\n    def run_the_whole_thing_now(self):\n        return 1\n"
+    );
+}
+
+#[test]
+fn a_json_file_declares_no_comment_syntax_so_its_suppression_is_external() {
+    let source = "{\n  \"a\": 1,\n  \"b\": 2,\n  \"c\": 3\n}\n";
+    let dir = project(
+        &[],
+        (
+            "",
+            "\"core/max-lines\" = { level = \"warn\", params = { max = 4 } }\n",
+        ),
+        &[("data.json", source)],
+    );
+
+    let said = suppress(&dir, "core/max-lines", "data.json", "a data file");
+
+    assert_eq!(said["suppression"]["kind"], "external", "{said}");
+    let refused = said["suppression"]["refused"].as_str().unwrap();
+    assert!(refused.contains("declares no comment syntax"), "{refused}");
+    assert_eq!(read(&dir, "data.json"), source, "nothing was written");
+    assert_eq!(reported(&dir, "core/max-lines"), (0, 0), "the log hides it");
+}
+
+#[test]
+fn a_generated_file_would_lose_a_directive_so_its_suppression_is_external() {
+    let source = format!("fn wide() {{ let _ = {}1; }}\n", "1 + ".repeat(40));
+    let dir = project(
+        &[("lang-rust", lighthouse_test_support::lang_rust())],
+        (
+            "generated = { files = [\"src/lib.rs\"] }\n",
+            "\"core/max-len\" = { level = \"warn\", params = { enabled = true } }\n",
+        ),
+        &[("src/lib.rs", &source)],
+    );
+
+    let said = suppress(&dir, "core/max-len", "src/lib.rs", "generated");
+
+    assert_eq!(said["suppression"]["kind"], "external", "{said}");
+    let refused = said["suppression"]["refused"].as_str().unwrap();
+    assert!(refused.contains("generated"), "{refused}");
+    assert_eq!(read(&dir, "src/lib.rs"), source, "nothing was written");
+}
+
+#[test]
+fn a_document_with_a_fence_keeps_the_directive_of_a_finding_outside_it() {
+    let source = "# Title\n\nline\nline\n\n```text\nx\n```\n";
+    let dir = project(
+        &[("lang-markdown", lighthouse_test_support::lang_markdown())],
+        (
+            "",
+            "\"core/max-lines\" = { level = \"warn\", params = { max = 4 } }\n",
+        ),
+        &[("a.md", source)],
+    );
+
+    let said = suppress(&dir, "core/max-lines", "a.md", "a long reference");
+
+    assert_eq!(said["suppression"]["kind"], "inSource", "{said}");
+    assert!(
+        read(&dir, "a.md").starts_with("<!-- lighthouse:disable core/max-lines"),
+        "{}",
+        read(&dir, "a.md")
     );
 }
