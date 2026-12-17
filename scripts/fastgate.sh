@@ -2,7 +2,7 @@
 # The gate of the result and provider caches: a warm run prints what a cold run
 # prints, byte for byte, and how long each takes.
 #
-# usage: LIGHTHOUSE_TRUST=1 scripts/fastgate.sh [--no-build] [name=]repo-dir...
+# usage: scripts/fastgate.sh [--no-build] [name=]repo-dir...
 #
 # Builds the release binary and the plugins (`make plugins cli`: nothing runs
 # when they are fresh; --no-build skips even that), copies each repository to a

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Fixes the numbers that search, learned checks and caches are judged against.
 #
-# usage: LIGHTHOUSE_TRUST=1 scripts/baseline.sh [name=]repo-dir...
+# usage: scripts/baseline.sh [name=]repo-dir...
 #
 # Builds the release binary and the plugins, then checks each repository with
 # the strict configuration (scripts/baseline/strict-root.toml for a Cargo workspace,
