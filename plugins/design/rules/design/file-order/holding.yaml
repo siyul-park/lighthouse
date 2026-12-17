@@ -15,13 +15,17 @@ spec:
     variables:
       - name: types
         expression: request.file.symbols.filter(t, t.kind == 'type')
-      # [holder, held] per type of the file and each field of the file whose type names it. The
-      # types are read once, outside the loop over the fields.
+      # The fields that have an owner and a known type, read once: the loop over the types runs
+      # over these, not over every symbol of the file again for each type.
+      - name: fields
+        expression: >-
+          request.file.symbols.filter(f, f.kind == 'field' && f.owner_key != '' && f.type.known)
+      # [holder, held] per type of the file and each field of the file whose type names it.
       - name: edges
         expression: >-
           variables.types.map(t,
-            request.file.symbols.filter(f, f.kind == 'field' && f.owner_key != '' && f.type.known
-                && (f.type.symbol != ''
+            variables.fields.filter(f,
+                (f.type.symbol != ''
                   ? t.id.split('#')[0] == f.type.symbol
                   : cel.bind(go, t.language == 'go',
                     cel.bind(needle, (go ? (t.module == '.' ? '.' : '/' + t.module + '.') : '') + t.name,
