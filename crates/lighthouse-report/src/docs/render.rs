@@ -203,7 +203,7 @@ fn environment() -> Environment<'static> {
     env.set_fuel(Some(FUEL));
     env.add_filter("squash", |text: &str| squash(text));
     env.add_filter("cell", |text: &str| cell(text));
-    env.add_filter("pipes", |text: &str| pipes(text));
+    env.add_filter("code", |text: &str| code(text));
     env.add_filter("json", |value: Value| {
         serde_json::to_string(&value)
             .map_err(|e| Error::new(ErrorKind::InvalidOperation, e.to_string()))
@@ -214,4 +214,22 @@ fn environment() -> Environment<'static> {
 /// `text` with each `|` escaped, so that it keeps its cell in a table row.
 fn pipes(text: &str) -> String {
     text.replace('|', "\\|")
+}
+
+/// `text` as one Markdown code span that stays in its table cell: the
+/// delimiter is one backtick longer than the longest run in the text, and a
+/// space pads a text that starts or ends with a backtick.
+fn code(text: &str) -> String {
+    let longest = text
+        .split(|c| c != '`')
+        .map(str::len)
+        .max()
+        .unwrap_or_default();
+    let fence = "`".repeat(longest + 1);
+    let pad = if text.starts_with('`') || text.ends_with('`') {
+        " "
+    } else {
+        ""
+    };
+    format!("{fence}{pad}{}{pad}{fence}", pipes(text))
 }
