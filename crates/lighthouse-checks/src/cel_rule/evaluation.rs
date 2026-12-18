@@ -167,7 +167,15 @@ impl Evaluation<'_> {
     /// scope.
     fn check_references(&self, ctx: &Context, file: &File) -> Result<Vec<Diagnostic>, PluginError> {
         let project = ctx.model;
-        let references: Vec<&Reference> = project.references_in(&file.path).collect();
+        let references: Vec<&Reference> = project
+            .references_in(&file.path)
+            .filter(|r| {
+                self.rule
+                    .kind
+                    .as_deref()
+                    .is_none_or(|kind| r.kind.as_str() == kind)
+            })
+            .collect();
         let ids = base::reference_ids(&file.path, references.iter().copied());
         let mut found = Vec::new();
         for (reference, id) in references.into_iter().zip(&ids) {

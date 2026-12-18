@@ -94,9 +94,13 @@ impl CelRule {
                 "`request.file.directives` is only available with `select: directive`",
             ));
         }
+        let kind = (select == Select::Reference && abstain.is_none())
+            .then(|| library::leading_equality(&condition, "object", "kind"))
+            .flatten();
         Ok(Self {
             attributes: uses.refs().to_vec(),
             select,
+            kind,
             class: class_of(&needs.reads()),
             abstain,
             variables,
@@ -255,6 +259,10 @@ pub(crate) struct CelRule {
     at: Option<At>,
     identity: Option<Identity>,
     abstain: Option<Abstain>,
+    /// The kind of reference the rule judges, when its `where` leads with
+    /// `object.kind == '<kind>'` and no model abstains on the others: the other
+    /// references are not subjects, so none is built.
+    kind: Option<String>,
     /// The class of what the expressions read of the selected value.
     class: String,
 }

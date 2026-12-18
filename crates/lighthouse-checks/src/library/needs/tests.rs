@@ -262,3 +262,33 @@ fn the_nodes_a_relation_reaches_have_a_level_though_only_an_unknown_value_is_rea
     assert_eq!(needs.hops(), 2);
     assert!(needs.at(2).field("test"));
 }
+
+fn kind_of(source: &str) -> Option<String> {
+    leading_equality(&env().compile(source).unwrap(), "object", "kind")
+}
+
+#[test]
+fn a_leading_conjunct_that_names_a_value_of_a_field_is_read() {
+    assert_eq!(kind_of("object.kind == 'call'"), Some("call".to_owned()));
+    assert_eq!(
+        kind_of("object.kind == 'call' && object.to.external"),
+        Some("call".to_owned())
+    );
+    assert_eq!(
+        kind_of("object.kind == 'import' && a && b"),
+        Some("import".to_owned()),
+        "the first of a chain of conjuncts"
+    );
+}
+
+#[test]
+fn nothing_but_a_leading_conjunct_is_read() {
+    assert_eq!(kind_of("object.kind == 'call' || object.to.external"), None);
+    assert_eq!(kind_of("object.to.external && object.kind == 'call'"), None);
+    assert_eq!(kind_of("!(object.kind == 'call') && object.x"), None);
+    assert_eq!(kind_of("object.kind != 'call'"), None);
+    assert_eq!(kind_of("object.kind in ['call']"), None);
+    assert_eq!(kind_of("object.name == 'call'"), None);
+    assert_eq!(kind_of("object.to.kind == 'call'"), None);
+    assert_eq!(kind_of("object.kind == variables.k"), None);
+}

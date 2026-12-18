@@ -11,6 +11,6 @@ mod scope;
 mod variables;
 pub(crate) use absent::Absent;
 pub(crate) use functions::{check_calls, libraries_called, with_macros};
-pub(crate) use needs::Needs;
+pub(crate) use needs::{Needs, leading_equality};
 pub(crate) use scope::{FileScope, NodeScope};
 pub(crate) use variables::{Role, Variables, variables};
