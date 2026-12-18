@@ -120,7 +120,7 @@ whose `select` is the old condition, widened for recall; the TSVs keep the evide
 | --- | --- | ---: | --- |
 | design/private-helper-callers | `select` of design/no-redundant-symbol | 1 / 24 | 1-20 |
 | design/unique-type-names | `select` of design/no-redundant-qualifier | 1 / 27 | 1-18 |
-| design/tiny-modules | `select` of design/meaningful-separation | 0 / 20 | 0-16 |
+| design/tiny-modules | the documentation rule design/meaningful-separation, with no check since RT-1 (this measurement is why) | 0 / 20 | 0-16 |
 | design/vertical-distance | model check, `select` of its own | 0 / 22 | 0-15 |
 | testing/standard-assertions (before the fix) | kept; creation helpers no longer followed | 0 / 7 | 0-35 |
 
