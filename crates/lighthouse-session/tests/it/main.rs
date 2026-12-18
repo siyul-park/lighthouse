@@ -10,6 +10,7 @@ mod convert;
 mod descriptor;
 mod docs;
 mod environment;
+mod example_labels;
 mod fix;
 mod fixture;
 mod generated;
