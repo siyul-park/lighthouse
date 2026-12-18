@@ -93,18 +93,22 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "directive.snippet": "// lighthouse:disable-next-line local/event -- shown",
   "directive.used": false,
   "edge.from": {
+    "external": false,
     "id": "m::Run#function",
     "kind": "symbol",
     "module": "m",
-    "name": "Run"
+    "name": "Run",
+    "qualified_name": "m::Run"
   },
   "edge.kind": "call",
   "edge.resolution": "syntactic",
   "edge.to": {
+    "external": false,
     "id": "m::helper#function",
     "kind": "symbol",
     "module": "m",
-    "name": "helper"
+    "name": "helper",
+    "qualified_name": "m::helper"
   },
   "event.col": 1,
   "event.detail": "boom",
@@ -142,6 +146,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "owner_kind": "",
     "owner_visibility": "",
     "pos": 4194305,
+    "qualified_name": "m::Run",
     "test": false,
     "test_role": "",
     "visibility": "public"
@@ -362,6 +367,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
         "owner_kind": "",
         "owner_visibility": "",
         "pos": 5242881,
+        "qualified_name": "m::helper",
         "test": false,
         "test_role": "",
         "visibility": "private"
@@ -523,6 +529,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "prev": {
       "id": "m::Sink#interface"
     },
+    "qualified_name": "m::Store::Put",
     "receiver_affinity": {},
     "references": [],
     "results": [],
@@ -632,6 +639,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "owner_kind": "",
     "owner_visibility": "",
     "pos": 4194305,
+    "qualified_name": "m::Run",
     "test": false,
     "test_role": "",
     "visibility": "public"
@@ -653,6 +661,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "symbol.prev": {
     "id": "m::Store#type"
   },
+  "symbol.qualified_name": "m::Store",
   "symbol.receiver_affinity": {},
   "symbol.references": [],
   "symbol.results": [],

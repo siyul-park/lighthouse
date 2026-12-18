@@ -509,6 +509,12 @@ impl SymbolId {
         (kind && head.contains("::")).then(|| Self(id.to_owned()))
     }
 
+    /// The id without its kind, `module::owner::name`: what code writes to
+    /// name the declaration.
+    pub fn qualified(&self) -> &str {
+        self.0.rsplit_once('#').map_or(&self.0, |(head, _)| head)
+    }
+
     /// Path of the module that declares the symbol.
     pub fn module(&self) -> &str {
         self.0

@@ -185,7 +185,10 @@ pub(crate) fn edge_key(edge: &Reference) -> String {
 pub(crate) fn edge(project: &dyn Model, e: &Reference) -> Value {
     let to = match &e.to {
         Target::Resolved(n) => graph_node(project, n),
-        Target::Path(p) => json!({ "kind": "unresolved", "id": p, "module": "", "name": p }),
+        Target::Path(p) => json!({
+            "kind": "unresolved", "id": p, "module": "", "name": p,
+            "qualified_name": p, "external": e.external,
+        }),
     };
     json!({
         "kind": serde_json::to_value(e.kind).unwrap_or(Value::Null),
@@ -272,6 +275,7 @@ fn shaped(project: &dyn Model, s: &Symbol, placed: bool, want: &dyn Fn(&str) -> 
     let owner = || s.owner.as_ref().and_then(|o| project.symbol(o));
     let file = || project.file(&s.file);
     put("id", &|| json!(s.id.as_str()));
+    put("qualified_name", &|| json!(s.id.qualified()));
     put("name", &|| json!(s.name));
     put("name_key", &|| json!(text::key(&s.name)));
     put("kind", &|| json!(s.kind.as_str()));
@@ -345,10 +349,15 @@ fn path(p: &Path) -> String {
 
 fn graph_node(project: &dyn Model, n: &Node) -> Value {
     match n {
-        Node::Module(m) => json!({ "kind": "module", "id": m, "module": m, "name": m }),
+        Node::Module(m) => {
+            json!({ "kind": "module", "id": m, "module": m, "name": m, "qualified_name": m, "external": false })
+        }
         Node::Symbol(id) => {
             let name = project.symbol(id).map_or("", |s| s.name.as_str());
-            json!({ "kind": "symbol", "id": id.as_str(), "module": id.module(), "name": name })
+            json!({
+                "kind": "symbol", "id": id.as_str(), "module": id.module(), "name": name,
+                "qualified_name": id.qualified(), "external": false,
+            })
         }
     }
 }

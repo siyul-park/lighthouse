@@ -3,6 +3,7 @@ source: crates/lighthouse-checks/tests/it/natives.rs
 expression: "rows.join(\"\\n\")"
 ---
 symbol.id v1 {"type":"string"}
+symbol.qualified_name v1 {"type":"string"}
 symbol.name v1 {"type":"string"}
 symbol.name_key v1 {"type":"string"}
 symbol.kind v1 {"type":"string"}

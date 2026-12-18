@@ -103,6 +103,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `placement` | native | `{"additionalProperties":false,"properties":{"file":{"additionalProperties":false,"properties":{"misfiled":{"type":"boolean"},"uses":{"type":"integer"}},"type":"object"},"level":{"type":"string"},"move":{"type":"boolean"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `pos` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `prev` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | docs/rules/attributes.md | 2 | host |
+| `qualified_name` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `receiver_affinity` | native | `{"additionalProperties":false,"properties":{"callers":{"items":{"type":"string"},"type":"array"},"owner":{"type":"string"},"owner_name":{"type":"string"},"takes_owner_param":{"type":"boolean"},"uses_owner":{"type":"boolean"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `references` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `results` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -168,6 +169,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `placement`: where the declaration belongs by its dependencies
 - `pos`: the line and column as one orderable number
 - `prev`: the sibling declared before this one in its file
+- `qualified_name`: the id without its kind, `<module>::<name>`: what code writes to name the declaration
 - `receiver_affinity`: how much the method uses its receiver against its other inputs
 - `references`: the symbols that reference this one
 - `results`: the results of a function, each as a typed symbol

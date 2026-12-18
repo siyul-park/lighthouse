@@ -25,6 +25,13 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::Symbol,
+        "qualified_name",
+        r#"{"type":"string"}"#,
+        "the id without its kind, `<module>::<name>`: what code writes to name the declaration",
+        DEFINED,
+    ),
+    row(
+        AttributeSubject::Symbol,
         "name",
         r#"{"type":"string"}"#,
         "the declared name",

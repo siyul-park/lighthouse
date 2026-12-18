@@ -26,7 +26,7 @@ spec:
           variables.types.map(t,
             variables.fields.filter(f,
                 (f.type.symbol != ''
-                  ? t.id.split('#')[0] == f.type.symbol
+                  ? t.qualified_name == f.type.symbol
                   : cel.bind(go, t.language == 'go',
                     cel.bind(needle, (go ? (t.module == '.' ? '.' : '/' + t.module + '.') : '') + t.name,
                     cel.bind(parts, f.type.text.split(needle),
