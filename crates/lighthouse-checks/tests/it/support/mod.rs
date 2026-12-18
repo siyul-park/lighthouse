@@ -329,6 +329,12 @@ impl World {
         });
     }
 
+    /// Gives the case of `test` the case style `style`.
+    pub fn test_style(&mut self, test: &Symbol, style: TestStyle) {
+        let case = self.tests.iter_mut().find(|t| t.symbol == test.id);
+        case.expect("a test case").style = style;
+    }
+
     /// Declares module `path` with the name the language gives it.
     pub fn module(&mut self, path: &str, name: Option<&str>, test_of: Option<&str>) {
         self.modules.push(Module {
@@ -638,6 +644,21 @@ impl World {
         let engine = self.engine(catalog, rules, options, &dir);
         let ids: Vec<String> = rules.iter().map(|(_, rule)| (*rule).to_owned()).collect();
         engine.check(&[], &ids).unwrap()
+    }
+
+    /// The subjects the `rules` suspect and leave to a model, over the world:
+    /// the run keeps every candidate and asks no model.
+    pub fn candidates(
+        &self,
+        catalog: &Catalog,
+        rules: &[(&Subject, &str)],
+    ) -> Vec<lighthouse_model::Diagnostic> {
+        let dir = tempfile::tempdir().unwrap();
+        let engine = self
+            .engine(catalog, rules, json!({}), &dir)
+            .with_models(lighthouse_engine::ModelOptions::candidates_only());
+        let ids: Vec<String> = rules.iter().map(|(_, rule)| (*rule).to_owned()).collect();
+        engine.check(&[], &ids).unwrap().reviews
     }
 
     /// The run of the `rules` over the world written to `dir`, with the
