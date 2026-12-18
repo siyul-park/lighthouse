@@ -24,11 +24,11 @@ fn a_fence_that_uses_the_crate_around_it_reaches_its_public_symbols() {
     let result = fences(dir.path(), &[(CALLER, json!({}))]);
 
     let fragment = fragment(&result);
-    let call = edge(fragment, ReferenceKind::Call, GREET);
+    let call = reference(fragment, ReferenceKind::Call, GREET);
     assert_eq!(Some(call.span.start.line), Some(4));
     assert_eq!(Some(call.span.start.col), Some(16));
     assert_eq!(
-        edge(fragment, ReferenceKind::Import, "demo")
+        reference(fragment, ReferenceKind::Import, "demo")
             .span
             .start
             .line,
@@ -45,7 +45,7 @@ fn the_wrapper_of_statements_is_no_symbol_and_no_place() {
 
     let fragment = fragment(&result);
     assert!(fragment.symbols.iter().all(|symbol| symbol.name != "main"));
-    let call = edge(fragment, ReferenceKind::Call, GREET);
+    let call = reference(fragment, ReferenceKind::Call, GREET);
     assert!(matches!(&call.from, Node::Module(module) if module == "README.md#1"));
     assert_eq!(Some(call.span.start.line), Some(3));
 }
@@ -73,14 +73,17 @@ fn a_hidden_line_is_read_and_not_placed() {
     let result = fences(dir.path(), &[(HIDDEN, json!({}))]);
 
     let fragment = fragment(&result);
-    let hidden = edge(fragment, ReferenceKind::Import, "demo");
+    let hidden = reference(fragment, ReferenceKind::Import, "demo");
     assert_eq!(
         (hidden.span.start.line, hidden.span.start.col),
         (2, 3),
         "it stands where the host holds the hidden line"
     );
     assert_eq!(
-        edge(fragment, ReferenceKind::Call, GREET).span.start.line,
+        reference(fragment, ReferenceKind::Call, GREET)
+            .span
+            .start
+            .line,
         4
     );
 }
@@ -179,7 +182,7 @@ fn a_fence_in_a_module_sees_its_crate_and_super() {
     );
 
     let fragment = fragment(&result);
-    let call = edge(fragment, ReferenceKind::Call, GREET);
+    let call = reference(fragment, ReferenceKind::Call, GREET);
     assert_eq!(Some(call.span.start.line), Some(2));
     assert!(result.incomplete.is_empty(), "{:?}", result.incomplete);
 }
@@ -206,7 +209,7 @@ fn places_are_bytes_of_the_host_whatever_the_line_endings_and_letters() {
         &[("// \u{c548}\u{b155}\r\ndemo::greet();\r\n", json!({}))],
     );
 
-    let call = edge(fragment(&result), ReferenceKind::Call, GREET);
+    let call = reference(fragment(&result), ReferenceKind::Call, GREET);
     assert_eq!(Some(call.span.start.line), Some(3));
     assert_eq!(Some(call.span.start.col), Some(7));
 }
@@ -271,7 +274,7 @@ fn fragment(result: &Answer) -> &Fragment {
     &result.fragments[0]
 }
 
-fn edge<'a>(
+fn reference<'a>(
     fragment: &'a Fragment,
     kind: ReferenceKind,
     to: &str,
@@ -279,8 +282,8 @@ fn edge<'a>(
     fragment
         .references
         .iter()
-        .find(|edge| edge.kind == kind && edge.to == to)
-        .unwrap_or_else(|| panic!("no {kind:?} edge to {to}: {:?}", fragment.references))
+        .find(|reference| reference.kind == kind && reference.to == to)
+        .unwrap_or_else(|| panic!("no {kind:?} reference to {to}: {:?}", fragment.references))
 }
 
 #[test]

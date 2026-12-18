@@ -1,6 +1,6 @@
 import unittest
 
-from lang_python.edges import Target
+from lang_python.references import Target
 from lang_python.functions import Types
 from lang_python.index import Unit
 from lang_python.visibility import Reach

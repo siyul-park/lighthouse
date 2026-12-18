@@ -20,13 +20,13 @@ fn mapped(text: &str) -> MappedText {
     }
 }
 
-fn edges_of(text: &str) -> Vec<Reference> {
+fn references_of(text: &str) -> Vec<Reference> {
     let program = cel::Env::stdlib().compile(text).unwrap();
     let mut external = BTreeMap::new();
     let from = SymbolId::new("cel", &["doc"], "expression", SymbolKind::Function);
-    let (_, edges) =
+    let (_, references) =
         Analysis::new(&[], &[], &mut external).run(&program, &mapped(text), &from, ("doc", ""));
-    edges
+    references
 }
 
 /// The text a span covers on the first line of `text`.
@@ -37,10 +37,10 @@ fn covered(text: &str, span: Span) -> &str {
 }
 
 fn site_texts(text: &str, kind: ReferenceKind) -> Vec<String> {
-    edges_of(text)
+    references_of(text)
         .iter()
-        .filter(|edge| edge.kind == kind)
-        .map(|edge| covered(text, edge.span).to_owned())
+        .filter(|reference| reference.kind == kind)
+        .map(|reference| covered(text, reference.span).to_owned())
         .collect()
 }
 

@@ -2,7 +2,7 @@ import unittest
 from typing import Any
 
 from lang_python.regions import Remap, host_line, plan_snippets
-from tests.support import edges, fragment, index
+from tests.support import references, fragment, index
 
 LIB = {"pkg/__init__.py": "", "pkg/core.py": "def compute(x):\n    return x\n"}
 
@@ -61,7 +61,7 @@ class RegionTests(unittest.TestCase):
                 {**base, "id": "m::demo#function", "span": where},
                 {**base, "id": "m::gone#function", "span": elsewhere, "owner": "m::demo#function"},
             ],
-            "edges": [],
+            "references": [],
             "functions": [],
             "tests": [],
             "comments": [],
@@ -113,7 +113,7 @@ class RegionTests(unittest.TestCase):
         code = "def demo():\n    return compute(1)\n"
         text = "```python\n" + code + "```\n"
         result = index(LIB, regions=[host("README.md", text, code)])
-        found = edges(result, "README.md", "call")
+        found = references(result, "README.md", "call")
         self.assertEqual([e[2:] for e in found], [("pkg/core::compute#function", "syntactic")])
         self.assertTrue(any("matched by name" in n for n in result["notices"]))
 

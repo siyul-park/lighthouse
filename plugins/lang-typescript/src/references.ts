@@ -115,7 +115,7 @@ export class Uses {
 
   /** Imports, exports and the assignments that declare: true when the node is one and has been read. */
   private visitModuleItem(node: ts.Node, here: Node): boolean {
-    if (ts.isImportDeclaration(node)) this.importEdge(node.moduleSpecifier, node);
+    if (ts.isImportDeclaration(node)) this.importReference(node.moduleSpecifier, node);
     else if (ts.isExportDeclaration(node)) this.exportDeclaration(node, here);
     else if (ts.isImportEqualsDeclaration(node)) this.importEquals(node, here);
     else if (ts.isBinaryExpression(node) && this.declaresByAssignment(node)) this.visit(node.right, here);
@@ -178,7 +178,7 @@ export class Uses {
 
   private exportDeclaration(node: ts.ExportDeclaration, from: Node): void {
     if (node.moduleSpecifier !== undefined) {
-      this.importEdge(node.moduleSpecifier, node);
+      this.importReference(node.moduleSpecifier, node);
       return;
     }
     const clause = node.exportClause;
@@ -194,18 +194,18 @@ export class Uses {
 
   private importEquals(node: ts.ImportEqualsDeclaration, from: Node): void {
     const reference = node.moduleReference;
-    if (ts.isExternalModuleReference(reference)) this.importEdge(reference.expression, node);
+    if (ts.isExternalModuleReference(reference)) this.importReference(reference.expression, node);
     else this.visit(reference, from);
   }
 
   private importType(node: ts.ImportTypeNode, from: Node): void {
-    if (ts.isLiteralTypeNode(node.argument)) this.importEdge(node.argument.literal, node);
+    if (ts.isLiteralTypeNode(node.argument)) this.importReference(node.argument.literal, node);
     if (node.qualifier !== undefined) this.visit(node.qualifier, from);
     this.visitAll(node.typeArguments, from);
   }
 
   /** An `import` reference to the module a specifier names, with the import as written for its span. */
-  private importEdge(specifier: ts.Node, site: ts.Node): void {
+  private importReference(specifier: ts.Node, site: ts.Node): void {
     if (!ts.isStringLiteralLike(specifier)) return;
     const [to, resolution, external] = this.importTarget(specifier);
     this.sink.reference(
@@ -247,7 +247,7 @@ export class Uses {
     const callee = strip(node.expression);
     if (callee.kind === ts.SyntaxKind.ImportKeyword || isRequire(node)) {
       const [argument] = node.arguments;
-      if (argument !== undefined && ts.isStringLiteralLike(argument)) this.importEdge(argument, node);
+      if (argument !== undefined && ts.isStringLiteralLike(argument)) this.importReference(argument, node);
       this.visitAll(node.arguments, from);
       return;
     }

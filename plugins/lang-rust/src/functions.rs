@@ -2,9 +2,9 @@
 //! name index and the receiver types that are syntactically known), its
 //! normalized control flow, and the counts of its summary.
 
-mod edges;
 pub(crate) mod events;
 mod flow;
+mod references;
 pub(crate) mod signature;
 
 use std::collections::{HashMap, HashSet};
@@ -16,8 +16,8 @@ use syn::{
     visit::{self, Visit},
 };
 
-use edges::plain;
 use flow::{is_compound_assign, is_logic};
+use references::plain;
 
 use crate::{
     extent::{ident_span, span_of},

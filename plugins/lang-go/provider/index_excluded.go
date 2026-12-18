@@ -65,7 +65,7 @@ func (r *run) syntacticTests(rel string) {
 	r.fragments[rel] = frag
 }
 
-// targetsNamed are the edge targets of the symbols of the package at dir that
+// targetsNamed are the reference targets of the symbols of the package at dir that
 // tests name `name`: a function, type or interface by its name, a method as
 // `Type_Method`.
 func (r *run) targetsNamed(dir, name string) []string {

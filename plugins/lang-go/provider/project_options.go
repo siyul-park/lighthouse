@@ -22,7 +22,7 @@ type options struct {
 	// up on PATH. By default the `go` found on PATH, which is the project's own
 	// toolchain when a version manager shim is installed.
 	Go string `json:"go"`
-	// SmallInterfaces also reports `implements` edges for interfaces with a
+	// SmallInterfaces also reports `implements` for interfaces with a
 	// single method, which nearly every type satisfies by accident.
 	SmallInterfaces bool `json:"small_interfaces"`
 

@@ -405,9 +405,9 @@ fn reads_of_params_and_variables_resolve_to_what_the_document_declares() {
             .fragments
             .iter()
             .flat_map(|fragment| &fragment.references)
-            .filter(|edge| {
-                edge.kind == ReferenceKind::Read
-                    && matches!(&edge.to, Target::Path(path) if path == id)
+            .filter(|reference| {
+                reference.kind == ReferenceKind::Read
+                    && matches!(&reference.to, Target::Path(path) if path == id)
             })
             .count()
     };
@@ -575,11 +575,11 @@ fn a_variable_is_read_in_the_block_that_declares_it() {
             .fragments
             .iter()
             .flat_map(|fragment| &fragment.references)
-            .filter(|edge| {
-                edge.kind == ReferenceKind::Read
-                    && matches!(&edge.to, Target::Path(path) if path == id)
+            .filter(|reference| {
+                reference.kind == ReferenceKind::Read
+                    && matches!(&reference.to, Target::Path(path) if path == id)
             })
-            .filter_map(|edge| match &edge.from {
+            .filter_map(|reference| match &reference.from {
                 lighthouse_model::ucm::Node::Symbol(from) => Some(from.as_str().to_owned()),
                 _ => None,
             })

@@ -60,7 +60,7 @@ func TestProviderIndexRegions(t *testing.T) {
 		require.Len(t, onlyFragment(t, result).References, 2*4, "per fence: three imports (fmt, the module, the package it lacked) and a call")
 	})
 
-	t.Run("a name the prose defines is a syntactic edge to the bare name, and a notice", func(t *testing.T) {
+	t.Run("a name the prose defines is a syntactic reference to the bare name, and a notice", func(t *testing.T) {
 		root := regionProject(t)
 
 		result, _ := indexFences(t, root, []fence{{body: "fmt.Println(ql.Parse(text), Hello)\n"}})
@@ -68,10 +68,10 @@ func TestProviderIndexRegions(t *testing.T) {
 		require.Empty(t, result.Incomplete)
 		require.True(t, hasNotice(result, "do not type-check"), "%v", result.Notices)
 		var found []string
-		for _, edge := range onlyFragment(t, result).References {
-			if edge.Resolution == "syntactic" {
-				found = append(found, edge.Kind+" "+edge.To)
-				require.Equal(t, 2, edge.Span.Start.Line)
+		for _, reference := range onlyFragment(t, result).References {
+			if reference.Resolution == "syntactic" {
+				found = append(found, reference.Kind+" "+reference.To)
+				require.Equal(t, 2, reference.Span.Start.Line)
 			}
 		}
 		require.ElementsMatch(t, []string{"call Parse", "read text", "read Hello"}, found)
@@ -98,8 +98,8 @@ func TestProviderIndexRegions(t *testing.T) {
 		for _, symbol := range fragment.Symbols {
 			require.NotEqual(t, "main", symbol.Name)
 		}
-		for _, edge := range fragment.References {
-			require.GreaterOrEqual(t, edge.Span.Start.Line, 2)
+		for _, reference := range fragment.References {
+			require.GreaterOrEqual(t, reference.Span.Start.Line, 2)
 		}
 	})
 
@@ -293,12 +293,12 @@ func index(t *testing.T, root string, fences []fence, files []sdk.UnitRef) (answ
 func referenceTo(t *testing.T, result answer, name string) sdk.Reference {
 	t.Helper()
 	fragment := onlyFragment(t, result)
-	for _, edge := range fragment.References {
-		if strings.Contains(edge.To, "::"+name) {
-			return edge
+	for _, reference := range fragment.References {
+		if strings.Contains(reference.To, "::"+name) {
+			return reference
 		}
 	}
-	require.FailNow(t, "no edge to "+name, "%+v", fragment.References)
+	require.FailNow(t, "no reference to "+name, "%+v", fragment.References)
 	return sdk.Reference{}
 }
 

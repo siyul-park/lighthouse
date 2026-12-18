@@ -14,15 +14,15 @@ The Go language provider: loads packages with `go/packages`, type-checks with `g
 - `sdk/`: the part no language shapes: frames (`frame.go`), the serve loop and `Provider` (`server.go`), result encoding (`result.go`), protocol constants (`protocol.go`) and the wire types (`wire.go`, generated).
 - `provider/provider.go`: the `Provider` (manifest, `Index`); `index.go`, `index_unit.go`: one request and one unit to a `Fragment`.
 - `project_*.go`: the resolver and the options; `cache_*.go`: the fragment cache.
-- Roles, named after the `Fragment` field they fill: `symbols*.go`, `edges_*.go`, `functions_*.go` (events, forwarding), `flow.go`, `tests*.go`, `comments.go`, `regions*.go`; and `extent.go`, `generated.go`.
+- Roles, named after the `Fragment` field they fill: `symbols*.go`, `references*.go`, `functions_*.go` (events, forwarding), `flow.go`, `tests*.go`, `comments.go`, `regions*.go`; and `extent.go`, `generated.go`.
 
 ## Attributes and capabilities
 
 | Attribute | Source |
 | --- | --- |
 | `modules` | one per package, with `test_of` for external test packages |
-| `symbols` | functions, methods, types, struct fields, interface methods, constants, variables, tests; `extent`, `doc`, `optional`, `type_ref` of fields; `provides` of a type, `requires` and `edges` of an interface (method sets the host settles) |
-| `edges` | `calls`, `references`, `imports`, `implements`, `accesses-private` from `go/types`, with sites; `syntactic` for names the prose of a fence defines |
+| `symbols` | functions, methods, types, struct fields, interface methods, constants, variables, tests; `extent`, `doc`, `optional`, `type_ref` of fields; `provides` of a type, `requires` and `implementable` of an interface (method sets the host settles) |
+| `references` | `call`, `read`, `write`, `type`, `import` from `go/types`, each at its identifier; `external` for an import outside the module; `syntactic` for names the prose of a fence defines |
 | `functions` | flow, nesting, statements, tokens, signature, `events` (`panic`, error comparisons and assertions, `fmt.Errorf` without `%w`), `forwards_to`, `implementation`, `pending`, `constructs`, `configures`, `manual_assertions` |
 | `tests` | `Test*` functions and their `t.Run` subtests, with table or scenario style |
 | `comments` | every comment group, with its markers (the host reads the `Code generated ... DO NOT EDIT.` header) |
@@ -42,7 +42,7 @@ A Go fence of a Markdown file is a unit of its own, as an importer sees the modu
 - A fence with a `package` clause is a file as it is; declarations get `package main`; statements go in `func main`. The lines that wrap the fence are outside the host mapping, so a symbol, finding or fix that lands only on them is dropped, and what the wrapper declared or called is the unit's module's.
 - Imports the fence uses and does not write are settled by name: a name the standard library or the module holds once, or the root package of a requirement in the module cache, at once (`regions_known.go`); goimports (`golang.org/x/tools/imports`) is asked once for the module, for the names with several candidates or that only a requirement's sub-package may have. A name no one knows is left unresolved: prose defines names.
 - `context.package = "<dir>"` overlays the fence into that package, under its name, so unexported names resolve; its symbols belong to the package's own module (the fence is code in the package).
-- A fence that is not valid Go is a notice; one that does not type-check (names the prose defines) is counted in one notice and what resolves is reported. Neither is a gap. The names the type checker does not know are `syntactic` edges to the bare name (`calls Parse`, `references text`), which the model resolves when the project has one symbol so named.
+- A fence that is not valid Go is a notice; one that does not type-check (names the prose defines) is counted in one notice and what resolves is reported. Neither is a gap. The names the type checker does not know are `syntactic` references to the bare name (`calls Parse`, `references text`), which the model resolves when the project has one symbol so named.
 
 ## Conformance
 

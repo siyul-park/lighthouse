@@ -14,7 +14,7 @@ from lang_python.project import Resolver, resolver_of
 from lang_python.project import Scope
 from lang_python.tests import role_of, test_case
 from lang_python.functions import Functions, Types
-from lang_python.edges import Target, Uses
+from lang_python.references import Target, Uses
 from lang_python.visibility import Reach
 from lang_python.sdk.wire import (
     Fragment,

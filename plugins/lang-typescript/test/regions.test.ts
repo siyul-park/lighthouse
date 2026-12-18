@@ -94,9 +94,9 @@ describe("fences of a host file", () => {
     const result = index(root, host);
 
     const fragment = fragmentOf(result);
-    const call = fragment.references!.find((edge) => edge.kind === "call" && edge.to === GREET);
+    const call = fragment.references!.find((reference) => reference.kind === "call" && reference.to === GREET);
     assert.deepEqual(call?.span?.start, { line: 6, col: 1 });
-    const imported = fragment.references!.find((edge) => edge.kind === "import");
+    const imported = fragment.references!.find((reference) => reference.kind === "import");
     assert.equal(imported?.to, "src/index");
     assert.deepEqual(imported?.span?.start, { line: 4, col: 1 });
     assert.equal(fragment.file.path, "README.md");
@@ -135,13 +135,13 @@ describe("fences of a host file", () => {
     ]);
   });
 
-  it("degrade to syntactic edges for names the prose defines, with a notice and no gap", () => {
+  it("degrade to syntactic references for names the prose defines, with a notice and no gap", () => {
     const root = project();
 
     const result = index(root, markdown([{ body: 'greet("x");\nundefinedThing();\n' }]));
 
-    const edge = fragmentOf(result).references!.find((candidate) => candidate.to === "greet");
-    assert.equal(edge?.resolution, "syntactic");
+    const reference = fragmentOf(result).references!.find((candidate) => candidate.to === "greet");
+    assert.equal(reference?.resolution, "syntactic");
     assert.ok(
       result.units.flatMap((unit) => unit.notices ?? []).some((notice) => notice.includes("do not type-check")),
     );
@@ -176,7 +176,7 @@ describe("fences of a host file", () => {
 
     const fragment = fragmentOf(result);
     assert.equal(fragment.modules![0]!.path, ".lighthouse-snippets/README.md.1/snippet");
-    assert.ok(fragment.references!.some((edge) => edge.kind === "call" && edge.to === GREET));
+    assert.ok(fragment.references!.some((reference) => reference.kind === "call" && reference.to === GREET));
   });
 
   it("map through the indentation of a list item", () => {

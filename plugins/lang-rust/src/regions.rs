@@ -1,6 +1,6 @@
 //! The Rust fences of host files, each a unit of its own, as rustdoc reads a
 //! doctest: its own crate that uses the crate around the Markdown file from
-//! outside, so a `use <crate>::` path is an edge to the crate's public symbols.
+//! outside, so a `use <crate>::` path is an reference to the crate's public symbols.
 //! `context.crate` names a module file instead, and the fence is code
 //! inside that module, where `crate::` and `super::` resolve.
 //!
@@ -139,7 +139,7 @@ pub(crate) fn index(params: &IndexParams, files: &[&EmbeddedFile], options: &Opt
     state_editions(&root, &snippets, &mut by_host, &mut result);
     if let Some(first) = unresolved.first() {
         result.notices.push(format!(
-            "{} Rust fence(s) use names the project does not hold (another crate, or what the prose defines); their edges stay syntactic, e.g. in {first}",
+            "{} Rust fence(s) use names the project does not hold (another crate, or what the prose defines); their references stay syntactic, e.g. in {first}",
             unresolved.len()
         ));
     }
@@ -348,12 +348,12 @@ fn add(tree: &mut Tree, snippet: &Snippet, none: usize, result: &mut Found) {
 /// Whether the fence imports what the project holds no module for, the
 /// standard library excepted.
 fn imports_unknown(fragment: &Fragment, tree: &Tree) -> bool {
-    fragment.references.iter().any(|edge| {
-        edge.kind == ReferenceKind::Import
+    fragment.references.iter().any(|reference| {
+        reference.kind == ReferenceKind::Import
             && !matches!(
-                edge.to.split(['/', ':']).next(),
+                reference.to.split(['/', ':']).next(),
                 Some("std" | "core" | "alloc")
             )
-            && !tree.mods.iter().any(|module| module.path == edge.to)
+            && !tree.mods.iter().any(|module| module.path == reference.to)
     })
 }

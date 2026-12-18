@@ -12,7 +12,7 @@ import (
 // by symbol id.
 type methodSets struct {
 	provides, requires map[string][]string
-	edges              map[string]bool
+	implementable      map[string]bool
 	pending            map[string]sdk.Pending
 	implementation     map[string]bool
 }
@@ -59,8 +59,8 @@ func TestProviderMethodKeys(t *testing.T) {
 
 		require.Equal(t, []string{"A:func()()", "B:func()()"}, got.requires["p::J#interface"])
 		require.Equal(t, got.requires["p::J#interface"], got.provides["p::T#type"])
-		require.True(t, got.edges["p::J#interface"])
-		require.False(t, got.edges["p::I#interface"], "an interface of one method is not implementable")
+		require.True(t, got.implementable["p::J#interface"])
+		require.False(t, got.implementable["p::I#interface"], "an interface of one method is not implementable")
 	})
 
 	t.Run("a generic type provides the methods of its own instance", func(t *testing.T) {
@@ -109,7 +109,7 @@ func TestProviderPendingMethods(t *testing.T) {
 func setsOf(t *testing.T, root string, ids ...string) methodSets {
 	t.Helper()
 	sets := methodSets{
-		provides: map[string][]string{}, requires: map[string][]string{}, edges: map[string]bool{},
+		provides: map[string][]string{}, requires: map[string][]string{}, implementable: map[string]bool{},
 		pending: map[string]sdk.Pending{}, implementation: map[string]bool{},
 	}
 	units := unitRefs(t, root)
@@ -131,7 +131,7 @@ func setsOf(t *testing.T, root string, ids ...string) methodSets {
 	for _, unit := range result.Units {
 		for _, fragment := range unit.Fragments {
 			for _, s := range fragment.Symbols {
-				sets.provides[s.ID], sets.requires[s.ID], sets.edges[s.ID] = s.Provides, s.Requires, s.Implementable
+				sets.provides[s.ID], sets.requires[s.ID], sets.implementable[s.ID] = s.Provides, s.Requires, s.Implementable
 			}
 			for _, f := range fragment.Functions {
 				if f.Pending != nil {

@@ -3,7 +3,7 @@ import unittest
 
 from lang_python.provider import ALIASES, Provider, language
 
-from tests.support import edges, fragment, index, request, symbols, write_project
+from tests.support import references, fragment, index, request, symbols, write_project
 
 
 class ManifestTests(unittest.TestCase):
@@ -96,7 +96,7 @@ class AttributeTests(unittest.TestCase):
     def test_module_level_statements_are_a_bodyless_module_function(self):
         result = index({"m.py": "def f():\n    pass\n\n\nf()\n"})
         self.assertIn("m::<module>#function", symbols(result, "m.py"))
-        self.assertIn(("call", "m::<module>#function", "m::f#function", "semantic"), edges(result, "m.py"))
+        self.assertIn(("call", "m::<module>#function", "m::f#function", "semantic"), references(result, "m.py"))
         names = [fn["symbol"] for fn in fragment(result, "m.py")["functions"]]
         self.assertNotIn("m::<module>#function", names)
 
@@ -111,7 +111,7 @@ class EdgeTests(unittest.TestCase):
                 "        self.use(a)\n",
             }
         )
-        found = edges(result, "pkg/b.py")
+        found = references(result, "pkg/b.py")
         self.assertIn(("import", "pkg/b", "pkg/a", "semantic"), found)
         self.assertIn(("call", "pkg/b::B::use#method", "pkg/a::A::go#method", "semantic"), found)
         self.assertIn(("call", "pkg/b::B::use#method", "pkg/b::B::use#method", "semantic"), found)
@@ -128,7 +128,7 @@ class EdgeTests(unittest.TestCase):
         self.assertEqual(found["m::A::items#field"]["owner"], "m::A#type")
         self.assertIn("m::A::last#field", found)
         self.assertNotIn("m::A::shared#field", found)
-        refs = edges(result, "m.py")
+        refs = references(result, "m.py")
         self.assertIn(("write", "m::A::__init__#method", "m::A::items#field", "semantic"), refs)
         self.assertIn(("read", "m::A::add#method", "m::A::items#field", "semantic"), refs)
         self.assertIn(("write", "m::A::add#method", "m::A::last#field", "semantic"), refs)
@@ -139,12 +139,12 @@ class EdgeTests(unittest.TestCase):
                 "m.py": "class A:\n    def go(self):\n        pass\n\n\ndef f(x):\n    x.go()\n    x.nothing()\n",
             }
         )
-        found = edges(result, "m.py", "call")
+        found = references(result, "m.py", "call")
         self.assertEqual(found, [("call", "m::f#function", "m::A::go#method", "syntactic")])
 
     def test_a_local_that_shadows_a_module_name_is_not_an_edge(self):
         result = index({"m.py": "def g():\n    pass\n\n\ndef f():\n    g = 1\n    return g\n"})
-        self.assertEqual(edges(result, "m.py", "read"), [])
+        self.assertEqual(references(result, "m.py", "read"), [])
 
     def test_implements_runs_to_project_interfaces_and_abstract_classes(self):
         result = index(
@@ -153,7 +153,7 @@ class EdgeTests(unittest.TestCase):
                 "class B(ABC):\n    pass\n\n\nclass C(P, B):\n    pass\n\n\nclass D(C):\n    pass\n"
             }
         )
-        found = edges(result, "m.py")
+        found = references(result, "m.py")
         self.assertIn(("type", "m::C#type", "m::P#interface", "semantic"), found)
         self.assertIn(("type", "m::C#type", "m::B#type", "semantic"), found)
         self.assertIn(("type", "m::D#type", "m::C#type", "semantic"), found)
@@ -163,7 +163,7 @@ class EdgeTests(unittest.TestCase):
 
     def test_a_relative_import_that_resolves_nowhere_is_a_notice(self):
         result = index({"m.py": "from .ghost import x\n"})
-        self.assertEqual(edges(result, "m.py", "import"), [("import", "m", "ghost", "syntactic")])
+        self.assertEqual(references(result, "m.py", "import"), [("import", "m", "ghost", "syntactic")])
         self.assertTrue(any("relative import" in n for n in result["notices"]))
 
     def test_an_import_is_external_unless_the_project_holds_the_module(self):
@@ -183,7 +183,7 @@ class EdgeTests(unittest.TestCase):
                 "use.py": "import p.m\nimport ns.x.y\n\n\ndef use():\n    p.m.f()\n    ns.x.y.g()\n",
             }
         )
-        found = edges(result, "use.py")
+        found = references(result, "use.py")
         self.assertIn(("call", "use::use#function", "src/p/m::f#function", "semantic"), found)
         self.assertIn(("call", "use::use#function", "ns/x/y::g#function", "semantic"), found)
 

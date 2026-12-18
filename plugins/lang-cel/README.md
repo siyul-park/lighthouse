@@ -10,14 +10,14 @@ The bundled CEL plugin: the CEL functions Lighthouse implements beyond the `cel`
 
 - `libraries/`: one library per module (`bind`, `glob`, `graph`, `lists`, `order`, `regex`); library ids are `lang-cel/<name>` and each manifest lists the functions it registers.
 - `language/`: the `cel` provider (`source.rs`); it indexes selected regions (never files) at the coordinates of the host file.
-- `language/analysis/`: `names` (the functions an expression can call, as symbols), `metrics` (size and shape, the `functions` attribute) and `spans` (where a call or field lies, the sites of `edges`).
+- `language/analysis/`: `names` (the functions an expression can call, as symbols), `metrics` (size and shape, the `functions` attribute) and `spans` (where a call or field lies, the places of `references`).
 
 ## Attributes and capabilities
 
 | Attribute | Source |
 | --- | --- |
 | `symbols` | the functions an expression can call |
-| `edges` | `calls` and `references` with sites |
+| `references` | `call` and `read`, each at its identifier |
 | `functions` | size and shape of an expression |
 
 Capabilities: `semantic-references`, `extent`, `complete-references`, `overlays`.
@@ -25,7 +25,7 @@ Capabilities: `semantic-references`, `extent`, `complete-references`, `overlays`
 ## Project model
 
 - A library registers exactly the functions its manifest lists; the registry unions the manifests into the function catalog that load-time checks and the generated docs read.
-- The parser's offsets are byte offsets with the last byte of a token as the stop, so the end of a site is `stop + 1`; the tests of `analysis` pin the sites of an identifier, a call and a field.
+- The parser's offsets are byte offsets with the last byte of a token as the stop, so the end of a span is `stop + 1`; the tests of `analysis` pin the spans of an identifier, a call and a field.
 - A rule's document is `Kind:name`; a rule resolves the shared variables of the pack named by the part of its name before the last `/`.
 
 ## Conformance

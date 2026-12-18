@@ -227,7 +227,7 @@ impl Extractor<'_> {
         }
     }
 
-    /// Records the summary, the edges and, for tests, the test case of one
+    /// Records the summary, the references and, for tests, the test case of one
     /// function; functions declared in its body follow as symbols of their own.
     fn summarize(
         &mut self,

@@ -191,7 +191,7 @@ func (u *unit) function(d *ast.FuncDecl) {
 }
 
 // summarize records the function summary, the body's call and reference
-// edges and, for test entry points, the test case.
+// references and, for test entry points, the test case.
 func (u *unit) summarize(d *ast.FuncDecl, id string, isTestCase bool) {
 	if d.Body == nil {
 		return
@@ -339,7 +339,7 @@ func (u *unit) blank(s *ast.ValueSpec, d *ast.GenDecl) {
 }
 
 // initializer records what the initializer of a package variable uses, as
-// edges of the variable: a function named in a table of handlers is used there.
+// references of the variable: a function named in a table of handlers is used there.
 func (u *unit) initializer(from string, values []ast.Expr) {
 	w := &uses{
 		res:     u.res,

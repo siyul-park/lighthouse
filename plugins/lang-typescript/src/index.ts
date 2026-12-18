@@ -177,7 +177,7 @@ export function index(request: Request): Map<Snippet, Fragment> {
 }
 
 function unresolvedNotice(count: number): string {
-  return `${count} import(s) resolve to no file (dependencies not installed, or paths the configuration does not map); their edges are syntactic`;
+  return `${count} import(s) resolve to no file (dependencies not installed, or paths the configuration does not map); their references are syntactic`;
 }
 
 function language(snippet: Snippet): string {
