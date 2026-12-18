@@ -143,12 +143,18 @@ function holdsEachCase(call: TestCall): boolean {
     if (found) return;
     const nested = ts.isCallExpression(node) ? calleeOf(node) : undefined;
     if (nested?.suite === true) return;
-    // A row builder (`it.each(rows)` with no title) declares no case.
-    if (nested?.each === true && testCallOf(node as ts.CallExpression) !== undefined) found = true;
+    // A row builder (`it.each(rows)`) declares no case; applying it, `(title, fn)`, does.
+    if (nested?.each === true && isApplied(node as ts.CallExpression)) found = true;
     else ts.forEachChild(node, visit);
   };
   visit(call.callback.body);
   return found;
+}
+
+/** Whether a call applies what another call or a template built: `it.each(rows)(title, fn)`. */
+function isApplied(call: ts.CallExpression): boolean {
+  const callee = unwrap(call.expression);
+  return ts.isCallExpression(callee) || ts.isTaggedTemplateExpression(callee);
 }
 
 function isRow(element: ts.Expression): boolean {

@@ -118,4 +118,19 @@ describe("the case style of a test", () => {
     );
     assert.deepEqual(found, { outer: "scenario" });
   });
+
+  it("is a table for a `describe` whose own case is an applied `.each` with a computed title", () => {
+    const found = styles(
+      [
+        "const name = 'rows';",
+        "describe('computed', () => {",
+        "  it.each([[1], [2]])(name, (n) => {});",
+        "});",
+        "describe('templated', () => {",
+        "  it.each([[1], [2]])(`rows ${name}`, (n) => {});",
+        "});",
+      ].join("\n"),
+    );
+    assert.deepEqual(found, { computed: "table", templated: "table" });
+  });
 });
