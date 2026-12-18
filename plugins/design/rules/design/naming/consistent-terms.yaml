@@ -7,7 +7,9 @@ metadata:
 spec:
   title: One concept has one term
   context: Consistent vocabulary makes cross-package APIs easier to discover. Same-named
-    types are appropriate only when they represent the same concept.
+    types are appropriate only when they represent the same concept. The check
+    suspects homonyms only, a name several modules export; it cannot see two names
+    for one concept, so the synonym half of the requirement is left to review.
   scope:
     subject: symbol
   languages:
