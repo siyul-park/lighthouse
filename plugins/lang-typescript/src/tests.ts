@@ -16,8 +16,8 @@ export interface TestCall {
   suite: boolean;
 }
 
-/** The test a call declares: `describe("x", fn)`, `it.skip("x", fn)`, `test.each(rows)("x", fn)`. */
-export function testCallOf(call: ts.CallExpression): TestCall | undefined {
+/** What the callee of a call says it is: `describe`, `it.skip`, `test.each(rows)`; none when it is no test call. */
+export function calleeOf(call: ts.CallExpression): { each: boolean; suite: boolean } | undefined {
   let each = false;
   let suite = false;
   let current: ts.Expression = call.expression;
@@ -26,7 +26,7 @@ export function testCallOf(call: ts.CallExpression): TestCall | undefined {
     if (ts.isIdentifier(current)) {
       if (!TEST_NAMES.has(current.text)) return undefined;
       suite = SUITE_NAMES.has(current.text);
-      break;
+      return { each, suite };
     }
     if (ts.isPropertyAccessExpression(current)) {
       each ||= current.name.text === "each";
@@ -37,6 +37,13 @@ export function testCallOf(call: ts.CallExpression): TestCall | undefined {
       return undefined;
     }
   }
+}
+
+/** The test a call declares: `describe("x", fn)`, `it.skip("x", fn)`, `test.each(rows)("x", fn)`. */
+export function testCallOf(call: ts.CallExpression): TestCall | undefined {
+  const callee = calleeOf(call);
+  if (callee === undefined) return undefined;
+  const { each, suite } = callee;
   const [first] = call.arguments;
   if (first === undefined || !ts.isStringLiteralLike(first)) return undefined;
   const callback = [...call.arguments]
@@ -130,7 +137,7 @@ function holdsEachCase(call: TestCall): boolean {
   let found = false;
   const visit = (node: ts.Node): void => {
     if (found) return;
-    const nested = ts.isCallExpression(node) ? testCallOf(node) : undefined;
+    const nested = ts.isCallExpression(node) ? calleeOf(node) : undefined;
     if (nested?.suite === true) return;
     if (nested?.each === true) found = true;
     else ts.forEachChild(node, visit);
