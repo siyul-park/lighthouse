@@ -12,14 +12,28 @@ Derived from: Lighthouse, docs/principles/design.md#naming
 
 ```go invalid
 package sample
-type Store struct { item []Item; users User }
-func (s Store) GetItems() []Item { return s.item }
+
+// Total sums the amounts.
+func Total(amount []int) int {
+	sum := 0
+	for _, a := range amount {
+		sum += a
+	}
+	return sum
+}
 ```
 
 ```go valid
 package sample
-type Store struct { items []Item; user User }
-func (s Store) GetItems() []Item { return s.items }
+
+// Total sums the amounts.
+func Total(amounts []int) int {
+	sum := 0
+	for _, a := range amounts {
+		sum += a
+	}
+	return sum
+}
 ```
 
-Also: rust, python
+Also: rust, python, typescript

@@ -12,10 +12,20 @@ Derived from: Lighthouse, docs/principles/design.md#concurrency; Martin, Clean C
 
 ```go invalid
 package sample
+
+func doWork() {}
+
+// Start launches a goroutine that can never be stopped.
 func Start() { go func() { for { doWork() } }() }
 ```
 
 ```go valid
 package sample
+
+import "context"
+
+func doWork() {}
+
+// Start launches a goroutine that stops with the context.
 func Start(ctx context.Context) { go func() { for ctx.Err() == nil { doWork() } }() }
 ```

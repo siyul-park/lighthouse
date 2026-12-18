@@ -11,12 +11,20 @@ A borrowed value SHOULD NOT escape the lifetime or ownership boundary that makes
 Derived from: Lighthouse, docs/principles/design.md#types-and-apis
 
 ```rust invalid
+/// Parser input.
 pub struct Parser { input: String }
+
+/// Returns a view that lives as long as the parser borrow.
 pub fn view<'a>(p: &'a Parser) -> &'a str { p.input.as_str() }
-pub fn leaked<'a>(p: &'a Parser) -> &'a mut String { &mut p.input }
+
+/// Returns a view whose lifetime is forged past the parser.
+pub fn leaked(p: &Parser) -> &'static str { unsafe { std::mem::transmute::<&str, &'static str>(p.input.as_str()) } }
 ```
 
 ```rust valid
+/// Parser input.
 pub struct Parser { input: String }
+
+/// Returns a view tied to the parser borrow.
 pub fn view(p: &Parser) -> &str { p.input.as_str() }
 ```

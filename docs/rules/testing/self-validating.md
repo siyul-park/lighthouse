@@ -12,12 +12,31 @@ Derived from: Lighthouse, docs/principles/testing.md#evidence; Martin, Clean Cod
 
 ```go invalid
 package sample
-func TestOutput(t *testing.T) { fmt.Println(run()) /* inspect output manually */ }
+
+import (
+	"fmt"
+	"testing"
+)
+
+func run() int { return 2 }
+
+func TestOutput(t *testing.T) {
+	fmt.Println(run()) // inspect the output manually
+}
 ```
 
 ```go valid
 package sample
-func TestOutput(t *testing.T) { if got := run(); got != want { t.Fatalf("got %v want %v", got, want) } }
+
+import "testing"
+
+func run() int { return 2 }
+
+func TestOutput(t *testing.T) {
+	if got := run(); got != 2 {
+		t.Fatalf("got %d, want 2", got)
+	}
+}
 ```
 
-Also: python
+Also: python, rust, typescript

@@ -10,44 +10,27 @@ An interface SHOULD be defined at the point that consumes behavior, and SHOULD e
 
 Derived from: Lighthouse, docs/principles/design.md#dependency-direction
 
-```gomod invalid go.mod
-module example.com/app
-
-go 1.26
-```
-
-```go invalid domain/domain.go
-package domain
-
-import "example.com/app/infra"
-
-func Load() string { return infra.Read() }
-```
-
-```go invalid infra/infra.go
+```go invalid
 package infra
 
-func Read() string { return "" }
+// Store reads values.
+type Store interface{ Read() string }
+
+// FileStore reads values from a file.
+type FileStore struct{}
+
+// Read returns the stored value.
+func (FileStore) Read() string { return "" }
 ```
 
-```gomod valid go.mod
-module example.com/app
-
-go 1.26
-```
-
-```go valid domain/domain.go
+```go valid
 package domain
 
-import "example.com/app/infra"
+// Store reads values.
+type Store interface{ Read() string }
 
-func Load() string { return infra.Read() }
+// Load reads through the store.
+func Load(store Store) string { return store.Read() }
 ```
 
-```go valid infra/infra.go
-package infra
-
-func Read() string { return "" }
-```
-
-Also: python
+Also: python, rust, typescript

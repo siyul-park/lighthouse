@@ -12,15 +12,45 @@ Derived from: Lighthouse, docs/principles/testing.md#evidence; Martin, Clean Cod
 
 ```go invalid
 package sample
+
+import "testing"
+
 var shared int
-func TestFirst(t *testing.T) { shared++; if shared != 1 { t.Fatal() } }
-func TestSecond(t *testing.T) { if shared != 1 { t.Fatal() } }
+
+func TestFirst(t *testing.T) {
+	shared++
+	if shared != 1 {
+		t.Fatalf("got %d", shared)
+	}
+}
+
+func TestSecond(t *testing.T) {
+	if shared != 1 {
+		t.Fatalf("got %d", shared)
+	}
+}
 ```
 
 ```go valid
 package sample
-func TestFirst(t *testing.T) { got := compute(); if got != 1 { t.Fatal() } }
-func TestSecond(t *testing.T) { got := compute(); if got != 2 { t.Fatal() } }
+
+import "testing"
+
+func TestFirst(t *testing.T) {
+	count := 0
+	count++
+	if count != 1 {
+		t.Fatalf("got %d", count)
+	}
+}
+
+func TestSecond(t *testing.T) {
+	count := 0
+	count += 2
+	if count != 2 {
+		t.Fatalf("got %d", count)
+	}
+}
 ```
 
-Also: python
+Also: python, rust, typescript

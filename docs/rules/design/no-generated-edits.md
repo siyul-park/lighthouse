@@ -15,6 +15,9 @@ Derived from: Lighthouse, docs/principles/design.md#types-and-apis
 
 package sample
 
+// Kind is an enumeration.
+type Kind int
+
 // Hand-patched: the generator would write "unknown" here.
 func (k Kind) String() string { return "other" }
 ```
@@ -24,7 +27,10 @@ func (k Kind) String() string { return "other" }
 
 package sample
 
+// Kind is an enumeration.
+type Kind int
+
 func (k Kind) String() string { return "unknown" }
 ```
 
-Also: python
+Also: python, rust, typescript

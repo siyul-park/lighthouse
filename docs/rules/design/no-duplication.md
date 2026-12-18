@@ -13,23 +13,38 @@ Derived from: Lighthouse, docs/principles/design.md#principles; Martin, Clean Co
 ```go invalid
 package sample
 
+import "strings"
+
 func parseName(s string) string {
-	if s == "" { return "" }; return strings.TrimSpace(s)
+	if s == "" {
+		return ""
+	}
+	return strings.TrimSpace(s)
 }
+
 func parseKey(s string) string {
-	if s == "" { return "" }; return strings.TrimSpace(s)
+	if s == "" {
+		return ""
+	}
+	return strings.TrimSpace(s)
 }
 ```
 
 ```go valid
 package sample
 
+import "strings"
+
 func normalizeName(s string) string {
-	if s == "" { return "" }
+	if s == "" {
+		return ""
+	}
 	return strings.TrimSpace(s)
 }
+
 func parseName(s string) string { return normalizeName(s) }
+
 func parseKey(s string) string { return normalizeName(s) }
 ```
 
-Also: cel, python
+Also: cel, python, rust, typescript

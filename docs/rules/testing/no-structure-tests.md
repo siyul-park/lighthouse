@@ -10,14 +10,32 @@ Tests SHOULD NOT be added solely to exercise implementation structure when they 
 
 Derived from: Lighthouse, docs/principles/testing.md#evidence
 
-```go invalid
-package sample
-func TestBehavior(t *testing.T) { run(); if got := state(); got != "unexpected" { t.Fatal() } }
+```go invalid cache_test.go
+package cache
+
+import "testing"
+
+func TestPutUsesAMap(t *testing.T) {
+	c := New()
+	c.Put("a", 1)
+	if len(c.slots) != 1 {
+		t.Fatalf("got %d slots", len(c.slots))
+	}
+}
 ```
 
-```go valid
-package sample
-func TestBehavior(t *testing.T) { run(); if got := state(); got != "expected" { t.Fatalf("got %q", got) } }
+```go valid cache_test.go
+package cache
+
+import "testing"
+
+func TestPutThenGet(t *testing.T) {
+	c := New()
+	c.Put("a", 1)
+	if got, ok := c.Get("a"); !ok || got != 1 {
+		t.Fatalf("got %d, %v", got, ok)
+	}
+}
 ```
 
-Also: python
+Also: python, rust, typescript

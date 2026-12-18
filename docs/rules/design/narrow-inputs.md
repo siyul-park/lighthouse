@@ -13,15 +13,39 @@ Derived from: Lighthouse, docs/principles/design.md#functions; Go proverb: accep
 ```go invalid
 package api
 
-type Application struct { DB *sql.DB; Logger *log.Logger; Clock Clock }
-func FindUser(app *Application, id string) User { return app.DB.Find(id) }
+import (
+	"database/sql"
+	"log"
+)
+
+// User is an account holder.
+type User struct{ Name string }
+
+// Application bundles every dependency of the program.
+type Application struct {
+	DB     *sql.DB
+	Logger *log.Logger
+}
+
+// FindUser loads a user, though it only needs the database.
+func FindUser(app *Application, id string) User {
+	var user User
+	_ = app.DB.QueryRow("select name from users where id = ?", id).Scan(&user.Name)
+	return user
+}
 ```
 
 ```go valid
 package api
 
-type UserReader interface { Find(string) User }
+// User is an account holder.
+type User struct{ Name string }
+
+// UserReader finds users.
+type UserReader interface{ Find(string) User }
+
+// FindUser loads a user through the capability it needs.
 func FindUser(users UserReader, id string) User { return users.Find(id) }
 ```
 
-Also: python
+Also: python, rust, typescript

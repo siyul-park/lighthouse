@@ -13,14 +13,31 @@ Derived from: Lighthouse, docs/principles/design.md#types-and-apis; Martin, Clea
 ```go invalid
 package sample
 
+import (
+	"log"
+	"time"
+)
+
+// Client talks to a server.
+type Client struct{}
+
+// NewClient builds a client from positional optional settings.
 func NewClient(url string, timeout time.Duration, retries int, insecure bool, logger *log.Logger, cache bool) *Client { return nil }
 ```
 
 ```go valid
 package sample
 
+import "time"
+
+// Client talks to a server.
+type Client struct{}
+
+// ClientOptions holds the optional settings.
 type ClientOptions struct { Timeout time.Duration; Retries int; Insecure bool }
+
+// NewClient builds a client.
 func NewClient(url string, opts ClientOptions) *Client { return nil }
 ```
 
-Also: python
+Also: python, rust, typescript

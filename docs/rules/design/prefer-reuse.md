@@ -23,8 +23,11 @@ func Open() *Store { return DefaultStoreFactory{}.New() }
 ```go valid
 package sample
 
+// Store holds data.
 type Store struct{}
+
+// Open returns a store.
 func Open() *Store { return &Store{} }
 ```
 
-Also: python
+Also: python, rust, typescript

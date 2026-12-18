@@ -12,12 +12,54 @@ Derived from: Lighthouse, docs/principles/testing.md#organization; Martin, Clean
 
 ```go invalid
 package sample
-func TestStore(t *testing.T) { got := store.Get(); if got != want { t.Fatal() }; t.Run("missing", func(t *testing.T) { store.GetMissing() }) }
+
+import "testing"
+
+type store struct{ items map[string]int }
+
+func (s *store) get(key string) (int, bool) {
+	v, ok := s.items[key]
+	return v, ok
+}
+
+func TestStore(t *testing.T) {
+	s := &store{items: map[string]int{"a": 1}}
+	if v, _ := s.get("a"); v != 1 {
+		t.Fatal("a is missing")
+	}
+	t.Run("missing", func(t *testing.T) {
+		if _, ok := s.get("b"); ok {
+			t.Fatal("b is present")
+		}
+	})
+}
 ```
 
 ```go valid
 package sample
-func TestStore(t *testing.T) { t.Run("present", func(t *testing.T) { got := store.Get(); if got != want { t.Fatal() } }) }
+
+import "testing"
+
+type store struct{ items map[string]int }
+
+func (s *store) get(key string) (int, bool) {
+	v, ok := s.items[key]
+	return v, ok
+}
+
+func TestStore(t *testing.T) {
+	s := &store{items: map[string]int{"a": 1}}
+	t.Run("present", func(t *testing.T) {
+		if v, _ := s.get("a"); v != 1 {
+			t.Fatal("a is missing")
+		}
+	})
+	t.Run("missing", func(t *testing.T) {
+		if _, ok := s.get("b"); ok {
+			t.Fatal("b is present")
+		}
+	})
+}
 ```
 
-Also: python
+Also: python, rust, typescript

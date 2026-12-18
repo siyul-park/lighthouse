@@ -12,12 +12,57 @@ Derived from: Lighthouse, docs/principles/testing.md#evidence; Martin, Clean Cod
 
 ```go invalid
 package sample
-require.Eventually(t, func() bool { counter++; return counter > 1 }, time.Second, time.Millisecond)
+
+import (
+	"testing"
+	"time"
+)
+
+func waitFor(t *testing.T, cond func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(time.Second)
+	for time.Now().Before(deadline) {
+		if cond() {
+			return
+		}
+		time.Sleep(time.Millisecond)
+	}
+	t.Fatal("condition not met")
+}
+
+func TestCounterPasses2(t *testing.T) {
+	counter := 0
+	waitFor(t, func() bool {
+		counter++
+		return counter > 1
+	})
+}
 ```
 
 ```go valid
 package sample
-require.Eventually(t, func() bool { return store.Ready() }, time.Second, time.Millisecond)
+
+import (
+	"testing"
+	"time"
+)
+
+func waitFor(t *testing.T, cond func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(time.Second)
+	for time.Now().Before(deadline) {
+		if cond() {
+			return
+		}
+		time.Sleep(time.Millisecond)
+	}
+	t.Fatal("condition not met")
+}
+
+func TestStoreBecomesReady(t *testing.T) {
+	ready := true
+	waitFor(t, func() bool { return ready })
+}
 ```
 
-Also: python
+Also: python, rust, typescript

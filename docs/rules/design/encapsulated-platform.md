@@ -12,14 +12,60 @@ Derived from: Lighthouse, docs/principles/design.md#types-and-apis
 
 ```go invalid
 package sample
-func Load() { if runtime.GOOS == "windows" { /* windows code */ } else { /* unix code */ } }
-func Save() { if runtime.GOOS == "windows" { /* windows code */ } else { /* unix code */ } }
+
+import "runtime"
+
+// Load returns the config path.
+func Load() string {
+	if runtime.GOOS == "windows" {
+		return `C:\tool\config`
+	}
+	return "/etc/tool/config"
+}
+
+// Save returns the cache path.
+func Save() string {
+	if runtime.GOOS == "windows" {
+		return `C:\tool\cache`
+	}
+	return "/var/cache/tool"
+}
 ```
 
 ```go valid
 package sample
-type Platform interface { Load(); Save() }
-func NewPlatform() Platform { if runtime.GOOS == "windows" { return windowsPlatform{} }; return unixPlatform{} }
+
+import "runtime"
+
+// Platform hides what differs between operating systems.
+type Platform interface {
+	Load() string
+	Save() string
+}
+
+type windows struct{}
+
+// Load returns the config path.
+func (windows) Load() string { return `C:\tool\config` }
+
+// Save returns the cache path.
+func (windows) Save() string { return `C:\tool\cache` }
+
+type unix struct{}
+
+// Load returns the config path.
+func (unix) Load() string { return "/etc/tool/config" }
+
+// Save returns the cache path.
+func (unix) Save() string { return "/var/cache/tool" }
+
+// NewPlatform returns the platform this program runs on.
+func NewPlatform() Platform {
+	if runtime.GOOS == "windows" {
+		return windows{}
+	}
+	return unix{}
+}
 ```
 
-Also: python
+Also: python, rust, typescript

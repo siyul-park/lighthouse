@@ -12,12 +12,35 @@ Derived from: Lighthouse, docs/principles/design.md#errors; Martin, Clean Code (
 
 ```go invalid
 package sample
-func Load() error { return storage.Get() }
+
+type store struct{}
+
+func (store) get() error { return nil }
+
+var storage store
+
+// Load returns storage errors without saying which operation failed.
+func Load() error { return storage.get() }
 ```
 
 ```go valid
 package sample
-func Load() error { if err := storage.Get(); err != nil { return fmt.Errorf("load account: %w", err) }; return nil }
+
+import "fmt"
+
+type store struct{}
+
+func (store) get() error { return nil }
+
+var storage store
+
+// Load adds the operation to storage errors.
+func Load() error {
+	if err := storage.get(); err != nil {
+		return fmt.Errorf("load account: %w", err)
+	}
+	return nil
+}
 ```
 
-Also: python
+Also: python, rust, typescript

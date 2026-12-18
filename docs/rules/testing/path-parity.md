@@ -10,14 +10,43 @@ When multiple execution paths implement the same public contract, tests SHOULD p
 
 Derived from: Lighthouse, docs/principles/testing.md#evidence
 
-```go invalid
-package sample
-func TestBehavior(t *testing.T) { run(); if got := state(); got != "unexpected" { t.Fatal() } }
+```go invalid store_test.go
+package store
+
+import "testing"
+
+func TestMemoryGetReturnsWhatWasPut(t *testing.T) {
+	s := NewMemory()
+	if err := s.Put("a", "1"); err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := s.Get("a"); !ok || got != "1" {
+		t.Fatalf("got %q, %v", got, ok)
+	}
+}
 ```
 
-```go valid
-package sample
-func TestBehavior(t *testing.T) { run(); if got := state(); got != "expected" { t.Fatalf("got %q", got) } }
+```go valid store_test.go
+package store
+
+import "testing"
+
+func TestStoreGetReturnsWhatWasPut(t *testing.T) {
+	stores := map[string]Store{
+		"memory": NewMemory(),
+		"file":   NewFile(t.TempDir()),
+	}
+	for name, s := range stores {
+		t.Run(name, func(t *testing.T) {
+			if err := s.Put("a", "1"); err != nil {
+				t.Fatal(err)
+			}
+			if got, ok := s.Get("a"); !ok || got != "1" {
+				t.Fatalf("got %q, %v", got, ok)
+			}
+		})
+	}
+}
 ```
 
-Also: python
+Also: python, rust, typescript

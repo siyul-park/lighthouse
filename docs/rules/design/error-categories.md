@@ -12,16 +12,37 @@ Derived from: Lighthouse, docs/principles/design.md#errors; Martin, Clean Code (
 
 ```go invalid
 package sample
-return fmt.Errorf("bad input")
-return fmt.Errorf("not found")
-return fmt.Errorf("permission denied")
+
+import "fmt"
+
+// Find looks a user up.
+func Find(id string) error {
+	return fmt.Errorf("user not found")
+}
+
+// Get fetches a user.
+func Get(id string) error {
+	return fmt.Errorf("user not found")
+}
 ```
 
 ```go valid
 package sample
-var ErrBadInput = errors.New("bad input")
-var ErrNotFound = errors.New("not found")
-var ErrPermissionDenied = errors.New("permission denied")
+
+import "errors"
+
+// ErrNotFound reports that no user has the given ID.
+var ErrNotFound = errors.New("user not found")
+
+// Find looks a user up.
+func Find(id string) error {
+	return ErrNotFound
+}
+
+// Get fetches a user.
+func Get(id string) error {
+	return ErrNotFound
+}
 ```
 
-Also: python
+Also: python, rust, typescript

@@ -13,16 +13,26 @@ Derived from: Lighthouse, docs/principles/design.md#types-and-apis; Martin, Clea
 ```go invalid
 package sample
 
+// User exposes its data and also owns persistence behavior.
 type User struct { ID string; Name string; validate func() error; cached *User }
+
+// Save persists the user.
 func (u *User) Save() error { return u.validate() }
 ```
 
 ```go valid
 package sample
 
+import "database/sql"
+
+// User is plain data.
 type User struct { ID string; Name string }
+
+// UserStore owns persistence.
 type UserStore struct { db *sql.DB }
+
+// Save persists the user.
 func (s UserStore) Save(u User) error { return nil }
 ```
 
-Also: python
+Also: python, rust, typescript

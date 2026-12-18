@@ -25,4 +25,4 @@ func buildUserURL(id string) string { return pathFor("users", id) }
 func buildTeamURL(id string) string { return pathFor("teams", id) }
 ```
 
-Also: python
+Also: python, rust, typescript

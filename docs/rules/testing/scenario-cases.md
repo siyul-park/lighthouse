@@ -12,13 +12,59 @@ Derived from: Lighthouse, docs/principles/testing.md#organization
 
 ```go invalid
 package sample
-func TestAccount(t *testing.T) { a := NewAccount(); a.Deposit(2); a.Withdraw(1); a.Close(); if a.Balance() != 1 { t.Fatal() } }
+
+import "testing"
+
+type account struct{ balance int }
+
+func (a *account) Deposit(n int)  { a.balance += n }
+func (a *account) Withdraw(n int) { a.balance -= n }
+func (a *account) Close()         {}
+
+func TestAccount(t *testing.T) {
+	var a account
+	a.Deposit(2)
+	if a.balance != 2 {
+		t.Fatal("deposit")
+	}
+	a.Withdraw(1)
+	if a.balance != 1 {
+		t.Fatal("withdraw")
+	}
+	a.Close()
+	if a.balance != 1 {
+		t.Fatal("close")
+	}
+}
 ```
 
 ```go valid
 package sample
-func TestDeposit(t *testing.T) { a := NewAccount(); a.Deposit(2); if a.Balance() != 2 { t.Fatal() } }
-func TestWithdraw(t *testing.T) { a := NewAccount(); a.Deposit(2); a.Withdraw(1); if a.Balance() != 1 { t.Fatal() } }
+
+import "testing"
+
+type account struct{ balance int }
+
+func (a *account) Deposit(n int)  { a.balance += n }
+func (a *account) Withdraw(n int) { a.balance -= n }
+func (a *account) Close()         {}
+
+func TestDeposit(t *testing.T) {
+	var a account
+	a.Deposit(2)
+	if a.balance != 2 {
+		t.Fatalf("got %d", a.balance)
+	}
+}
+
+func TestWithdraw(t *testing.T) {
+	var a account
+	a.Deposit(2)
+	a.Withdraw(1)
+	if a.balance != 1 {
+		t.Fatalf("got %d", a.balance)
+	}
+}
 ```
 
-Also: python
+Also: python, rust, typescript

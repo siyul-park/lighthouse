@@ -13,15 +13,28 @@ Derived from: Lighthouse, docs/principles/design.md#types-and-apis; Martin, Clea
 ```go invalid
 package sample
 
-type Store struct { path string }
+// Store keeps data at a path.
+type Store struct{ path string }
+
+// NewStore returns a Store for path.
 func NewStore(path string) *Store { return &Store{path: path} }
 ```
 
 ```go valid
 package sample
 
-type Store struct { path string }
-func NewStore(path string) (*Store, error) { if path == "" { return nil, errors.New("empty path") }; return &Store{path: path}, nil }
+import "errors"
+
+// Store keeps data at a path.
+type Store struct{ path string }
+
+// NewStore returns a Store for path, or an error when path is empty.
+func NewStore(path string) (*Store, error) {
+	if path == "" {
+		return nil, errors.New("empty path")
+	}
+	return &Store{path: path}, nil
+}
 ```
 
-Also: python
+Also: python, rust, typescript

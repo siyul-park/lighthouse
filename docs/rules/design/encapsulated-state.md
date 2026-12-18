@@ -13,15 +13,41 @@ Derived from: Lighthouse, docs/principles/design.md#types-and-apis
 ```go invalid
 package sample
 
-type Session struct { Token string; Expiry time.Time }
-func Refresh(s *Session) { s.Token = renew(); s.Expiry = time.Now().Add(time.Hour) }
+import "time"
+
+// Session holds credentials.
+type Session struct {
+	Token  string
+	Expiry time.Time
+}
+
+func renew() string { return "" }
+
+// Refresh renews a session from outside its owner.
+func Refresh(s *Session) {
+	s.Token = renew()
+	s.Expiry = time.Now().Add(time.Hour)
+}
 ```
 
 ```go valid
 package sample
 
-type Session struct { token string; expiry time.Time }
-func (s *Session) Refresh() { s.token = renew(); s.expiry = time.Now().Add(time.Hour) }
+import "time"
+
+// Session holds credentials.
+type Session struct {
+	token  string
+	expiry time.Time
+}
+
+func renew() string { return "" }
+
+// Refresh renews the session.
+func (s *Session) Refresh() {
+	s.token = renew()
+	s.expiry = time.Now().Add(time.Hour)
+}
 ```
 
-Also: python
+Also: python, rust, typescript

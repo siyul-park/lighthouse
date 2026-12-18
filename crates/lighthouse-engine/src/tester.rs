@@ -124,7 +124,7 @@ impl<'a> RuleTester<'a> {
     /// rules are checked side by side and their failures put in catalog
     /// order.
     pub fn check_all(&self) -> Vec<String> {
-        let rules: Vec<&Rule> = self.catalog.rules().filter(|d| d.automated()).collect();
+        let rules: Vec<&Rule> = self.catalog.rules().filter(|d| d.has_check()).collect();
         let pool = lighthouse_graph::worker_pool()
             .thread_name(|n| format!("lighthouse-check-{n}"))
             .build();

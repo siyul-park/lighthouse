@@ -13,29 +13,69 @@ Derived from: Martin, Clean Code (2008), G34 Functions Should Descend Only One L
 ```go invalid
 package sample
 
+import "encoding/binary"
+
+// Order is a placed order.
+type Order struct {
+	ID    string
+	Lines []Line
+}
+
+// Line is one line of an order.
+type Line struct{ Qty int }
+
+type sender struct{}
+
+func (sender) Send([]byte) error { return nil }
+
+var queue sender
+
+func validate(Order) error { return nil }
+
+// Publish validates an order and sends it.
 func Publish(order Order) error {
-    if err := validate(order); err != nil {
-        return err
-    }
-    buf := make([]byte, 0, 64)
-    buf = append(buf, order.ID...)
-    buf = append(buf, 0)
-    for i := range order.Lines {
-        buf = binary.BigEndian.AppendUint32(buf, uint32(order.Lines[i].Qty))
-    }
-    return queue.Send(buf)
+	if err := validate(order); err != nil {
+		return err
+	}
+	buf := make([]byte, 0, 64)
+	buf = append(buf, order.ID...)
+	buf = append(buf, 0)
+	for i := range order.Lines {
+		buf = binary.BigEndian.AppendUint32(buf, uint32(order.Lines[i].Qty))
+	}
+	return queue.Send(buf)
 }
 ```
 
 ```go valid
 package sample
 
+// Order is a placed order.
+type Order struct {
+	ID    string
+	Lines []Line
+}
+
+// Line is one line of an order.
+type Line struct{ Qty int }
+
+type sender struct{}
+
+func (sender) Send([]byte) error { return nil }
+
+var queue sender
+
+func validate(Order) error { return nil }
+
+func encode(Order) []byte { return nil }
+
+// Publish validates an order and sends it.
 func Publish(order Order) error {
-    if err := validate(order); err != nil {
-        return err
-    }
-    return queue.Send(encode(order))
+	if err := validate(order); err != nil {
+		return err
+	}
+	return queue.Send(encode(order))
 }
 ```
 
-Also: rust, python
+Also: rust, python, typescript

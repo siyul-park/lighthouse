@@ -10,44 +10,28 @@ Lower-level or reusable symbols SHOULD express their responsibility in the most 
 
 Derived from: Lighthouse, docs/principles/design.md#dependency-direction
 
-```gomod invalid go.mod
-module example.com/app
+```go invalid
+package cache
 
-go 1.26
+// Load returns the entry for key, with a rule only the admin screen needs.
+func Load(key, role string) string {
+	if role == "admin" {
+		return "admin:" + key
+	}
+	return key
+}
 ```
 
-```go invalid domain/domain.go
-package domain
+```go valid
+package cache
 
-import "example.com/app/infra"
-
-func Load() string { return infra.Read() }
+// Load returns the entry for key, shortened to at most n bytes.
+func Load(key string, n int) string {
+	if n > len(key) {
+		n = len(key)
+	}
+	return key[:n]
+}
 ```
 
-```go invalid infra/infra.go
-package infra
-
-func Read() string { return "" }
-```
-
-```gomod valid go.mod
-module example.com/app
-
-go 1.26
-```
-
-```go valid domain/domain.go
-package domain
-
-import "example.com/app/infra"
-
-func Load() string { return infra.Read() }
-```
-
-```go valid infra/infra.go
-package infra
-
-func Read() string { return "" }
-```
-
-Also: python
+Also: python, rust, typescript

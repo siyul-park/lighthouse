@@ -22,8 +22,11 @@ type StoreV2 = Store
 ```go valid
 package sample
 
+// Store opens the store.
 type Store struct{}
+
+// Open opens the store.
 func (Store) Open() error { return nil }
 ```
 
-Also: python
+Also: python, rust, typescript
