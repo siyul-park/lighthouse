@@ -1046,6 +1046,25 @@
           "to": "io"
         },
         {
+          "external": true,
+          "from": {
+            "symbol": ".::ErrNotFound#var"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 29,
+              "line": 10
+            },
+            "start": {
+              "col": 26,
+              "line": 10
+            }
+          },
+          "to": "errors::New"
+        },
+        {
           "from": {
             "symbol": ".::Custom::Is#method"
           },
@@ -1064,6 +1083,44 @@
           "to": ".::ErrNotFound"
         },
         {
+          "external": true,
+          "from": {
+            "symbol": ".::Fetch#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 68,
+              "line": 27
+            },
+            "start": {
+              "col": 65,
+              "line": 27
+            }
+          },
+          "to": "context::Context::Err"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": ".::Must#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 8,
+              "line": 33
+            },
+            "start": {
+              "col": 3,
+              "line": 33
+            }
+          },
+          "to": "panic"
+        },
+        {
           "from": {
             "symbol": ".::Compare#function"
           },
@@ -1080,6 +1137,63 @@
             }
           },
           "to": ".::ErrNotFound"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": ".::Wrapped#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 50,
+              "line": 44
+            },
+            "start": {
+              "col": 44,
+              "line": 44
+            }
+          },
+          "to": "fmt::Errorf"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": ".::Wrapping#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 51,
+              "line": 46
+            },
+            "start": {
+              "col": 45,
+              "line": 46
+            }
+          },
+          "to": "fmt::Errorf"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": ".::Plain#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 50,
+              "line": 48
+            },
+            "start": {
+              "col": 44,
+              "line": 48
+            }
+          },
+          "to": "fmt::Errorf"
         },
         {
           "from": {
@@ -1172,6 +1286,25 @@
           "to": ".::ErrNotFound"
         },
         {
+          "external": true,
+          "from": {
+            "symbol": ".::ConstFormat#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 54,
+              "line": 79
+            },
+            "start": {
+              "col": 48,
+              "line": 79
+            }
+          },
+          "to": "fmt::Errorf"
+        },
+        {
           "from": {
             "symbol": ".::ConstFormat#function"
           },
@@ -1188,6 +1321,101 @@
             }
           },
           "to": ".::format"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": ".::Concat#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 49,
+              "line": 81
+            },
+            "start": {
+              "col": 43,
+              "line": 81
+            }
+          },
+          "to": "fmt::Errorf"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": ".::Dynamic#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 60,
+              "line": 83
+            },
+            "start": {
+              "col": 54,
+              "line": 83
+            }
+          },
+          "to": "fmt::Errorf"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": ".::Indexed#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 50,
+              "line": 85
+            },
+            "start": {
+              "col": 44,
+              "line": 85
+            }
+          },
+          "to": "fmt::Errorf"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": ".::Star#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 54,
+              "line": 87
+            },
+            "start": {
+              "col": 48,
+              "line": 87
+            }
+          },
+          "to": "fmt::Errorf"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": ".::NoArgs#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 40,
+              "line": 89
+            },
+            "start": {
+              "col": 34,
+              "line": 89
+            }
+          },
+          "to": "fmt::Errorf"
         }
       ],
       "symbols": [
@@ -2648,6 +2876,25 @@
             }
           },
           "to": ".::Holder"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": ".::Stat#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 22,
+              "line": 46
+            },
+            "start": {
+              "col": 18,
+              "line": 46
+            }
+          },
+          "to": "os::Stat"
         },
         {
           "from": {

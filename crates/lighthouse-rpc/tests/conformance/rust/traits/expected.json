@@ -227,6 +227,24 @@
             "symbol": "traits::Shape::describe#method"
           },
           "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 7
+            },
+            "start": {
+              "col": 9,
+              "line": 7
+            }
+          },
+          "to": "format!"
+        },
+        {
+          "from": {
+            "symbol": "traits::Shape::describe#method"
+          },
+          "kind": "call",
           "resolution": "syntactic",
           "span": {
             "end": {

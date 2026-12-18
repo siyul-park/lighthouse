@@ -243,7 +243,7 @@ impl Extractor<'_> {
             self.reference(
                 u.kind,
                 Node::Symbol(id.to_owned()),
-                (u.to.clone(), false),
+                (u.to.clone(), u.external),
                 u.resolution,
                 u.span,
             );
@@ -344,7 +344,7 @@ impl Extractor<'_> {
             self.reference(
                 u.kind,
                 Node::Symbol(id.clone()),
-                (u.to.clone(), false),
+                (u.to.clone(), u.external),
                 u.resolution,
                 u.span,
             );

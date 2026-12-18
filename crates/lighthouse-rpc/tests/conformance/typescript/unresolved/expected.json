@@ -172,6 +172,44 @@
           "to": "src/shared"
         },
         {
+          "external": true,
+          "from": {
+            "symbol": "src/u::run#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 8,
+              "line": 6
+            },
+            "start": {
+              "col": 3,
+              "line": 6
+            }
+          },
+          "to": "missing-package::thing"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": "src/u::run#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 12,
+              "line": 7
+            },
+            "start": {
+              "col": 8,
+              "line": 7
+            }
+          },
+          "to": "./gone::gone::call"
+        },
+        {
           "from": {
             "symbol": "src/u::run#function"
           },

@@ -126,6 +126,26 @@
           "to": "test_roles::Sample#type"
         },
         {
+          "external": true,
+          "from": {
+            "symbol": "test_roles::sample#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 19
+            },
+            "start": {
+              "col": 9,
+              "line": 19
+            }
+          },
+          "to": "pytest::fixture",
+          "when": "load"
+        },
+        {
           "from": {
             "symbol": "test_roles::sample#function"
           },

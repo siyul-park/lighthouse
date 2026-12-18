@@ -252,6 +252,24 @@
           "from": {
             "symbol": "scopes::Holder::method#method"
           },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 40,
+              "line": 38
+            },
+            "start": {
+              "col": 35,
+              "line": 38
+            }
+          },
+          "to": "range"
+        },
+        {
+          "from": {
+            "symbol": "scopes::Holder::method#method"
+          },
           "kind": "read",
           "resolution": "semantic",
           "span": {

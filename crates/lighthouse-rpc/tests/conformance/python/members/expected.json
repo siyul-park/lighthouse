@@ -232,6 +232,25 @@
           "to": "functools"
         },
         {
+          "external": true,
+          "from": {
+            "symbol": "classes::traced#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 21,
+              "line": 6
+            },
+            "start": {
+              "col": 16,
+              "line": 6
+            }
+          },
+          "to": "functools::wraps"
+        },
+        {
           "from": {
             "symbol": "classes::Outer::Inner::read#method"
           },
@@ -289,6 +308,25 @@
           "from": {
             "symbol": "classes::Outer::title#method"
           },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 28
+            },
+            "start": {
+              "col": 6,
+              "line": 28
+            }
+          },
+          "to": "property",
+          "when": "load"
+        },
+        {
+          "from": {
+            "symbol": "classes::Outer::title#method"
+          },
           "kind": "read",
           "resolution": "semantic",
           "span": {
@@ -302,6 +340,43 @@
             }
           },
           "to": "classes::Outer::name#field"
+        },
+        {
+          "from": {
+            "symbol": "classes::Outer::title#method"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 31,
+              "line": 30
+            },
+            "start": {
+              "col": 26,
+              "line": 30
+            }
+          },
+          "to": "title"
+        },
+        {
+          "from": {
+            "symbol": "classes::Outer::title#method"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 32
+            },
+            "start": {
+              "col": 12,
+              "line": 32
+            }
+          },
+          "to": "setter",
+          "when": "load"
         },
         {
           "from": {
@@ -326,6 +401,25 @@
             "symbol": "classes::Outer::make#method"
           },
           "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 36
+            },
+            "start": {
+              "col": 6,
+              "line": 36
+            }
+          },
+          "to": "staticmethod",
+          "when": "load"
+        },
+        {
+          "from": {
+            "symbol": "classes::Outer::make#method"
+          },
+          "kind": "call",
           "resolution": "semantic",
           "span": {
             "end": {
@@ -338,6 +432,25 @@
             }
           },
           "to": "classes::Outer::__init__#method"
+        },
+        {
+          "from": {
+            "symbol": "classes::Outer::build#method"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 40
+            },
+            "start": {
+              "col": 6,
+              "line": 40
+            }
+          },
+          "to": "classmethod",
+          "when": "load"
         },
         {
           "from": {
@@ -502,6 +615,24 @@
           },
           "to": "classes::Outer#type",
           "when": "load"
+        },
+        {
+          "from": {
+            "symbol": "classes::Child::show#method"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 21,
+              "line": 55
+            },
+            "start": {
+              "col": 16,
+              "line": 55
+            }
+          },
+          "to": "super"
         },
         {
           "from": {

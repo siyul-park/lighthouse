@@ -287,6 +287,24 @@
             "symbol": "bins[bin:bins]::main#function"
           },
           "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 12,
+              "line": 4
+            },
+            "start": {
+              "col": 5,
+              "line": 4
+            }
+          },
+          "to": "println!"
+        },
+        {
+          "from": {
+            "symbol": "bins[bin:bins]::main#function"
+          },
+          "kind": "call",
           "resolution": "syntactic",
           "span": {
             "end": {

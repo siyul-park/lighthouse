@@ -755,6 +755,25 @@
           "to": ".::inner"
         },
         {
+          "external": true,
+          "from": {
+            "symbol": ".::inner#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 52,
+              "line": 122
+            },
+            "start": {
+              "col": 49,
+              "line": 122
+            }
+          },
+          "to": "len"
+        },
+        {
           "from": {
             "symbol": ".::Tree::left0#method"
           },

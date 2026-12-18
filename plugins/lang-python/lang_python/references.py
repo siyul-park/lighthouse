@@ -142,11 +142,13 @@ class Uses:
         finally:
             self.when = saved
 
-    def _reference(self, kind: ReferenceKind, source: Node, to: str, span: Span, resolution: Resolution) -> None:
+    def _reference(
+        self, kind: ReferenceKind, source: Node, to: str, span: Span, resolution: Resolution, external: bool = False
+    ) -> None:
         if self.when == "load":
-            self.sink.load_reference(kind, source, Target(to), span, resolution)
+            self.sink.load_reference(kind, source, Target(to, external), span, resolution)
         else:
-            self.sink.reference(kind, source, Target(to), span, resolution)
+            self.sink.reference(kind, source, Target(to, external), span, resolution)
 
     def _children(self, node: ast.AST, scope: Scope, owner: Node) -> None:
         for child in ast.iter_child_nodes(node):
@@ -380,6 +382,8 @@ class Uses:
             self._to_decl(value.decl, span_of(node), owner, "call" if call else "read", "semantic")
         elif value is None and self.fence and self._undefined(node.id, scope):
             self._by_name(node.id, span_of(node), owner, "call" if call else "read", members=False)
+        elif call and not isinstance(value, InstanceVal):
+            self._outside(node, scope, owner, span_of(node))
 
     def _write_name(self, node: ast.Name, scope: Scope, owner: Node) -> None:
         """A name that is assigned, augmented or deleted writes the declaration it resolves to; a local is no one's."""
@@ -403,6 +407,8 @@ class Uses:
             return
         base = self.resolver.expr_value(node.value, scope)
         if isinstance(base, ModuleVal) and base.loc is None:
+            if call:
+                self._outside(node, scope, owner, site)
             return
         found = None if base is None else self.resolver.attribute(base, node.attr)
         if isinstance(found, DeclVal):
@@ -413,6 +419,36 @@ class Uses:
             return
         else:
             self._by_name(node.attr, site, owner, how, members=True)
+        if call and not isinstance(found, DeclVal):
+            self._outside(node, scope, owner, site)
+
+    def _outside(self, callee: ast.Name | ast.Attribute, scope: Scope, owner: Node, site: Span) -> None:
+        """A call of a name no declaration of the project answers. Written through an import, it is named by the
+        module as imported and the names after it (`pytest::mark::parametrize`), whatever the import binds it to;
+        a builtin or a global is named as written; a method of a value is named by itself, since the value is not
+        the project's. A call of a local name is a call of a value of the code, which has no name."""
+        names: list[str] = []
+        head: ast.expr = callee
+        while isinstance(head, ast.Attribute):
+            names.insert(0, head.attr)
+            head = head.value
+        if not isinstance(head, ast.Name):
+            self._reference("call", owner, names[-1], site, "unresolved")
+            return
+        imported = self.resolver.imported(head.id, scope)
+        if imported is not None:
+            self._reference("call", owner, "::".join([*imported, *names]), site, "syntactic", external=True)
+            return
+        symbol = scope.symbol(head.id)
+        if symbol is not None and (symbol.is_local() or symbol.is_parameter() or symbol.is_free()):
+            if names:
+                self._reference("call", owner, names[-1], site, "unresolved")
+            return
+        if head.id in self.decls.top or self.resolver.lookup(head.id, scope) is not None:
+            if names:
+                self._reference("call", owner, names[-1], site, "unresolved")
+            return
+        self._reference("call", owner, "::".join([head.id, *names]), site, "unresolved")
 
     def _is_super(self, expr: ast.expr, scope: Scope) -> bool:
         return (

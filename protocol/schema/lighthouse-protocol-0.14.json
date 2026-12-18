@@ -1193,7 +1193,7 @@
         },
         "capabilities": {
           "default": [],
-          "description": "Known values: `semantic-references`, `extent`,\n`complete-references`, `overlays` and `source-ast`.\nHosts ignore unknown values. `comments` is not one: it is derived from\n`comments` above, and a manifest that lists it is refused.",
+          "description": "Known values: `semantic-references`, `calls`, `extent`,\n`complete-references`, `overlays` and `source-ast`.\nHosts ignore unknown values. `comments` is not one: it is derived from\n`comments` above, and a manifest that lists it is refused.",
           "items": {
             "type": "string"
           },
@@ -1642,6 +1642,11 @@
         {
           "const": "heuristic",
           "description": "A guess: the reference says the source may use the target, never that it\ndoes. Analyzers that count calls or dependencies ignore such references; a\nrule asking whether something might be used may honor them.",
+          "type": "string"
+        },
+        {
+          "const": "unresolved",
+          "description": "The name is stated as written and nothing denotes it: the target of a\nmethod called on a value whose type is unknown, or of a macro. The host\nnever looks it up among the symbols of the project.",
           "type": "string"
         }
       ]

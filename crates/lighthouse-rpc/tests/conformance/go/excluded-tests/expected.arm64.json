@@ -248,6 +248,25 @@
             }
           },
           "to": ".::Foo"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": ".::TestFoo#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 10,
+              "line": 7
+            },
+            "start": {
+              "col": 5,
+              "line": 7
+            }
+          },
+          "to": "testing::T::Fatal"
         }
       ],
       "symbols": [

@@ -374,6 +374,26 @@
           "to": "other"
         },
         {
+          "external": true,
+          "from": {
+            "symbol": "signatures::Config#type"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 10
+            },
+            "start": {
+              "col": 2,
+              "line": 10
+            }
+          },
+          "to": "dataclasses::dataclass",
+          "when": "load"
+        },
+        {
           "from": {
             "symbol": "signatures::Config::parent#field"
           },
@@ -485,6 +505,25 @@
           "from": {
             "symbol": "signatures::Service::create#method"
           },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 27
+            },
+            "start": {
+              "col": 6,
+              "line": 27
+            }
+          },
+          "to": "classmethod",
+          "when": "load"
+        },
+        {
+          "from": {
+            "symbol": "signatures::Service::create#method"
+          },
           "kind": "type",
           "resolution": "semantic",
           "span": {
@@ -534,6 +573,25 @@
             }
           },
           "to": "signatures::Service::__init__#method"
+        },
+        {
+          "from": {
+            "symbol": "signatures::Service::pure#method"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 31
+            },
+            "start": {
+              "col": 6,
+              "line": 31
+            }
+          },
+          "to": "staticmethod",
+          "when": "load"
         },
         {
           "from": {

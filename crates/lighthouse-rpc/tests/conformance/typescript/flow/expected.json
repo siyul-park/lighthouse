@@ -202,6 +202,42 @@
       "references": [
         {
           "from": {
+            "symbol": "src/flow::shapes#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 24,
+              "line": 37
+            },
+            "start": {
+              "col": 19,
+              "line": 37
+            }
+          },
+          "to": "JSON::parse"
+        },
+        {
+          "from": {
+            "symbol": "src/flow::shapes#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 44
+            },
+            "start": {
+              "col": 9,
+              "line": 44
+            }
+          },
+          "to": "forEach"
+        },
+        {
+          "from": {
             "symbol": "src/flow::fact#function"
           },
           "kind": "call",

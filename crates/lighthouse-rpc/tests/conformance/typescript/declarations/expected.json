@@ -59,6 +59,25 @@
             }
           },
           "to": "src/types"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": "src/use::sides#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 28,
+              "line": 4
+            },
+            "start": {
+              "col": 24,
+              "line": 4
+            }
+          },
+          "to": "./types::make"
         }
       ],
       "symbols": [

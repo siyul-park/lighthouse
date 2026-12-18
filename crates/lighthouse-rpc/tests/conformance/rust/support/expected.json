@@ -77,6 +77,24 @@
             "symbol": "app/tests::adds#test"
           },
           "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 9
+            },
+            "start": {
+              "col": 9,
+              "line": 9
+            }
+          },
+          "to": "assert_eq!"
+        },
+        {
+          "from": {
+            "symbol": "app/tests::adds#test"
+          },
+          "kind": "call",
           "resolution": "syntactic",
           "span": {
             "end": {
@@ -228,7 +246,26 @@
           "test_of": "fixtures"
         }
       ],
-      "references": [],
+      "references": [
+        {
+          "from": {
+            "symbol": "fixtures::sample#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 2
+            },
+            "start": {
+              "col": 13,
+              "line": 2
+            }
+          },
+          "to": "unwrap"
+        }
+      ],
       "symbols": [
         {
           "extent": {

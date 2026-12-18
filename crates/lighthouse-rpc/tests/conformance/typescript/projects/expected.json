@@ -34,7 +34,26 @@
           "path": "lib/src/text"
         }
       ],
-      "references": [],
+      "references": [
+        {
+          "from": {
+            "symbol": "lib/src/text::shout#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 26,
+              "line": 2
+            },
+            "start": {
+              "col": 15,
+              "line": 2
+            }
+          },
+          "to": "toUpperCase"
+        }
+      ],
       "symbols": [
         {
           "extent": {

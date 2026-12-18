@@ -248,7 +248,7 @@ func (u *unit) usages(d *ast.FuncDecl) ([]usage, []occurrence) {
 func (u *unit) siteReferences(from string, occurrences []occurrence) {
 	for _, use := range occurrences {
 		span := span(u.fset, use.at.Pos(), use.at.End())
-		u.referenceAt(use.kind, sdk.Node{Symbol: from}, reference{to: use.to, span: span})
+		u.referenceAt(use.kind, sdk.Node{Symbol: from}, reference{to: use.to, span: span, external: use.external})
 	}
 }
 

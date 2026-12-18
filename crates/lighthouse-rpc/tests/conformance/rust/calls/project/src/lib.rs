@@ -85,3 +85,16 @@ pub fn chain() -> u32 {
     c.bump();
     c.count
 }
+
+pub fn outside(items: Vec<u32>, text: &str) -> u32 {
+    let n: u32 = text.parse().unwrap();
+    let mut a = 1;
+    let mut b = 2;
+    std::mem::swap(&mut a, &mut b);
+    Option::unwrap(Some(n));
+    println!("{n}");
+    if items.is_empty() {
+        std::panic!("none");
+    }
+    todo!()
+}

@@ -89,7 +89,7 @@ export class Unit implements ReferenceSink {
       ...(external === true ? { external } : {}),
     });
     if (kind === "import" && resolution === "syntactic" && !to.startsWith("node:")) this.unresolved++;
-    if (kind !== "import") {
+    if (kind !== "import" && external !== true && resolution !== "unresolved") {
       const set = this.targets.get(owner) ?? new Set<string>();
       set.add(to);
       this.targets.set(owner, set);

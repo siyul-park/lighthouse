@@ -30,7 +30,7 @@ variants! {
     visibility: Visibility { Public, Private, Internal }
     role: SymbolRole { TestHelper, Fixture }
     reference_kind: ReferenceKind { Call, Read, Write, Type, Import }
-    resolution: Resolution { Semantic, Syntactic, Heuristic }
+    resolution: Resolution { Semantic, Syntactic, Heuristic, Unresolved }
     flow_kind: FlowKind { If, ElseIf, Else, Switch, Loop, Catch, Jump, Logic, Recursion }
     event_kind: EventKind { Panic, Unwrap, ErrorCompare, ErrorAssert, ErrorfUnwrapped }
     test_style: TestStyle { Table, Scenario }

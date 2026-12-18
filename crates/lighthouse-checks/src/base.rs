@@ -201,10 +201,18 @@ pub(crate) fn reference_ids<'a>(
 pub(crate) fn reference(project: &dyn Model, r: &Reference, file: &Path, id: &str) -> Value {
     let to = match &r.to {
         Target::Resolved(n) => graph_node(project, n),
-        Target::Path(p) => json!({
-            "kind": "", "id": p, "module": "", "name": p,
-            "qualified_name": p, "external": r.external,
-        }),
+        Target::Path(p) => {
+            // A name nothing in the project declares: the module is what
+            // leads the `::` path, the name what ends it.
+            let (module, name) = match p.split_once("::") {
+                Some((module, _)) => (module, p.rsplit("::").next().unwrap_or(p)),
+                None => ("", p.as_str()),
+            };
+            json!({
+                "kind": "", "id": p, "module": module, "name": name,
+                "qualified_name": p, "external": r.external,
+            })
+        }
     };
     json!({
         "kind": r.kind.as_str(),

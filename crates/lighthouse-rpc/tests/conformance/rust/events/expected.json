@@ -365,6 +365,96 @@
       "references": [
         {
           "from": {
+            "symbol": "events::first#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 34,
+              "line": 9
+            },
+            "start": {
+              "col": 28,
+              "line": 9
+            }
+          },
+          "to": "unwrap"
+        },
+        {
+          "from": {
+            "symbol": "events::first#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 25,
+              "line": 9
+            },
+            "start": {
+              "col": 19,
+              "line": 9
+            }
+          },
+          "to": "copied"
+        },
+        {
+          "from": {
+            "symbol": "events::first#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 9
+            },
+            "start": {
+              "col": 11,
+              "line": 9
+            }
+          },
+          "to": "first"
+        },
+        {
+          "from": {
+            "symbol": "events::named#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 36,
+              "line": 13
+            },
+            "start": {
+              "col": 30,
+              "line": 13
+            }
+          },
+          "to": "expect"
+        },
+        {
+          "from": {
+            "symbol": "events::named#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 13
+            },
+            "start": {
+              "col": 12,
+              "line": 13
+            }
+          },
+          "to": "parse"
+        },
+        {
+          "from": {
             "symbol": "events::named#function"
           },
           "kind": "read",
@@ -383,6 +473,96 @@
         },
         {
           "from": {
+            "symbol": "events::never#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 17
+            },
+            "start": {
+              "col": 5,
+              "line": 17
+            }
+          },
+          "to": "unreachable!"
+        },
+        {
+          "from": {
+            "symbol": "events::later#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 9,
+              "line": 21
+            },
+            "start": {
+              "col": 5,
+              "line": 21
+            }
+          },
+          "to": "todo!"
+        },
+        {
+          "from": {
+            "symbol": "events::missing#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 25
+            },
+            "start": {
+              "col": 5,
+              "line": 25
+            }
+          },
+          "to": "unimplemented!"
+        },
+        {
+          "from": {
+            "symbol": "events::fails#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 30
+            },
+            "start": {
+              "col": 9,
+              "line": 30
+            }
+          },
+          "to": "panic!"
+        },
+        {
+          "from": {
+            "symbol": "events::inner#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 30,
+              "line": 38
+            },
+            "start": {
+              "col": 24,
+              "line": 38
+            }
+          },
+          "to": "unwrap"
+        },
+        {
+          "from": {
             "symbol": "events::inner#function"
           },
           "kind": "call",
@@ -398,6 +578,78 @@
             }
           },
           "to": "events::inner::helper#function"
+        },
+        {
+          "from": {
+            "symbol": "events::inner::helper#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 23,
+              "line": 36
+            },
+            "start": {
+              "col": 17,
+              "line": 36
+            }
+          },
+          "to": "unwrap"
+        },
+        {
+          "from": {
+            "symbol": "events::flipped#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 43
+            },
+            "start": {
+              "col": 7,
+              "line": 43
+            }
+          },
+          "to": "unwrap_err"
+        },
+        {
+          "from": {
+            "symbol": "events::declared#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 53
+            },
+            "start": {
+              "col": 11,
+              "line": 53
+            }
+          },
+          "to": "value"
+        },
+        {
+          "from": {
+            "symbol": "events::quiet#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 57
+            },
+            "start": {
+              "col": 13,
+              "line": 57
+            }
+          },
+          "to": "map"
         }
       ],
       "symbols": [

@@ -200,6 +200,25 @@
       ],
       "references": [
         {
+          "external": true,
+          "from": {
+            "symbol": ".::Store::Read#method"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 39,
+              "line": 16
+            },
+            "start": {
+              "col": 36,
+              "line": 16
+            }
+          },
+          "to": "len"
+        },
+        {
           "from": {
             "symbol": ".::Store::Read#method"
           },

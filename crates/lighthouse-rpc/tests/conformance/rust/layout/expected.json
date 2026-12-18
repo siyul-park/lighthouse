@@ -121,6 +121,42 @@
       "references": [
         {
           "from": {
+            "symbol": "layout::private_sum#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 22,
+              "line": 7
+            },
+            "start": {
+              "col": 19,
+              "line": 7
+            }
+          },
+          "to": "sum"
+        },
+        {
+          "from": {
+            "symbol": "layout::private_sum#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 7
+            },
+            "start": {
+              "col": 12,
+              "line": 7
+            }
+          },
+          "to": "iter"
+        },
+        {
+          "from": {
             "module": "layout/tests"
           },
           "kind": "import",
@@ -136,6 +172,24 @@
             }
           },
           "to": "layout"
+        },
+        {
+          "from": {
+            "symbol": "layout/tests::adds#test"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 16
+            },
+            "start": {
+              "col": 9,
+              "line": 16
+            }
+          },
+          "to": "assert_eq!"
         },
         {
           "from": {
@@ -160,6 +214,24 @@
             "symbol": "layout/tests::adds_many#test"
           },
           "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 22,
+              "line": 22
+            },
+            "start": {
+              "col": 13,
+              "line": 22
+            }
+          },
+          "to": "assert_eq!"
+        },
+        {
+          "from": {
+            "symbol": "layout/tests::adds_many#test"
+          },
+          "kind": "call",
           "resolution": "syntactic",
           "span": {
             "end": {
@@ -172,6 +244,24 @@
             }
           },
           "to": "layout::add#function"
+        },
+        {
+          "from": {
+            "symbol": "layout/tests::sums_privately#test"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 28
+            },
+            "start": {
+              "col": 9,
+              "line": 28
+            }
+          },
+          "to": "assert_eq!"
         },
         {
           "from": {
@@ -673,6 +763,24 @@
             "symbol": "layout[test:integration]::through_the_public_api#test"
           },
           "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 12
+            },
+            "start": {
+              "col": 5,
+              "line": 12
+            }
+          },
+          "to": "assert_eq!"
+        },
+        {
+          "from": {
+            "symbol": "layout[test:integration]::through_the_public_api#test"
+          },
+          "kind": "call",
           "resolution": "syntactic",
           "span": {
             "end": {
@@ -703,6 +811,24 @@
             }
           },
           "to": "layout[test:integration]/common::two#function"
+        },
+        {
+          "from": {
+            "symbol": "layout[test:integration]::table_of_structs#test"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 20,
+              "line": 17
+            },
+            "start": {
+              "col": 17,
+              "line": 17
+            }
+          },
+          "to": "vec!"
         },
         {
           "from": {
@@ -811,6 +937,24 @@
             }
           },
           "to": "layout[test:integration]::Case::b#field"
+        },
+        {
+          "from": {
+            "symbol": "layout[test:integration]::table_of_structs#test"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 19
+            },
+            "start": {
+              "col": 9,
+              "line": 19
+            }
+          },
+          "to": "assert_eq!"
         },
         {
           "from": {

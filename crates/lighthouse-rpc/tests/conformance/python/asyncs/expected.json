@@ -110,6 +110,43 @@
           "to": "asyncio"
         },
         {
+          "external": true,
+          "from": {
+            "symbol": "asyncs::fetch#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 24,
+              "line": 5
+            },
+            "start": {
+              "col": 19,
+              "line": 5
+            }
+          },
+          "to": "asyncio::sleep"
+        },
+        {
+          "from": {
+            "symbol": "asyncs::gather#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 45,
+              "line": 10
+            },
+            "start": {
+              "col": 40,
+              "line": 10
+            }
+          },
+          "to": "range"
+        },
+        {
           "from": {
             "symbol": "asyncs::gather#function"
           },
@@ -144,6 +181,24 @@
             }
           },
           "to": "asyncs::stream#function"
+        },
+        {
+          "from": {
+            "symbol": "asyncs::gather#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 23,
+              "line": 12
+            },
+            "start": {
+              "col": 17,
+              "line": 12
+            }
+          },
+          "to": "append"
         },
         {
           "from": {

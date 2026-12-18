@@ -444,6 +444,24 @@
         },
         {
           "from": {
+            "symbol": "impls::Stack::new#method"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 28,
+              "line": 15
+            },
+            "start": {
+              "col": 25,
+              "line": 15
+            }
+          },
+          "to": "Vec::new"
+        },
+        {
+          "from": {
             "symbol": "impls::Stack::push#method"
           },
           "kind": "call",
@@ -459,6 +477,24 @@
             }
           },
           "to": "impls::Stack::check#method"
+        },
+        {
+          "from": {
+            "symbol": "impls::Stack::push#method"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 24,
+              "line": 22
+            },
+            "start": {
+              "col": 20,
+              "line": 22
+            }
+          },
+          "to": "push"
         },
         {
           "from": {
@@ -500,6 +536,24 @@
           "from": {
             "symbol": "impls::Stack::Display::fmt#method"
           },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 32
+            },
+            "start": {
+              "col": 9,
+              "line": 32
+            }
+          },
+          "to": "write!"
+        },
+        {
+          "from": {
+            "symbol": "impls::Stack::Display::fmt#method"
+          },
           "kind": "read",
           "resolution": "syntactic",
           "span": {
@@ -519,6 +573,24 @@
             "symbol": "impls::Named::shout#method"
           },
           "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 33,
+              "line": 42
+            },
+            "start": {
+              "col": 21,
+              "line": 42
+            }
+          },
+          "to": "to_uppercase"
+        },
+        {
+          "from": {
+            "symbol": "impls::Named::shout#method"
+          },
+          "kind": "call",
           "resolution": "syntactic",
           "span": {
             "end": {
@@ -531,6 +603,24 @@
             }
           },
           "to": "impls::Named::name#method"
+        },
+        {
+          "from": {
+            "symbol": "impls::Dog::Named::name#method"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 23,
+              "line": 54
+            },
+            "start": {
+              "col": 15,
+              "line": 54
+            }
+          },
+          "to": "to_owned"
         },
         {
           "from": {
@@ -585,6 +675,79 @@
             }
           },
           "to": "impls::Meters#type"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": "impls::Meters::From<u32>::from#method"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 25,
+              "line": 80
+            },
+            "start": {
+              "col": 21,
+              "line": 80
+            }
+          },
+          "to": "f64::from"
+        },
+        {
+          "from": {
+            "symbol": "impls::T::Summary::summary#method"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 90
+            },
+            "start": {
+              "col": 14,
+              "line": 90
+            }
+          },
+          "to": "name"
+        },
+        {
+          "from": {
+            "symbol": "impls::String::Named::name#method"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 96
+            },
+            "start": {
+              "col": 14,
+              "line": 96
+            }
+          },
+          "to": "clone"
+        },
+        {
+          "from": {
+            "symbol": "impls::Marker::Summary::summary#method"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 20,
+              "line": 110
+            },
+            "start": {
+              "col": 17,
+              "line": 110
+            }
+          },
+          "to": "String::new"
         },
         {
           "from": {

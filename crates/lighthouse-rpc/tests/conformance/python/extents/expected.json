@@ -177,6 +177,26 @@
           "to": "functools"
         },
         {
+          "external": true,
+          "from": {
+            "symbol": "extents::decorated#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 21,
+              "line": 16
+            },
+            "start": {
+              "col": 12,
+              "line": 16
+            }
+          },
+          "to": "functools::lru_cache",
+          "when": "load"
+        },
+        {
           "from": {
             "symbol": "extents::Box::method#method"
           },

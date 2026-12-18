@@ -284,6 +284,44 @@
             }
           },
           "to": "fmt"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": "impl::source::Read#method"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 63,
+              "line": 14
+            },
+            "start": {
+              "col": 56,
+              "line": 14
+            }
+          },
+          "to": "fmt::Println"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": "impl::source::Read#method"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 67,
+              "line": 14
+            },
+            "start": {
+              "col": 64,
+              "line": 14
+            }
+          },
+          "to": "len"
         }
       ],
       "symbols": [

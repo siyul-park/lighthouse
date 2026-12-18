@@ -13,7 +13,7 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(declared["globs"], ["**/*.{py,pyi}"])
         self.assertEqual(declared["aliases"], ["python", "py", "py3", "python3", "rusthon"])
         self.assertEqual(ALIASES, declared["aliases"])
-        self.assertEqual(declared["capabilities"], ["semantic-references", "extent", "overlays"])
+        self.assertEqual(declared["capabilities"], ["semantic-references", "calls", "extent", "overlays"])
 
     def test_the_manifest_declares_hash_comments_and_not_the_derived_capability(self):
         declared = language()
@@ -133,14 +133,44 @@ class EdgeTests(unittest.TestCase):
         self.assertIn(("read", "m::A::add#method", "m::A::items#field", "semantic"), refs)
         self.assertIn(("write", "m::A::add#method", "m::A::last#field", "semantic"), refs)
 
-    def test_an_untyped_receiver_is_syntactic_and_an_unknown_name_is_nothing(self):
+    def test_an_untyped_receiver_is_a_guess_and_every_method_is_stated_by_its_name(self):
         result = index(
             {
                 "m.py": "class A:\n    def go(self):\n        pass\n\n\ndef f(x):\n    x.go()\n    x.nothing()\n",
             }
         )
         found = references(result, "m.py", "call")
-        self.assertEqual(found, [("call", "m::f#function", "m::A::go#method", "syntactic")])
+        self.assertEqual(
+            found,
+            [
+                ("call", "m::f#function", "m::A::go#method", "syntactic"),
+                ("call", "m::f#function", "go", "unresolved"),
+                ("call", "m::f#function", "nothing", "unresolved"),
+            ],
+        )
+
+    def test_a_call_outside_the_project_is_named_by_its_import_and_the_call_of_a_local_has_no_name(self):
+        result = index(
+            {
+                "m.py": "import os.path\nimport numpy as np\nimport pytest\nfrom pytest import mark as marks\n\n\n"
+                "def f(x):\n    np.array(x)\n    os.path.join(x)\n    marks.parametrize(x)\n    print(x)\n"
+                "    g = len\n    g(x)\n"
+            }
+        )
+        found = [(c[2], c[3]) for c in references(result, "m.py", "call")]
+        self.assertEqual(
+            found,
+            [
+                ("numpy::array", "syntactic"),
+                ("os::path::join", "syntactic"),
+                ("pytest::mark::parametrize", "syntactic"),
+                ("print", "unresolved"),
+            ],
+        )
+        external = {
+            e["to"] for e in fragment(result, "m.py")["references"] if e.get("external") and e["kind"] == "call"
+        }
+        self.assertEqual(external, {"numpy::array", "os::path::join", "pytest::mark::parametrize"})
 
     def test_a_local_that_shadows_a_module_name_is_not_an_edge(self):
         result = index({"m.py": "def g():\n    pass\n\n\ndef f():\n    g = 1\n    return g\n"})

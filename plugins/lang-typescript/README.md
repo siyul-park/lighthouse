@@ -20,12 +20,12 @@ The TypeScript and JavaScript language provider: loads one TypeScript 6.0.3 prog
 | --- | --- |
 | `modules` | one per file (its path without extension) |
 | `symbols` | functions, methods, classes, interfaces, type aliases, enums, fields, variants, variables, tests, and the `<module>` function for statements a module runs on load; `extent`, `doc` (JSDoc), `optional`, `type_ref` of fields |
-| `references` | `call`, `read`, `write`, `type`, `import` from the checker, each at its identifier; `implements` on the symbol; `syntactic` only for an unresolved relative import, a call on an `any` receiver, or a name the prose of a fence defines |
+| `references` | `call`, `read`, `write`, `type`, `import` from the checker, each at its identifier; `implements` on the symbol; every other call too, named by its import (`vitest::it::each`, `external`, `syntactic`) or `unresolved` (a global as written, a method by its name); `syntactic` otherwise only for an unresolved relative import, a call on an `any` receiver, or a name the prose of a fence defines |
 | `functions` | flow, nesting, statements, tokens, signature, `forwards_to`, `implementation`, `constructs`, `manual_assertions` |
 | `tests` | `describe`, `it`, `test` and `suite` calls of the test frameworks (`node:test`, Jest, Vitest, Mocha, ...), with table (`each`) or scenario style |
 | `comments` | every comment (the host reads the `@generated` header) |
 
-Capabilities: `semantic-references`, `extent`, `overlays`.
+Capabilities: `semantic-references`, `calls`, `extent`, `overlays`.
 
 ## Project model
 
@@ -41,7 +41,7 @@ A fence of a Markdown file is a module of its own that consumes the package arou
 
 ## Conformance
 
-Goldens: `crates/lighthouse-rpc/tests/conformance/typescript`. Shared cases (the same name in every language plugin): `comments`, `errors`, `extents`, `flow`, `generated`, `signatures`, `tests`, `visibility`. Own cases: `commonjs`, `declarations`, `generics`, `heritage`, `imports`, `interop`, `jsdoc`, `jsx`, `members`, `merging`, `namespaces`, `nomodule`, `overloads`, `projects`, `references`, `scripts`, `traced`, `unicode`, `unresolved`.
+Goldens: `crates/lighthouse-rpc/tests/conformance/typescript`. Shared cases (the same name in every language plugin): `calls`, `comments`, `errors`, `extents`, `flow`, `generated`, `signatures`, `tests`, `visibility`. Own cases: `commonjs`, `declarations`, `generics`, `heritage`, `imports`, `interop`, `jsdoc`, `jsx`, `members`, `merging`, `namespaces`, `nomodule`, `overloads`, `projects`, `references`, `scripts`, `traced`, `unicode`, `unresolved`.
 
 Not applicable: `events` (the provider reports no body events).
 

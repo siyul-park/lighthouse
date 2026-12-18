@@ -181,6 +181,25 @@
           "to": "src/util::Id#type"
         },
         {
+          "external": true,
+          "from": {
+            "symbol": "src/consumer::use#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 10
+            },
+            "start": {
+              "col": 3,
+              "line": 10
+            }
+          },
+          "to": "node:fs::readFileSync"
+        },
+        {
           "from": {
             "symbol": "src/consumer::use#function"
           },
@@ -485,6 +504,42 @@
         }
       ],
       "references": [
+        {
+          "from": {
+            "symbol": "src/util::slug#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 4
+            },
+            "start": {
+              "col": 15,
+              "line": 4
+            }
+          },
+          "to": "trim"
+        },
+        {
+          "from": {
+            "symbol": "src/util::slug#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 33,
+              "line": 4
+            },
+            "start": {
+              "col": 22,
+              "line": 4
+            }
+          },
+          "to": "toLowerCase"
+        },
         {
           "from": {
             "symbol": "src/util::main#function"

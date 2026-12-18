@@ -31,7 +31,7 @@ type answer struct {
 const testModule = "module example.com/m\n\ngo 1.22\n"
 
 const (
-	schemaPath = "../../../protocol/schema/lighthouse-protocol-0.13.json"
+	schemaPath = "../../../protocol/schema/lighthouse-protocol-0.14.json"
 	casesGlob  = "../../../crates/lighthouse-rpc/tests/conformance/go/*"
 )
 
@@ -207,9 +207,42 @@ func helper(t *testing.T)             {}
 			}
 		}
 		require.Equal(t, []string{
-			"call .::run", "write .::count", "write .::count", "read .::count", "write .::T::n", "call errors::Local", "type .::T",
+			"call .::run", "write .::count", "write .::count", "read .::count", "write .::T::n", "call errors::New", "call errors::Local", "type .::T",
 		}, kinds)
 		require.Equal(t, []string{"errors external=true", "errors external=false"}, imports, "the standard library is no directory of the project")
+	})
+
+	t.Run("a call of what the project does not declare is stated by name, external, and no use of the body", func(t *testing.T) {
+		root := t.TempDir()
+		require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/p\n\ngo 1.22\n"), 0o644))
+		require.NoError(t, os.WriteFile(filepath.Join(root, "p.go"), []byte(
+			"package p\n\nimport (\n\t\"fmt\"\n\t\"strings\"\n\t\"sync\"\n)\n\ntype S struct{ sync.Mutex }\n\n"+
+				"func use(s *S, b *strings.Builder, f func()) {\n\ts.Lock()\n\tb.WriteString(fmt.Sprint(len(\"x\")))\n\tf()\n\tpanic(\"p\")\n}\n"), 0o644))
+
+		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
+			Project:  sdk.ProjectRef{Root: root},
+			Language: "go",
+			Units:    oneUnit(goFiles(t, root)),
+			Files:    filesOf(goFiles(t, root)),
+		})
+
+		require.NoError(t, err)
+		require.Empty(t, result.Incomplete)
+		calls := []string{}
+		for _, f := range result.Fragments {
+			for _, r := range f.References {
+				if r.Kind == "call" && r.From.Symbol == ".::use#function" {
+					calls = append(calls, fmt.Sprintf("%s external=%t %s", r.To, r.External, r.Resolution))
+				}
+			}
+		}
+		require.Equal(t, []string{
+			"sync::Mutex::Lock external=true semantic",
+			"strings::Builder::WriteString external=true semantic",
+			"fmt::Sprint external=true semantic",
+			"len external=true semantic",
+			"panic external=true semantic",
+		}, calls, "a call of the function value f names no declaration")
 	})
 
 	t.Run("a package variable's initializer uses what it names", func(t *testing.T) {

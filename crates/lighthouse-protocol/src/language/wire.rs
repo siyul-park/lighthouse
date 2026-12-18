@@ -178,7 +178,7 @@ pub struct LanguageManifest {
     /// the comments of a language that declares one and writes them in it.
     #[serde(default, skip_serializing_if = "Comments::is_empty")]
     pub comments: Comments,
-    /// Known values: `semantic-references`, `extent`,
+    /// Known values: `semantic-references`, `calls`, `extent`,
     /// `complete-references`, `overlays` and `source-ast`.
     /// Hosts ignore unknown values. `comments` is not one: it is derived from
     /// `comments` above, and a manifest that lists it is refused.
@@ -817,6 +817,10 @@ pub enum Resolution {
     /// does. Analyzers that count calls or dependencies ignore such references; a
     /// rule asking whether something might be used may honor them.
     Heuristic,
+    /// The name is stated as written and nothing denotes it: the target of a
+    /// method called on a value whose type is unknown, or of a macro. The host
+    /// never looks it up among the symbols of the project.
+    Unresolved,
 }
 
 /// What a reference does with its target.

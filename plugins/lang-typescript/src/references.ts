@@ -62,8 +62,23 @@ export class Uses {
   }
 
   /** States a use that is evaluated as the module loads, or only when the code that holds it runs. */
-  private emit(use: { kind: ReferenceKind; from: Node; to: string; span: Span; resolution: Resolution }): void {
-    this.sink.reference(use.kind, use.from, use.to, use.span, use.resolution, this.deferred === 0 ? "load" : "call");
+  private emit(use: {
+    kind: ReferenceKind;
+    from: Node;
+    to: string;
+    span: Span;
+    resolution: Resolution;
+    external?: boolean;
+  }): void {
+    this.sink.reference(
+      use.kind,
+      use.from,
+      use.to,
+      use.span,
+      use.resolution,
+      this.deferred === 0 ? "load" : "call",
+      use.external,
+    );
   }
 
   private visit(node: ts.Node, from: Node): void {
@@ -375,7 +390,58 @@ export class Uses {
         resolution: "syntactic",
       });
       this.mayName(name, from);
+    } else if (call) {
+      this.outside(name, from);
     }
+  }
+
+  /**
+   * A call of a name no declaration of the project answers. Written through an import, it is named by the module as
+   * imported and the names after it (`vitest::it::each`), whatever the import binds it to; a global is named as
+   * written; a method of a value is named by itself, since the type of the value is not the project's.
+   */
+  private outside(name: ts.Node, from: Node): void {
+    const callee =
+      name.parent !== undefined && ts.isPropertyAccessExpression(name.parent) && name.parent.name === name
+        ? name.parent
+        : name;
+    const stated = this.written(callee);
+    if (stated === "value") return;
+    const [to, resolution, external] = stated ?? [textOf(name), "unresolved" as const, false];
+    if (to !== "") this.emit({ kind: "call", from, to, span: this.spanOf(name), resolution, external });
+  }
+
+  /**
+   * The path of a callee made of names, and what that says. `undefined` when it is a method of a value, which has
+   * no name but its own; `"value"` when it is a value of the code that is called, which has none.
+   */
+  private written(callee: ts.Node): [string, Resolution, boolean] | "value" | undefined {
+    const names: string[] = [];
+    let at: ts.Node = callee;
+    while (ts.isPropertyAccessExpression(at) && ts.isIdentifier(at.name)) {
+      names.unshift(at.name.text);
+      at = strip(at.expression);
+    }
+    if (!ts.isIdentifier(at)) return undefined;
+    const symbol = this.model.checker.getSymbolAtLocation(at);
+    const imported = symbol === undefined ? undefined : this.importedAs(symbol);
+    if (imported !== undefined) return [[...imported, ...names].join("::"), "syntactic", true];
+    const local = symbol?.declarations?.some((d) => !this.model.program.isSourceFileDefaultLibrary(d.getSourceFile()));
+    if (local === true) return names.length === 0 ? "value" : undefined;
+    return [[at.text, ...names].join("::"), "unresolved", false];
+  }
+
+  /** What an imported name is called by the module that exports it: the module and the name it exports (`default` for a default import), none for a namespace. */
+  private importedAs(symbol: ts.Symbol): string[] | undefined {
+    if ((symbol.flags & ts.SymbolFlags.Alias) === 0) return undefined;
+    const declaration = symbol.declarations?.[0];
+    const statement = declaration === undefined ? undefined : ts.findAncestor(declaration, ts.isImportDeclaration);
+    const specifier = statement?.moduleSpecifier;
+    if (declaration === undefined || specifier === undefined || !ts.isStringLiteralLike(specifier)) return undefined;
+    const module = specifier.text;
+    if (ts.isImportSpecifier(declaration)) return [module, (declaration.propertyName ?? declaration.name).text];
+    if (ts.isImportClause(declaration)) return [module, "default"];
+    return ts.isNamespaceImport(declaration) ? [module] : undefined;
   }
 
   /** A name used on a value of no known type may be any function or method that bears it, when few do: each is referenced, as a guess. */

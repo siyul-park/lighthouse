@@ -580,6 +580,78 @@
         },
         {
           "from": {
+            "symbol": "flow::closures#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 92
+            },
+            "start": {
+              "col": 10,
+              "line": 92
+            }
+          },
+          "to": "count"
+        },
+        {
+          "from": {
+            "symbol": "flow::closures#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 85
+            },
+            "start": {
+              "col": 10,
+              "line": 85
+            }
+          },
+          "to": "filter"
+        },
+        {
+          "from": {
+            "symbol": "flow::closures#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 84
+            },
+            "start": {
+              "col": 7,
+              "line": 84
+            }
+          },
+          "to": "iter"
+        },
+        {
+          "from": {
+            "symbol": "flow::question#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 20,
+              "line": 96
+            },
+            "start": {
+              "col": 15,
+              "line": 96
+            }
+          },
+          "to": "parse"
+        },
+        {
+          "from": {
             "symbol": "flow::factorial#function"
           },
           "kind": "call",

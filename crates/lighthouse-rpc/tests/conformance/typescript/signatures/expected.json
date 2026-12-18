@@ -415,6 +415,24 @@
             }
           },
           "to": "src/sig::Service::constructor#method"
+        },
+        {
+          "from": {
+            "symbol": "src/sig::fail#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 35
+            },
+            "start": {
+              "col": 13,
+              "line": 35
+            }
+          },
+          "to": "Error"
         }
       ],
       "symbols": [

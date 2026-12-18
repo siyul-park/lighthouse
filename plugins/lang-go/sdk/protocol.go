@@ -9,10 +9,14 @@ import (
 //go:generate go run ./gen
 
 // ProtocolVersion is the wire protocol version this package implements.
-const ProtocolVersion = "0.13"
+const ProtocolVersion = "0.14"
 
 // SemanticReferences names the capability of reporting type-resolved references.
 const SemanticReferences = "semantic-references"
+
+// Calls names the capability of stating every call written with a name, whoever
+// declares what it calls.
+const Calls = "calls"
 
 // Extent names the capability of reporting the full range of declarations.
 const Extent = "extent"

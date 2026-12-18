@@ -11,7 +11,7 @@ after(() => {
   for (const root of roots) fs.rmSync(root, { recursive: true, force: true });
 });
 
-/** The `from -> to` pairs of the uses of one file that are evaluated as the module loads, by name. */
+/** The `from -> to` pairs of the uses of one file's declarations that are evaluated as the module loads, by name. */
 function loads(text: string): string[] {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "lang-typescript-load-")));
   roots.push(root);
@@ -26,7 +26,7 @@ function loads(text: string): string[] {
   });
   const name = (id: string) => id.split("::").slice(1).join("::").replace(/#.*/, "");
   return (result.units[0]!.fragments[0]!.references ?? [])
-    .filter((reference) => reference.when === "load")
+    .filter((reference) => reference.when === "load" && reference.resolution !== "unresolved")
     .map(
       (reference) =>
         `${"symbol" in reference.from ? name(reference.from.symbol) : "<module>"} -> ${name(reference.to)}`,

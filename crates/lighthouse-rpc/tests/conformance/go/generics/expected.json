@@ -330,6 +330,25 @@
           "to": ".::Stack::items"
         },
         {
+          "external": true,
+          "from": {
+            "symbol": ".::Stack::Push#method"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 51,
+              "line": 14
+            },
+            "start": {
+              "col": 45,
+              "line": 14
+            }
+          },
+          "to": "append"
+        },
+        {
           "from": {
             "symbol": ".::Stack::Push#method"
           },
@@ -346,6 +365,25 @@
             }
           },
           "to": ".::Stack::items"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": ".::Stack::Len#method"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 42,
+              "line": 17
+            },
+            "start": {
+              "col": 39,
+              "line": 17
+            }
+          },
+          "to": "len"
         },
         {
           "from": {
@@ -366,6 +404,63 @@
           "to": ".::Stack::items"
         },
         {
+          "external": true,
+          "from": {
+            "symbol": ".::Map#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 21
+            },
+            "start": {
+              "col": 9,
+              "line": 21
+            }
+          },
+          "to": "make"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": ".::Map#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 25,
+              "line": 21
+            },
+            "start": {
+              "col": 22,
+              "line": 21
+            }
+          },
+          "to": "len"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": ".::Map#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 23
+            },
+            "start": {
+              "col": 9,
+              "line": 23
+            }
+          },
+          "to": "append"
+        },
+        {
           "from": {
             "symbol": ".::lengths#function"
           },
@@ -382,6 +477,25 @@
             }
           },
           "to": ".::Map"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": ".::lengths#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 64,
+              "line": 38
+            },
+            "start": {
+              "col": 61,
+              "line": 38
+            }
+          },
+          "to": "len"
         },
         {
           "from": {

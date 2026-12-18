@@ -205,6 +205,24 @@
       "references": [
         {
           "from": {
+            "symbol": "flow::classify#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 20,
+              "line": 16
+            },
+            "start": {
+              "col": 17,
+              "line": 16
+            }
+          },
+          "to": "int"
+        },
+        {
+          "from": {
             "symbol": "flow::walk#function"
           },
           "kind": "call",
@@ -238,6 +256,24 @@
             }
           },
           "to": "flow::walk#function"
+        },
+        {
+          "from": {
+            "symbol": "flow::mixed#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 47
+            },
+            "start": {
+              "col": 13,
+              "line": 47
+            }
+          },
+          "to": "print"
         }
       ],
       "symbols": [

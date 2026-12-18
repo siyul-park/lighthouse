@@ -159,6 +159,25 @@
           "to": "internal/text"
         },
         {
+          "external": true,
+          "from": {
+            "symbol": "cmd/app::Greeting#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 43,
+              "line": 13
+            },
+            "start": {
+              "col": 37,
+              "line": 13
+            }
+          },
+          "to": "fmt::Sprint"
+        },
+        {
           "from": {
             "symbol": "cmd/app::Greeting#function"
           },
@@ -175,6 +194,25 @@
             }
           },
           "to": "internal/text::Count"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": "cmd/app::main#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 26,
+              "line": 15
+            },
+            "start": {
+              "col": 19,
+              "line": 15
+            }
+          },
+          "to": "fmt::Println"
         },
         {
           "from": {
@@ -374,7 +412,27 @@
           "path": "internal/text"
         }
       ],
-      "references": [],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "symbol": "internal/text::Count#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 38,
+              "line": 5
+            },
+            "start": {
+              "col": 35,
+              "line": 5
+            }
+          },
+          "to": "len"
+        }
+      ],
       "symbols": [
         {
           "doc": "Count counts words.",

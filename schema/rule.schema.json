@@ -38,6 +38,11 @@
           "type": "string"
         },
         {
+          "const": "calls",
+          "description": "Every call written with a name is a reference, whoever declares what it\ncalls: a rule about calls to the standard library or to a dependency\nreads them. A language without it has no such rule applied.",
+          "type": "string"
+        },
+        {
           "const": "extent",
           "description": "Symbols carry an [`Symbol::extent`]: the full declaration range.",
           "type": "string"

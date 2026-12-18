@@ -74,6 +74,25 @@
             }
           },
           "to": "pkg::helper"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": "pkg::TestHelper#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 10,
+              "line": 7
+            },
+            "start": {
+              "col": 5,
+              "line": 7
+            }
+          },
+          "to": "testing::T::Fatal"
         }
       ],
       "symbols": [
@@ -387,6 +406,25 @@
             }
           },
           "to": "pkg::Run"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": "pkg[test]::TestRun#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 10,
+              "line": 11
+            },
+            "start": {
+              "col": 5,
+              "line": 11
+            }
+          },
+          "to": "testing::T::Fatal"
         }
       ],
       "symbols": [

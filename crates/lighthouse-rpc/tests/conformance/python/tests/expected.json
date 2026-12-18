@@ -248,6 +248,26 @@
             }
           },
           "to": "pytest"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": "conftest::account#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 4
+            },
+            "start": {
+              "col": 9,
+              "line": 4
+            }
+          },
+          "to": "pytest::fixture",
+          "when": "load"
         }
       ],
       "symbols": [
@@ -637,6 +657,26 @@
           "to": "calc::add#function"
         },
         {
+          "external": true,
+          "from": {
+            "symbol": "test_calc::test_add_table#test"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 25,
+              "line": 20
+            },
+            "start": {
+              "col": 14,
+              "line": 20
+            }
+          },
+          "to": "pytest::mark::parametrize",
+          "when": "load"
+        },
+        {
           "from": {
             "symbol": "test_calc::test_add_table#test"
           },
@@ -707,6 +747,24 @@
             }
           },
           "to": "calc::add#function"
+        },
+        {
+          "from": {
+            "symbol": "test_calc::test_manual#test"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 29,
+              "line": 32
+            },
+            "start": {
+              "col": 15,
+              "line": 32
+            }
+          },
+          "to": "AssertionError"
         },
         {
           "from": {
@@ -1397,6 +1455,24 @@
             "symbol": "test_unit::SubTests::test_sub#test"
           },
           "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 25,
+              "line": 11
+            },
+            "start": {
+              "col": 14,
+              "line": 11
+            }
+          },
+          "to": "assertEqual"
+        },
+        {
+          "from": {
+            "symbol": "test_unit::SubTests::test_sub#test"
+          },
+          "kind": "call",
           "resolution": "semantic",
           "span": {
             "end": {
@@ -1427,6 +1503,42 @@
             }
           },
           "to": "test_unit::SubTests::value#field"
+        },
+        {
+          "from": {
+            "symbol": "test_unit::SubTests::test_rows#test"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 30,
+              "line": 15
+            },
+            "start": {
+              "col": 23,
+              "line": 15
+            }
+          },
+          "to": "subTest"
+        },
+        {
+          "from": {
+            "symbol": "test_unit::SubTests::test_rows#test"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 33,
+              "line": 16
+            },
+            "start": {
+              "col": 22,
+              "line": 16
+            }
+          },
+          "to": "assertEqual"
         },
         {
           "from": {

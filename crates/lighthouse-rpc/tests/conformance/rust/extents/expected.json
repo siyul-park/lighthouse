@@ -291,6 +291,24 @@
             "symbol": "extents/tests::new_starts_at_zero#test"
           },
           "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 45
+            },
+            "start": {
+              "col": 9,
+              "line": 45
+            }
+          },
+          "to": "assert_eq!"
+        },
+        {
+          "from": {
+            "symbol": "extents/tests::new_starts_at_zero#test"
+          },
+          "kind": "call",
           "resolution": "syntactic",
           "span": {
             "end": {

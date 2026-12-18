@@ -282,6 +282,24 @@
       "references": [
         {
           "from": {
+            "symbol": "guesses::common#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 10,
+              "line": 28
+            },
+            "start": {
+              "col": 7,
+              "line": 28
+            }
+          },
+          "to": "run"
+        },
+        {
+          "from": {
             "symbol": "guesses::few#function"
           },
           "kind": "read",
@@ -318,6 +336,24 @@
         },
         {
           "from": {
+            "symbol": "guesses::few#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 33
+            },
+            "start": {
+              "col": 7,
+              "line": 33
+            }
+          },
+          "to": "tick"
+        },
+        {
+          "from": {
             "symbol": "guesses::single#function"
           },
           "kind": "read",
@@ -333,6 +369,24 @@
             }
           },
           "to": "guesses::A::once#method"
+        },
+        {
+          "from": {
+            "symbol": "guesses::single#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 38
+            },
+            "start": {
+              "col": 7,
+              "line": 38
+            }
+          },
+          "to": "once"
         },
         {
           "from": {
@@ -387,6 +441,24 @@
             }
           },
           "to": "guesses::Q::register#method"
+        },
+        {
+          "from": {
+            "symbol": "guesses::exercise#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 59
+            },
+            "start": {
+              "col": 7,
+              "line": 59
+            }
+          },
+          "to": "register"
         }
       ],
       "symbols": [

@@ -217,6 +217,42 @@
           "from": {
             "symbol": "refs::dynamic#function"
           },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 18
+            },
+            "start": {
+              "col": 11,
+              "line": 18
+            }
+          },
+          "to": "stop"
+        },
+        {
+          "from": {
+            "symbol": "refs::dynamic#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 12,
+              "line": 19
+            },
+            "start": {
+              "col": 5,
+              "line": 19
+            }
+          },
+          "to": "getattr"
+        },
+        {
+          "from": {
+            "symbol": "refs::dynamic#function"
+          },
           "kind": "read",
           "resolution": "syntactic",
           "span": {
@@ -248,6 +284,24 @@
             }
           },
           "to": "refs::Boat::start#method"
+        },
+        {
+          "from": {
+            "symbol": "refs::dynamic#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 27,
+              "line": 20
+            },
+            "start": {
+              "col": 18,
+              "line": 20
+            }
+          },
+          "to": "undefined"
         },
         {
           "from": {
@@ -288,6 +342,24 @@
         },
         {
           "from": {
+            "symbol": "refs::typed#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 25
+            },
+            "start": {
+              "col": 12,
+              "line": 25
+            }
+          },
+          "to": "missing"
+        },
+        {
+          "from": {
             "symbol": "refs::inferred#function"
           },
           "kind": "type",
@@ -321,6 +393,26 @@
             }
           },
           "to": "refs::Engine::stop#method"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": "refs::cached#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 34
+            },
+            "start": {
+              "col": 12,
+              "line": 34
+            }
+          },
+          "to": "functools::cache",
+          "when": "load"
         },
         {
           "from": {

@@ -570,6 +570,25 @@
           "to": ".::Greet"
         },
         {
+          "external": true,
+          "from": {
+            "symbol": ".::assertGreeting#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 22
+            },
+            "start": {
+              "col": 5,
+              "line": 22
+            }
+          },
+          "to": "testing::TB::Helper"
+        },
+        {
           "from": {
             "symbol": ".::assertGreeting#function"
           },
@@ -586,6 +605,25 @@
             }
           },
           "to": ".::want"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": ".::assertGreeting#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 24
+            },
+            "start": {
+              "col": 6,
+              "line": 24
+            }
+          },
+          "to": "testing::TB::Fatal"
         },
         {
           "from": {

@@ -57,7 +57,7 @@ func TestProviderIndexRegions(t *testing.T) {
 
 		require.Empty(t, result.Incomplete)
 		require.False(t, hasNotice(result, "do not type-check"), "%v", result.Notices)
-		require.Len(t, onlyFragment(t, result).References, 2*4, "per fence: three imports (fmt, the module, the package it lacked) and a call")
+		require.Len(t, onlyFragment(t, result).References, 2*6, "per fence: three imports (fmt, the module, the package it lacked) and three calls")
 	})
 
 	t.Run("a name the prose defines is a syntactic reference to the bare name, and a notice", func(t *testing.T) {
@@ -218,7 +218,7 @@ func TestProviderIndexRegions(t *testing.T) {
 
 		require.Equal(t, 1, one.Stats().Loads)
 		require.Equal(t, 1, all.Stats().Loads)
-		require.Len(t, onlyFragment(t, result).References, 24*3, "two imports and one call per fence")
+		require.Len(t, onlyFragment(t, result).References, 24*4, "two imports and two calls per fence")
 		t.Logf("1 fence %v, %d fences %v", single, len(many), batch)
 		require.Less(t, batch, 12*single)
 	})

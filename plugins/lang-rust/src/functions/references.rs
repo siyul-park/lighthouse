@@ -89,6 +89,8 @@ impl Walker<'_> {
                 if recursive {
                     self.event(FlowKind::Recursion);
                 }
+            } else if p.qself.is_none() && matches!(hit, Hit::Unknown | Hit::Assoc(..)) {
+                self.outside_call(&p.path);
             }
             self.visit_path(&p.path);
         } else {
@@ -97,6 +99,77 @@ impl Walker<'_> {
         for arg in &c.args {
             self.visit_expr(arg);
         }
+    }
+
+    /// A call of a path that no declaration of the project answers, stated as
+    /// written. A name that ends with a capital is the constructor of a type or
+    /// a variant, not a call of a function.
+    fn outside_call(&mut self, path: &syn::Path) {
+        let Some(at) = last_ident(path) else {
+            return;
+        };
+        if at.to_string().starts_with(char::is_uppercase) {
+            return;
+        }
+        self.outside_path(path, "");
+    }
+
+    /// A macro invocation names a macro, whoever declares it; the `!` is part of
+    /// the name.
+    pub(super) fn macro_call(&mut self, path: &syn::Path) {
+        self.outside_path(path, "!");
+    }
+
+    /// Records the call of `path` with `suffix` after its last segment. Its
+    /// first segment is what a `use` binds it to; a path that then leaves the
+    /// project (a crate of the standard library or a dependency) is `external`
+    /// and `syntactic`, any other is `unresolved`.
+    fn outside_path(&mut self, path: &syn::Path, suffix: &str) {
+        let Some(at) = last_ident(path) else {
+            return;
+        };
+        let mut segs: Vec<String> = path
+            .segments
+            .iter()
+            .map(|s| s.ident.to_string().trim_start_matches("r#").to_owned())
+            .collect();
+        let mut bound = false;
+        if let Some(entry) = self
+            .used(&segs[0])
+            .filter(|e| e.name != "*" && !e.path.is_empty())
+        {
+            let mut expanded = entry.path.clone();
+            expanded.extend(segs.drain(1..));
+            segs = expanded;
+            bound = true;
+        }
+        let leaves = !matches!(segs[0].as_str(), "crate" | "self" | "super" | "Self")
+            && !segs[0].starts_with(char::is_uppercase)
+            && self.cx.generics.get(&segs[0]).is_none()
+            && (bound || segs.len() > 1);
+        if let Some(last) = segs.last_mut() {
+            last.push_str(suffix);
+        }
+        let resolution = if leaves {
+            Resolution::Syntactic
+        } else {
+            Resolution::Unresolved
+        };
+        self.record_outside(segs.join("::"), resolution, leaves, at);
+    }
+
+    /// The `use` of the body or of the module that binds `name`.
+    fn used(&self, name: &str) -> Option<&UseEntry> {
+        self.extra
+            .iter()
+            .rev()
+            .find(|u| u.name == name)
+            .or_else(|| {
+                self.idx.names[self.cx.module]
+                    .uses
+                    .iter()
+                    .find(|u| u.name == name)
+            })
     }
 
     fn call_target(&self, hit: &Hit) -> Option<(ReferenceKind, String)> {
@@ -129,17 +202,26 @@ impl Walker<'_> {
 
     pub(super) fn method_call(&mut self, m: &ExprMethodCall) {
         let name = m.method.to_string();
-        match self.expr_hint(&m.receiver) {
-            Some(recv) => {
-                if let Some(id) = self.idx.method(&recv, &name) {
-                    let recursive = id == self.id;
-                    self.add(ReferenceKind::Call, id, &m.method);
-                    if recursive {
-                        self.event(FlowKind::Recursion);
-                    }
+        let receiver = self.expr_hint(&m.receiver);
+        match receiver
+            .as_ref()
+            .and_then(|recv| self.idx.method(recv, &name))
+        {
+            Some(id) => {
+                let recursive = id == self.id;
+                self.add(ReferenceKind::Call, id, &m.method);
+                if recursive {
+                    self.event(FlowKind::Recursion);
                 }
             }
-            None => self.may_reference(&m.method),
+            None => {
+                if receiver.is_none() {
+                    self.may_reference(&m.method);
+                }
+                // The method of a value whose type is not known to the project
+                // is stated by its name alone.
+                self.record_outside(name, Resolution::Unresolved, false, &m.method);
+            }
         }
         self.visit_expr(&m.receiver);
         if let Some(turbofish) = &m.turbofish {

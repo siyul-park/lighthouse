@@ -282,6 +282,66 @@
           "to": "typing"
         },
         {
+          "external": true,
+          "from": {
+            "symbol": "models::Point#type"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 9
+            },
+            "start": {
+              "col": 2,
+              "line": 9
+            }
+          },
+          "to": "dataclasses::dataclass",
+          "when": "load"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": "models::Point::tags#field"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 23,
+              "line": 13
+            },
+            "start": {
+              "col": 18,
+              "line": 13
+            }
+          },
+          "to": "dataclasses::field",
+          "when": "load"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": "models::Base::run#method"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 24,
+              "line": 40
+            },
+            "start": {
+              "col": 10,
+              "line": 40
+            }
+          },
+          "to": "abc::abstractmethod",
+          "when": "load"
+        },
+        {
           "from": {
             "symbol": "models::Square#type"
           },
@@ -317,6 +377,66 @@
             }
           },
           "to": "models::Shape#interface",
+          "when": "load"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": "models::Circle::other#method"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 21,
+              "line": 62
+            },
+            "start": {
+              "col": 13,
+              "line": 62
+            }
+          },
+          "to": "typing::override",
+          "when": "load"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": "models::parse#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 10,
+              "line": 67
+            },
+            "start": {
+              "col": 2,
+              "line": 67
+            }
+          },
+          "to": "typing::overload",
+          "when": "load"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": "models::parse#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 10,
+              "line": 69
+            },
+            "start": {
+              "col": 2,
+              "line": 69
+            }
+          },
+          "to": "typing::overload",
           "when": "load"
         }
       ],

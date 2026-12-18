@@ -762,6 +762,44 @@
           "to": "missing"
         },
         {
+          "external": true,
+          "from": {
+            "symbol": "main::main#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 11
+            },
+            "start": {
+              "col": 8,
+              "line": 11
+            }
+          },
+          "to": "os::getcwd"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": "main::main#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 12
+            },
+            "start": {
+              "col": 11,
+              "line": 12
+            }
+          },
+          "to": "numpy::zeros"
+        },
+        {
           "from": {
             "symbol": "main::main#function"
           },

@@ -207,6 +207,24 @@
             "symbol": "tests/tests::adds_two_numbers#test"
           },
           "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 5
+            },
+            "start": {
+              "col": 5,
+              "line": 5
+            }
+          },
+          "to": "assert_eq!"
+        },
+        {
+          "from": {
+            "symbol": "tests/tests::adds_two_numbers#test"
+          },
+          "kind": "call",
           "resolution": "syntactic",
           "span": {
             "end": {
@@ -289,6 +307,24 @@
         }
       ],
       "references": [
+        {
+          "from": {
+            "symbol": "tests[test:it]::subtracts_two_numbers#test"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 3
+            },
+            "start": {
+              "col": 5,
+              "line": 3
+            }
+          },
+          "to": "assert_eq!"
+        },
         {
           "from": {
             "symbol": "tests[test:it]::subtracts_two_numbers#test"

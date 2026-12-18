@@ -107,6 +107,26 @@
           "when": "load"
         },
         {
+          "external": true,
+          "from": {
+            "symbol": "body::<module>#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 18
+            },
+            "start": {
+              "col": 9,
+              "line": 18
+            }
+          },
+          "to": "sys::exit",
+          "when": "load"
+        },
+        {
           "from": {
             "symbol": "body::<module>#function"
           },

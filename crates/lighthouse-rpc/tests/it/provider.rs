@@ -21,6 +21,7 @@ fn provider_claims_go_files_and_offers_semantic_edges() {
         manifest.capabilities,
         [
             Capability::SemanticReferences,
+            Capability::Calls,
             Capability::Extent,
             Capability::Overlays,
             Capability::SourceAst,
@@ -138,7 +139,7 @@ fn imports_of_packages_that_failed_to_load_still_map_into_the_project() {
 }
 
 #[test]
-fn calls_and_references_resolve_through_types_and_leave_out_targets_outside_the_project() {
+fn calls_and_references_resolve_through_types_and_state_calls_outside_the_project() {
     let Some(f) = Fixture::new(&store()) else {
         return;
     };
@@ -146,7 +147,11 @@ fn calls_and_references_resolve_through_types_and_leave_out_targets_outside_the_
     let fragment = f.fragment(&indexed, "internal/store/store.go");
     assert_eq!(
         edges(&fragment, ReferenceKind::Call, "Store::Get"),
-        ["internal/util::Zero", "internal/store::helper"]
+        [
+            "internal/util::Zero",
+            "fmt::Println",
+            "internal/store::helper"
+        ]
     );
     assert_eq!(
         edges(&fragment, ReferenceKind::Read, "Store::Get"),
@@ -385,7 +390,11 @@ func use() []int { return Map[string, int](nil, func(s string) int { return len(
         [(".::Shape#interface", true), (".::Namer#interface", false)],
         "single-method interfaces are skipped"
     );
-    assert_eq!(edges(&fragment, ReferenceKind::Call, "::use#"), [".::Map"]);
+    assert_eq!(
+        edges(&fragment, ReferenceKind::Call, "::use#"),
+        [".::Map", "len"],
+        "the builtin is a call outside the project"
+    );
 }
 
 #[test]

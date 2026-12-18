@@ -393,6 +393,25 @@
           "to": "testing"
         },
         {
+          "external": true,
+          "from": {
+            "symbol": ".::TestAddTable#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 8,
+              "line": 8
+            },
+            "start": {
+              "col": 5,
+              "line": 8
+            }
+          },
+          "to": "testing::T::Run"
+        },
+        {
           "from": {
             "symbol": ".::TestAddTable#test"
           },
@@ -409,6 +428,63 @@
             }
           },
           "to": ".::Add"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": ".::TestAddTable#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 12,
+              "line": 10
+            },
+            "start": {
+              "col": 7,
+              "line": 10
+            }
+          },
+          "to": "testing::T::Fatal"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": ".::TestNested#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 7,
+              "line": 17
+            },
+            "start": {
+              "col": 4,
+              "line": 17
+            }
+          },
+          "to": "testing::T::Run"
+        },
+        {
+          "external": true,
+          "from": {
+            "symbol": ".::TestNested#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 8,
+              "line": 18
+            },
+            "start": {
+              "col": 5,
+              "line": 18
+            }
+          },
+          "to": "testing::T::Run"
         },
         {
           "from": {

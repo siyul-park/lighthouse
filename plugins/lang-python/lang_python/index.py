@@ -37,6 +37,11 @@ def _reference_of(kind: ReferenceKind, source: Node, to: Target, span: Span, res
     return reference
 
 
+def _outside(reference: Reference) -> bool:
+    """Whether a reference names what the project does not declare: it is no target of a test."""
+    return reference.get("external", False) or reference["resolution"] == "unresolved"
+
+
 @dataclass
 class Indexed:
     """What indexing a file gave: its fragment and how many of its imports and names could not be resolved."""
@@ -95,7 +100,7 @@ class Unit:
         self.seen.add(key)
         self.references.append(reference)
         source = reference["from"]
-        if reference["kind"] != "import" and "symbol" in source:
+        if reference["kind"] != "import" and "symbol" in source and not _outside(reference):
             self.targets.setdefault(source["symbol"], {})[reference["to"]] = None
 
     def index(self) -> Indexed:

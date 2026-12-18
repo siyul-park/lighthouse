@@ -149,6 +149,27 @@ class Resolver:
             scope.cache["imports"] = _import_bindings(body) if isinstance(body, list) else {}
         return scope.cache["imports"]
 
+    def imported(self, name: str, scope: Scope) -> list[str] | None:
+        """The module and the name that an import of something outside the project binds `name` to, as written
+        (aliases undone; the module alone for `import m`); None for any other name."""
+        bound = binding_scope(scope, name)
+        if bound is None:
+            binding = self.module_imports().get(name)
+        elif bound.kind == "function":
+            binding = self._scope_imports(bound).get(name)
+        else:
+            return None
+        if isinstance(binding, _ImportModule):
+            module = binding.dotted
+        elif isinstance(binding, _ImportName) and binding.level == 0 and binding.module is not None:
+            module = binding.module
+        else:
+            return None
+        if self.project.find(module, self.parsed.rel) is not None:
+            return None
+        parts = module.split(".")
+        return [*parts, binding.name] if isinstance(binding, _ImportName) else parts
+
     def _star_modules(self) -> list[ModuleLoc]:
         """The project modules the file imports from with `*`."""
         found: list[ModuleLoc] = []

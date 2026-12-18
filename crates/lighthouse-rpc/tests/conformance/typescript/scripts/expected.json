@@ -470,6 +470,43 @@
         },
         {
           "from": {
+            "symbol": "run::usedAtLoad#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 7
+            },
+            "start": {
+              "col": 15,
+              "line": 7
+            }
+          },
+          "to": "join"
+        },
+        {
+          "from": {
+            "symbol": "run::<module>#function"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 15
+            },
+            "start": {
+              "col": 11,
+              "line": 15
+            }
+          },
+          "to": "console::info",
+          "when": "load"
+        },
+        {
+          "from": {
             "symbol": "run::<module>#function"
           },
           "kind": "call",
@@ -605,6 +642,62 @@
             }
           },
           "to": "node:path"
+        },
+        {
+          "from": {
+            "symbol": "run.test::run#test"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 9,
+              "line": 5
+            },
+            "start": {
+              "col": 1,
+              "line": 5
+            }
+          },
+          "to": "describe",
+          "when": "load"
+        },
+        {
+          "from": {
+            "symbol": "run.test::run#test"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 5,
+              "line": 6
+            },
+            "start": {
+              "col": 3,
+              "line": 6
+            }
+          },
+          "to": "it",
+          "when": "load"
+        },
+        {
+          "from": {
+            "symbol": "run.test::run#test"
+          },
+          "kind": "call",
+          "resolution": "unresolved",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 7
+            },
+            "start": {
+              "col": 10,
+              "line": 7
+            }
+          },
+          "to": "join"
         }
       ],
       "symbols": [
