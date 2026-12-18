@@ -769,10 +769,12 @@ fn rules_config(
     attributes: &AttributeParams,
 ) -> Result<Config, String> {
     let mut table = toml::Table::new();
+    let mut levels = Vec::with_capacity(rules.len());
     for (rule, _) in rules {
         let level = rule
             .severity
             .ok_or_else(|| "a rule without severity has no level".to_owned())?;
+        levels.push(level);
         let mut setting = toml::Table::new();
         setting.insert("level".to_owned(), level.to_string().into());
         table.insert(rule.id().to_owned(), setting.into());
@@ -792,8 +794,8 @@ fn rules_config(
         );
     }
     let mut config = Config::parse_inline(&root.to_string()).map_err(|e| e.to_string())?;
-    for (rule, options) in rules {
-        if let (Some(options), Some(level)) = (options, rule.severity) {
+    for ((rule, options), level) in rules.iter().zip(levels) {
+        if let Some(options) = options {
             config = config.with_rule_params(rule.id(), level, options);
         }
     }

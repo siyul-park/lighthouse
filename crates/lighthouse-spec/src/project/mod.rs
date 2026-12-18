@@ -206,7 +206,18 @@ pub struct Config {
     /// win over every rule of the project.
     environment: BTreeMap<String, EnvironmentRule>,
     overrides: Vec<Override>,
+    /// What an example sets: the options of a rule and the params of an
+    /// attribute. They are applied after everything above, so they win over
+    /// the project's overrides and over the projects it extends.
+    example: Example,
     resolved: Resolved,
+}
+
+/// The settings an example brings to the configuration it runs under.
+#[derive(Debug, Clone, Default)]
+struct Example {
+    rules: BTreeMap<String, Options>,
+    attributes: BTreeMap<String, Options>,
 }
 
 impl Config {
@@ -315,6 +326,7 @@ impl Config {
             attributes: spec.attributes,
             environment: BTreeMap::new(),
             overrides,
+            example: Example::default(),
             resolved: Resolved::default(),
         })
     }
@@ -451,28 +463,46 @@ impl Config {
         self
     }
 
-    /// The same configuration with the options `params` set over those of
-    /// rule `id`, which is enabled at `level` when the project does not say:
-    /// how an example sets the options of its rule.
+    /// The same configuration with the options `params` set for rule `id`,
+    /// which is enabled at `level` when the project does not say: how an
+    /// example sets the options of its rule. They win over the project's
+    /// overrides, since they are applied after them.
     pub fn with_rule_params(mut self, id: &str, level: Severity, params: &Options) -> Self {
-        let rule = self
-            .rules
+        self.rules
             .entry(id.to_owned())
             .or_insert_with(|| RuleConfig::new(Some(level)));
-        rule.params.extend(params.clone());
+        self.example
+            .rules
+            .entry(id.to_owned())
+            .or_default()
+            .extend(params.clone());
         self.resolved = Resolved::default();
         self
     }
 
-    /// The same configuration with the params `attributes` set over those it
-    /// has: how an example sets the params of the attributes its rule reads.
+    /// The same configuration with the params `attributes` set, over those of
+    /// the project and its overrides: how an example sets the params of the
+    /// attributes its rule reads.
     pub fn with_attribute_params(mut self, attributes: &AttributeParams) -> Self {
         for (id, params) in attributes {
-            self.attributes
+            self.example
+                .attributes
                 .entry(id.clone())
                 .or_default()
-                .params
                 .extend(params.clone());
+        }
+        self.resolved = Resolved::default();
+        self
+    }
+
+    /// The same configuration extending the projects `names` too, those it
+    /// does not extend yet: how an example gets the projects that say what
+    /// its language is written in.
+    pub fn with_extends(mut self, names: &[String]) -> Self {
+        for name in names {
+            if !self.extends.contains(name) {
+                self.extends.push(name.clone());
+            }
         }
         self.resolved = Resolved::default();
         self
@@ -581,6 +611,11 @@ impl Config {
                 }
             }
             environment::bind(&mut out, &self.environment);
+            for (id, params) in &self.example.rules {
+                if let Some(rule) = out.get_mut(id) {
+                    rules::merge_params(&mut rule.params, params);
+                }
+            }
             out
         }))
     }
@@ -600,6 +635,9 @@ impl Config {
             for o in config.overrides.iter().filter(|o| o.matches(path, lang)) {
                 rules::merge_attributes(&mut out, &o.attributes);
             }
+        }
+        for (id, params) in &self.example.attributes {
+            rules::merge_params(out.entry(id.clone()).or_default(), params);
         }
         Ok(out)
     }

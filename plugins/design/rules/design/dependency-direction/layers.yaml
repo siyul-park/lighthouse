@@ -149,6 +149,7 @@ spec:
         func Read() string { return "" }
     expect:
     - line: 3
+      path: domain/domain.go
   - name: go-import-points-down
     language: go
     kind: valid
@@ -204,6 +205,7 @@ spec:
         func Serve() string { return "" }
     expect:
     - line: 3
+      path: http/http.go
   - name: go-peers-may-be-dependent
     language: go
     kind: valid
@@ -282,6 +284,7 @@ spec:
         func Read() string { return "" }
     expect:
     - line: 3
+      path: domain/domain.go
   - name: go-ignored-with-a-reason
     language: go
     kind: valid
@@ -337,6 +340,7 @@ spec:
         }
     expect:
     - line: 1
+      path: src/domain.rs
   - name: rust-mod-points-down
     language: rust
     kind: valid
@@ -392,6 +396,7 @@ spec:
         }
     expect:
     - line: 1
+      path: domain/domain.ts
   - name: typescript-import-points-down
     language: typescript
     kind: valid
@@ -436,6 +441,7 @@ spec:
         }
     expect:
     - line: 1
+      path: http/http.ts
   - name: javascript-import-points-up
     language: typescript
     kind: invalid
@@ -458,6 +464,7 @@ spec:
         };
     expect:
     - line: 1
+      path: domain/domain.js
   - name: python-import-points-up
     language: python
     kind: invalid
@@ -479,6 +486,7 @@ spec:
             return ""
     expect:
     - line: 1
+      path: domain/domain.py
   - name: python-import-points-down
     language: python
     kind: valid

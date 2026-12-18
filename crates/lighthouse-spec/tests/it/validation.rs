@@ -293,6 +293,30 @@ fn an_expect_names_a_file_of_its_example() {
 }
 
 #[test]
+fn an_expect_of_a_multi_file_example_names_its_file() {
+    let two = |expect: &str| {
+        format!(
+            "  severity: info\n  check:\n    type: cel\n    select: file\n    where: 'true'\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}, {{ path: b.txt, body: x }}]\n      expect: [{expect}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: y }}]\n"
+        )
+    };
+    Catalog::from_files(
+        with(
+            "p/s/a.yaml",
+            &rule("p/a", &format!("{SPEC}{}", two("{ line: 1, path: a.txt }"))),
+        ),
+        &lighthouse_test_support::cel(),
+    )
+    .unwrap();
+    rejected(
+        with(
+            "p/s/a.yaml",
+            &rule("p/a", &format!("{SPEC}{}", two("{ line: 1 }"))),
+        ),
+        "an example of several files names the file of each expected line",
+    );
+}
+
+#[test]
 fn a_param_key_is_snake_case_words() {
     let keyed = |key: &str| options("integer", "1", "").replace("max:", &format!("{key}:"));
     for key in ["max_words", "utf8", "max"] {

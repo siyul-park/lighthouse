@@ -194,6 +194,7 @@ spec:
       body: pub struct StoreHandle;
     expect:
     - line: 1
+      path: src/store.rs
   - name: rust-valid
     language: rust
     kind: valid

@@ -156,8 +156,10 @@ spec:
                   files: [{ path: a.txt, body: x }]
       expect:
         - line: 4
+          path: rules/functions-first.yaml
           message: "on code shaped like a public type A, a public function B, no order satisfies local/functions-first, local/types-first"
         - line: 4
+          path: rules/types-first.yaml
           message: "on code shaped like a public type A, a public function B, no order satisfies local/functions-first, local/types-first"
     - name: go-compatible-orders
       language: go
@@ -320,8 +322,10 @@ spec:
                   files: [{ path: a.txt, body: x }]
       expect:
         - line: 4
+          path: rules/functions-first.yaml
           message: "on code shaped like a public type A, a public function B, no order satisfies local/functions-first, local/types-first"
         - line: 4
+          path: rules/types-first.yaml
           message: "on code shaped like a public type A, a public function B, no order satisfies local/functions-first, local/types-first"
     - name: rust-compatible-orders
       language: rust

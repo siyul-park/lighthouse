@@ -303,14 +303,18 @@ pub(crate) fn merge_attributes(
     from: &BTreeMap<String, AttributeSetting>,
 ) {
     for (id, setting) in from {
-        let prev = into.entry(id.clone()).or_default();
-        for (key, value) in &setting.params {
-            let merged = match prev.get(key) {
-                Some(before) => crate::options::merge(before, value),
-                None => value.clone(),
-            };
-            prev.insert(key.clone(), merged);
-        }
+        merge_params(into.entry(id.clone()).or_default(), &setting.params);
+    }
+}
+
+/// Merges the `params` over the options `into` has, per key.
+pub(crate) fn merge_params(into: &mut Options, params: &Options) {
+    for (key, value) in params {
+        let merged = match into.get(key) {
+            Some(before) => crate::options::merge(before, value),
+            None => value.clone(),
+        };
+        into.insert(key.clone(), merged);
     }
 }
 

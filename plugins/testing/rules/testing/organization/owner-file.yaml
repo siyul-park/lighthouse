@@ -200,6 +200,7 @@ spec:
             }
       expect:
         - line: 5
+          path: helpers_test.go
     - name: misplaced-test
       language: go
       kind: invalid
@@ -246,4 +247,6 @@ spec:
             }
       expect:
         - line: 5
+          path: set_test.go
         - line: 11
+          path: store_test.go

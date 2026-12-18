@@ -32,8 +32,15 @@ pub(super) fn labels(
     let mut all = Vec::new();
     for example in &rule.examples {
         let (registry, _) = session.registry()?;
+        let injecting: Vec<String> = session
+            .catalog
+            .projects()
+            .injecting(&example.language)
+            .map(str::to_owned)
+            .collect();
         let config = session
             .enabled_in(&registry)
+            .with_extends(&injecting)
             .with_rule_params(checker, level, &example.params)
             .with_attribute_params(&example.attributes);
         let run = ExampleRun {

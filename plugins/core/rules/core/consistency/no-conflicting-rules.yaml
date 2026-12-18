@@ -119,6 +119,7 @@ spec:
                   files: [{ path: a.txt, body: x }]
       expect:
         - line: 4
+          path: rules/small-files.yaml
           message: is known to conflict with local/many-types
     - name: no-declared-conflict
       language: text

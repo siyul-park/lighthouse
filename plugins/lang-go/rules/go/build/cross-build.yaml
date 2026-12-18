@@ -134,6 +134,7 @@ spec:
             func platform() string { return other() }
       expect:
         - line: 3
+          path: lib_freebsd.go
           message: undefined
     - name: module in a subdirectory
       language: go
@@ -167,4 +168,5 @@ spec:
             func platform() string { return other() }
       expect:
         - line: 3
+          path: sub/a_freebsd.go
           message: undefined

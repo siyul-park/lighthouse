@@ -82,6 +82,7 @@ spec:
         direct_declarations: 3
     expect:
     - line: 1
+      path: engine.go
   - name: facade-package
     language: go
     kind: valid
@@ -119,6 +120,7 @@ spec:
         direct_declarations: 3
     expect:
     - line: 1
+      path: src/lib.rs
   - name: facade-over-subsystem
     language: rust
     kind: valid
@@ -157,6 +159,7 @@ spec:
         direct_declarations: 3
     expect:
     - line: 1
+      path: src/engine.ts
   - name: facade-typescript-module
     language: typescript
     kind: valid
@@ -199,6 +202,7 @@ spec:
             return 1
     expect:
     - line: 1
+      path: src/engine/__init__.py
   - name: python-facade-module
     language: python
     kind: valid

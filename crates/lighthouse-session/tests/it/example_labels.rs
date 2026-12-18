@@ -181,3 +181,28 @@ fn example_labels_run_with_the_version_files_of_the_project() {
 
     assert_eq!(rate(report.current.metrics.recall), (1, 1));
 }
+
+#[test]
+fn example_labels_keep_the_params_of_the_example_over_a_project_override() {
+    let own = "    - name: other\n      language: text\n      kind: invalid\n      params: { ban: other.txt }\n      files: [{ path: other.txt, body: \"x\\n\" }]\n      expect: [{ line: 1 }]\n";
+    let dir = project_of(
+        "[rules]\n\"local/naming-ban\" = \"warn\"\n[[overrides]]\nfiles = [\"*.txt\"]\nrules = { \"local/naming-ban\" = { level = \"warn\", params = { ban = \"bad_one.txt\" } } }\n",
+        &selecting("object.path == params.ban", own),
+    );
+
+    let report = eval(dir.path(), None);
+
+    assert_eq!(rate(report.current.metrics.recall), (1, 1));
+}
+
+#[test]
+fn example_labels_of_a_line_in_a_file_are_keyed_by_the_file() {
+    let own = "    - name: pair\n      language: text\n      kind: invalid\n      files: [{ path: bad_one.txt, body: \"x\\n\" }, { path: maybe.txt, body: \"x\\n\" }]\n      expect: [{ line: 1, path: bad_one.txt }, { line: 1, path: maybe.txt }]\n";
+    let dir = project(own);
+
+    let report = eval(dir.path(), None);
+
+    // Both lines are line 1, each in its own file: two labels, not one.
+    assert_eq!(report.labelled, 2);
+    assert_eq!(rate(report.current.metrics.recall), (1, 2));
+}

@@ -175,6 +175,7 @@ spec:
         TestGet(t *testing.T) {\n\tif store.Get() != 1 {\n\t\tt.Fatal(\"get\")\n\t}\n}"
     expect:
     - line: 5
+      path: store.go
   - name: missing-valid
     language: go
     kind: valid
@@ -246,6 +247,7 @@ spec:
         }
     expect:
     - line: 5
+      path: src/lib.rs
   - name: missing-rust-valid
     language: rust
     kind: valid
@@ -289,6 +291,7 @@ spec:
         }
     expect:
     - line: 5
+      path: src/shapes.rs
   - name: missing-rust-reexport-from-private-module
     language: rust
     kind: valid
@@ -395,6 +398,7 @@ spec:
         });
     expect:
     - line: 5
+      path: store.ts
   - name: missing-typescript-valid
     language: typescript
     kind: valid
@@ -461,6 +465,7 @@ spec:
         });
     expect:
     - line: 5
+      path: store.js
   - name: python-public-function-without-test
     language: python
     kind: invalid
@@ -477,6 +482,7 @@ spec:
             assert True
     expect:
     - line: 1
+      path: sample.py
   - name: python-public-function-with-test
     language: python
     kind: valid

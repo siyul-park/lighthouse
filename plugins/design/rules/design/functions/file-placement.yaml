@@ -78,6 +78,7 @@ spec:
         func Run() int { return total() }
     expect:
     - line: 3
+      path: a.go
   - name: go-uses-its-own-file
     language: go
     kind: valid

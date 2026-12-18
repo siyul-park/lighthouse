@@ -1104,3 +1104,37 @@ fn with_attribute_params_sets_params_over_the_projects() {
     assert_eq!(params["a/b"]["max"], 5);
     assert_eq!(params["a/b"]["min"], 2);
 }
+
+#[test]
+fn with_extends_adds_the_projects_the_configuration_does_not_extend_yet() {
+    let base = Rules::from([("p/a".to_owned(), rule(Some(Severity::Warn), &[]))]);
+    let projects = Projects::new([shared("p/base", &[], base)]).unwrap();
+    let config = Config::parse_inline("extends = [\"p/base\"]")
+        .unwrap()
+        .with_extends(&["p/base".to_owned()]);
+
+    assert_eq!(config.extends(), ["p/base"]);
+    let alone = Config::parse_inline("").unwrap();
+    assert!(
+        alone
+            .resolve(Path::new("x"), "text", &projects)
+            .unwrap()
+            .is_empty()
+    );
+    let extended = alone.with_extends(&["p/base".to_owned()]);
+    let rules = extended.resolve(Path::new("x"), "text", &projects).unwrap();
+    assert_eq!(rules["p/a"].level, Some(Severity::Warn));
+}
+
+#[test]
+fn with_rule_params_wins_over_an_override_of_the_project() {
+    let config = Config::parse_inline("[rules]\n\"p/a\" = \"warn\"\n[[overrides]]\nfiles = [\"*.txt\"]\nrules = { \"p/a\" = { level = \"warn\", params = { max = 1 } } }")
+        .unwrap()
+        .with_rule_params("p/a", Severity::Warn, &json!({"max": 5}).as_object().unwrap().clone());
+
+    let rules = config
+        .resolve(Path::new("a.txt"), "text", &Projects::default())
+        .unwrap();
+
+    assert_eq!(rules["p/a"].params["max"], 5);
+}

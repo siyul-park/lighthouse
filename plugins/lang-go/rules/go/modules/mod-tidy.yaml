@@ -66,6 +66,7 @@ spec:
             func main() {}
       expect:
         - line: 1
+          path: go.mod
       fixed:
         - path: go.mod
           body: |

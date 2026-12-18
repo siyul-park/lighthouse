@@ -28,8 +28,11 @@ pub struct Matched {
     pub findings: Vec<(u32, String)>,
     /// The line of every candidate of the checker, ascending.
     pub candidate_lines: Vec<u32>,
-    /// The lines of `expect`, in its order.
-    pub expected: Vec<u32>,
+    /// The lines of `expect`, in its order, as `path:line` where the example
+    /// has several files.
+    pub expected: Vec<String>,
+    /// The findings and candidates of the checker, as `rule test` tells them.
+    told: String,
     /// What met each line of `expect`, in its order.
     pub hits: Vec<Option<Hit>>,
 }
@@ -63,8 +66,8 @@ impl Matched {
         }
         if !self.missing.is_empty() || !self.unexpected.is_empty() {
             told.push(format!(
-                "expected diagnostics at lines {:?}, got {}",
-                self.expected,
+                "expected diagnostics at lines {}, got {}",
+                format!("[{}]", self.expected.join(", ")),
                 self.describe()
             ));
         }
@@ -76,7 +79,7 @@ impl Matched {
 
     /// The findings and candidates of the checker, as `rule test` tells them.
     pub fn describe(&self) -> String {
-        describe(&self.findings, &self.candidate_lines)
+        self.told.clone()
     }
 }
 
@@ -90,7 +93,7 @@ pub fn matched(example: &Example, checker: &str, run: &Run, candidates_meet: boo
             .iter()
             .filter(|d| d.rule_id == checker)
             .map(|d| Seen {
-                file: d.file.to_string_lossy().replace('\\', "/"),
+                file: lighthouse_model::slashed(&d.file),
                 line: d.span.start.line,
                 message: d.message.clone(),
                 fingerprint: d.fingerprint.as_str().to_owned(),
@@ -99,6 +102,7 @@ pub fn matched(example: &Example, checker: &str, run: &Run, candidates_meet: boo
         own.sort_by_key(|seen| seen.line);
         own
     };
+    let multi = example.files.len() > 1;
     let mut findings = own(&run.diagnostics);
     let mut candidates = own(&run.reviews);
     let mut matched = Matched {
@@ -107,7 +111,22 @@ pub fn matched(example: &Example, checker: &str, run: &Run, candidates_meet: boo
             .map(|seen| (seen.line, seen.message.clone()))
             .collect(),
         candidate_lines: candidates.iter().map(|seen| seen.line).collect(),
-        expected: example.expect.iter().map(|expect| expect.line).collect(),
+        expected: example
+            .expect
+            .iter()
+            .map(|expect| place(multi, expect.path.as_deref(), expect.line))
+            .collect(),
+        told: describe_in(
+            findings.iter().map(|seen| {
+                (
+                    place(multi, Some(&seen.file), seen.line),
+                    seen.message.as_str(),
+                )
+            }),
+            candidates
+                .iter()
+                .map(|seen| place(multi, Some(&seen.file), seen.line)),
+        ),
         ..Matched::default()
     };
     for expect in &example.expect {
@@ -157,15 +176,35 @@ pub fn matched(example: &Example, checker: &str, run: &Run, candidates_meet: boo
 /// The findings and candidates, told by line: `[3: message] [5 (candidate)]`,
 /// or `none`.
 pub(super) fn describe(findings: &[(u32, String)], candidates: &[u32]) -> String {
-    if findings.is_empty() && candidates.is_empty() {
-        return "none".to_owned();
+    describe_in(
+        findings
+            .iter()
+            .map(|(line, message)| (line.to_string(), message.as_str())),
+        candidates.iter().map(u32::to_string),
+    )
+}
+
+/// `path:line` where the example has several files, else the line.
+fn place(multi: bool, path: Option<&str>, line: u32) -> String {
+    match path {
+        Some(path) if multi => format!("{path}:{line}"),
+        _ => line.to_string(),
     }
+}
+
+fn describe_in<'a>(
+    findings: impl Iterator<Item = (String, &'a str)>,
+    candidates: impl Iterator<Item = String>,
+) -> String {
     let mut out = String::new();
-    for (line, message) in findings {
-        let _ = write!(out, "[{line}: {message}] ");
+    for (place, message) in findings {
+        let _ = write!(out, "[{place}: {message}] ");
     }
-    for line in candidates {
-        let _ = write!(out, "[{line} (candidate)] ");
+    for place in candidates {
+        let _ = write!(out, "[{place} (candidate)] ");
+    }
+    if out.is_empty() {
+        return "none".to_owned();
     }
     out.trim_end().to_owned()
 }
@@ -329,5 +368,26 @@ mod tests {
         assert_eq!(one.missing, Vec::<u32>::new());
         assert_eq!(one.unexpected, [(4, "bad".to_owned())]);
         assert_eq!(expecting(&["other.py"]).missing, [4]);
+    }
+
+    #[test]
+    fn a_failure_in_an_example_of_several_files_names_the_files() {
+        let mut own = example(ExampleKind::Invalid, &[(4, None)]);
+        own.expect[0].path = Some("test_parse.py".to_owned());
+        own.files = vec![
+            lighthouse_spec::ExampleFile::inline("parse.py", "x"),
+            lighthouse_spec::ExampleFile::inline("test_parse.py", "x"),
+        ];
+        let seen = Run {
+            diagnostics: vec![in_file("parse.py", 4, "bad", false)],
+            ..Run::default()
+        };
+
+        let met = matched(&own, "p/a", &seen, false);
+
+        assert_eq!(
+            met.failure().as_deref(),
+            Some("expected diagnostics at lines [test_parse.py:4], got [parse.py:4: bad]")
+        );
     }
 }

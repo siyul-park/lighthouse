@@ -98,6 +98,7 @@ spec:
         get() != 1 {\n\t\tt.Fatal(\"get\")\n\t}\n}"
     expect:
     - line: 5
+      path: store_test.go
   - name: valid
     language: go
     kind: valid
