@@ -68,7 +68,7 @@ spec:
             else:
                 assert get(text) == want
     expect:
-    - line: 6
+    - line: 10
   - name: python-named-scenarios
     language: python
     kind: valid

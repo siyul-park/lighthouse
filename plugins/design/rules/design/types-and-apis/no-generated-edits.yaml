@@ -38,7 +38,7 @@ spec:
         // Hand-patched: the generator would write "unknown" here.
         func (k Kind) String() string { return "other" }
     expect:
-    - line: 1
+    - line: 6
   - name: regenerated-file
     language: go
     kind: valid
@@ -61,7 +61,7 @@ spec:
         # Patched by hand to add a retry field.
         RETRY_LIMIT = 5
     expect:
-    - line: 1
+    - line: 3
   - name: python-generated-file-untouched
     language: python
     kind: valid

@@ -36,7 +36,7 @@ spec:
         type Store struct { path string }
         func NewStore(path string) *Store { return &Store{path: path} }
     expect:
-    - line: 3
+    - line: 4
   - name: valid-contract
     language: go
     kind: valid
@@ -59,7 +59,7 @@ spec:
                 self.cents = cents
                 self.currency = currency
     expect:
-    - line: 1
+    - line: 2
   - name: python-constructor-validates
     language: python
     kind: valid

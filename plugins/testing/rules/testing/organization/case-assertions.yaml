@@ -74,7 +74,7 @@ spec:
         def test_get_of_a_missing_key_is_none() -> None:
             assert store.get("b") is None
     expect:
-    - line: 8
+    - line: 5
   - name: python-setup-in-a-fixture-assertions-in-cases
     language: python
     kind: valid

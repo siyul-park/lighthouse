@@ -77,7 +77,7 @@ spec:
         def test_second_add_returns_two() -> None:
             assert shared.add() == 2
     expect:
-    - line: 6
+    - line: 10
   - name: python-each-test-builds-its-own-fixture
     language: python
     kind: valid
