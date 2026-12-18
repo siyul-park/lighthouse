@@ -17,7 +17,7 @@ use typed_arena::Arena;
 
 use super::{
     Boxed, Comment, DECLARATIONS, Declarations, FUNCTIONS, File, FunctionSummary, INCOMING,
-    Incoming, Listed, LoadNeed, MODULE_CASES, Model, Module, Node, PATHS, PLACES, Place,
+    Incoming, Listed, LoadNeed, Located, MODULE_CASES, Model, Module, Node, PATHS, PLACES, Place,
     REFERENCES_IN, RESOLVED, Reference, Resolved, SITES, SYMBOLS, Sites, Symbol, SymbolId, Table,
     TestCase, Tie, When, key, kinds::DUPLICATED, load_needs,
 };
@@ -458,7 +458,7 @@ impl<'v> Model for View<'v> {
         Box::new(cases.iter())
     }
 
-    fn sites(&self, id: &SymbolId) -> &[(PathBuf, Reference)] {
+    fn sites(&self, id: &SymbolId) -> &[Located] {
         let sites = self.sited.get_or_init(|| {
             let sites = self.keep(self.graph.query(&SITES, &()));
             let sites = sites.unwrap_or_default();

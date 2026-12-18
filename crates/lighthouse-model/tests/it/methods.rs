@@ -109,7 +109,7 @@ fn a_type_satisfies_the_interfaces_of_another_unit_in_the_order_of_the_declarati
     let got = settled(&graph, "impl");
 
     assert_eq!(
-        got.edges,
+        got.implements,
         [
             (id("impl::Y#type"), id("api::Both#interface")),
             (id("impl::Y#type"), id("api::Pair#interface")),
@@ -118,7 +118,7 @@ fn a_type_satisfies_the_interfaces_of_another_unit_in_the_order_of_the_declarati
         ],
         "no edge to an interface of one method, and none from a type that lacks a method"
     );
-    assert!(settled(&graph, "api").edges.is_empty());
+    assert!(settled(&graph, "api").implements.is_empty());
 }
 
 #[test]
@@ -184,7 +184,7 @@ fn an_edit_that_leaves_the_method_sets_as_they_were_leaves_what_read_them_green(
 fn a_method_set_that_moved_moves_what_it_decided() {
     let mut graph = Graph::in_memory(Options::default()).unwrap();
     set(&mut graph, &fixture());
-    assert_eq!(settled(&graph, "impl").edges.len(), 4);
+    assert_eq!(settled(&graph, "impl").implements.len(), 4);
 
     let mut units = fixture();
     units[0].1.interfaces[0].keys = keys(&["A", "B", "D"]);
@@ -192,7 +192,7 @@ fn a_method_set_that_moved_moves_what_it_decided() {
 
     let got = settled(&graph, "impl");
     assert_eq!(
-        got.edges,
+        got.implements,
         [
             (id("impl::Y#type"), id("api::Pair#interface")),
             (id("impl::Z#type"), id("api::Pair#interface")),

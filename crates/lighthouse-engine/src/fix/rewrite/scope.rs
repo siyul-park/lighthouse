@@ -125,7 +125,7 @@ fn holders(project: &dyn Model, symbol: &Symbol) -> BTreeSet<PathBuf> {
             project
                 .sites(&symbol.id)
                 .iter()
-                .map(|(file, _)| file.clone()),
+                .map(|site| site.file.clone()),
         )
         .collect()
 }

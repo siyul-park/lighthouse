@@ -73,15 +73,15 @@ pub(super) struct Imports {
 impl Imports {
     pub(super) fn of(project: &dyn Model) -> Self {
         let mut edges: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-        for edge in project
+        for reference in project
             .all_references()
             .filter(|e| e.kind == ReferenceKind::Import)
         {
-            let from = match &edge.from {
+            let from = match &reference.from {
                 Node::Module(path) => path.clone(),
                 Node::Symbol(id) => id.module().to_owned(),
             };
-            let to = match &edge.to {
+            let to = match &reference.to {
                 Target::Resolved(Node::Module(path)) => path.clone(),
                 Target::Resolved(Node::Symbol(id)) => id.module().to_owned(),
                 Target::Path(path) => path.clone(),

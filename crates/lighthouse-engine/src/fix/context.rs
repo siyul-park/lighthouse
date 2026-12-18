@@ -17,7 +17,7 @@ use std::{
 
 use lighthouse_model::{
     Diagnostic, Span, slashed,
-    ucm::{Node, Project, ReferenceKind, Symbol, Target},
+    ucm::{Located, Node, Project, ReferenceKind, Symbol, Target},
 };
 use lighthouse_process::is_project_secret;
 use lighthouse_spec::FixScope;
@@ -333,7 +333,11 @@ fn places<'p>(
     let mut found: BTreeMap<(bool, &Path, u32, String), Place<'p>> = BTreeMap::new();
     for anchor in anchors {
         let sites = project.sites(&anchor.id);
-        for (site_file, site) in sites {
+        for Located {
+            file: site_file,
+            reference: site,
+        } in sites
+        {
             let line = site.span.start.line;
             if inside(site_file, line) || is_project_secret(site_file) {
                 continue;

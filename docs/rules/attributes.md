@@ -351,12 +351,12 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 - `col`: the column of the identifier that names the target
 - `file`: the path of the file the reference stands in
-- `from`: the declaration that holds the place: a symbol, or the module of the file at the top level
+- `from`: the declaration that holds the place, `{kind, id, module, name, qualified_name, external}` with `kind` `symbol` or `module`: the module of the file at the top level
 - `id`: `<from>#<kind>#<qualified_name>#<n>`, `n` counting equal ones in the holder; a module holds by the path of its file
 - `kind`: the kind of the reference: `call`, `read`, `write`, `type` or `import`
 - `line`: the line of the identifier that names the target
 - `resolution`: how the target was resolved
-- `to`: the node the reference names: a declaration of the project with its fields, else `{kind, name, module, qualified_name, external}`
+- `to`: the node the reference names, `{kind, id, module, name, qualified_name, external}`: `kind` is `symbol` or `module` for a declaration of the project, empty when nothing resolves it
 
 ## event
 

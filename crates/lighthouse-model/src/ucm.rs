@@ -168,7 +168,7 @@ pub enum FlowKind {
     Recursion,
 }
 
-/// All fragments merged: sorted, deduplicated, reference targets resolved.
+/// All fragments merged: sorted, symbols deduplicated, reference targets resolved.
 ///
 /// A symbol id declared in several files (build variants, for instance) keeps
 /// the first declaration in file order; the rest are dropped and reported by
@@ -669,6 +669,13 @@ struct Index {
     /// Positions in `references` of the references evaluated as a file loads,
     /// by file.
     loads: BTreeMap<PathBuf, Vec<usize>>,
+}
+
+/// A reference with the file it stands in: what `sites` lists per target.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Located {
+    pub file: PathBuf,
+    pub reference: Reference,
 }
 
 /// Where in the references the run of one file starts, and the file.

@@ -68,8 +68,8 @@ pub fn load_needs<'a>(
         return Vec::new();
     }
     let mut needs: BTreeSet<LoadNeed> = BTreeSet::new();
-    for edge in loads {
-        needs_of(model, edge, file, &mut needs);
+    for reference in loads {
+        needs_of(model, reference, file, &mut needs);
     }
     let mut earliest: BTreeMap<&SymbolId, Span> = BTreeMap::new();
     for need in &needs {
@@ -122,21 +122,21 @@ pub(super) fn start_of(place: &Place) -> Position {
     place.extent.unwrap_or(place.span).start
 }
 
-/// The needs a load edge states, with those of the functions it calls.
+/// The needs a load reference states, with those of the functions it calls.
 fn needs_of(model: &dyn Model, origin: &Reference, file: &Path, needs: &mut BTreeSet<LoadNeed>) {
     let Some(holder) = holder_of(model, origin, file) else {
         return;
     };
     let mut seen = BTreeSet::new();
     let mut pending = vec![origin];
-    while let Some(edge) = pending.pop() {
-        let Some(target) = target_in(model, edge, file) else {
+    while let Some(reference) = pending.pop() {
+        let Some(target) = target_in(model, reference, file) else {
             continue;
         };
         if let Some(need) = need(model, &holder, target, origin.span) {
             needs.insert(need);
         }
-        if edge.kind == ReferenceKind::Call && seen.insert(&target.id) {
+        if reference.kind == ReferenceKind::Call && seen.insert(&target.id) {
             // Calling a function runs it: what its body uses, the caller
             // needs as it loads.
             pending.extend(model.references_from(&target.id));
@@ -144,20 +144,20 @@ fn needs_of(model: &dyn Model, origin: &Reference, file: &Path, needs: &mut BTre
     }
 }
 
-/// The symbol a use names, when it is in `file` and an edge that counts.
-fn target_in<'m>(model: &'m dyn Model, edge: &Reference, file: &Path) -> Option<&'m Symbol> {
-    let counts = (edge.kind == ReferenceKind::Call || edge.kind.is_use())
-        && edge.resolution != Resolution::Heuristic;
-    let Target::Resolved(Node::Symbol(to)) = &edge.to else {
+/// The symbol a use names, when it is in `file` and an reference that counts.
+fn target_in<'m>(model: &'m dyn Model, reference: &Reference, file: &Path) -> Option<&'m Symbol> {
+    let counts = (reference.kind == ReferenceKind::Call || reference.kind.is_use())
+        && reference.resolution != Resolution::Heuristic;
+    let Target::Resolved(Node::Symbol(to)) = &reference.to else {
         return None;
     };
     model.symbol(to).filter(|s| counts && s.file == file)
 }
 
-/// Whose code a load edge is: the declarations that hold it, or the top
+/// Whose code a load reference is: the declarations that hold it, or the top
 /// level of the file when it has a place there.
-fn holder_of<'m>(model: &'m dyn Model, edge: &Reference, file: &Path) -> Option<Holder<'m>> {
-    match &edge.from {
+fn holder_of<'m>(model: &'m dyn Model, reference: &Reference, file: &Path) -> Option<Holder<'m>> {
+    match &reference.from {
         Node::Symbol(id) => {
             let symbol = model.symbol(id).filter(|s| s.file == file)?;
             Some(Holder::Symbol(chain(model, symbol)))

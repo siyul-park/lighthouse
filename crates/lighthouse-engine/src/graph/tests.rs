@@ -395,7 +395,7 @@ fn what_reads_the_edges_and_the_places_of_the_project_runs_when_one_moves_only()
     let ran = pull(&world);
     assert!(
         ran.iter().any(|label| label.starts_with("reader(")),
-        "an edge was added: {ran:?}"
+        "a reference was added: {ran:?}"
     );
 }
 

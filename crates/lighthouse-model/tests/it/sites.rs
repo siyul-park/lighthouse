@@ -85,14 +85,18 @@ fn every_place_of_a_use_is_a_reference_and_a_site() {
         .iter()
         .map(|s| {
             (
-                s.0.to_str().unwrap(),
-                s.1.span.start.line,
-                s.1.span.start.col,
+                s.file.to_str().unwrap(),
+                s.reference.span.start.line,
+                s.reference.span.start.col,
             )
         })
         .collect();
     assert_eq!(at, [("a.x", 3, 5), ("a.x", 7, 9), ("b.x", 2, 2)]);
-    assert!(sites.iter().all(|s| s.1.kind == ReferenceKind::Call));
+    assert!(
+        sites
+            .iter()
+            .all(|s| s.reference.kind == ReferenceKind::Call)
+    );
     assert_eq!(
         project.callers(&target.id).len(),
         2,

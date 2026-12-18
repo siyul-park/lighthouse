@@ -63,8 +63,8 @@ pub struct Pending {
     pub carriers: Vec<SymbolId>,
 }
 
-/// Where a declaration starts: the order in which the edges of a file are
-/// written.
+/// Where a declaration starts: the order in which the declarations of a file
+/// are written.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct At {
     pub file: String,
@@ -83,7 +83,7 @@ pub struct Implemented {
 /// interfaces, and the methods that implement an interface.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settled {
-    pub edges: Vec<(SymbolId, SymbolId)>,
+    pub implements: Vec<(SymbolId, SymbolId)>,
     pub methods: BTreeSet<SymbolId>,
 }
 
@@ -92,7 +92,7 @@ impl Settled {
     /// the methods it declares that implement an interface.
     pub(super) fn apply(&self, part: &mut Fragment) {
         let mut implemented: HashMap<&SymbolId, Vec<&SymbolId>> = HashMap::new();
-        for (from, to) in &self.edges {
+        for (from, to) in &self.implements {
             implemented.entry(from).or_default().push(to);
         }
         for symbol in &mut part.symbols {
@@ -150,14 +150,14 @@ pub(super) fn implements(graph: &Graph, language: &String) -> Result<Implemented
     let mut out = Implemented::default();
     for (unit, provided) in &types {
         let satisfied = satisfied(&provided.keys, &interfaces, &wanting);
-        let edges = satisfied
+        let implemented = satisfied
             .into_iter()
             .filter(|at| interfaces[*at].implementable);
         out.units
             .entry((*unit).clone())
             .or_default()
-            .edges
-            .extend(edges.map(|at| (provided.symbol.clone(), interfaces[at].symbol.clone())));
+            .implements
+            .extend(implemented.map(|at| (provided.symbol.clone(), interfaces[at].symbol.clone())));
     }
     let mut carried: HashMap<&SymbolId, &Provided> = HashMap::new();
     for (_, provided) in &types {
@@ -179,7 +179,7 @@ pub(super) fn implements(graph: &Graph, language: &String) -> Result<Implemented
 }
 
 /// Adds to the fragments of a unit what settling its method sets decided: the
-/// edges from their types and the methods that implement an interface.
+/// interfaces their types implement and the methods that implement an interface.
 pub(super) fn settle(
     graph: &Graph,
     at: &(String, String),

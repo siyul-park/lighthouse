@@ -24,7 +24,7 @@ impl Builder<'_> {
     }
 
     /// The ids of the symbols of the same file that `symbol` calls or
-    /// references, tests aside, in id order: the edges within one file, which
+    /// references, tests aside, in id order: the references within one file, which
     /// the neighbors digest of the file holds.
     fn file_uses(&self, symbol: &Symbol) -> Value {
         let project = self.project;

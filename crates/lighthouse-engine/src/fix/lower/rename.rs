@@ -3,12 +3,12 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    path::{Path, PathBuf},
+    path::Path,
 };
 
 use lighthouse_model::{
     LineIndex,
-    ucm::{Node, Reference, Resolution, Symbol, SymbolId, SymbolKind, Target, Visibility},
+    ucm::{Located, Node, Resolution, Symbol, SymbolId, SymbolKind, Target, Visibility},
 };
 
 use super::{Lowerer, TextEdit, has_word};
@@ -110,13 +110,13 @@ impl Lowerer<'_> {
         });
         let texts = sites
             .iter()
-            .map(|(file, _)| Ok((file.as_path(), self.sources.text(file)?)))
+            .map(|site| Ok((site.file.as_path(), self.sources.text(&site.file)?)))
             .collect::<Result<BTreeMap<_, _>, String>>()?;
         let indexes: BTreeMap<&Path, LineIndex> = texts
             .iter()
             .map(|(&file, text)| (file, LineIndex::new(text)))
             .collect();
-        for (file, reference) in sites {
+        for Located { file, reference } in sites {
             let text = &texts[file.as_path()];
             let range = indexes[file.as_path()]
                 .range(reference.span)
@@ -145,14 +145,9 @@ impl Lowerer<'_> {
     /// function around a site, or is declared at the top level of a module
     /// that holds a site. Conservative: the words are read as text, so one in
     /// a comment or a string counts.
-    fn captured(
-        &self,
-        symbol: &Symbol,
-        sites: &[&(PathBuf, Reference)],
-        name: &str,
-    ) -> Result<(), String> {
+    fn captured(&self, symbol: &Symbol, sites: &[&Located], name: &str) -> Result<(), String> {
         let mut modules = BTreeSet::new();
-        for (file, reference) in sites {
+        for Located { file, reference } in sites {
             let text = self.sources.text(file)?;
             let around = self
                 .project

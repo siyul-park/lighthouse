@@ -62,7 +62,7 @@ pub(crate) fn language_manifest(language: &wire::LanguageManifest) -> LanguageMa
 /// Converts a result against the units that were requested. A unit nobody
 /// asked about or a second result for one is dropped with a notice; in a
 /// unit, a fragment for a file nobody asked about, a second fragment for one
-/// file, and a fragment whose symbols or edges belong to another file are
+/// file, and a fragment whose symbols or references belong to another file are
 /// dropped with a notice; a requested file without an accepted fragment is
 /// incomplete. The `Err` side means the result is malformed.
 pub(crate) fn indexed(

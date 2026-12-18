@@ -121,13 +121,13 @@ fn join_methods(
         .collect();
     let mut user: BTreeMap<&SymbolId, usize> = BTreeMap::new();
     for (i, method) in methods.iter().enumerate() {
-        for edge in project.references_from(&method.id) {
-            let Target::Resolved(Node::Symbol(to)) = &edge.to else {
+        for reference in project.references_from(&method.id) {
+            let Target::Resolved(Node::Symbol(to)) = &reference.to else {
                 continue;
             };
             let other = if let Some(&j) = at.get(to) {
                 Some(j)
-            } else if edge.kind.is_use() && fields.contains(to) {
+            } else if reference.kind.is_use() && fields.contains(to) {
                 Some(*user.entry(to).or_insert(i))
             } else {
                 None

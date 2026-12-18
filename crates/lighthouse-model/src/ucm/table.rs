@@ -19,7 +19,7 @@ pub struct Table {
     pub(super) symbols: BTreeMap<SymbolId, Entry>,
     pub(super) modules: BTreeMap<String, Module>,
     /// The symbols of the project's own code by the name they are declared
-    /// under, for the edges that name no more than that.
+    /// under, for the references that name no more than that.
     pub(super) named: BTreeMap<String, Vec<SymbolId>>,
     pub(super) examples: BTreeSet<PathBuf>,
 }

@@ -731,14 +731,14 @@ pub(super) const HOST: &[HostNative] = &[
         AttributeSubject::Reference,
         "from",
         r#"{"type":["object","null"]}"#,
-        "the declaration that holds the place: a symbol, or the module of the file at the top level",
+        "the declaration that holds the place, `{kind, id, module, name, qualified_name, external}` with `kind` `symbol` or `module`: the module of the file at the top level",
         DEFINED,
     ),
     row(
         AttributeSubject::Reference,
         "to",
         r#"{"type":["object","null"]}"#,
-        "the node the reference names: a declaration of the project with its fields, else `{kind, name, module, qualified_name, external}`",
+        "the node the reference names, `{kind, id, module, name, qualified_name, external}`: `kind` is `symbol` or `module` for a declaration of the project, empty when nothing resolves it",
         DEFINED,
     ),
     row(

@@ -91,8 +91,8 @@ pub const OPERATIONS: &[Operation] = &[
     Operation {
         name: "rename",
         summary: "Renames a symbol at its declaration and at every reference site. \
-                  Declined unless the provider reports reference sites and every \
-                  reference edge to the symbol is semantic.",
+                  Declined unless the provider declares `complete-references` \
+                  and every reference to the symbol is semantic.",
         params: &[
             Param {
                 name: "symbol",

@@ -189,12 +189,7 @@ pub(crate) fn reference_ids<'a>(
                 Node::Module(_) => path(file),
                 Node::Symbol(id) => id.as_str().to_owned(),
             };
-            let kind = serde_json::to_value(r.kind).unwrap_or(Value::Null);
-            let head = format!(
-                "{from}#{}#{}",
-                kind.as_str().unwrap_or_default(),
-                qualified_of(&r.to)
-            );
+            let head = format!("{from}#{}#{}", r.kind.as_str(), qualified_of(&r.to));
             let n = seen.entry(head.clone()).or_insert(0);
             *n += 1;
             format!("{head}#{n}")
@@ -212,7 +207,7 @@ pub(crate) fn reference(project: &dyn Model, r: &Reference, file: &Path, id: &st
         }),
     };
     json!({
-        "kind": serde_json::to_value(r.kind).unwrap_or(Value::Null),
+        "kind": r.kind.as_str(),
         "resolution": serde_json::to_value(r.resolution).unwrap_or(Value::Null),
         "from": graph_node(project, &r.from),
         "to": to,
