@@ -12,7 +12,7 @@ Derived from: Lighthouse, docs/principles/testing.md#evidence
 
 ```go invalid
 package sample
-func TestBehavior(t *testing.T) { run(); if got := state(); got != "unexpected" { t.Fatal() } }
+func TestTotal(t *testing.T) { want := Total(100, 20); if got := Total(100, 20); got != want { t.Fatal() } }
 ```
 
 ```go valid

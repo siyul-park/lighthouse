@@ -25,7 +25,7 @@ spec:
     language: rust
     kind: invalid
     files:
-    - path: sample.go
+    - path: sample.rs
       body: |
         pub struct Parser { input: String }
         pub fn view<'a>(p: &'a Parser) -> &'a str { p.input.as_str() }
@@ -37,7 +37,7 @@ spec:
     kind: valid
     canonical: true
     files:
-    - path: sample.go
+    - path: sample.rs
       body: |
         pub struct Parser { input: String }
         pub fn view(p: &Parser) -> &str { p.input.as_str() }

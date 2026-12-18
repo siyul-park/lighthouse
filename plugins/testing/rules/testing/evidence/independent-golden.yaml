@@ -33,7 +33,7 @@ spec:
     - path: sample_test.go
       body: |
         package sample
-        func TestBehavior(t *testing.T) { run(); if got := state(); got != "unexpected" { t.Fatal() } }
+        func TestTotal(t *testing.T) { want := Total(100, 20); if got := Total(100, 20); got != want { t.Fatal() } }
     expect:
     - line: 2
   - name: valid-contract

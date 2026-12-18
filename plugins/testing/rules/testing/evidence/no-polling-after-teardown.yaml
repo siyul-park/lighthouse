@@ -33,7 +33,7 @@ spec:
     - path: sample_test.go
       body: |
         package sample
-        func TestWorker(t *testing.T) { worker.Start(); t.Cleanup(worker.Stop); require.Eventually(t, worker.Ready, time.Second, time.Millisecond) }
+        func TestWorker(t *testing.T) { worker.Start(); worker.Stop(); require.Eventually(t, worker.Ready, time.Second, time.Millisecond) }
     expect:
     - line: 2
   - name: valid-contract

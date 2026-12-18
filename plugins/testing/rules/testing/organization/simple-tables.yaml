@@ -62,7 +62,7 @@ spec:
         def test_get_counts_characters(text: str, want: int) -> None:
             assert get(text) == want
     expect:
-    - line: 9
+    - line: 8
   - name: python-literal-rows
     language: python
     kind: valid

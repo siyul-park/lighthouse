@@ -11,6 +11,7 @@ spec:
     the change can judge it.
   scope:
     subject: symbol
+    generated: true
   languages:
     go: {}
     python: {}
