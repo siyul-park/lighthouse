@@ -76,6 +76,8 @@ spec:
 
         // Run is part of the example.
         func Run() int { return total() }
+    expect:
+    - line: 3
   - name: go-uses-its-own-file
     language: go
     kind: valid

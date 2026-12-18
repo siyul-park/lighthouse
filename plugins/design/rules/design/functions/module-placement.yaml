@@ -90,6 +90,8 @@ spec:
         func (Item) Count() int { return 2 }
 
         func (Item) Scan() int { return 3 }
+    expect:
+    - line: 7
   - name: go-uses-its-own-package-too
     language: go
     kind: valid
@@ -209,6 +211,8 @@ spec:
                 3
             }
         }
+    expect:
+    - line: 9
   - name: rust-uses-its-own-module-too
     language: rust
     kind: valid

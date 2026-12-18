@@ -18,6 +18,7 @@ const EXAMPLES: &str = "  examples:
       language: go
       kind: invalid
       files: [{ path: a.go, body: x }]
+      expect: [{ line: 1 }]
     - name: good
       language: go
       kind: valid
@@ -29,6 +30,7 @@ const FIXED_EXAMPLES: &str = "  examples:
       language: go
       kind: invalid
       files: [{ path: a.go, body: x }]
+      expect: [{ line: 1 }]
       fixed: [{ path: a.go, body: y }]
     - name: good
       language: go
@@ -284,6 +286,7 @@ fn a_fixed_example_needs_a_fix_for_its_own_language() {
       language: rust
       kind: invalid
       files: [{ path: a.rs, body: x }]
+      expect: [{ line: 1 }]
       fixed: [{ path: a.rs, body: y }]
     - name: good
       language: rust
@@ -324,7 +327,7 @@ fn the_prompt_of_a_model_check_a_language_gives_is_the_prompt_of_the_rule_told_t
 #[test]
 fn a_model_is_told_the_prompt_and_the_examples_of_the_language_of_the_subject() {
     let model = "      check:\n        type: model\n        prompt: Is it a note?\n";
-    let more = "    - name: rusty\n      language: rust\n      kind: invalid\n      files: [{ path: a.rs, body: z }]\n";
+    let more = "    - name: rusty\n      language: rust\n      kind: invalid\n      files: [{ path: a.rs, body: z }]\n      expect: [{ line: 1 }]\n";
     let files = rule_with(&format!(
         "  check:\n{CEL}  languages:\n    go:\n{model}{EXAMPLES}{more}"
     ));

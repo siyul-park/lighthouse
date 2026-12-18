@@ -34,6 +34,8 @@ spec:
       body: |
         package sample
         func TestBehavior(t *testing.T) { run(); if got := state(); got != "unexpected" { t.Fatal() } }
+    expect:
+    - line: 2
   - name: valid-contract
     language: go
     kind: valid
@@ -64,6 +66,8 @@ spec:
             cache = Cache()
             cache.put("a", 1)
             assert isinstance(cache._slots, dict)
+    expect:
+    - line: 4
   - name: python-asserts-behavior
     language: python
     kind: valid

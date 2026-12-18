@@ -34,6 +34,8 @@ spec:
         package sample
 
         func Read(path string) ([]byte, error) { f, _ := os.Open(path); defer f.Close(); go func(){ defer f.Close() }(); return io.ReadAll(f) }
+    expect:
+    - line: 3
   - name: valid-contract
     language: go
     kind: valid
@@ -53,6 +55,8 @@ spec:
         def write_line(path: str, line: str) -> None:
             f = open(path, "a")
             f.write(line + "\n")
+    expect:
+    - line: 1
   - name: python-resource-closed-by-owner
     language: python
     kind: valid

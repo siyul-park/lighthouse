@@ -39,6 +39,8 @@ spec:
         type StoreOptions struct { FutureMode bool; RetryPolicy string }
         type StoreExtension interface { BeforeOpen(); AfterOpen() }
         type StoreV2 = Store
+    expect:
+    - line: 3
   - name: speculative-valid
     language: go
     kind: valid
@@ -73,6 +75,8 @@ spec:
 
             def format_all(self, texts: list[str]) -> list[str]:
                 return [self.format(t) for t in texts]
+    expect:
+    - line: 4
   - name: python-needed-abstraction
     language: python
     kind: valid

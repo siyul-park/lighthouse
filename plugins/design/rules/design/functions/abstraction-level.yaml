@@ -50,6 +50,8 @@ spec:
             }
             return queue.Send(buf)
         }
+    expect:
+    - line: 3
   - name: one-level-go
     language: go
     kind: valid
@@ -81,6 +83,8 @@ spec:
             }
             queue::send(&buf)
         }
+    expect:
+    - line: 1
   - name: one-level-rust
     language: rust
     kind: valid
@@ -101,6 +105,8 @@ spec:
             total = sum(i["price"] * i["qty"] for i in order["items"])
             conn = open_socket("db:5432")
             conn.send(f"INSERT {total}".encode())
+    expect:
+    - line: 1
   - name: python-one-level
     language: python
     kind: valid

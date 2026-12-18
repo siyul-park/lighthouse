@@ -120,6 +120,13 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
             },
             "type": "array"
           },
+          "review": {
+            "description": "One line per example whose outcome needs a model's verdict: the check\nselected the subject, which was asserted, and no model was asked.\nNeither a failure nor a pass; `rule eval` measures these verdicts on\nthe same examples.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "rules": {
             "format": "uint",
             "minimum": 0,
@@ -144,6 +151,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
           "runs",
           "failures",
           "skipped",
+          "review",
           "conflicts",
           "incomplete"
         ],

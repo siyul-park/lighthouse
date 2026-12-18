@@ -44,6 +44,7 @@ spec:
       language: rust
       kind: invalid
       files: [{ path: src/lib.rs, body: "pub fn bad_one() {}\n" }]
+      expect: [{ line: 1 }]
       fixed: [{ path: src/lib.rs, body: "pub fn fixed_one() {}\n" }]
       expect: [{ line: 1 }]
     - name: good
@@ -298,6 +299,7 @@ spec:
       language: go
       kind: invalid
       files: [{ path: main.go, body: "package m\n\nfunc BadOne() {}\n" }]
+      expect: [{ line: 1 }]
       fixed: [{ path: main.go, body: "package m\n\nfunc FixedOne() {}\n" }]
       expect: [{ line: 3 }]
     - name: good

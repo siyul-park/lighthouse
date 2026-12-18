@@ -33,6 +33,8 @@ spec:
         package sample
         func Load() { if runtime.GOOS == "windows" { /* windows code */ } else { /* unix code */ } }
         func Save() { if runtime.GOOS == "windows" { /* windows code */ } else { /* unix code */ } }
+    expect:
+    - line: 2
   - name: valid-contract
     language: go
     kind: valid
@@ -63,6 +65,8 @@ spec:
             if sys.platform == "win32":
                 return os.path.join(os.environ["LOCALAPPDATA"], "tool")
             return os.path.expanduser("~/.cache/tool")
+    expect:
+    - line: 5
   - name: python-platform-behind-an-interface
     language: python
     kind: valid

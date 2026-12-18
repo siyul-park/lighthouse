@@ -30,6 +30,8 @@ spec:
         pub struct Parser { input: String }
         pub fn view<'a>(p: &'a Parser) -> &'a str { p.input.as_str() }
         pub fn leaked<'a>(p: &'a Parser) -> &'a mut String { &mut p.input }
+    expect:
+    - line: 3
   - name: valid-contract
     language: rust
     kind: valid

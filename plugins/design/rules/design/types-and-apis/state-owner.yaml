@@ -37,6 +37,8 @@ spec:
         var cacheMu sync.Mutex
         func Set(k, v string) { cacheMu.Lock(); cache[k] = v; cacheMu.Unlock() }
         func Reset() { cache = map[string]string{} }
+    expect:
+    - line: 3
   - name: valid-contract
     language: go
     kind: valid
@@ -61,6 +63,8 @@ spec:
             global _count
             _count += 1
             return _count
+    expect:
+    - line: 1
   - name: python-state-owned-by-instance
     language: python
     kind: valid

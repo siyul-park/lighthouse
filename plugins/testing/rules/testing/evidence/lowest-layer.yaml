@@ -34,6 +34,8 @@ spec:
       body: |
         package sample
         func TestBehavior(t *testing.T) { run(); if got := state(); got != "unexpected" { t.Fatal() } }
+    expect:
+    - line: 2
   - name: valid-contract
     language: go
     kind: valid
@@ -65,6 +67,8 @@ spec:
 
         def test_check_adult() -> None:
             assert check(18) == {"adult": True}
+    expect:
+    - line: 4
   - name: python-rule-tested-at-its-layer
     language: python
     kind: valid

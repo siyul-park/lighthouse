@@ -37,6 +37,8 @@ spec:
       body: |
         package sample
         func TestStore(t *testing.T) { store.Open(); store.Close(); if store.Status() != "closed" { t.Fatal() } }
+    expect:
+    - line: 2
   - name: valid-contract
     language: go
     kind: valid
@@ -76,6 +78,8 @@ spec:
             assert store.is_open()
             store.close()
             assert not store.is_open()
+    expect:
+    - line: 4
   - name: python-one-test-per-behavior
     language: python
     kind: valid

@@ -51,7 +51,7 @@ Result: [CheckReport](../schema/check-report.schema.json).
 
 | Argument | Type | Default | Description |
 | --- | --- | --- | --- |
-| `allModels` | boolean | `false` | Ask models that cost about the whole project, not only the files the run reports. |
+| `allModels` | boolean | `false` | Ask models that cost about the whole project, not only the files the run reports; the subjects of a rule with no bound model are then listed for review. |
 | `allowIncomplete` | boolean | `false` | Exit by findings even when the analysis was incomplete; the incompleteness is still reported. |
 | `changed` | boolean | `false` | Report only files changed in the working tree against HEAD (modified, added, renamed, untracked). A report filter like PATHS. |
 | `detail` | compact \| full | `"compact"` | With `--format json`: compact groups findings by rule and states a rule's text once; full gives one self-contained record per finding. |
@@ -59,7 +59,7 @@ Result: [CheckReport](../schema/check-report.schema.json).
 | `limit` | integer \| null | `null` | Report at most this many findings, errors first, and say how many were left out. Default: 25 with `--format json`, all otherwise. |
 | `maxWarnings` | integer \| null | `null` | Fail when there are more than N warnings (errors always fail). |
 | `noCache` | boolean | `false` | Run every rule instead of reusing the findings of earlier runs kept in `.lighthouse/cache`. The findings and the exit code are the same. |
-| `noModels` | boolean | `false` | Ask no model: what they would judge is left to review. |
+| `noModels` | boolean | `false` | Ask no model: a notice names the rules whose model check did not run, and what they would judge is left to review. |
 | `noStore` | boolean | `false` | Do not record this run in `.lighthouse/lighthouse.db` and do not apply judgments. By default a run is recorded: findings it no longer reports are marked resolved (never when the analysis was incomplete), and findings whose latest judgment hides them stay out of the report. |
 | `paths` | string[] | `[]` | Where to report findings; the whole project is analyzed anyway. Default: the whole project. |
 | `recordModelLabels` | boolean | `false` | Record what models fail as judgments attributed to them, so that training can reproduce them from `judgments.jsonl`. |
@@ -185,7 +185,7 @@ Result: [SignalDismiss](../schema/signal-dismiss.schema.json).
 
 Run the examples of checked rules through the whole engine.
 
-The bundled catalog and the project's `.lighthouse/rules`. Examples run in each language whose plugin the config lists (or only in --language); a rule needs an example for every language run. Each example runs in a project of its own, so it does not depend on the project that runs it, but for the `versionFiles` that exist at the project root, which each example gets so that a version manager's shim finds its toolchain. One that cannot run here (a plugin that is not available, a command that is not installed) is reported as SKIP with the reason and counted in `skipped`; it is not a failure. Exits 1 when any example fails.
+The bundled catalog and the project's `.lighthouse/rules`. Examples run in each language whose plugin the config lists (or only in --language); a rule needs an example for every language run. Each example runs in a project of its own, so it does not depend on the project that runs it, but for the `versionFiles` that exist at the project root, which each example gets so that a version manager's shim finds its toolchain. One that cannot run here (a plugin that is not available, a command that is not installed) is reported as SKIP with the reason and counted in `skipped`; it is not a failure. No model is asked: the subject a model would judge is asserted as selected and counted in `review`, which is neither a pass nor a failure (`rule eval` measures those verdicts). Exits 1 when any example fails.
 
 Result: [RuleTest](../schema/rule-test.schema.json).
 

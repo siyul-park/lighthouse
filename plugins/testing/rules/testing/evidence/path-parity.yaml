@@ -34,6 +34,8 @@ spec:
       body: |
         package sample
         func TestBehavior(t *testing.T) { run(); if got := state(); got != "unexpected" { t.Fatal() } }
+    expect:
+    - line: 2
   - name: valid-contract
     language: go
     kind: valid
@@ -89,6 +91,8 @@ spec:
             store = MemoryStore()
             store.put("a", "1")
             assert store.get("a") == "1"
+    expect:
+    - line: 4
   - name: python-both-stores-share-the-tests
     language: python
     kind: valid

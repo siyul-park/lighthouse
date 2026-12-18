@@ -15,7 +15,7 @@ use crate::fixture::{LONG, project, session, write};
 fn rule(name: &str, subject: &str, select: &str, languages: &str) -> String {
     let select = if select.is_empty() { subject } else { select };
     format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/{name}\nspec:\n  title: T\n  context: C\n  scope: {{ subject: {subject} }}\n  requirement: R MUST hold.\n  severity: warn\n  check:\n    type: cel\n    select: {select}\n    where: 'true'\n    message: m\n{languages}  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/{name}\nspec:\n  title: T\n  context: C\n  scope: {{ subject: {subject} }}\n  requirement: R MUST hold.\n  severity: warn\n  check:\n    type: cel\n    select: {select}\n    where: 'true'\n    message: m\n{languages}  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
     )
 }
 

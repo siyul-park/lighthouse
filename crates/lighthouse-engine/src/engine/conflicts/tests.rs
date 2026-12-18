@@ -122,7 +122,7 @@ fn an_incomplete_search_tells_each_own_member_that_nothing_is_proven_and_why() {
 /// A local rule that declares, on its valid example, the conflicts given.
 fn declaring(name: &str, conflicts: &str, extra: &str) -> String {
     format!(
-        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/{name}\nspec:\n  title: T\n  context: C\n  scope: {{ subject: file }}\n  requirement: R MUST hold.\n  severity: warn\n{extra}  check:\n    type: cel\n    select: file\n    where: 'true'\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n      conflicts: [{conflicts}]\n"
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/{name}\nspec:\n  title: T\n  context: C\n  scope: {{ subject: file }}\n  requirement: R MUST hold.\n  severity: warn\n{extra}  check:\n    type: cel\n    select: file\n    where: 'true'\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n      conflicts: [{conflicts}]\n"
     )
 }
 

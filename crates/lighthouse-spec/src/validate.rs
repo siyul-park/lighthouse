@@ -462,6 +462,11 @@ fn example(rule: &Rule, example: &Example) -> Result<(), Error> {
     if example.kind == ExampleKind::Valid && !example.expect.is_empty() {
         return Err(fail("a valid example expects no diagnostics".to_owned()));
     }
+    if example.kind == ExampleKind::Invalid && example.expect.is_empty() {
+        return Err(fail(
+            "an invalid example expects at least one diagnostic".to_owned(),
+        ));
+    }
     let mut conflicts = BTreeSet::new();
     for other in &example.conflicts {
         if other == id

@@ -34,6 +34,8 @@ spec:
       body: |
         package sample
         func TestBehavior(t *testing.T) { run(); if got := state(); got != "unexpected" { t.Fatal() } }
+    expect:
+    - line: 2
   - name: valid-contract
     language: go
     kind: valid
@@ -77,6 +79,8 @@ spec:
 
         def test_fetch_returns_the_body() -> None:
             assert fetch(OkClient(), "http://x") == "ok"
+    expect:
+    - line: 9
   - name: python-exercises-the-timeout-boundary
     language: python
     kind: valid

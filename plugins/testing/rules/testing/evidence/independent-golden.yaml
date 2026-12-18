@@ -34,6 +34,8 @@ spec:
       body: |
         package sample
         func TestBehavior(t *testing.T) { run(); if got := state(); got != "unexpected" { t.Fatal() } }
+    expect:
+    - line: 2
   - name: valid-contract
     language: go
     kind: valid
@@ -58,6 +60,8 @@ spec:
 
         def test_total_with_tax() -> None:
             assert total(100, 20) == 100 + 100 * 20 // 100
+    expect:
+    - line: 4
   - name: python-expected-literal
     language: python
     kind: valid

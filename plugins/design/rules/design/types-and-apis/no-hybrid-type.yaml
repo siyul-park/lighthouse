@@ -38,6 +38,8 @@ spec:
 
         type User struct { ID string; Name string; validate func() error; cached *User }
         func (u *User) Save() error { return u.validate() }
+    expect:
+    - line: 3
   - name: valid-contract
     language: go
     kind: valid
@@ -62,6 +64,8 @@ spec:
 
             def save(self) -> None:
                 open("users.db", "a").write(self.name)
+    expect:
+    - line: 1
   - name: python-data-separate-from-service
     language: python
     kind: valid
