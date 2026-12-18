@@ -231,11 +231,7 @@ impl World {
     /// as a provider that states references in signatures does, it holds a
     /// `type` reference to it.
     pub fn takes(&mut self, function: &Symbol, ty: &Symbol) {
-        let named = ty
-            .id
-            .as_str()
-            .split_once('#')
-            .map_or(ty.id.as_str(), |(id, _)| id);
+        let named = ty.id.qualified();
         let summary = self
             .summaries
             .iter_mut()

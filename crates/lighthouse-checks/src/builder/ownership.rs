@@ -7,7 +7,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use lighthouse_model::ucm::{Model, Symbol, SymbolId, SymbolKind, Visibility};
 use serde_json::{Value, json};
 
-use super::{Builder, effective::named_params};
+use super::{
+    Builder,
+    effective::{named_params, signature_types},
+};
 use crate::layout;
 
 impl Builder<'_> {
@@ -49,14 +52,18 @@ impl Builder<'_> {
         // type its signature names is the type it takes or returns, which
         // some providers state as a reference of the function and others do
         // not: it is no more than the use of its members says.
-        let signed = signature_types(project, &symbol.id);
+        let signed = project
+            .function(&symbol.id)
+            .map_or_else(BTreeSet::new, |f| {
+                signature_types(f).collect::<BTreeSet<_>>()
+            });
         let named: BTreeSet<&SymbolId> = used
             .iter()
             .filter(|id| {
                 project
                     .symbol(id)
                     .is_some_and(|s| s.kind == SymbolKind::Type)
-                    && !signed.contains(kindless(id))
+                    && !signed.contains(id.qualified())
             })
             .collect();
         for id in used {
@@ -136,26 +143,6 @@ fn sole_owner(callers: &[&Symbol]) -> Option<String> {
     owners
         .all(|o| o.as_deref() == Some(first.as_str()))
         .then_some(first)
-}
-
-/// The project types the parameters and results of a function name, as
-/// kind-less symbol ids.
-fn signature_types<'p>(project: &'p dyn Model, id: &SymbolId) -> BTreeSet<&'p str> {
-    project.function(id).map_or_else(BTreeSet::new, |function| {
-        let types = function
-            .signature
-            .params
-            .iter()
-            .chain(&function.signature.results);
-        types.filter_map(|t| t.symbol.as_deref()).collect()
-    })
-}
-
-/// The id of a symbol without its `#kind` suffix.
-fn kindless(id: &SymbolId) -> &str {
-    id.as_str()
-        .split_once('#')
-        .map_or(id.as_str(), |(head, _)| head)
 }
 
 /// The type whose member `id` is: not an interface, whose methods any type
