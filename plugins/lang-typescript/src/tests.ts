@@ -87,9 +87,9 @@ export function nestingOf(node: ts.Node | undefined): number {
   return deepest;
 }
 
-/** Whether a test runs over rows written in the file: `.each`, or a loop over a literal array of rows. */
+/** Whether a test runs over rows written in the file: `.each`, a loop over a literal array of rows, or a suite of `.each` cases. */
 export function isTable(call: TestCall, file: ts.SourceFile): boolean {
-  if (call.each) return true;
+  if (call.each || holdsEachCase(call)) return true;
   const body = call.callback?.body;
   if (body === undefined) return false;
   const arrays = new Map<string, ts.ArrayLiteralExpression>();
@@ -122,6 +122,19 @@ export function isTable(call: TestCall, file: ts.SourceFile): boolean {
   };
   find(body);
   return table;
+}
+
+/** Whether a suite declares an `.each` case: its cases are a table. */
+function holdsEachCase(call: TestCall): boolean {
+  if (!call.suite || call.callback?.body === undefined) return false;
+  let found = false;
+  const visit = (node: ts.Node): void => {
+    if (found) return;
+    if (ts.isCallExpression(node) && testCallOf(node)?.each === true) found = true;
+    else ts.forEachChild(node, visit);
+  };
+  visit(call.callback.body);
+  return found;
 }
 
 function isRow(element: ts.Expression): boolean {
