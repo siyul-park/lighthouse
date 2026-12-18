@@ -12,7 +12,7 @@ adds is:
    the rule that produced it, shared through git, and expires when meaning or
    evidence changes. This history is the asset; models are replaceable.
 2. **A semantic code model.** Native language providers build one language-neutral model
-   (symbols, extents, edges, metrics). Rules are written once against that model instead
+   (symbols, extents, references, metrics). Rules are written once against that model instead
    of grep scripts per rule.
 3. **Checks that evolve without losing history.** A rule can start as plain text and
    is enforced from day one by a model or an agent answering a prompt. Later check
@@ -174,8 +174,8 @@ Public adoption waits until the loop has been shown working.
   result from one that only builds with it (a data-flow attribute: built or consumed against
   returned or asserted), so it is info.
 - `design/layers` does not report an `ignore` entry that matches no import (import-linter's
-  `unmatched_ignore_imports_alerting`): a cel rule judges one edge at a time.
-- Rename fixes are off: no provider declares complete reference sites yet.
+  `unmatched_ignore_imports_alerting`): a cel rule judges one reference at a time.
+- Rename fixes are off: no provider declares complete references yet.
 - External binaries in `command` providers are identified by their command line, not by
   content.
 - Shallow helpers are not extended: the deterministic check reached 12% precision on two

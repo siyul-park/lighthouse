@@ -100,7 +100,7 @@ safety = "safe"                                    # let the agent write on this
   fewer than 400 lines, otherwise the finding is declined `no-extent`); a change outside the union of
   the extents is declined `out-of-scope`, naming the first line. `file`: the file of the finding. `references`: the file and the files that refer to the symbols changed in it, transitively. `files`: any indexed text file of
   the project, whatever paths the run reports; each changed file is one whole-file `Replace`, and the files are verified together
-  with every file that has a call or reference edge into or out of a symbol of a changed file, in the
+  with every file that has a call or reference into or out of a symbol of a changed file, in the
   code model before the edit and after it; the change passes or is rolled back whole.
 - **Safe fixes first.** Before an edit is judged, the safe fixes of the rules (`safety: safe`, the
   rounds of `check --fix`, whatever the run selected) are applied to the files it changed, to a

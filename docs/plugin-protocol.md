@@ -34,10 +34,9 @@ fields. Fields of protocol messages are camelCase (`protocolVersion`,
 `clientInfo`, `workspaceFolders`); fields of the code model keep the model's snake_case names
 (`test_of`, `max_nesting`).
 
-`extent` on symbols, `site` on edges and the capabilities `extent` and
-`reference-sites` were added to 0.1 before 1.0, as optional fields: a plugin that
-sends none of them remains valid, and hosts ignore what they do not
-know. They make fixes possible (see "Fixing" in [architecture.md](architecture.md)).
+`extent` on symbols and the capability `extent` were added to 0.1 before 1.0, as
+optional fields: a plugin that sends none of them remains valid, and hosts ignore
+what they do not know. They make fixes possible (see "Fixing" in [architecture.md](architecture.md)).
 
 `context.overlays` is real: a list of `{ path, text }` that stand in for requested
 files. A provider MUST analyze the overlay text instead of the file on disk for those
@@ -90,7 +89,7 @@ in Rust, `net/url` in Go) and refuses anything else. Result:
     "languages": [{ "id": "go", "globs": ["**/*.go"], "priority": 0,
                     "conventions": { "test_globs": ["**/*_test.go"], "constructor_prefixes": ["New", "new", "MustNew", "mustNew"],
                                      "test_naming": { "prefix": "Test", "snake_case": false, "variants": true, "ancestors": false } },
-                    "capabilities": ["semantic-edges"] }] } }
+                    "capabilities": ["semantic-references"] }] } }
 ```
 
 - `serverInfo.name` MUST equal the `id` of the plugin's manifest. `clientInfo` and `serverInfo`
@@ -121,8 +120,8 @@ in Rust, `net/url` in Go) and refuses anything else. Result:
   (`LanguageManifest`): `id`, `aliases` (the names a document gives the language, in any case; no two languages of a registry share one), `globs`, `ignores`, `priority`, `fallback`, `conventions`, `comments`, `capabilities` and
   `ordered_declarations` and `units`. It is what the host's `LanguageProvider::manifest()` returns, field
   for field; the plugin's own identity (`serverInfo`) is the plugin manifest.
-- The `capabilities` of a language list what its provider guarantees. `semantic-edges`: `calls`,
-  `references`, `implements` and `accesses-private` edges are resolved by the
+- The `capabilities` of a language list what its provider guarantees. `semantic-references`: the
+  references of the language (`call`, `read`, `write`, `type`) are resolved by the
   language's own semantic analysis (types, scopes), not by name matching. A rule
   that requires a capability is skipped, with a notice, for languages without it.
   `overlays`: the provider analyzes the `overlays` of an index request instead of the
@@ -132,15 +131,14 @@ in Rust, `net/url` in Go) and refuses anything else. Result:
   when `source_ast` is requested. The provider parses and maps; core evaluates selectors,
   filters and context projections.
   `complete-references`: every reference to a symbol, in signatures, fields and
-  receivers too, is an edge with a `site`, so a rename cannot miss one; no bundled
+  receivers too, is stated, so a rename cannot miss one; no bundled
   provider declares it yet.
-  `extent`: every declaration symbol carries its `extent`. `reference-sites`: every
-  edge that comes from a use in code, and every `imports` edge, carries its `site`. A fix that needs a capability
+  `extent`: every declaration symbol carries its `extent`. A fix that needs a capability
   the file's provider lacks is declined, never guessed.
   `comments`: the language declares its comment syntax. It is derived by the host from
   the `comments` of the manifest and is not a value a plugin lists: a manifest that lists it is refused.
   Hosts ignore capability names they do not know. A provider without
-  `semantic-edges` is syntactic: its edges come from names (and, where marked,
+  `semantic-references` is syntactic: its references come from names (and, where marked,
   guesses), which makes its caller and reference sets lower bounds; no separate
   capability announces that.
 - `comments` is the comment syntax of the language, in the shape of VS Code's language
@@ -162,7 +160,7 @@ in Rust, `net/url` in Go) and refuses anything else. Result:
 - `ordered_declarations` (default false) says the language evaluates the declarations of a
   file in the order they are written (Python, JavaScript, TypeScript; Go and Rust have
   order-free package scope). The host then never moves a declaration above a binding that
-  code needs as the file loads (see `when` of an edge), and rejects a fix that does.
+  code needs as the file loads (see `when` of a reference), and rejects a fix that does.
 
 ### Common source selection
 
@@ -230,7 +228,7 @@ A provider keeps nothing between requests and writes nothing to the project or t
 Result `{ units, notices, incomplete, timings? }`: `notices` and `incomplete` are those of the run as a whole (a failure to start, an option it refuses); the rest is per unit. Each of `units` is `{ id, fragments, sources, body, api, imports, notices, incomplete }`:
 
 - `fragments`: one per analyzed file of the unit, sorted by path, each
-  `{ file: { path, stem?, syntactic?, attributes? }, modules, symbols, edges, functions, tests, comments }`;
+  `{ file: { path, stem?, syntactic?, attributes? }, modules, symbols, references, functions, tests, comments }`;
   `attributes` is what the provider says of the file by name, as JSON values. Each is a native the plugin's
   manifest declares in `[[spec.attributes]]` (subject, field, description, JSON Schema, version, citation), and
   the host refuses a result that names an attribute the manifest does not declare or whose value does not have the
@@ -374,7 +372,7 @@ The host treats failures as follows, always turning them into
 | symbol id that violates the format below | message malformed |
 | failure during `initialize`: crash, timeout, malformed or refused answer | the plugin is registered without languages and the run is incomplete (exit code 3) |
 | other protocol version, other id than the entry names, binary that cannot start | configuration error, exit code 2 |
-| duplicate fragment, or a fragment whose symbols or edges belong to another file | dropped with a notice; the file is incomplete |
+| duplicate fragment, or a fragment whose symbols or references belong to another file | dropped with a notice; the file is incomplete |
 
 ## Code model
 
@@ -417,46 +415,51 @@ The host treats failures as follows, always turning them into
   declaration it shares with another (Go `var a, b = 1, 2`; not `v, _ = f()`, which declares one name) has no extent. Moving or
   deleting a declaration takes exactly this range.
 
-### Edges
+### References
 
-`{ kind, from, to, resolution, site?, when? }`. `from` is `{ "module": path }` or
-`{ "symbol": id }`. `to` is a string: a module path, a full symbol id, or a
-kind-less id (`module::owner::name`) which the host resolves when it names
-exactly one symbol (for `calls`, exactly one function or method). Providers
-emit `calls`, `references`, `implements` and `accesses-private` edges only for
-targets inside the project; uses of the standard library and of dependencies
-are left out. `imports` edges are kept for external packages, naming them by
-import path, because the dependency itself is the fact.
+`{ kind, from, to, resolution, span, when?, external? }`: one place where code names a
+declaration. A name used at several places is one reference per place; the host keeps
+them all, in the order of the files. `from` is `{ "module": path }` or `{ "symbol": id }`: the
+declaration that holds the place, or the module of the file when the place is at its top
+level. `to` is a string: a module path, a full symbol id, or a kind-less id
+(`module::owner::name`) which the host resolves when it names exactly one symbol (for
+`call`, exactly one function or method). `span` is the identifier that names the target,
+so a host can rename it, and is required.
 
 | kind | meaning |
 | --- | --- |
-| `contains` | module or type contains a symbol |
-| `imports` | module depends on another module |
-| `calls` | function or method calls a function or method |
-| `references` | use as a value: function value, field, type, constant, variable |
-| `implements` | type satisfies an interface declared in the project |
-| `accesses-private` | use of a member the language keeps private from outside the unit that owns it; the unit (type, module, package) is language-dependent, and a provider emits it only where such a use is possible |
+| `call` | the name is called, constructed or used as a decorator |
+| `read` | the name is used as a value: function value, field, constant, variable |
+| `write` | the name is assigned, incremented or deleted |
+| `type` | the name is in a type position, a conversion, a composite literal or a base |
+| `import` | an import as written; its target is a module |
 
-`site` (optional, capability `reference-sites`) is the span of the identifier that names
-the target at the place of use, so a host can rename it. The same relation used at
-several places is one edge per place, and the host keeps one edge with every site. A
-provider reports sites for the edges it emits from function bodies and for `imports`
-edges, where the site is the import as written (a Go import spec, a Rust `use` item);
-`contains` edges have none.
+Providers state `call`, `read`, `write` and `type` references only for targets inside the
+project; uses of the standard library and of dependencies are left out. `import`
+references are kept for external packages, naming them by import path, because the
+dependency itself is the fact, and say `external: true` for them: the host does not look
+up an external target among the modules of the project, so an import of a package whose
+path equals a project module by accident stays a package. A reference
+that stands in a fence whose span the host cannot map back to the document is dropped,
+except an import, which stands at the start of the fence.
+
+A type's relation to what it implements is not a reference: it is the `implements` of its
+symbol (see [Method sets](#method-sets)).
 
 `when` (optional, `call` by default) says when the use is evaluated: `load` when it runs as
 the module executes (the initializer of a variable or a static or class field, a decorator, a
 class base, a Python default argument, a Python class body, a top-level statement, the callback
 of a test suite that runs at load), `call` when it runs only if the code that holds it is
 called (a function body, a test body). The host closes `load` uses over the functions they
-call. A provider of a language with `ordered_declarations` reports it on every `calls`,
-`references` and `implements` edge it can.
+call. A provider of a language with `ordered_declarations` reports it on every `call`,
+`read`, `write` and `type` reference it can.
 
 `resolution` is `semantic` when the target comes from type information,
 `syntactic` when it comes from names alone, and `heuristic` for a guess: the
-edge says the source *may* use the target. The host ignores heuristic `calls`
-edges when it counts callers and callees (fan-in, fan-out, caller lists) but
-keeps heuristic `references`, so a rule asking "might this be used" fails safe.
+reference says the source *may* use the target. The host ignores heuristic `call`
+references when it counts callers and callees (fan-in, fan-out, caller lists) but
+keeps heuristic `read`, `write` and `type`, so a rule asking "might this be used" fails safe.
+`import` references count for neither.
 
 ### Method sets
 
@@ -469,8 +472,8 @@ name, the declaring package when the name is not exported, and the signature).
 - A type symbol has `provides`: the sorted, unique keys of the methods a value of it can be
   called with when it is addressable, those it gets from embedded fields included.
 - An interface symbol that is a method set has `requires`: the sorted, unique keys of its
-  methods, embedded ones included, and `edges` when the host draws an `implements` edge to
-  it. The host adds that edge, from the type symbol to the interface, for every type that
+  methods, embedded ones included, and `implementable` when the host states `implements` on a type for it.
+  The host adds the interface to the `implements` of every type symbol that
   provides all the keys the interface requires, in the order of the declarations.
 - A method summary has `pending` when the provider could not tell whether the method
   implements an interface, because the interface may be in a unit it did not read:
@@ -578,7 +581,7 @@ none.
 
 `tests` holds one entry per test case: `symbol` (a `test` symbol), `nesting` (depth of nested
 sub-tests), `style` (`table` when the test loops over cases written in the test, else `scenario`)
-and `targets` (edge targets the test calls or references, in order of first use).
+and `targets` (the targets of the references the test makes, in order of first use).
 
 ## Discovery
 
@@ -646,7 +649,7 @@ when listed; an unlisted manifest is never executed.
 Every provider passes the golden suite in `crates/lighthouse-rpc/tests/conformance/<language>`: each
 case is a project, option variants (`options[.variant].json`) and the exact
 `lighthouse/index` result expected for them (`expected[.variant].json`), covering symbols,
-edges, visibility, ownership, spans, flow, tests, capabilities and a
+references, visibility, ownership, spans, flow, tests, capabilities and a
 deterministic order. `cargo test -p lighthouse-rpc` runs the suite against the
 built plugin and validates every result against the schema.
 
@@ -667,9 +670,11 @@ params. Every plugin of the kind a transcript applies to replays it
 ## `lang-go`
 
 Reports `extent` (doc comments and the comment groups of the comment map that lead
-the declaration without a blank line, and a comment that trails it) and `reference-sites`
-(the identifier of every use `go/types` resolves, selector identifiers included, and
-the import spec of every `imports` edge).
+the declaration without a blank line, and a comment that trails it). A reference stands
+at the identifier of every use `go/types` resolves, selector identifiers included, and an
+import at its import spec; an assigned identifier or selector is a `write`, a type name a
+`type`, a called function a `call`, any other use a `read`. An import is `external`
+when its package is outside the module.
 
 Loads packages with `golang.org/x/tools/go/packages` (tests included) and
 type-checks with `go/types`.
@@ -692,13 +697,13 @@ decide a build are the settings of every unit. Edits of a module outside the pro
     finds `go` on the plugin's own `PATH`, so an explicit `go` is put first on
     it for the duration of a load.
   - `GOTOOLCHAIN` defaults to `local` so analysis never downloads a toolchain.
-  - `small_interfaces` also emits `implements` edges for one-method
+  - `small_interfaces` also states `implements` for one-method
     interfaces, which are skipped by default because nearly every type
     satisfies them by accident.
   - Files excluded by the build context are reported once as an intentional
     notice, not as incomplete: one analysis has one build context.
-- Only targets inside the project become `calls`, `references` and `implements`
-edges. No `accesses-private` edges: Go cannot reach an unexported member from another package.
+- Only targets inside the project become `call`, `read`, `write` and `type` references and
+`implements`.
 - Packages are loaded per `go.mod`; Go files with no `go.mod` form one synthetic
   module. The go tool's own skips are `ignores`: `testdata` and `vendor` in the plugin manifest
   (for every language), names starting with `.` or `_` in the Go language declaration (for Go
@@ -747,21 +752,20 @@ injection marks them as example code (the reserved `context.example: true`): the
 files it returns carry the typed field `regions` (`[{language, example}]`), the modules a
 region provider returns say their `language` and whether they are examples, and the
 file's `analysis_language` is the one language of its code that is not example code. An
-edge from example code to project code is a reference with a site and no caller, so an
+reference from example code to project code has no caller, so an
 example never keeps a symbol alive, owns a test or breaks a layer. A rule's
 `languages` and `scope.examples` decide which regions it sees.
 
 ## `lang-rust`
 
 Reports `extent` (from the first outer attribute or doc comment, or the plain
-comment lines above them, to the last token) and `reference-sites` for the edges it
-resolves, and the `use` item of every `imports` edge; they are syntactic or heuristic,
-so a host does not rename through them.
+comment lines above them, to the last token). Its references are syntactic or heuristic,
+so a host does not rename through them; an import stands at its `use` item.
 
 Reads sources with `syn` and `proc-macro2`; it resolves names itself and never
 runs cargo, a build script or the compiler, so analysis needs no network, no lock
-file and no toolchain. Its capability list is empty: every edge has
-`resolution: "syntactic"`, and rules that require `semantic-edges` are skipped for
+file and no toolchain. Its capability list is empty: every reference has
+`resolution: "syntactic"`, and rules that require `semantic-references` are skipped for
 Rust with a notice.
 
 - Context: `[languages.rust]` accepts `unpublished` (`"auto"`, the default,
@@ -827,19 +831,18 @@ Rust with a notice.
   method has the visibility of the trait (and type).
 - A trait impl method without docs shows the docs of the trait's method, as
   rustdoc does. Doc comments are `///` and `#[doc = ".."]` text.
-- Edges: `calls` and `references` from function bodies to project symbols
+- References: `call`, `read`, `write` and `type` from function bodies to project symbols
   resolved through `use` trees (globs, renames, `self`, `super`, `crate`, local
   `use`), the `mod` tree and impl blocks: `foo()`, `module::f()`, `Type::assoc()`,
   `Self::f()`, `Trait::m(x)`, and `x.m()` when the receiver type is written in the
   code: `self`, typed parameters and `let`s (behind references, `Box`/`Arc`/`Rc`,
   `dyn Trait`, `impl Trait` and generic bounds), struct literals, calls of
   functions with a declared return type, and fields of known types. A method call
-  on any other receiver emits no `calls` edge; it emits `heuristic` `references`
-  edges to the non-`pub` inherent methods of that name in the same crate, unless
-  more than three share the name, so a rule that counts callers fails safe. `implements` runs from a type to a project trait (not
-  emitted for an empty impl in a file other than the type's). `imports` runs
-  between modules, and to the crate name for dependencies outside the project.
-  `accesses-private` is never emitted.
+  on any other receiver emits no `call`; it emits `heuristic` `read`
+  references to the non-`pub` inherent methods of that name in the same crate, unless
+  more than three share the name, so a rule that counts callers fails safe. A type's `implements` lists the project traits it implements (not
+  stated for an empty impl in a file other than the type's). An `import` runs
+  between modules, and to the crate name, `external`, for dependencies outside the project.
 - Flow follows the model's mapping: `if`/`else if`/`else`, `if let`, `let ... else`
   (an `if`), `match` as one `switch` whose `arms` exclude a wildcard or binding
   arm and which is `returning` when every arm is a single value or `return` and
@@ -862,8 +865,8 @@ Rust with a notice.
 
 ## `lang-typescript`
 
-Reports `semantic-edges`, `extent` (from the first decorator, JSDoc or comment line
-above a declaration to its last token), `reference-sites` and `overlays`. Language
+Reports `semantic-references`, `extent` (from the first decorator, JSDoc or comment line
+above a declaration to its last token) and `overlays`. Language
 `typescript`, aliases `typescript`, `ts`, `tsx`, `typescriptreact`, `javascript`, `js`
 and `node` (Linguist's names). It is a Node (24 or newer) process that loads
 TypeScript 6.0.3 from its own `node_modules`, never the one of the project it reads,
@@ -895,12 +898,12 @@ and the `api` of the project files it imports, so that a body edit analyzes one 
   `package.json` has `"private": true`; a declaration that is not exported is
   `private`, as is everything in a test file; `protected` is `internal`, `private` and
   `#x` are `private`; the members of a namespace need `export`.
-- Edges: `calls`, `references`, `imports` and `implements` come from the checker
+- References: `call`, `read`, `write`, `type` and `import` come from the checker
   and are `semantic`, including `new` to the constructor, tagged templates,
-  decorators and JSX elements. `implements` is the explicit `extends`/`implements`
-  clauses only. `imports` runs from the module to the module (a project `.d.ts`
+  decorators and JSX elements. `implements` of a symbol is its explicit `extends`/`implements`
+  clauses only, and each name in a clause is also a `type` reference. An import runs from the module to the module (a project `.d.ts`
   target by path without extension) or to the package specifier of an external
-  module. A `syntactic` edge to a bare name is emitted only for an unresolved
+  module. A `syntactic` reference to a bare name is emitted only for an unresolved
   relative import, a call on an `any` receiver, or a name a fence defines in the
   prose, and only when a file of the project declares that name.
 - Flow follows the model's mapping: `if`/`else if`/`else`, `?:` (an `if`),
@@ -921,17 +924,17 @@ and the `api` of the project files it imports, so that a body edit analyzes one 
   outside: a bare import of the nearest `package.json` name resolves to the package
   entry. A fence that is not a module is analyzed with an unmapped `export {};`
   tail. A fence with invalid syntax is a notice; fences that do not type-check are
-  counted in one notice and keep the edges that resolve. Neither is a gap.
+  counted in one notice and keep the references that resolve. Neither is a gap.
 
 ## `lang-python`
 
-Reports `semantic-edges`, `extent` (from the first decorator or the comment lines that lead a declaration, to its last
-token), `reference-sites` and `overlays`. Language `python`, aliases `python`, `py`, `py3`, `python3` and `rusthon`
+Reports `semantic-references`, `extent` (from the first decorator or the comment lines that lead a declaration, to its last
+token) and `overlays`. Language `python`, aliases `python`, `py`, `py3`, `python3` and `rusthon`
 (GitHub Linguist's names). It is a Python process (3.11 or newer, standard library only, always `python3 -I`) that reads
 sources with the `ast` and `symtable` of the interpreter that runs it and never imports or executes the project. It does
 not return `source-ast`. Its units are files; the `api` of a unit is its tree without the bodies of the functions of its
 module (a class keeps its methods), and it imports every unit, so a body edit of a function analyzes one file. `pyproject.toml`
-is the setting of every unit. `semantic-edges` is partial: only names that scopes, imports and annotations
+is the setting of every unit. `semantic-references` is partial: only names that scopes, imports and annotations
 settle are `semantic`.
 
 - Context: no keys; any key is an `incomplete` entry. The interpreter is the `python3` on `PATH`; an older one refuses to
@@ -955,14 +958,14 @@ settle are `semantic`.
   `__all__` is public. A public member of a `private` class is `internal`, as is a public name of a module whose path
   has an underscore component; everything in a test file is `private`, and so is everything in a fence unless the
   fence has its own `__all__`.
-- Edges: `calls`, `references`, `imports` and `implements`. A name resolves through `symtable`'s scopes (locals, closures
+- References: `call`, `read`, `write`, `type` and `import`, and the `implements` of a class. A name resolves through `symtable`'s scopes (locals, closures
   and `nonlocal`, `global`, comprehensions), imports (absolute, relative, aliased, `*` with `__all__`), modules,
   classes and their project bases, `self`/`cls`, annotated parameters and locals assigned once from a class call or an
   annotation; `Foo()` calls `__init__` when a project class has one, else references `Foo`; `super().m()` resolves to
   the base. `implements` runs from a class to a project `Protocol` or abstract class among its bases. A use on a receiver of
-  unknown type, and `getattr(x, "name")`, is a `syntactic` edge to each project member that bears the name when at most
-  eight do. Imports of the standard library are `semantic`; those of anything else outside the project are
-  `syntactic`, named by their dotted path.
+  unknown type, and `getattr(x, "name")`, is a `syntactic` reference to each project member that bears the name when at most
+  eight do. Imports of anything outside the project, the standard library included, are `external`, named by their
+  dotted path.
 - Flow follows the model's mapping: `if`/`elif`/`else`, conditional expressions (an `if`), `for`/`while` (`loop`),
   `match` (`switch`, `arms` excluding the wildcard or capture arm), `except` (`catch`), runs of `and`/`or`, a call of the
   enclosing function (`recursion`); nested functions and lambdas raise nesting; comprehensions emit nothing. No `jump`
@@ -977,7 +980,7 @@ settle are `semantic`.
 - Syntax errors are an `incomplete` entry per file (`line:col: message`) and the file keeps an empty fragment.
   `.pyi` files are answered with empty fragments.
 - Fences: a Python region is a module of its own under `<dir>/.lighthouse-snippets/<file>.<n>/snippet.py` that uses the
-  project from outside. A fence with invalid syntax is a notice; names the prose defines are `syntactic` edges to the
+  project from outside. A fence with invalid syntax is a notice; names the prose defines are `syntactic` references to the
   project declarations that bear them, counted in one notice. Neither is a gap.
 
 ## `model-http`

@@ -33,7 +33,7 @@ starting the process, so a pack whose plugin is not listed is a configuration er
 the plugin to list. A plugin that comes with the project is loaded together with its catalog.
 
 The core knows no language and no rule. Languages arrive as providers that turn
-files into the code model (UCM: symbols, edges, function summaries, tests);
+files into the code model (UCM: symbols, references, function summaries, tests);
 analyzers and rules read only the UCM. In-process providers and out-of-process
 plugins (see [plugin-protocol.md](plugin-protocol.md)) implement the same
 `LanguageProvider` contract, which is project-level: the engine calls each
@@ -268,7 +268,7 @@ A rule with no `check` is documentation. How a rule is checked is not part of wh
 ```yaml
 check:
   type: cel
-  select: symbol            # symbol | function | edge | module | file | test
+  select: symbol            # symbol | function | reference | module | file | test
   where: 'object.kind == "var" && object.visibility != "private"'
   message: 'exported variable {{ object.name }} is mutable package state'
   evidence: { symbol: object.id }
@@ -278,11 +278,11 @@ check:
 reserves) with the fields of that kind: symbols have `id name kind visibility
 owner owner_kind owner_visibility file line module lang documented test generated callers callees
 references members`; functions add `statements top_level params returns
-max_nesting tokens branches`; edges have `kind resolution from to` (each end with
-`kind id module name`); modules `path name test_of files symbols lines dependents declares`; files `path
+max_nesting tokens branches`; references have `kind resolution from to id file line col` (each end with
+`kind id module name qualified_name external`); modules `path name test_of files symbols lines dependents declares`; files `path
 lang test generated lines symbols functions`; tests add `nesting style targets
-target_count`. Absent values are empty strings, never null. `edge` and `module`
-rules run once over the project, the others once per file. Projects add their
+target_count`. Absent values are empty strings, never null. `module`
+rules run once over the project, the others once per file (a `reference` by the file it stands in). Projects add their
 own rules as `.lighthouse/rules/*.yaml` (a `Rule` with id `local/<name>`
 and a `cel` check), enabled through the `local` plugin of
 `lighthouse.toml`. `lighthouse rule test [ids]` runs every example of the
@@ -304,7 +304,7 @@ defaults in the rule realize a rule per language; the context says what each lan
   by a language provider (a Go source that is not UTF-8 does not compile).
 - **Notice**: the analysis is complete but the user should know. A rule skipped
   because the language lacks a required capability; build-variant duplicates and
-  ambiguous edge targets found while merging; files excluded by the configured
+  ambiguous reference targets found while merging; files excluded by the configured
   build context; messages a plugin wrote to stderr; non-UTF-8 files claimed only by
   a fallback provider (binary data).
 
@@ -379,7 +379,7 @@ clean` deletes the whole directory, providers' subdirectories included.
 
 A rule declares its **reach** (`checks::reach`, next to the attributes and functions it
 describes; a test fails for an attribute or function without one): `local` (the
-subject's own symbol, file and summary), `neighbors` (one edge, owner or member
+subject's own symbol, file and summary), `neighbors` (one reference, owner or member
 away) or `global` (indexes and walks over the project). A rule's reach is the
 greatest of what its expressions mention; project-scope rules and rules
 that report at another symbol are global; directive and plugin rules are not
@@ -716,14 +716,14 @@ orchestrator lowers them to text edits with the spans providers report:
 | `Move { node, anchor: Before\|After(node) }` | relocate a declaration with its extent | `extent` |
 | `Delete { node }` | remove a declaration with its extent | `extent` |
 | `Reorder { owner, order }` | put declarations in this order within the places they occupy | `extent` |
-| `Rename { symbol, name }` | rename at the declaration and every reference site | `reference-sites`, every reference edge semantic |
+| `Rename { symbol, name }` | rename at the declaration and every reference | `complete-references`, every reference semantic |
 | `DeleteRange { file, span }` | remove text, such as a comment | none |
 | `Replace { file, span, text }` | replace text; an empty range inserts | none |
 
 `Symbol.extent` is the whole declaration (doc comments, attributes and annotations
-included; a Go spec of a parenthesized group has its own lines) and `Edge.site` is the
-span of the identifier at a reference: both are optional UCM fields reported by
-providers that declare the capabilities `extent` and `reference-sites`. A fixer whose
+included; a Go spec of a parenthesized group has its own lines) and `Reference.span` is the
+span of the identifier at a reference: `extent` is an optional UCM field reported by
+providers that declare the capability `extent`. A fixer whose
 required capability the file's provider lacks is declined before it is asked: never a
 guess. Moves work on whole lines. A moved block keeps its blank-line separation, and the
 text edit that removes it takes one adjacent blank line. A scan of brackets (comments,
@@ -741,11 +741,11 @@ language is read like C), which is a heuristic that the re-check backs up. Line 
 follow the file: the dominant one (LF or CRLF) is used where an edit inserts a line.
 
 A `Rename` is refused unless the provider declares `complete-references` (every
-reference, in signatures, fields and receivers too, is an edge with a site), the symbol is
+reference, in signatures, fields and receivers too, is a reference), the symbol is
 private to its unit, the new name is an identifier that is no keyword and collides with no
-sibling declaration, and every reference edge is semantic and has a site. No bundled
-provider declares `complete-references` yet (Go lacks sites in signatures, fields and
-receivers, and Rust edges are syntactic), so a rename is declined everywhere for now; a
+sibling declaration, and every reference to it is semantic. No bundled
+provider declares `complete-references` yet (Go lacks references in signatures, fields and
+receivers, and Rust references are syntactic), so a rename is declined everywhere for now; a
 catalog that uses `rename` must list `complete-references` in `requires`.
 
 **Containment.** Every file an operation or a command result names must be relative and
@@ -989,10 +989,10 @@ provider that is imprecise, and that is fixed instead of silenced. The only
 overrides are for `crates/lighthouse-rpc/tests/conformance/**`, whose fixtures describe code on
 purpose.
 
-The Rust plugin resolves names syntactically, so its edges are a lower bound
+The Rust plugin resolves names syntactically, so its references are a lower bound
 (see the `lang-rust` section of [plugin-protocol.md](plugin-protocol.md)). Rules
 that count callers therefore have to fail safe: a method called through a
 receiver whose type is not written in the code is recorded as a possible use of
-every non-`pub` method of that name (a `heuristic` edge that counting analyses
+every non-`pub` method of that name (a `heuristic` reference that counting analyses
 ignore), which keeps `design/no-redundant-symbol` from
 reporting a method that has an unseen caller.
