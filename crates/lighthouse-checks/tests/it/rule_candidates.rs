@@ -129,7 +129,7 @@ fn a_rule_that_decides_fails_when_its_expected_line_is_only_a_candidate() {
 
 #[test]
 fn a_candidate_left_on_an_invalid_example_is_counted_for_review() {
-    let found = "    - name: found\n      language: text\n      kind: invalid\n      files:\n        - path: worse.txt\n          body: x\n        - path: bad.txt\n          body: x\n      expect:\n        - line: 1\n";
+    let found = "    - name: found\n      language: text\n      kind: invalid\n      files:\n        - path: worse.txt\n          body: x\n        - path: bad.txt\n          body: x\n      expect:\n        - line: 1\n          path: worse.txt\n";
     let tested = tested(&rule("object.path == 'worse.txt'", found));
 
     assert!(tested.failures.is_empty(), "{:?}", tested.failures);

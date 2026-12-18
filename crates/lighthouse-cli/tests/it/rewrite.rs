@@ -45,6 +45,7 @@ spec:
           body: "b\n"
       expect:
         - line: 1
+          path: a.txt
       fixed:
         - path: a.txt
           body: "one\n"

@@ -35,7 +35,7 @@ const ALPHA: &str = "  title: Alpha holds
       files:
         - { path: a.go, body: 'broken()' }
         - { path: b.go, body: 'also()' }
-      expect: [{ line: 1 }]
+      expect: [{ line: 1, path: a.go }]
     - name: fine
       language: go
       kind: valid
@@ -69,7 +69,7 @@ const MODULE: &str = "  title: Module holds
         - { path: Cargo.toml, body: '[package]' }
         - { path: rule.yaml, body: 'kind: Rule' }
         - { path: a.go, body: 'broken()' }
-      expect: [{ line: 1 }]
+      expect: [{ line: 1, path: a.go }]
     - name: fine
       language: go
       kind: valid

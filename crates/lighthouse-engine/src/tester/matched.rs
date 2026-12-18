@@ -66,8 +66,8 @@ impl Matched {
         }
         if !self.missing.is_empty() || !self.unexpected.is_empty() {
             told.push(format!(
-                "expected diagnostics at lines {}, got {}",
-                format!("[{}]", self.expected.join(", ")),
+                "expected diagnostics at lines [{}], got {}",
+                self.expected.join(", "),
                 self.describe()
             ));
         }
