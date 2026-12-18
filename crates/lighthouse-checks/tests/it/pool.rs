@@ -24,12 +24,7 @@ fn found(tester: &RuleTester<'_>, rules: &[&lighthouse_spec::Rule]) -> Vec<Strin
             let mut lines = vec![format!("== {}", rule.id())];
             lines.extend(tested.failures.iter().map(|f| format!("failure {f}")));
             lines.extend(tested.conflicts.iter().map(|c| format!("conflict {c}")));
-            lines.extend(
-                tester
-                    .skipped(rule)
-                    .into_iter()
-                    .map(|s| format!("skipped {s}")),
-            );
+            lines.extend(tested.skipped.iter().map(|s| format!("skipped {s}")));
             lines
         })
         .collect()

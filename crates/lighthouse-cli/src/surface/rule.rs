@@ -344,6 +344,9 @@ pub fn test(ctx: &Context, args: &RuleTestArgs, format: Format) -> Result<Reply>
         for skipped in &report.ran.skipped {
             let _ = writeln!(out, "SKIP {skipped}");
         }
+        for review in &report.ran.review {
+            let _ = writeln!(out, "REVIEW {review}");
+        }
         for line in &report.ran.not_applicable {
             let _ = writeln!(out, "N/A {line}");
         }
@@ -355,12 +358,13 @@ pub fn test(ctx: &Context, args: &RuleTestArgs, format: Format) -> Result<Reply>
         }
         let _ = writeln!(
             out,
-            "rule test: {} rule(s) in {} language(s), {} run(s), {} failure(s), {} skipped, {} not applicable, {} conflict(s)",
+            "rule test: {} rule(s) in {} language(s), {} run(s), {} failure(s), {} skipped, {} review, {} not applicable, {} conflict(s)",
             report.ran.rules,
             report.ran.languages,
             report.ran.runs,
             report.ran.failures.len(),
             report.ran.skipped.len(),
+            report.ran.review.len(),
             report.ran.not_applicable.len(),
             report.ran.conflicts.len()
         );

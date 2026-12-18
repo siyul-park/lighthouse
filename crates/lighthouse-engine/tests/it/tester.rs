@@ -484,7 +484,7 @@ fn rule_tester_skipped() {
     let tester = RuleTester::new(registry, &catalog);
 
     let failures = tester.check_all();
-    let skipped = tester.skipped(catalog.rule("fake/tool").unwrap());
+    let skipped = tester.tested(catalog.rule("fake/tool").unwrap()).skipped;
 
     assert!(failures.is_empty(), "{failures:?}");
     assert_eq!(
@@ -832,7 +832,7 @@ fn rule_tester_runs_the_command_of_a_project_without_any_trust_step() {
     let rule = catalog.rule("fake/tool").unwrap();
     let tester = RuleTester::new(registry, &catalog);
 
-    assert!(tester.skipped(rule).is_empty());
+    assert!(tester.tested(rule).skipped.is_empty());
 }
 
 /// A shareable project that says `notes` is written by injection and needs
@@ -863,7 +863,7 @@ fn rule_tester_lacking_plugins_counts_the_examples_that_need_one_the_registry_la
     let rule = catalog.rule("fake/marker").unwrap();
     let tester = RuleTester::new(registry, &catalog);
 
-    let lacking = tester.lacking_plugins(rule);
+    let lacking = tester.tested(rule).lacking;
     let failures = tester.check_all();
 
     assert_eq!(lacking.len(), 1);
@@ -877,7 +877,7 @@ fn rule_tester_lacks_nothing_when_the_plugins_an_example_needs_are_there() {
     let rule = catalog.rule("fake/marker").unwrap();
     let tester = RuleTester::new(registry, &catalog);
 
-    assert!(tester.lacking_plugins(rule).is_empty());
+    assert!(tester.tested(rule).lacking.is_empty());
     assert!(tester.check_all().is_empty());
 }
 
@@ -893,7 +893,7 @@ fn examples_in_a_language_an_attribute_has_no_value_for_are_not_applicable() {
     let rule = catalog.rule("fake/marker").unwrap();
 
     let tested = tester.tested(rule);
-    let skipped = tester.skipped(rule);
+    let skipped = tested.skipped.clone();
     let not_applicable = tester.not_applicable(rule);
 
     assert!(tested.failures.is_empty(), "{:?}", tested.failures);

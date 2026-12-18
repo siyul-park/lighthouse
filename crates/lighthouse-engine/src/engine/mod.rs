@@ -421,6 +421,19 @@ pub struct ModelOptions {
     pub attached: BTreeMap<String, String>,
 }
 
+impl ModelOptions {
+    /// No model is asked and every subject a check suspects is kept: what a
+    /// deterministic run, such as `rule test` or training, asserts or labels.
+    #[must_use]
+    pub fn candidates_only() -> Self {
+        Self {
+            off: true,
+            collect: true,
+            ..Self::default()
+        }
+    }
+}
+
 impl Engine {
     /// `root` is the directory of `lighthouse.toml`; globs match paths relative to it.
     /// `catalog` supplies the projects `extends` names and which rules are

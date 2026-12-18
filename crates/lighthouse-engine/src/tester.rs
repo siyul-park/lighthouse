@@ -26,10 +26,12 @@ use crate::{
 };
 
 mod cross;
+mod matched;
 mod witness;
 
 pub use cross::Interference;
 use cross::{cross, hits_in, introduced, judge, model_only};
+pub use matched::{Hit, Matched, matched};
 pub use witness::{
     Alphabet, Arrangement, Basis, Bounded, Cell, Contradiction, Decl, Edge, Flagged, Forced,
     Incomplete, Kind, Language, MAX_BOUND, Oracle, Relation, Scratch, Searched, Shape, Single,
@@ -168,21 +170,30 @@ impl<'a> RuleTester<'a> {
         }
         let registry = (self.registry)();
         for example in selected {
-            // A candidate-only rule is not expected to emit a finding
-            // without a bound model; its invalid example is checked by the
-            // catalog's candidate-shape tests instead.
-            if self.unrunnable(rule, example).is_some()
-                || !self.lacking(&registry, example).is_empty()
-            {
+            if let Some(reason) = self.unrunnable(rule, example) {
+                tested
+                    .skipped
+                    .push(format!("{} {}: {reason}", rule.id(), example.name));
+                continue;
+            }
+            let lacking = self.lacking(&registry, example);
+            if !lacking.is_empty() {
+                for plugin in lacking {
+                    *tested.lacking.entry(plugin).or_default() += 1;
+                }
                 continue;
             }
             match self.run(rule, example, &mut tested.spent) {
-                Ok(known) => {
-                    for mut conflict in known {
+                Ok(ran) => {
+                    for mut conflict in ran.conflicts {
                         rule.id().clone_into(&mut conflict.rule);
                         tested.conflicts.push(conflict.line());
                         tested.interferences.push(conflict);
                     }
+                    tested.review.extend(
+                        ran.review
+                            .map(|line| format!("{} {}: {line}", rule.id(), example.name)),
+                    );
                 }
                 Err(failure) => {
                     tested
@@ -192,14 +203,6 @@ impl<'a> RuleTester<'a> {
             }
         }
         tested
-    }
-
-    /// The examples of `rule` that cannot run here, one line each: the
-    /// program of its command check is not installed. They are not failures:
-    /// the tool is the user's to install. An example that needs a plugin
-    /// that is not available is counted by [`lacking`](Self::lacking) instead.
-    pub fn skipped(&self, rule: &Rule) -> Vec<String> {
-        self.unrun(rule, Self::unrunnable)
     }
 
     /// The examples of `rule` in a language that lacks an attribute it reads,
@@ -243,28 +246,6 @@ impl<'a> RuleTester<'a> {
                 example.language
             )
         })
-    }
-
-    /// The plugins that examples of `rule` need and the registry lacks,
-    /// each with how many of its examples are not run for that. A plugin is
-    /// needed by an example when a shareable project whose injections produce
-    /// the language of the example lists it, as `core/authoring` lists the
-    /// plugins of the files its CEL is written in.
-    pub fn lacking_plugins(&self, rule: &Rule) -> BTreeMap<String, usize> {
-        let mut lacking = BTreeMap::new();
-        if !self.applies(rule) {
-            return lacking;
-        }
-        let registry = (self.registry)();
-        for example in rule.examples.iter().filter(|e| self.selects(e)) {
-            if self.unrunnable(rule, example).is_some() {
-                continue;
-            }
-            for plugin in self.lacking(&registry, example) {
-                *lacking.entry(plugin).or_default() += 1;
-            }
-        }
-        lacking
     }
 
     /// Why the example cannot run here, when it cannot: its command is not
@@ -342,13 +323,9 @@ impl<'a> RuleTester<'a> {
         )
     }
 
-    /// Runs `example` of `rule`; the conflicts it declares and still has.
-    fn run(
-        &self,
-        rule: &Rule,
-        example: &Example,
-        spent: &mut Spent,
-    ) -> Result<Vec<Interference>, String> {
+    /// Runs `example` of `rule`; the conflicts it declares and still has, and
+    /// the review line when a model's verdict is left open.
+    fn run(&self, rule: &Rule, example: &Example, spent: &mut Spent) -> Result<Ran, String> {
         let fix = rule.fix_in(&example.language);
         let wants_fix = example.kind == ExampleKind::Invalid && !example.fixed.is_empty();
         if wants_fix && fix.is_none() {
@@ -380,7 +357,7 @@ impl<'a> RuleTester<'a> {
             registry,
             config: config.with_plugin_env(self.plugin_env.clone()),
             catalog,
-            models: ModelOptions::default(),
+            models: ModelOptions::candidates_only(),
             version_files: self.version_files.clone(),
             conflicts: self
                 .planting
@@ -405,36 +382,63 @@ impl<'a> RuleTester<'a> {
         if !outcome.incomplete.is_empty() {
             return Err(format!("analysis incomplete: {:?}", outcome.incomplete));
         }
-        let found = found(&outcome);
+        let candidates_meet =
+            example.kind == ExampleKind::Invalid && model_only_in(&engine, rule, example);
+        let matched = matched(example, rule.id(), &outcome, candidates_meet);
+        let review =
+            |fix_unchecked| review_line(rule.id(), matched.candidate_lines(), fix_unchecked);
         match example.kind {
-            ExampleKind::Valid if found.is_empty() => {
+            ExampleKind::Valid if matched.findings.is_empty() => {
                 let hits = timed(&mut spent.crossing, || {
                     hits.map_or_else(|| cross(&engine, &others, example), Ok)
                 });
-                judge(example, &hits?)
+                Ok(Ran {
+                    conflicts: judge(example, &hits?)?,
+                    review: review(false),
+                })
             }
-            ExampleKind::Valid => Err(format!("expected no diagnostics, got {}", describe(&found))),
-            // A check only a model makes finds nothing without one.
-            ExampleKind::Invalid if found.is_empty() && model_only_in(&engine, rule, example) => {
-                Ok(Vec::new())
-            }
+            ExampleKind::Valid => Err(format!(
+                "expected no diagnostics, got {}",
+                matched.describe()
+            )),
             ExampleKind::Invalid => {
-                compare(example, &found)?;
-                if !fixing {
-                    return judge(example, &[]);
+                if let Some(failure) = matched.failure() {
+                    return Err(failure);
                 }
-                let (crossing, before) = timed(&mut spent.crossing, || {
-                    let crossing = self.crossing(&others, example, dir.path())?;
-                    let before = cross(&crossing, &others, example)?;
-                    Ok::<_, String>((crossing, before))
-                })?;
-                timed(&mut spent.fix, || {
-                    self.check_fix(&engine, rule, example, dir.path())
-                })?;
-                let after = timed(&mut spent.crossing, || cross(&crossing, &others, example))?;
-                judge(example, &introduced(example, dir.path(), &before, after))
+                // A line a model's verdict decides: the fix of a subject no
+                // model failed has nothing to fix.
+                let conflicts = if fixing && matched.candidates.is_empty() {
+                    self.fixed(rule, example, (&engine, &others, dir.path()), spent)?
+                } else {
+                    judge(example, &[])?
+                };
+                Ok(Ran {
+                    conflicts,
+                    review: review(wants_fix && !matched.candidates.is_empty()),
+                })
             }
         }
+    }
+
+    /// The conflicts the fix of `rule` introduces in `example`, when it makes
+    /// the example's `fixed` files.
+    fn fixed(
+        &self,
+        rule: &Rule,
+        example: &Example,
+        (engine, others, dir): (&Engine, &[&Rule], &Path),
+        spent: &mut Spent,
+    ) -> Result<Vec<Interference>, String> {
+        let (crossing, before) = timed(&mut spent.crossing, || {
+            let crossing = self.crossing(others, example, dir)?;
+            let before = cross(&crossing, others, example)?;
+            Ok::<_, String>((crossing, before))
+        })?;
+        timed(&mut spent.fix, || {
+            self.check_fix(engine, rule, example, dir)
+        })?;
+        let after = timed(&mut spent.crossing, || cross(&crossing, others, example))?;
+        judge(example, &introduced(example, dir, &before, after))
     }
 
     /// The configuration an example runs under: the rule with the params the
@@ -520,7 +524,7 @@ impl<'a> RuleTester<'a> {
         if !again.diagnostics.is_empty() {
             return Err(format!(
                 "the rule still fires after the fix: {}",
-                describe(&found(&again))
+                matched::describe(&found(&again), &[])
             ));
         }
         let second = engine
@@ -547,6 +551,18 @@ pub struct Tested {
     pub interferences: Vec<Interference>,
     /// Where the time of its examples went.
     pub spent: Spent,
+    /// One line, `<rule> <example>: <reason>`, for each example that was not
+    /// run because the program its command check names is not installed: the
+    /// tool is the user's to install, so it is not a failure.
+    pub skipped: Vec<String>,
+    /// The plugins its examples need and the registry lacks, each with how
+    /// many examples are not run for that.
+    pub lacking: BTreeMap<String, usize>,
+    /// One line, `<rule> <example>: <what>`, for each example the rule has a
+    /// candidate on: the check selected the subject, which was asserted, and
+    /// no model was asked. Neither a pass nor a failure; `rule eval`
+    /// measures their verdicts.
+    pub review: Vec<String>,
 }
 
 /// Where the time of running examples went, summed over them.
@@ -632,6 +648,13 @@ impl ExampleRun<'_> {
     }
 }
 
+/// What an example came to: the conflicts it declares and still has, and the
+/// line of the review it is counted in when a model's verdict is left open.
+struct Ran {
+    conflicts: Vec<Interference>,
+    review: Option<String>,
+}
+
 /// The files of the example that write local rules, by file name.
 pub fn local_rules(example: &Example) -> Files {
     example
@@ -681,11 +704,37 @@ fn timed<R>(slot: &mut Duration, work: impl FnOnce() -> R) -> R {
 }
 
 /// The line and message of each finding of the run.
-fn found(run: &Run) -> Vec<(u32, &str)> {
+fn found(run: &Run) -> Vec<(u32, String)> {
     run.diagnostics
         .iter()
-        .map(|d| (d.span.start.line, d.message.as_str()))
+        .map(|d| (d.span.start.line, d.message.clone()))
         .collect()
+}
+
+/// The review line of an example whose rule has candidates at `lines`: they
+/// were selected and asserted, and no model was asked.
+fn review_line(rule: &str, lines: &[u32], fix_unchecked: bool) -> Option<String> {
+    let at = |lines: &[u32]| {
+        lines
+            .iter()
+            .map(u32::to_string)
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let mut line = match lines {
+        [] => return None,
+        [only] => format!("candidate at line {only}; its verdict needs a model"),
+        many => format!(
+            "{} candidate(s) at lines {}; their verdicts need a model",
+            many.len(),
+            at(many)
+        ),
+    };
+    let _ = write!(line, " (`lighthouse rule eval {rule}`)");
+    if fix_unchecked {
+        line.push_str("; fix not checked");
+    }
+    Some(line)
 }
 
 /// A configuration that enables each of `rules` at its rule's severity,
@@ -756,36 +805,6 @@ fn rules_config(
 
 fn toml_value(value: &Value) -> Result<toml::Value, String> {
     toml::Value::try_from(value).map_err(|e| e.to_string())
-}
-
-fn compare(example: &Example, found: &[(u32, &str)]) -> Result<(), String> {
-    let want: Vec<u32> = example.expect.iter().map(|e| e.line).collect();
-    let got: Vec<u32> = found.iter().map(|(line, _)| *line).collect();
-    if want != got {
-        return Err(format!(
-            "expected diagnostics at lines {want:?}, got {}",
-            describe(found)
-        ));
-    }
-    for (expect, (line, message)) in example.expect.iter().zip(found) {
-        if let Some(text) = &expect.message
-            && !message.contains(text.as_str())
-        {
-            return Err(format!("line {line}: `{message}` lacks `{text}`"));
-        }
-    }
-    Ok(())
-}
-
-fn describe(found: &[(u32, &str)]) -> String {
-    if found.is_empty() {
-        return "none".to_owned();
-    }
-    let mut out = String::new();
-    for (line, message) in found {
-        let _ = write!(out, "[{line}: {message}] ");
-    }
-    out.trim_end().to_owned()
 }
 
 /// Whether `rule` needs no example in `language`: its check there names the

@@ -41,6 +41,7 @@ mod reference_anchor;
 mod region_options;
 mod related;
 mod request_module;
+mod rule_candidates;
 mod rule_needs;
 mod rules;
 mod rust;

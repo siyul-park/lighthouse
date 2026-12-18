@@ -1,0 +1,313 @@
+//! How the output of a rule on an example meets what the example expects: one
+//! matcher for `rule test`, which fails on a mismatch, and for the labels
+//! `rule eval` reads, which only tell what was met.
+
+use std::fmt::Write as _;
+
+use lighthouse_spec::Example;
+
+use crate::Run;
+
+/// How the findings and candidates of a checker meet the `expect` of an
+/// example. A candidate is a subject a check suspects and a model would judge.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Matched {
+    /// Lines of `expect` met by a finding.
+    pub found: Vec<u32>,
+    /// Lines of `expect` met by a candidate: their verdict is a model's.
+    pub candidates: Vec<u32>,
+    /// Lines of the candidates no `expect` names, every one for a valid
+    /// example.
+    pub other_candidates: Vec<u32>,
+    /// Lines of `expect` met by neither a finding nor a candidate.
+    pub missing: Vec<u32>,
+    /// Lines of `expect` met by a candidate where the check decides, and a
+    /// candidate is not what a decided check expects.
+    pub refused: Vec<u32>,
+    /// Findings no `expect` names, every one for a valid example.
+    pub unexpected: Vec<(u32, String)>,
+    /// Lines of `expect` whose finding or candidate lacks the expected
+    /// message: the line, the message and the text it lacks.
+    pub wrong_message: Vec<(u32, String, String)>,
+    /// Every finding of the checker, by line and message.
+    pub findings: Vec<(u32, String)>,
+    /// The line of every candidate of the checker.
+    pub reviews: Vec<u32>,
+    /// The lines of `expect`, in its order.
+    pub expected: Vec<u32>,
+    /// What met each line of `expect`, in its order.
+    pub hits: Vec<Option<Hit>>,
+}
+
+/// What met a line of `expect`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Hit {
+    /// A candidate, not a finding.
+    pub candidate: bool,
+    /// The fingerprint of the finding or candidate.
+    pub fingerprint: String,
+}
+
+/// A finding or candidate of the checker.
+struct Seen {
+    line: u32,
+    message: String,
+    fingerprint: String,
+}
+
+impl Matched {
+    /// The failure line of `rule test`, when a line of `expect` is not met, a
+    /// finding is not expected or a message is not the expected one.
+    pub fn failure(&self) -> Option<String> {
+        let mut told = Vec::new();
+        for line in &self.refused {
+            told.push(format!(
+                "expected a finding at line {line}, got a candidate"
+            ));
+        }
+        if !self.missing.is_empty() || !self.unexpected.is_empty() {
+            told.push(format!(
+                "expected diagnostics at lines {:?}, got {}",
+                self.expected,
+                self.describe()
+            ));
+        }
+        for (line, message, text) in &self.wrong_message {
+            told.push(format!("line {line}: `{message}` lacks `{text}`"));
+        }
+        (!told.is_empty()).then(|| told.join("; "))
+    }
+
+    /// The lines of every candidate of the checker, ascending.
+    pub fn candidate_lines(&self) -> &[u32] {
+        &self.reviews
+    }
+
+    /// The findings and candidates of the checker, as `rule test` tells them.
+    pub fn describe(&self) -> String {
+        describe(&self.findings, &self.reviews)
+    }
+}
+
+/// Matches the findings and candidates of `checker` in `run` against the
+/// `expect` of `example`, one finding or candidate to a line. A candidate
+/// meets a line only when `candidates_meet`: the check there decides nothing
+/// without a model. Never fails: the caller decides what a mismatch is.
+pub fn matched(example: &Example, checker: &str, run: &Run, candidates_meet: bool) -> Matched {
+    let own = |diagnostics: &[lighthouse_model::Diagnostic]| -> Vec<Seen> {
+        let mut own: Vec<Seen> = diagnostics
+            .iter()
+            .filter(|d| d.rule_id == checker)
+            .map(|d| Seen {
+                line: d.span.start.line,
+                message: d.message.clone(),
+                fingerprint: d.fingerprint.as_str().to_owned(),
+            })
+            .collect();
+        own.sort_by_key(|seen| seen.line);
+        own
+    };
+    let mut findings = own(&run.diagnostics);
+    let mut candidates = own(&run.reviews);
+    let mut matched = Matched {
+        findings: findings
+            .iter()
+            .map(|seen| (seen.line, seen.message.clone()))
+            .collect(),
+        reviews: candidates.iter().map(|seen| seen.line).collect(),
+        expected: example.expect.iter().map(|expect| expect.line).collect(),
+        ..Matched::default()
+    };
+    for expect in &example.expect {
+        let at = |seen: &Seen| seen.line == expect.line;
+        let lacking = |message: &str| {
+            expect
+                .message
+                .as_deref()
+                .filter(|text| !message.contains(*text))
+                .map(|text| (expect.line, message.to_owned(), text.to_owned()))
+        };
+        let hit = if let Some(index) = findings.iter().position(at) {
+            let seen = findings.remove(index);
+            matched.found.push(expect.line);
+            matched.wrong_message.extend(lacking(&seen.message));
+            Some(Hit {
+                candidate: false,
+                fingerprint: seen.fingerprint,
+            })
+        } else if let Some(index) = candidates.iter().position(at) {
+            let seen = candidates.remove(index);
+            if candidates_meet {
+                matched.candidates.push(expect.line);
+                matched.wrong_message.extend(lacking(&seen.message));
+                Some(Hit {
+                    candidate: true,
+                    fingerprint: seen.fingerprint,
+                })
+            } else {
+                matched.refused.push(expect.line);
+                None
+            }
+        } else {
+            matched.missing.push(expect.line);
+            None
+        };
+        matched.hits.push(hit);
+    }
+    matched.unexpected = findings
+        .into_iter()
+        .map(|seen| (seen.line, seen.message))
+        .collect();
+    matched.other_candidates = candidates.into_iter().map(|seen| seen.line).collect();
+    matched
+}
+
+/// The findings and candidates, told by line: `[3: message] [5 (candidate)]`,
+/// or `none`.
+pub(super) fn describe(findings: &[(u32, String)], candidates: &[u32]) -> String {
+    if findings.is_empty() && candidates.is_empty() {
+        return "none".to_owned();
+    }
+    let mut out = String::new();
+    for (line, message) in findings {
+        let _ = write!(out, "[{line}: {message}] ");
+    }
+    for line in candidates {
+        let _ = write!(out, "[{line} (candidate)] ");
+    }
+    out.trim_end().to_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use lighthouse_model::{Diagnostic, Fingerprint, Position, Severity, Span};
+    use lighthouse_spec::{ExampleKind, Expect};
+    use serde_json::Map;
+
+    use super::*;
+
+    fn diagnostic(line: u32, message: &str, review: bool) -> Diagnostic {
+        let at = Position { line, col: 1 };
+        let mut found = Diagnostic::new(
+            "p/a",
+            Severity::Warn,
+            message,
+            "a.txt",
+            Span { start: at, end: at },
+            Fingerprint::new("p/a", "a.txt", &format!("{line}{message}")),
+        );
+        found.review = review.then(|| "no model is bound".to_owned());
+        found
+    }
+
+    fn example(kind: ExampleKind, expect: &[(u32, Option<&str>)]) -> Example {
+        Example {
+            name: "e".to_owned(),
+            language: "text".to_owned(),
+            kind,
+            files: Vec::new(),
+            canonical: false,
+            expect: expect
+                .iter()
+                .map(|(line, message)| Expect {
+                    line: *line,
+                    message: message.map(str::to_owned),
+                })
+                .collect(),
+            params: Map::new(),
+            attributes: Default::default(),
+            fixed: Vec::new(),
+            conflicts: Vec::new(),
+        }
+    }
+
+    fn run(findings: &[(u32, &str)], candidates: &[(u32, &str)]) -> Run {
+        Run {
+            diagnostics: findings
+                .iter()
+                .map(|(line, message)| diagnostic(*line, message, false))
+                .collect(),
+            reviews: candidates
+                .iter()
+                .map(|(line, message)| diagnostic(*line, message, true))
+                .collect(),
+            ..Run::default()
+        }
+    }
+
+    #[test]
+    fn a_finding_meets_the_line_it_is_on() {
+        let own = example(ExampleKind::Invalid, &[(2, None)]);
+
+        let met = matched(&own, "p/a", &run(&[(2, "bad")], &[]), false);
+
+        assert_eq!(met.found, [2]);
+        assert_eq!(met.failure(), None);
+        assert_eq!(met.hits[0].as_ref().map(|hit| hit.candidate), Some(false));
+    }
+
+    #[test]
+    fn a_candidate_meets_a_line_only_where_a_model_decides() {
+        let own = example(ExampleKind::Invalid, &[(2, None)]);
+        let seen = run(&[], &[(2, "suspect")]);
+
+        let by_model = matched(&own, "p/a", &seen, true);
+        let by_check = matched(&own, "p/a", &seen, false);
+
+        assert_eq!(by_model.candidates, [2]);
+        assert_eq!(by_model.failure(), None);
+        assert_eq!(
+            by_check.failure().as_deref(),
+            Some("expected a finding at line 2, got a candidate")
+        );
+    }
+
+    #[test]
+    fn a_line_nothing_is_on_is_missing_and_told_with_what_there_is() {
+        let own = example(ExampleKind::Invalid, &[(1, None)]);
+
+        let met = matched(&own, "p/a", &run(&[(3, "bad")], &[(5, "maybe")]), true);
+
+        assert_eq!(met.missing, [1]);
+        assert_eq!(
+            met.failure().as_deref(),
+            Some("expected diagnostics at lines [1], got [3: bad] [5 (candidate)]")
+        );
+        assert_eq!(met.candidate_lines(), [5]);
+        assert_eq!(met.describe(), "[3: bad] [5 (candidate)]");
+    }
+
+    #[test]
+    fn what_an_example_does_not_expect_is_unexpected_or_left_over() {
+        let valid = example(ExampleKind::Valid, &[]);
+
+        let met = matched(&valid, "p/a", &run(&[(1, "bad")], &[(2, "maybe")]), true);
+
+        assert_eq!(met.unexpected, [(1, "bad".to_owned())]);
+        assert_eq!(met.other_candidates, [2]);
+    }
+
+    #[test]
+    fn the_message_an_example_expects_is_checked_in_findings_and_candidates() {
+        let own = example(
+            ExampleKind::Invalid,
+            &[(1, Some("nope")), (2, Some("nope"))],
+        );
+
+        let met = matched(&own, "p/a", &run(&[(1, "bad")], &[(2, "maybe")]), true);
+
+        assert_eq!(
+            met.failure().as_deref(),
+            Some("line 1: `bad` lacks `nope`; line 2: `maybe` lacks `nope`")
+        );
+    }
+
+    #[test]
+    fn only_the_diagnostics_of_the_checker_are_matched() {
+        let own = example(ExampleKind::Invalid, &[(1, None)]);
+
+        let met = matched(&own, "p/other", &run(&[(1, "bad")], &[]), true);
+
+        assert_eq!(met.missing, [1]);
+    }
+}

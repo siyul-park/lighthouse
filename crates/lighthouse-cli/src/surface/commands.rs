@@ -249,8 +249,10 @@ pub enum RuleCommand {
     /// project root, which each example gets so that a version manager's shim
     /// finds its toolchain. One that cannot run here (a plugin that is not
     /// available, a command that is not installed) is reported as SKIP with
-    /// the reason and counted in `skipped`; it is not a failure. Exits 1 when
-    /// any example fails.
+    /// the reason and counted in `skipped`; it is not a failure. No model is
+    /// asked: the subject a model would judge is asserted as selected and
+    /// counted in `review`, which is neither a pass nor a failure (`rule eval`
+    /// measures those verdicts). Exits 1 when any example fails.
     Test {
         #[command(flatten)]
         args: RuleTestArgs,

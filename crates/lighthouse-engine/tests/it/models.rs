@@ -259,3 +259,11 @@ fn engine_set_models() {
 
     assert!(engine.model("work/some/model:free").is_ok());
 }
+
+#[test]
+fn candidates_only_asks_no_model_and_keeps_every_subject_a_rule_suspects() {
+    let only = ModelOptions::candidates_only();
+
+    assert!(only.off && only.collect);
+    assert!(!only.all && only.fingerprints.is_none() && only.attached.is_empty());
+}
