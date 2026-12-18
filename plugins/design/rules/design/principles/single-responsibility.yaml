@@ -61,11 +61,6 @@ spec:
       symbol: "size(variables.crowded) > 0 ? variables.crowded[0].id : variables.split[0].id"
     identity:
       subject: object.path
-    abstain: |-
-      size(variables.crowded) + size(variables.split) == 0 && object.lines < 600
-      && (size(object.dependents) == 1 || object.declares == 0
-          || (size(object.dependents) == 0 && object.name != 'main'
-              && !object.path.contains('[bin:')))
   provenance:
     wasDerivedFrom:
     - Martin, Clean Code (2008), ch. 10 Classes should be small

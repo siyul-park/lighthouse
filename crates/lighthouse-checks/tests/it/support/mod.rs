@@ -227,6 +227,32 @@ impl World {
         });
     }
 
+    /// `function` takes a `ty` as a parameter: its signature names it and,
+    /// as a provider that states references in signatures does, it holds a
+    /// `type` reference to it.
+    pub fn takes(&mut self, function: &Symbol, ty: &Symbol) {
+        let named = ty
+            .id
+            .as_str()
+            .split_once('#')
+            .map_or(ty.id.as_str(), |(id, _)| id);
+        let summary = self
+            .summaries
+            .iter_mut()
+            .find(|s| s.symbol == function.id)
+            .unwrap();
+        summary.params += 1;
+        summary
+            .signature
+            .params
+            .push(lighthouse_model::ucm::TypeRef {
+                text: ty.name.clone(),
+                symbol: Some(named.to_owned()),
+                exported: None,
+            });
+        self.edge(ReferenceKind::Type, function, ty);
+    }
+
     pub fn edge(&mut self, kind: ReferenceKind, from: &Symbol, to: &Symbol) {
         self.references.push(Reference {
             kind,

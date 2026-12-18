@@ -2,7 +2,7 @@
 
 # Modules do not share private implementation
 
-`design/no-conjoined-modules` · module · info · cel · go, python, rust, typescript
+`design/no-conjoined-modules` · module · info · cel · python, rust, typescript
 
 *Mutually dependent modules that share private state are not an ownership boundary; merge them or extract a single owner. The check identifies the conjoined shape from private reach and parent calls.*
 
@@ -36,4 +36,4 @@ pub fn run() -> i32 { part::work() }
 pub fn work() -> i32 { super::api() + 1 }
 ```
 
-Also: go, typescript, python
+Also: typescript, python

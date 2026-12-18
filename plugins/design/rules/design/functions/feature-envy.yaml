@@ -97,7 +97,6 @@ spec:
       body: "package sample\n\ntype Store struct {\n\titems []int\n\ttotal int\n\textra
         int\n}\n\nfunc (s *Store) Reset() { s.items = nil }\n\nfunc summary(s *Store)
         int {\n\tn := len(s.items)\n\tn += s.total\n\tn += s.extra\n\treturn n\n}"
-    expect: []
     params:
       kinds:
       - type
@@ -181,7 +180,6 @@ spec:
             n += store.extra;
             n
         }
-    expect: []
     params:
       kinds:
       - type
@@ -399,7 +397,7 @@ spec:
                 self.items = []
 
 
-        def summary(store: Store) -> int:
+        def _summary(store: Store) -> int:
             n = len(store.items)
             n += store.total
             n += store.extra
@@ -429,7 +427,7 @@ spec:
                 self.hits = 0
 
 
-        def summary(store: Store, cache: Cache) -> int:
+        def _summary(store: Store, cache: Cache) -> int:
             """Part of the example."""
             n = len(store.items)
             n += store.total + store.extra

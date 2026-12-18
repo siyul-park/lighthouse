@@ -246,6 +246,28 @@ fn options(kind: &str, default: &str, per_language: &str) -> String {
 }
 
 #[test]
+#[test]
+fn an_abstain_on_a_module_select_is_refused() {
+    let spec = SPEC.replace("subject: file", "subject: module");
+    let check = "  severity: info\n  check:\n    type: cel\n    select: module\n    where: 'false'\n    abstain: 'object.lines < 600'\n    message: m\n";
+    rejected(
+        with(
+            "p/s/a.yaml",
+            &rule("p/a", &format!("{spec}{check}{EXAMPLE_PAIR}")),
+        ),
+        "a model cannot judge `module`",
+    );
+}
+
+#[test]
+fn an_invalid_example_without_expect_is_refused() {
+    let unexpecting = "  severity: info\n  check:\n    type: cel\n    select: file\n    where: 'true'\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: x }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: y }]\n";
+    rejected(
+        with("p/s/a.yaml", &rule("p/a", &format!("{SPEC}{unexpecting}"))),
+        "an invalid example expects at least one diagnostic",
+    );
+}
+
 fn a_param_key_is_snake_case_words() {
     let keyed = |key: &str| options("integer", "1", "").replace("max:", &format!("{key}:"));
     for key in ["max_words", "utf8", "max"] {

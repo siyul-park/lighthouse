@@ -405,15 +405,13 @@ impl CheckBlock for CelCheck {
                     select.name()
                 ));
             }
-            // A model cannot be asked about a subject outside a file; a
-            // module is left to agent review, which lists its subjects.
-            (self.abstain.is_some() && select.scope() != RunScope::File && select != Select::Module)
-                .then(|| {
-                    format!(
-                        "a model cannot judge `{}`: it needs the source of a subject in a file",
-                        select.name()
-                    )
-                })
+            // A model cannot be asked about a subject outside a file.
+            (self.abstain.is_some() && select.scope() != RunScope::File).then(|| {
+                format!(
+                    "a model cannot judge `{}`: it needs the source of a subject in a file",
+                    select.name()
+                )
+            })
         })
     }
 }

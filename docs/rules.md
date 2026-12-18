@@ -14,7 +14,7 @@ Language-neutral rules for structure, naming, APIs, ownership, errors and commen
 Design minimizes conceptual surface while keeping responsibility and ownership boundaries explicit. [Why](principles/design.md#principles)
 
 - A symbol SHOULD have one coherent responsibility and a narrow contract; a symbol with too many public methods SHOULD be reviewed for multiple reasons to change. ([`design/single-responsibility`](rules/design/single-responsibility.md))
-- A module SHOULD be separate from its users only when it provides an independent responsibility, invariant, lifecycle, or reusable abstraction. ([`design/meaningful-separation`](rules/design/meaningful-separation.md))
+- A module SHOULD be separate from its users only when it provides an independent responsibility, invariant, lifecycle, or reusable abstraction. ([`design/meaningful-separation`](rules/design/meaningful-separation.md), *unchecked*)
 - Modules SHOULD NOT be split when the parent and child share private implementation and call into each other. ([`design/no-conjoined-modules`](rules/design/no-conjoined-modules.md))
 - Semantically equivalent behavior SHOULD have one implementation and one owner. ([`design/no-duplication`](rules/design/no-duplication.md), *unchecked*)
 - Existing symbols and composition SHOULD be preferred over new layers, extension points, policy knobs, aliases, and parallel mechanisms unless a distinct contract requires them. ([`design/prefer-reuse`](rules/design/prefer-reuse.md), *unchecked*)

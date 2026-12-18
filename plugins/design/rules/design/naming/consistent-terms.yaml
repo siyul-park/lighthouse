@@ -93,15 +93,19 @@ spec:
             pub struct Ledger;
         }
 
-  - name: rust-inconsistent-public-terms
+  - name: rust-homonym-public-types
     language: rust
     kind: invalid
     files:
     - path: src/lib.rs
       body: |-
-        pub struct Customer { pub id: u64 }
-        pub fn find_client(id: u64) -> Option<Customer> { None }
-        pub fn save_user(value: Customer) { let _ = value; }
+        pub mod first {
+            pub struct Account;
+        }
+
+        pub mod second {
+            pub struct Account;
+        }
   - name: rust-consistent-public-terms
     language: rust
     kind: valid

@@ -306,7 +306,6 @@ fn bundled_plugins_provide_cel_and_fallback_text_languages() {
             "design/general-extraction",
             "design/layers",
             "design/max-name-words",
-            "design/meaningful-separation",
             "design/module-layout",
             "design/module-placement",
             "design/narrow-inputs",

@@ -51,7 +51,7 @@ symbol.configures v1 {"type":"string"}
 symbol.constructor_named v1 {"type":"boolean"}
 symbol.param_structs v1 {"items":{"type":"object"},"type":"array"}
 symbol.role v1 {"type":"string"}
-symbol.envy v2 {"additionalProperties":false,"properties":{"count":{"type":"integer"},"entry":{"type":"boolean"},"member_names":{"items":{"type":"string"},"type":"array"},"others":{"items":{"type":"string"},"type":"array"},"same_module":{"type":"boolean"},"target":{"type":"string"},"target_name":{"type":"string"}},"type":"object"}
+symbol.envy v3 {"additionalProperties":false,"properties":{"count":{"type":"integer"},"entry":{"type":"boolean"},"member_names":{"items":{"type":"string"},"type":"array"},"others":{"items":{"type":"string"},"type":"array"},"same_module":{"type":"boolean"},"target":{"type":"string"},"target_name":{"type":"string"}},"type":"object"}
 symbol.file_uses v1 {"items":{"type":"object"},"type":"array"}
 symbol.load_after v1 {"items":{"type":"object"},"type":"array"}
 symbol.load_before v1 {"items":{"type":"object"},"type":"array"}
@@ -59,7 +59,7 @@ symbol.homonyms v1 {"items":{"type":"object"},"type":"array"}
 symbol.placement v2 {"additionalProperties":false,"properties":{"file":{"additionalProperties":false,"properties":{"misfiled":{"type":"boolean"},"uses":{"type":"integer"}},"type":"object"},"level":{"type":"string"},"move":{"type":"boolean"}},"type":"object"}
 symbol.receiver_affinity v2 {"additionalProperties":false,"properties":{"callers":{"items":{"type":"string"},"type":"array"},"owner":{"type":"string"},"owner_name":{"type":"string"},"takes_owner_param":{"type":"boolean"},"uses_owner":{"type":"boolean"}},"type":"object"}
 symbol.split v2 {"additionalProperties":false,"properties":{"home":{"type":"string"},"home_methods":{"type":"integer"},"methods":{"type":"integer"},"share":{"type":"number"}},"type":"object"}
-symbol.style_mix v1 {"type":"boolean"}
+symbol.style_mix v2 {"type":"boolean"}
 symbol.call_cycle v1 {"items":{"type":"string"},"type":"array"}
 function.forwards_to v1 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}
 function.statements v1 {"type":"integer"}

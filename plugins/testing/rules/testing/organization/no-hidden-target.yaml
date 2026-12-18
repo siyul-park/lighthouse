@@ -24,7 +24,7 @@ spec:
     type: cel
     select: test
     where: 'false'
-    abstain: object.target_count == 0 && object.callees.exists(c, c.test_role == 'test-helper')
+    abstain: "object.callees.exists(c, c.test_role == 'test-helper') && !object.callees.exists(c, c.test_role != 'test-helper')"
     message: "{{ object.name + ' reaches production code only through test helpers; review whether the target call and the expected value are visible' }}"
     evidence:
       helpers: object.callees.filter(c, c.test_role == 'test-helper').map(c, c.name)

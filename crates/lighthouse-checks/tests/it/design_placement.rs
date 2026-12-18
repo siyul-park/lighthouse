@@ -102,6 +102,17 @@ fn feature_envy_offers_a_private_function_that_uses_members_of_one_type() {
 }
 
 #[test]
+fn feature_envy_counts_a_type_only_the_signature_names_as_the_type_the_function_takes() {
+    // A provider that states references in signatures (TypeScript, Python)
+    // gives the function a `type` reference to its parameter's type; that is
+    // not the function building or holding an instance of it.
+    let (mut w, summary) = envious(&["items", "total", "extra"]);
+    let store = w.symbol("m", "Store", SymbolKind::Type, "m/a.ucm");
+    w.takes(&summary, &store);
+    assert_eq!(w.names(&envy(&w, json!({}))), ["summary"]);
+}
+
+#[test]
 fn feature_envy_needs_enough_members_and_no_other_type() {
     let (w, _) = envious(&["items"]);
     assert!(envy(&w, json!({})).is_empty(), "one member");
