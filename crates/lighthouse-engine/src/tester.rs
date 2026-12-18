@@ -749,7 +749,10 @@ fn review_line(rule: &str, lines: &[u32], unchecked: &[&str]) -> Option<String> 
             at(many)
         ),
     };
-    let _ = write!(line, " (`lighthouse rule eval {rule}`)");
+    let _ = write!(
+        line,
+        " (bind a model, then `lighthouse rule eval {rule}` grades the verdict; it checks neither conflicts nor the fix)"
+    );
     for note in unchecked {
         let _ = write!(line, "; {note}");
     }
