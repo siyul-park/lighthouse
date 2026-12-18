@@ -132,3 +132,19 @@ fn a_candidate_left_on_an_invalid_example_is_counted_for_review() {
     assert!(tested.failures.is_empty(), "{:?}", tested.failures);
     assert_eq!(reviewed(&tested, "found").len(), 1, "{:?}", tested.review);
 }
+
+#[test]
+fn a_candidate_example_leaves_its_declared_conflicts_unverified() {
+    let declared = format!("{SUSPECTED}      conflicts:\n        - demo/other\n");
+    let tested = tested(&rule("false", &declared));
+
+    // No model failed the subject, so the other rule's finding on it is
+    // neither confirmed nor refused: the example is left to review.
+    assert!(tested.failures.is_empty(), "{:?}", tested.failures);
+    assert_eq!(
+        reviewed(&tested, "suspected").len(),
+        1,
+        "{:?}",
+        tested.review
+    );
+}

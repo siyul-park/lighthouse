@@ -403,7 +403,12 @@ impl<'a> RuleTester<'a> {
                 }
                 // A line a model's verdict decides: the fix of a subject no
                 // model failed has nothing to fix.
-                let conflicts = if fixing && met.met_by_candidate.is_empty() {
+                let conflicts = if !met.met_by_candidate.is_empty() {
+                    // A line only a model decides: no finding stands to cross
+                    // with another rule's, so its declared conflicts are not
+                    // verified, and the review line says so.
+                    Vec::new()
+                } else if fixing {
                     self.fixed(rule, example, (&engine, &others, dir.path()), spent)?
                 } else {
                     judge(example, &[])?
