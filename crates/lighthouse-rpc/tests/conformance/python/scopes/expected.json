@@ -179,6 +179,24 @@
           "from": {
             "symbol": "scopes::bump#function"
           },
+          "kind": "write",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 12,
+              "line": 30
+            },
+            "start": {
+              "col": 5,
+              "line": 30
+            }
+          },
+          "to": "scopes::counter#var"
+        },
+        {
+          "from": {
+            "symbol": "scopes::bump#function"
+          },
           "kind": "call",
           "resolution": "semantic",
           "span": {

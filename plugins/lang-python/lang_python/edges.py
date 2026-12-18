@@ -129,6 +129,8 @@ class Uses:
         elif isinstance(node, ast.Name):
             if isinstance(node.ctx, ast.Load):
                 self._use_name(node, scope, owner, call=False)
+            else:
+                self._write_name(node, scope, owner)
         else:
             self._children(node, scope, owner)
 
@@ -225,8 +227,7 @@ class Uses:
         if node.value is not None:
             self._visit(node.value, scope, here)
         for target in targets:
-            if not isinstance(target, ast.Name):
-                self._visit_target(target, scope, here)
+            self._visit_target(target, scope, here)
 
     def _visit_target(self, target: ast.expr, scope: Scope, owner: Node) -> None:
         """The parts of an assignment target that are uses: `a.b`, `a[i]` read `a` and `i`."""
@@ -240,6 +241,8 @@ class Uses:
             self._visit(target.slice, scope, owner)
         elif isinstance(target, ast.Starred):
             self._visit_target(target.value, scope, owner)
+        elif isinstance(target, ast.Name):
+            self._write_name(target, scope, owner)
 
     def _decorator(self, node: ast.expr, scope: Scope, owner: Node) -> None:
         if isinstance(node, ast.Call):
@@ -377,6 +380,12 @@ class Uses:
             self._to_decl(value.decl, span_of(node), owner, "call" if call else "read", "semantic")
         elif value is None and self.fence and self._undefined(node.id, scope):
             self._by_name(node.id, span_of(node), owner, "call" if call else "read", members=False)
+
+    def _write_name(self, node: ast.Name, scope: Scope, owner: Node) -> None:
+        """A name that is assigned, augmented or deleted writes the declaration it resolves to; a local is no one's."""
+        value = self.resolver.lookup(node.id, scope)
+        if isinstance(value, DeclVal):
+            self._to_decl(value.decl, span_of(node), owner, "write", "semantic")
 
     def _undefined(self, name: str, scope: Scope) -> bool:
         """Whether a bare name is bound by nothing in the file and is no builtin: in a fence, the prose's."""

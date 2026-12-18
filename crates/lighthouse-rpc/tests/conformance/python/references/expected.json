@@ -158,6 +158,16 @@
           "symbol": "refs::value#function",
           "tokens": 2,
           "top_level": 1
+        },
+        {
+          "flow": [],
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "statements": 3,
+          "symbol": "refs::advance#function",
+          "tokens": 7,
+          "top_level": 3
         }
       ],
       "modules": [
@@ -365,6 +375,42 @@
             }
           },
           "to": "refs::Engine#type"
+        },
+        {
+          "from": {
+            "symbol": "refs::advance#function"
+          },
+          "kind": "write",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 10,
+              "line": 48
+            },
+            "start": {
+              "col": 5,
+              "line": 48
+            }
+          },
+          "to": "refs::STATE#const"
+        },
+        {
+          "from": {
+            "symbol": "refs::advance#function"
+          },
+          "kind": "write",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 49
+            },
+            "start": {
+              "col": 9,
+              "line": 49
+            }
+          },
+          "to": "refs::STATE#const"
         }
       ],
       "symbols": [
@@ -637,6 +683,60 @@
             "start": {
               "col": 1,
               "line": 39
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "extent": {
+            "end": {
+              "col": 10,
+              "line": 43
+            },
+            "start": {
+              "col": 1,
+              "line": 43
+            }
+          },
+          "file": "refs.py",
+          "id": "refs::STATE#const",
+          "kind": "const",
+          "name": "STATE",
+          "span": {
+            "end": {
+              "col": 10,
+              "line": 43
+            },
+            "start": {
+              "col": 1,
+              "line": 43
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "extent": {
+            "end": {
+              "col": 14,
+              "line": 49
+            },
+            "start": {
+              "col": 1,
+              "line": 46
+            }
+          },
+          "file": "refs.py",
+          "id": "refs::advance#function",
+          "kind": "function",
+          "name": "advance",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 49
+            },
+            "start": {
+              "col": 1,
+              "line": 46
             }
           },
           "visibility": "public"

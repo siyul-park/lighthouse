@@ -7,6 +7,16 @@ FILES = {
     "lib/__init__.py": "",
     "lib/base.py": "class Base:\n    def run(self): ...\n\n\nclass Contract:\n    pass\n",
     "lib/util.py": "def helper(): ...\n\n\nCONST = 1\n",
+    "lib/state.py": (
+        "COUNT = 0\n\n\n"
+        "def bump():\n"
+        "    global COUNT\n"
+        "    COUNT += 1\n\n\n"
+        "def reset():\n"
+        "    global COUNT\n"
+        "    COUNT = 0\n"
+        "    del COUNT\n"
+    ),
     "lib/app.py": (
         "from lib.base import Base\n"
         "from lib import util\n"
@@ -58,6 +68,18 @@ class UsesTests(unittest.TestCase):
         self.assertIn(("read", "lib/app::Child::run#method", "lib/util::CONST#const", "semantic"), edges)
         self.assertIn(("call", "lib/app::use#function", "lib/app::Child::run#method", "semantic"), edges)
         self.assertIn(("type", "lib/app::Child#type", "lib/base::Base#type", "semantic"), edges)
+
+    def test_a_name_that_is_assigned_augmented_or_deleted_is_a_write_of_its_declaration(self):
+        found, _ = uses("lib/state.py")
+        writes = [(source, to) for kind, source, to, _ in found if kind == "write"]
+        self.assertEqual(
+            writes,
+            [
+                ("lib/state::bump#function", "lib/state::COUNT#const"),
+                ("lib/state::reset#function", "lib/state::COUNT#const"),
+                ("lib/state::reset#function", "lib/state::COUNT#const"),
+            ],
+        )
 
     def test_uses_run_guesses_members_of_untyped_receivers_by_name(self):
         edges, walker = uses()
