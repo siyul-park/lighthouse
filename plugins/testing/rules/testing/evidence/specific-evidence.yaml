@@ -123,19 +123,9 @@ spec:
         	"time"
         )
 
-        type okClient struct{}
-
-        func (okClient) Get(string, time.Duration) (string, error) { return "ok", nil }
-
         type slowClient struct{}
 
         func (slowClient) Get(string, time.Duration) (string, error) { return "", os.ErrDeadlineExceeded }
-
-        func TestFetchReturnsTheBody(t *testing.T) {
-        	if got, err := Fetch(okClient{}, "http://x"); err != nil || got != "ok" {
-        		t.Fatalf("got %q, %v", got, err)
-        	}
-        }
 
         func TestFetchTurnsAClientTimeoutIntoErrTimeout(t *testing.T) {
         	if _, err := Fetch(slowClient{}, "http://x"); !errors.Is(err, ErrTimeout) {
@@ -219,18 +209,9 @@ spec:
         from fetch import FetchError, fetch
 
 
-        class OkClient:
-            def get(self, url: str, timeout: float) -> str:
-                return "ok"
-
-
         class SlowClient:
             def get(self, url: str, timeout: float) -> str:
                 raise TimeoutError
-
-
-        def test_fetch_returns_the_body() -> None:
-            assert fetch(OkClient(), "http://x") == "ok"
 
 
         def test_fetch_turns_a_client_timeout_into_a_fetch_error() -> None:
@@ -275,7 +256,7 @@ spec:
         use std::io;
         use std::time::Duration;
 
-        use fetch::{fetch, Client};
+        use workspace::{fetch, Client};
 
         struct OkClient;
 
@@ -332,15 +313,7 @@ spec:
         use std::io::{self, ErrorKind};
         use std::time::Duration;
 
-        use fetch::{fetch, Client, FetchError};
-
-        struct OkClient;
-
-        impl Client for OkClient {
-            fn get(&self, _url: &str, _timeout: Duration) -> io::Result<String> {
-                Ok("ok".to_string())
-            }
-        }
+        use workspace::{fetch, Client, FetchError};
 
         struct SlowClient;
 
@@ -348,11 +321,6 @@ spec:
             fn get(&self, _url: &str, _timeout: Duration) -> io::Result<String> {
                 Err(io::Error::from(ErrorKind::TimedOut))
             }
-        }
-
-        #[test]
-        fn fetch_returns_the_body() {
-            assert_eq!(fetch(&OkClient, "http://x"), Ok("ok".to_string()));
         }
 
         #[test]
@@ -430,17 +398,11 @@ spec:
 
         import { type Client, FetchError, fetchBody } from "./fetch";
 
-        const okClient: Client = { get: async () => "ok" };
-
         const slowClient: Client = {
           get: async () => {
             throw new DOMException("timed out", "TimeoutError");
           },
         };
-
-        test("fetch returns the body", async () => {
-          expect(await fetchBody(okClient, "http://x")).toBe("ok");
-        });
 
         test("fetch turns a client timeout into a fetch error", async () => {
           await expect(fetchBody(slowClient, "http://x")).rejects.toBeInstanceOf(FetchError);

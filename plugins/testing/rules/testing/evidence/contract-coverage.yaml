@@ -178,7 +178,7 @@ spec:
         }
     - path: tests/parse_port.rs
       body: |
-        use port::parse_port;
+        use workspace::parse_port;
 
         #[test]
         fn parses_a_port() {
@@ -204,7 +204,7 @@ spec:
         }
     - path: tests/parse_port.rs
       body: |
-        use port::parse_port;
+        use workspace::parse_port;
 
         #[test]
         fn parses_a_port() {

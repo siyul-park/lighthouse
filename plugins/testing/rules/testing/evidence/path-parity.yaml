@@ -379,7 +379,7 @@ spec:
         }
     - path: tests/store.rs
       body: |
-        use store::{Memory, Store};
+        use workspace::{Memory, Store};
 
         #[test]
         fn memory_returns_what_was_put() {
@@ -451,7 +451,7 @@ spec:
         }
     - path: tests/store.rs
       body: |
-        use store::{File, Memory, Store};
+        use workspace::{File, Memory, Store};
 
         fn returns_what_was_put(store: &mut impl Store) {
             store.put("a", "1");

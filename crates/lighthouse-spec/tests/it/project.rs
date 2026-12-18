@@ -1138,3 +1138,25 @@ fn with_rule_params_wins_over_an_override_of_the_project() {
 
     assert_eq!(rules["p/a"].params["max"], 5);
 }
+
+#[test]
+fn with_rule_params_keeps_the_keys_of_an_object_option_it_does_not_set() {
+    let config = Config::parse_inline(
+        "[rules]\n\"p/a\" = { level = \"warn\", params = { max = { default = 5, test = -1 } } }",
+    )
+    .unwrap()
+    .with_rule_params(
+        "p/a",
+        Severity::Warn,
+        &json!({"max": {"default": 8}}).as_object().unwrap().clone(),
+    );
+
+    let rules = config
+        .resolve(Path::new("x"), "text", &Projects::default())
+        .unwrap();
+
+    assert_eq!(
+        rules["p/a"].params["max"],
+        json!({"default": 8, "test": -1})
+    );
+}

@@ -471,11 +471,7 @@ impl Config {
         self.rules
             .entry(id.to_owned())
             .or_insert_with(|| RuleConfig::new(Some(level)));
-        self.example
-            .rules
-            .entry(id.to_owned())
-            .or_default()
-            .extend(params.clone());
+        rules::merge_params(self.example.rules.entry(id.to_owned()).or_default(), params);
         self.resolved = Resolved::default();
         self
     }
@@ -485,11 +481,10 @@ impl Config {
     /// attributes its rule reads.
     pub fn with_attribute_params(mut self, attributes: &AttributeParams) -> Self {
         for (id, params) in attributes {
-            self.example
-                .attributes
-                .entry(id.clone())
-                .or_default()
-                .extend(params.clone());
+            rules::merge_params(
+                self.example.attributes.entry(id.clone()).or_default(),
+                params,
+            );
         }
         self.resolved = Resolved::default();
         self

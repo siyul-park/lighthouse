@@ -39,19 +39,9 @@ import (
 	"time"
 )
 
-type okClient struct{}
-
-func (okClient) Get(string, time.Duration) (string, error) { return "ok", nil }
-
 type slowClient struct{}
 
 func (slowClient) Get(string, time.Duration) (string, error) { return "", os.ErrDeadlineExceeded }
-
-func TestFetchReturnsTheBody(t *testing.T) {
-	if got, err := Fetch(okClient{}, "http://x"); err != nil || got != "ok" {
-		t.Fatalf("got %q, %v", got, err)
-	}
-}
 
 func TestFetchTurnsAClientTimeoutIntoErrTimeout(t *testing.T) {
 	if _, err := Fetch(slowClient{}, "http://x"); !errors.Is(err, ErrTimeout) {

@@ -129,9 +129,16 @@ pub fn matched(example: &Example, checker: &str, run: &Run, candidates_meet: boo
         ),
         ..Matched::default()
     };
-    for expect in &example.expect {
+    // A line that names its file is met first, so a line that does not cannot
+    // take the finding it needs; `hits` stays in the order of `expect`.
+    let mut order: Vec<usize> = (0..example.expect.len()).collect();
+    order.sort_by_key(|&index| example.expect[index].path.is_none());
+    matched.hits = vec![None; example.expect.len()];
+    for index in order {
+        let expect = &example.expect[index];
+        let wanted = expect.path.as_deref().map(|path| path.replace('\\', "/"));
         let at = |seen: &Seen| {
-            seen.line == expect.line && expect.path.as_ref().is_none_or(|path| *path == seen.file)
+            seen.line == expect.line && wanted.as_ref().is_none_or(|path| *path == seen.file)
         };
         let lacking = |message: &str| {
             expect
@@ -164,8 +171,11 @@ pub fn matched(example: &Example, checker: &str, run: &Run, candidates_meet: boo
             matched.missing.push(expect.line);
             None
         };
-        matched.hits.push(hit);
+        matched.hits[index] = hit;
     }
+    matched.missing.sort_unstable();
+    matched.refused.sort_unstable();
+    matched.met_by_candidate.sort_unstable();
     matched.unexpected = findings
         .into_iter()
         .map(|seen| (seen.line, seen.message))
@@ -368,6 +378,23 @@ mod tests {
         assert_eq!(one.missing, Vec::<u32>::new());
         assert_eq!(one.unexpected, [(4, "bad".to_owned())]);
         assert_eq!(expecting(&["other.py"]).missing, [4]);
+    }
+
+    #[test]
+    fn a_line_without_a_path_does_not_take_the_finding_a_line_with_one_needs() {
+        let mut own = example(ExampleKind::Invalid, &[(4, None), (4, None)]);
+        own.expect[1].path = Some("a.txt".to_owned());
+        let seen = Run {
+            diagnostics: vec![
+                in_file("a.txt", 4, "bad", false),
+                in_file("b.txt", 4, "bad", false),
+            ],
+            ..Run::default()
+        };
+
+        let met = matched(&own, "p/a", &seen, false);
+
+        assert_eq!(met.failure(), None);
     }
 
     #[test]

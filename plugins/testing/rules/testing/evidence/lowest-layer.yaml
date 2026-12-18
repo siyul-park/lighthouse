@@ -151,7 +151,7 @@ spec:
         }
     - path: tests/api.rs
       body: |
-        use age::{check, Verdict};
+        use workspace::{check, Verdict};
 
         #[test]
         fn checks_an_adult() {
@@ -187,7 +187,7 @@ spec:
         }
     - path: tests/rules.rs
       body: |
-        use age::is_adult;
+        use workspace::is_adult;
 
         #[test]
         fn is_adult_at_eighteen() {
