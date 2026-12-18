@@ -33,7 +33,7 @@
       "oneOf": [
         {
           "enum": [
-            "semantic-edges"
+            "semantic-references"
           ],
           "type": "string"
         },
@@ -43,23 +43,13 @@
           "type": "string"
         },
         {
-          "const": "reference-sites",
-          "description": "Edges carry the [`Edge::site`] where the reference occurs.",
-          "type": "string"
-        },
-        {
           "const": "complete-references",
-          "description": "Every reference to a symbol is an edge with a site: signatures, fields\nand receivers included, so a rename cannot miss one.",
+          "description": "Every reference to a symbol is stated: signatures, fields and\nreceivers included, so a rename cannot miss one.",
           "type": "string"
         },
         {
           "const": "overlays",
           "description": "The provider analyzes the `overlays` of an index request instead of the\nfiles on disk; a fix needs it to verify an edit before writing it.",
-          "type": "string"
-        },
-        {
-          "const": "steps",
-          "description": "Functions carry the `steps` of their bodies.",
           "type": "string"
         },
         {
@@ -1307,7 +1297,7 @@
           "enum": [
             "symbol",
             "function",
-            "edge",
+            "reference",
             "module",
             "file",
             "test"
@@ -1401,8 +1391,8 @@
           "type": "string"
         },
         {
-          "const": "edge",
-          "description": "A relation between two symbols or modules, such as an import.",
+          "const": "reference",
+          "description": "A place where code names a declaration: a call, a read, a write, a\ntype or an import.",
           "type": "string"
         },
         {

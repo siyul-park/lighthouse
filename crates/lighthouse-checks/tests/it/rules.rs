@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use crate::support::{Subject, World};
 use lighthouse_checks::Checks;
-use lighthouse_model::ucm::{EdgeKind, SymbolKind};
+use lighthouse_model::ucm::{ReferenceKind, SymbolKind};
 use lighthouse_plugin::Plugin;
 use lighthouse_spec::Catalog;
 use serde_json::json;
@@ -69,24 +69,24 @@ fn functions_carry_their_summary_and_callers() {
     let used = w.func("m", "used", "m/a.ucm");
     w.summarize(&used, 9, &[]);
     let caller = w.func("m", "caller", "m/a.ucm");
-    w.edge(EdgeKind::Calls, &caller, &used);
+    w.edge(ReferenceKind::Call, &caller, &used);
     assert_eq!(w.names(&found(&plugin, &w)), ["long"]);
 }
 
 #[test]
-fn edges_are_judged_once_over_the_project() {
+fn references_are_judged_once_by_the_file_they_stand_in() {
     let plugin = local(
-        "project",
-        "select: edge\nwhere: 'object.kind == \"calls\" && object.from.module.startsWith(\"domain\") && object.to.module.startsWith(\"infra\")'\nmessage: '{{ object.from.name }} reaches {{ object.to.module }}'",
+        "reference",
+        "select: reference\nwhere: 'object.kind == \"call\" && object.from.module.startsWith(\"domain\") && object.to.module.startsWith(\"infra\")'\nmessage: '{{ object.from.name }} reaches {{ object.to.module }}'",
     )
     .unwrap();
     let mut w = World::default();
     let domain = w.func("domain", "Run", "domain/a.ucm");
     let infra = w.func("infra", "Save", "infra/a.ucm");
     let other = w.func("app", "Main", "app/a.ucm");
-    w.edge(EdgeKind::Calls, &domain, &infra);
-    w.edge(EdgeKind::Calls, &other, &infra);
-    w.edge(EdgeKind::References, &domain, &infra);
+    w.edge(ReferenceKind::Call, &domain, &infra);
+    w.edge(ReferenceKind::Call, &other, &infra);
+    w.edge(ReferenceKind::Read, &domain, &infra);
     assert_eq!(w.names(&found(&plugin, &w)), ["Run"]);
 }
 
@@ -154,7 +154,7 @@ fn error() {
         ),
         (
             "symbol",
-            "select: edge\nwhere: 'true'\nmessage: x",
+            "select: module\nwhere: 'true'\nmessage: x",
             "cannot run over",
         ),
         (
@@ -378,7 +378,7 @@ fn a_related_node_is_the_same_kind_of_value() {
     let used = w.func("m", "used", "m/a.ucm");
     let caller = w.func("m", "caller", "m/a.ucm");
     w.func("m", "alone", "m/a.ucm");
-    w.edge(EdgeKind::Calls, &caller, &used);
+    w.edge(ReferenceKind::Call, &caller, &used);
 
     assert_eq!(w.names(&found(&plugin, &w)), ["used"]);
 }

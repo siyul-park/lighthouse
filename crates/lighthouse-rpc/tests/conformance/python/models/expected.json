@@ -2,352 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "models"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Point#type"
-        },
-        {
-          "from": {
-            "symbol": "models::Point#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Point::x#field"
-        },
-        {
-          "from": {
-            "symbol": "models::Point#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Point::y#field"
-        },
-        {
-          "from": {
-            "symbol": "models::Point#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Point::tags#field"
-        },
-        {
-          "from": {
-            "symbol": "models::Point#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Point::label#field"
-        },
-        {
-          "from": {
-            "module": "models"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Color#type"
-        },
-        {
-          "from": {
-            "symbol": "models::Color#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Color::RED#variant"
-        },
-        {
-          "from": {
-            "symbol": "models::Color#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Color::GREEN#variant"
-        },
-        {
-          "from": {
-            "symbol": "models::Color#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Color::describe#method"
-        },
-        {
-          "from": {
-            "module": "models"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Pair#type"
-        },
-        {
-          "from": {
-            "symbol": "models::Pair#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Pair::left#field"
-        },
-        {
-          "from": {
-            "symbol": "models::Pair#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Pair::right#field"
-        },
-        {
-          "from": {
-            "module": "models"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Row#type"
-        },
-        {
-          "from": {
-            "symbol": "models::Row#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Row::key#field"
-        },
-        {
-          "from": {
-            "module": "models"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Shape#interface"
-        },
-        {
-          "from": {
-            "symbol": "models::Shape#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Shape::area#method"
-        },
-        {
-          "from": {
-            "module": "models"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Base#type"
-        },
-        {
-          "from": {
-            "symbol": "models::Base#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Base::run#method"
-        },
-        {
-          "from": {
-            "symbol": "models::Base#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Base::helper#method"
-        },
-        {
-          "from": {
-            "module": "models"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Square#type"
-        },
-        {
-          "from": {
-            "symbol": "models::Square#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Square::run#method"
-        },
-        {
-          "from": {
-            "symbol": "models::Square#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Square::helper#method"
-        },
-        {
-          "from": {
-            "symbol": "models::Square#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Square::area#method"
-        },
-        {
-          "from": {
-            "module": "models"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Circle#type"
-        },
-        {
-          "from": {
-            "symbol": "models::Circle#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Circle::area#method"
-        },
-        {
-          "from": {
-            "symbol": "models::Circle#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::Circle::other#method"
-        },
-        {
-          "from": {
-            "module": "models"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "models::parse#function"
-        },
-        {
-          "from": {
-            "module": "models"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 11,
-              "line": 2
-            },
-            "start": {
-              "col": 1,
-              "line": 2
-            }
-          },
-          "to": "abc"
-        },
-        {
-          "from": {
-            "module": "models"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 12,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
-          },
-          "to": "enum"
-        },
-        {
-          "from": {
-            "module": "models"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 14,
-              "line": 4
-            },
-            "start": {
-              "col": 1,
-              "line": 4
-            }
-          },
-          "to": "typing"
-        },
-        {
-          "from": {
-            "module": "models"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 41,
-              "line": 5
-            },
-            "start": {
-              "col": 1,
-              "line": 5
-            }
-          },
-          "to": "dataclasses"
-        },
-        {
-          "from": {
-            "module": "models"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 71,
-              "line": 6
-            },
-            "start": {
-              "col": 1,
-              "line": 6
-            }
-          },
-          "to": "typing"
-        },
-        {
-          "from": {
-            "symbol": "models::Square#type"
-          },
-          "kind": "implements",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 18,
-              "line": 47
-            },
-            "start": {
-              "col": 14,
-              "line": 47
-            }
-          },
-          "to": "models::Base#type",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "models::Circle#type"
-          },
-          "kind": "implements",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 58
-            },
-            "start": {
-              "col": 14,
-              "line": 58
-            }
-          },
-          "to": "models::Shape#interface",
-          "when": "load"
-        }
-      ],
       "file": {
         "path": "models.py"
       },
@@ -529,6 +183,141 @@
       "modules": [
         {
           "path": "models"
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "models"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 2
+            },
+            "start": {
+              "col": 1,
+              "line": 2
+            }
+          },
+          "to": "abc"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "models"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 12,
+              "line": 3
+            },
+            "start": {
+              "col": 1,
+              "line": 3
+            }
+          },
+          "to": "enum"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "models"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 4
+            },
+            "start": {
+              "col": 1,
+              "line": 4
+            }
+          },
+          "to": "typing"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "models"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 41,
+              "line": 5
+            },
+            "start": {
+              "col": 1,
+              "line": 5
+            }
+          },
+          "to": "dataclasses"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "models"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 71,
+              "line": 6
+            },
+            "start": {
+              "col": 1,
+              "line": 6
+            }
+          },
+          "to": "typing"
+        },
+        {
+          "from": {
+            "symbol": "models::Square#type"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 47
+            },
+            "start": {
+              "col": 14,
+              "line": 47
+            }
+          },
+          "to": "models::Base#type",
+          "when": "load"
+        },
+        {
+          "from": {
+            "symbol": "models::Circle#type"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 58
+            },
+            "start": {
+              "col": 14,
+              "line": 58
+            }
+          },
+          "to": "models::Shape#interface",
+          "when": "load"
         }
       ],
       "symbols": [
@@ -1095,6 +884,9 @@
           },
           "file": "models.py",
           "id": "models::Square#type",
+          "implements": [
+            "models::Base#type"
+          ],
           "kind": "type",
           "name": "Square",
           "span": {
@@ -1206,6 +998,9 @@
           },
           "file": "models.py",
           "id": "models::Circle#type",
+          "implements": [
+            "models::Shape#interface"
+          ],
           "kind": "type",
           "name": "Circle",
           "span": {

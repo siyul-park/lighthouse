@@ -10,7 +10,7 @@ use crate::{
     support::{Subject, World},
 };
 use lighthouse_checks::Checks;
-use lighthouse_model::ucm::{EdgeKind, Symbol, SymbolKind, TypeRef, Visibility};
+use lighthouse_model::ucm::{ReferenceKind, Symbol, SymbolKind, TypeRef, Visibility};
 use lighthouse_spec::Catalog;
 use serde_json::{Value, json};
 
@@ -88,7 +88,7 @@ fn envious(uses: &[&str]) -> (World, Symbol) {
     for name in ["items", "total", "extra"] {
         let field = w.member(&store, name, SymbolKind::Field, "m/a.ucm");
         if uses.contains(&name) {
-            w.edge(EdgeKind::References, &summary, &field);
+            w.edge(ReferenceKind::Read, &summary, &field);
         }
     }
     (w, summary)
@@ -110,7 +110,7 @@ fn feature_envy_needs_enough_members_and_no_other_type() {
     let (mut w, summary) = envious(&["items", "total", "extra"]);
     let cache = w.symbol("m", "Cache", SymbolKind::Type, "m/a.ucm");
     let hits = w.member(&cache, "hits", SymbolKind::Field, "m/a.ucm");
-    w.edge(EdgeKind::References, &summary, &hits);
+    w.edge(ReferenceKind::Read, &summary, &hits);
     assert!(envy(&w, json!({})).is_empty(), "members of two types");
 }
 
@@ -118,7 +118,7 @@ fn feature_envy_needs_enough_members_and_no_other_type() {
 fn feature_envy_leaves_exported_constructors_and_used_values_alone() {
     let (mut w, summary) = envious(&["items", "total", "extra"]);
     let user = w.func("m", "run", "m/a.ucm");
-    w.edge(EdgeKind::References, &user, &summary);
+    w.edge(ReferenceKind::Read, &user, &summary);
     assert!(envy(&w, json!({})).is_empty(), "used as a value");
 
     let (mut w, summary) = envious(&["items", "total", "extra"]);
@@ -148,7 +148,7 @@ fn feature_envy_leaves_a_function_of_another_module_alone() {
     w.private(&summary);
     for name in ["items", "total", "extra"] {
         let field = w.member(&store, name, SymbolKind::Field, "a/a.ucm");
-        w.edge(EdgeKind::References, &summary, &field);
+        w.edge(ReferenceKind::Read, &summary, &field);
     }
     assert!(envy(&w, json!({})).is_empty());
 }
@@ -162,7 +162,7 @@ fn feature_envy_does_not_count_the_variants_of_an_enum() {
     w.private(&rank);
     for name in ["Error", "Warn", "Info"] {
         let variant = w.member(&level, name, SymbolKind::Variant, "m/a.ucm");
-        w.edge(EdgeKind::References, &rank, &variant);
+        w.edge(ReferenceKind::Read, &rank, &variant);
     }
     assert!(envy(&w, json!({})).is_empty());
 }
@@ -184,12 +184,12 @@ fn feature_envy_skips_entry_points_and_wiring() {
 
     let (mut w, summary) = envious(&["items", "total", "extra"]);
     let table = w.symbol("m", "handlers", SymbolKind::Var, "m/a.ucm");
-    w.edge(EdgeKind::Calls, &table, &summary);
+    w.edge(ReferenceKind::Call, &table, &summary);
     assert!(envy(&w, json!({})).is_empty(), "a variable initializer");
 
     let (mut w, summary) = envious(&["items", "total", "extra"]);
     let init = w.func("m", "init", "m/a.ucm");
-    w.edge(EdgeKind::Calls, &init, &summary);
+    w.edge(ReferenceKind::Call, &init, &summary);
     assert!(envy(&w, json!({})).is_empty(), "init");
 }
 
@@ -231,10 +231,10 @@ fn cloner(names: &[&str]) -> (World, Symbol) {
     takes(&mut w, &clone, &["types::Value"]);
     for name in names {
         let used = w.func("types", name, "types/value.ucm");
-        w.edge(EdgeKind::Calls, &clone, &used);
+        w.edge(ReferenceKind::Call, &clone, &used);
     }
     let load = w.func("interp", "load", "interp/b.ucm");
-    w.edge(EdgeKind::Calls, &load, &clone);
+    w.edge(ReferenceKind::Call, &load, &clone);
     w.import("interp", "types");
     (w, clone)
 }
@@ -253,7 +253,7 @@ fn placement_moves_a_function_that_uses_only_one_other_module() {
 fn placement_keeps_a_helper_that_uses_its_own_module() {
     let (mut w, clone) = cloner(&["array", "map", "struct"]);
     let state = w.symbol("interp", "state", SymbolKind::Var, "interp/a.ucm");
-    w.edge(EdgeKind::References, &clone, &state);
+    w.edge(ReferenceKind::Read, &clone, &state);
     assert!(moves(&w).is_empty());
 }
 
@@ -262,7 +262,7 @@ fn placement_keeps_a_function_the_target_cannot_import() {
     // `log` imports `types`: a `clone` in `types` would import `log` back.
     let (mut w, clone) = cloner(&["array", "map", "struct"]);
     let write = w.func("log", "write", "log/a.ucm");
-    w.edge(EdgeKind::Calls, &clone, &write);
+    w.edge(ReferenceKind::Call, &clone, &write);
     w.import("log", "types");
     assert!(moves(&w).is_empty(), "types would import log");
 }
@@ -272,14 +272,14 @@ fn placement_needs_a_clear_winner_among_several_modules() {
     // Three symbols of `types` and one of `log`: `types` wins and is admissible.
     let (mut w, clone) = cloner(&["array", "map", "struct"]);
     let write = w.func("log", "write", "log/a.ucm");
-    w.edge(EdgeKind::Calls, &clone, &write);
+    w.edge(ReferenceKind::Call, &clone, &write);
     assert_eq!(moves(&w), ["clone"]);
 
     // Two and two: moving to either would be moved back, so no move.
     let (mut w, clone) = cloner(&["array", "map"]);
     for name in ["write", "flush"] {
         let used = w.func("log", name, "log/a.ucm");
-        w.edge(EdgeKind::Calls, &clone, &used);
+        w.edge(ReferenceKind::Call, &clone, &used);
     }
     assert!(moves(&w).is_empty());
 }
@@ -294,7 +294,7 @@ fn placement_leaves_the_order_of_a_function_that_is_a_method_in_all_but_name() {
     let sum = w.func("m", "sum", "m/a.ucm");
     w.summarize(&sum, 4, &[]);
     w.private(&sum);
-    w.edge(EdgeKind::Calls, &total, &sum);
+    w.edge(ReferenceKind::Call, &total, &sum);
     takes(&mut w, &sum, &["m::Store"]);
     assert_eq!(w.names(&w.check(METHOD, json!({}))), ["sum"]);
     assert!(moves(&w).is_empty());
@@ -307,7 +307,7 @@ fn placement_keeps_a_function_whose_signature_names_its_own_type() {
     let (mut w, clone) = cloner(&["array", "map", "struct"]);
     let store = w.symbol("interp", "Store", SymbolKind::Type, "interp/a.ucm");
     let total = w.member(&store, "Total", SymbolKind::Method, "interp/a.ucm");
-    w.edge(EdgeKind::Calls, &total, &clone);
+    w.edge(ReferenceKind::Call, &total, &clone);
     takes(&mut w, &clone, &["interp::Store", "types::Value"]);
     assert!(moves(&w).is_empty());
 }
@@ -320,10 +320,10 @@ fn placement_selects_a_misfiled_helper_by_file_only() {
     w.private(&total);
     for name in ["first", "second", "third"] {
         let used = w.func("m", name, "m/b.ucm");
-        w.edge(EdgeKind::Calls, &total, &used);
+        w.edge(ReferenceKind::Call, &total, &used);
     }
     let run = w.func("m", "run", "m/c.ucm");
-    w.edge(EdgeKind::Calls, &run, &total);
+    w.edge(ReferenceKind::Call, &run, &total);
     assert_eq!(misfiled(&w), ["total"]);
     assert!(moves(&w).is_empty());
     // A wrong file is no level: the order of the function is still judged.

@@ -57,32 +57,6 @@
           "text": "# attached to b"
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "comments"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "comments::a#function"
-        },
-        {
-          "from": {
-            "module": "comments"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "comments::x#var"
-        },
-        {
-          "from": {
-            "module": "comments"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "comments::b#function"
-        }
-      ],
       "file": {
         "path": "comments.py"
       },
@@ -129,6 +103,7 @@
           "path": "comments"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

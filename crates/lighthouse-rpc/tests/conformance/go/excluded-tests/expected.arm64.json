@@ -31,24 +31,6 @@
           "text": "// Bar is part of the example."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Foo#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Bar#function"
-        }
-      ],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -101,22 +83,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 26,
-                  "line": 4
-                },
-                "start": {
-                  "col": 18,
-                  "line": 4
-                }
-              }
-            }
-          ],
           "symbol": ".::Foo#function",
           "tokens": 4,
           "top_level": 1
@@ -135,22 +101,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 26,
-                  "line": 7
-                },
-                "start": {
-                  "col": 18,
-                  "line": 7
-                }
-              }
-            }
-          ],
           "symbol": ".::Bar#function",
           "tokens": 4,
           "top_level": 1
@@ -162,6 +112,7 @@
           "path": "."
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "Foo is part of the example.",
@@ -224,52 +175,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 17,
-              "line": 3
-            },
-            "start": {
-              "col": 8,
-              "line": 3
-            }
-          },
-          "to": "testing"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::TestFoo#test"
-        },
-        {
-          "from": {
-            "symbol": ".::TestFoo#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 8,
-              "line": 6
-            },
-            "start": {
-              "col": 5,
-              "line": 6
-            }
-          },
-          "to": ".::Foo"
-        }
-      ],
       "file": {
         "path": "foo_arm64_test.go",
         "stem": "foo_test"
@@ -295,51 +200,6 @@
             "results": []
           },
           "statements": 2,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "example.com/excludedtests.Foo",
-                  "site": {
-                    "end": {
-                      "col": 8,
-                      "line": 6
-                    },
-                    "start": {
-                      "col": 5,
-                      "line": 6
-                    }
-                  }
-                },
-                {
-                  "name": "testing.T.Fatal",
-                  "site": {
-                    "end": {
-                      "col": 10,
-                      "line": 7
-                    },
-                    "start": {
-                      "col": 5,
-                      "line": 7
-                    }
-                  }
-                }
-              ],
-              "kind": "if",
-              "literals": 2,
-              "nested": 1,
-              "span": {
-                "end": {
-                  "col": 3,
-                  "line": 8
-                },
-                "start": {
-                  "col": 2,
-                  "line": 6
-                }
-              }
-            }
-          ],
           "symbol": ".::TestFoo#test",
           "tokens": 16,
           "top_level": 1
@@ -349,6 +209,45 @@
         {
           "name": "foo",
           "path": "."
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "."
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 3
+            },
+            "start": {
+              "col": 8,
+              "line": 3
+            }
+          },
+          "to": "testing"
+        },
+        {
+          "from": {
+            "symbol": ".::TestFoo#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 8,
+              "line": 6
+            },
+            "start": {
+              "col": 5,
+              "line": 6
+            }
+          },
+          "to": ".::Foo"
         }
       ],
       "symbols": [
@@ -393,7 +292,6 @@
     },
     {
       "comments": [],
-      "edges": [],
       "file": {
         "path": "foo_other_test.go",
         "syntactic": true
@@ -405,6 +303,7 @@
           "path": "."
         }
       ],
+      "references": [],
       "symbols": [
         {
           "file": "foo_other_test.go",

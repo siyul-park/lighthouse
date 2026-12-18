@@ -2,16 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "other"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "other::B#function"
-        }
-      ],
       "file": {
         "path": "other/b.go"
       },
@@ -33,6 +23,7 @@
           "path": "other"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -81,16 +72,6 @@
           "text": "// A is exported."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "pkg"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "pkg::A#function"
-        }
-      ],
       "file": {
         "path": "pkg/a.go"
       },
@@ -112,6 +93,7 @@
           "path": "pkg"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "A is exported.",

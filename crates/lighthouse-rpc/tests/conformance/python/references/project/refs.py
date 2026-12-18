@@ -38,3 +38,12 @@ def cached():
 
 def value():
     return Engine
+
+
+STATE = 0
+
+
+def advance():
+    global STATE
+    STATE += 1
+    del STATE

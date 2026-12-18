@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from lang_python.project import SNIPPETS_DIR
-from lang_python.sdk.wire import Comment, Edge, EmbeddedFile, EmbeddedRegion, Fragment, Position, Span, Symbol
+from lang_python.sdk.wire import Comment, EmbeddedFile, EmbeddedRegion, Fragment, Position, Reference, Span, Symbol
 
 UNMAPPED = (-1, -1)
 
@@ -89,6 +89,8 @@ class Remap:
         self.module = module
         self.lines = _line_starts(snippet.text.text.encode("utf-8"))
         self.host_lines = _line_starts(snippet.host["text"].encode("utf-8"))
+        self.lost = 0
+        """How many references of the last fragment stood where the host shows nothing, and were left out."""
 
     def fragment(self, source: Fragment) -> Fragment:
         """The fragment as the host shows it, with the host path as its own."""
@@ -114,28 +116,38 @@ class Remap:
             "file": {"path": self.snippet.host["path"]},
             "modules": source.get("modules", []),
             "symbols": symbols,
-            "edges": self._edges(source.get("edges", []), dropped),
+            "references": self._references(source.get("references", []), dropped),
             "functions": [f for f in source.get("functions", []) if f["symbol"] not in dropped],
             "tests": [t for t in source.get("tests", []) if t["symbol"] not in dropped],
             "comments": self._comments(source.get("comments", []), dropped),
         }
 
-    def _edges(self, edges: list[Edge], dropped: set[str]) -> list[Edge]:
-        shown: list[Edge] = []
-        for edge in edges:
-            if edge["to"] in dropped:
+    def _references(self, references: list[Reference], dropped: set[str]) -> list[Reference]:
+        """The references that stand where the host shows something; an import the fence lacks stands at its start."""
+        shown: list[Reference] = []
+        self.lost = 0
+        for reference in references:
+            if reference["to"] in dropped:
                 continue
-            mapped: Edge = dict(edge)  # type: ignore[assignment]
-            if edge["from"].get("symbol") in dropped:
+            span = self._span(reference["span"])
+            if span is None and reference["kind"] == "import":
+                span = self._start()
+            if span is None:
+                self.lost += 1
+                continue
+            mapped: Reference = {**reference, "span": span}
+            if reference["from"].get("symbol") in dropped:
                 mapped["from"] = {"module": self.module}
-            if edge.get("site") is not None:
-                site = self._span(edge["site"])
-                if site is None:
-                    del mapped["site"]
-                else:
-                    mapped["site"] = site
             shown.append(mapped)
         return shown
+
+    def _start(self) -> Span | None:
+        """The empty span at the first byte of the fence that the host shows."""
+        for first, _ in self.snippet.text.host:
+            if first != -1:
+                at = _position_at(self.host_lines, first)
+                return {"start": at, "end": at}
+        return None
 
     def _comments(self, comments: list[Comment], dropped: set[str]) -> list[Comment]:
         shown: list[Comment] = []

@@ -2,16 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "ns/a/mod"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "ns/a/mod::alpha#function"
-        }
-      ],
       "file": {
         "path": "ns/a/mod.py"
       },
@@ -40,6 +30,7 @@
           "path": "ns/a/mod"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -73,16 +64,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "ns/b/other"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "ns/b/other::beta#function"
-        }
-      ],
       "file": {
         "path": "ns/b/other.py"
       },
@@ -111,6 +92,7 @@
           "path": "ns/b/other"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -144,106 +126,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "use"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "use::use#function"
-        },
-        {
-          "from": {
-            "module": "use"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 16,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "ns/a/mod"
-        },
-        {
-          "from": {
-            "module": "use"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 23,
-              "line": 2
-            },
-            "start": {
-              "col": 1,
-              "line": 2
-            }
-          },
-          "to": "ns/b"
-        },
-        {
-          "from": {
-            "module": "use"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 23,
-              "line": 2
-            },
-            "start": {
-              "col": 1,
-              "line": 2
-            }
-          },
-          "to": "ns/b/other"
-        },
-        {
-          "from": {
-            "symbol": "use::use#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 26,
-              "line": 6
-            },
-            "start": {
-              "col": 21,
-              "line": 6
-            }
-          },
-          "to": "ns/a/mod::alpha#function"
-        },
-        {
-          "from": {
-            "symbol": "use::use#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 41,
-              "line": 6
-            },
-            "start": {
-              "col": 37,
-              "line": 6
-            }
-          },
-          "to": "ns/b/other::beta#function"
-        }
-      ],
       "file": {
         "path": "use.py"
       },
@@ -270,6 +152,98 @@
       "modules": [
         {
           "path": "use"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "module": "use"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "ns/a/mod"
+        },
+        {
+          "from": {
+            "module": "use"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 23,
+              "line": 2
+            },
+            "start": {
+              "col": 1,
+              "line": 2
+            }
+          },
+          "to": "ns/b"
+        },
+        {
+          "from": {
+            "module": "use"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 23,
+              "line": 2
+            },
+            "start": {
+              "col": 1,
+              "line": 2
+            }
+          },
+          "to": "ns/b/other"
+        },
+        {
+          "from": {
+            "symbol": "use::use#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 26,
+              "line": 6
+            },
+            "start": {
+              "col": 21,
+              "line": 6
+            }
+          },
+          "to": "ns/a/mod::alpha#function"
+        },
+        {
+          "from": {
+            "symbol": "use::use#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 41,
+              "line": 6
+            },
+            "start": {
+              "col": 37,
+              "line": 6
+            }
+          },
+          "to": "ns/b/other::beta#function"
         }
       ],
       "symbols": [

@@ -1,5 +1,5 @@
 //! The files a change reaches: besides the files an agent changed, those with
-//! an edge into or out of a symbol of them, from a symbol or from a module, in
+//! a reference into or out of a symbol of them, from a symbol or from a module, in
 //! the code model before the edit and after it. What a change does to a
 //! neighbour is not known from the change itself: it breaks the callers of a
 //! signature, and it takes the last use from a symbol that is then unused, in
@@ -32,7 +32,7 @@ pub(in crate::fix) fn reach(
     files.into_iter().collect()
 }
 
-/// The files of the symbols with an edge into or out of `symbol` in `project`.
+/// The files of the symbols with a reference into or out of `symbol` in `project`.
 fn neighbours<'a>(symbol: &'a Symbol, project: &'a Project) -> impl Iterator<Item = PathBuf> + 'a {
     project
         .callers(&symbol.id)

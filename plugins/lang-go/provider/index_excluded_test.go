@@ -38,7 +38,7 @@ func TestIndexExcludedTests(t *testing.T) {
 			{Symbol: ".::TestNothing#test", Style: "scenario", Targets: []string{}},
 		}, excluded.Tests)
 		require.Equal(t, []sdk.Module{{Path: ".", Name: "foo"}}, excluded.Modules)
-		require.Empty(t, excluded.Edges)
+		require.Empty(t, excluded.References)
 		require.Empty(t, excluded.Functions)
 	})
 
@@ -46,7 +46,7 @@ func TestIndexExcludedTests(t *testing.T) {
 		built := indexFragments(t, root, "amd64")["foo_other_test.go"]
 
 		require.False(t, built.File.Syntactic)
-		require.NotEmpty(t, built.Edges)
+		require.NotEmpty(t, built.References)
 	})
 
 	t.Run("marks the other file when the context flips", func(t *testing.T) {

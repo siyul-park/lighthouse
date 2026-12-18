@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use lighthouse_checks::Checks;
-use lighthouse_model::ucm::{EdgeKind, SymbolKind};
+use lighthouse_model::ucm::{ReferenceKind, SymbolKind};
 use lighthouse_spec::Catalog;
 use serde_json::json;
 
@@ -20,8 +20,8 @@ fn world() -> World {
     let used = w.func("m", "used", "m/a.ucm");
     let caller = w.func("m", "caller", "m/a.ucm");
     let entry = w.func("m", "entry", "m/a.ucm");
-    w.edge(EdgeKind::Calls, &caller, &used);
-    w.edge(EdgeKind::Calls, &entry, &caller);
+    w.edge(ReferenceKind::Call, &caller, &used);
+    w.edge(ReferenceKind::Call, &entry, &caller);
     w
 }
 
@@ -57,7 +57,7 @@ fn what_a_member_is_called_by_is_read_through_the_type() {
     let ty = w.symbol("m", "Type", SymbolKind::Type, "m/a.ucm");
     let method = w.member(&ty, "run", SymbolKind::Method, "m/a.ucm");
     let user = w.func("m", "user", "m/a.ucm");
-    w.edge(EdgeKind::Calls, &user, &method);
+    w.edge(ReferenceKind::Call, &user, &method);
     let plugin = local(
         "symbol",
         "select: symbol\nwhere: \"object.members.exists(m, m.callers.exists(u, u.name == 'user'))\"\nmessage: '{{ object.name }}'",
@@ -72,8 +72,8 @@ fn a_call_cycle_read_two_hops_deep_ends() {
     let mut w = World::default();
     let a = w.func("m", "a", "m/a.ucm");
     let b = w.func("m", "b", "m/a.ucm");
-    w.edge(EdgeKind::Calls, &a, &b);
-    w.edge(EdgeKind::Calls, &b, &a);
+    w.edge(ReferenceKind::Call, &a, &b);
+    w.edge(ReferenceKind::Call, &b, &a);
 
     assert_eq!(
         names(
@@ -136,7 +136,7 @@ fn a_related_node_has_the_attributes_of_the_file_it_is_in() {
     let mut w = World::default();
     let used = w.func("m", "used", "m/a.ucm");
     let caller = w.func("n", "caller", "n/b.ucm");
-    w.edge(EdgeKind::Calls, &caller, &used);
+    w.edge(ReferenceKind::Call, &caller, &used);
     let (catalog, checks) = weighed(
         "object.name.size()",
         "object.callers.exists(c, c.weight == 6)",

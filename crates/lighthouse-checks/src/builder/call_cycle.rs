@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use lighthouse_model::{
     graph::Graph,
-    ucm::{EdgeKind, Model, Node, Resolution, Target},
+    ucm::{Model, Node, ReferenceKind, Resolution, Target},
 };
 use serde_json::{Value, json};
 
@@ -27,12 +27,12 @@ pub fn call_cycles(project: &dyn Model) -> BTreeMap<String, Vec<String>> {
     let at =
         |id: &lighthouse_model::ucm::SymbolId| u32::try_from(ids.binary_search(&id).ok()?).ok();
     let mut found = BTreeMap::new();
-    // `callees` leaves the symbol itself out: a call of itself is its own edge.
-    for edge in project.edges() {
-        if let (EdgeKind::Calls, Node::Symbol(from), Target::Resolved(Node::Symbol(to))) =
-            (edge.kind, &edge.from, &edge.to)
+    // `callees` leaves the symbol itself out: a call of itself is its own reference.
+    for reference in project.all_references() {
+        if let (ReferenceKind::Call, Node::Symbol(from), Target::Resolved(Node::Symbol(to))) =
+            (reference.kind, &reference.from, &reference.to)
             && from == to
-            && edge.resolution != Resolution::Heuristic
+            && reference.resolution != Resolution::Heuristic
         {
             found.insert(from.as_str().to_owned(), vec![from.as_str().to_owned()]);
         }

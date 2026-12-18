@@ -2,7 +2,7 @@ import unittest
 from typing import Any
 
 from lang_python.regions import Remap, host_line, plan_snippets
-from tests.support import edges, fragment, index
+from tests.support import references, fragment, index
 
 LIB = {"pkg/__init__.py": "", "pkg/core.py": "def compute(x):\n    return x\n"}
 
@@ -61,7 +61,7 @@ class RegionTests(unittest.TestCase):
                 {**base, "id": "m::demo#function", "span": where},
                 {**base, "id": "m::gone#function", "span": elsewhere, "owner": "m::demo#function"},
             ],
-            "edges": [],
+            "references": [],
             "functions": [],
             "tests": [],
             "comments": [],
@@ -73,6 +73,21 @@ class RegionTests(unittest.TestCase):
         self.assertEqual(mapped["symbols"][0]["span"]["start"], {"line": 8, "col": 1})
         self.assertEqual(mapped["symbols"][0]["span"]["end"], {"line": 9, "col": 9})
 
+    def test_a_reference_on_text_the_host_does_not_show_is_counted_not_placed(self):
+        snippet = plan_snippets([two_fences()])[1]
+        where = {"start": {"line": 1, "col": 1}, "end": {"line": 1, "col": 4}}
+        elsewhere = {"start": {"line": 40, "col": 1}, "end": {"line": 40, "col": 4}}
+        call = {"kind": "call", "from": {"module": "m"}, "to": "m::f#function", "resolution": "semantic"}
+        source = {
+            "file": {"path": snippet.rel},
+            "modules": [{"path": "m"}],
+            "references": [{**call, "span": where}, {**call, "span": elsewhere}],
+        }
+        remap = Remap(snippet, "m")
+        mapped = remap.fragment(source)  # type: ignore[arg-type]
+        self.assertEqual(len(mapped["references"]), 1)
+        self.assertEqual(remap.lost, 1)
+
     def test_a_fence_is_a_module_whose_edges_land_in_the_host(self):
         code = "from pkg.core import compute\n\n\ndef demo():\n    return compute(1)\n"
         text = "# Title\n\n```python\n" + code + "```\n"
@@ -81,9 +96,9 @@ class RegionTests(unittest.TestCase):
         self.assertEqual([m["path"] for m in merged["modules"]], ["docs/.lighthouse-snippets/guide.md.1/snippet"])
         self.assertEqual(merged["symbols"][0]["file"], "docs/guide.md")
         self.assertEqual(merged["symbols"][0]["span"]["start"], {"line": 7, "col": 1})
-        call = next(e for e in merged["edges"] if e["kind"] == "calls")
+        call = next(e for e in merged["references"] if e["kind"] == "call")
         self.assertEqual(call["to"], "pkg/core::compute#function")
-        self.assertEqual(call["site"]["start"], {"line": 8, "col": 12})
+        self.assertEqual(call["span"]["start"], {"line": 8, "col": 12})
         self.assertEqual(result["notices"], [])
 
     def test_a_fence_that_is_not_python_is_a_notice(self):
@@ -98,7 +113,7 @@ class RegionTests(unittest.TestCase):
         code = "def demo():\n    return compute(1)\n"
         text = "```python\n" + code + "```\n"
         result = index(LIB, regions=[host("README.md", text, code)])
-        found = edges(result, "README.md", "calls")
+        found = references(result, "README.md", "call")
         self.assertEqual([e[2:] for e in found], [("pkg/core::compute#function", "syntactic")])
         self.assertTrue(any("matched by name" in n for n in result["notices"]))
 

@@ -75,15 +75,9 @@ impl language::Provider for Provider {
                 },
             },
             comments: Comments::line("//").with_block("/*", "*/"),
-            capabilities: [
-                "extent",
-                "reference-sites",
-                "overlays",
-                "source-ast",
-                "steps",
-            ]
-            .map(str::to_owned)
-            .to_vec(),
+            capabilities: ["extent", "overlays", "source-ast"]
+                .map(str::to_owned)
+                .to_vec(),
             ordered_declarations: false,
             units: Units {
                 by: UnitsBy::Manifest,

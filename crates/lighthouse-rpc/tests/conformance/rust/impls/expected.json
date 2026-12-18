@@ -59,508 +59,6 @@
           "text": "/// The name."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "impls"
-          },
-          "kind": "imports",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 14,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "std"
-        },
-        {
-          "from": {
-            "module": "impls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Stack#type"
-        },
-        {
-          "from": {
-            "symbol": "impls::Stack#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Stack::items#field"
-        },
-        {
-          "from": {
-            "symbol": "impls::Stack#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Stack::limit#field"
-        },
-        {
-          "from": {
-            "symbol": "impls::Stack#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Stack::EMPTY#const"
-        },
-        {
-          "from": {
-            "symbol": "impls::Stack#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Stack::new#method"
-        },
-        {
-          "from": {
-            "symbol": "impls::Stack::new#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 13,
-              "line": 14
-            },
-            "start": {
-              "col": 9,
-              "line": 14
-            }
-          },
-          "to": "impls::Stack#type"
-        },
-        {
-          "from": {
-            "symbol": "impls::Stack::new#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 18,
-              "line": 15
-            },
-            "start": {
-              "col": 13,
-              "line": 15
-            }
-          },
-          "to": "impls::Stack::items#field"
-        },
-        {
-          "from": {
-            "symbol": "impls::Stack::new#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 18,
-              "line": 16
-            },
-            "start": {
-              "col": 13,
-              "line": 16
-            }
-          },
-          "to": "impls::Stack::limit#field"
-        },
-        {
-          "from": {
-            "symbol": "impls::Stack#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Stack::push#method"
-        },
-        {
-          "from": {
-            "symbol": "impls::Stack::push#method"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 21
-            },
-            "start": {
-              "col": 14,
-              "line": 21
-            }
-          },
-          "to": "impls::Stack::check#method"
-        },
-        {
-          "from": {
-            "symbol": "impls::Stack::push#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 22
-            },
-            "start": {
-              "col": 14,
-              "line": 22
-            }
-          },
-          "to": "impls::Stack::items#field"
-        },
-        {
-          "from": {
-            "symbol": "impls::Stack#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Stack::check#method"
-        },
-        {
-          "from": {
-            "symbol": "impls::Stack::check#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 27,
-              "line": 26
-            },
-            "start": {
-              "col": 22,
-              "line": 26
-            }
-          },
-          "to": "impls::Stack::limit#field"
-        },
-        {
-          "from": {
-            "symbol": "impls::Stack#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Stack::Display::fmt#method"
-        },
-        {
-          "from": {
-            "symbol": "impls::Stack::Display::fmt#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 37,
-              "line": 32
-            },
-            "start": {
-              "col": 32,
-              "line": 32
-            }
-          },
-          "to": "impls::Stack::items#field"
-        },
-        {
-          "from": {
-            "module": "impls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Named#interface"
-        },
-        {
-          "from": {
-            "symbol": "impls::Named#interface"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Named::name#method"
-        },
-        {
-          "from": {
-            "symbol": "impls::Named#interface"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Named::shout#method"
-        },
-        {
-          "from": {
-            "symbol": "impls::Named::shout#method"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 18,
-              "line": 42
-            },
-            "start": {
-              "col": 14,
-              "line": 42
-            }
-          },
-          "to": "impls::Named::name#method"
-        },
-        {
-          "from": {
-            "module": "impls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Aged#interface"
-        },
-        {
-          "from": {
-            "symbol": "impls::Aged#interface"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Aged::name#method"
-        },
-        {
-          "from": {
-            "module": "impls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Dog#type"
-        },
-        {
-          "from": {
-            "symbol": "impls::Dog#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Dog::Named::name#method"
-        },
-        {
-          "from": {
-            "symbol": "impls::Dog#type"
-          },
-          "kind": "implements",
-          "resolution": "syntactic",
-          "to": "impls::Named#interface"
-        },
-        {
-          "from": {
-            "symbol": "impls::Dog#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Dog::Aged::name#method"
-        },
-        {
-          "from": {
-            "symbol": "impls::Dog#type"
-          },
-          "kind": "implements",
-          "resolution": "syntactic",
-          "to": "impls::Aged#interface"
-        },
-        {
-          "from": {
-            "symbol": "impls::Dog#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Dog::bark#method"
-        },
-        {
-          "from": {
-            "symbol": "impls::Dog::bark#method"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 66
-            },
-            "start": {
-              "col": 14,
-              "line": 66
-            }
-          },
-          "to": "impls::Named::shout#method"
-        },
-        {
-          "from": {
-            "module": "impls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Meters#type"
-        },
-        {
-          "from": {
-            "symbol": "impls::Meters#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Meters::From<f64>::from#method"
-        },
-        {
-          "from": {
-            "symbol": "impls::Meters::From<f64>::from#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 74
-            },
-            "start": {
-              "col": 9,
-              "line": 74
-            }
-          },
-          "to": "impls::Meters#type"
-        },
-        {
-          "from": {
-            "symbol": "impls::Meters#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Meters::From<u32>::from#method"
-        },
-        {
-          "from": {
-            "symbol": "impls::Meters::From<u32>::from#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 80
-            },
-            "start": {
-              "col": 9,
-              "line": 80
-            }
-          },
-          "to": "impls::Meters#type"
-        },
-        {
-          "from": {
-            "module": "impls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Summary#interface"
-        },
-        {
-          "from": {
-            "symbol": "impls::Summary#interface"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Summary::summary#method"
-        },
-        {
-          "from": {
-            "module": "impls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::T::Summary::summary#method"
-        },
-        {
-          "from": {
-            "module": "impls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::String::Named::name#method"
-        },
-        {
-          "from": {
-            "module": "impls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Marker#type"
-        },
-        {
-          "from": {
-            "symbol": "impls::Marker#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Marker::Summary::summary#method"
-        },
-        {
-          "from": {
-            "symbol": "impls::Marker#type"
-          },
-          "kind": "implements",
-          "resolution": "syntactic",
-          "to": "impls::Summary#interface"
-        },
-        {
-          "from": {
-            "module": "impls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::build#function"
-        },
-        {
-          "from": {
-            "symbol": "impls::build#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 31,
-              "line": 115
-            },
-            "start": {
-              "col": 28,
-              "line": 115
-            }
-          },
-          "to": "impls::Stack::new#method"
-        },
-        {
-          "from": {
-            "symbol": "impls::build#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 116
-            },
-            "start": {
-              "col": 11,
-              "line": 116
-            }
-          },
-          "to": "impls::Stack::push#method"
-        },
-        {
-          "from": {
-            "symbol": "impls::Dog#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Dog::wag#method"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -589,37 +87,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "Vec::new",
-                  "site": {
-                    "end": {
-                      "col": 28,
-                      "line": 15
-                    },
-                    "start": {
-                      "col": 25,
-                      "line": 15
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 10,
-                  "line": 17
-                },
-                "start": {
-                  "col": 9,
-                  "line": 14
-                }
-              }
-            }
-          ],
           "symbol": "impls::Stack::new#method",
           "tokens": 15,
           "top_level": 1
@@ -638,64 +105,6 @@
             "results": []
           },
           "statements": 2,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": ".check",
-                  "site": {
-                    "end": {
-                      "col": 19,
-                      "line": 21
-                    },
-                    "start": {
-                      "col": 14,
-                      "line": 21
-                    }
-                  }
-                }
-              ],
-              "kind": "call",
-              "span": {
-                "end": {
-                  "col": 22,
-                  "line": 21
-                },
-                "start": {
-                  "col": 9,
-                  "line": 21
-                }
-              }
-            },
-            {
-              "calls": [
-                {
-                  "name": ".push",
-                  "site": {
-                    "end": {
-                      "col": 24,
-                      "line": 22
-                    },
-                    "start": {
-                      "col": 20,
-                      "line": 22
-                    }
-                  }
-                }
-              ],
-              "kind": "call",
-              "span": {
-                "end": {
-                  "col": 31,
-                  "line": 22
-                },
-                "start": {
-                  "col": 9,
-                  "line": 22
-                }
-              }
-            }
-          ],
           "symbol": "impls::Stack::push#method",
           "tokens": 17,
           "top_level": 2
@@ -706,21 +115,6 @@
           "params": 0,
           "returns": 0,
           "statements": 1,
-          "steps": [
-            {
-              "kind": "assign",
-              "span": {
-                "end": {
-                  "col": 28,
-                  "line": 26
-                },
-                "start": {
-                  "col": 9,
-                  "line": 26
-                }
-              }
-            }
-          ],
           "symbol": "impls::Stack::check#method",
           "tokens": 9,
           "top_level": 1
@@ -744,37 +138,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "write!",
-                  "site": {
-                    "end": {
-                      "col": 14,
-                      "line": 32
-                    },
-                    "start": {
-                      "col": 9,
-                      "line": 32
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 38,
-                  "line": 32
-                },
-                "start": {
-                  "col": 9,
-                  "line": 32
-                }
-              }
-            }
-          ],
           "symbol": "impls::Stack::Display::fmt#method",
           "tokens": 13,
           "top_level": 1
@@ -793,49 +156,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": ".name",
-                  "site": {
-                    "end": {
-                      "col": 18,
-                      "line": 42
-                    },
-                    "start": {
-                      "col": 14,
-                      "line": 42
-                    }
-                  }
-                },
-                {
-                  "name": ".to_uppercase",
-                  "site": {
-                    "end": {
-                      "col": 33,
-                      "line": 42
-                    },
-                    "start": {
-                      "col": 21,
-                      "line": 42
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 35,
-                  "line": 42
-                },
-                "start": {
-                  "col": 9,
-                  "line": 42
-                }
-              }
-            }
-          ],
           "symbol": "impls::Named::shout#method",
           "tokens": 11,
           "top_level": 1
@@ -843,7 +163,6 @@
         {
           "flow": [],
           "implementation": true,
-          "implements": "impls::Named::name#method",
           "max_nesting": 0,
           "params": 0,
           "returns": 1,
@@ -856,37 +175,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": ".to_owned",
-                  "site": {
-                    "end": {
-                      "col": 23,
-                      "line": 54
-                    },
-                    "start": {
-                      "col": 15,
-                      "line": 54
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 25,
-                  "line": 54
-                },
-                "start": {
-                  "col": 9,
-                  "line": 54
-                }
-              }
-            }
-          ],
           "symbol": "impls::Dog::Named::name#method",
           "tokens": 7,
           "top_level": 1
@@ -894,7 +182,6 @@
         {
           "flow": [],
           "implementation": true,
-          "implements": "impls::Aged::name#method",
           "max_nesting": 0,
           "params": 0,
           "returns": 1,
@@ -907,22 +194,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 10,
-                  "line": 60
-                },
-                "start": {
-                  "col": 9,
-                  "line": 60
-                }
-              }
-            }
-          ],
           "symbol": "impls::Dog::Aged::name#method",
           "tokens": 3,
           "top_level": 1
@@ -942,36 +213,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": ".shout",
-                  "site": {
-                    "end": {
-                      "col": 19,
-                      "line": 66
-                    },
-                    "start": {
-                      "col": 14,
-                      "line": 66
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 21,
-                  "line": 66
-                },
-                "start": {
-                  "col": 9,
-                  "line": 66
-                }
-              }
-            }
-          ],
           "symbol": "impls::Dog::bark#method",
           "tokens": 7,
           "top_level": 1
@@ -998,21 +239,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 18,
-                  "line": 74
-                },
-                "start": {
-                  "col": 9,
-                  "line": 74
-                }
-              }
-            }
-          ],
           "symbol": "impls::Meters::From<f64>::from#method",
           "tokens": 6,
           "top_level": 1
@@ -1039,36 +265,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "f64::from",
-                  "site": {
-                    "end": {
-                      "col": 25,
-                      "line": 80
-                    },
-                    "start": {
-                      "col": 21,
-                      "line": 80
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 29,
-                  "line": 80
-                },
-                "start": {
-                  "col": 9,
-                  "line": 80
-                }
-              }
-            }
-          ],
           "symbol": "impls::Meters::From<u32>::from#method",
           "tokens": 11,
           "top_level": 1
@@ -1076,7 +272,6 @@
         {
           "flow": [],
           "implementation": true,
-          "implements": "impls::Summary::summary#method",
           "max_nesting": 0,
           "params": 0,
           "returns": 1,
@@ -1089,36 +284,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": ".name",
-                  "site": {
-                    "end": {
-                      "col": 18,
-                      "line": 90
-                    },
-                    "start": {
-                      "col": 14,
-                      "line": 90
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 20,
-                  "line": 90
-                },
-                "start": {
-                  "col": 9,
-                  "line": 90
-                }
-              }
-            }
-          ],
           "symbol": "impls::T::Summary::summary#method",
           "tokens": 7,
           "top_level": 1
@@ -1126,7 +291,6 @@
         {
           "flow": [],
           "implementation": true,
-          "implements": "impls::Named::name#method",
           "max_nesting": 0,
           "params": 0,
           "returns": 1,
@@ -1139,36 +303,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": ".clone",
-                  "site": {
-                    "end": {
-                      "col": 19,
-                      "line": 96
-                    },
-                    "start": {
-                      "col": 14,
-                      "line": 96
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 21,
-                  "line": 96
-                },
-                "start": {
-                  "col": 9,
-                  "line": 96
-                }
-              }
-            }
-          ],
           "symbol": "impls::String::Named::name#method",
           "tokens": 7,
           "top_level": 1
@@ -1176,7 +310,6 @@
         {
           "flow": [],
           "implementation": true,
-          "implements": "impls::Summary::summary#method",
           "max_nesting": 0,
           "params": 0,
           "returns": 1,
@@ -1189,36 +322,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "String::new",
-                  "site": {
-                    "end": {
-                      "col": 20,
-                      "line": 110
-                    },
-                    "start": {
-                      "col": 17,
-                      "line": 110
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 22,
-                  "line": 110
-                },
-                "start": {
-                  "col": 9,
-                  "line": 110
-                }
-              }
-            }
-          ],
           "symbol": "impls::Marker::Summary::summary#method",
           "tokens": 7,
           "top_level": 1
@@ -1240,79 +343,6 @@
             ]
           },
           "statements": 3,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "Stack::new",
-                  "site": {
-                    "end": {
-                      "col": 31,
-                      "line": 115
-                    },
-                    "start": {
-                      "col": 28,
-                      "line": 115
-                    }
-                  }
-                }
-              ],
-              "kind": "assign",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 35,
-                  "line": 115
-                },
-                "start": {
-                  "col": 5,
-                  "line": 115
-                }
-              }
-            },
-            {
-              "calls": [
-                {
-                  "name": ".push",
-                  "site": {
-                    "end": {
-                      "col": 15,
-                      "line": 116
-                    },
-                    "start": {
-                      "col": 11,
-                      "line": 116
-                    }
-                  }
-                }
-              ],
-              "kind": "call",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 19,
-                  "line": 116
-                },
-                "start": {
-                  "col": 5,
-                  "line": 116
-                }
-              }
-            },
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 10,
-                  "line": 117
-                },
-                "start": {
-                  "col": 5,
-                  "line": 117
-                }
-              }
-            }
-          ],
           "symbol": "impls::build#function",
           "tokens": 21,
           "top_level": 3
@@ -1336,6 +366,261 @@
         {
           "name": "other",
           "path": "impls/other"
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "impls"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "std"
+        },
+        {
+          "from": {
+            "symbol": "impls::Stack::new#method"
+          },
+          "kind": "type",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 14
+            },
+            "start": {
+              "col": 9,
+              "line": 14
+            }
+          },
+          "to": "impls::Stack#type"
+        },
+        {
+          "from": {
+            "symbol": "impls::Stack::new#method"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 15
+            },
+            "start": {
+              "col": 13,
+              "line": 15
+            }
+          },
+          "to": "impls::Stack::items#field"
+        },
+        {
+          "from": {
+            "symbol": "impls::Stack::new#method"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 16
+            },
+            "start": {
+              "col": 13,
+              "line": 16
+            }
+          },
+          "to": "impls::Stack::limit#field"
+        },
+        {
+          "from": {
+            "symbol": "impls::Stack::push#method"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 21
+            },
+            "start": {
+              "col": 14,
+              "line": 21
+            }
+          },
+          "to": "impls::Stack::check#method"
+        },
+        {
+          "from": {
+            "symbol": "impls::Stack::push#method"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 22
+            },
+            "start": {
+              "col": 14,
+              "line": 22
+            }
+          },
+          "to": "impls::Stack::items#field"
+        },
+        {
+          "from": {
+            "symbol": "impls::Stack::check#method"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 27,
+              "line": 26
+            },
+            "start": {
+              "col": 22,
+              "line": 26
+            }
+          },
+          "to": "impls::Stack::limit#field"
+        },
+        {
+          "from": {
+            "symbol": "impls::Stack::Display::fmt#method"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 37,
+              "line": 32
+            },
+            "start": {
+              "col": 32,
+              "line": 32
+            }
+          },
+          "to": "impls::Stack::items#field"
+        },
+        {
+          "from": {
+            "symbol": "impls::Named::shout#method"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 42
+            },
+            "start": {
+              "col": 14,
+              "line": 42
+            }
+          },
+          "to": "impls::Named::name#method"
+        },
+        {
+          "from": {
+            "symbol": "impls::Dog::bark#method"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 66
+            },
+            "start": {
+              "col": 14,
+              "line": 66
+            }
+          },
+          "to": "impls::Named::shout#method"
+        },
+        {
+          "from": {
+            "symbol": "impls::Meters::From<f64>::from#method"
+          },
+          "kind": "type",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 74
+            },
+            "start": {
+              "col": 9,
+              "line": 74
+            }
+          },
+          "to": "impls::Meters#type"
+        },
+        {
+          "from": {
+            "symbol": "impls::Meters::From<u32>::from#method"
+          },
+          "kind": "type",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 80
+            },
+            "start": {
+              "col": 9,
+              "line": 80
+            }
+          },
+          "to": "impls::Meters#type"
+        },
+        {
+          "from": {
+            "symbol": "impls::build#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 31,
+              "line": 115
+            },
+            "start": {
+              "col": 28,
+              "line": 115
+            }
+          },
+          "to": "impls::Stack::new#method"
+        },
+        {
+          "from": {
+            "symbol": "impls::build#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 116
+            },
+            "start": {
+              "col": 11,
+              "line": 116
+            }
+          },
+          "to": "impls::Stack::push#method"
         }
       ],
       "symbols": [
@@ -1724,6 +1009,10 @@
           },
           "file": "src/lib.rs",
           "id": "impls::Dog#type",
+          "implements": [
+            "impls::Named#interface",
+            "impls::Aged#interface"
+          ],
           "kind": "type",
           "name": "Dog",
           "span": {
@@ -1752,6 +1041,9 @@
           },
           "file": "src/lib.rs",
           "id": "impls::Dog::Named::name#method",
+          "implements": [
+            "impls::Named::name#method"
+          ],
           "kind": "method",
           "name": "name",
           "owner": "impls::Dog#type",
@@ -1780,6 +1072,9 @@
           },
           "file": "src/lib.rs",
           "id": "impls::Dog::Aged::name#method",
+          "implements": [
+            "impls::Aged::name#method"
+          ],
           "kind": "method",
           "name": "name",
           "owner": "impls::Dog#type",
@@ -1974,6 +1269,9 @@
           },
           "file": "src/lib.rs",
           "id": "impls::T::Summary::summary#method",
+          "implements": [
+            "impls::Summary::summary#method"
+          ],
           "kind": "method",
           "name": "summary",
           "span": {
@@ -2002,6 +1300,9 @@
           },
           "file": "src/lib.rs",
           "id": "impls::String::Named::name#method",
+          "implements": [
+            "impls::Named::name#method"
+          ],
           "kind": "method",
           "name": "name",
           "span": {
@@ -2029,6 +1330,9 @@
           },
           "file": "src/lib.rs",
           "id": "impls::Marker#type",
+          "implements": [
+            "impls::Summary#interface"
+          ],
           "kind": "type",
           "name": "Marker",
           "span": {
@@ -2056,6 +1360,9 @@
           },
           "file": "src/lib.rs",
           "id": "impls::Marker::Summary::summary#method",
+          "implements": [
+            "impls::Summary::summary#method"
+          ],
           "kind": "method",
           "name": "summary",
           "owner": "impls::Marker#type",

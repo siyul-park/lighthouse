@@ -31,104 +31,6 @@
           "text": "// Greeting is built at start."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "cmd/app"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 7,
-              "line": 4
-            },
-            "start": {
-              "col": 2,
-              "line": 4
-            }
-          },
-          "to": "fmt"
-        },
-        {
-          "from": {
-            "module": "cmd/app"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 44,
-              "line": 6
-            },
-            "start": {
-              "col": 2,
-              "line": 6
-            }
-          },
-          "to": "internal/text"
-        },
-        {
-          "from": {
-            "module": "cmd/app"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "cmd/app::Version#var"
-        },
-        {
-          "from": {
-            "module": "cmd/app"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "cmd/app::Greeting#function"
-        },
-        {
-          "from": {
-            "symbol": "cmd/app::Greeting#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 57,
-              "line": 13
-            },
-            "start": {
-              "col": 52,
-              "line": 13
-            }
-          },
-          "to": "internal/text::Count"
-        },
-        {
-          "from": {
-            "module": "cmd/app"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "cmd/app::main#function"
-        },
-        {
-          "from": {
-            "symbol": "cmd/app::main#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 35,
-              "line": 15
-            },
-            "start": {
-              "col": 27,
-              "line": 15
-            }
-          },
-          "to": "cmd/app::Greeting"
-        }
-      ],
       "file": {
         "attributes": {
           "blocks": [
@@ -197,50 +99,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "fmt.Sprint",
-                  "site": {
-                    "end": {
-                      "col": 43,
-                      "line": 13
-                    },
-                    "start": {
-                      "col": 37,
-                      "line": 13
-                    }
-                  }
-                },
-                {
-                  "name": "example.com/layout/internal/text.Count",
-                  "site": {
-                    "end": {
-                      "col": 57,
-                      "line": 13
-                    },
-                    "start": {
-                      "col": 52,
-                      "line": 13
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 67,
-                  "line": 13
-                },
-                "start": {
-                  "col": 26,
-                  "line": 13
-                }
-              }
-            }
-          ],
           "symbol": "cmd/app::Greeting#function",
           "tokens": 14,
           "top_level": 1
@@ -251,49 +109,6 @@
           "params": 0,
           "returns": 0,
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "fmt.Println",
-                  "site": {
-                    "end": {
-                      "col": 26,
-                      "line": 15
-                    },
-                    "start": {
-                      "col": 19,
-                      "line": 15
-                    }
-                  }
-                },
-                {
-                  "name": "example.com/layout/cmd/app.Greeting",
-                  "site": {
-                    "end": {
-                      "col": 35,
-                      "line": 15
-                    },
-                    "start": {
-                      "col": 27,
-                      "line": 15
-                    }
-                  }
-                }
-              ],
-              "kind": "call",
-              "span": {
-                "end": {
-                  "col": 38,
-                  "line": 15
-                },
-                "start": {
-                  "col": 15,
-                  "line": 15
-                }
-              }
-            }
-          ],
           "symbol": "cmd/app::main#function",
           "tokens": 10,
           "top_level": 1
@@ -303,6 +118,81 @@
         {
           "name": "main",
           "path": "cmd/app"
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "cmd/app"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 7,
+              "line": 4
+            },
+            "start": {
+              "col": 2,
+              "line": 4
+            }
+          },
+          "to": "fmt"
+        },
+        {
+          "from": {
+            "module": "cmd/app"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 44,
+              "line": 6
+            },
+            "start": {
+              "col": 2,
+              "line": 6
+            }
+          },
+          "to": "internal/text"
+        },
+        {
+          "from": {
+            "symbol": "cmd/app::Greeting#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 57,
+              "line": 13
+            },
+            "start": {
+              "col": 52,
+              "line": 13
+            }
+          },
+          "to": "internal/text::Count"
+        },
+        {
+          "from": {
+            "symbol": "cmd/app::main#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 35,
+              "line": 15
+            },
+            "start": {
+              "col": 27,
+              "line": 15
+            }
+          },
+          "to": "cmd/app::Greeting"
         }
       ],
       "symbols": [
@@ -422,24 +312,6 @@
           "text": "// Count counts words."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "internal/text"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "internal/text::Count#function"
-        },
-        {
-          "from": {
-            "module": "internal/text"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "internal/text::hidden#function"
-        }
-      ],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -481,21 +353,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 41,
-                  "line": 5
-                },
-                "start": {
-                  "col": 28,
-                  "line": 5
-                }
-              }
-            }
-          ],
           "symbol": "internal/text::Count#function",
           "tokens": 7,
           "top_level": 1
@@ -517,6 +374,7 @@
           "path": "internal/text"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "Count counts words.",

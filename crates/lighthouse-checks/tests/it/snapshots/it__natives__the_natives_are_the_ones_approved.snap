@@ -3,6 +3,7 @@ source: crates/lighthouse-checks/tests/it/natives.rs
 expression: "rows.join(\"\\n\")"
 ---
 symbol.id v1 {"type":"string"}
+symbol.qualified_name v1 {"type":"string"}
 symbol.name v1 {"type":"string"}
 symbol.name_key v1 {"type":"string"}
 symbol.kind v1 {"type":"string"}
@@ -97,10 +98,14 @@ module.types v2 {"items":{"additionalProperties":false,"properties":{"file":{"ty
 module.parent v2 {"additionalProperties":false,"properties":{"called":{"type":"boolean"},"path":{"type":"string"},"reaches":{"items":{"$ref":"#/$defs/symbol"},"type":"array"},"sole_user":{"type":"boolean"}},"type":["object","null"]}
 module.imports v1 {"items":{"type":"string"},"type":"array"}
 module.tests v1 {"items":{"type":"string"},"type":"array"}
-edge.kind v1 {"type":"string"}
-edge.resolution v1 {"type":"string"}
-edge.from v1 {"type":["object","null"]}
-edge.to v1 {"type":["object","null"]}
+reference.kind v1 {"type":"string"}
+reference.resolution v1 {"type":"string"}
+reference.from v1 {"type":["object","null"]}
+reference.to v1 {"type":["object","null"]}
+reference.id v1 {"type":"string"}
+reference.file v1 {"type":"string"}
+reference.line v1 {"type":"integer"}
+reference.col v1 {"type":"integer"}
 comment.file v1 {"type":"string"}
 comment.text v1 {"type":"string"}
 comment.line v1 {"type":"integer"}

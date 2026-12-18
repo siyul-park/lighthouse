@@ -46,7 +46,7 @@ fn what_a_cel_check_selects_decides_its_scope() {
         (Select::File, RunScope::File),
         (Select::Test, RunScope::File),
         (Select::Event, RunScope::File),
-        (Select::Edge, RunScope::Project),
+        (Select::Reference, RunScope::File),
         (Select::Module, RunScope::Project),
     ] {
         assert_eq!(select.scope(), scope, "{}", select.name());

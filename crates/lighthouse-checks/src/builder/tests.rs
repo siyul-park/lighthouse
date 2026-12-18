@@ -3,8 +3,8 @@ use std::path::PathBuf;
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        Edge, EdgeKind, Fragment, Model, Node, Place, Project, Resolution, Symbol, SymbolId,
-        SymbolKind, Target, Visibility,
+        Fragment, Model, Node, Place, Project, Reference, ReferenceKind, Resolution, Symbol,
+        SymbolId, SymbolKind, Target, Visibility,
     },
 };
 use lighthouse_plugin::Workspace;
@@ -33,18 +33,20 @@ fn ring(size: usize) -> Fragment {
             type_ref: None,
             embedded: false,
             implementation: false,
+            implements: Vec::new(),
         })
         .collect();
-    let edges = ids
+    let references = ids
         .iter()
         .enumerate()
-        .map(|(i, from)| Edge {
-            kind: EdgeKind::Calls,
+        .map(|(i, from)| Reference {
+            kind: ReferenceKind::Call,
             from: Node::Symbol(from.clone()),
             to: Target::Path(ids[(i + 1) % size].as_str().to_owned()),
             resolution: Resolution::Syntactic,
-            site: None,
+            span: Span::at(1, 1),
             when: Default::default(),
+            external: false,
         })
         .collect();
     let places = (1..)
@@ -65,7 +67,7 @@ fn ring(size: usize) -> Fragment {
         }],
         symbols,
         places,
-        edges,
+        references,
         ..Fragment::default()
     }
 }

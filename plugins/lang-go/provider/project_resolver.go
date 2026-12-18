@@ -108,11 +108,17 @@ func (r *resolver) field(holder *types.TypeName, field types.Object) (string, bo
 // inProject reports whether a package lives inside the project, including one
 // that failed to load but belongs to the project's module.
 func (r *resolver) inProject(p *types.Package) bool {
-	if r.project[p.Path()] {
-		return true
+	return !r.outside(p.Path())
+}
+
+// outside reports whether the package of this import path is declared outside
+// the project: the standard library, a dependency or vendored code.
+func (r *resolver) outside(path string) bool {
+	if r.project[path] {
+		return false
 	}
-	_, ok := r.local.locate(p.Path())
-	return ok && r.modules[p.Path()] == ""
+	_, ok := r.local.locate(path)
+	return !ok || r.modules[path] != ""
 }
 
 func (r *resolver) module(p *types.Package) string {

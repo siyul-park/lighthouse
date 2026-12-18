@@ -88,7 +88,7 @@ fn undeclared_source_expressions_keep_edges_without_becoming_functions() {
         indexed
             .fragments
             .iter()
-            .any(|fragment| !fragment.edges.is_empty())
+            .any(|fragment| !fragment.references.is_empty())
     );
 }
 
@@ -388,7 +388,7 @@ fn a_params_key_is_a_const_symbol_at_its_key_and_an_attribute_field_a_field_symb
 
 #[test]
 fn reads_of_params_and_variables_resolve_to_what_the_document_declares() {
-    use lighthouse_model::ucm::{EdgeKind, SymbolKind, Target};
+    use lighthouse_model::ucm::{ReferenceKind, SymbolKind, Target};
     let indexed = declarations();
 
     let id_of = |name: &str, kind| {
@@ -404,10 +404,10 @@ fn reads_of_params_and_variables_resolve_to_what_the_document_declares() {
         indexed
             .fragments
             .iter()
-            .flat_map(|fragment| &fragment.edges)
-            .filter(|edge| {
-                edge.kind == EdgeKind::References
-                    && matches!(&edge.to, Target::Path(path) if path == id)
+            .flat_map(|fragment| &fragment.references)
+            .filter(|reference| {
+                reference.kind == ReferenceKind::Read
+                    && matches!(&reference.to, Target::Path(path) if path == id)
             })
             .count()
     };
@@ -551,7 +551,7 @@ fn blocks() -> Answer {
 
 #[test]
 fn a_variable_is_read_in_the_block_that_declares_it() {
-    use lighthouse_model::ucm::{EdgeKind, SymbolKind, Target};
+    use lighthouse_model::ucm::{ReferenceKind, SymbolKind, Target};
     let indexed = blocks();
 
     let limit = |language: &str| {
@@ -574,12 +574,12 @@ fn a_variable_is_read_in_the_block_that_declares_it() {
         let mut from: Vec<String> = indexed
             .fragments
             .iter()
-            .flat_map(|fragment| &fragment.edges)
-            .filter(|edge| {
-                edge.kind == EdgeKind::References
-                    && matches!(&edge.to, Target::Path(path) if path == id)
+            .flat_map(|fragment| &fragment.references)
+            .filter(|reference| {
+                reference.kind == ReferenceKind::Read
+                    && matches!(&reference.to, Target::Path(path) if path == id)
             })
-            .filter_map(|edge| match &edge.from {
+            .filter_map(|reference| match &reference.from {
                 lighthouse_model::ucm::Node::Symbol(from) => Some(from.as_str().to_owned()),
                 _ => None,
             })

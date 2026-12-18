@@ -1,6 +1,6 @@
 use std::{
     collections::BTreeMap,
-    ops::Deref,
+    ops::{Deref, Range},
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -25,13 +25,11 @@ mod view;
 
 pub use applicability::Applicability;
 pub use edit::{Anchor, EditOp, FixOutcome, Owner};
-pub use function::{
-    Event, EventKind, FunctionSummary, Signature, Step, StepCall, StepKind, TestStyle, TypeRef,
-};
+pub use function::{Event, EventKind, FunctionSummary, Signature, TestStyle, TypeRef};
 pub use kinds::{
-    CASES, COLLISIONS, DECLARATIONS, DUPLICATED, EDGES, EDGES_IN, FUNCTIONS, HOST, Host,
-    IMPLEMENTS, INCOMING, MARKERS, MEMBERS, METHODS, MODULE_CASES, NOTICES, ORDERED_BY, PATHS,
-    PAYLOAD, PLACES, PROJECT, Payload, REGIONS_UNIT, RESOLVED, SETTLED, SITES, SLICE, STATED,
+    CASES, COLLISIONS, DECLARATIONS, DUPLICATED, FUNCTIONS, HOST, Host, IMPLEMENTS, INCOMING,
+    MARKERS, MEMBERS, METHODS, MODULE_CASES, NOTICES, ORDERED_BY, PATHS, PAYLOAD, PLACES, PROJECT,
+    Payload, REFERENCES_IN, REGIONS_UNIT, RELATIONS, RESOLVED, SETTLED, SITES, SLICE, STATED,
     SYMBOLS, key, register, stated_files,
 };
 pub use load_order::{LoadNeed, LoadPoint, load_needs};
@@ -40,9 +38,11 @@ pub use methods::{At, Implemented, Methods, Pending, Provided, Required, Settled
 pub use model::{Boxed, Model};
 
 use crate::{Document, Span};
-use merge::{dedup_edges, resolve_all, settle, sites_of, sorted_union};
+use merge::{resolve_all, settle, sites_of, sorted_union};
 pub use requirement::{Requirement, Requirements, Unmet};
-pub use slice::{Edges, Incoming, Resolved, Reverse, Sites, Slice, Tie, collisions, declared};
+pub use slice::{
+    Incoming, Listed, Relations, Resolved, Reverse, Sites, Slice, Tie, collisions, declared,
+};
 pub use table::{Declarations, Entry, Table};
 pub use view::{Held, View};
 
@@ -52,19 +52,15 @@ pub use view::{Held, View};
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum Capability {
-    SemanticEdges,
+    SemanticReferences,
     /// Symbols carry an [`Symbol::extent`]: the full declaration range.
     Extent,
-    /// Edges carry the [`Edge::site`] where the reference occurs.
-    ReferenceSites,
-    /// Every reference to a symbol is an edge with a site: signatures, fields
-    /// and receivers included, so a rename cannot miss one.
+    /// Every reference to a symbol is stated: signatures, fields and
+    /// receivers included, so a rename cannot miss one.
     CompleteReferences,
     /// The provider analyzes the `overlays` of an index request instead of the
     /// files on disk; a fix needs it to verify an edit before writing it.
     Overlays,
-    /// Functions carry the `steps` of their bodies.
-    Steps,
     /// The provider reads the source of the files of its language, so that a
     /// file is judged by what it holds.
     SourceAst,
@@ -74,12 +70,10 @@ pub enum Capability {
 }
 
 vocabulary!(Capability, "capability" {
-    SemanticEdges => "semantic-edges",
+    SemanticReferences => "semantic-references",
     Extent => "extent",
-    ReferenceSites => "reference-sites",
     CompleteReferences => "complete-references",
     Overlays => "overlays",
-    Steps => "steps",
     SourceAst => "source-ast",
     Comments => "comments",
 });
@@ -96,13 +90,12 @@ vocabulary!(SymbolKind, "symbol kind" {
     Test => "test",
 });
 
-vocabulary!(EdgeKind, "edge kind" {
-    Calls => "calls",
-    References => "references",
-    Imports => "imports",
-    Contains => "contains",
-    Implements => "implements",
-    AccessesPrivate => "accesses-private",
+vocabulary!(ReferenceKind, "reference kind" {
+    Call => "call",
+    Read => "read",
+    Write => "write",
+    Type => "type",
+    Import => "import",
 });
 
 /// A construct and the number of enclosing nesting constructs (including
@@ -175,7 +168,7 @@ pub enum FlowKind {
     Recursion,
 }
 
-/// All fragments merged: sorted, deduplicated, edge targets resolved.
+/// All fragments merged: sorted, symbols deduplicated, reference targets resolved.
 ///
 /// A symbol id declared in several files (build variants, for instance) keeps
 /// the first declaration in file order; the rest are dropped and reported by
@@ -204,7 +197,7 @@ pub struct Fragment {
     /// Where each symbol is and what it says, one per symbol.
     #[serde(default)]
     pub places: Vec<Place>,
-    pub edges: Vec<Edge>,
+    pub references: Vec<Reference>,
     pub functions: Vec<FunctionSummary>,
     pub tests: Vec<TestCase>,
     #[serde(default)]
@@ -379,6 +372,11 @@ pub struct Symbol {
     /// A method of a trait impl: its signature is not its own to choose.
     #[serde(default)]
     pub implementation: bool,
+    /// What it implements: for a type the interfaces it declares or satisfies,
+    /// for a method the method of a project trait. Resolved against the
+    /// project's symbols like the target of a reference.
+    #[serde(default)]
+    pub implements: Vec<Target>,
 }
 
 /// Where a symbol is and what it says: what moves with every edit above it or
@@ -437,6 +435,7 @@ impl Symbol {
             type_ref: None,
             embedded: false,
             implementation: false,
+            implements: Vec::new(),
         }
     }
 }
@@ -510,6 +509,12 @@ impl SymbolId {
         (kind && head.contains("::")).then(|| Self(id.to_owned()))
     }
 
+    /// The id without its kind, `module::owner::name`: what code writes to
+    /// name the declaration.
+    pub fn qualified(&self) -> &str {
+        self.0.rsplit_once('#').map_or(&self.0, |(head, _)| head)
+    }
+
     /// Path of the module that declares the symbol.
     pub fn module(&self) -> &str {
         self.0
@@ -524,25 +529,52 @@ impl std::borrow::Borrow<str> for SymbolId {
     }
 }
 
-/// A directed relation from `from` to `to`; unresolved targets stay
+/// One place where code names a declaration; unresolved targets stay
 /// [`Target::Path`] after [`Project::merge`] when they are unknown or ambiguous.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct Edge {
-    pub kind: EdgeKind,
+pub struct Reference {
+    pub kind: ReferenceKind,
+    /// The declaration that holds the place: a symbol, or the module of the
+    /// file when the place is at the top level.
     pub from: Node,
     pub to: Target,
     pub resolution: Resolution,
-    /// Where the reference occurs, when the provider reports it (capability
-    /// `reference-sites`). The same relation used at several places is one
-    /// edge per place.
-    #[serde(default)]
-    pub site: Option<Span>,
+    /// The identifier that names the target.
+    pub span: Span,
     /// When the use is evaluated, see [`When`].
     #[serde(default)]
     pub when: When,
+    /// The target is declared outside the project; it is never looked up in it.
+    #[serde(default)]
+    pub external: bool,
 }
 
-/// When the use an [`Edge`] states is evaluated.
+/// What a [`Reference`] does with its target.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ReferenceKind {
+    /// The name is called, constructed or used as a decorator.
+    Call,
+    /// Everything else that uses the value of the name.
+    Read,
+    /// The name is assigned, incremented or deleted.
+    Write,
+    /// The name is in a type position, a conversion, a composite literal or a
+    /// base.
+    Type,
+    /// An import as written; its target is a module.
+    Import,
+}
+
+impl ReferenceKind {
+    /// Whether the kind counts for `references` of its target: a use of the
+    /// value or the type, not a call and not an import.
+    pub fn is_use(self) -> bool {
+        matches!(self, Self::Read | Self::Write | Self::Type)
+    }
+}
+
+/// When the use a [`Reference`] states is evaluated.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum When {
@@ -561,7 +593,7 @@ impl When {
     }
 }
 
-/// How reliable an [`Edge`]'s target is.
+/// How reliable a [`Reference`]'s target is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Resolution {
@@ -570,26 +602,9 @@ pub enum Resolution {
     /// The target comes from names alone.
     Syntactic,
     /// A guess: the source may use the target. Callers, callees and other
-    /// counting analyses ignore such edges; [`Project::references`] keeps them
+    /// counting analyses ignore such references; [`Project::references`] keeps them
     /// so a rule asking "might this be used" fails safe.
     Heuristic,
-}
-
-/// The relation an [`Edge`] states between its endpoints.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum EdgeKind {
-    Calls,
-    References,
-    Imports,
-    Contains,
-    Implements,
-    /// Use of a member that its language keeps private, from outside the unit
-    /// that owns it. What the unit is depends on the language: a type, a
-    /// module, a package. Providers emit it only where such a use is possible;
-    /// Go cannot reach an unexported member from another package, so the Go
-    /// provider emits none.
-    AccessesPrivate,
 }
 
 /// A vertex of the dependency graph: a whole module or one symbol.
@@ -600,7 +615,7 @@ pub enum Node {
     Symbol(SymbolId),
 }
 
-/// Edge target. `Path` is resolved by [`Project::merge`]: a module path, a full
+/// Reference target. `Path` is resolved by [`Project::merge`]: a module path, a full
 /// symbol id (`module::owner::name#kind`), or a kind-less id
 /// (`module::owner::name`) that names exactly one symbol.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -642,28 +657,29 @@ struct Index {
     in_file: BTreeMap<PathBuf, Vec<usize>>,
     functions: BTreeMap<SymbolId, usize>,
     places: BTreeMap<SymbolId, usize>,
-    /// What the edges say, by the symbol at the end that is asked.
+    /// What the references say, by the symbol at the end that is asked.
     reverse: Arc<Reverse>,
-    /// Where the edges refer to a symbol from.
+    /// Where the references refer to a symbol from.
     sites: Arc<Sites>,
-    /// The file of the fragment of each edge that starts at a module, by
-    /// position in `edges`.
-    origins: BTreeMap<usize, PathBuf>,
-    /// Positions in `edges` of the edges that start at a symbol.
-    edges_from: BTreeMap<SymbolId, Vec<usize>>,
-    /// Positions in `edges` of the edges evaluated as a file loads, by file.
+    /// The position in `references` where the references of each file start,
+    /// in order: a reference stands in the file whose run it is in.
+    runs: Vec<Run>,
+    /// Positions in `references` of the references that start at a symbol.
+    references_from: BTreeMap<SymbolId, Vec<usize>>,
+    /// Positions in `references` of the references evaluated as a file loads,
+    /// by file.
     loads: BTreeMap<PathBuf, Vec<usize>>,
 }
 
-/// One place that refers to a symbol, from an edge with a `site`.
+/// A reference with the file it stands in: what `sites` lists per target.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Site {
+pub struct Located {
     pub file: PathBuf,
-    pub from: Node,
-    pub kind: EdgeKind,
-    pub resolution: Resolution,
-    pub span: Span,
+    pub reference: Reference,
 }
+
+/// Where in the references the run of one file starts, and the file.
+pub(crate) type Run = (usize, PathBuf);
 
 impl Deref for Project {
     type Target = Fragment;
@@ -674,36 +690,45 @@ impl Deref for Project {
 }
 
 impl Project {
-    /// Sorts, deduplicates and indexes `parts`, then resolves edge targets;
-    /// never fails: what it drops or leaves ambiguous is reported by [`Project::notices`].
+    /// Sorts and indexes `parts`, then resolves reference targets; never
+    /// fails: what it drops or leaves ambiguous is reported by [`Project::notices`].
     pub fn merge(parts: impl IntoIterator<Item = Fragment>) -> Self {
-        let (mut all, mut notices, files) = sorted_union(parts);
+        let (mut all, mut notices, runs) = sorted_union(parts);
         let ambiguous = resolve_all(&mut all);
         if ambiguous > 0 {
             notices.push(ambiguity(ambiguous));
         }
         let table = Table::of(&all);
-        let sites = sites_of(&all, &table, &files);
-        let origins = dedup_edges(&mut all, &files);
-        let reverse = Reverse::link(&table, all.edges.iter());
+        let sites = sites_of(&all, &table, &runs);
+        let implemented: Vec<(SymbolId, SymbolId)> = all
+            .symbols
+            .iter()
+            .flat_map(|symbol| {
+                symbol.implements.iter().filter_map(|to| match to {
+                    Target::Resolved(Node::Symbol(to)) => Some((symbol.id.clone(), to.clone())),
+                    _ => None,
+                })
+            })
+            .collect();
+        let reverse = Reverse::link(&table, all.references.iter(), &implemented);
         Self::indexed(
             all,
             (Arc::new(reverse), Arc::new(Sites(sites))),
-            origins,
+            runs,
             notices,
         )
     }
 
     /// The project of slices resolved against one table, in the order of
-    /// their paths, with the edges of all of them: what `merge` makes of the
-    /// fragments, without resolving or linking anything again.
+    /// their paths, with the references of all of them: what `merge` makes of
+    /// the fragments, without resolving or linking anything again.
     pub fn assemble<'a>(
         resolved: impl IntoIterator<Item = &'a Resolved>,
-        (edges, sites): (&Edges, &Arc<Sites>),
+        (relations, sites): (&Relations, &Arc<Sites>),
     ) -> Self {
         let mut all = Fragment::default();
         let mut ambiguous = 0;
-        let mut origins = BTreeMap::new();
+        let mut runs = Vec::new();
         for resolved in resolved {
             ambiguous += resolved.ambiguous;
             let slice = &resolved.slice;
@@ -715,24 +740,10 @@ impl Project {
             all.functions.extend(part.functions.iter().cloned());
             all.tests.extend(part.tests.iter().cloned());
             all.comments.extend(part.comments.iter().cloned());
-            let dropped = edges
-                .dropped
-                .get(&slice.path)
-                .map_or(&[][..], Vec::as_slice);
-            let mut files = slice
-                .runs
-                .iter()
-                .flat_map(|(len, file)| std::iter::repeat_n(file.as_ref(), *len));
-            for (at, edge) in part.edges.iter().enumerate() {
-                let file = files.next().flatten();
-                if dropped.binary_search(&(at as u32)).is_ok() {
-                    continue;
-                }
-                if let (Node::Module(_), Some(file)) = (&edge.from, file) {
-                    origins.insert(all.edges.len(), file.clone());
-                }
-                all.edges.push(edge.clone());
+            if !part.references.is_empty() {
+                runs.push((all.references.len(), slice.path.clone()));
             }
+            all.references.extend(part.references.iter().cloned());
         }
         let mut notices: Vec<String> = settle(&mut all).into_iter().collect();
         if ambiguous > 0 {
@@ -740,8 +751,8 @@ impl Project {
         }
         Self::indexed(
             all,
-            (edges.reverse.clone(), sites.clone()),
-            origins,
+            (relations.reverse.clone(), sites.clone()),
+            runs,
             notices,
         )
     }
@@ -749,13 +760,13 @@ impl Project {
     fn indexed(
         all: Fragment,
         (reverse, sites): (Arc<Reverse>, Arc<Sites>),
-        origins: BTreeMap<usize, PathBuf>,
+        runs: Vec<Run>,
         notices: Vec<String>,
     ) -> Self {
         let mut index = Index::new(&all);
         index.reverse = reverse;
         index.sites = sites;
-        index.origins = origins;
+        index.runs = runs;
         index.loads = load_order::index(&all, &index);
         Self {
             inner: Arc::new(Merged {
@@ -784,16 +795,17 @@ impl Project {
         &self.inner.notices
     }
 
-    /// The file the edge at position `at` of `edges` comes from, when it starts
-    /// at a module and its fragment is about one file; an edge that starts at
-    /// a symbol comes from the file of the symbol.
-    pub fn origin(&self, at: usize) -> Option<&Path> {
-        self.inner.index.origins.get(&at).map(PathBuf::as_path)
+    /// The references that stand in `file`, in source order.
+    pub fn references_in<'a>(
+        &'a self,
+        file: &Path,
+    ) -> impl Iterator<Item = &'a Reference> + use<'a> {
+        in_file(&self.inner.all.references, &self.inner.index.runs, file)
     }
 }
 
 impl Index {
-    /// The positions of the symbols, functions and edges of `all`.
+    /// The positions of the symbols, functions and references of `all`.
     fn new(all: &Fragment) -> Self {
         let mut index = Self::default();
         for (at, symbol) in all.symbols.iter().enumerate() {
@@ -810,9 +822,13 @@ impl Index {
         for (at, function) in all.functions.iter().enumerate() {
             index.functions.insert(function.symbol.clone(), at);
         }
-        for (at, edge) in all.edges.iter().enumerate() {
-            if let Node::Symbol(from) = &edge.from {
-                index.edges_from.entry(from.clone()).or_default().push(at);
+        for (at, reference) in all.references.iter().enumerate() {
+            if let Node::Symbol(from) = &reference.from {
+                index
+                    .references_from
+                    .entry(from.clone())
+                    .or_default()
+                    .push(at);
             }
         }
         index
@@ -820,7 +836,7 @@ impl Index {
 }
 
 pub(super) fn ambiguity(count: usize) -> String {
-    format!("{count} edge target(s) matched several symbols and stayed unresolved")
+    format!("{count} reference target(s) matched several symbols and stayed unresolved")
 }
 
 /// A value as the text of a command line: a string as it is, any other value
@@ -829,4 +845,20 @@ pub fn text_of(value: &serde_json::Value) -> String {
     value
         .as_str()
         .map_or_else(|| value.to_string(), str::to_owned)
+}
+
+/// The items of `items` that the runs of `file` span: each run lasts until
+/// the next one starts.
+fn in_file<'a, T>(
+    items: &'a [T],
+    runs: &[Run],
+    file: &Path,
+) -> impl Iterator<Item = &'a T> + use<'a, T> {
+    let spans: Vec<Range<usize>> = runs
+        .iter()
+        .enumerate()
+        .filter(|(_, run)| run.1 == file)
+        .map(|(at, run)| run.0..runs.get(at + 1).map_or(items.len(), |next| next.0))
+        .collect();
+    spans.into_iter().flat_map(move |span| items[span].iter())
 }

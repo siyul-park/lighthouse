@@ -20,7 +20,7 @@ pub struct Takers {
     /// Functions that name a type in their parameters, by the type's
     /// kind-less id.
     pub takers: BTreeMap<String, Vec<SymbolId>>,
-    /// Symbols that call or reference each symbol through a resolved edge.
+    /// Symbols that call or reference each symbol through a resolved reference.
     pub users: BTreeMap<SymbolId, Vec<SymbolId>>,
 }
 

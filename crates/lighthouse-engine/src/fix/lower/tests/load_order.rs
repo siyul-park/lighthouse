@@ -10,16 +10,17 @@ const LOADED: &str = "fn a() {}\n\nfn b() {}\n\nfn c() {}\n";
 
 /// `LOADED` in a language that orders its declarations, where each of `uses`
 /// (user, used, kind, when) is an edge between declarations.
-fn ordered(uses: &[(&str, &str, EdgeKind, When)]) -> Case {
+fn ordered(uses: &[(&str, &str, ReferenceKind, When)]) -> Case {
     let edges = uses
         .iter()
-        .map(|(from, to, kind, when)| Edge {
+        .map(|(from, to, kind, when)| Reference {
             kind: *kind,
             from: id(from),
             to: Target::Resolved(id(to)),
             resolution: Resolution::Semantic,
-            site: Some(span((1, 1), (1, 2))),
+            span: span((1, 1), (1, 2)),
             when: *when,
+            external: false,
         })
         .collect();
     let mut case = case(LOADED, &[("a", 1, 1), ("b", 3, 3), ("c", 5, 5)], edges);
@@ -27,7 +28,7 @@ fn ordered(uses: &[(&str, &str, EdgeKind, When)]) -> Case {
         files: case.project.files.clone(),
         symbols: case.project.symbols.clone(),
         places: case.project.places.clone(),
-        edges: case.project.edges.clone(),
+        references: case.project.references.clone(),
         ..Fragment::default()
     };
     fragment.files[0].ordered = true;
@@ -51,7 +52,7 @@ fn before(node: &str, anchor: &str) -> EditOp {
 
 #[test]
 fn a_declaration_is_not_moved_above_a_binding_it_needs_at_load() {
-    let case = ordered(&[("c", "a", EdgeKind::References, When::Load)]);
+    let case = ordered(&[("c", "a", ReferenceKind::Read, When::Load)]);
 
     let why = case.run(&[before("c", "a")]).unwrap_err();
 
@@ -63,7 +64,7 @@ fn a_declaration_is_not_moved_above_a_binding_it_needs_at_load() {
 
 #[test]
 fn a_binding_is_not_moved_below_the_code_that_needs_it_at_load() {
-    let case = ordered(&[("c", "a", EdgeKind::Calls, When::Load)]);
+    let case = ordered(&[("c", "a", ReferenceKind::Call, When::Load)]);
 
     let why = case.run(&[after("a", "c")]).unwrap_err();
 
@@ -72,7 +73,7 @@ fn a_binding_is_not_moved_below_the_code_that_needs_it_at_load() {
 
 #[test]
 fn a_use_that_runs_only_when_called_orders_nothing() {
-    let case = ordered(&[("c", "a", EdgeKind::Calls, When::Call)]);
+    let case = ordered(&[("c", "a", ReferenceKind::Call, When::Call)]);
 
     assert_eq!(
         case.run(&[after("a", "c")]).unwrap(),
@@ -84,8 +85,8 @@ fn a_use_that_runs_only_when_called_orders_nothing() {
 fn calling_a_function_at_load_needs_what_its_body_uses() {
     // `c` calls `b` as it loads, and `b` reads `a` when it runs.
     let case = ordered(&[
-        ("c", "b", EdgeKind::Calls, When::Load),
-        ("b", "a", EdgeKind::References, When::Call),
+        ("c", "b", ReferenceKind::Call, When::Load),
+        ("b", "a", ReferenceKind::Read, When::Call),
     ]);
 
     let why = case.run(&[before("c", "a")]).unwrap_err();
@@ -95,13 +96,14 @@ fn calling_a_function_at_load_needs_what_its_body_uses() {
 
 #[test]
 fn a_language_without_ordered_declarations_moves_freely() {
-    let edges = vec![Edge {
-        kind: EdgeKind::References,
+    let edges = vec![Reference {
+        kind: ReferenceKind::Read,
         from: id("c"),
         to: Target::Resolved(id("a")),
         resolution: Resolution::Semantic,
-        site: None,
+        span: Span::at(1, 1),
         when: When::Load,
+        external: false,
     }];
     let case = case(LOADED, &[("a", 1, 1), ("b", 3, 3), ("c", 5, 5)], edges);
 
@@ -113,7 +115,7 @@ fn a_language_without_ordered_declarations_moves_freely() {
 
 #[test]
 fn a_need_the_file_already_breaks_is_left_alone() {
-    let case = ordered(&[("a", "c", EdgeKind::References, When::Load)]);
+    let case = ordered(&[("a", "c", ReferenceKind::Read, When::Load)]);
 
     assert_eq!(
         case.run(&[after("a", "c")]).unwrap(),
@@ -125,8 +127,8 @@ fn a_need_the_file_already_breaks_is_left_alone() {
 fn a_reorder_follows_the_needs_among_the_declarations_it_lists() {
     // Wanted `c`, `b`, `a`, but `c` needs `a` and `b` needs `a`: `a` goes first.
     let case = ordered(&[
-        ("c", "a", EdgeKind::References, When::Load),
-        ("b", "a", EdgeKind::References, When::Load),
+        ("c", "a", ReferenceKind::Read, When::Load),
+        ("b", "a", ReferenceKind::Read, When::Load),
     ]);
 
     assert_eq!(

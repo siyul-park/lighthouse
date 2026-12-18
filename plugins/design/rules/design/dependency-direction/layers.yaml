@@ -10,7 +10,7 @@ spec:
     down, and peer modules in different globs of one layer stay independent. Explicitly
     justified exceptions are listed in the project options.'
   scope:
-    subject: edge
+    subject: reference
     examples: exclude
   languages:
     go: {}
@@ -74,25 +74,21 @@ spec:
     additionalProperties: false
   check:
     type: cel
-    select: edge
+    select: reference
     variables:
     - name: target
-      expression: >-
-        object.to.kind == 'module' ? object.to.module
-        : object.to.module != '' ? object.to.module : object.to.name
+      expression: "object.kind == 'import' ? object.to.qualified_name : ''"
     - name: from
       expression: >-
-        object.kind == 'imports'
-        ? (lists.range(size(params.layers)).filter(i, params.layers[i].exists(g, glob.matches(object.from.module, g))) + [-1])[0]
-        : -1
+        variables.target == '' ? -1
+        : (lists.range(size(params.layers)).filter(i, params.layers[i].exists(g, glob.matches(object.from.module, g))) + [-1])[0]
     - name: to
       expression: >-
-        object.kind == 'imports'
-        ? (lists.range(size(params.layers)).filter(i, params.layers[i].exists(g, glob.matches(variables.target, g))) + [-1])[0]
-        : -1
+        variables.target == '' ? -1
+        : (lists.range(size(params.layers)).filter(i, params.layers[i].exists(g, glob.matches(variables.target, g))) + [-1])[0]
     - name: contract
       expression: |-
-        object.kind != 'imports' || variables.target == '' ? ''
+        variables.target == '' ? ''
         : params.ignore.exists(i, glob.matches(object.from.module, i.from)
             && glob.matches(variables.target, i.to)) ? ''
         : params.forbidden.exists(f, glob.matches(object.from.module, f.from)
@@ -115,7 +111,7 @@ spec:
       to_layer: variables.to
       contract: variables.contract
     identity:
-      subject: "'imports:' + object.from.module + '->' + variables.target"
+      subject: object.id
   provenance:
     wasDerivedFrom:
     - import-linter, layers, independence and forbidden contracts

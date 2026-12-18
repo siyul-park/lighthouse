@@ -40,7 +40,7 @@ export class Provider implements sdk.Provider {
           test_naming: { prefix: "", snake_case: false, variants: false, ancestors: false },
         },
         comments: { line_comment: "//", block_comment: ["/*", "*/"] },
-        capabilities: ["semantic-edges", "extent", "reference-sites", "overlays"],
+        capabilities: ["semantic-references", "extent", "overlays"],
         ordered_declarations: true,
         units: { by: "file", settings: ["tsconfig.json", "jsconfig.json", "package.json"] },
       },
@@ -119,7 +119,7 @@ class Indexing {
         if (fragment === undefined) continue;
         merged.modules!.push(...(fragment.modules ?? []));
         merged.symbols!.push(...(fragment.symbols ?? []));
-        merged.edges!.push(...(fragment.edges ?? []));
+        merged.references!.push(...(fragment.references ?? []));
         merged.functions!.push(...(fragment.functions ?? []));
         merged.tests!.push(...(fragment.tests ?? []));
         merged.comments!.push(...(fragment.comments ?? []));
@@ -161,7 +161,7 @@ class Indexing {
 }
 
 export function emptyFragment(rel: string): Fragment {
-  return { file: { path: rel }, modules: [], symbols: [], edges: [], functions: [], tests: [], comments: [] };
+  return { file: { path: rel }, modules: [], symbols: [], references: [], functions: [], tests: [], comments: [] };
 }
 
 /** The reason the provider's options are refused, if they are: it has none yet, so any key is unknown. */

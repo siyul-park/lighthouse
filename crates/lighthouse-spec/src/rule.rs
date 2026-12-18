@@ -14,6 +14,7 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     AttributeUse, Catalog, Check, Env, Error, Example, ExampleKind, Fix, OptionsSchema, Scope,
+    Subject,
 };
 use lighthouse_protocol::{RuleRef, hash};
 
@@ -444,11 +445,22 @@ impl Rule {
         self.1 = Arc::new(uses);
     }
 
+    /// The scope as the meaning hashes it: a `reference` subject keeps the
+    /// spelling `edge` it had, as `options` stays the hashed name of `params`,
+    /// so that renaming it moves no version.
+    fn scope_content(&self) -> Value {
+        let mut scope = json!(self.scope);
+        if self.scope.subject == Subject::Reference {
+            scope["subject"] = json!("edge");
+        }
+        scope
+    }
+
     fn meaning_content(&self) -> Value {
         let mut content = json!({
             "requirement": squash(&self.requirement),
             "severity": self.severity,
-            "scope": self.scope,
+            "scope": self.scope_content(),
             "options": crate::options::content(
                 self.params.as_ref(),
                 self.languages.iter().map(|(id, l)| (id, &l.params)),

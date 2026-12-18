@@ -1,4 +1,4 @@
-//! The symbol table: what resolving an edge target and linking the edges ask
+//! The symbol table: what resolving a reference target and linking the references ask
 //! of the project as a whole, and nothing else. It holds no span and no body,
 //! so an edit that only changes what a declaration contains leaves it equal.
 
@@ -19,7 +19,7 @@ pub struct Table {
     pub(super) symbols: BTreeMap<SymbolId, Entry>,
     pub(super) modules: BTreeMap<String, Module>,
     /// The symbols of the project's own code by the name they are declared
-    /// under, for the edges that name no more than that.
+    /// under, for the references that name no more than that.
     pub(super) named: BTreeMap<String, Vec<SymbolId>>,
     pub(super) examples: BTreeSet<PathBuf>,
 }

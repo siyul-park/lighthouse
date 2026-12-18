@@ -14,7 +14,7 @@ The Rust language provider: reads sources with `syn`, resolves names through its
 - `index.rs` (with `index/types.rs`): the fragment of one file; `cache.rs`: the fragment cache.
 - `project.rs`, `project/cargo.rs`: the module tree of every crate target of the packages a request asks for and of those they depend on, and the packages from `Cargo.toml`.
 - `names.rs`, `names/` (declare, resolve, query): what every module declares and imports, and path resolution; `symbols.rs`, `symbols/`: the syntax tree handed to the host (`source-ast`).
-- `functions.rs`: one function body, with `functions/edges.rs` (calls and references), `functions/flow.rs`, `functions/events.rs` and `functions/signature.rs`.
+- `functions.rs`: one function body, with `functions/references.rs` (calls and references), `functions/flow.rs`, `functions/events.rs` and `functions/signature.rs`.
 - `extent.rs`, `visibility.rs`, `comments.rs`, `tests.rs`, `regions.rs` (with `regions/`): the roles named after what they fill; `syntax.rs` and `macros.rs` are the syn helpers they share.
 
 ## Attributes and capabilities
@@ -23,16 +23,16 @@ The Rust language provider: reads sources with `syn`, resolves names through its
 | --- | --- |
 | `modules` | one per module of every crate target, named by its path from the crate root |
 | `symbols` | functions, methods, types, interfaces (traits), fields, variants, constants, variables (statics), tests; `extent`, `doc`, `optional` and `type_ref` of fields |
-| `edges` | `calls`, `references`, `imports`, `implements`, `contains` with sites; `syntactic` or `heuristic` where names are not settled |
+| `references` | `call`, `read`, `write`, `type`, `import`, each at its identifier; `implements` on the symbol; `syntactic` or `heuristic` where names are not settled |
 | `functions` | flow, nesting, statements, tokens, signature, `events` (panicking macros, `unwrap`, `expect`), `forwards_to`, `implementation`, `constructs`, `manual_assertions` |
 | `tests` | `#[test]` and its framework variants, in unit and integration targets |
 | `comments` | doc and line comments (the host reads the `@generated` header) |
 
-Capabilities: `extent`, `reference-sites`, `overlays`, `source-ast`.
+Capabilities: `extent`, `overlays`, `source-ast`.
 
 ## Project model
 
-- Names are resolved syntactically and macros are never expanded, so edges are a lower bound. A method called through a receiver of unknown type is a `heuristic` edge to every non-`pub` method of that name, which counting rules ignore; resolving it differently makes rules report code with unseen callers.
+- Names are resolved syntactically and macros are never expanded, so references are a lower bound. A method called through a receiver of unknown type is a `heuristic` reference to every non-`pub` method of that name, which counting rules ignore; resolving it differently makes rules report code with unseen callers.
 - Cargo is never run: no build script, no network, no lock file needed.
 - The cache keys a file by its text and a digest of what other files and manifests contribute; a body edit re-analyzes one file, any other change misses everything.
 - A file that does not parse is an `incomplete` entry.
@@ -40,11 +40,11 @@ Capabilities: `extent`, `reference-sites`, `overlays`, `source-ast`.
 
 ### Fences of host files
 
-A Rust fence of a Markdown file is a unit of its own, as rustdoc reads a doctest: a crate that uses the crate around the file from outside, so `use <crate>::` paths are edges to that crate's public symbols. The crate is the library of the nearest `Cargo.toml` with a `[package]`; without one only the standard library resolves.
+A Rust fence of a Markdown file is a unit of its own, as rustdoc reads a doctest: a crate that uses the crate around the file from outside, so `use <crate>::` paths are references to that crate's public symbols. The crate is the library of the nearest `Cargo.toml` with a `[package]`; without one only the standard library resolves.
 
 - A fence that parses as items stays as it is; statements are the body of a `fn main`. Wrapper lines and `#` lines are analyzed and never placed: rustdoc's hidden lines (`##` shows a `#`), outside the host mapping, so what only they declare is dropped and what they call is the module's.
 - `context.crate = "<module file>"` makes the fence code inside that module, where `crate::` and `super::` resolve; its symbols live in a module of their own.
-- A fence that is not valid Rust is a notice; one that uses names the project does not hold is counted in one notice and its edges stay syntactic. Neither is a gap.
+- A fence that is not valid Rust is a notice; one that uses names the project does not hold is counted in one notice and its references stay syntactic. Neither is a gap.
 - `edition20xx` of the info string (`context.info`) is the `edition` attribute of the host file when its fences agree; else the crate's edition around the file, else none, and fences that disagree are a notice. The attributes of a region's file are merged over its host's; syn reads every edition the same.
 
 ## Conformance

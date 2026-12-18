@@ -309,58 +309,6 @@
       ],
       "type": "object"
     },
-    "Edge": {
-      "description": "A directed relation between two code-model nodes.",
-      "properties": {
-        "from": {
-          "$ref": "#/$defs/Node"
-        },
-        "kind": {
-          "$ref": "#/$defs/EdgeKind"
-        },
-        "resolution": {
-          "$ref": "#/$defs/Resolution"
-        },
-        "site": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Span"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Where the reference occurs: the span of the identifier that names the\ntarget (capability `reference-sites`). The same relation used at\nseveral places is one edge per place. Added in 0.1 before 1.0."
-        },
-        "to": {
-          "description": "A module path, a symbol id, or a kind-less symbol id\n(`module::owner::name`) that names exactly one symbol.",
-          "type": "string"
-        },
-        "when": {
-          "$ref": "#/$defs/When",
-          "description": "When the use is evaluated: `call` (the default) when the code that\nholds it runs, `load` when it runs as the module executes, as the\ninitializer of a variable or a class field, a decorator, a class base\nor a default argument (Python), or the top-level code of the file. A\n`load` use of a name needs the name bound above it (languages that\ndeclare `ordered_declarations`)."
-        }
-      },
-      "required": [
-        "kind",
-        "from",
-        "to",
-        "resolution"
-      ],
-      "type": "object"
-    },
-    "EdgeKind": {
-      "description": "The relation an edge states between its endpoints.",
-      "enum": [
-        "calls",
-        "references",
-        "imports",
-        "contains",
-        "implements",
-        "accesses-private"
-      ],
-      "type": "string"
-    },
     "EditParams": {
       "description": "Params of `lighthouse/edit`: the agent changes the files of `dir` as the\nprompt says.",
       "properties": {
@@ -904,13 +852,6 @@
           },
           "type": "array"
         },
-        "edges": {
-          "default": [],
-          "items": {
-            "$ref": "#/$defs/Edge"
-          },
-          "type": "array"
-        },
         "file": {
           "$ref": "#/$defs/FileInfo"
         },
@@ -925,6 +866,13 @@
           "default": [],
           "items": {
             "$ref": "#/$defs/Module"
+          },
+          "type": "array"
+        },
+        "references": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Reference"
           },
           "type": "array"
         },
@@ -987,13 +935,6 @@
           "description": "The function implements a method that a trait or interface declares\nelsewhere (a method of a trait impl in Rust). Added in 0.1 before 1.0.",
           "type": "boolean"
         },
-        "implements": {
-          "description": "The method of a project trait that this function implements, as a\nsymbol id (a method of `impl Trait for T` in Rust); it tells two traits\nthat share a method name apart. Added in 0.9.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "manual_assertions": {
           "description": "Checks of a test file's function written out by hand: an `if` that\ncompares and whose only effect is to fail the test. Added in 0.1\nbefore 1.0; zero when the plugin does not count them.",
           "format": "uint32",
@@ -1035,13 +976,6 @@
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
-        },
-        "steps": {
-          "description": "The top-level statements of the body, in source order (capability\n`steps`); a function without a body has none. Added in 0.9.",
-          "items": {
-            "$ref": "#/$defs/Step"
-          },
-          "type": "array"
         },
         "symbol": {
           "type": "string"
@@ -1259,7 +1193,7 @@
         },
         "capabilities": {
           "default": [],
-          "description": "Known values: `semantic-edges`, `extent`, `reference-sites`,\n`complete-references`, `overlays`, `source-ast` and `steps`.\nHosts ignore unknown values. `comments` is not one: it is derived from\n`comments` above, and a manifest that lists it is refused.",
+          "description": "Known values: `semantic-references`, `extent`,\n`complete-references`, `overlays` and `source-ast`.\nHosts ignore unknown values. `comments` is not one: it is derived from\n`comments` above, and a manifest that lists it is refused.",
           "items": {
             "type": "string"
           },
@@ -1304,7 +1238,7 @@
           "type": "array"
         },
         "ordered_declarations": {
-          "description": "The language evaluates a file's declarations in the order they are\nwritten (Python, JavaScript, TypeScript): a name must be bound above\nthe code that uses it as the module loads. The host then keeps the\nedges whose `when` is `load` in order when it moves declarations;\nlanguages with order-free package scope (Go, Rust) leave it unset.",
+          "description": "The language evaluates a file's declarations in the order they are\nwritten (Python, JavaScript, TypeScript): a name must be bound above\nthe code that uses it as the module loads. The host then keeps the\nreferences whose `when` is `load` in order when it moves declarations;\nlanguages with order-free package scope (Go, Rust) leave it unset.",
           "type": "boolean"
         },
         "priority": {
@@ -1484,7 +1418,7 @@
       "type": "object"
     },
     "Node": {
-      "description": "An edge endpoint: a whole module or one symbol.",
+      "description": "A reference endpoint: a whole module or one symbol.",
       "oneOf": [
         {
           "additionalProperties": false,
@@ -1623,8 +1557,77 @@
       ],
       "type": "object"
     },
+    "Reference": {
+      "description": "One place where code names a declaration: a call, a read, a write, a type\nuse or an import. A name used at several places is one reference per place.",
+      "properties": {
+        "external": {
+          "description": "The target is declared outside the project, and is not looked up in it.\nThe provider says so; the host does not infer it.",
+          "type": "boolean"
+        },
+        "from": {
+          "$ref": "#/$defs/Node",
+          "description": "The declaration that holds the place: a symbol, or the module of the\nfile when the place is at the top level."
+        },
+        "kind": {
+          "$ref": "#/$defs/ReferenceKind"
+        },
+        "resolution": {
+          "$ref": "#/$defs/Resolution"
+        },
+        "span": {
+          "$ref": "#/$defs/Span",
+          "description": "The span of the identifier that names the target."
+        },
+        "to": {
+          "description": "A module path, a symbol id, or a kind-less symbol id\n(`module::owner::name`) that names exactly one symbol.",
+          "type": "string"
+        },
+        "when": {
+          "$ref": "#/$defs/When",
+          "description": "When the use is evaluated: `call` (the default) when the code that\nholds it runs, `load` when it runs as the module executes, as the\ninitializer of a variable or a class field, a decorator, a class base\nor a default argument (Python), or the top-level code of the file. A\n`load` use of a name needs the name bound above it (languages that\ndeclare `ordered_declarations`)."
+        }
+      },
+      "required": [
+        "kind",
+        "from",
+        "to",
+        "resolution",
+        "span"
+      ],
+      "type": "object"
+    },
+    "ReferenceKind": {
+      "description": "What a reference does with its target.",
+      "oneOf": [
+        {
+          "const": "call",
+          "description": "The name is called, constructed or used as a decorator.",
+          "type": "string"
+        },
+        {
+          "const": "read",
+          "description": "Everything else that uses the value of the name.",
+          "type": "string"
+        },
+        {
+          "const": "write",
+          "description": "The name is assigned, incremented or deleted; a compound assignment is\none write.",
+          "type": "string"
+        },
+        {
+          "const": "type",
+          "description": "The name is in a type position, a conversion, a composite literal or a\nbase.",
+          "type": "string"
+        },
+        {
+          "const": "import",
+          "description": "An import as written; its target is a module.",
+          "type": "string"
+        }
+      ]
+    },
     "Resolution": {
-      "description": "How reliable an edge's target is.",
+      "description": "How reliable a reference's target is.",
       "oneOf": [
         {
           "const": "semantic",
@@ -1638,7 +1641,7 @@
         },
         {
           "const": "heuristic",
-          "description": "A guess: the edge says the source may use the target, never that it\ndoes. Analyzers that count calls or dependencies ignore such edges; a\nrule asking whether something might be used may honor them.",
+          "description": "A guess: the reference says the source may use the target, never that it\ndoes. Analyzers that count calls or dependencies ignore such references; a\nrule asking whether something might be used may honor them.",
           "type": "string"
         }
       ]
@@ -1754,131 +1757,6 @@
       ],
       "type": "object"
     },
-    "Step": {
-      "description": "One top-level statement of a function body, with the counts of the syntax\ninside it, closure bodies included. Counts use syntax alone, so every\nlanguage counts the same shapes.",
-      "properties": {
-        "calls": {
-          "description": "The calls in the step in source order, conversions and builtins left\nout.",
-          "items": {
-            "$ref": "#/$defs/StepCall"
-          },
-          "type": "array"
-        },
-        "guard": {
-          "description": "`if`: no `else`, and a body that only jumps, as `guard` of a `flow` entry.",
-          "type": "boolean"
-        },
-        "indexing": {
-          "description": "Index and slice expressions; not the instantiation of a generic.",
-          "format": "uint32",
-          "minimum": 0,
-          "type": "integer"
-        },
-        "kind": {
-          "$ref": "#/$defs/StepKind"
-        },
-        "literals": {
-          "description": "Number, string, character and byte literals, and one per composite\nliteral (a struct, array or slice value written out).",
-          "format": "uint32",
-          "minimum": 0,
-          "type": "integer"
-        },
-        "nested": {
-          "description": "Statements strictly inside the step, counted as `statements` counts.",
-          "format": "uint32",
-          "minimum": 0,
-          "type": "integer"
-        },
-        "operators": {
-          "description": "Binary arithmetic, bitwise and shift operators, compound assignments,\nincrements and decrements, and unary minus and bitwise complement;\nnot comparisons, logical operators, plain assignment or dereference.",
-          "format": "uint32",
-          "minimum": 0,
-          "type": "integer"
-        },
-        "span": {
-          "$ref": "#/$defs/Span",
-          "description": "The whole statement, a compound statement with its block."
-        }
-      },
-      "required": [
-        "span",
-        "kind"
-      ],
-      "type": "object"
-    },
-    "StepCall": {
-      "description": "A call in a step.",
-      "properties": {
-        "name": {
-          "description": "The callee, qualified, without arguments. Go: `importpath.Func`,\n`importpath.Type.Method` (pointer stripped; `error.Error`; `.Method` on a\ntype parameter or unnamed type), `importpath.Var` for a function value of\nanother package, else as written. Rust: a path as written (`foo::bar`,\n`tracing::info!`), a method as `.method`. Empty when it has no name.",
-          "type": "string"
-        },
-        "site": {
-          "$ref": "#/$defs/Span",
-          "description": "The identifier that names the callee, as the `site` of the `calls` edge\nto a project callee is."
-        }
-      },
-      "required": [
-        "name",
-        "site"
-      ],
-      "type": "object"
-    },
-    "StepKind": {
-      "description": "What kind of statement a step is.",
-      "oneOf": [
-        {
-          "const": "assign",
-          "description": "An assignment or definition with a value, a `let` with an initializer,\nan increment.",
-          "type": "string"
-        },
-        {
-          "const": "declare",
-          "description": "A declaration without a value: Go `var x T`, `const`, `type`; Rust\n`let x;`.",
-          "type": "string"
-        },
-        {
-          "const": "call",
-          "description": "A statement run for its effect: an expression, a macro, a channel send.",
-          "type": "string"
-        },
-        {
-          "const": "return",
-          "description": "`return`, and the tail expression of a Rust body that is not itself an\n`if`, `match`, loop or block.",
-          "type": "string"
-        },
-        {
-          "const": "jump",
-          "description": "`break`, `continue`, `goto`.",
-          "type": "string"
-        },
-        {
-          "const": "defer",
-          "description": "Go `defer` and `go`.",
-          "type": "string"
-        },
-        {
-          "const": "if",
-          "description": "A conditional, with its `else` chain.",
-          "type": "string"
-        },
-        {
-          "const": "switch",
-          "description": "`switch`, type switch, `select`, `match`.",
-          "type": "string"
-        },
-        {
-          "const": "loop",
-          "description": "Every loop form.",
-          "type": "string"
-        },
-        {
-          "const": "block",
-          "description": "A bare or labeled block, `unsafe`.",
-          "type": "string"
-        }
-      ]
-    },
     "Supports": {
       "description": "What a model can do, as OpenAI's model object lists it.",
       "properties": {
@@ -1899,10 +1777,6 @@
             "string",
             "null"
           ]
-        },
-        "edges": {
-          "description": "The host adds an `implements` edge from every type that provides what\nthe interface requires.",
-          "type": "boolean"
         },
         "embedded": {
           "description": "A field that embeds its type (a Go field written without a name), whose\nmethods the struct gets as its own. Added in 0.9.",
@@ -1926,6 +1800,17 @@
         "id": {
           "description": "`module::owner::name#kind`, see docs/plugin-protocol.md.",
           "type": "string"
+        },
+        "implementable": {
+          "description": "The host states `implements` on every type that provides what the\ninterface requires.",
+          "type": "boolean"
+        },
+        "implements": {
+          "description": "The declarations this one implements, as symbol ids or kind-less symbol\nids (`module::owner::name`): the interfaces a type declares it\nimplements (a Rust `impl Trait for T`, a TypeScript `implements`\nclause, a Python base class that is a contract), and for a method the\nmethod of a project trait it implements. A language that satisfies\ninterfaces by structure states none: the host settles them from\n`provides` and `requires`. Added in 0.13.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "kind": {
           "$ref": "#/$defs/SymbolKind"
@@ -2095,7 +1980,7 @@
           "type": "string"
         },
         "targets": {
-          "description": "Symbols the test calls or references, as edge targets.",
+          "description": "Symbols the test calls or references, as reference targets.",
           "items": {
             "type": "string"
           },
@@ -2440,7 +2325,7 @@
       "type": "string"
     },
     "When": {
-      "description": "When an edge's use is evaluated.",
+      "description": "When the use a reference states is evaluated.",
       "oneOf": [
         {
           "const": "call",

@@ -9,8 +9,8 @@ use lighthouse_engine::{Engine, Planted, RuleTester};
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        Capability, Comment, Edge, EdgeKind, File, Flow, Fragment, FunctionSummary, Module, Node,
-        Place, Resolution, Step, Symbol, SymbolId, SymbolKind, Target, TestCase, TestStyle,
+        Capability, Comment, File, Flow, Fragment, FunctionSummary, Module, Node, Place, Reference,
+        ReferenceKind, Resolution, Symbol, SymbolId, SymbolKind, Target, TestCase, TestStyle,
         Visibility,
     },
 };
@@ -70,7 +70,7 @@ impl Plugin for Fixture {
     // when a test asks for them: rules apply to the languages they list.
     fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
         let go = LanguageManifest {
-            capabilities: vec![Capability::Steps, Capability::Overlays],
+            capabilities: vec![Capability::Overlays],
             conventions: Conventions {
                 test_globs: vec!["**/*_test.ucm".to_owned()],
                 constructor_prefixes: ["New", "new", "MustNew", "mustNew"]
@@ -82,7 +82,7 @@ impl Plugin for Fixture {
         }
         .with_comments(Comments::line("//").with_block("/*", "*/"));
         let python = LanguageManifest {
-            capabilities: vec![Capability::Steps],
+            capabilities: Vec::new(),
             conventions: Conventions {
                 test_globs: vec!["**/*_pytest.pyu".to_owned()],
                 test_naming: TestNaming {
@@ -110,7 +110,7 @@ pub struct World {
     pub symbols: Vec<Symbol>,
     /// The place of each symbol, in the order of `symbols`.
     pub places: Vec<Place>,
-    pub edges: Vec<Edge>,
+    pub references: Vec<Reference>,
     pub summaries: Vec<FunctionSummary>,
     pub comments: Vec<Comment>,
     pub tests: Vec<TestCase>,
@@ -158,6 +158,7 @@ impl World {
             type_ref: None,
             embedded: false,
             implementation: false,
+            implements: Vec::new(),
         };
         self.places.push(Place::new(symbol.id.clone(), at(line)));
         self.symbols.push(symbol.clone());
@@ -223,31 +224,27 @@ impl World {
             manual_assertions: 0,
             constructs: false,
             configures: None,
-            implements: None,
-            steps: Vec::new(),
         });
     }
 
-    /// The top-level statements of a function with a summary.
-    pub fn steps(&mut self, symbol: &Symbol, steps: Vec<Step>) {
-        let summary = self
-            .summaries
-            .iter_mut()
-            .find(|s| s.symbol == symbol.id)
-            .unwrap();
-        summary.top_level = u32::try_from(steps.len()).unwrap();
-        summary.steps = steps;
-    }
-
-    pub fn edge(&mut self, kind: EdgeKind, from: &Symbol, to: &Symbol) {
-        self.edges.push(Edge {
+    pub fn edge(&mut self, kind: ReferenceKind, from: &Symbol, to: &Symbol) {
+        self.references.push(Reference {
             kind,
             from: Node::Symbol(from.id.clone()),
             to: Target::Path(to.id.as_str().to_owned()),
             resolution: Resolution::Syntactic,
-            site: None,
+            span: Span::at(1, 1),
             when: Default::default(),
+            external: false,
         });
+    }
+
+    /// The type `ty` implements the interface.
+    pub fn implements(&mut self, ty: &Symbol, interface: &Symbol) {
+        let at = self.symbols.iter().position(|s| s.id == ty.id).unwrap();
+        self.symbols[at]
+            .implements
+            .push(Target::Path(interface.id.as_str().to_owned()));
     }
 
     /// Module `from` imports module `to`.
@@ -268,9 +265,9 @@ impl World {
     }
 
     /// An edge from `from` to `to`, at `line` of the file of `from`.
-    pub fn edge_at(&mut self, kind: EdgeKind, from: &Symbol, to: &Symbol, line: u32) {
+    pub fn edge_at(&mut self, kind: ReferenceKind, from: &Symbol, to: &Symbol, line: u32) {
         self.edge(kind, from, to);
-        self.edges.last_mut().unwrap().site = Some(at(line));
+        self.references.last_mut().unwrap().span = at(line);
     }
 
     pub fn forward(&mut self, from: &Symbol, to: &Symbol) {
@@ -442,8 +439,8 @@ impl World {
                         .filter(|f| ids.contains(&&f.symbol))
                         .cloned()
                         .collect(),
-                    edges: self
-                        .edges
+                    references: self
+                        .references
                         .iter()
                         .filter(|e| matches!(&e.from, Node::Symbol(id) if ids.contains(&id)))
                         .cloned()
@@ -451,26 +448,28 @@ impl World {
                             self.imports
                                 .iter()
                                 .filter(|(from, _)| ids.iter().any(|id| id.module() == from))
-                                .map(|(from, to)| Edge {
-                                    kind: EdgeKind::Imports,
+                                .map(|(from, to)| Reference {
+                                    kind: ReferenceKind::Import,
                                     from: Node::Module(from.clone()),
                                     to: Target::Path(to.clone()),
                                     resolution: Resolution::Syntactic,
-                                    site: None,
+                                    span: Span::at(1, 1),
                                     when: Default::default(),
+                                    external: false,
                                 }),
                         )
                         .chain(
                             self.file_imports
                                 .iter()
                                 .filter(|i| i.file == *path)
-                                .map(|i| Edge {
-                                    kind: EdgeKind::Imports,
+                                .map(|i| Reference {
+                                    kind: ReferenceKind::Import,
                                     from: Node::Module(i.from.clone()),
                                     to: Target::Path(i.to.clone()),
                                     resolution: Resolution::Syntactic,
-                                    site: i.line.map(at),
+                                    span: i.line.map_or_else(|| Span::at(1, 1), at),
                                     when: Default::default(),
+                                    external: false,
                                 }),
                         )
                         .collect(),

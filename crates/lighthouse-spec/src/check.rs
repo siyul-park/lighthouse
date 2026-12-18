@@ -160,7 +160,7 @@ pub struct CelCheck {
 pub enum Select {
     Symbol,
     Function,
-    Edge,
+    Reference,
     Module,
     File,
     Test,
@@ -188,17 +188,17 @@ impl Select {
             Subject::Symbol => Some(Self::Symbol),
             Subject::File => Some(Self::File),
             Subject::Module => Some(Self::Module),
-            Subject::Edge => Some(Self::Edge),
+            Subject::Reference => Some(Self::Reference),
             Subject::Test => Some(Self::Test),
             Subject::Rule => Some(Self::Rule),
             Subject::Project => None,
         }
     }
 
-    /// Edges and modules are judged once over the project; the rest per file.
+    /// Modules and rules are judged once over the project; the rest per file.
     pub fn scope(self) -> RunScope {
         match self {
-            Self::Edge | Self::Module | Self::Rule => RunScope::Project,
+            Self::Module | Self::Rule => RunScope::Project,
             _ => RunScope::File,
         }
     }
@@ -208,7 +208,7 @@ impl Select {
         match self {
             Self::Symbol => "symbol",
             Self::Function => "function",
-            Self::Edge => "edge",
+            Self::Reference => "reference",
             Self::Module => "module",
             Self::File => "file",
             Self::Test => "test",

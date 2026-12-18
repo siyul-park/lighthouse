@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use lighthouse_model::{
     Span,
-    ucm::{Edge, EdgeKind, SymbolId, SymbolKind},
+    ucm::{Reference, ReferenceKind, SymbolId, SymbolKind},
 };
 
 use super::*;
@@ -20,13 +20,13 @@ fn mapped(text: &str) -> MappedText {
     }
 }
 
-fn edges_of(text: &str) -> Vec<Edge> {
+fn references_of(text: &str) -> Vec<Reference> {
     let program = cel::Env::stdlib().compile(text).unwrap();
     let mut external = BTreeMap::new();
     let from = SymbolId::new("cel", &["doc"], "expression", SymbolKind::Function);
-    let (_, edges) =
+    let (_, references) =
         Analysis::new(&[], &[], &mut external).run(&program, &mapped(text), &from, ("doc", ""));
-    edges
+    references
 }
 
 /// The text a span covers on the first line of `text`.
@@ -36,27 +36,27 @@ fn covered(text: &str, span: Span) -> &str {
     &text[span.start.col as usize - 1..span.end.col as usize - 1]
 }
 
-fn site_texts(text: &str, kind: EdgeKind) -> Vec<String> {
-    edges_of(text)
+fn site_texts(text: &str, kind: ReferenceKind) -> Vec<String> {
+    references_of(text)
         .iter()
-        .filter(|edge| edge.kind == kind)
-        .map(|edge| covered(text, edge.site.unwrap()).to_owned())
+        .filter(|reference| reference.kind == kind)
+        .map(|reference| covered(text, reference.span).to_owned())
         .collect()
 }
 
 #[test]
 fn a_reference_site_covers_the_identifier_and_nothing_past_it() {
     assert_eq!(
-        site_texts("alpha + beta", EdgeKind::References),
+        site_texts("alpha + beta", ReferenceKind::Read),
         ["alpha", "beta"]
     );
 }
 
 #[test]
 fn a_call_site_is_the_name_of_the_function() {
-    assert_eq!(site_texts("size(name)", EdgeKind::Calls), ["size"]);
+    assert_eq!(site_texts("size(name)", ReferenceKind::Call), ["size"]);
     assert_eq!(
-        site_texts("name.startsWith('a')", EdgeKind::Calls),
+        site_texts("name.startsWith('a')", ReferenceKind::Call),
         ["startsWith"]
     );
 }
@@ -64,14 +64,14 @@ fn a_call_site_is_the_name_of_the_function() {
 #[test]
 fn a_field_site_is_the_field_without_its_dot() {
     assert_eq!(
-        site_texts("rec.name.first", EdgeKind::References),
+        site_texts("rec.name.first", ReferenceKind::Read),
         ["rec", "name", "first"]
     );
 }
 
 #[test]
 fn a_site_after_non_ascii_text_stays_on_its_bytes() {
-    let sites = site_texts("'é' == other", EdgeKind::References);
+    let sites = site_texts("'é' == other", ReferenceKind::Read);
     assert_eq!(sites, ["other"]);
 }
 

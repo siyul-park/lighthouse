@@ -2,522 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "signatures"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "signatures::Config#type"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Config#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "signatures::Config::name#field"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Config#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "signatures::Config::parent#field"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Config#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "signatures::Config::retries#field"
-        },
-        {
-          "from": {
-            "module": "signatures"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "signatures::Service#type"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Service#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "signatures::Service::__init__#method"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Service#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "signatures::Service::fetch#method"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Service#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "signatures::Service::load#method"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Service#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "signatures::Service::create#method"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Service#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "signatures::Service::pure#method"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Service#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "signatures::Service::wrapped#method"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Service#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "signatures::Service::untyped#method"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Service#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "signatures::Service::config#field"
-        },
-        {
-          "from": {
-            "module": "signatures"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "signatures::make#function"
-        },
-        {
-          "from": {
-            "module": "signatures"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "signatures::forward#function"
-        },
-        {
-          "from": {
-            "module": "signatures"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "signatures::passthrough#function"
-        },
-        {
-          "from": {
-            "module": "signatures"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "signatures::thing#function"
-        },
-        {
-          "from": {
-            "module": "signatures"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 35,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "__future__"
-        },
-        {
-          "from": {
-            "module": "signatures"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 34,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
-          },
-          "to": "dataclasses"
-        },
-        {
-          "from": {
-            "module": "signatures"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 43,
-              "line": 4
-            },
-            "start": {
-              "col": 1,
-              "line": 4
-            }
-          },
-          "to": "typing"
-        },
-        {
-          "from": {
-            "module": "signatures"
-          },
-          "kind": "imports",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 28,
-              "line": 7
-            },
-            "start": {
-              "col": 5,
-              "line": 7
-            }
-          },
-          "to": "other"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Config::parent#field"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 28,
-              "line": 13
-            },
-            "start": {
-              "col": 22,
-              "line": 13
-            }
-          },
-          "to": "signatures::Config#type"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Service::__init__#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 38,
-              "line": 18
-            },
-            "start": {
-              "col": 32,
-              "line": 18
-            }
-          },
-          "to": "signatures::Config#type"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Service::__init__#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 20,
-              "line": 19
-            },
-            "start": {
-              "col": 14,
-              "line": 19
-            }
-          },
-          "to": "signatures::Service::config#field"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Service::fetch#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 80,
-              "line": 21
-            },
-            "start": {
-              "col": 74,
-              "line": 21
-            }
-          },
-          "to": "signatures::Config#type"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Service::fetch#method"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 25,
-              "line": 22
-            },
-            "start": {
-              "col": 21,
-              "line": 22
-            }
-          },
-          "to": "signatures::Service::load#method"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Service::load#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 79,
-              "line": 24
-            },
-            "start": {
-              "col": 73,
-              "line": 24
-            }
-          },
-          "to": "signatures::Config#type"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Service::create#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 35,
-              "line": 28
-            },
-            "start": {
-              "col": 29,
-              "line": 28
-            }
-          },
-          "to": "signatures::Config#type"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Service::create#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 47,
-              "line": 28
-            },
-            "start": {
-              "col": 40,
-              "line": 28
-            }
-          },
-          "to": "signatures::Service#type"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Service::create#method"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 29
-            },
-            "start": {
-              "col": 16,
-              "line": 29
-            }
-          },
-          "to": "signatures::Service::__init__#method"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Service::pure#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 30,
-              "line": 32
-            },
-            "start": {
-              "col": 24,
-              "line": 32
-            }
-          },
-          "to": "signatures::Config#type"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Service::pure#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 22,
-              "line": 33
-            },
-            "start": {
-              "col": 16,
-              "line": 33
-            }
-          },
-          "to": "signatures::Config#type"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Service::wrapped#method"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 25,
-              "line": 36
-            },
-            "start": {
-              "col": 21,
-              "line": 36
-            }
-          },
-          "to": "signatures::Service::load#method"
-        },
-        {
-          "from": {
-            "symbol": "signatures::make#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 30,
-              "line": 42
-            },
-            "start": {
-              "col": 24,
-              "line": 42
-            }
-          },
-          "to": "signatures::Config#type"
-        },
-        {
-          "from": {
-            "symbol": "signatures::make#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 18,
-              "line": 43
-            },
-            "start": {
-              "col": 12,
-              "line": 43
-            }
-          },
-          "to": "signatures::Config#type"
-        },
-        {
-          "from": {
-            "symbol": "signatures::forward#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 16,
-              "line": 47
-            },
-            "start": {
-              "col": 12,
-              "line": 47
-            }
-          },
-          "to": "signatures::make#function"
-        },
-        {
-          "from": {
-            "symbol": "signatures::passthrough#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 16,
-              "line": 51
-            },
-            "start": {
-              "col": 12,
-              "line": 51
-            }
-          },
-          "to": "signatures::make#function"
-        },
-        {
-          "from": {
-            "symbol": "signatures::thing#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 41,
-              "line": 54
-            },
-            "start": {
-              "col": 35,
-              "line": 54
-            }
-          },
-          "to": "signatures::Config#type"
-        }
-      ],
       "file": {
         "path": "signatures.py"
       },
@@ -810,6 +294,390 @@
       "modules": [
         {
           "path": "signatures"
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "signatures"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 35,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "__future__"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "signatures"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 34,
+              "line": 3
+            },
+            "start": {
+              "col": 1,
+              "line": 3
+            }
+          },
+          "to": "dataclasses"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "signatures"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 43,
+              "line": 4
+            },
+            "start": {
+              "col": 1,
+              "line": 4
+            }
+          },
+          "to": "typing"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "signatures"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 28,
+              "line": 7
+            },
+            "start": {
+              "col": 5,
+              "line": 7
+            }
+          },
+          "to": "other"
+        },
+        {
+          "from": {
+            "symbol": "signatures::Config::parent#field"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 28,
+              "line": 13
+            },
+            "start": {
+              "col": 22,
+              "line": 13
+            }
+          },
+          "to": "signatures::Config#type"
+        },
+        {
+          "from": {
+            "symbol": "signatures::Service::__init__#method"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 38,
+              "line": 18
+            },
+            "start": {
+              "col": 32,
+              "line": 18
+            }
+          },
+          "to": "signatures::Config#type"
+        },
+        {
+          "from": {
+            "symbol": "signatures::Service::__init__#method"
+          },
+          "kind": "write",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 20,
+              "line": 19
+            },
+            "start": {
+              "col": 14,
+              "line": 19
+            }
+          },
+          "to": "signatures::Service::config#field"
+        },
+        {
+          "from": {
+            "symbol": "signatures::Service::fetch#method"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 80,
+              "line": 21
+            },
+            "start": {
+              "col": 74,
+              "line": 21
+            }
+          },
+          "to": "signatures::Config#type"
+        },
+        {
+          "from": {
+            "symbol": "signatures::Service::fetch#method"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 25,
+              "line": 22
+            },
+            "start": {
+              "col": 21,
+              "line": 22
+            }
+          },
+          "to": "signatures::Service::load#method"
+        },
+        {
+          "from": {
+            "symbol": "signatures::Service::load#method"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 79,
+              "line": 24
+            },
+            "start": {
+              "col": 73,
+              "line": 24
+            }
+          },
+          "to": "signatures::Config#type"
+        },
+        {
+          "from": {
+            "symbol": "signatures::Service::create#method"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 35,
+              "line": 28
+            },
+            "start": {
+              "col": 29,
+              "line": 28
+            }
+          },
+          "to": "signatures::Config#type"
+        },
+        {
+          "from": {
+            "symbol": "signatures::Service::create#method"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 47,
+              "line": 28
+            },
+            "start": {
+              "col": 40,
+              "line": 28
+            }
+          },
+          "to": "signatures::Service#type"
+        },
+        {
+          "from": {
+            "symbol": "signatures::Service::create#method"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 29
+            },
+            "start": {
+              "col": 16,
+              "line": 29
+            }
+          },
+          "to": "signatures::Service::__init__#method"
+        },
+        {
+          "from": {
+            "symbol": "signatures::Service::pure#method"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 30,
+              "line": 32
+            },
+            "start": {
+              "col": 24,
+              "line": 32
+            }
+          },
+          "to": "signatures::Config#type"
+        },
+        {
+          "from": {
+            "symbol": "signatures::Service::pure#method"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 22,
+              "line": 33
+            },
+            "start": {
+              "col": 16,
+              "line": 33
+            }
+          },
+          "to": "signatures::Config#type"
+        },
+        {
+          "from": {
+            "symbol": "signatures::Service::wrapped#method"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 25,
+              "line": 36
+            },
+            "start": {
+              "col": 21,
+              "line": 36
+            }
+          },
+          "to": "signatures::Service::load#method"
+        },
+        {
+          "from": {
+            "symbol": "signatures::make#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 30,
+              "line": 42
+            },
+            "start": {
+              "col": 24,
+              "line": 42
+            }
+          },
+          "to": "signatures::Config#type"
+        },
+        {
+          "from": {
+            "symbol": "signatures::make#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 43
+            },
+            "start": {
+              "col": 12,
+              "line": 43
+            }
+          },
+          "to": "signatures::Config#type"
+        },
+        {
+          "from": {
+            "symbol": "signatures::forward#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 47
+            },
+            "start": {
+              "col": 12,
+              "line": 47
+            }
+          },
+          "to": "signatures::make#function"
+        },
+        {
+          "from": {
+            "symbol": "signatures::passthrough#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 51
+            },
+            "start": {
+              "col": 12,
+              "line": 51
+            }
+          },
+          "to": "signatures::make#function"
+        },
+        {
+          "from": {
+            "symbol": "signatures::thing#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 41,
+              "line": 54
+            },
+            "start": {
+              "col": 35,
+              "line": 54
+            }
+          },
+          "to": "signatures::Config#type"
         }
       ],
       "symbols": [

@@ -17,32 +17,6 @@
           "text": "// Sink takes what is written to it."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "api"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "api::Sink#interface"
-        },
-        {
-          "from": {
-            "symbol": "api::Sink#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "api::Sink::Close#method"
-        },
-        {
-          "from": {
-            "symbol": "api::Sink#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "api::Sink::Flush#method"
-        }
-      ],
       "file": {
         "path": "api/api.go"
       },
@@ -53,10 +27,10 @@
           "path": "api"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "Sink takes what is written to it.",
-          "edges": true,
           "extent": {
             "end": {
               "col": 2,
@@ -69,6 +43,7 @@
           },
           "file": "api/api.go",
           "id": "api::Sink#interface",
+          "implementable": true,
           "kind": "interface",
           "name": "Sink",
           "requires": [
@@ -191,32 +166,6 @@
           "text": "// Flush flushes."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "impl"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "impl::File#type"
-        },
-        {
-          "from": {
-            "symbol": "impl::File#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "impl::File::Close#method"
-        },
-        {
-          "from": {
-            "symbol": "impl::File#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "impl::File::Flush#method"
-        }
-      ],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -260,21 +209,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 42,
-                  "line": 7
-                },
-                "start": {
-                  "col": 32,
-                  "line": 7
-                }
-              }
-            }
-          ],
           "symbol": "impl::File::Close#method",
           "tokens": 4,
           "top_level": 1
@@ -302,6 +236,7 @@
           "path": "impl"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "File is a sink that never names the interface.",

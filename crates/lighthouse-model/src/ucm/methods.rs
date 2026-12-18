@@ -17,7 +17,7 @@ use lighthouse_graph::{Error, Graph};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Edge, EdgeKind, Fragment, Node, Resolution, SymbolId, Target, When,
+    Fragment, SymbolId, Target,
     kinds::{IMPLEMENTS, MEMBERS, METHODS, PAYLOAD, Payload, SETTLED},
 };
 
@@ -44,14 +44,14 @@ pub struct Provided {
     pub keys: Vec<String>,
 }
 
-/// An interface and the keys of the methods it requires, sorted. It has
-/// `edges` when a type that satisfies it implements it as an edge.
+/// An interface and the keys of the methods it requires, sorted. It is
+/// `implementable` when a type that satisfies it states that it implements it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Required {
     pub symbol: SymbolId,
     pub at: At,
     pub keys: Vec<String>,
-    pub edges: bool,
+    pub implementable: bool,
 }
 
 /// A method that implements an interface if one requires its key and a type
@@ -63,8 +63,8 @@ pub struct Pending {
     pub carriers: Vec<SymbolId>,
 }
 
-/// Where a declaration starts: the order in which the edges of a file are
-/// written.
+/// Where a declaration starts: the order in which the declarations of a file
+/// are written.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct At {
     pub file: String,
@@ -79,27 +79,28 @@ pub struct Implemented {
 }
 
 /// What settling decided for the types and methods of one unit: the
-/// `implements` edges in the order of the types, then of the interfaces, and
-/// the methods that implement an interface.
+/// interfaces each type implements, in the order of the types, then of the
+/// interfaces, and the methods that implement an interface.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settled {
-    pub edges: Vec<(SymbolId, SymbolId)>,
+    pub implements: Vec<(SymbolId, SymbolId)>,
     pub methods: BTreeSet<SymbolId>,
 }
 
 impl Settled {
-    /// Adds to `part` the edges from the types it declares and marks the
-    /// methods it declares that implement an interface.
+    /// States on the types of `part` the interfaces they implement and marks
+    /// the methods it declares that implement an interface.
     pub(super) fn apply(&self, part: &mut Fragment) {
-        let declared: BTreeSet<&SymbolId> = part.symbols.iter().map(|s| &s.id).collect();
-        let edges: Vec<Edge> = self
-            .edges
-            .iter()
-            .filter(|(from, _)| declared.contains(from))
-            .map(|(from, to)| edge(from, to))
-            .collect();
-        part.edges.extend(edges);
+        let mut implemented: HashMap<&SymbolId, Vec<&SymbolId>> = HashMap::new();
+        for (from, to) in &self.implements {
+            implemented.entry(from).or_default().push(to);
+        }
         for symbol in &mut part.symbols {
+            if let Some(interfaces) = implemented.get(&symbol.id) {
+                symbol
+                    .implements
+                    .extend(interfaces.iter().map(|to| target(to)));
+            }
             if self.methods.contains(&symbol.id) {
                 symbol.implementation = true;
             }
@@ -149,12 +150,14 @@ pub(super) fn implements(graph: &Graph, language: &String) -> Result<Implemented
     let mut out = Implemented::default();
     for (unit, provided) in &types {
         let satisfied = satisfied(&provided.keys, &interfaces, &wanting);
-        let edges = satisfied.into_iter().filter(|at| interfaces[*at].edges);
+        let implemented = satisfied
+            .into_iter()
+            .filter(|at| interfaces[*at].implementable);
         out.units
             .entry((*unit).clone())
             .or_default()
-            .edges
-            .extend(edges.map(|at| (provided.symbol.clone(), interfaces[at].symbol.clone())));
+            .implements
+            .extend(implemented.map(|at| (provided.symbol.clone(), interfaces[at].symbol.clone())));
     }
     let mut carried: HashMap<&SymbolId, &Provided> = HashMap::new();
     for (_, provided) in &types {
@@ -176,7 +179,7 @@ pub(super) fn implements(graph: &Graph, language: &String) -> Result<Implemented
 }
 
 /// Adds to the fragments of a unit what settling its method sets decided: the
-/// edges from their types and the methods that implement an interface.
+/// interfaces their types implement and the methods that implement an interface.
 pub(super) fn settle(
     graph: &Graph,
     at: &(String, String),
@@ -246,18 +249,11 @@ fn includes(have: &[String], need: &[String]) -> bool {
     need.iter().all(|key| have.any(|k| k == key))
 }
 
-/// The `implements` edge from a type to an interface.
-fn edge(from: &SymbolId, to: &SymbolId) -> Edge {
-    let target = to
+/// The kind-less path of an interface a type implements.
+fn target(to: &SymbolId) -> Target {
+    let path = to
         .as_str()
         .rsplit_once('#')
         .map_or(to.as_str(), |(id, _)| id);
-    Edge {
-        kind: EdgeKind::Implements,
-        from: Node::Symbol(from.clone()),
-        to: Target::Path(target.to_owned()),
-        resolution: Resolution::Semantic,
-        site: None,
-        when: When::Call,
-    }
+    Target::Path(path.to_owned())
 }

@@ -2,391 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "src/sig"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/sig::Config#interface"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Config#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/sig::Config::name#field"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Config#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/sig::Config::retries#field"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Config#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/sig::Config::parent#field"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Config#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/sig::Config::items#field"
-        },
-        {
-          "from": {
-            "module": "src/sig"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/sig::Local#type"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Local#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/sig::Local::x#field"
-        },
-        {
-          "from": {
-            "module": "src/sig"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/sig::Service#type"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Service#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/sig::Service::constructor#method"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Service#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/sig::Service::config#field"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Service#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/sig::Service::load#method"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Service#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/sig::Service::touch#method"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Service#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/sig::Service::find#method"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Service#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/sig::Service::create#method"
-        },
-        {
-          "from": {
-            "module": "src/sig"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/sig::build#function"
-        },
-        {
-          "from": {
-            "module": "src/sig"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/sig::fail#function"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Config::parent#field"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 17,
-              "line": 4
-            },
-            "start": {
-              "col": 11,
-              "line": 4
-            }
-          },
-          "to": "src/sig::Config#interface",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Config::items#field"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 16,
-              "line": 5
-            },
-            "start": {
-              "col": 10,
-              "line": 5
-            }
-          },
-          "to": "src/sig::Config#interface",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Service::constructor#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 37,
-              "line": 11
-            },
-            "start": {
-              "col": 15,
-              "line": 11
-            }
-          },
-          "to": "src/sig::Service::config#field",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Service::config#field"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 37,
-              "line": 11
-            },
-            "start": {
-              "col": 31,
-              "line": 11
-            }
-          },
-          "to": "src/sig::Config#interface"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Service::load#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 41,
-              "line": 13
-            },
-            "start": {
-              "col": 35,
-              "line": 13
-            }
-          },
-          "to": "src/sig::Config#interface"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Service::load#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 28,
-              "line": 14
-            },
-            "start": {
-              "col": 22,
-              "line": 14
-            }
-          },
-          "to": "src/sig::Service::config#field"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Service::find#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 20,
-              "line": 19
-            },
-            "start": {
-              "col": 15,
-              "line": 19
-            }
-          },
-          "to": "src/sig::Local#type"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Service::find#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 48,
-              "line": 19
-            },
-            "start": {
-              "col": 42,
-              "line": 19
-            }
-          },
-          "to": "src/sig::Config#interface"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Service::create#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 31,
-              "line": 25
-            },
-            "start": {
-              "col": 25,
-              "line": 25
-            }
-          },
-          "to": "src/sig::Config#interface"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Service::create#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 41,
-              "line": 25
-            },
-            "start": {
-              "col": 34,
-              "line": 25
-            }
-          },
-          "to": "src/sig::Service#type"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::Service::create#method"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 23,
-              "line": 26
-            },
-            "start": {
-              "col": 16,
-              "line": 26
-            }
-          },
-          "to": "src/sig::Service::constructor#method"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::build#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 37,
-              "line": 30
-            },
-            "start": {
-              "col": 31,
-              "line": 30
-            }
-          },
-          "to": "src/sig::Config#interface"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::build#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 47,
-              "line": 30
-            },
-            "start": {
-              "col": 40,
-              "line": 30
-            }
-          },
-          "to": "src/sig::Service#type"
-        },
-        {
-          "from": {
-            "symbol": "src/sig::build#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 21,
-              "line": 31
-            },
-            "start": {
-              "col": 14,
-              "line": 31
-            }
-          },
-          "to": "src/sig::Service::constructor#method"
-        }
-      ],
       "file": {
         "path": "src/sig.ts"
       },
@@ -543,6 +158,263 @@
       "modules": [
         {
           "path": "src/sig"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "src/sig::Config::parent#field"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 4
+            },
+            "start": {
+              "col": 11,
+              "line": 4
+            }
+          },
+          "to": "src/sig::Config#interface",
+          "when": "load"
+        },
+        {
+          "from": {
+            "symbol": "src/sig::Config::items#field"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 5
+            },
+            "start": {
+              "col": 10,
+              "line": 5
+            }
+          },
+          "to": "src/sig::Config#interface",
+          "when": "load"
+        },
+        {
+          "from": {
+            "symbol": "src/sig::Service::constructor#method"
+          },
+          "kind": "write",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 37,
+              "line": 11
+            },
+            "start": {
+              "col": 15,
+              "line": 11
+            }
+          },
+          "to": "src/sig::Service::config#field",
+          "when": "load"
+        },
+        {
+          "from": {
+            "symbol": "src/sig::Service::config#field"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 37,
+              "line": 11
+            },
+            "start": {
+              "col": 31,
+              "line": 11
+            }
+          },
+          "to": "src/sig::Config#interface"
+        },
+        {
+          "from": {
+            "symbol": "src/sig::Service::load#method"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 41,
+              "line": 13
+            },
+            "start": {
+              "col": 35,
+              "line": 13
+            }
+          },
+          "to": "src/sig::Config#interface"
+        },
+        {
+          "from": {
+            "symbol": "src/sig::Service::load#method"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 28,
+              "line": 14
+            },
+            "start": {
+              "col": 22,
+              "line": 14
+            }
+          },
+          "to": "src/sig::Service::config#field"
+        },
+        {
+          "from": {
+            "symbol": "src/sig::Service::find#method"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 20,
+              "line": 19
+            },
+            "start": {
+              "col": 15,
+              "line": 19
+            }
+          },
+          "to": "src/sig::Local#type"
+        },
+        {
+          "from": {
+            "symbol": "src/sig::Service::find#method"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 48,
+              "line": 19
+            },
+            "start": {
+              "col": 42,
+              "line": 19
+            }
+          },
+          "to": "src/sig::Config#interface"
+        },
+        {
+          "from": {
+            "symbol": "src/sig::Service::create#method"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 31,
+              "line": 25
+            },
+            "start": {
+              "col": 25,
+              "line": 25
+            }
+          },
+          "to": "src/sig::Config#interface"
+        },
+        {
+          "from": {
+            "symbol": "src/sig::Service::create#method"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 41,
+              "line": 25
+            },
+            "start": {
+              "col": 34,
+              "line": 25
+            }
+          },
+          "to": "src/sig::Service#type"
+        },
+        {
+          "from": {
+            "symbol": "src/sig::Service::create#method"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 23,
+              "line": 26
+            },
+            "start": {
+              "col": 16,
+              "line": 26
+            }
+          },
+          "to": "src/sig::Service::constructor#method"
+        },
+        {
+          "from": {
+            "symbol": "src/sig::build#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 37,
+              "line": 30
+            },
+            "start": {
+              "col": 31,
+              "line": 30
+            }
+          },
+          "to": "src/sig::Config#interface"
+        },
+        {
+          "from": {
+            "symbol": "src/sig::build#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 47,
+              "line": 30
+            },
+            "start": {
+              "col": 40,
+              "line": 30
+            }
+          },
+          "to": "src/sig::Service#type"
+        },
+        {
+          "from": {
+            "symbol": "src/sig::build#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 21,
+              "line": 31
+            },
+            "start": {
+              "col": 14,
+              "line": 31
+            }
+          },
+          "to": "src/sig::Service::constructor#method"
         }
       ],
       "symbols": [

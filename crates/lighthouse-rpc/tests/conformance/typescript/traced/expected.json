@@ -2,52 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "src/use"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/use::twice#function"
-        },
-        {
-          "from": {
-            "module": "src/use"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 33,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "src/value"
-        },
-        {
-          "from": {
-            "symbol": "src/use::twice#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 4
-            },
-            "start": {
-              "col": 10,
-              "line": 4
-            }
-          },
-          "to": "src/value::value#const"
-        }
-      ],
       "file": {
         "path": "src/use.ts"
       },
@@ -74,6 +28,44 @@
       "modules": [
         {
           "path": "src/use"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "module": "src/use"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 33,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "src/value"
+        },
+        {
+          "from": {
+            "symbol": "src/use::twice#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 4
+            },
+            "start": {
+              "col": 10,
+              "line": 4
+            }
+          },
+          "to": "src/value::value#const"
         }
       ],
       "symbols": [
@@ -109,16 +101,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "src/value"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/value::value#const"
-        }
-      ],
       "file": {
         "path": "src/value.ts"
       },
@@ -128,6 +110,7 @@
           "path": "src/value"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

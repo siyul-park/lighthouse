@@ -1,6 +1,6 @@
 //! The Rust fences of host files, each a unit of its own, as rustdoc reads a
 //! doctest: its own crate that uses the crate around the Markdown file from
-//! outside, so a `use <crate>::` path is an edge to the crate's public symbols.
+//! outside, so a `use <crate>::` path is an reference to the crate's public symbols.
 //! `context.crate` names a module file instead, and the fence is code
 //! inside that module, where `crate::` and `super::` resolve.
 //!
@@ -17,7 +17,7 @@ use std::{
 };
 
 use lighthouse_protocol::{
-    EdgeKind, EmbeddedFile, EmbeddedRegion, FileInfo, Fragment, Incomplete, IndexParams,
+    EmbeddedFile, EmbeddedRegion, FileInfo, Fragment, Incomplete, IndexParams, ReferenceKind,
 };
 
 use crate::{
@@ -87,6 +87,7 @@ pub(crate) fn index(params: &IndexParams, files: &[&EmbeddedFile], options: &Opt
         })
         .collect();
     let mut unresolved = Vec::new();
+    let mut lost: BTreeMap<String, usize> = BTreeMap::new();
     for snippet in &snippets {
         let Some(file) = tree.file_of(&snippet.file) else {
             continue;
@@ -119,20 +120,26 @@ pub(crate) fn index(params: &IndexParams, files: &[&EmbeddedFile], options: &Opt
             source,
             lines: &lines,
         };
-        let fragment = remap.fragment(fragment, &snippet.host.path);
+        let (fragment, left_out) = remap.fragment(fragment, &snippet.host.path);
+        *lost.entry(snippet.host.path.clone()).or_insert(0) += left_out;
         let entry = by_host.entry(snippet.host.path.clone()).or_default();
         entry.file = fragment.file;
         entry.modules.extend(fragment.modules);
         entry.symbols.extend(fragment.symbols);
-        entry.edges.extend(fragment.edges);
+        entry.references.extend(fragment.references);
         entry.functions.extend(fragment.functions);
         entry.tests.extend(fragment.tests);
         entry.comments.extend(fragment.comments);
     }
+    for (path, count) in lost.into_iter().filter(|(_, count)| *count > 0) {
+        result.notices.push(format!(
+            "{path}: {count} reference(s) on text the page does not show were left out"
+        ));
+    }
     state_editions(&root, &snippets, &mut by_host, &mut result);
     if let Some(first) = unresolved.first() {
         result.notices.push(format!(
-            "{} Rust fence(s) use names the project does not hold (another crate, or what the prose defines); their edges stay syntactic, e.g. in {first}",
+            "{} Rust fence(s) use names the project does not hold (another crate, or what the prose defines); their references stay syntactic, e.g. in {first}",
             unresolved.len()
         ));
     }
@@ -341,12 +348,12 @@ fn add(tree: &mut Tree, snippet: &Snippet, none: usize, result: &mut Found) {
 /// Whether the fence imports what the project holds no module for, the
 /// standard library excepted.
 fn imports_unknown(fragment: &Fragment, tree: &Tree) -> bool {
-    fragment.edges.iter().any(|edge| {
-        edge.kind == EdgeKind::Imports
+    fragment.references.iter().any(|reference| {
+        reference.kind == ReferenceKind::Import
             && !matches!(
-                edge.to.split(['/', ':']).next(),
+                reference.to.split(['/', ':']).next(),
                 Some("std" | "core" | "alloc")
             )
-            && !tree.mods.iter().any(|module| module.path == edge.to)
+            && !tree.mods.iter().any(|module| module.path == reference.to)
     })
 }

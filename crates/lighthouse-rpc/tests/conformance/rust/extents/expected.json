@@ -127,196 +127,6 @@
           "text": "/// Checks the default."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "extents"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "extents::Limit#type"
-        },
-        {
-          "from": {
-            "symbol": "extents::Limit#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "extents::Limit::count#field"
-        },
-        {
-          "from": {
-            "module": "extents"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "extents::Kind#type"
-        },
-        {
-          "from": {
-            "symbol": "extents::Kind#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "extents::Kind::Fast#variant"
-        },
-        {
-          "from": {
-            "symbol": "extents::Kind#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "extents::Kind::Slow#variant"
-        },
-        {
-          "from": {
-            "module": "extents"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "extents::extra#function"
-        },
-        {
-          "from": {
-            "symbol": "extents::Limit#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "extents::Limit::new#method"
-        },
-        {
-          "from": {
-            "symbol": "extents::Limit::new#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 13,
-              "line": 28
-            },
-            "start": {
-              "col": 9,
-              "line": 28
-            }
-          },
-          "to": "extents::Limit#type"
-        },
-        {
-          "from": {
-            "symbol": "extents::Limit::new#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 21,
-              "line": 28
-            },
-            "start": {
-              "col": 16,
-              "line": 28
-            }
-          },
-          "to": "extents::Limit::count#field"
-        },
-        {
-          "from": {
-            "symbol": "extents::Limit#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "extents::Limit::count#method"
-        },
-        {
-          "from": {
-            "symbol": "extents::Limit::count#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 32
-            },
-            "start": {
-              "col": 14,
-              "line": 32
-            }
-          },
-          "to": "extents::Limit::count#field"
-        },
-        {
-          "from": {
-            "module": "extents"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "extents::MAX#const"
-        },
-        {
-          "from": {
-            "module": "extents/tests"
-          },
-          "kind": "imports",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 18,
-              "line": 40
-            },
-            "start": {
-              "col": 5,
-              "line": 40
-            }
-          },
-          "to": "extents"
-        },
-        {
-          "from": {
-            "module": "extents/tests"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "extents/tests::new_starts_at_zero#test"
-        },
-        {
-          "from": {
-            "symbol": "extents/tests::new_starts_at_zero#test"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 38,
-              "line": 45
-            },
-            "start": {
-              "col": 33,
-              "line": 45
-            }
-          },
-          "to": "extents::Limit::count#method"
-        },
-        {
-          "from": {
-            "symbol": "extents/tests::new_starts_at_zero#test"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 30,
-              "line": 45
-            },
-            "start": {
-              "col": 27,
-              "line": 45
-            }
-          },
-          "to": "extents::Limit::new#method"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -338,22 +148,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 6,
-                  "line": 21
-                },
-                "start": {
-                  "col": 5,
-                  "line": 21
-                }
-              }
-            }
-          ],
           "symbol": "extents::extra#function",
           "tokens": 3,
           "top_level": 1
@@ -375,22 +169,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 2,
-              "span": {
-                "end": {
-                  "col": 26,
-                  "line": 28
-                },
-                "start": {
-                  "col": 9,
-                  "line": 28
-                }
-              }
-            }
-          ],
           "symbol": "extents::Limit::new#method",
           "tokens": 8,
           "top_level": 1
@@ -409,21 +187,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 19,
-                  "line": 32
-                },
-                "start": {
-                  "col": 9,
-                  "line": 32
-                }
-              }
-            }
-          ],
           "symbol": "extents::Limit::count#method",
           "tokens": 5,
           "top_level": 1
@@ -434,63 +197,6 @@
           "params": 0,
           "returns": 0,
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "assert_eq!",
-                  "site": {
-                    "end": {
-                      "col": 18,
-                      "line": 45
-                    },
-                    "start": {
-                      "col": 9,
-                      "line": 45
-                    }
-                  }
-                },
-                {
-                  "name": "Limit::new",
-                  "site": {
-                    "end": {
-                      "col": 30,
-                      "line": 45
-                    },
-                    "start": {
-                      "col": 27,
-                      "line": 45
-                    }
-                  }
-                },
-                {
-                  "name": ".count",
-                  "site": {
-                    "end": {
-                      "col": 38,
-                      "line": 45
-                    },
-                    "start": {
-                      "col": 33,
-                      "line": 45
-                    }
-                  }
-                }
-              ],
-              "kind": "call",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 45,
-                  "line": 45
-                },
-                "start": {
-                  "col": 9,
-                  "line": 45
-                }
-              }
-            }
-          ],
           "symbol": "extents/tests::new_starts_at_zero#test",
           "tokens": 18,
           "top_level": 1
@@ -505,6 +211,116 @@
           "name": "tests",
           "path": "extents/tests",
           "test_of": "extents"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "extents::Limit::new#method"
+          },
+          "kind": "type",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 28
+            },
+            "start": {
+              "col": 9,
+              "line": 28
+            }
+          },
+          "to": "extents::Limit#type"
+        },
+        {
+          "from": {
+            "symbol": "extents::Limit::new#method"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 21,
+              "line": 28
+            },
+            "start": {
+              "col": 16,
+              "line": 28
+            }
+          },
+          "to": "extents::Limit::count#field"
+        },
+        {
+          "from": {
+            "symbol": "extents::Limit::count#method"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 32
+            },
+            "start": {
+              "col": 14,
+              "line": 32
+            }
+          },
+          "to": "extents::Limit::count#field"
+        },
+        {
+          "from": {
+            "module": "extents/tests"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 40
+            },
+            "start": {
+              "col": 5,
+              "line": 40
+            }
+          },
+          "to": "extents"
+        },
+        {
+          "from": {
+            "symbol": "extents/tests::new_starts_at_zero#test"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 38,
+              "line": 45
+            },
+            "start": {
+              "col": 33,
+              "line": 45
+            }
+          },
+          "to": "extents::Limit::count#method"
+        },
+        {
+          "from": {
+            "symbol": "extents/tests::new_starts_at_zero#test"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 30,
+              "line": 45
+            },
+            "start": {
+              "col": 27,
+              "line": 45
+            }
+          },
+          "to": "extents::Limit::new#method"
         }
       ],
       "symbols": [

@@ -5,18 +5,18 @@ import type { Decl } from "../symbols.ts";
 import { MODULE_BODY } from "../functions.ts";
 import { docOf, extentOf } from "../extent.ts";
 import { FlowWalker, countTokens, statementCount } from "../flow.ts";
-import { forwardTarget } from "../edges/forward.ts";
+import { forwardTarget } from "../references/forward.ts";
 import type { Model } from "../model.ts";
 import { isTestFile, testedModule } from "../project/paths.ts";
 import { Lines } from "../extent/lines.ts";
 import { isTable, nestingOf, testCallOf } from "../tests.ts";
 import { Types } from "../functions/signature.ts";
-import { type EdgeSink, Uses } from "../edges.ts";
+import { type ReferenceSink, Uses } from "../references.ts";
 import type { Reach } from "../visibility.ts";
 import type {
-  Edge,
-  EdgeKind,
   Fragment,
+  Reference,
+  ReferenceKind,
   FunctionSummary,
   Node,
   Resolution,
@@ -40,16 +40,17 @@ export interface Services {
 }
 
 /** Builds the fragment of one source file of the project. */
-export class Unit implements EdgeSink {
+export class Unit implements ReferenceSink {
   private readonly model: Model;
   private readonly reach: Reach;
   private readonly types: Types;
   private readonly lines: Lines;
   private readonly rel: string;
   private readonly test: boolean;
-  private readonly edges: Edge[] = [];
+  private readonly references: Reference[] = [];
   private readonly seen = new Set<string>();
   private readonly targets = new Map<string, Set<string>>();
+  private readonly implemented = new Map<string, string[]>();
   private unresolved = 0;
 
   constructor(
@@ -65,35 +66,51 @@ export class Unit implements EdgeSink {
     this.test = isTestFile(rel);
   }
 
-  edge(kind: EdgeKind, from: Node, to: string, site: Span | undefined, resolution: Resolution, when?: When): void {
+  reference(
+    kind: ReferenceKind,
+    from: Node,
+    to: string,
+    span: Span,
+    resolution: Resolution,
+    when?: When,
+    external?: boolean,
+  ): void {
     const owner = "symbol" in from ? from.symbol : from.module;
-    const key = `${kind}\0${owner}\0${to}\0${site === undefined ? "" : JSON.stringify(site)}\0${when ?? ""}`;
+    const key = `${kind}\0${owner}\0${to}\0${JSON.stringify(span)}\0${when ?? ""}`;
     if (this.seen.has(key)) return;
     this.seen.add(key);
-    this.edges.push({
+    this.references.push({
       kind,
       from,
       to,
       resolution,
-      ...(site === undefined ? {} : { site }),
+      span,
       ...(when === "load" ? { when } : {}),
+      ...(external === true ? { external } : {}),
     });
-    if (kind === "imports" && resolution === "syntactic" && !to.startsWith("node:")) this.unresolved++;
-    if (kind === "calls" || kind === "references") {
+    if (kind === "import" && resolution === "syntactic" && !to.startsWith("node:")) this.unresolved++;
+    if (kind !== "import") {
       const set = this.targets.get(owner) ?? new Set<string>();
       set.add(to);
       this.targets.set(owner, set);
     }
   }
 
+  implement(from: Node, to: string): void {
+    if (!("symbol" in from)) return;
+    const list = this.implemented.get(from.symbol) ?? [];
+    if (!list.includes(to)) list.push(to);
+    this.implemented.set(from.symbol, list);
+  }
+
   index(): Indexed {
     const decls = this.model.declsOf(this.file)!;
     const symbols = decls.list.map((decl) => this.symbol(decl));
-    for (const decl of decls.list) {
-      const container: Node = decl.owner === undefined ? { module: decls.module } : { symbol: decl.owner.id };
-      this.edge("contains", container, decl.id, undefined, "semantic");
-    }
     new Uses(this.model, decls, this).run(this.file);
+    for (const symbol of symbols) {
+      const implemented = this.implemented.get(symbol.id);
+      if (implemented !== undefined) symbol.implements = implemented;
+    }
     const functions: FunctionSummary[] = [];
     const tests: TestCase[] = [];
     for (const decl of decls.list) {
@@ -105,7 +122,7 @@ export class Unit implements EdgeSink {
       file: { path: this.rel },
       modules: [this.moduleRecord(decls.module)],
       symbols,
-      edges: this.edges,
+      references: this.references,
       functions,
       tests,
       comments: commentsOf(this.file, this.lines, symbols),

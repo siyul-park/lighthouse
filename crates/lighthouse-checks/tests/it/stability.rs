@@ -9,7 +9,7 @@ use lighthouse_checks::metrics::{
     propagation::{System, modules, symbols},
 };
 use lighthouse_engine::Engine;
-use lighthouse_model::ucm::{EdgeKind, Flow, FlowKind, Symbol, SymbolKind};
+use lighthouse_model::ucm::{Flow, FlowKind, ReferenceKind, Symbol, SymbolKind};
 use lighthouse_plugin::Registry;
 use lighthouse_spec::Config;
 
@@ -29,7 +29,7 @@ fn world(names: &[&str], uses: &[(&str, &str)]) -> World {
     let found: Vec<Symbol> = names.iter().map(|n| node(&mut w, n)).collect();
     for (from, to) in uses {
         let at = |name: &str| found.iter().find(|s| s.name == name).unwrap().clone();
-        w.edge(EdgeKind::Calls, &at(from), &at(to));
+        w.edge(ReferenceKind::Call, &at(from), &at(to));
     }
     w
 }
@@ -158,10 +158,10 @@ fn tests_and_generated_code_are_outside_the_graphs() {
     let gen_fn = w.func("g", "gen", GENERATED);
     w.module("g", None, None);
     let a = w.symbol("a", "again", SymbolKind::Function, "a/a.ucm");
-    w.edge(EdgeKind::Calls, &a, &gen_fn);
+    w.edge(ReferenceKind::Call, &a, &gen_fn);
     w.module("a_test", None, Some("a"));
     let check = w.func("a_test", "check", "a_test/x_test.ucm");
-    w.edge(EdgeKind::Calls, &check, &a);
+    w.edge(ReferenceKind::Call, &check, &a);
     let project = w.project();
     let (by_module, by_symbol) = (modules(&project), symbols(&project));
     assert_eq!(by_module.nodes, ["a", "b"]);

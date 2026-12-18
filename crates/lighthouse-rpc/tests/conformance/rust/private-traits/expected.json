@@ -2,64 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "private_traits"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "private_traits::Greet#interface"
-        },
-        {
-          "from": {
-            "symbol": "private_traits::Greet#interface"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "private_traits::Greet::hello#method"
-        },
-        {
-          "from": {
-            "symbol": "private_traits::Greet#interface"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "private_traits::Greet::bye#method"
-        },
-        {
-          "from": {
-            "module": "private_traits"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "private_traits::English#type"
-        },
-        {
-          "from": {
-            "symbol": "private_traits::English#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "private_traits::English::Greet::hello#method"
-        },
-        {
-          "from": {
-            "symbol": "private_traits::English#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "private_traits::English::Greet::bye#method"
-        },
-        {
-          "from": {
-            "symbol": "private_traits::English#type"
-          },
-          "kind": "implements",
-          "resolution": "syntactic",
-          "to": "private_traits::Greet#interface"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -70,7 +12,6 @@
         {
           "flow": [],
           "implementation": true,
-          "implements": "private_traits::Greet::hello#method",
           "max_nesting": 0,
           "params": 0,
           "returns": 1,
@@ -83,37 +24,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": ".to_owned",
-                  "site": {
-                    "end": {
-                      "col": 25,
-                      "line": 10
-                    },
-                    "start": {
-                      "col": 17,
-                      "line": 10
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 27,
-                  "line": 10
-                },
-                "start": {
-                  "col": 9,
-                  "line": 10
-                }
-              }
-            }
-          ],
           "symbol": "private_traits::English::Greet::hello#method",
           "tokens": 7,
           "top_level": 1
@@ -121,7 +31,6 @@
         {
           "flow": [],
           "implementation": true,
-          "implements": "private_traits::Greet::bye#method",
           "max_nesting": 0,
           "params": 0,
           "returns": 1,
@@ -134,37 +43,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": ".to_owned",
-                  "site": {
-                    "end": {
-                      "col": 23,
-                      "line": 14
-                    },
-                    "start": {
-                      "col": 15,
-                      "line": 14
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 25,
-                  "line": 14
-                },
-                "start": {
-                  "col": 9,
-                  "line": 14
-                }
-              }
-            }
-          ],
           "symbol": "private_traits::English::Greet::bye#method",
           "tokens": 7,
           "top_level": 1
@@ -176,6 +54,7 @@
           "path": "private_traits"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -273,6 +152,9 @@
           },
           "file": "src/lib.rs",
           "id": "private_traits::English#type",
+          "implements": [
+            "private_traits::Greet#interface"
+          ],
           "kind": "type",
           "name": "English",
           "span": {
@@ -300,6 +182,9 @@
           },
           "file": "src/lib.rs",
           "id": "private_traits::English::Greet::hello#method",
+          "implements": [
+            "private_traits::Greet::hello#method"
+          ],
           "kind": "method",
           "name": "hello",
           "owner": "private_traits::English#type",
@@ -328,6 +213,9 @@
           },
           "file": "src/lib.rs",
           "id": "private_traits::English::Greet::bye#method",
+          "implements": [
+            "private_traits::Greet::bye#method"
+          ],
           "kind": "method",
           "name": "bye",
           "owner": "private_traits::English#type",

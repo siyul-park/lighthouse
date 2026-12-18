@@ -66,7 +66,7 @@ edits: "[move(object, after(request.finding.evidence.caller))]"
 
 ## `rename`
 
-Renames a symbol at its declaration and at every reference site. Declined unless the provider reports reference sites and every reference edge to the symbol is semantic.
+Renames a symbol at its declaration and at every reference site. Declined unless the provider declares `complete-references` and every reference to the symbol is semantic.
 
 | param | type | meaning |
 | --- | --- | --- |

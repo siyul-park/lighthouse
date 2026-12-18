@@ -56,7 +56,7 @@ func testCaseOf(d *ast.FuncDecl, id string, usages []usage, info *types.Info) sd
 	targets := []string{}
 	seen := map[string]bool{}
 	for _, use := range usages {
-		if (use.kind == edgeCalls || use.kind == edgeReferences) && !seen[use.to] {
+		if use.kind != referenceImport && !seen[use.to] {
 			seen[use.to] = true
 			targets = append(targets, use.to)
 		}

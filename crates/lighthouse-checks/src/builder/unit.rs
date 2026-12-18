@@ -5,7 +5,7 @@
 use std::collections::BTreeSet;
 
 use lighthouse_model::ucm::{
-    EdgeKind, Model, Node, Symbol, SymbolId, SymbolKind, Target, Visibility,
+    Model, Node, ReferenceKind, Symbol, SymbolId, SymbolKind, Target, Visibility,
 };
 use serde_json::{Value, json};
 
@@ -97,10 +97,10 @@ fn sole_caller<'p>(project: &'p dyn Model, callee: &Symbol) -> Option<&'p Symbol
         .filter(|s| matches!(s.kind, SymbolKind::Function | SymbolKind::Method))
 }
 
-/// `callers` hides the edge of a function to itself, so it is read here.
+/// `callers` hides the reference of a function to itself, so it is read here.
 fn calls_itself(project: &dyn Model, id: &SymbolId) -> bool {
-    project.edges_from(id).any(|edge| {
-        edge.kind == EdgeKind::Calls
-            && matches!(&edge.to, Target::Resolved(Node::Symbol(to)) if to == id)
+    project.references_from(id).any(|reference| {
+        reference.kind == ReferenceKind::Call
+            && matches!(&reference.to, Target::Resolved(Node::Symbol(to)) if to == id)
     })
 }

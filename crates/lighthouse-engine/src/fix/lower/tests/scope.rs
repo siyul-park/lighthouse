@@ -2,7 +2,7 @@
 //! not show, and the imports lead the file.
 
 use super::*;
-use lighthouse_model::ucm::{Edge, EdgeKind, Node, Place, Resolution, Target};
+use lighthouse_model::ucm::{Node, Place, Reference, ReferenceKind, Resolution, Target};
 
 const MODULE: &str = "import os\n\ndef fixture():\n    return 1\n\nclass Suite:\n    def test_a(self):\n        return 1\n\n    def test_b(self):\n        return 2\n\ndef helper():\n    return 3\n";
 
@@ -35,15 +35,16 @@ fn declared(
 }
 
 /// An import of the module `m` on `line` of `text`, at the whole line.
-fn import(text: &str, line: u32) -> Edge {
+fn import(text: &str, line: u32) -> Reference {
     let width = text.lines().nth(line as usize - 1).map_or(0, str::len);
-    Edge {
-        kind: EdgeKind::Imports,
+    Reference {
+        kind: ReferenceKind::Import,
         from: Node::Module("m".to_owned()),
         to: Target::Path("os".to_owned()),
         resolution: Resolution::Syntactic,
-        site: Some(span((line, 1), (line, u32::try_from(width).unwrap() + 1))),
+        span: span((line, 1), (line, u32::try_from(width).unwrap() + 1)),
         when: Default::default(),
+        external: false,
     }
 }
 
@@ -51,7 +52,7 @@ fn python(text: &str, symbols: Vec<(Symbol, Place)>) -> Case {
     python_with(text, symbols, Vec::new())
 }
 
-fn python_with(text: &str, declared: Vec<(Symbol, Place)>, edges: Vec<Edge>) -> Case {
+fn python_with(text: &str, declared: Vec<(Symbol, Place)>, references: Vec<Reference>) -> Case {
     let (symbols, places) = declared.into_iter().unzip();
     let dir = tempfile::tempdir().unwrap();
     fs::write(dir.path().join(FILE), text).unwrap();
@@ -66,7 +67,7 @@ fn python_with(text: &str, declared: Vec<(Symbol, Place)>, edges: Vec<Edge>) -> 
         }],
         symbols,
         places,
-        edges,
+        references,
         ..Fragment::default()
     }]);
     Case { dir, project }

@@ -25,7 +25,7 @@ pub struct FixPolicy {
     /// The programs that must pass with the fixes by models in place.
     pub verify: Vec<Program>,
     /// The most code, in tokens, that the brief of one run of an agent carries
-    /// around the findings: signatures, imports and reference sites.
+    /// around the findings: signatures, imports and references.
     pub context: usize,
 }
 

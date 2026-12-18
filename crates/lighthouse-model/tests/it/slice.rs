@@ -6,9 +6,9 @@ use std::{collections::BTreeSet, path::PathBuf, sync::Arc};
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        Declarations, Edge, EdgeKind, Edges, Entry, File, Fragment, Incoming, Module, Node, Place,
-        Project, Resolution, Resolved, Reverse, Sites, Slice, Symbol, SymbolId, SymbolKind, Table,
-        Target, Visibility, collisions, declared,
+        Declarations, Entry, File, Fragment, Incoming, Module, Node, Place, Project, Reference,
+        ReferenceKind, Relations, Resolution, Resolved, Reverse, Sites, Slice, Symbol, SymbolId,
+        SymbolKind, Table, Target, Visibility, collisions, declared,
     },
 };
 
@@ -27,15 +27,16 @@ fn fragment(module: &str, name: &str, callee: Option<&str>) -> Fragment {
         path.clone(),
         name,
     );
-    let edges = callee.into_iter().map(|to| Edge {
-        kind: EdgeKind::Calls,
+    let edges = callee.into_iter().map(|to| Reference {
+        kind: ReferenceKind::Call,
         from: Node::Symbol(id.clone()),
         to: Target::Path(to.to_owned()),
         resolution: Resolution::Syntactic,
-        site: None,
+        span: Span::at(1, 1),
         when: Default::default(),
+        external: false,
     });
-    let edges: Vec<Edge> = edges.collect();
+    let references: Vec<Reference> = edges.collect();
     Fragment {
         files: vec![File {
             path,
@@ -47,7 +48,7 @@ fn fragment(module: &str, name: &str, callee: Option<&str>) -> Fragment {
         }],
         symbols: vec![symbol],
         places: vec![Place::new(id.clone(), at())],
-        edges,
+        references,
         ..Fragment::default()
     }
 }
@@ -74,20 +75,33 @@ fn assemble_the_slices_resolved_against_the_table_as_merge_does() {
     assert_eq!(entry.name, "g");
     let resolved: Vec<Resolved> = slices.iter().map(|s| Resolved::new(s, &table)).collect();
     let listed: Vec<_> = resolved.iter().map(Resolved::listed).collect();
-    let edges = Edges::new(
-        &table,
-        resolved
-            .iter()
-            .zip(&listed)
-            .map(|(resolved, listed)| (resolved.slice.path.as_path(), listed.as_slice())),
-    );
-    let reverse: &Reverse = &edges.reverse;
+    let relations = Relations::new(&table, &listed);
+    let reverse: &Reverse = &relations.reverse;
     let incoming = Incoming::new(&resolved[1], &table, reverse);
     assert_eq!(incoming.by_symbol[&b].callers.len(), 1);
     let merged = Project::merge(fragments.clone());
     let sites = Arc::new(Sites::new(&table, &resolved));
-    assert_eq!(Project::assemble(&resolved, (&edges, &sites)), merged);
+    assert_eq!(Project::assemble(&resolved, (&relations, &sites)), merged);
     assert_eq!(Table::of(&fragment_of(&merged)), table);
+}
+
+#[test]
+fn a_resolved_slice_lists_what_its_symbols_implement() {
+    let mut a = fragment("a", "f", None);
+    let b = SymbolId::new("b", &[], "g", SymbolKind::Function);
+    a.symbols[0].implements = vec![Target::Path(b.as_str().to_owned())];
+    let g = fragment("b", "g", None);
+    let none = BTreeSet::new();
+    let slices: Vec<Slice> = [&a, &g]
+        .iter()
+        .map(|part| Slice::new(part.files[0].path.clone(), vec![(*part).clone()], &none))
+        .collect();
+    let declarations: Vec<Declarations> = slices.iter().map(Declarations::new).collect();
+    let table = Table::new(&declarations);
+
+    let found = Resolved::new(&slices[0], &table).implemented();
+
+    assert_eq!(found, vec![(a.symbols[0].id.clone(), b)]);
 }
 
 fn fragment_of(project: &Project) -> Fragment {

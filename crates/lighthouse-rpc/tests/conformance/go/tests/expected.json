@@ -31,24 +31,6 @@
           "text": "// Double doubles."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Add#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Double#function"
-        }
-      ],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -108,22 +90,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "operators": 1,
-              "span": {
-                "end": {
-                  "col": 38,
-                  "line": 4
-                },
-                "start": {
-                  "col": 26,
-                  "line": 4
-                }
-              }
-            }
-          ],
           "symbol": ".::Add#function",
           "tokens": 6,
           "top_level": 1
@@ -146,23 +112,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "operators": 1,
-              "span": {
-                "end": {
-                  "col": 38,
-                  "line": 7
-                },
-                "start": {
-                  "col": 26,
-                  "line": 7
-                }
-              }
-            }
-          ],
           "symbol": ".::Double#function",
           "tokens": 6,
           "top_level": 1
@@ -174,6 +123,7 @@
           "path": "."
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "Add adds.",
@@ -236,190 +186,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 17,
-              "line": 3
-            },
-            "start": {
-              "col": 8,
-              "line": 3
-            }
-          },
-          "to": "testing"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::TestAddTable#test"
-        },
-        {
-          "from": {
-            "symbol": ".::TestAddTable#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 10,
-              "line": 9
-            },
-            "start": {
-              "col": 7,
-              "line": 9
-            }
-          },
-          "to": ".::Add"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::TestNested#test"
-        },
-        {
-          "from": {
-            "symbol": ".::TestNested#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 49,
-              "line": 18
-            },
-            "start": {
-              "col": 43,
-              "line": 18
-            }
-          },
-          "to": ".::Double"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::TestPlain#test"
-        },
-        {
-          "from": {
-            "symbol": ".::TestPlain#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 38,
-              "line": 22
-            },
-            "start": {
-              "col": 32,
-              "line": 22
-            }
-          },
-          "to": ".::helper"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Testing#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::helper#function"
-        },
-        {
-          "from": {
-            "symbol": ".::helper#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 36,
-              "line": 26
-            },
-            "start": {
-              "col": 33,
-              "line": 26
-            }
-          },
-          "to": ".::Add"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::BenchmarkAdd#test"
-        },
-        {
-          "from": {
-            "symbol": ".::BenchmarkAdd#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 6,
-              "line": 30
-            },
-            "start": {
-              "col": 3,
-              "line": 30
-            }
-          },
-          "to": ".::Add"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::ExampleDouble#test"
-        },
-        {
-          "from": {
-            "symbol": ".::ExampleDouble#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 34,
-              "line": 34
-            },
-            "start": {
-              "col": 28,
-              "line": 34
-            }
-          },
-          "to": ".::Double"
-        }
-      ],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -497,78 +263,6 @@
             "results": []
           },
           "statements": 5,
-          "steps": [
-            {
-              "kind": "assign",
-              "literals": 9,
-              "span": {
-                "end": {
-                  "col": 59,
-                  "line": 6
-                },
-                "start": {
-                  "col": 2,
-                  "line": 6
-                }
-              }
-            },
-            {
-              "calls": [
-                {
-                  "name": "testing.T.Run",
-                  "site": {
-                    "end": {
-                      "col": 8,
-                      "line": 8
-                    },
-                    "start": {
-                      "col": 5,
-                      "line": 8
-                    }
-                  }
-                },
-                {
-                  "name": "example.com/testcases.Add",
-                  "site": {
-                    "end": {
-                      "col": 10,
-                      "line": 9
-                    },
-                    "start": {
-                      "col": 7,
-                      "line": 9
-                    }
-                  }
-                },
-                {
-                  "name": "testing.T.Fatal",
-                  "site": {
-                    "end": {
-                      "col": 12,
-                      "line": 10
-                    },
-                    "start": {
-                      "col": 7,
-                      "line": 10
-                    }
-                  }
-                }
-              ],
-              "kind": "loop",
-              "literals": 2,
-              "nested": 3,
-              "span": {
-                "end": {
-                  "col": 3,
-                  "line": 13
-                },
-                "start": {
-                  "col": 2,
-                  "line": 7
-                }
-              }
-            }
-          ],
           "symbol": ".::TestAddTable#test",
           "tokens": 81,
           "top_level": 2
@@ -587,64 +281,6 @@
             "results": []
           },
           "statements": 3,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "testing.T.Run",
-                  "site": {
-                    "end": {
-                      "col": 7,
-                      "line": 17
-                    },
-                    "start": {
-                      "col": 4,
-                      "line": 17
-                    }
-                  }
-                },
-                {
-                  "name": "testing.T.Run",
-                  "site": {
-                    "end": {
-                      "col": 8,
-                      "line": 18
-                    },
-                    "start": {
-                      "col": 5,
-                      "line": 18
-                    }
-                  }
-                },
-                {
-                  "name": "example.com/testcases.Double",
-                  "site": {
-                    "end": {
-                      "col": 49,
-                      "line": 18
-                    },
-                    "start": {
-                      "col": 43,
-                      "line": 18
-                    }
-                  }
-                }
-              ],
-              "kind": "call",
-              "literals": 3,
-              "nested": 2,
-              "span": {
-                "end": {
-                  "col": 4,
-                  "line": 19
-                },
-                "start": {
-                  "col": 2,
-                  "line": 17
-                }
-              }
-            }
-          ],
           "symbol": ".::TestNested#test",
           "tokens": 42,
           "top_level": 1
@@ -664,36 +300,6 @@
             "results": []
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "example.com/testcases.helper",
-                  "site": {
-                    "end": {
-                      "col": 38,
-                      "line": 22
-                    },
-                    "start": {
-                      "col": 32,
-                      "line": 22
-                    }
-                  }
-                }
-              ],
-              "kind": "call",
-              "span": {
-                "end": {
-                  "col": 41,
-                  "line": 22
-                },
-                "start": {
-                  "col": 32,
-                  "line": 22
-                }
-              }
-            }
-          ],
           "symbol": ".::TestPlain#test",
           "tokens": 6,
           "top_level": 1
@@ -722,37 +328,6 @@
             "results": []
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "example.com/testcases.Add",
-                  "site": {
-                    "end": {
-                      "col": 36,
-                      "line": 26
-                    },
-                    "start": {
-                      "col": 33,
-                      "line": 26
-                    }
-                  }
-                }
-              ],
-              "kind": "assign",
-              "literals": 2,
-              "span": {
-                "end": {
-                  "col": 42,
-                  "line": 26
-                },
-                "start": {
-                  "col": 29,
-                  "line": 26
-                }
-              }
-            }
-          ],
           "symbol": ".::helper#function",
           "tokens": 10,
           "top_level": 1
@@ -776,39 +351,6 @@
             "results": []
           },
           "statements": 2,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "example.com/testcases.Add",
-                  "site": {
-                    "end": {
-                      "col": 6,
-                      "line": 30
-                    },
-                    "start": {
-                      "col": 3,
-                      "line": 30
-                    }
-                  }
-                }
-              ],
-              "kind": "loop",
-              "literals": 1,
-              "nested": 1,
-              "operators": 1,
-              "span": {
-                "end": {
-                  "col": 3,
-                  "line": 31
-                },
-                "start": {
-                  "col": 2,
-                  "line": 29
-                }
-              }
-            }
-          ],
           "symbol": ".::BenchmarkAdd#test",
           "tokens": 23,
           "top_level": 1
@@ -819,37 +361,6 @@
           "params": 0,
           "returns": 0,
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "example.com/testcases.Double",
-                  "site": {
-                    "end": {
-                      "col": 34,
-                      "line": 34
-                    },
-                    "start": {
-                      "col": 28,
-                      "line": 34
-                    }
-                  }
-                }
-              ],
-              "kind": "assign",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 37,
-                  "line": 34
-                },
-                "start": {
-                  "col": 24,
-                  "line": 34
-                }
-              }
-            }
-          ],
           "symbol": ".::ExampleDouble#test",
           "tokens": 8,
           "top_level": 1
@@ -859,6 +370,135 @@
         {
           "name": "testcases",
           "path": "."
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "."
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 3
+            },
+            "start": {
+              "col": 8,
+              "line": 3
+            }
+          },
+          "to": "testing"
+        },
+        {
+          "from": {
+            "symbol": ".::TestAddTable#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 10,
+              "line": 9
+            },
+            "start": {
+              "col": 7,
+              "line": 9
+            }
+          },
+          "to": ".::Add"
+        },
+        {
+          "from": {
+            "symbol": ".::TestNested#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 49,
+              "line": 18
+            },
+            "start": {
+              "col": 43,
+              "line": 18
+            }
+          },
+          "to": ".::Double"
+        },
+        {
+          "from": {
+            "symbol": ".::TestPlain#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 38,
+              "line": 22
+            },
+            "start": {
+              "col": 32,
+              "line": 22
+            }
+          },
+          "to": ".::helper"
+        },
+        {
+          "from": {
+            "symbol": ".::helper#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 36,
+              "line": 26
+            },
+            "start": {
+              "col": 33,
+              "line": 26
+            }
+          },
+          "to": ".::Add"
+        },
+        {
+          "from": {
+            "symbol": ".::BenchmarkAdd#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 6,
+              "line": 30
+            },
+            "start": {
+              "col": 3,
+              "line": 30
+            }
+          },
+          "to": ".::Add"
+        },
+        {
+          "from": {
+            "symbol": ".::ExampleDouble#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 34,
+              "line": 34
+            },
+            "start": {
+              "col": 28,
+              "line": 34
+            }
+          },
+          "to": ".::Double"
         }
       ],
       "symbols": [

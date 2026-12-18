@@ -32,7 +32,7 @@ fix:
   `evidence`, `fingerprint`), `object` (the node of the finding, found again from it and built
   as the check built it, with the same attributes, and the fields the fix reads; a
   finding that cannot be traced to its node is an error, and a fix that reads `object` of a
-  directive, a rule document, or a module or edge whose check sets an `identity` is
+  directive, a rule document, or a module or reference whose check sets an `identity` is
   refused when the catalog loads), `request.file`, `params` and the `variables.<name>` of the rule's check, so a
   fix never redefines what its check computed. Text is computed with CEL's strings. `requires` follows from the
   constructors called (`move`, `reorder`, `before` and `after` need `extent`; `rename` needs

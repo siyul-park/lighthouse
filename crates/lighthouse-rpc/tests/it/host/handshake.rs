@@ -65,7 +65,7 @@ fn handshake_declares_languages_and_index_converts_the_result() {
     assert_eq!(provider.manifest().globs, ["**/*.fake"]);
     assert_eq!(
         provider.manifest().capabilities,
-        [lighthouse_model::ucm::Capability::SemanticEdges],
+        [lighthouse_model::ucm::Capability::SemanticReferences],
         "unknown capabilities are ignored"
     );
     let mut ws = Workspace::new(fake.path());
@@ -124,7 +124,7 @@ fn handshake_refuses_other_protocol_versions_and_identities() {
         Err(e) => e.to_string(),
         Ok(_) => panic!("{mode} connected"),
     };
-    assert!(message("version").contains("speaks protocol 9.9, lighthouse speaks 0.12"));
+    assert!(message("version").contains("speaks protocol 9.9, lighthouse speaks 0.13"));
     assert!(message("identity").contains("identifies itself as `other`"));
     let early = message("crash_at_init");
     assert!(early.contains("plugin `fake`"), "{early}");

@@ -6,7 +6,7 @@ import type { Lines } from "./extent/lines.ts";
 import type { Model } from "./model.ts";
 import { modulePath, relative, slashed } from "./project/paths.ts";
 import { testCallOf } from "./tests.ts";
-import type { EdgeKind, Node, Resolution, Span, When } from "./sdk/wire.ts";
+import type { Node, ReferenceKind, Resolution, Span, When } from "./sdk/wire.ts";
 
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
 
@@ -16,18 +16,29 @@ const BUILTINS = new Set(builtinModules);
 const MAX_CANDIDATES = 8;
 
 /** A name used at a place: by whom, whether it is called, and the value it is accessed on. */
-interface Reference {
+interface Use {
   name: ts.Node;
   from: Node;
   call?: boolean;
   receiver?: ts.Expression;
 }
-/** Takes the edges a file states. */
-export interface EdgeSink {
-  edge(kind: EdgeKind, from: Node, to: string, site: Span | undefined, resolution: Resolution, when?: When): void;
+/** Takes the references a file states. */
+export interface ReferenceSink {
+  /** States a reference; `external` says its target is declared outside the project. */
+  reference(
+    kind: ReferenceKind,
+    from: Node,
+    to: string,
+    span: Span,
+    resolution: Resolution,
+    when?: When,
+    external?: boolean,
+  ): void;
+  /** States that the declaration `from` implements the declaration `to`. */
+  implement(from: Node, to: string): void;
 }
 
-/** Walks a file once and states what each declaration calls, references, imports and implements. */
+/** Walks a file once and states what each declaration calls, reads, writes, types, imports and implements. */
 export class Uses {
   private readonly lines: Lines;
   /** Whether the file is a fence: names no declaration binds are the prose's, and stated by name. */
@@ -40,7 +51,7 @@ export class Uses {
   constructor(
     private readonly model: Model,
     private readonly decls: FileDecls,
-    private readonly sink: EdgeSink,
+    private readonly sink: ReferenceSink,
   ) {
     this.lines = decls.lines;
     this.fence = decls.fence;
@@ -51,8 +62,8 @@ export class Uses {
   }
 
   /** States a use that is evaluated as the module loads, or only when the code that holds it runs. */
-  private emit(use: { kind: EdgeKind; from: Node; to: string; site: Span; resolution: Resolution }): void {
-    this.sink.edge(use.kind, use.from, use.to, use.site, use.resolution, this.deferred === 0 ? "load" : "call");
+  private emit(use: { kind: ReferenceKind; from: Node; to: string; span: Span; resolution: Resolution }): void {
+    this.sink.reference(use.kind, use.from, use.to, use.span, use.resolution, this.deferred === 0 ? "load" : "call");
   }
 
   private visit(node: ts.Node, from: Node): void {
@@ -104,7 +115,7 @@ export class Uses {
 
   /** Imports, exports and the assignments that declare: true when the node is one and has been read. */
   private visitModuleItem(node: ts.Node, here: Node): boolean {
-    if (ts.isImportDeclaration(node)) this.importEdge(node.moduleSpecifier, node);
+    if (ts.isImportDeclaration(node)) this.importReference(node.moduleSpecifier, node);
     else if (ts.isExportDeclaration(node)) this.exportDeclaration(node, here);
     else if (ts.isImportEqualsDeclaration(node)) this.importEquals(node, here);
     else if (ts.isBinaryExpression(node) && this.declaresByAssignment(node)) this.visit(node.right, here);
@@ -143,7 +154,7 @@ export class Uses {
     for (const parameter of node.parameters) {
       const field = this.decls.of(parameter);
       if (field !== undefined)
-        this.emit({ kind: "references", from, to: field.id, site: this.spanOf(parameter), resolution: "semantic" });
+        this.emit({ kind: "write", from, to: field.id, span: this.spanOf(parameter), resolution: "semantic" });
     }
   }
 
@@ -167,14 +178,14 @@ export class Uses {
 
   private exportDeclaration(node: ts.ExportDeclaration, from: Node): void {
     if (node.moduleSpecifier !== undefined) {
-      this.importEdge(node.moduleSpecifier, node);
+      this.importReference(node.moduleSpecifier, node);
       return;
     }
     const clause = node.exportClause;
     if (clause === undefined || !ts.isNamedExports(clause)) return;
     for (const specifier of clause.elements) {
       const target = this.model.checker.getExportSpecifierLocalTargetSymbol(specifier);
-      this.add("references", this.model.declsOfSymbol(target), {
+      this.add(false, this.model.declsOfSymbol(target), {
         name: specifier.propertyName ?? specifier.name,
         from,
       });
@@ -183,35 +194,44 @@ export class Uses {
 
   private importEquals(node: ts.ImportEqualsDeclaration, from: Node): void {
     const reference = node.moduleReference;
-    if (ts.isExternalModuleReference(reference)) this.importEdge(reference.expression, node);
+    if (ts.isExternalModuleReference(reference)) this.importReference(reference.expression, node);
     else this.visit(reference, from);
   }
 
   private importType(node: ts.ImportTypeNode, from: Node): void {
-    if (ts.isLiteralTypeNode(node.argument)) this.importEdge(node.argument.literal, node);
+    if (ts.isLiteralTypeNode(node.argument)) this.importReference(node.argument.literal, node);
     if (node.qualifier !== undefined) this.visit(node.qualifier, from);
     this.visitAll(node.typeArguments, from);
   }
 
-  /** An `imports` edge to the module a specifier names, with the import as written for its site. */
-  private importEdge(specifier: ts.Node, site: ts.Node): void {
+  /** An `import` reference to the module a specifier names, with the import as written for its span. */
+  private importReference(specifier: ts.Node, site: ts.Node): void {
     if (!ts.isStringLiteralLike(specifier)) return;
-    const [to, resolution] = this.importTarget(specifier);
-    this.sink.edge("imports", { module: this.decls.module }, to, this.spanOf(site), resolution);
+    const [to, resolution, external] = this.importTarget(specifier);
+    this.sink.reference(
+      "import",
+      { module: this.decls.module },
+      to,
+      this.spanOf(site),
+      resolution,
+      undefined,
+      external,
+    );
   }
 
-  private importTarget(specifier: ts.StringLiteralLike): [string, Resolution] {
+  /** What a specifier names, how sure that is, and whether it is declared outside the project. */
+  private importTarget(specifier: ts.StringLiteralLike): [string, Resolution, boolean] {
     const symbol = this.model.checker.getSymbolAtLocation(specifier);
     const file =
       symbol?.declarations?.find(ts.isSourceFile)?.fileName ?? this.model.resolveFile(specifier.text, this.decls.file);
     if (file !== undefined) {
       const rel = relative(this.model.root, file);
       const inside = rel !== undefined && this.model.isSubject(rel) && SOURCE_FILE.test(file);
-      return [inside ? modulePath(rel) : specifier.text, "semantic"];
+      return [inside ? modulePath(rel) : specifier.text, "semantic", !inside];
     }
-    if (symbol !== undefined || isBuiltin(specifier.text)) return [specifier.text, "semantic"];
-    if (specifier.text.startsWith(".")) return [this.relativeTarget(specifier.text), "syntactic"];
-    return [specifier.text, "syntactic"];
+    if (symbol !== undefined || isBuiltin(specifier.text)) return [specifier.text, "semantic", true];
+    if (specifier.text.startsWith(".")) return [this.relativeTarget(specifier.text), "syntactic", false];
+    return [specifier.text, "syntactic", true];
   }
 
   /** The project path a relative specifier that resolves nowhere would name. */
@@ -227,7 +247,7 @@ export class Uses {
     const callee = strip(node.expression);
     if (callee.kind === ts.SyntaxKind.ImportKeyword || isRequire(node)) {
       const [argument] = node.arguments;
-      if (argument !== undefined && ts.isStringLiteralLike(argument)) this.importEdge(argument, node);
+      if (argument !== undefined && ts.isStringLiteralLike(argument)) this.importReference(argument, node);
       this.visitAll(node.arguments, from);
       return;
     }
@@ -261,7 +281,7 @@ export class Uses {
     const cls = found.find((decl) => decl.kind === "type");
     const constructor =
       cls === undefined ? undefined : this.model.declsOf(cls.nodes[0]!.getSourceFile())?.memberOf(cls, "constructor");
-    if (constructor !== undefined) this.add("calls", [constructor], { name, from });
+    if (constructor !== undefined) this.add(true, [constructor], { name, from });
     else this.use({ name: name, from, call: true });
   }
 
@@ -308,7 +328,8 @@ export class Uses {
         const symbol = this.model.checker.getSymbolAtLocation(name);
         const decl = this.model.declsOfSymbol(symbol)[0];
         if (decl !== undefined) {
-          this.emit({ kind: "implements", from, to: decl.id, site: this.spanOf(name), resolution: "semantic" });
+          this.sink.implement(from, decl.id);
+          this.emit({ kind: "type", from, to: decl.id, span: this.spanOf(name), resolution: "semantic" });
         } else this.use({ name: name, from, call: false });
       } else this.visit(type.expression, from);
       this.visitAll(type.typeArguments, from);
@@ -317,7 +338,7 @@ export class Uses {
 
   private shorthand(node: ts.ShorthandPropertyAssignment, from: Node): void {
     const symbol = this.model.checker.getShorthandAssignmentValueSymbol(node);
-    this.add("references", this.model.declsOfSymbol(symbol), { name: node.name, from });
+    this.add(false, this.model.declsOfSymbol(symbol), { name: node.name, from });
     if (node.objectAssignmentInitializer !== undefined) this.visit(node.objectAssignmentInitializer, from);
   }
 
@@ -330,7 +351,7 @@ export class Uses {
         key === undefined ? undefined : ts.isIdentifier(key) || ts.isStringLiteralLike(key) ? key.text : undefined;
       if (key !== undefined && text !== undefined) {
         const type = this.model.checker.getTypeAtLocation(pattern);
-        this.add("references", this.model.declsOfSymbol(type.getProperty(text)), { name: key, from });
+        this.add(false, this.model.declsOfSymbol(type.getProperty(text)), { name: key, from });
       }
       if (node.propertyName !== undefined && !ts.isIdentifier(node.propertyName)) this.visit(node.propertyName, from);
     }
@@ -339,18 +360,18 @@ export class Uses {
   }
 
   /** A use of a name: a call when it is called and names a function, else a reference. */
-  private use(at: Reference): void {
+  private use(at: Use): void {
     const { name, from, call = false } = at;
     const symbol = this.model.checker.getSymbolAtLocation(name);
     const found = this.model.declsOfSymbol(symbol);
     if (found.length > 0) {
-      this.add(call ? "calls" : "references", found, at);
+      this.add(call, found, at);
     } else if (this.model.declsNamed(textOf(name)).length > 0 && this.unknownTarget(symbol, at)) {
       this.emit({
-        kind: call ? "calls" : "references",
+        kind: call ? "call" : usageOf(name),
         from,
         to: textOf(name),
-        site: this.spanOf(name),
+        span: this.spanOf(name),
         resolution: "syntactic",
       });
       this.mayName(name, from);
@@ -362,11 +383,11 @@ export class Uses {
     const candidates = this.model.declsNamed(textOf(name)).filter((d) => d.kind === "function" || d.kind === "method");
     if (candidates.length === 0 || candidates.length > MAX_CANDIDATES) return;
     for (const decl of candidates)
-      this.emit({ kind: "references", from, to: decl.id, site: this.spanOf(name), resolution: "heuristic" });
+      this.emit({ kind: "read", from, to: decl.id, span: this.spanOf(name), resolution: "heuristic" });
   }
 
   /** Whether a name resolves nowhere because of an unresolved import or a receiver of type `any`. */
-  private unknownTarget(symbol: ts.Symbol | undefined, { receiver, call = false }: Reference): boolean {
+  private unknownTarget(symbol: ts.Symbol | undefined, { receiver, call = false }: Use): boolean {
     if (symbol === undefined) {
       if (receiver === undefined) return this.fence;
       // A JavaScript file is not checked: a property its checker cannot find is not known to be absent.
@@ -379,15 +400,16 @@ export class Uses {
     return importedFromProject(symbol);
   }
 
-  private add(kind: "calls" | "references", found: readonly Decl[], at: Reference): void {
+  private add(call: boolean, found: readonly Decl[], at: Use): void {
     const decl = found[0];
     if (decl === undefined) return;
     const callable = decl.kind === "function" || decl.kind === "method";
+    const typed = decl.kind === "type" || decl.kind === "interface";
     this.emit({
-      kind: kind === "calls" && callable ? "calls" : "references",
+      kind: call && callable ? "call" : typed ? "type" : usageOf(at.name),
       from: at.from,
       to: decl.id,
-      site: this.spanOf(at.name),
+      span: this.spanOf(at.name),
       resolution: "semantic",
     });
   }
@@ -412,6 +434,29 @@ function runsLater(node: ts.Node): boolean {
   if (parent === undefined || !ts.isCallExpression(parent)) return true;
   if (parent.expression === at) return false;
   return testCallOf(parent)?.suite !== true;
+}
+
+/** Whether a name is assigned, incremented or deleted where it stands: a write; any other use of a value reads it. */
+function usageOf(name: ts.Node): ReferenceKind {
+  let at: ts.Node = name;
+  const parent = at.parent;
+  if (parent !== undefined && ts.isPropertyAccessExpression(parent) && parent.name === at) at = parent;
+  else if (parent !== undefined && ts.isElementAccessExpression(parent) && parent.argumentExpression === at)
+    at = parent;
+  while (at.parent !== undefined && ts.isParenthesizedExpression(at.parent)) at = at.parent;
+  const outer = at.parent;
+  if (outer === undefined) return "read";
+  if (ts.isBinaryExpression(outer))
+    return outer.left === at &&
+      outer.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+      outer.operatorToken.kind <= ts.SyntaxKind.LastAssignment
+      ? "write"
+      : "read";
+  if (ts.isPrefixUnaryExpression(outer) || ts.isPostfixUnaryExpression(outer))
+    return outer.operator === ts.SyntaxKind.PlusPlusToken || outer.operator === ts.SyntaxKind.MinusMinusToken
+      ? "write"
+      : "read";
+  return ts.isDeleteExpression(outer) ? "write" : "read";
 }
 
 function textOf(node: ts.Node): string {

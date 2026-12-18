@@ -45,132 +45,6 @@
           "text": "// Show is a method anyone may call."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Public#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Public#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Public::Name#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Public#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Public::secret#field"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::private#type"
-        },
-        {
-          "from": {
-            "symbol": ".::private#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::private::Value#field"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Exported#function"
-        },
-        {
-          "from": {
-            "symbol": ".::Exported#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 41,
-              "line": 12
-            },
-            "start": {
-              "col": 34,
-              "line": 12
-            }
-          },
-          "to": ".::private"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::unexported#function"
-        },
-        {
-          "from": {
-            "symbol": ".::Public#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Public::Show#method"
-        },
-        {
-          "from": {
-            "symbol": ".::Public::Show#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 48,
-              "line": 17
-            },
-            "start": {
-              "col": 42,
-              "line": 17
-            }
-          },
-          "to": ".::Public::secret"
-        },
-        {
-          "from": {
-            "symbol": ".::Public#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Public::hide#method"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Limit#const"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::limit#const"
-        }
-      ],
       "file": {
         "attributes": {
           "blocks": [
@@ -256,22 +130,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 43,
-                  "line": 12
-                },
-                "start": {
-                  "col": 27,
-                  "line": 12
-                }
-              }
-            }
-          ],
           "symbol": ".::Exported#function",
           "tokens": 6,
           "top_level": 1
@@ -306,21 +164,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 48,
-                  "line": 17
-                },
-                "start": {
-                  "col": 33,
-                  "line": 17
-                }
-              }
-            }
-          ],
           "symbol": ".::Public::Show#method",
           "tokens": 6,
           "top_level": 1
@@ -346,6 +189,44 @@
         {
           "name": "visibility",
           "path": "."
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": ".::Exported#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 41,
+              "line": 12
+            },
+            "start": {
+              "col": 34,
+              "line": 12
+            }
+          },
+          "to": ".::private"
+        },
+        {
+          "from": {
+            "symbol": ".::Public::Show#method"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 48,
+              "line": 17
+            },
+            "start": {
+              "col": 42,
+              "line": 17
+            }
+          },
+          "to": ".::Public::secret"
         }
       ],
       "symbols": [

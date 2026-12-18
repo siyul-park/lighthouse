@@ -37,8 +37,9 @@ pub enum EditOp {
     /// Puts the listed declarations, which share a container, in this order
     /// within the places they occupy.
     Reorder { owner: Owner, order: Vec<Node> },
-    /// Renames a symbol at its declaration and at every reference site. Only
-    /// when each reference edge is semantic and has a site.
+    /// Renames a symbol at its declaration and at every reference. Only
+    /// when the provider declares `complete-references` and each reference is
+    /// semantic.
     Rename { symbol: SymbolId, name: String },
     /// Removes a range of text, such as a comment.
     DeleteRange { file: PathBuf, span: Span },

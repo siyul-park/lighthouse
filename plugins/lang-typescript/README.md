@@ -1,6 +1,6 @@
 # lang-typescript
 
-The TypeScript and JavaScript language provider: loads one TypeScript 6.0.3 program per project through the compiler API, reads symbols and edges from its checker, and speaks the plugin protocol on stdin and stdout.
+The TypeScript and JavaScript language provider: loads one TypeScript 6.0.3 program per project through the compiler API, reads symbols and references from its checker, and speaks the plugin protocol on stdin and stdout.
 
 ## Role
 
@@ -12,7 +12,7 @@ The TypeScript and JavaScript language provider: loads one TypeScript 6.0.3 prog
 - `main.ts`, `provider.ts`: the entry, and the `Provider` with `manifest()` and `index(params)`.
 - `project.ts`, `project/` (`paths.ts`, `selfref.ts`): one program per owning `tsconfig.json` or `jsconfig.json` (project references followed), a default program for files in none, the overlay-aware compiler host.
 - `index.ts`, `index/` (`unit.ts`, `diagnostics.ts`): groups files and fences by program; the fragment of one file.
-- Roles, named after the `Fragment` field they fill: `model.ts` and `symbols.ts`, `edges.ts` (with `edges/forward.ts`), `functions.ts` (with `functions/signature.ts`), `flow.ts`, `tests.ts` (with `tests/assertions.ts`), `comments.ts`, `regions.ts`; and `extent.ts` (with `extent/lines.ts`), `visibility.ts`. `commonjs.ts` is the export syntax they share.
+- Roles, named after the `Fragment` field they fill: `model.ts` and `symbols.ts`, `references.ts` (with `references/forward.ts`), `functions.ts` (with `functions/signature.ts`), `flow.ts`, `tests.ts` (with `tests/assertions.ts`), `comments.ts`, `regions.ts`; and `extent.ts` (with `extent/lines.ts`), `visibility.ts`. `commonjs.ts` is the export syntax they share.
 
 ## Attributes and capabilities
 
@@ -20,12 +20,12 @@ The TypeScript and JavaScript language provider: loads one TypeScript 6.0.3 prog
 | --- | --- |
 | `modules` | one per file (its path without extension) |
 | `symbols` | functions, methods, classes, interfaces, type aliases, enums, fields, variants, variables, tests, and the `<module>` function for statements a module runs on load; `extent`, `doc` (JSDoc), `optional`, `type_ref` of fields |
-| `edges` | `calls`, `references`, `imports`, `implements` from the checker with sites; `syntactic` only for an unresolved relative import, a call on an `any` receiver, or a name the prose of a fence defines |
+| `references` | `call`, `read`, `write`, `type`, `import` from the checker, each at its identifier; `implements` on the symbol; `syntactic` only for an unresolved relative import, a call on an `any` receiver, or a name the prose of a fence defines |
 | `functions` | flow, nesting, statements, tokens, signature, `forwards_to`, `implementation`, `constructs`, `manual_assertions` |
 | `tests` | `describe`, `it`, `test` and `suite` calls of the test frameworks (`node:test`, Jest, Vitest, Mocha, ...), with table (`each`) or scenario style |
 | `comments` | every comment (the host reads the `@generated` header) |
 
-Capabilities: `semantic-edges`, `extent`, `reference-sites`, `overlays`.
+Capabilities: `semantic-references`, `extent`, `overlays`.
 
 ## Project model
 

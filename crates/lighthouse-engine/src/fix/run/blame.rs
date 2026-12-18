@@ -81,7 +81,7 @@ impl<'a> Blame<'a> {
         }
     }
 
-    /// The changed files that have an edge to or from `file`, in either state.
+    /// The changed files that have a reference to or from `file`, in either state.
     pub(super) fn reaching(&self, file: &Path) -> Vec<&'a PathBuf> {
         self.changed
             .iter()

@@ -16,42 +16,6 @@
           "text": "# ünïcode"
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "unicode"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "unicode::naïve#function"
-        },
-        {
-          "from": {
-            "module": "unicode"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "unicode::helper#function"
-        },
-        {
-          "from": {
-            "symbol": "unicode::naïve#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 42,
-              "line": 2
-            },
-            "start": {
-              "col": 36,
-              "line": 2
-            }
-          },
-          "to": "unicode::helper#function"
-        }
-      ],
       "file": {
         "path": "unicode.py"
       },
@@ -100,6 +64,26 @@
       "modules": [
         {
           "path": "unicode"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "unicode::naïve#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 42,
+              "line": 2
+            },
+            "start": {
+              "col": 36,
+              "line": 2
+            }
+          },
+          "to": "unicode::helper#function"
         }
       ],
       "symbols": [

@@ -2,16 +2,19 @@
 
 use std::collections::BTreeMap;
 
-use lighthouse_model::ucm::{EdgeKind, Model, Node, Target};
+use lighthouse_model::ucm::{Model, Node, ReferenceKind, Target};
 
 /// The import paths of every module.
 pub fn imports(project: &dyn Model) -> BTreeMap<String, Vec<String>> {
     let mut found: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    for edge in project.edges().filter(|e| e.kind == EdgeKind::Imports) {
-        let Node::Module(from) = &edge.from else {
+    for reference in project
+        .all_references()
+        .filter(|e| e.kind == ReferenceKind::Import)
+    {
+        let Node::Module(from) = &reference.from else {
             continue;
         };
-        let to = match &edge.to {
+        let to = match &reference.to {
             Target::Path(path) | Target::Resolved(Node::Module(path)) => path,
             Target::Resolved(Node::Symbol(_)) => continue,
         };

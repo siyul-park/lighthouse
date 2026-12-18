@@ -1,6 +1,6 @@
 //! The checks of the bundled rule packs, and the machinery that compiles
 //! a rule's spec into them. A `cel` check names what it selects
-//! (`symbol`, `function`, `edge`, `module`, `file` or `test`), a `where`
+//! (`symbol`, `function`, `reference`, `module`, `file` or `test`), a `where`
 //! expression that is true for a violation, and a message; the rule that
 //! holds it supplies id, severity, scope, evidence fields and the examples
 //! that `lighthouse rule test` runs. Around the declarative core sit the
@@ -40,7 +40,6 @@ pub mod metrics;
 #[doc(hidden)]
 pub mod probe;
 
-pub use builder::level;
 pub use bundled::{core_pack::version_files as core_version_files, ids, registry, registry_of};
 pub use checks::Checks;
 pub use compose::{Composition, Entry, compose, compose_from};

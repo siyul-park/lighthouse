@@ -334,7 +334,7 @@ spec:
       name: object.name
   fix:
     safety: safe
-    requires: [reference-sites, complete-references]
+    requires: [complete-references]
     type: cel
     edits: "[rename(request.finding.symbol, object.name + 'New')]"
   examples:

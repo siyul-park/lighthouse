@@ -1,4 +1,4 @@
-"""The fragment of one source file: its symbols, edges, function summaries, tests and comments."""
+"""The fragment of one source file: its symbols, references, function summaries, tests and comments."""
 
 import json
 from dataclasses import dataclass
@@ -14,15 +14,15 @@ from lang_python.project import Resolver, resolver_of
 from lang_python.project import Scope
 from lang_python.tests import role_of, test_case
 from lang_python.functions import Functions, Types
-from lang_python.edges import Uses
+from lang_python.references import Target, Uses
 from lang_python.visibility import Reach
 from lang_python.sdk.wire import (
-    Edge,
-    EdgeKind,
     Fragment,
     FunctionSummary,
     Module,
     Node,
+    Reference,
+    ReferenceKind,
     Resolution,
     Span,
     Symbol,
@@ -30,11 +30,11 @@ from lang_python.sdk.wire import (
 )
 
 
-def _edge_of(kind: EdgeKind, source: Node, to: str, site: Span | None, resolution: Resolution) -> Edge:
-    edge: Edge = {"kind": kind, "from": source, "to": to, "resolution": resolution}
-    if site is not None:
-        edge["site"] = site
-    return edge
+def _reference_of(kind: ReferenceKind, source: Node, to: Target, span: Span, resolution: Resolution) -> Reference:
+    reference: Reference = {"kind": kind, "from": source, "to": to.id, "resolution": resolution, "span": span}
+    if to.external:
+        reference["external"] = True
+    return reference
 
 
 @dataclass
@@ -60,41 +60,54 @@ class Unit:
         self.fence = SNIPPETS_DIR in parsed.rel.split("/")
         self.resolver: Resolver = resolver_of(model, parsed)
         self.module_scope = parsed.scopes().module(parsed.tree)
-        self.edges: list[Edge] = []
+        self.references: list[Reference] = []
         self.seen: set[str] = set()
         self.targets: dict[str, dict[str, None]] = {}
+        self.implemented: dict[str, list[str]] = {}
         self.uses: Uses | None = None
         self.functions = Functions(model, parsed, types)
 
-    def edge(self, kind: EdgeKind, source: Node, to: str, site: Span | None, resolution: Resolution) -> None:
-        """Records an edge once, however often it is stated; a call or reference also says what its source touches."""
-        self._keep(_edge_of(kind, source, to, site, resolution))
+    def reference(self, kind: ReferenceKind, source: Node, to: Target, span: Span, resolution: Resolution) -> None:
+        """Records a reference once, however often it is stated; a use also says what its source touches."""
+        self._keep(_reference_of(kind, source, to, span, resolution))
 
-    def load_edge(self, kind: EdgeKind, source: Node, to: str, site: Span | None, resolution: Resolution) -> None:
+    def implement(self, source: Node, to: str) -> None:
+        """Records that a declaration implements another: a class that names a contract as a base."""
+        if "symbol" not in source:
+            return
+        implemented = self.implemented.setdefault(source["symbol"], [])
+        if to not in implemented:
+            implemented.append(to)
+
+    def load_reference(self, kind: ReferenceKind, source: Node, to: Target, span: Span, resolution: Resolution) -> None:
         """The same for a use that is evaluated as the module loads."""
-        edge = _edge_of(kind, source, to, site, resolution)
-        edge["when"] = "load"
-        self._keep(edge)
+        reference = _reference_of(kind, source, to, span, resolution)
+        reference["when"] = "load"
+        self._keep(reference)
 
-    def _keep(self, edge: Edge) -> None:
-        key = json.dumps([edge["kind"], edge["from"], edge["to"], edge.get("site"), edge.get("when")], sort_keys=True)
+    def _keep(self, reference: Reference) -> None:
+        key = json.dumps(
+            [reference["kind"], reference["from"], reference["to"], reference["span"], reference.get("when")],
+            sort_keys=True,
+        )
         if key in self.seen:
             return
         self.seen.add(key)
-        self.edges.append(edge)
-        source = edge["from"]
-        if edge["kind"] in ("calls", "references") and "symbol" in source:
-            self.targets.setdefault(source["symbol"], {})[edge["to"]] = None
+        self.references.append(reference)
+        source = reference["from"]
+        if reference["kind"] != "import" and "symbol" in source:
+            self.targets.setdefault(source["symbol"], {})[reference["to"]] = None
 
     def index(self) -> Indexed:
         """The fragment of the file, with the count of imports that resolved nowhere and whether names were guessed."""
         decls = self.decls
         symbols = [self._symbol(decl) for decl in decls.list]
-        for decl in decls.list:
-            container: Node = {"symbol": decl.owner.id} if decl.owner is not None else {"module": decls.module}
-            self.edge("contains", container, decl.id, None, "semantic")
         self.uses = Uses(self.model, self.parsed, self, self.fence)
         self.uses.run()
+        for symbol in symbols:
+            implemented = self.implemented.get(symbol["id"])
+            if implemented:
+                symbol["implements"] = implemented
         functions: list[FunctionSummary] = []
         tests: list[TestCase] = []
         for decl in decls.list:
@@ -110,7 +123,7 @@ class Unit:
             "file": {"path": self.rel},
             "modules": [self._module_record(decls.module)],
             "symbols": symbols,
-            "edges": self.edges,
+            "references": self.references,
             "functions": functions,
             "tests": tests,
             "comments": self.parsed.tokens.grouped(starts),

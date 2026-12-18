@@ -2,149 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "annotations"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "annotations::Node#type"
-        },
-        {
-          "from": {
-            "symbol": "annotations::Node#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "annotations::Node::next#field"
-        },
-        {
-          "from": {
-            "symbol": "annotations::Node#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "annotations::Node::link#method"
-        },
-        {
-          "from": {
-            "module": "annotations"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "annotations::build#function"
-        },
-        {
-          "from": {
-            "symbol": "annotations::Node::next#field"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 16,
-              "line": 2
-            },
-            "start": {
-              "col": 12,
-              "line": 2
-            }
-          },
-          "to": "annotations::Node#type"
-        },
-        {
-          "from": {
-            "symbol": "annotations::Node::link#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 32,
-              "line": 4
-            },
-            "start": {
-              "col": 28,
-              "line": 4
-            }
-          },
-          "to": "annotations::Node#type"
-        },
-        {
-          "from": {
-            "symbol": "annotations::Node::link#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 43,
-              "line": 4
-            },
-            "start": {
-              "col": 39,
-              "line": 4
-            }
-          },
-          "to": "annotations::Node#type"
-        },
-        {
-          "from": {
-            "symbol": "annotations::build#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 23,
-              "line": 8
-            },
-            "start": {
-              "col": 19,
-              "line": 8
-            }
-          },
-          "to": "annotations::Node#type"
-        },
-        {
-          "from": {
-            "symbol": "annotations::build#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 38,
-              "line": 8
-            },
-            "start": {
-              "col": 34,
-              "line": 8
-            }
-          },
-          "to": "annotations::Node#type",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "annotations::build#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 53,
-              "line": 8
-            },
-            "start": {
-              "col": 49,
-              "line": 8
-            }
-          },
-          "to": "annotations::Node#type"
-        }
-      ],
       "file": {
         "path": "annotations.py"
       },
@@ -208,6 +65,117 @@
       "modules": [
         {
           "path": "annotations"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "annotations::Node::next#field"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 2
+            },
+            "start": {
+              "col": 12,
+              "line": 2
+            }
+          },
+          "to": "annotations::Node#type"
+        },
+        {
+          "from": {
+            "symbol": "annotations::Node::link#method"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 32,
+              "line": 4
+            },
+            "start": {
+              "col": 28,
+              "line": 4
+            }
+          },
+          "to": "annotations::Node#type"
+        },
+        {
+          "from": {
+            "symbol": "annotations::Node::link#method"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 43,
+              "line": 4
+            },
+            "start": {
+              "col": 39,
+              "line": 4
+            }
+          },
+          "to": "annotations::Node#type"
+        },
+        {
+          "from": {
+            "symbol": "annotations::build#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 23,
+              "line": 8
+            },
+            "start": {
+              "col": 19,
+              "line": 8
+            }
+          },
+          "to": "annotations::Node#type"
+        },
+        {
+          "from": {
+            "symbol": "annotations::build#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 38,
+              "line": 8
+            },
+            "start": {
+              "col": 34,
+              "line": 8
+            }
+          },
+          "to": "annotations::Node#type",
+          "when": "load"
+        },
+        {
+          "from": {
+            "symbol": "annotations::build#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 53,
+              "line": 8
+            },
+            "start": {
+              "col": 49,
+              "line": 8
+            }
+          },
+          "to": "annotations::Node#type"
         }
       ],
       "symbols": [

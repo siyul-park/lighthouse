@@ -87,184 +87,6 @@
           "text": "// The assertions below need no name."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::I#interface"
-        },
-        {
-          "from": {
-            "symbol": ".::I#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::I::M#method"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::A#interface"
-        },
-        {
-          "from": {
-            "symbol": ".::A#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::A::M#method"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::B#interface"
-        },
-        {
-          "from": {
-            "symbol": ".::B#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::B::M#method"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::T#type"
-        },
-        {
-          "from": {
-            "symbol": ".::T#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::T::M#method"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::x#var"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::_:blank.go:21#var"
-        },
-        {
-          "from": {
-            "symbol": ".::_:blank.go:21#var"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 12,
-              "line": 21
-            },
-            "start": {
-              "col": 11,
-              "line": 21
-            }
-          },
-          "to": ".::T"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::_:blank.go:23#var"
-        },
-        {
-          "from": {
-            "symbol": ".::_:blank.go:23#var"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 14,
-              "line": 23
-            },
-            "start": {
-              "col": 13,
-              "line": 23
-            }
-          },
-          "to": ".::T"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::_:blank.go:26#var"
-        },
-        {
-          "from": {
-            "symbol": ".::_:blank.go:26#var"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 9,
-              "line": 26
-            },
-            "start": {
-              "col": 8,
-              "line": 26
-            }
-          },
-          "to": ".::x"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::_:blank.go:27#var"
-        },
-        {
-          "from": {
-            "symbol": ".::_:blank.go:27#var"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 9,
-              "line": 27
-            },
-            "start": {
-              "col": 8,
-              "line": 27
-            }
-          },
-          "to": ".::x"
-        }
-      ],
       "file": {
         "attributes": {
           "blocks": [
@@ -381,6 +203,80 @@
         {
           "name": "blank",
           "path": "."
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": ".::_:blank.go:21#var"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 12,
+              "line": 21
+            },
+            "start": {
+              "col": 11,
+              "line": 21
+            }
+          },
+          "to": ".::T"
+        },
+        {
+          "from": {
+            "symbol": ".::_:blank.go:23#var"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 23
+            },
+            "start": {
+              "col": 13,
+              "line": 23
+            }
+          },
+          "to": ".::T"
+        },
+        {
+          "from": {
+            "symbol": ".::_:blank.go:26#var"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 9,
+              "line": 26
+            },
+            "start": {
+              "col": 8,
+              "line": 26
+            }
+          },
+          "to": ".::x"
+        },
+        {
+          "from": {
+            "symbol": ".::_:blank.go:27#var"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 9,
+              "line": 27
+            },
+            "start": {
+              "col": 8,
+              "line": 27
+            }
+          },
+          "to": ".::x"
         }
       ],
       "symbols": [

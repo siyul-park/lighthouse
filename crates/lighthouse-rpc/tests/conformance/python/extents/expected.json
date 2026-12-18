@@ -70,100 +70,6 @@
           "text": "# trailing size"
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "extents"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "extents::lead#function"
-        },
-        {
-          "from": {
-            "module": "extents"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "extents::detached#function"
-        },
-        {
-          "from": {
-            "module": "extents"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "extents::decorated#function"
-        },
-        {
-          "from": {
-            "module": "extents"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "extents::LIMIT#const"
-        },
-        {
-          "from": {
-            "module": "extents"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "extents::Box#type"
-        },
-        {
-          "from": {
-            "symbol": "extents::Box#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "extents::Box::size#field"
-        },
-        {
-          "from": {
-            "symbol": "extents::Box#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "extents::Box::method#method"
-        },
-        {
-          "from": {
-            "module": "extents"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 17,
-              "line": 2
-            },
-            "start": {
-              "col": 1,
-              "line": 2
-            }
-          },
-          "to": "functools"
-        },
-        {
-          "from": {
-            "symbol": "extents::Box::method#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 25,
-              "line": 36
-            },
-            "start": {
-              "col": 21,
-              "line": 36
-            }
-          },
-          "to": "extents::Box::size#field"
-        }
-      ],
       "file": {
         "path": "extents.py"
       },
@@ -248,6 +154,45 @@
       "modules": [
         {
           "path": "extents"
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "extents"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 2
+            },
+            "start": {
+              "col": 1,
+              "line": 2
+            }
+          },
+          "to": "functools"
+        },
+        {
+          "from": {
+            "symbol": "extents::Box::method#method"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 25,
+              "line": 36
+            },
+            "start": {
+              "col": 21,
+              "line": 36
+            }
+          },
+          "to": "extents::Box::size#field"
         }
       ],
       "symbols": [

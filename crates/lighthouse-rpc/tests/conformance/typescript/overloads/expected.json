@@ -16,129 +16,6 @@
           "text": "/** Parses. */"
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "src/over"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/over::parse#function"
-        },
-        {
-          "from": {
-            "module": "src/over"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/over::Writer#type"
-        },
-        {
-          "from": {
-            "symbol": "src/over::Writer#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/over::Writer::constructor#method"
-        },
-        {
-          "from": {
-            "symbol": "src/over::Writer#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/over::Writer::target#field"
-        },
-        {
-          "from": {
-            "symbol": "src/over::Writer#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/over::Writer::write#method"
-        },
-        {
-          "from": {
-            "module": "src/over"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/over::use#function"
-        },
-        {
-          "from": {
-            "symbol": "src/over::Writer::constructor#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 47,
-              "line": 11
-            },
-            "start": {
-              "col": 15,
-              "line": 11
-            }
-          },
-          "to": "src/over::Writer::target#field",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "src/over::use#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 8,
-              "line": 21
-            },
-            "start": {
-              "col": 3,
-              "line": 21
-            }
-          },
-          "to": "src/over::parse#function"
-        },
-        {
-          "from": {
-            "symbol": "src/over::use#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 13,
-              "line": 22
-            },
-            "start": {
-              "col": 7,
-              "line": 22
-            }
-          },
-          "to": "src/over::Writer::constructor#method"
-        },
-        {
-          "from": {
-            "symbol": "src/over::use#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 22,
-              "line": 22
-            },
-            "start": {
-              "col": 17,
-              "line": 22
-            }
-          },
-          "to": "src/over::Writer::write#method"
-        }
-      ],
       "file": {
         "path": "src/over.ts"
       },
@@ -221,6 +98,81 @@
       "modules": [
         {
           "path": "src/over"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "src/over::Writer::constructor#method"
+          },
+          "kind": "write",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 47,
+              "line": 11
+            },
+            "start": {
+              "col": 15,
+              "line": 11
+            }
+          },
+          "to": "src/over::Writer::target#field",
+          "when": "load"
+        },
+        {
+          "from": {
+            "symbol": "src/over::use#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 8,
+              "line": 21
+            },
+            "start": {
+              "col": 3,
+              "line": 21
+            }
+          },
+          "to": "src/over::parse#function"
+        },
+        {
+          "from": {
+            "symbol": "src/over::use#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 22
+            },
+            "start": {
+              "col": 7,
+              "line": 22
+            }
+          },
+          "to": "src/over::Writer::constructor#method"
+        },
+        {
+          "from": {
+            "symbol": "src/over::use#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 22,
+              "line": 22
+            },
+            "start": {
+              "col": 17,
+              "line": 22
+            }
+          },
+          "to": "src/over::Writer::write#method"
         }
       ],
       "symbols": [

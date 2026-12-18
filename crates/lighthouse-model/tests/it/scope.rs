@@ -2,8 +2,8 @@ use lighthouse_model::ucm::Model;
 use lighthouse_model::{
     ExampleScope, Position, Span, TestScope,
     ucm::{
-        Applicability, Edge, EdgeKind, File, Fragment, Module, Node, Project, Region, Resolution,
-        Symbol, SymbolId, SymbolKind, Target, Visibility,
+        Applicability, File, Fragment, Module, Node, Project, Reference, ReferenceKind, Region,
+        Resolution, Symbol, SymbolId, SymbolKind, Target, Visibility,
     },
 };
 
@@ -31,6 +31,7 @@ fn symbol(path: &str, name: &str) -> Symbol {
         type_ref: None,
         embedded: false,
         implementation: false,
+        implements: Vec::new(),
     }
 }
 
@@ -321,16 +322,17 @@ fn with_example() -> (Project, Symbol, Symbol) {
             example: true,
         }],
         symbols: vec![used.clone(), snippet.clone()],
-        edges: vec![Edge {
-            kind: EdgeKind::Calls,
+        references: vec![Reference {
+            kind: ReferenceKind::Call,
             from: Node::Symbol(snippet.id.clone()),
             to: Target::Resolved(Node::Symbol(used.id.clone())),
             resolution: Resolution::Semantic,
-            site: Some(Span {
+            span: Span {
                 start: Position { line: 3, col: 2 },
                 end: Position { line: 3, col: 6 },
-            }),
+            },
             when: Default::default(),
+            external: false,
         }],
         ..Fragment::default()
     }]);
@@ -347,7 +349,7 @@ fn an_example_is_a_site_of_use_and_no_caller() {
     assert!(project.uses(&snippet.id).is_empty());
     assert!(project.references(&used.id).is_empty());
     assert_eq!(project.sites(&used.id).len(), 1);
-    assert_eq!(project.edges_from(&snippet.id).count(), 1);
+    assert_eq!(project.references_from(&snippet.id).count(), 1);
 }
 
 #[test]

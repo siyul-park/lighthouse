@@ -73,116 +73,6 @@
           "text": "// Read returns the value count; its receiver is spelled through the alias."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Store#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Store#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Store::data#field"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Repo#type"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Handler#type"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Reader#interface"
-        },
-        {
-          "from": {
-            "symbol": ".::Reader#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Reader::Read#method"
-        },
-        {
-          "from": {
-            "symbol": ".::Store#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Store::Read#method"
-        },
-        {
-          "from": {
-            "symbol": ".::Store::Read#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 46,
-              "line": 16
-            },
-            "start": {
-              "col": 42,
-              "line": 16
-            }
-          },
-          "to": ".::Store::data"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::use#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::count#function"
-        },
-        {
-          "from": {
-            "symbol": ".::count#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 39,
-              "line": 20
-            },
-            "start": {
-              "col": 35,
-              "line": 20
-            }
-          },
-          "to": ".::Store::Read"
-        }
-      ],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -251,21 +141,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 47,
-                  "line": 16
-                },
-                "start": {
-                  "col": 29,
-                  "line": 16
-                }
-              }
-            }
-          ],
           "symbol": ".::Store::Read#method",
           "tokens": 9,
           "top_level": 1
@@ -288,37 +163,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "h",
-                  "site": {
-                    "end": {
-                      "col": 37,
-                      "line": 18
-                    },
-                    "start": {
-                      "col": 36,
-                      "line": 18
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 42,
-                  "line": 18
-                },
-                "start": {
-                  "col": 29,
-                  "line": 18
-                }
-              }
-            }
-          ],
           "symbol": ".::use#function",
           "tokens": 7,
           "top_level": 1
@@ -343,36 +187,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "example.com/aliases.Store.Read",
-                  "site": {
-                    "end": {
-                      "col": 39,
-                      "line": 20
-                    },
-                    "start": {
-                      "col": 35,
-                      "line": 20
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 41,
-                  "line": 20
-                },
-                "start": {
-                  "col": 26,
-                  "line": 20
-                }
-              }
-            }
-          ],
           "symbol": ".::count#function",
           "tokens": 8,
           "top_level": 1
@@ -382,6 +196,44 @@
         {
           "name": "aliases",
           "path": "."
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": ".::Store::Read#method"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 46,
+              "line": 16
+            },
+            "start": {
+              "col": 42,
+              "line": 16
+            }
+          },
+          "to": ".::Store::data"
+        },
+        {
+          "from": {
+            "symbol": ".::count#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 39,
+              "line": 20
+            },
+            "start": {
+              "col": 35,
+              "line": 20
+            }
+          },
+          "to": ".::Store::Read"
         }
       ],
       "symbols": [

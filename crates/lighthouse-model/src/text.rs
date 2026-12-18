@@ -9,6 +9,17 @@ pub struct Span {
     pub end: Position,
 }
 
+impl Span {
+    /// The empty span at `line` and `col`.
+    pub fn at(line: u32, col: u32) -> Self {
+        let position = Position { line, col };
+        Self {
+            start: position,
+            end: position,
+        }
+    }
+}
+
 /// 1-based line and column.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct Position {

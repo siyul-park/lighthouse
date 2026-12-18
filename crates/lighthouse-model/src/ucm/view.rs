@@ -6,7 +6,7 @@
 
 use std::{
     cell::{OnceCell, RefCell},
-    collections::{BTreeMap, HashMap},
+    collections::HashMap,
     path::{Path, PathBuf},
     rc::Rc,
     sync::Arc,
@@ -16,9 +16,9 @@ use lighthouse_graph::{Error, Graph};
 use typed_arena::Arena;
 
 use super::{
-    Boxed, Comment, DECLARATIONS, Declarations, EDGES, EDGES_IN, Edge, Edges, FUNCTIONS, File,
-    FunctionSummary, INCOMING, Incoming, LoadNeed, MODULE_CASES, Model, Module, Node, PATHS,
-    PLACES, Place, RESOLVED, Resolved, SITES, SYMBOLS, Site, Sites, Symbol, SymbolId, Table,
+    Boxed, Comment, DECLARATIONS, Declarations, FUNCTIONS, File, FunctionSummary, INCOMING,
+    Incoming, Listed, LoadNeed, Located, MODULE_CASES, Model, Module, Node, PATHS, PLACES, Place,
+    REFERENCES_IN, RESOLVED, Reference, Resolved, SITES, SYMBOLS, Sites, Symbol, SymbolId, Table,
     TestCase, Tie, When, key, kinds::DUPLICATED, load_needs,
 };
 
@@ -39,7 +39,7 @@ pub struct View<'v> {
     cases: RefCell<HashMap<String, &'v [TestCase]>>,
     sited: OnceCell<&'v Sites>,
     summarized_all: OnceCell<()>,
-    edges_all: OnceCell<()>,
+    references_all: OnceCell<()>,
     declared_all: OnceCell<()>,
     everything: Everything<'v>,
     failed: RefCell<Option<Error>>,
@@ -62,7 +62,7 @@ struct Everything<'v> {
     symbols: OnceCell<Vec<&'v Symbol>>,
     functions: OnceCell<Vec<&'v FunctionSummary>>,
     files: OnceCell<Vec<&'v File>>,
-    edges: OnceCell<(Vec<&'v Edge>, BTreeMap<usize, PathBuf>)>,
+    references: OnceCell<Vec<&'v Reference>>,
 }
 
 /// What the views of one query pull, kept until the query is done.
@@ -73,17 +73,12 @@ pub struct Held {
     tables: Arena<Arc<Table>>,
     declarations: Arena<Arc<Declarations>>,
     sites: Arena<Arc<Sites>>,
-    edges: Arena<Arc<Edges>>,
     listed: Arena<Arc<Listed>>,
     places: Arena<Arc<Vec<Place>>>,
     summaries: Arena<Arc<Vec<FunctionSummary>>>,
     cases: Arena<Arc<Vec<TestCase>>>,
     files: Arena<File>,
 }
-
-/// The edges of a file in the order they stand, each with the file of the
-/// fragment about it when it starts at a module.
-type Listed = Vec<(Edge, Option<PathBuf>)>;
 
 impl<'v> View<'v> {
     /// The view of the project `graph` holds.
@@ -104,7 +99,7 @@ impl<'v> View<'v> {
             cases: RefCell::default(),
             sited: OnceCell::new(),
             summarized_all: OnceCell::new(),
-            edges_all: OnceCell::new(),
+            references_all: OnceCell::new(),
             declared_all: OnceCell::new(),
             everything: Everything::default(),
             failed: RefCell::new(None),
@@ -138,31 +133,16 @@ impl<'v> View<'v> {
         })
     }
 
-    /// The edges of every file's slice that repeat none, and the file of those
-    /// that start at a module and come from a fragment about one file.
-    fn all_edges(&self) -> &(Vec<&'v Edge>, BTreeMap<usize, PathBuf>) {
-        self.everything.edges.get_or_init(|| {
-            let edges = self.keep(self.graph.query(&EDGES, &()));
-            let edges = edges.map(|edges| &**self.held.edges.alloc(edges));
-            let (mut all, mut origins) = (Vec::new(), BTreeMap::new());
-            for path in self.edges_paths() {
-                let Some(listed) = self.listed(Path::new(&path)) else {
-                    continue;
-                };
-                let dropped = edges
-                    .and_then(|edges| edges.dropped.get(Path::new(&path)))
-                    .map_or(&[][..], Vec::as_slice);
-                for (at, (edge, origin)) in listed.iter().enumerate() {
-                    if dropped.binary_search(&(at as u32)).is_ok() {
-                        continue;
-                    }
-                    if let Some(origin) = origin {
-                        origins.insert(all.len(), origin.clone());
-                    }
-                    all.push(edge);
+    /// The references of every file's slice, in the order of the files.
+    fn listed_references(&self) -> &[&'v Reference] {
+        self.everything.references.get_or_init(|| {
+            let mut all = Vec::new();
+            for path in self.references_paths() {
+                if let Some(listed) = self.listed(Path::new(&path)) {
+                    all.extend(listed.references.iter());
                 }
             }
-            (all, origins)
+            all
         })
     }
 
@@ -191,20 +171,20 @@ impl<'v> View<'v> {
         paths
     }
 
-    /// [`View::paths`], with the edges of the files pulled likewise.
-    fn edges_paths(&self) -> Vec<String> {
+    /// [`View::paths`], with the references of the files pulled likewise.
+    fn references_paths(&self) -> Vec<String> {
         let paths = self.paths();
-        self.edges_all.get_or_init(|| {
+        self.references_all.get_or_init(|| {
             self.graph.par_map(paths.clone(), |graph, path| {
-                let _ = graph.query(&EDGES_IN, path);
+                let _ = graph.query(&REFERENCES_IN, path);
             });
         });
         paths
     }
 
-    /// The edges of the file at `path`, in the order they stand.
+    /// The references of the file at `path`, in the order they stand.
     fn listed(&self, path: &Path) -> Option<&'v Listed> {
-        let listed = self.keep(self.graph.query(&EDGES_IN, &key(path)))?;
+        let listed = self.keep(self.graph.query(&REFERENCES_IN, &key(path)))?;
         Some(&**self.held.listed.alloc(listed))
     }
 
@@ -478,7 +458,7 @@ impl<'v> Model for View<'v> {
         Box::new(cases.iter())
     }
 
-    fn sites(&self, id: &SymbolId) -> &[Site] {
+    fn sites(&self, id: &SymbolId) -> &[Located] {
         let sites = self.sited.get_or_init(|| {
             let sites = self.keep(self.graph.query(&SITES, &()));
             let sites = sites.unwrap_or_default();
@@ -495,7 +475,7 @@ impl<'v> Model for View<'v> {
         Box::new((0..at.len()).map(move |n| &resolved.slice.fragment.comments[at[n]]))
     }
 
-    fn edges_from(&self, id: &SymbolId) -> Boxed<'_, Edge> {
+    fn references_from(&self, id: &SymbolId) -> Boxed<'_, Reference> {
         let Some(resolved) = self
             .home(id)
             .file
@@ -506,12 +486,9 @@ impl<'v> Model for View<'v> {
         };
         let id = id.clone();
         Box::new(
-            resolved
-                .slice
-                .fragment
-                .edges
-                .iter()
-                .filter(move |edge| matches!(&edge.from, Node::Symbol(from) if *from == id)),
+            resolved.slice.fragment.references.iter().filter(
+                move |reference| matches!(&reference.from, Node::Symbol(from) if *from == id),
+            ),
         )
     }
 
@@ -528,19 +505,14 @@ impl<'v> Model for View<'v> {
             return Vec::new();
         };
         let slice = &resolved.slice;
-        let mut runs = slice
-            .runs
-            .iter()
-            .flat_map(|(len, run)| std::iter::repeat_n(run.as_ref(), *len));
-        let loads = slice.fragment.edges.iter().filter(|edge| {
-            let run = runs.next().flatten();
-            edge.when == When::Load
-                && match &edge.from {
+        let loads = slice.fragment.references.iter().filter(|reference| {
+            reference.when == When::Load
+                && match &reference.from {
                     Node::Symbol(id) => self
                         .table()
                         .entry(id)
                         .is_some_and(|entry| entry.file == file),
-                    Node::Module(_) => run.is_some_and(|run| run == file),
+                    Node::Module(_) => true,
                 }
         });
         load_needs(self, file, loads)
@@ -591,11 +563,16 @@ impl<'v> Model for View<'v> {
         Box::new(found.into_iter())
     }
 
-    fn edges(&self) -> Boxed<'_, Edge> {
-        Box::new(self.all_edges().0.iter().copied())
+    fn all_references(&self) -> Boxed<'_, Reference> {
+        Box::new(self.listed_references().iter().copied())
     }
 
-    fn origin(&self, at: usize) -> Option<&Path> {
-        self.all_edges().1.get(&at).map(PathBuf::as_path)
+    fn references_in(&self, file: &Path) -> Boxed<'_, Reference> {
+        // Only the slice of the file is read: a rule over the references of a
+        // file does not depend on those of the others.
+        match self.listed(file) {
+            Some(listed) => Box::new(listed.references.iter()),
+            None => Box::new(std::iter::empty()),
+        }
     }
 }

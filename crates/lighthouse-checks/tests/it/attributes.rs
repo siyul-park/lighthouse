@@ -5,7 +5,7 @@
 use std::{collections::BTreeMap, path::Path};
 
 use lighthouse_engine::Run;
-use lighthouse_model::ucm::EdgeKind;
+use lighthouse_model::ucm::ReferenceKind;
 
 use crate::support::{Subject, World};
 use lighthouse_checks::Checks;
@@ -109,8 +109,8 @@ fn world_with_callers() -> World {
         w.func("m", "Two", "m/a.ucm"),
         w.func("m", "Three", "m/a.ucm"),
     );
-    w.edge(EdgeKind::Calls, &one, &three);
-    w.edge(EdgeKind::Calls, &two, &three);
+    w.edge(ReferenceKind::Call, &one, &three);
+    w.edge(ReferenceKind::Call, &two, &three);
     w
 }
 

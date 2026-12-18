@@ -17,303 +17,6 @@
           "text": "/** A box of one value. */"
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "src/box"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::Named#interface"
-        },
-        {
-          "from": {
-            "symbol": "src/box::Named#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::Named::name#field"
-        },
-        {
-          "from": {
-            "module": "src/box"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::Box#type"
-        },
-        {
-          "from": {
-            "symbol": "src/box::Box#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::Box::value#field"
-        },
-        {
-          "from": {
-            "symbol": "src/box::Box#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::Box::constructor#method"
-        },
-        {
-          "from": {
-            "symbol": "src/box::Box#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::Box::map#method"
-        },
-        {
-          "from": {
-            "module": "src/box"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::Pair#type"
-        },
-        {
-          "from": {
-            "symbol": "src/box::Pair#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::Pair::first#field"
-        },
-        {
-          "from": {
-            "symbol": "src/box::Pair#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::Pair::second#field"
-        },
-        {
-          "from": {
-            "module": "src/box"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::first#function"
-        },
-        {
-          "from": {
-            "module": "src/box"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::describe#function"
-        },
-        {
-          "from": {
-            "module": "src/box"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::identity#function"
-        },
-        {
-          "from": {
-            "symbol": "src/box::Box#type"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 33,
-              "line": 6
-            },
-            "start": {
-              "col": 28,
-              "line": 6
-            }
-          },
-          "to": "src/box::Named#interface",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "src/box::Box::constructor#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 10
-            },
-            "start": {
-              "col": 10,
-              "line": 10
-            }
-          },
-          "to": "src/box::Box::value#field"
-        },
-        {
-          "from": {
-            "symbol": "src/box::Box::map#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 22,
-              "line": 13
-            },
-            "start": {
-              "col": 17,
-              "line": 13
-            }
-          },
-          "to": "src/box::Named#interface"
-        },
-        {
-          "from": {
-            "symbol": "src/box::Box::map#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 53,
-              "line": 13
-            },
-            "start": {
-              "col": 50,
-              "line": 13
-            }
-          },
-          "to": "src/box::Box#type"
-        },
-        {
-          "from": {
-            "symbol": "src/box::Box::map#method"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 14
-            },
-            "start": {
-              "col": 16,
-              "line": 14
-            }
-          },
-          "to": "src/box::Box::constructor#method"
-        },
-        {
-          "from": {
-            "symbol": "src/box::Box::map#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 37,
-              "line": 14
-            },
-            "start": {
-              "col": 32,
-              "line": 14
-            }
-          },
-          "to": "src/box::Box::value#field"
-        },
-        {
-          "from": {
-            "symbol": "src/box::describe#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 41,
-              "line": 24
-            },
-            "start": {
-              "col": 36,
-              "line": 24
-            }
-          },
-          "to": "src/box::Named#interface"
-        },
-        {
-          "from": {
-            "symbol": "src/box::describe#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 51,
-              "line": 24
-            },
-            "start": {
-              "col": 48,
-              "line": 24
-            }
-          },
-          "to": "src/box::Box#type"
-        },
-        {
-          "from": {
-            "symbol": "src/box::describe#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 25
-            },
-            "start": {
-              "col": 14,
-              "line": 25
-            }
-          },
-          "to": "src/box::Box::value#field"
-        },
-        {
-          "from": {
-            "symbol": "src/box::describe#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 31,
-              "line": 25
-            },
-            "start": {
-              "col": 26,
-              "line": 25
-            }
-          },
-          "to": "src/box::Box::value#field"
-        },
-        {
-          "from": {
-            "symbol": "src/box::describe#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 36,
-              "line": 25
-            },
-            "start": {
-              "col": 32,
-              "line": 25
-            }
-          },
-          "to": "src/box::Named::name#field"
-        }
-      ],
       "file": {
         "path": "src/box.ts"
       },
@@ -438,6 +141,207 @@
       "modules": [
         {
           "path": "src/box"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "src/box::Box#type"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 33,
+              "line": 6
+            },
+            "start": {
+              "col": 28,
+              "line": 6
+            }
+          },
+          "to": "src/box::Named#interface",
+          "when": "load"
+        },
+        {
+          "from": {
+            "symbol": "src/box::Box::constructor#method"
+          },
+          "kind": "write",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 10
+            },
+            "start": {
+              "col": 10,
+              "line": 10
+            }
+          },
+          "to": "src/box::Box::value#field"
+        },
+        {
+          "from": {
+            "symbol": "src/box::Box::map#method"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 22,
+              "line": 13
+            },
+            "start": {
+              "col": 17,
+              "line": 13
+            }
+          },
+          "to": "src/box::Named#interface"
+        },
+        {
+          "from": {
+            "symbol": "src/box::Box::map#method"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 53,
+              "line": 13
+            },
+            "start": {
+              "col": 50,
+              "line": 13
+            }
+          },
+          "to": "src/box::Box#type"
+        },
+        {
+          "from": {
+            "symbol": "src/box::Box::map#method"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 14
+            },
+            "start": {
+              "col": 16,
+              "line": 14
+            }
+          },
+          "to": "src/box::Box::constructor#method"
+        },
+        {
+          "from": {
+            "symbol": "src/box::Box::map#method"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 37,
+              "line": 14
+            },
+            "start": {
+              "col": 32,
+              "line": 14
+            }
+          },
+          "to": "src/box::Box::value#field"
+        },
+        {
+          "from": {
+            "symbol": "src/box::describe#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 41,
+              "line": 24
+            },
+            "start": {
+              "col": 36,
+              "line": 24
+            }
+          },
+          "to": "src/box::Named#interface"
+        },
+        {
+          "from": {
+            "symbol": "src/box::describe#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 51,
+              "line": 24
+            },
+            "start": {
+              "col": 48,
+              "line": 24
+            }
+          },
+          "to": "src/box::Box#type"
+        },
+        {
+          "from": {
+            "symbol": "src/box::describe#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 25
+            },
+            "start": {
+              "col": 14,
+              "line": 25
+            }
+          },
+          "to": "src/box::Box::value#field"
+        },
+        {
+          "from": {
+            "symbol": "src/box::describe#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 31,
+              "line": 25
+            },
+            "start": {
+              "col": 26,
+              "line": 25
+            }
+          },
+          "to": "src/box::Box::value#field"
+        },
+        {
+          "from": {
+            "symbol": "src/box::describe#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 36,
+              "line": 25
+            },
+            "start": {
+              "col": 32,
+              "line": 25
+            }
+          },
+          "to": "src/box::Named::name#field"
         }
       ],
       "symbols": [
@@ -791,196 +695,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "src/use"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/use::run#function"
-        },
-        {
-          "from": {
-            "module": "src/use"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 69,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "src/box"
-        },
-        {
-          "from": {
-            "symbol": "src/use::run#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 33,
-              "line": 3
-            },
-            "start": {
-              "col": 28,
-              "line": 3
-            }
-          },
-          "to": "src/box::Named#interface"
-        },
-        {
-          "from": {
-            "symbol": "src/use::run#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 42,
-              "line": 3
-            },
-            "start": {
-              "col": 38,
-              "line": 3
-            }
-          },
-          "to": "src/box::Pair#type"
-        },
-        {
-          "from": {
-            "symbol": "src/use::run#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 48,
-              "line": 3
-            },
-            "start": {
-              "col": 43,
-              "line": 3
-            }
-          },
-          "to": "src/box::Named#interface"
-        },
-        {
-          "from": {
-            "symbol": "src/use::run#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 53,
-              "line": 3
-            },
-            "start": {
-              "col": 50,
-              "line": 3
-            }
-          },
-          "to": "src/box::Box#type"
-        },
-        {
-          "from": {
-            "symbol": "src/use::run#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 59,
-              "line": 3
-            },
-            "start": {
-              "col": 54,
-              "line": 3
-            }
-          },
-          "to": "src/box::Named#interface"
-        },
-        {
-          "from": {
-            "symbol": "src/use::run#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 21,
-              "line": 4
-            },
-            "start": {
-              "col": 16,
-              "line": 4
-            }
-          },
-          "to": "src/box::first#function"
-        },
-        {
-          "from": {
-            "symbol": "src/use::run#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 40,
-              "line": 4
-            },
-            "start": {
-              "col": 32,
-              "line": 4
-            }
-          },
-          "to": "src/box::identity#function"
-        },
-        {
-          "from": {
-            "symbol": "src/use::run#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 22,
-              "line": 5
-            },
-            "start": {
-              "col": 19,
-              "line": 5
-            }
-          },
-          "to": "src/box::Box::constructor#method"
-        },
-        {
-          "from": {
-            "symbol": "src/use::run#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 40,
-              "line": 6
-            },
-            "start": {
-              "col": 37,
-              "line": 6
-            }
-          },
-          "to": "src/box::Box::map#method"
-        }
-      ],
       "file": {
         "path": "src/use.ts"
       },
@@ -1019,6 +733,188 @@
       "modules": [
         {
           "path": "src/use"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "module": "src/use"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 69,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "src/box"
+        },
+        {
+          "from": {
+            "symbol": "src/use::run#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 33,
+              "line": 3
+            },
+            "start": {
+              "col": 28,
+              "line": 3
+            }
+          },
+          "to": "src/box::Named#interface"
+        },
+        {
+          "from": {
+            "symbol": "src/use::run#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 42,
+              "line": 3
+            },
+            "start": {
+              "col": 38,
+              "line": 3
+            }
+          },
+          "to": "src/box::Pair#type"
+        },
+        {
+          "from": {
+            "symbol": "src/use::run#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 48,
+              "line": 3
+            },
+            "start": {
+              "col": 43,
+              "line": 3
+            }
+          },
+          "to": "src/box::Named#interface"
+        },
+        {
+          "from": {
+            "symbol": "src/use::run#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 53,
+              "line": 3
+            },
+            "start": {
+              "col": 50,
+              "line": 3
+            }
+          },
+          "to": "src/box::Box#type"
+        },
+        {
+          "from": {
+            "symbol": "src/use::run#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 59,
+              "line": 3
+            },
+            "start": {
+              "col": 54,
+              "line": 3
+            }
+          },
+          "to": "src/box::Named#interface"
+        },
+        {
+          "from": {
+            "symbol": "src/use::run#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 21,
+              "line": 4
+            },
+            "start": {
+              "col": 16,
+              "line": 4
+            }
+          },
+          "to": "src/box::first#function"
+        },
+        {
+          "from": {
+            "symbol": "src/use::run#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 40,
+              "line": 4
+            },
+            "start": {
+              "col": 32,
+              "line": 4
+            }
+          },
+          "to": "src/box::identity#function"
+        },
+        {
+          "from": {
+            "symbol": "src/use::run#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 22,
+              "line": 5
+            },
+            "start": {
+              "col": 19,
+              "line": 5
+            }
+          },
+          "to": "src/box::Box::constructor#method"
+        },
+        {
+          "from": {
+            "symbol": "src/use::run#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 40,
+              "line": 6
+            },
+            "start": {
+              "col": 37,
+              "line": 6
+            }
+          },
+          "to": "src/box::Box::map#method"
         }
       ],
       "symbols": [

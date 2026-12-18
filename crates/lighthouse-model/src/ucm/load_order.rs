@@ -13,8 +13,8 @@ use std::{
 };
 
 use super::{
-    Edge, EdgeKind, File, Fragment, Index, Model, Node, Place, Resolution, Symbol, SymbolId,
-    Target, When,
+    File, Fragment, Index, Model, Node, Place, Reference, ReferenceKind, Resolution, Symbol,
+    SymbolId, Target, When,
 };
 use crate::{Position, Span};
 
@@ -62,14 +62,14 @@ enum Holder<'a> {
 pub fn load_needs<'a>(
     model: &dyn Model,
     file: &Path,
-    loads: impl Iterator<Item = &'a Edge>,
+    loads: impl Iterator<Item = &'a Reference>,
 ) -> Vec<LoadNeed> {
     if !model.file(file).is_some_and(File::is_ordered) {
         return Vec::new();
     }
     let mut needs: BTreeSet<LoadNeed> = BTreeSet::new();
-    for edge in loads {
-        needs_of(model, edge, file, &mut needs);
+    for reference in loads {
+        needs_of(model, reference, file, &mut needs);
     }
     let mut earliest: BTreeMap<&SymbolId, Span> = BTreeMap::new();
     for need in &needs {
@@ -88,19 +88,28 @@ pub fn load_needs<'a>(
         .collect()
 }
 
-/// The positions in `edges` of the load edges of each file.
+/// The positions in `references` of the load references of each file.
 pub(super) fn index(all: &Fragment, index: &Index) -> BTreeMap<PathBuf, Vec<usize>> {
     let mut loads: BTreeMap<PathBuf, Vec<usize>> = BTreeMap::new();
-    for (at, edge) in all.edges.iter().enumerate() {
-        if edge.when != When::Load {
+    let mut run = 0;
+    for (at, reference) in all.references.iter().enumerate() {
+        while index.runs.get(run + 1).is_some_and(|next| next.0 <= at) {
+            run += 1;
+        }
+        if reference.when != When::Load {
             continue;
         }
-        let file = match &edge.from {
+        let file = match &reference.from {
             Node::Symbol(id) => index
                 .symbols
                 .get(id)
                 .map(|&s| all.symbols[s].file.as_path()),
-            Node::Module(_) => index.origins.get(&at).map(PathBuf::as_path),
+            // A module holds the top level of the file whose run it stands in.
+            Node::Module(_) => index
+                .runs
+                .get(run)
+                .filter(|(start, _)| *start <= at)
+                .map(|(_, file)| file.as_path()),
         };
         if let Some(file) = file {
             loads.entry(file.to_owned()).or_default().push(at);
@@ -113,63 +122,56 @@ pub(super) fn start_of(place: &Place) -> Position {
     place.extent.unwrap_or(place.span).start
 }
 
-/// The needs a load edge states, with those of the functions it calls.
-fn needs_of(model: &dyn Model, origin: &Edge, file: &Path, needs: &mut BTreeSet<LoadNeed>) {
+/// The needs a load reference states, with those of the functions it calls.
+fn needs_of(model: &dyn Model, origin: &Reference, file: &Path, needs: &mut BTreeSet<LoadNeed>) {
     let Some(holder) = holder_of(model, origin, file) else {
         return;
     };
     let mut seen = BTreeSet::new();
     let mut pending = vec![origin];
-    while let Some(edge) = pending.pop() {
-        let Some(target) = target_in(model, edge, file) else {
+    while let Some(reference) = pending.pop() {
+        let Some(target) = target_in(model, reference, file) else {
             continue;
         };
-        if let Some(need) = need(model, &holder, target, origin.site) {
+        if let Some(need) = need(model, &holder, target, origin.span) {
             needs.insert(need);
         }
-        if edge.kind == EdgeKind::Calls && seen.insert(&target.id) {
+        if reference.kind == ReferenceKind::Call && seen.insert(&target.id) {
             // Calling a function runs it: what its body uses, the caller
             // needs as it loads.
-            pending.extend(model.edges_from(&target.id));
+            pending.extend(model.references_from(&target.id));
         }
     }
 }
 
-/// The symbol a use names, when it is in `file` and an edge that counts.
-fn target_in<'m>(model: &'m dyn Model, edge: &Edge, file: &Path) -> Option<&'m Symbol> {
-    let counts = matches!(
-        edge.kind,
-        EdgeKind::Calls | EdgeKind::References | EdgeKind::Implements
-    ) && edge.resolution != Resolution::Heuristic;
-    let Target::Resolved(Node::Symbol(to)) = &edge.to else {
+/// The symbol a use names, when it is in `file` and an reference that counts.
+fn target_in<'m>(model: &'m dyn Model, reference: &Reference, file: &Path) -> Option<&'m Symbol> {
+    let counts = (reference.kind == ReferenceKind::Call || reference.kind.is_use())
+        && reference.resolution != Resolution::Heuristic;
+    let Target::Resolved(Node::Symbol(to)) = &reference.to else {
         return None;
     };
     model.symbol(to).filter(|s| counts && s.file == file)
 }
 
-/// Whose code a load edge is: the declarations that hold it, or the top
+/// Whose code a load reference is: the declarations that hold it, or the top
 /// level of the file when it has a place there.
-fn holder_of<'m>(model: &'m dyn Model, edge: &Edge, file: &Path) -> Option<Holder<'m>> {
-    match &edge.from {
+fn holder_of<'m>(model: &'m dyn Model, reference: &Reference, file: &Path) -> Option<Holder<'m>> {
+    match &reference.from {
         Node::Symbol(id) => {
             let symbol = model.symbol(id).filter(|s| s.file == file)?;
             Some(Holder::Symbol(chain(model, symbol)))
         }
-        Node::Module(_) => edge.site.map(|_| Holder::Module),
+        Node::Module(_) => Some(Holder::Module),
     }
 }
 
 /// The need of `holder` for `target`, between the siblings that the two
 /// chains of owners lead to; none when one holds the other.
-fn need(
-    model: &dyn Model,
-    holder: &Holder,
-    target: &Symbol,
-    site: Option<Span>,
-) -> Option<LoadNeed> {
+fn need(model: &dyn Model, holder: &Holder, target: &Symbol, site: Span) -> Option<LoadNeed> {
     let down = chain(model, target);
     let (user, binding) = match holder {
-        Holder::Module => (LoadPoint::Site(site?), *down.first()?),
+        Holder::Module => (LoadPoint::Site(site), *down.first()?),
         Holder::Symbol(up) => {
             let shared = up
                 .iter()
@@ -181,7 +183,7 @@ fn need(
             let user = if place.extent.is_some() {
                 LoadPoint::Declaration(user.id.clone())
             } else {
-                LoadPoint::Site(site.unwrap_or(place.span))
+                LoadPoint::Site(site)
             };
             (user, binding)
         }

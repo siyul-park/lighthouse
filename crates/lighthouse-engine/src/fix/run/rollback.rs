@@ -430,7 +430,7 @@ pub(super) fn worse(blame: &Blame<'_>) -> BTreeMap<PathBuf, String> {
                 });
             }
             // A file nobody changed is no one's doing but that of the changed
-            // files it has an edge to.
+            // files it has a reference to.
             Some(path) => {
                 for cause in blame.reaching(path) {
                     bad.entry(cause.clone()).or_insert_with(|| {

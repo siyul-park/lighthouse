@@ -131,8 +131,6 @@ impl Metrics {
             manual_assertions: 0,
             constructs: false,
             configures: None,
-            implements: None,
-            steps: Vec::new(),
         }
     }
 }

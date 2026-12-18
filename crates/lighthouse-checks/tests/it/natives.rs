@@ -98,7 +98,7 @@ mod fixture {
         ("module", "module"),
         ("comment", "file"),
         ("directive", "file"),
-        ("edge", "edge"),
+        ("reference", "reference"),
         ("event", "file"),
         ("rule", "rule"),
     ];
@@ -175,7 +175,7 @@ mod fixture {
 /// interface it implements, functions that call each other, a test, an
 /// import, a comment and a directive.
 fn world() -> crate::support::World {
-    use lighthouse_model::ucm::{EdgeKind, SymbolKind};
+    use lighthouse_model::ucm::{ReferenceKind, SymbolKind};
 
     let mut w = crate::support::World::default();
     w.module("m", Some("m"), None);
@@ -186,11 +186,11 @@ fn world() -> crate::support::World {
     let run = w.func("m", "Run", "m/a.ucm");
     let helper = w.func("m", "helper", "m/b.ucm");
     w.private(&helper);
-    w.edge(EdgeKind::Calls, &run, &helper);
-    w.edge(EdgeKind::Calls, &run, &put);
-    w.edge(EdgeKind::Implements, &store, &sink);
+    w.edge(ReferenceKind::Call, &run, &helper);
+    w.edge(ReferenceKind::Call, &run, &put);
+    w.implements(&store, &sink);
     let test = w.symbol("m[test]", "TestRun", SymbolKind::Test, "m/a_test.ucm");
-    w.edge(EdgeKind::Calls, &test, &run);
+    w.edge(ReferenceKind::Call, &test, &run);
     w.test_case(&test, &[&run]);
     let wrapper = w.func("m", "wrapper", "m/b.ucm");
     w.forward(&wrapper, &run);
@@ -206,8 +206,8 @@ fn world() -> crate::support::World {
         });
     w.module("m/sub", Some("m/sub"), None);
     let deep = w.func("m/sub", "deep", "m/sub/c.ucm");
-    w.edge(EdgeKind::Calls, &deep, &helper);
-    w.edge(EdgeKind::Calls, &run, &deep);
+    w.edge(ReferenceKind::Call, &deep, &helper);
+    w.edge(ReferenceKind::Call, &run, &deep);
     w.import("m", "fmt");
     w.raw.insert(
         "rules/shout.yaml".to_owned(),

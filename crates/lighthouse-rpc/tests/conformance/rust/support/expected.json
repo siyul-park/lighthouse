@@ -2,78 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "app"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "app::run#function"
-        },
-        {
-          "from": {
-            "symbol": "app::run#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 23,
-              "line": 2
-            },
-            "start": {
-              "col": 17,
-              "line": 2
-            }
-          },
-          "to": "shared::shared#function"
-        },
-        {
-          "from": {
-            "module": "app/tests"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "app/tests::adds#test"
-        },
-        {
-          "from": {
-            "symbol": "app/tests::adds#test"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 30,
-              "line": 9
-            },
-            "start": {
-              "col": 27,
-              "line": 9
-            }
-          },
-          "to": "app::run#function"
-        },
-        {
-          "from": {
-            "symbol": "app/tests::adds#test"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 51,
-              "line": 9
-            },
-            "start": {
-              "col": 45,
-              "line": 9
-            }
-          },
-          "to": "fixtures::sample#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -99,37 +27,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "shared::shared",
-                  "site": {
-                    "end": {
-                      "col": 23,
-                      "line": 2
-                    },
-                    "start": {
-                      "col": 17,
-                      "line": 2
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "operators": 1,
-              "span": {
-                "end": {
-                  "col": 25,
-                  "line": 2
-                },
-                "start": {
-                  "col": 5,
-                  "line": 2
-                }
-              }
-            }
-          ],
           "symbol": "app::run#function",
           "tokens": 9,
           "top_level": 1
@@ -140,63 +37,6 @@
           "params": 0,
           "returns": 0,
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "assert_eq!",
-                  "site": {
-                    "end": {
-                      "col": 18,
-                      "line": 9
-                    },
-                    "start": {
-                      "col": 9,
-                      "line": 9
-                    }
-                  }
-                },
-                {
-                  "name": "super::run",
-                  "site": {
-                    "end": {
-                      "col": 30,
-                      "line": 9
-                    },
-                    "start": {
-                      "col": 27,
-                      "line": 9
-                    }
-                  }
-                },
-                {
-                  "name": "fixtures::sample",
-                  "site": {
-                    "end": {
-                      "col": 51,
-                      "line": 9
-                    },
-                    "start": {
-                      "col": 45,
-                      "line": 9
-                    }
-                  }
-                }
-              ],
-              "kind": "call",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 55,
-                  "line": 9
-                },
-                "start": {
-                  "col": 9,
-                  "line": 9
-                }
-              }
-            }
-          ],
           "symbol": "app/tests::adds#test",
           "tokens": 19,
           "top_level": 1
@@ -211,6 +51,62 @@
           "name": "tests",
           "path": "app/tests",
           "test_of": "app"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "app::run#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 23,
+              "line": 2
+            },
+            "start": {
+              "col": 17,
+              "line": 2
+            }
+          },
+          "to": "shared::shared#function"
+        },
+        {
+          "from": {
+            "symbol": "app/tests::adds#test"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 30,
+              "line": 9
+            },
+            "start": {
+              "col": 27,
+              "line": 9
+            }
+          },
+          "to": "app::run#function"
+        },
+        {
+          "from": {
+            "symbol": "app/tests::adds#test"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 51,
+              "line": 9
+            },
+            "start": {
+              "col": 45,
+              "line": 9
+            }
+          },
+          "to": "fixtures::sample#function"
         }
       ],
       "symbols": [
@@ -283,16 +179,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "fixtures"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "fixtures::sample#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -330,37 +216,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": ".unwrap",
-                  "site": {
-                    "end": {
-                      "col": 19,
-                      "line": 2
-                    },
-                    "start": {
-                      "col": 13,
-                      "line": 2
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 21,
-                  "line": 2
-                },
-                "start": {
-                  "col": 5,
-                  "line": 2
-                }
-              }
-            }
-          ],
           "symbol": "fixtures::sample#function",
           "tokens": 10,
           "top_level": 1
@@ -373,6 +228,7 @@
           "test_of": "fixtures"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -406,16 +262,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "shared"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "shared::shared#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -437,22 +283,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 6,
-                  "line": 2
-                },
-                "start": {
-                  "col": 5,
-                  "line": 2
-                }
-              }
-            }
-          ],
           "symbol": "shared::shared#function",
           "tokens": 3,
           "top_level": 1
@@ -464,6 +294,7 @@
           "path": "shared"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

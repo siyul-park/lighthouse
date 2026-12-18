@@ -2,52 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "bins[bin:tool]"
-          },
-          "kind": "imports",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "bins"
-        },
-        {
-          "from": {
-            "module": "bins[bin:tool]"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "bins[bin:tool]::main#function"
-        },
-        {
-          "from": {
-            "symbol": "bins[bin:tool]::main#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 8,
-              "line": 4
-            },
-            "start": {
-              "col": 5,
-              "line": 4
-            }
-          },
-          "to": "bins::api#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -62,36 +16,6 @@
           "params": 0,
           "returns": 0,
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "api",
-                  "site": {
-                    "end": {
-                      "col": 8,
-                      "line": 4
-                    },
-                    "start": {
-                      "col": 5,
-                      "line": 4
-                    }
-                  }
-                }
-              ],
-              "kind": "call",
-              "span": {
-                "end": {
-                  "col": 11,
-                  "line": 4
-                },
-                "start": {
-                  "col": 5,
-                  "line": 4
-                }
-              }
-            }
-          ],
           "symbol": "bins[bin:tool]::main#function",
           "tokens": 6,
           "top_level": 1
@@ -101,6 +25,44 @@
         {
           "name": "bins[bin:tool]",
           "path": "bins[bin:tool]"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "module": "bins[bin:tool]"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "bins"
+        },
+        {
+          "from": {
+            "symbol": "bins[bin:tool]::main#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 8,
+              "line": 4
+            },
+            "start": {
+              "col": 5,
+              "line": 4
+            }
+          },
+          "to": "bins::api#function"
         }
       ],
       "symbols": [
@@ -136,34 +98,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "bins[bin:bins]/cli"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "bins[bin:bins]/cli::run#function"
-        },
-        {
-          "from": {
-            "symbol": "bins[bin:bins]/cli::run#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 22,
-              "line": 2
-            },
-            "start": {
-              "col": 19,
-              "line": 2
-            }
-          },
-          "to": "bins::api#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -177,36 +111,6 @@
           "params": 0,
           "returns": 0,
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "bins::api",
-                  "site": {
-                    "end": {
-                      "col": 22,
-                      "line": 2
-                    },
-                    "start": {
-                      "col": 19,
-                      "line": 2
-                    }
-                  }
-                }
-              ],
-              "kind": "assign",
-              "span": {
-                "end": {
-                  "col": 25,
-                  "line": 2
-                },
-                "start": {
-                  "col": 5,
-                  "line": 2
-                }
-              }
-            }
-          ],
           "symbol": "bins[bin:bins]/cli::run#function",
           "tokens": 11,
           "top_level": 1
@@ -216,6 +120,26 @@
         {
           "name": "cli",
           "path": "bins[bin:bins]/cli"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "bins[bin:bins]/cli::run#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 22,
+              "line": 2
+            },
+            "start": {
+              "col": 19,
+              "line": 2
+            }
+          },
+          "to": "bins::api#function"
         }
       ],
       "symbols": [
@@ -266,16 +190,6 @@
           "text": "/// The library surface."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "bins"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "bins::api#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -297,22 +211,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 6,
-                  "line": 3
-                },
-                "start": {
-                  "col": 5,
-                  "line": 3
-                }
-              }
-            }
-          ],
           "symbol": "bins::api#function",
           "tokens": 3,
           "top_level": 1
@@ -324,6 +222,7 @@
           "path": "bins"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "The library surface.",
@@ -358,22 +257,38 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "bins[bin:bins]"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "bins[bin:bins]::main#function"
+      "file": {
+        "attributes": {
+          "edition": "2024"
         },
+        "path": "src/main.rs"
+      },
+      "functions": [
+        {
+          "flow": [],
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "statements": 2,
+          "symbol": "bins[bin:bins]::main#function",
+          "tokens": 20,
+          "top_level": 2
+        }
+      ],
+      "modules": [
+        {
+          "name": "bins[bin:bins]",
+          "path": "bins[bin:bins]"
+        }
+      ],
+      "references": [
         {
           "from": {
             "symbol": "bins[bin:bins]::main#function"
           },
-          "kind": "calls",
+          "kind": "call",
           "resolution": "syntactic",
-          "site": {
+          "span": {
             "end": {
               "col": 29,
               "line": 4
@@ -389,9 +304,9 @@
           "from": {
             "symbol": "bins[bin:bins]::main#function"
           },
-          "kind": "calls",
+          "kind": "call",
           "resolution": "syntactic",
-          "site": {
+          "span": {
             "end": {
               "col": 13,
               "line": 5
@@ -402,102 +317,6 @@
             }
           },
           "to": "bins[bin:bins]/cli::run#function"
-        }
-      ],
-      "file": {
-        "attributes": {
-          "edition": "2024"
-        },
-        "path": "src/main.rs"
-      },
-      "functions": [
-        {
-          "flow": [],
-          "max_nesting": 0,
-          "params": 0,
-          "returns": 0,
-          "statements": 2,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "println!",
-                  "site": {
-                    "end": {
-                      "col": 12,
-                      "line": 4
-                    },
-                    "start": {
-                      "col": 5,
-                      "line": 4
-                    }
-                  }
-                },
-                {
-                  "name": "bins::api",
-                  "site": {
-                    "end": {
-                      "col": 29,
-                      "line": 4
-                    },
-                    "start": {
-                      "col": 26,
-                      "line": 4
-                    }
-                  }
-                }
-              ],
-              "kind": "call",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 33,
-                  "line": 4
-                },
-                "start": {
-                  "col": 5,
-                  "line": 4
-                }
-              }
-            },
-            {
-              "calls": [
-                {
-                  "name": "cli::run",
-                  "site": {
-                    "end": {
-                      "col": 13,
-                      "line": 5
-                    },
-                    "start": {
-                      "col": 10,
-                      "line": 5
-                    }
-                  }
-                }
-              ],
-              "kind": "call",
-              "span": {
-                "end": {
-                  "col": 16,
-                  "line": 5
-                },
-                "start": {
-                  "col": 5,
-                  "line": 5
-                }
-              }
-            }
-          ],
-          "symbol": "bins[bin:bins]::main#function",
-          "tokens": 20,
-          "top_level": 2
-        }
-      ],
-      "modules": [
-        {
-          "name": "bins[bin:bins]",
-          "path": "bins[bin:bins]"
         }
       ],
       "symbols": [

@@ -84,32 +84,6 @@
           "text": "/** doc for last */"
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "src/c"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/c::run#function"
-        },
-        {
-          "from": {
-            "module": "src/c"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/c::block#const"
-        },
-        {
-          "from": {
-            "module": "src/c"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/c::Last#type"
-        }
-      ],
       "file": {
         "path": "src/c.ts"
       },
@@ -138,6 +112,7 @@
           "path": "src/c"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

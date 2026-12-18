@@ -2,52 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "packages/app/src/app"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "packages/app/src/app::app#function"
-        },
-        {
-          "from": {
-            "module": "packages/app/src/app"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 44,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "packages/core/src/core"
-        },
-        {
-          "from": {
-            "symbol": "packages/app/src/app::app#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 14,
-              "line": 4
-            },
-            "start": {
-              "col": 10,
-              "line": 4
-            }
-          },
-          "to": "packages/core/src/core::core#function"
-        }
-      ],
       "file": {
         "path": "packages/app/src/app.ts"
       },
@@ -74,6 +28,44 @@
       "modules": [
         {
           "path": "packages/app/src/app"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "module": "packages/app/src/app"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 44,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "packages/core/src/core"
+        },
+        {
+          "from": {
+            "symbol": "packages/app/src/app::app#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 4
+            },
+            "start": {
+              "col": 10,
+              "line": 4
+            }
+          },
+          "to": "packages/core/src/core::core#function"
         }
       ],
       "symbols": [
@@ -109,16 +101,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "packages/core/src/core"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "packages/core/src/core::core#function"
-        }
-      ],
       "file": {
         "path": "packages/core/src/core.ts"
       },
@@ -151,6 +133,7 @@
           "path": "packages/core/src/core"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

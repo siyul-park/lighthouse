@@ -1,3 +1,0 @@
-module example.com/steps
-
-go 1.26

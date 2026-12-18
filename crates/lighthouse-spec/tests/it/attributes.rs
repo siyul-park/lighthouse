@@ -863,7 +863,7 @@ fn every_kind_a_check_selects_has_a_subject_that_names_its_nodes() {
         (Select::File, AttributeSubject::File),
         (Select::Comment, AttributeSubject::Comment),
         (Select::Directive, AttributeSubject::Directive),
-        (Select::Edge, AttributeSubject::Edge),
+        (Select::Reference, AttributeSubject::Reference),
         (Select::Module, AttributeSubject::Module),
         (Select::Event, AttributeSubject::Event),
         (Select::Rule, AttributeSubject::Rule),

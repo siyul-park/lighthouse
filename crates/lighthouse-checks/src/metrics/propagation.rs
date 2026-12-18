@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use lighthouse_model::ucm::{EdgeKind, Model, Node, Symbol, SymbolId, SymbolKind, Target};
+use lighthouse_model::ucm::{Model, Node, ReferenceKind, Symbol, SymbolId, SymbolKind, Target};
 
 use lighthouse_model::graph::Graph;
 use serde::{Deserialize, Serialize};
@@ -77,8 +77,8 @@ pub fn modules(project: &dyn Model) -> System {
                 .map(move |id| (from, id.module()))
         });
     let imported = project
-        .edges()
-        .filter(|e| e.kind == EdgeKind::Imports)
+        .all_references()
+        .filter(|e| e.kind == ReferenceKind::Import)
         .filter_map(|e| match (&e.from, &e.to) {
             (Node::Module(from), Target::Resolved(Node::Module(to))) => {
                 Some((from.as_str(), to.as_str()))

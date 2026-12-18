@@ -2,16 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Root#function"
-        }
-      ],
       "file": {
         "path": "root.go"
       },
@@ -33,6 +23,7 @@
           "path": "."
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -66,16 +57,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "tools"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "tools::Tool#function"
-        }
-      ],
       "file": {
         "path": "tools/tool.go"
       },
@@ -97,6 +78,7 @@
           "path": "tools"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

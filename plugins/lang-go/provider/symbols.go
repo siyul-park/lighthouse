@@ -26,11 +26,11 @@ const (
 	kindInterface = "interface"
 	kindTest      = "test"
 
-	edgeCalls      = "calls"
-	edgeReferences = "references"
-	edgeImports    = "imports"
-	edgeContains   = "contains"
-	edgeImplements = "implements"
+	referenceCall   = "call"
+	referenceRead   = "read"
+	referenceWrite  = "write"
+	referenceType   = "type"
+	referenceImport = "import"
 
 	resolutionSemantic = "semantic"
 

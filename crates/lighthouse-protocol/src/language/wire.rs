@@ -178,8 +178,8 @@ pub struct LanguageManifest {
     /// the comments of a language that declares one and writes them in it.
     #[serde(default, skip_serializing_if = "Comments::is_empty")]
     pub comments: Comments,
-    /// Known values: `semantic-edges`, `extent`, `reference-sites`,
-    /// `complete-references`, `overlays`, `source-ast` and `steps`.
+    /// Known values: `semantic-references`, `extent`,
+    /// `complete-references`, `overlays` and `source-ast`.
     /// Hosts ignore unknown values. `comments` is not one: it is derived from
     /// `comments` above, and a manifest that lists it is refused.
     #[serde(default)]
@@ -187,7 +187,7 @@ pub struct LanguageManifest {
     /// The language evaluates a file's declarations in the order they are
     /// written (Python, JavaScript, TypeScript): a name must be bound above
     /// the code that uses it as the module loads. The host then keeps the
-    /// edges whose `when` is `load` in order when it moves declarations;
+    /// references whose `when` is `load` in order when it moves declarations;
     /// languages with order-free package scope (Go, Rust) leave it unset.
     #[serde(default, skip_serializing_if = "is_false")]
     pub ordered_declarations: bool,
@@ -597,7 +597,7 @@ pub struct Fragment {
     #[serde(default)]
     pub symbols: Vec<Symbol>,
     #[serde(default)]
-    pub edges: Vec<Edge>,
+    pub references: Vec<Reference>,
     #[serde(default)]
     pub functions: Vec<FunctionSummary>,
     #[serde(default)]
@@ -692,10 +692,19 @@ pub struct Symbol {
     /// of them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub requires: Vec<String>,
-    /// The host adds an `implements` edge from every type that provides what
-    /// the interface requires.
+    /// The host states `implements` on every type that provides what the
+    /// interface requires.
     #[serde(default, skip_serializing_if = "is_false")]
-    pub edges: bool,
+    pub implementable: bool,
+    /// The declarations this one implements, as symbol ids or kind-less symbol
+    /// ids (`module::owner::name`): the interfaces a type declares it
+    /// implements (a Rust `impl Trait for T`, a TypeScript `implements`
+    /// clause, a Python base class that is a contract), and for a method the
+    /// method of a project trait it implements. A language that satisfies
+    /// interfaces by structure states none: the host settles them from
+    /// `provides` and `requires`. Added in 0.13.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub implements: Vec<String>,
 }
 
 /// What a declaration of a test file is for. Added in 0.1 before 1.0; a
@@ -750,20 +759,20 @@ pub enum SymbolKind {
     Test,
 }
 
-/// A directed relation between two code-model nodes.
+/// One place where code names a declaration: a call, a read, a write, a type
+/// use or an import. A name used at several places is one reference per place.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct Edge {
-    pub kind: EdgeKind,
+pub struct Reference {
+    pub kind: ReferenceKind,
+    /// The declaration that holds the place: a symbol, or the module of the
+    /// file when the place is at the top level.
     pub from: Node,
     /// A module path, a symbol id, or a kind-less symbol id
     /// (`module::owner::name`) that names exactly one symbol.
     pub to: String,
     pub resolution: Resolution,
-    /// Where the reference occurs: the span of the identifier that names the
-    /// target (capability `reference-sites`). The same relation used at
-    /// several places is one edge per place. Added in 0.1 before 1.0.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub site: Option<Span>,
+    /// The span of the identifier that names the target.
+    pub span: Span,
     /// When the use is evaluated: `call` (the default) when the code that
     /// holds it runs, `load` when it runs as the module executes, as the
     /// initializer of a variable or a class field, a decorator, a class base
@@ -772,9 +781,13 @@ pub struct Edge {
     /// declare `ordered_declarations`).
     #[serde(default, skip_serializing_if = "When::is_call")]
     pub when: When,
+    /// The target is declared outside the project, and is not looked up in it.
+    /// The provider says so; the host does not infer it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub external: bool,
 }
 
-/// When an edge's use is evaluated.
+/// When the use a reference states is evaluated.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum When {
@@ -792,7 +805,7 @@ impl When {
     }
 }
 
-/// How reliable an edge's target is.
+/// How reliable a reference's target is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum Resolution {
@@ -800,25 +813,31 @@ pub enum Resolution {
     Semantic,
     /// The target comes from names alone.
     Syntactic,
-    /// A guess: the edge says the source may use the target, never that it
-    /// does. Analyzers that count calls or dependencies ignore such edges; a
+    /// A guess: the reference says the source may use the target, never that it
+    /// does. Analyzers that count calls or dependencies ignore such references; a
     /// rule asking whether something might be used may honor them.
     Heuristic,
 }
 
-/// The relation an edge states between its endpoints.
+/// What a reference does with its target.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
-pub enum EdgeKind {
-    Calls,
-    References,
-    Imports,
-    Contains,
-    Implements,
-    AccessesPrivate,
+pub enum ReferenceKind {
+    /// The name is called, constructed or used as a decorator.
+    Call,
+    /// Everything else that uses the value of the name.
+    Read,
+    /// The name is assigned, incremented or deleted; a compound assignment is
+    /// one write.
+    Write,
+    /// The name is in a type position, a conversion, a composite literal or a
+    /// base.
+    Type,
+    /// An import as written; its target is a module.
+    Import,
 }
 
-/// An edge endpoint: a whole module or one symbol.
+/// A reference endpoint: a whole module or one symbol.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum Node {
@@ -860,11 +879,6 @@ pub struct FunctionSummary {
     /// elsewhere (a method of a trait impl in Rust). Added in 0.1 before 1.0.
     #[serde(default, skip_serializing_if = "is_false")]
     pub implementation: bool,
-    /// The method of a project trait that this function implements, as a
-    /// symbol id (a method of `impl Trait for T` in Rust); it tells two traits
-    /// that share a method name apart. Added in 0.9.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub implements: Option<String>,
     /// The function builds a value of its owner type without taking one: an
     /// associated function without a receiver that returns `Self` or the
     /// owner. Added in 0.1 before 1.0.
@@ -885,85 +899,6 @@ pub struct FunctionSummary {
     /// host settles it from the interfaces of the language.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pending: Option<Pending>,
-    /// The top-level statements of the body, in source order (capability
-    /// `steps`); a function without a body has none. Added in 0.9.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub steps: Vec<Step>,
-}
-
-/// One top-level statement of a function body, with the counts of the syntax
-/// inside it, closure bodies included. Counts use syntax alone, so every
-/// language counts the same shapes.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct Step {
-    /// The whole statement, a compound statement with its block.
-    pub span: Span,
-    pub kind: StepKind,
-    /// Binary arithmetic, bitwise and shift operators, compound assignments,
-    /// increments and decrements, and unary minus and bitwise complement;
-    /// not comparisons, logical operators, plain assignment or dereference.
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub operators: u32,
-    /// Index and slice expressions; not the instantiation of a generic.
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub indexing: u32,
-    /// Number, string, character and byte literals, and one per composite
-    /// literal (a struct, array or slice value written out).
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub literals: u32,
-    /// The calls in the step in source order, conversions and builtins left
-    /// out.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub calls: Vec<StepCall>,
-    /// Statements strictly inside the step, counted as `statements` counts.
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub nested: u32,
-    /// `if`: no `else`, and a body that only jumps, as `guard` of a `flow` entry.
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub guard: bool,
-}
-
-/// A call in a step.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct StepCall {
-    /// The callee, qualified, without arguments. Go: `importpath.Func`,
-    /// `importpath.Type.Method` (pointer stripped; `error.Error`; `.Method` on a
-    /// type parameter or unnamed type), `importpath.Var` for a function value of
-    /// another package, else as written. Rust: a path as written (`foo::bar`,
-    /// `tracing::info!`), a method as `.method`. Empty when it has no name.
-    pub name: String,
-    /// The identifier that names the callee, as the `site` of the `calls` edge
-    /// to a project callee is.
-    pub site: Span,
-}
-
-/// What kind of statement a step is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub enum StepKind {
-    /// An assignment or definition with a value, a `let` with an initializer,
-    /// an increment.
-    Assign,
-    /// A declaration without a value: Go `var x T`, `const`, `type`; Rust
-    /// `let x;`.
-    Declare,
-    /// A statement run for its effect: an expression, a macro, a channel send.
-    Call,
-    /// `return`, and the tail expression of a Rust body that is not itself an
-    /// `if`, `match`, loop or block.
-    Return,
-    /// `break`, `continue`, `goto`.
-    Jump,
-    /// Go `defer` and `go`.
-    Defer,
-    /// A conditional, with its `else` chain.
-    If,
-    /// `switch`, type switch, `select`, `match`.
-    Switch,
-    /// Every loop form.
-    Loop,
-    /// A bare or labeled block, `unsafe`.
-    Block,
 }
 
 /// A method that implements an interface when some interface of the project
@@ -1079,7 +1014,7 @@ pub struct TestCase {
     /// Depth of nested sub-tests.
     pub nesting: u32,
     pub style: TestStyle,
-    /// Symbols the test calls or references, as edge targets.
+    /// Symbols the test calls or references, as reference targets.
     pub targets: Vec<String>,
 }
 

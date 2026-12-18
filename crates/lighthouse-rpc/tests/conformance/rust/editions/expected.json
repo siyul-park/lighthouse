@@ -2,16 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "explicit"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "explicit::explicit#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -36,6 +26,7 @@
           "path": "explicit"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -69,16 +60,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "inherits"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "inherits::inherits#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2021"
@@ -103,6 +84,7 @@
           "path": "inherits"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -136,16 +118,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "unset"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "unset::unset#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2015"
@@ -170,6 +142,7 @@
           "path": "unset"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

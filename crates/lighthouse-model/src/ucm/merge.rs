@@ -1,19 +1,12 @@
-//! Merging fragments into a project: resolving the targets of edges, the
+//! Merging fragments into a project: resolving the targets of references, the
 //! sites of references, and the union of the symbols of all files.
 
-use std::{
-    cell::Cell,
-    collections::{BTreeMap, HashSet},
-    path::PathBuf,
-};
+use std::{cell::Cell, collections::BTreeMap, path::PathBuf};
 
 use super::{
-    Edge, EdgeKind, Fragment, Node, Resolution, Site, Symbol, SymbolId, SymbolKind, Table, Target,
+    Fragment, Located, Node, Reference, ReferenceKind, Resolution, Run, Symbol, SymbolId,
+    SymbolKind, Table, Target,
 };
-
-/// A run of consecutive edges that came from one fragment: how many, and the
-/// file of the fragment when it is about one.
-pub type EdgeRun = (usize, Option<PathBuf>);
 
 struct Resolver<'a> {
     table: &'a Table,
@@ -43,7 +36,7 @@ impl<'a> Resolver<'a> {
         }
         let found = self.table.bare(path);
         if found.is_empty() {
-            // An edge that names a symbol and no module is read by the name
+            // A reference that names a symbol and no module is read by the name
             // alone: it is the symbol of the project that is called so, when
             // one is.
             if by_name
@@ -71,7 +64,7 @@ impl<'a> Resolver<'a> {
     }
 }
 
-/// Resolves edge, test and forwarding targets in place and returns how many
+/// Resolves reference, implemented, test and forwarding targets in place and returns how many
 /// targets stayed ambiguous.
 pub(super) fn resolve_all(all: &mut Fragment) -> usize {
     let table = Table::of(all);
@@ -82,13 +75,16 @@ pub(super) fn resolve_all(all: &mut Fragment) -> usize {
 pub(super) fn resolve_in(all: &mut Fragment, table: &Table) -> usize {
     let resolver = Resolver::new(table);
     let resolved: Vec<Target> = all
-        .edges
+        .references
         .iter()
-        .map(|e| {
+        .map(|r| {
+            if r.external {
+                return r.to.clone();
+            }
             resolver.resolve(
-                &e.to,
-                e.kind == EdgeKind::Calls,
-                e.resolution == Resolution::Syntactic,
+                &r.to,
+                r.kind == ReferenceKind::Call,
+                r.resolution == Resolution::Syntactic,
             )
         })
         .collect();
@@ -97,6 +93,16 @@ pub(super) fn resolve_in(all: &mut Fragment, table: &Table) -> usize {
         .iter()
         .map(|t| {
             t.targets
+                .iter()
+                .map(|x| resolver.resolve(x, false, false))
+                .collect()
+        })
+        .collect();
+    let implemented: Vec<Vec<Target>> = all
+        .symbols
+        .iter()
+        .map(|s| {
+            s.implements
                 .iter()
                 .map(|x| resolver.resolve(x, false, false))
                 .collect()
@@ -112,11 +118,14 @@ pub(super) fn resolve_in(all: &mut Fragment, table: &Table) -> usize {
         })
         .collect();
     let ambiguous = resolver.ambiguous.get();
-    for (edge, to) in all.edges.iter_mut().zip(resolved) {
-        edge.to = to;
+    for (reference, to) in all.references.iter_mut().zip(resolved) {
+        reference.to = to;
     }
     for (test, targets) in all.tests.iter_mut().zip(targets) {
         test.targets = targets;
+    }
+    for (symbol, implements) in all.symbols.iter_mut().zip(implemented) {
+        symbol.implements = implements;
     }
     for (function, to) in all.functions.iter_mut().zip(forwards) {
         function.forwards_to = to;
@@ -124,87 +133,56 @@ pub(super) fn resolve_in(all: &mut Fragment, table: &Table) -> usize {
     ambiguous
 }
 
-/// Drops duplicate edges: the same relation at several sites is one edge,
-/// which keeps its first site. Returns, by position in the kept edges, the
-/// file of the fragment of each edge that starts at a module.
-pub(super) fn dedup_edges(all: &mut Fragment, runs: &[EdgeRun]) -> BTreeMap<usize, PathBuf> {
-    let mut seen = HashSet::new();
-    let mut files = runs
-        .iter()
-        .flat_map(|(len, file)| std::iter::repeat_n(file.as_ref(), *len));
-    let mut origins = BTreeMap::new();
-    let mut kept = 0;
-    let keep: Vec<bool> = all
-        .edges
-        .iter()
-        .map(|e| {
-            let file = files.next().flatten();
-            let fresh = seen.insert((e.kind, &e.from, &e.to, e.resolution, e.when));
-            if fresh {
-                if let (Node::Module(_), Some(file)) = (&e.from, file) {
-                    origins.insert(kept, file.clone());
-                }
-                kept += 1;
-            }
-            fresh
-        })
-        .collect();
-    let mut keep = keep.into_iter();
-    all.edges.retain(|_| keep.next().unwrap_or(true));
-    origins
-}
-
-/// The place an edge refers to a symbol from, when it has a site and ends at
-/// a symbol: the symbol, and the place. `run` is the file of the fragment the
-/// edge came from, when it is about one; an edge of another starts at the
-/// symbol, whose file the table knows.
+/// The place a reference refers to a symbol from, when it ends at a symbol:
+/// the symbol, and the place. `file` is the file the reference stands in.
 pub(super) fn site_of(
-    edge: &Edge,
-    run: Option<&PathBuf>,
+    reference: &Reference,
+    file: Option<&PathBuf>,
     table: &Table,
-) -> Option<(SymbolId, Site)> {
-    let (Target::Resolved(Node::Symbol(to)), Some(span)) = (&edge.to, edge.site) else {
+) -> Option<(SymbolId, Located)> {
+    let Target::Resolved(Node::Symbol(to)) = &reference.to else {
         return None;
     };
-    let file = run.cloned().or_else(|| match &edge.from {
+    let file = file.cloned().or_else(|| match &reference.from {
         Node::Symbol(id) => table.symbols.get(id).map(|e| e.file.clone()),
         Node::Module(_) => None,
     })?;
     Some((
         to.clone(),
-        Site {
+        Located {
             file,
-            from: edge.from.clone(),
-            kind: edge.kind,
-            resolution: edge.resolution,
-            span,
+            reference: reference.clone(),
         },
     ))
 }
 
 /// Puts the sites of one target in file and position order, without repeats.
-pub(super) fn order_sites(sites: &mut BTreeMap<SymbolId, Vec<Site>>) {
+pub(super) fn order_sites(sites: &mut BTreeMap<SymbolId, Vec<Located>>) {
     for list in sites.values_mut() {
-        list.sort_by(|a, b| (&a.file, a.span.start).cmp(&(&b.file, b.span.start)));
+        list.sort_by(|a, b| {
+            (&a.file, a.reference.span.start).cmp(&(&b.file, b.reference.span.start))
+        });
         list.dedup();
     }
 }
 
-/// The sited edges that end at a symbol, grouped by target, ordered by file
-/// and position. `runs` says how many of `all.edges`, in order, came from the
-/// fragment of which file.
+/// The references that end at a symbol, grouped by target, ordered by file
+/// and position. `runs` says where in `all.references` the references of
+/// each file start.
 pub(super) fn sites_of(
     all: &Fragment,
     table: &Table,
-    runs: &[EdgeRun],
-) -> BTreeMap<SymbolId, Vec<Site>> {
-    let mut files = runs
-        .iter()
-        .flat_map(|(len, file)| std::iter::repeat_n(file.as_ref(), *len));
-    let mut sites: BTreeMap<SymbolId, Vec<Site>> = BTreeMap::new();
-    for edge in &all.edges {
-        let file = files.next().flatten();
-        if let Some((to, site)) = site_of(edge, file, table) {
+    runs: &[Run],
+) -> BTreeMap<SymbolId, Vec<Located>> {
+    let mut sites: BTreeMap<SymbolId, Vec<Located>> = BTreeMap::new();
+    let mut ends = runs.iter().skip(1).map(|(start, _)| *start);
+    let mut files = runs.iter().map(|(_, file)| file);
+    let (mut file, mut end) = (files.next(), ends.next());
+    for (at, reference) in all.references.iter().enumerate() {
+        while end.is_some_and(|end| at >= end) {
+            (file, end) = (files.next(), ends.next());
+        }
+        if let Some((to, site)) = site_of(reference, file, table) {
             sites.entry(to).or_default().push(site);
         }
     }
@@ -213,37 +191,34 @@ pub(super) fn sites_of(
 }
 
 /// The fragments concatenated, sorted and deduplicated by identity, with a
-/// notice when a symbol id is declared in several files, and for each
-/// fragment how many edges it had and the file of the fragment when it is
-/// about one.
+/// notice when a symbol id is declared in several files, and where in the
+/// references the run of each file starts.
 pub(super) fn sorted_union(
     parts: impl IntoIterator<Item = Fragment>,
-) -> (Fragment, Vec<String>, Vec<EdgeRun>) {
+) -> (Fragment, Vec<String>, Vec<Run>) {
     let mut all = Fragment::default();
-    let mut edge_files = Vec::new();
-    // By file, so that the edge that stands for several, and its site, do not
-    // depend on the order the providers answered in.
+    let mut runs = Vec::new();
+    // By file, so that the order of the references does not depend on the
+    // order the providers answered in.
     let mut parts: Vec<Fragment> = parts.into_iter().collect();
     super::qualify::qualify(&mut parts);
     let first = |f: &Fragment| f.files.first().map(|file| file.path.clone());
     parts.sort_by_cached_key(first);
     for part in parts {
-        let file = match part.files.as_slice() {
-            [only] => Some(only.path.clone()),
-            _ => None,
-        };
-        edge_files.push((part.edges.len(), file));
+        if let (Some(file), false) = (part.files.first(), part.references.is_empty()) {
+            runs.push((all.references.len(), file.path.clone()));
+        }
         all.files.extend(part.files);
         all.modules.extend(part.modules);
         all.symbols.extend(part.symbols);
         all.places.extend(part.places);
-        all.edges.extend(part.edges);
+        all.references.extend(part.references);
         all.functions.extend(part.functions);
         all.tests.extend(part.tests);
         all.comments.extend(part.comments);
     }
     let notices = settle(&mut all).into_iter().collect();
-    (all, notices, edge_files)
+    (all, notices, runs)
 }
 
 /// Sorts and deduplicates what was concatenated by identity, and says when a

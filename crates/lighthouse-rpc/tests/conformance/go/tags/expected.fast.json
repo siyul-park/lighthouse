@@ -16,16 +16,6 @@
           "text": "//go:build fast"
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::flavor#const"
-        }
-      ],
       "file": {
         "attributes": {
           "blocks": [
@@ -54,6 +44,7 @@
           "path": "."
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -102,34 +93,6 @@
           "text": "// Mode names the build flavor."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Mode#function"
-        },
-        {
-          "from": {
-            "symbol": ".::Mode#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 35,
-              "line": 4
-            },
-            "start": {
-              "col": 29,
-              "line": 4
-            }
-          },
-          "to": ".::flavor"
-        }
-      ],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -167,21 +130,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 35,
-                  "line": 4
-                },
-                "start": {
-                  "col": 22,
-                  "line": 4
-                }
-              }
-            }
-          ],
           "symbol": ".::Mode#function",
           "tokens": 4,
           "top_level": 1
@@ -191,6 +139,26 @@
         {
           "name": "tags",
           "path": "."
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": ".::Mode#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 35,
+              "line": 4
+            },
+            "start": {
+              "col": 29,
+              "line": 4
+            }
+          },
+          "to": ".::flavor"
         }
       ],
       "symbols": [
@@ -227,12 +195,12 @@
     },
     {
       "comments": [],
-      "edges": [],
       "file": {
         "path": "slow.go"
       },
       "functions": [],
       "modules": [],
+      "references": [],
       "symbols": [],
       "tests": []
     }

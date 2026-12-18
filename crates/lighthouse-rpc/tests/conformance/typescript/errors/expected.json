@@ -2,16 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "src/broken"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/broken::broken#function"
-        }
-      ],
       "file": {
         "path": "src/broken.ts"
       },
@@ -21,6 +11,7 @@
           "path": "src/broken"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -54,16 +45,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "src/ok"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/ok::ok#const"
-        }
-      ],
       "file": {
         "path": "src/ok.ts"
       },
@@ -73,6 +54,7 @@
           "path": "src/ok"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

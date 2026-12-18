@@ -28,3 +28,10 @@ fn a_new_symbol_has_no_owner_role_or_type_and_a_new_place_no_extent_or_doc() {
     assert!(!symbol.implementation);
     assert!(symbol.role.is_none() && symbol.type_ref.is_none() && !symbol.optional);
 }
+
+#[test]
+fn the_qualified_name_of_an_id_is_the_id_without_its_kind() {
+    let id = SymbolId::new("pkg/a", &["T"], "m", SymbolKind::Method);
+    assert_eq!(id.as_str(), "pkg/a::T::m#method");
+    assert_eq!(id.qualified(), "pkg/a::T::m");
+}

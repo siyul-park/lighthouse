@@ -62,8 +62,9 @@ pub enum Subject {
     Symbol,
     File,
     Module,
-    /// A relation between two symbols or modules, such as an import.
-    Edge,
+    /// A place where code names a declaration: a call, a read, a write, a
+    /// type or an import.
+    Reference,
     Project,
     Test,
     /// A rule document of the project.
@@ -75,8 +76,8 @@ impl Subject {
     /// project and rule subjects once over the merged project.
     pub fn run_scope(self) -> RunScope {
         match self {
-            Self::Symbol | Self::File | Self::Test => RunScope::File,
-            Self::Module | Self::Edge | Self::Project | Self::Rule => RunScope::Project,
+            Self::Symbol | Self::File | Self::Test | Self::Reference => RunScope::File,
+            Self::Module | Self::Project | Self::Rule => RunScope::Project,
         }
     }
 }
@@ -87,7 +88,7 @@ impl fmt::Display for Subject {
             Self::Symbol => "symbol",
             Self::File => "file",
             Self::Module => "module",
-            Self::Edge => "edge",
+            Self::Reference => "reference",
             Self::Project => "project",
             Self::Test => "test",
             Self::Rule => "rule",

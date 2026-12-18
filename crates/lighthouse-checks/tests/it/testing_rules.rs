@@ -2,7 +2,7 @@
 
 use crate::support::{Subject, World};
 use lighthouse_checks::Checks;
-use lighthouse_model::ucm::{EdgeKind, Resolution, Symbol, SymbolKind, Visibility};
+use lighthouse_model::ucm::{ReferenceKind, Resolution, Symbol, SymbolKind, Visibility};
 use serde_json::{Value, json};
 
 const EXTERNAL: &str = "testing/public-boundary";
@@ -48,7 +48,7 @@ fn package(tests: &[(&str, Option<&str>)]) -> (World, Vec<Symbol>) {
             _ => None,
         };
         if let Some(target) = target {
-            w.edge(EdgeKind::Calls, &test, target);
+            w.edge(ReferenceKind::Call, &test, target);
         }
         w.test_case(&test, &target.into_iter().collect::<Vec<_>>());
         made.push(test);
@@ -108,7 +108,7 @@ fn missing_owner_counts_a_member_use_for_its_type_and_exempts_hooks() {
         .find(|s| s.name == "TestGet")
         .unwrap()
         .clone();
-    w.edge(EdgeKind::Calls, &test, &method);
+    w.edge(ReferenceKind::Call, &test, &method);
     let found = w.names(&check(&w, MISSING, json!({})));
     assert_eq!(
         found,
@@ -190,7 +190,7 @@ fn internal(external: bool) -> World {
     let hidden = w.func("m", "hidden", "m/a.ucm");
     w.private(&hidden);
     let test = w.symbol(test_module, "TestHidden", SymbolKind::Test, "m/a_test.ucm");
-    w.edge(EdgeKind::Calls, &test, &hidden);
+    w.edge(ReferenceKind::Call, &test, &hidden);
     w
 }
 
@@ -283,8 +283,8 @@ fn missing_owner_accepts_a_heuristic_reference_from_test_code() {
         .find(|s| s.name == "other")
         .unwrap()
         .clone();
-    w.edge(EdgeKind::References, &test, &parse);
-    w.edges.last_mut().unwrap().resolution = Resolution::Heuristic;
+    w.edge(ReferenceKind::Read, &test, &parse);
+    w.references.last_mut().unwrap().resolution = Resolution::Heuristic;
     assert!(check(&w, MISSING, json!({})).is_empty());
 }
 
@@ -314,7 +314,7 @@ fn tested_pair(w: &mut World, module: &str, names: [&str; 2], files: [&str; 2], 
     for name in order {
         let test = w.symbol(&test_module, name, SymbolKind::Test, files[1]);
         let target = &targets[usize::from(!name.ends_with(names[0]))];
-        w.edge(EdgeKind::Calls, &test, target);
+        w.edge(ReferenceKind::Call, &test, target);
         w.test_case(&test, &[target]);
     }
 }

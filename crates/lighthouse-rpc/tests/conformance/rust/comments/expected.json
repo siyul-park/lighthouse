@@ -57,24 +57,6 @@
           "text": "/* block /* nested */ comment */"
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "comments"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "comments::run#function"
-        },
-        {
-          "from": {
-            "module": "comments"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "comments::BLOCK#const"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -96,35 +78,6 @@
             ]
           },
           "statements": 2,
-          "steps": [
-            {
-              "kind": "assign",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 32,
-                  "line": 6
-                },
-                "start": {
-                  "col": 5,
-                  "line": 6
-                }
-              }
-            },
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 6,
-                  "line": 7
-                },
-                "start": {
-                  "col": 5,
-                  "line": 7
-                }
-              }
-            }
-          ],
           "symbol": "comments::run#function",
           "tokens": 8,
           "top_level": 2
@@ -136,6 +89,7 @@
           "path": "comments"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "Runs the thing.",

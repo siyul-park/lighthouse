@@ -17,16 +17,6 @@
           "text": "// Fine compiles."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Fine#function"
-        }
-      ],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -64,22 +54,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 27,
-                  "line": 4
-                },
-                "start": {
-                  "col": 19,
-                  "line": 4
-                }
-              }
-            }
-          ],
           "symbol": ".::Fine#function",
           "tokens": 4,
           "top_level": 1
@@ -91,6 +65,7 @@
           "path": "."
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "Fine compiles.",
@@ -125,16 +100,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "syntax"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "syntax::f#function"
-        }
-      ],
       "file": {
         "path": "syntax/bad.go"
       },
@@ -145,6 +110,7 @@
           "path": "syntax"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -178,16 +144,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::broken#function"
-        }
-      ],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -225,21 +181,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 35,
-                  "line": 3
-                },
-                "start": {
-                  "col": 21,
-                  "line": 3
-                }
-              }
-            }
-          ],
           "symbol": ".::broken#function",
           "tokens": 4,
           "top_level": 1
@@ -251,6 +192,7 @@
           "path": "."
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

@@ -8,8 +8,8 @@ use lighthouse_engine::{Engine, FixBinding, FixPlan, FixedBy};
 use lighthouse_model::{
     Diagnostic, Fingerprint, Incomplete, LineIndex, Options, Position, Safety, Severity, Span,
     ucm::{
-        Capability, Edge, EdgeKind, EditOp, File, FixOutcome, Fragment, Node, Place, Requirements,
-        Resolution, Symbol, SymbolId, SymbolKind, Target, Visibility,
+        Capability, EditOp, File, FixOutcome, Fragment, Node, Place, Reference, ReferenceKind,
+        Requirements, Resolution, Symbol, SymbolId, SymbolKind, Target, Visibility,
     },
 };
 use lighthouse_model::{RunScope, ucm::Applicability};
@@ -74,13 +74,14 @@ impl LanguageProvider for Toy {
                             type_ref: None,
                             embedded: false,
                             implementation: false,
+                            implements: Vec::new(),
                         };
                         Some((symbol, place))
                     })
                     .unzip();
                 // `call name` refers to the symbol `name` from the function above it;
                 // `load name` does too, as the file loads.
-                let mut edges = Vec::new();
+                let mut references = Vec::new();
                 let mut current = None;
                 for (n, line) in source.text.lines().enumerate() {
                     if let Some(name) = line
@@ -99,11 +100,11 @@ impl LanguageProvider for Toy {
                             line: u32::try_from(n + 1).unwrap(),
                             col: u32::try_from(col + 1).unwrap(),
                         };
-                        edges.push(Edge {
+                        references.push(Reference {
                             kind: if loads {
-                                EdgeKind::References
+                                ReferenceKind::Read
                             } else {
-                                EdgeKind::Calls
+                                ReferenceKind::Call
                             },
                             from: Node::Symbol(from.clone()),
                             to: Target::Resolved(Node::Symbol(SymbolId::new(
@@ -113,15 +114,16 @@ impl LanguageProvider for Toy {
                                 SymbolKind::Function,
                             ))),
                             resolution: Resolution::Semantic,
-                            site: Some(Span {
+                            span: Span {
                                 start: at(0),
                                 end: at(line.len()),
-                            }),
+                            },
                             when: if loads {
                                 lighthouse_model::ucm::When::Load
                             } else {
                                 Default::default()
                             },
+                            external: false,
                         });
                     }
                 }
@@ -145,7 +147,7 @@ impl LanguageProvider for Toy {
                     }],
                     symbols,
                     places,
-                    edges,
+                    references,
                     ..Fragment::default()
                 });
             }

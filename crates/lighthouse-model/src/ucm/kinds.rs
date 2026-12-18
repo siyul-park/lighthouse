@@ -6,8 +6,8 @@
 //! qualifies them, `declared` is the modules a file declares and `declarations` what
 //! the table takes of a slice, `symbols` is the table of all declarations,
 //! `resolved` the slice with its targets resolved against it, `places` and
-//! `edges_in` the parts of it that a read of the whole project takes of a file,
-//! `edges` the reverse maps of all edges, `sites` where they refer from and
+//! `references_in` the parts of it that a read of the whole project takes of a
+//! file, `relations` the reverse maps of all references, `sites` where they refer from and
 //! `incoming` what the rest of the project says of the symbols of one file. `project` puts the files
 //! together; it is held in memory only.
 //!
@@ -25,8 +25,8 @@ use lighthouse_graph::{Durability, Error, Graph, Input, Query};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Declarations, Edge, Edges, File, Fragment, FunctionSummary, Held, Implemented, Incoming,
-    Markers, Methods, Model, Place, Project, Region, Resolved, Settled, Sites, Slice, Symbol,
+    Declarations, File, Fragment, FunctionSummary, Held, Implemented, Incoming, Listed, Markers,
+    Methods, Model, Place, Project, Region, Relations, Resolved, Settled, Sites, Slice, Symbol,
     SymbolId, Table, TestCase, View, ambiguity, collisions, declared, merge::duplicate_notice,
     methods,
 };
@@ -84,13 +84,12 @@ pub static PLACES: Query<String, Vec<Place>> = Query::new("places", places);
 /// the file, so that an edit of a comment, or of a function that changes no
 /// summary, leaves it equal.
 pub static FUNCTIONS: Query<String, Vec<FunctionSummary>> = Query::new("functions", functions);
-/// The edges of a file in the order they stand, each with the file the fragment
-/// about it is about when it starts at a module: what a read of the edges of the
-/// project takes of the file.
-pub static EDGES_IN: Query<String, Vec<(Edge, Option<PathBuf>)>> = Query::new("edges_in", edges_in);
-/// The reverse maps of all edges.
-pub static EDGES: Query<(), Edges> = Query::new("edges", edges);
-/// Where the edges refer from.
+/// The references of a file in the order they stand, and what its symbols
+/// implement: what a read of the relations of the project takes of the file.
+pub static REFERENCES_IN: Query<String, Listed> = Query::new("references_in", references_in);
+/// The reverse maps of all references.
+pub static RELATIONS: Query<(), Relations> = Query::new("relations", relations);
+/// Where the references refer from.
 pub static SITES: Query<(), Sites> = Query::new("sites", sites);
 /// What the rest of the project says of the symbols of one file.
 pub static INCOMING: Query<String, Incoming> = Query::new("incoming", incoming);
@@ -317,8 +316,8 @@ pub fn register(graph: &Graph) -> Result<(), Error> {
     RESOLVED.register(graph)?;
     PLACES.register(graph)?;
     FUNCTIONS.register(graph)?;
-    EDGES_IN.register(graph)?;
-    EDGES.register(graph)?;
+    REFERENCES_IN.register(graph)?;
+    RELATIONS.register(graph)?;
     SITES.register(graph)?;
     INCOMING.register(graph)?;
     CASES.register(graph)?;
@@ -438,21 +437,14 @@ fn functions(graph: &Graph, path: &String) -> Result<Vec<FunctionSummary>, Error
     Ok(resolved.slice.fragment.functions.clone())
 }
 
-fn edges_in(graph: &Graph, path: &String) -> Result<Vec<(Edge, Option<PathBuf>)>, Error> {
+fn references_in(graph: &Graph, path: &String) -> Result<Listed, Error> {
     Ok(graph.query(&RESOLVED, path)?.listed())
 }
 
-fn edges(graph: &Graph, _: &()) -> Result<Edges, Error> {
+fn relations(graph: &Graph, _: &()) -> Result<Relations, Error> {
     let table = graph.query(&SYMBOLS, &())?;
-    let paths = paths(graph)?;
-    let listed = each(graph, |graph, path| graph.query(&EDGES_IN, path))?;
-    Ok(Edges::new(
-        &table,
-        paths
-            .iter()
-            .map(Path::new)
-            .zip(listed.iter().map(|listed| listed.as_slice())),
-    ))
+    let listed = each(graph, |graph, path| graph.query(&REFERENCES_IN, path))?;
+    Ok(Relations::new(&table, listed.iter().map(Arc::as_ref)))
 }
 
 fn sites(graph: &Graph, _: &()) -> Result<Sites, Error> {
@@ -464,17 +456,17 @@ fn sites(graph: &Graph, _: &()) -> Result<Sites, Error> {
 fn incoming(graph: &Graph, path: &String) -> Result<Incoming, Error> {
     let resolved = graph.query(&RESOLVED, path)?;
     let table = graph.query(&SYMBOLS, &())?;
-    let edges = graph.query(&EDGES, &())?;
-    Ok(Incoming::new(&resolved, &table, &edges.reverse))
+    let relations = graph.query(&RELATIONS, &())?;
+    Ok(Incoming::new(&resolved, &table, &relations.reverse))
 }
 
 fn project(graph: &Graph, _: &()) -> Result<Project, Error> {
     let resolved = each(graph, |graph, path| graph.query(&RESOLVED, path))?;
-    let edges = graph.query(&EDGES, &())?;
+    let relations = graph.query(&RELATIONS, &())?;
     let sites = graph.query(&SITES, &())?;
     Ok(Project::assemble(
         resolved.iter().map(Arc::as_ref),
-        (&edges, &sites),
+        (&relations, &sites),
     ))
 }
 
@@ -553,7 +545,7 @@ fn has_content(fragment: &Fragment) -> bool {
     !fragment.modules.is_empty()
         || !fragment.symbols.is_empty()
         || !fragment.places.is_empty()
-        || !fragment.edges.is_empty()
+        || !fragment.references.is_empty()
         || !fragment.functions.is_empty()
         || !fragment.tests.is_empty()
         || !fragment.comments.is_empty()

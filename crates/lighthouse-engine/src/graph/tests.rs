@@ -7,8 +7,8 @@ use lighthouse_graph::{Error, Graph, Options, Query};
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        Edge, EdgeKind, File, Fragment, FunctionSummary, Held, Model, Module, NOTICES, Node,
-        PROJECT, Place, Project, Resolution, Symbol, SymbolId, SymbolKind, Target, View,
+        File, Fragment, FunctionSummary, Held, Model, Module, NOTICES, Node, PROJECT, Place,
+        Project, Reference, ReferenceKind, Resolution, Symbol, SymbolId, SymbolKind, Target, View,
         Visibility, stated_files,
     },
 };
@@ -73,22 +73,24 @@ impl Spec {
         let places: Vec<Place> = (0..self.functions.len())
             .map(|n| Place::new(id(&self.functions[n]), at(n as u32 + 1 + self.shift)))
             .collect();
-        let call = |from: &str, to: &str| Edge {
-            kind: EdgeKind::Calls,
+        let call = |from: &str, to: &str| Reference {
+            kind: ReferenceKind::Call,
             from: Node::Symbol(id(from)),
             to: Target::Path(to.to_owned()),
             resolution: Resolution::Syntactic,
-            site: Some(at(40 + self.shift)),
+            span: at(40 + self.shift),
             when: Default::default(),
+            external: false,
         };
-        let mut edges: Vec<Edge> = self.calls.iter().map(|(f, t)| call(f, t)).collect();
-        edges.extend(self.imports.iter().map(|to| Edge {
-            kind: EdgeKind::Imports,
+        let mut references: Vec<Reference> = self.calls.iter().map(|(f, t)| call(f, t)).collect();
+        references.extend(self.imports.iter().map(|to| Reference {
+            kind: ReferenceKind::Import,
             from: Node::Module(self.module.clone()),
             to: Target::Path(to.clone()),
             resolution: Resolution::Syntactic,
-            site: Some(at(1 + self.shift)),
+            span: at(1 + self.shift),
             when: Default::default(),
+            external: false,
         }));
         Fragment {
             files: vec![File {
@@ -113,7 +115,7 @@ impl Spec {
                 .collect(),
             symbols,
             places,
-            edges,
+            references,
             ..Fragment::default()
         }
     }
@@ -135,8 +137,6 @@ fn summary(symbol: SymbolId, statements: u32) -> FunctionSummary {
         manual_assertions: 0,
         constructs: false,
         configures: None,
-        implements: None,
-        steps: Vec::new(),
     }
 }
 
@@ -194,13 +194,18 @@ impl World {
                 file.path
             );
         }
-        let edges: Vec<_> = view.edges().collect();
-        assert_eq!(edges, merged.edges().collect::<Vec<_>>(), "{at}: edges");
-        for from in 0..edges.len() {
+        let references: Vec<_> = view.all_references().collect();
+        assert_eq!(
+            references,
+            merged.all_references().collect::<Vec<_>>(),
+            "{at}: references"
+        );
+        for file in merged.files() {
             assert_eq!(
-                view.origin(from),
-                merged.origin(from),
-                "{at}: origin {from}"
+                view.references_in(&file.path).collect::<Vec<_>>(),
+                merged.references_in(&file.path).collect::<Vec<_>>(),
+                "{at}: references in {:?}",
+                file.path
             );
         }
         assert_eq!(
@@ -345,7 +350,7 @@ fn a_body_edit_runs_no_resolution_and_the_symbol_table_stays_equal() {
     );
 }
 
-/// What a rule over the whole project reads of the model: the edges and
+/// What a rule over the whole project reads of the model: the references and
 /// where the symbols are.
 static READER: Query<(), (usize, usize)> = Query::new("reader", read);
 
@@ -356,7 +361,7 @@ fn read(graph: &Graph, _: &()) -> Result<(usize, usize), Error> {
         .symbols()
         .filter(|s| view.place(&s.id).is_some())
         .count();
-    Ok((view.edges().count(), placed))
+    Ok((view.all_references().count(), placed))
 }
 
 #[test]
@@ -390,6 +395,46 @@ fn what_reads_the_edges_and_the_places_of_the_project_runs_when_one_moves_only()
     let ran = pull(&world);
     assert!(
         ran.iter().any(|label| label.starts_with("reader(")),
-        "an edge was added: {ran:?}"
+        "a reference was added: {ran:?}"
+    );
+}
+
+/// What a rule over the references of one file reads: those of the file.
+static IN_FILE: Query<String, usize> = Query::new("in_file", read_in_file);
+
+fn read_in_file(graph: &Graph, path: &String) -> Result<usize, Error> {
+    let held = Held::default();
+    let view = View::new(graph, &held)?;
+    Ok(view.references_in(std::path::Path::new(path)).count())
+}
+
+#[test]
+fn what_reads_the_references_of_a_file_runs_when_that_file_changes_only() {
+    let mut world = World::new(vec![
+        spec("a", &["fa"]),
+        spec("b", &["fb"]),
+        spec("c", &["fc"]),
+    ]);
+    let pull = |world: &World| {
+        world.graph.take_executed();
+        let counts: Vec<usize> = ["p0.rs", "p1.rs", "p2.rs"]
+            .map(|path| *world.graph.query(&IN_FILE, &path.to_owned()).unwrap())
+            .into();
+        (counts, world.graph.take_executed())
+    };
+    pull(&world);
+
+    world.specs[2].imports.push("a".to_owned());
+    world.set();
+    let (counts, ran) = pull(&world);
+    assert_eq!(counts, [0, 0, 1]);
+    let reran = |file: &str| {
+        ran.iter()
+            .any(|label| label.starts_with("in_file(") && label.contains(file))
+    };
+    assert!(reran("p2.rs"), "the file that gained one: {ran:?}");
+    assert!(
+        !reran("p0.rs") && !reran("p1.rs"),
+        "a file whose references did not change: {ran:?}"
     );
 }

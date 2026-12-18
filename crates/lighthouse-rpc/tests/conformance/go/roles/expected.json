@@ -17,16 +17,6 @@
           "text": "// Greet greets."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Greet#function"
-        }
-      ],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -68,23 +58,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "operators": 1,
-              "span": {
-                "end": {
-                  "col": 53,
-                  "line": 4
-                },
-                "start": {
-                  "col": 34,
-                  "line": 4
-                }
-              }
-            }
-          ],
           "symbol": ".::Greet#function",
           "tokens": 6,
           "top_level": 1
@@ -96,6 +69,7 @@
           "path": "."
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "Greet greets.",
@@ -130,330 +104,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 17,
-              "line": 3
-            },
-            "start": {
-              "col": 8,
-              "line": 3
-            }
-          },
-          "to": "testing"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::fixture#type"
-        },
-        {
-          "from": {
-            "symbol": ".::fixture#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::fixture::name#field"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::want#const"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::names#var"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::newFixture#function"
-        },
-        {
-          "from": {
-            "symbol": ".::newFixture#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 48,
-              "line": 11
-            },
-            "start": {
-              "col": 44,
-              "line": 11
-            }
-          },
-          "to": ".::fixture::name"
-        },
-        {
-          "from": {
-            "symbol": ".::newFixture#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 43,
-              "line": 11
-            },
-            "start": {
-              "col": 36,
-              "line": 11
-            }
-          },
-          "to": ".::fixture"
-        },
-        {
-          "from": {
-            "symbol": ".::fixture#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::fixture::label#method"
-        },
-        {
-          "from": {
-            "symbol": ".::fixture::label#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 48,
-              "line": 13
-            },
-            "start": {
-              "col": 44,
-              "line": 13
-            }
-          },
-          "to": ".::fixture::name"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::TestGreet#test"
-        },
-        {
-          "from": {
-            "symbol": ".::TestGreet#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 37,
-              "line": 15
-            },
-            "start": {
-              "col": 32,
-              "line": 15
-            }
-          },
-          "to": ".::check"
-        },
-        {
-          "from": {
-            "symbol": ".::TestGreet#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 59,
-              "line": 15
-            },
-            "start": {
-              "col": 54,
-              "line": 15
-            }
-          },
-          "to": ".::fixture::label"
-        },
-        {
-          "from": {
-            "symbol": ".::TestGreet#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 51,
-              "line": 15
-            },
-            "start": {
-              "col": 41,
-              "line": 15
-            }
-          },
-          "to": ".::newFixture"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::BenchmarkGreet#test"
-        },
-        {
-          "from": {
-            "symbol": ".::BenchmarkGreet#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 44,
-              "line": 17
-            },
-            "start": {
-              "col": 37,
-              "line": 17
-            }
-          },
-          "to": ".::measure"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::check#function"
-        },
-        {
-          "from": {
-            "symbol": ".::check#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 55,
-              "line": 19
-            },
-            "start": {
-              "col": 41,
-              "line": 19
-            }
-          },
-          "to": ".::assertGreeting"
-        },
-        {
-          "from": {
-            "symbol": ".::check#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 64,
-              "line": 19
-            },
-            "start": {
-              "col": 59,
-              "line": 19
-            }
-          },
-          "to": ".::Greet"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::assertGreeting#function"
-        },
-        {
-          "from": {
-            "symbol": ".::assertGreeting#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 16,
-              "line": 23
-            },
-            "start": {
-              "col": 12,
-              "line": 23
-            }
-          },
-          "to": ".::want"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::measure#function"
-        },
-        {
-          "from": {
-            "symbol": ".::measure#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 39,
-              "line": 28
-            },
-            "start": {
-              "col": 34,
-              "line": 28
-            }
-          },
-          "to": ".::Greet"
-        },
-        {
-          "from": {
-            "symbol": ".::measure#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 45,
-              "line": 28
-            },
-            "start": {
-              "col": 40,
-              "line": 28
-            }
-          },
-          "to": ".::names"
-        }
-      ],
       "file": {
         "attributes": {
           "blocks": [
@@ -599,22 +249,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 2,
-              "span": {
-                "end": {
-                  "col": 56,
-                  "line": 11
-                },
-                "start": {
-                  "col": 29,
-                  "line": 11
-                }
-              }
-            }
-          ],
           "symbol": ".::newFixture#function",
           "tokens": 9,
           "top_level": 1
@@ -639,21 +273,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 48,
-                  "line": 13
-                },
-                "start": {
-                  "col": 35,
-                  "line": 13
-                }
-              }
-            }
-          ],
           "symbol": ".::fixture::label#method",
           "tokens": 6,
           "top_level": 1
@@ -672,62 +291,6 @@
             "results": []
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "example.com/roles.check",
-                  "site": {
-                    "end": {
-                      "col": 37,
-                      "line": 15
-                    },
-                    "start": {
-                      "col": 32,
-                      "line": 15
-                    }
-                  }
-                },
-                {
-                  "name": "example.com/roles.newFixture",
-                  "site": {
-                    "end": {
-                      "col": 51,
-                      "line": 15
-                    },
-                    "start": {
-                      "col": 41,
-                      "line": 15
-                    }
-                  }
-                },
-                {
-                  "name": "example.com/roles.fixture.label",
-                  "site": {
-                    "end": {
-                      "col": 59,
-                      "line": 15
-                    },
-                    "start": {
-                      "col": 54,
-                      "line": 15
-                    }
-                  }
-                }
-              ],
-              "kind": "call",
-              "span": {
-                "end": {
-                  "col": 62,
-                  "line": 15
-                },
-                "start": {
-                  "col": 32,
-                  "line": 15
-                }
-              }
-            }
-          ],
           "symbol": ".::TestGreet#test",
           "tokens": 14,
           "top_level": 1
@@ -747,36 +310,6 @@
             "results": []
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "example.com/roles.measure",
-                  "site": {
-                    "end": {
-                      "col": 44,
-                      "line": 17
-                    },
-                    "start": {
-                      "col": 37,
-                      "line": 17
-                    }
-                  }
-                }
-              ],
-              "kind": "call",
-              "span": {
-                "end": {
-                  "col": 47,
-                  "line": 17
-                },
-                "start": {
-                  "col": 37,
-                  "line": 17
-                }
-              }
-            }
-          ],
           "symbol": ".::BenchmarkGreet#test",
           "tokens": 6,
           "top_level": 1
@@ -798,49 +331,6 @@
             "results": []
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "example.com/roles.assertGreeting",
-                  "site": {
-                    "end": {
-                      "col": 55,
-                      "line": 19
-                    },
-                    "start": {
-                      "col": 41,
-                      "line": 19
-                    }
-                  }
-                },
-                {
-                  "name": "example.com/roles.Greet",
-                  "site": {
-                    "end": {
-                      "col": 64,
-                      "line": 19
-                    },
-                    "start": {
-                      "col": 59,
-                      "line": 19
-                    }
-                  }
-                }
-              ],
-              "kind": "call",
-              "span": {
-                "end": {
-                  "col": 71,
-                  "line": 19
-                },
-                "start": {
-                  "col": 41,
-                  "line": 19
-                }
-              }
-            }
-          ],
           "symbol": ".::check#function",
           "tokens": 11,
           "top_level": 1
@@ -868,65 +358,6 @@
             "results": []
           },
           "statements": 3,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "testing.TB.Helper",
-                  "site": {
-                    "end": {
-                      "col": 11,
-                      "line": 22
-                    },
-                    "start": {
-                      "col": 5,
-                      "line": 22
-                    }
-                  }
-                }
-              ],
-              "kind": "call",
-              "span": {
-                "end": {
-                  "col": 13,
-                  "line": 22
-                },
-                "start": {
-                  "col": 2,
-                  "line": 22
-                }
-              }
-            },
-            {
-              "calls": [
-                {
-                  "name": "testing.TB.Fatal",
-                  "site": {
-                    "end": {
-                      "col": 11,
-                      "line": 24
-                    },
-                    "start": {
-                      "col": 6,
-                      "line": 24
-                    }
-                  }
-                }
-              ],
-              "kind": "if",
-              "nested": 1,
-              "span": {
-                "end": {
-                  "col": 3,
-                  "line": 25
-                },
-                "start": {
-                  "col": 2,
-                  "line": 23
-                }
-              }
-            }
-          ],
           "symbol": ".::assertGreeting#function",
           "tokens": 19,
           "top_level": 2
@@ -945,38 +376,6 @@
             "results": []
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "example.com/roles.Greet",
-                  "site": {
-                    "end": {
-                      "col": 39,
-                      "line": 28
-                    },
-                    "start": {
-                      "col": 34,
-                      "line": 28
-                    }
-                  }
-                }
-              ],
-              "indexing": 1,
-              "kind": "assign",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 49,
-                  "line": 28
-                },
-                "start": {
-                  "col": 30,
-                  "line": 28
-                }
-              }
-            }
-          ],
           "symbol": ".::measure#function",
           "tokens": 11,
           "top_level": 1
@@ -986,6 +385,243 @@
         {
           "name": "roles",
           "path": "."
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "."
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 3
+            },
+            "start": {
+              "col": 8,
+              "line": 3
+            }
+          },
+          "to": "testing"
+        },
+        {
+          "from": {
+            "symbol": ".::newFixture#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 48,
+              "line": 11
+            },
+            "start": {
+              "col": 44,
+              "line": 11
+            }
+          },
+          "to": ".::fixture::name"
+        },
+        {
+          "from": {
+            "symbol": ".::newFixture#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 43,
+              "line": 11
+            },
+            "start": {
+              "col": 36,
+              "line": 11
+            }
+          },
+          "to": ".::fixture"
+        },
+        {
+          "from": {
+            "symbol": ".::fixture::label#method"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 48,
+              "line": 13
+            },
+            "start": {
+              "col": 44,
+              "line": 13
+            }
+          },
+          "to": ".::fixture::name"
+        },
+        {
+          "from": {
+            "symbol": ".::TestGreet#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 37,
+              "line": 15
+            },
+            "start": {
+              "col": 32,
+              "line": 15
+            }
+          },
+          "to": ".::check"
+        },
+        {
+          "from": {
+            "symbol": ".::TestGreet#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 59,
+              "line": 15
+            },
+            "start": {
+              "col": 54,
+              "line": 15
+            }
+          },
+          "to": ".::fixture::label"
+        },
+        {
+          "from": {
+            "symbol": ".::TestGreet#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 51,
+              "line": 15
+            },
+            "start": {
+              "col": 41,
+              "line": 15
+            }
+          },
+          "to": ".::newFixture"
+        },
+        {
+          "from": {
+            "symbol": ".::BenchmarkGreet#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 44,
+              "line": 17
+            },
+            "start": {
+              "col": 37,
+              "line": 17
+            }
+          },
+          "to": ".::measure"
+        },
+        {
+          "from": {
+            "symbol": ".::check#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 55,
+              "line": 19
+            },
+            "start": {
+              "col": 41,
+              "line": 19
+            }
+          },
+          "to": ".::assertGreeting"
+        },
+        {
+          "from": {
+            "symbol": ".::check#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 64,
+              "line": 19
+            },
+            "start": {
+              "col": 59,
+              "line": 19
+            }
+          },
+          "to": ".::Greet"
+        },
+        {
+          "from": {
+            "symbol": ".::assertGreeting#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 23
+            },
+            "start": {
+              "col": 12,
+              "line": 23
+            }
+          },
+          "to": ".::want"
+        },
+        {
+          "from": {
+            "symbol": ".::measure#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 39,
+              "line": 28
+            },
+            "start": {
+              "col": 34,
+              "line": 28
+            }
+          },
+          "to": ".::Greet"
+        },
+        {
+          "from": {
+            "symbol": ".::measure#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 45,
+              "line": 28
+            },
+            "start": {
+              "col": 40,
+              "line": 28
+            }
+          },
+          "to": ".::names"
         }
       ],
       "symbols": [

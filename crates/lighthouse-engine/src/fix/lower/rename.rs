@@ -8,7 +8,7 @@ use std::{
 
 use lighthouse_model::{
     LineIndex,
-    ucm::{EdgeKind, Node, Resolution, Site, Symbol, SymbolId, SymbolKind, Target, Visibility},
+    ucm::{Located, Node, Resolution, Symbol, SymbolId, SymbolKind, Target, Visibility},
 };
 
 use super::{Lowerer, TextEdit, has_word};
@@ -78,30 +78,18 @@ impl Lowerer<'_> {
             .symbol(id)
             .ok_or_else(|| format!("`{}` is not in the project", id.as_str()))?;
         self.rename_allowed(symbol, name)?;
-        let blocked = self.project.edges().find(|e| {
-            e.kind != EdgeKind::Contains
-                && e.to == Target::Resolved(Node::Symbol(id.clone()))
-                && (e.resolution != Resolution::Semantic || e.site.is_none())
+        let blocked = self.project.all_references().find(|e| {
+            e.to == Target::Resolved(Node::Symbol(id.clone()))
+                && e.resolution != Resolution::Semantic
         });
-        if let Some(edge) = blocked {
+        if let Some(reference) = blocked {
             return Err(format!(
-                "a {:?} edge to `{}` is {}, so its references cannot all be found",
-                edge.kind,
-                symbol.name,
-                if edge.resolution == Resolution::Semantic {
-                    "without a site"
-                } else {
-                    "not semantic"
-                }
+                "a {:?} reference to `{}` is not semantic, so its references cannot all be found",
+                reference.kind, symbol.name
             ));
         }
         // Where the lines start in each file with a site, found once.
-        let sites: Vec<_> = self
-            .project
-            .sites(id)
-            .iter()
-            .filter(|site| site.kind != EdgeKind::Contains)
-            .collect();
+        let sites: Vec<_> = self.project.sites(id).iter().collect();
         self.captured(symbol, &sites, name)?;
         let mut edits = Vec::new();
         let text = self.sources.text(&symbol.file)?;
@@ -128,20 +116,20 @@ impl Lowerer<'_> {
             .iter()
             .map(|(&file, text)| (file, LineIndex::new(text)))
             .collect();
-        for site in sites {
-            let text = &texts[site.file.as_path()];
-            let range = indexes[site.file.as_path()]
-                .range(site.span)
+        for Located { file, reference } in sites {
+            let text = &texts[file.as_path()];
+            let range = indexes[file.as_path()]
+                .range(reference.span)
                 .filter(|r| text[r.clone()] == symbol.name)
                 .ok_or_else(|| {
                     format!(
                         "a reference site in {} does not spell `{}`",
-                        site.file.display(),
+                        file.display(),
                         symbol.name
                     )
                 })?;
             edits.push(TextEdit {
-                file: site.file.clone(),
+                file: file.clone(),
                 range,
                 text: name.to_owned(),
                 rank: 0,
@@ -157,17 +145,17 @@ impl Lowerer<'_> {
     /// function around a site, or is declared at the top level of a module
     /// that holds a site. Conservative: the words are read as text, so one in
     /// a comment or a string counts.
-    fn captured(&self, symbol: &Symbol, sites: &[&Site], name: &str) -> Result<(), String> {
+    fn captured(&self, symbol: &Symbol, sites: &[&Located], name: &str) -> Result<(), String> {
         let mut modules = BTreeSet::new();
-        for site in sites {
-            let text = self.sources.text(&site.file)?;
+        for Located { file, reference } in sites {
+            let text = self.sources.text(file)?;
             let around = self
                 .project
-                .symbols_in(&site.file)
+                .symbols_in(file)
                 .filter(|s| matches!(s.kind, SymbolKind::Function | SymbolKind::Method))
                 .filter_map(|s| Some((s, self.project.place(&s.id)?.whole())))
                 .filter(|(_, extent)| {
-                    extent.start <= site.span.start && site.span.end <= extent.end
+                    extent.start <= reference.span.start && reference.span.end <= extent.end
                 })
                 .max_by_key(|(_, extent)| extent.start);
             if let Some((function, extent)) = around {
@@ -181,7 +169,7 @@ impl Lowerer<'_> {
             }
             modules.extend(
                 self.project
-                    .symbols_in(&site.file)
+                    .symbols_in(file)
                     .map(|s| s.id.module().to_owned()),
             );
         }

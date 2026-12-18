@@ -2,7 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [],
       "file": {
         "path": "broken.py"
       },
@@ -12,21 +11,12 @@
           "path": "broken"
         }
       ],
+      "references": [],
       "symbols": [],
       "tests": []
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "fine"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "fine::fine#function"
-        }
-      ],
       "file": {
         "path": "fine.py"
       },
@@ -55,6 +45,7 @@
           "path": "fine"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

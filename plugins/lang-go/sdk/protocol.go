@@ -9,19 +9,16 @@ import (
 //go:generate go run ./gen
 
 // ProtocolVersion is the wire protocol version this package implements.
-const ProtocolVersion = "0.12"
+const ProtocolVersion = "0.13"
 
-// SemanticEdges names the capability of reporting type-resolved edges.
-const SemanticEdges = "semantic-edges"
+// SemanticReferences names the capability of reporting type-resolved references.
+const SemanticReferences = "semantic-references"
 
 // Extent names the capability of reporting the full range of declarations.
 const Extent = "extent"
 
 // Overlays names the capability of analyzing overlay text instead of the disk.
 const Overlays = "overlays"
-
-// ReferenceSites names the capability of reporting where references occur.
-const ReferenceSites = "reference-sites"
 
 // Path is the directory the folder names; it fails for a URI that is not a
 // file URI of this machine.

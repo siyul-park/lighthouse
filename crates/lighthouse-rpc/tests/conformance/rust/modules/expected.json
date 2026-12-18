@@ -2,230 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "modules"
-          },
-          "kind": "imports",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 29,
-              "line": 15
-            },
-            "start": {
-              "col": 1,
-              "line": 15
-            }
-          },
-          "to": "modules/util"
-        },
-        {
-          "from": {
-            "module": "modules"
-          },
-          "kind": "imports",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 29,
-              "line": 17
-            },
-            "start": {
-              "col": 1,
-              "line": 17
-            }
-          },
-          "to": "modules/nested/deep"
-        },
-        {
-          "from": {
-            "module": "modules"
-          },
-          "kind": "imports",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 36,
-              "line": 18
-            },
-            "start": {
-              "col": 1,
-              "line": 18
-            }
-          },
-          "to": "modules/shapes"
-        },
-        {
-          "from": {
-            "module": "modules"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules::run#function"
-        },
-        {
-          "from": {
-            "symbol": "modules::run#function"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 20,
-              "line": 21
-            },
-            "start": {
-              "col": 14,
-              "line": 21
-            }
-          },
-          "to": "modules/shapes::Circle#type"
-        },
-        {
-          "from": {
-            "symbol": "modules::run#function"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 24,
-              "line": 21
-            },
-            "start": {
-              "col": 22,
-              "line": 21
-            }
-          },
-          "to": "modules/shapes::Square#type"
-        },
-        {
-          "from": {
-            "symbol": "modules::run#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 8,
-              "line": 22
-            },
-            "start": {
-              "col": 5,
-              "line": 22
-            }
-          },
-          "to": "modules/util::helper#function"
-        },
-        {
-          "from": {
-            "symbol": "modules::run#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 33,
-              "line": 22
-            },
-            "start": {
-              "col": 29,
-              "line": 22
-            }
-          },
-          "to": "modules/shapes/square::side#function"
-        },
-        {
-          "from": {
-            "symbol": "modules::run#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 45,
-              "line": 22
-            },
-            "start": {
-              "col": 44,
-              "line": 22
-            }
-          },
-          "to": "modules/nested/deep::f#function"
-        },
-        {
-          "from": {
-            "symbol": "modules::run#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 51,
-              "line": 22
-            },
-            "start": {
-              "col": 50,
-              "line": 22
-            }
-          },
-          "to": "modules/nested/deep::f#function"
-        },
-        {
-          "from": {
-            "symbol": "modules::run#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 72,
-              "line": 22
-            },
-            "start": {
-              "col": 65,
-              "line": 22
-            }
-          },
-          "to": "modules/special::special#function"
-        },
-        {
-          "from": {
-            "module": "modules"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules::platform_name#function"
-        },
-        {
-          "from": {
-            "symbol": "modules::platform_name#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 29
-            },
-            "start": {
-              "col": 15,
-              "line": 29
-            }
-          },
-          "to": "modules/platform::name#function"
-        },
-        {
-          "from": {
-            "module": "modules/nested/deep"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules/nested/deep::f#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -247,102 +23,6 @@
             ]
           },
           "statements": 2,
-          "steps": [
-            {
-              "kind": "assign",
-              "span": {
-                "end": {
-                  "col": 26,
-                  "line": 21
-                },
-                "start": {
-                  "col": 5,
-                  "line": 21
-                }
-              }
-            },
-            {
-              "calls": [
-                {
-                  "name": "aid",
-                  "site": {
-                    "end": {
-                      "col": 8,
-                      "line": 22
-                    },
-                    "start": {
-                      "col": 5,
-                      "line": 22
-                    }
-                  }
-                },
-                {
-                  "name": "shapes::square::side",
-                  "site": {
-                    "end": {
-                      "col": 33,
-                      "line": 22
-                    },
-                    "start": {
-                      "col": 29,
-                      "line": 22
-                    }
-                  }
-                },
-                {
-                  "name": "deep::f",
-                  "site": {
-                    "end": {
-                      "col": 45,
-                      "line": 22
-                    },
-                    "start": {
-                      "col": 44,
-                      "line": 22
-                    }
-                  }
-                },
-                {
-                  "name": "f",
-                  "site": {
-                    "end": {
-                      "col": 51,
-                      "line": 22
-                    },
-                    "start": {
-                      "col": 50,
-                      "line": 22
-                    }
-                  }
-                },
-                {
-                  "name": "special::special",
-                  "site": {
-                    "end": {
-                      "col": 72,
-                      "line": 22
-                    },
-                    "start": {
-                      "col": 65,
-                      "line": 22
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "operators": 4,
-              "span": {
-                "end": {
-                  "col": 74,
-                  "line": 22
-                },
-                "start": {
-                  "col": 5,
-                  "line": 22
-                }
-              }
-            }
-          ],
           "symbol": "modules::run#function",
           "tokens": 38,
           "top_level": 2
@@ -362,36 +42,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "platform::name",
-                  "site": {
-                    "end": {
-                      "col": 19,
-                      "line": 29
-                    },
-                    "start": {
-                      "col": 15,
-                      "line": 29
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 21,
-                  "line": 29
-                },
-                "start": {
-                  "col": 5,
-                  "line": 29
-                }
-              }
-            }
-          ],
           "symbol": "modules::platform_name#function",
           "tokens": 7,
           "top_level": 1
@@ -410,22 +60,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 14,
-                  "line": 7
-                },
-                "start": {
-                  "col": 13,
-                  "line": 7
-                }
-              }
-            }
-          ],
           "symbol": "modules/nested/deep::f#function",
           "tokens": 3,
           "top_level": 1
@@ -443,6 +77,206 @@
         {
           "name": "deep",
           "path": "modules/nested/deep"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "module": "modules"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 29,
+              "line": 15
+            },
+            "start": {
+              "col": 1,
+              "line": 15
+            }
+          },
+          "to": "modules/util"
+        },
+        {
+          "from": {
+            "module": "modules"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 29,
+              "line": 17
+            },
+            "start": {
+              "col": 1,
+              "line": 17
+            }
+          },
+          "to": "modules/nested/deep"
+        },
+        {
+          "from": {
+            "module": "modules"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 36,
+              "line": 18
+            },
+            "start": {
+              "col": 1,
+              "line": 18
+            }
+          },
+          "to": "modules/shapes"
+        },
+        {
+          "from": {
+            "symbol": "modules::run#function"
+          },
+          "kind": "type",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 20,
+              "line": 21
+            },
+            "start": {
+              "col": 14,
+              "line": 21
+            }
+          },
+          "to": "modules/shapes::Circle#type"
+        },
+        {
+          "from": {
+            "symbol": "modules::run#function"
+          },
+          "kind": "type",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 24,
+              "line": 21
+            },
+            "start": {
+              "col": 22,
+              "line": 21
+            }
+          },
+          "to": "modules/shapes::Square#type"
+        },
+        {
+          "from": {
+            "symbol": "modules::run#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 8,
+              "line": 22
+            },
+            "start": {
+              "col": 5,
+              "line": 22
+            }
+          },
+          "to": "modules/util::helper#function"
+        },
+        {
+          "from": {
+            "symbol": "modules::run#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 33,
+              "line": 22
+            },
+            "start": {
+              "col": 29,
+              "line": 22
+            }
+          },
+          "to": "modules/shapes/square::side#function"
+        },
+        {
+          "from": {
+            "symbol": "modules::run#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 45,
+              "line": 22
+            },
+            "start": {
+              "col": 44,
+              "line": 22
+            }
+          },
+          "to": "modules/nested/deep::f#function"
+        },
+        {
+          "from": {
+            "symbol": "modules::run#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 51,
+              "line": 22
+            },
+            "start": {
+              "col": 50,
+              "line": 22
+            }
+          },
+          "to": "modules/nested/deep::f#function"
+        },
+        {
+          "from": {
+            "symbol": "modules::run#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 72,
+              "line": 22
+            },
+            "start": {
+              "col": 65,
+              "line": 22
+            }
+          },
+          "to": "modules/special::special#function"
+        },
+        {
+          "from": {
+            "symbol": "modules::platform_name#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 29
+            },
+            "start": {
+              "col": 15,
+              "line": 29
+            }
+          },
+          "to": "modules/platform::name#function"
         }
       ],
       "symbols": [
@@ -532,16 +366,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "modules/platform"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules/platform::name#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -563,22 +387,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 11,
-                  "line": 2
-                },
-                "start": {
-                  "col": 5,
-                  "line": 2
-                }
-              }
-            }
-          ],
           "symbol": "modules/platform::name#function",
           "tokens": 3,
           "top_level": 1
@@ -590,6 +398,7 @@
           "path": "modules/platform"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -623,16 +432,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "modules/special"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules/special::special#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -654,22 +453,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 6,
-                  "line": 2
-                },
-                "start": {
-                  "col": 5,
-                  "line": 2
-                }
-              }
-            }
-          ],
           "symbol": "modules/special::special#function",
           "tokens": 3,
           "top_level": 1
@@ -681,6 +464,7 @@
           "path": "modules/special"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -714,68 +498,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "modules/shapes"
-          },
-          "kind": "imports",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 20,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
-          },
-          "to": "modules/util"
-        },
-        {
-          "from": {
-            "module": "modules/shapes"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules/shapes::Circle#type"
-        },
-        {
-          "from": {
-            "module": "modules/shapes"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules/shapes::Square#type"
-        },
-        {
-          "from": {
-            "module": "modules/shapes"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules/shapes::area#function"
-        },
-        {
-          "from": {
-            "symbol": "modules/shapes::area#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 11,
-              "line": 10
-            },
-            "start": {
-              "col": 5,
-              "line": 10
-            }
-          },
-          "to": "modules/util::helper#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -798,36 +520,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "helper",
-                  "site": {
-                    "end": {
-                      "col": 11,
-                      "line": 10
-                    },
-                    "start": {
-                      "col": 5,
-                      "line": 10
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 13,
-                  "line": 10
-                },
-                "start": {
-                  "col": 5,
-                  "line": 10
-                }
-              }
-            }
-          ],
           "symbol": "modules/shapes::area#function",
           "tokens": 5,
           "top_level": 1
@@ -837,6 +529,44 @@
         {
           "name": "shapes",
           "path": "modules/shapes"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "module": "modules/shapes"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 20,
+              "line": 3
+            },
+            "start": {
+              "col": 1,
+              "line": 3
+            }
+          },
+          "to": "modules/util"
+        },
+        {
+          "from": {
+            "symbol": "modules/shapes::area#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 10
+            },
+            "start": {
+              "col": 5,
+              "line": 10
+            }
+          },
+          "to": "modules/util::helper#function"
         }
       ],
       "symbols": [
@@ -926,88 +656,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "modules/shapes/square"
-          },
-          "kind": "imports",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "modules/shapes"
-        },
-        {
-          "from": {
-            "module": "modules/shapes/square"
-          },
-          "kind": "imports",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 25,
-              "line": 2
-            },
-            "start": {
-              "col": 1,
-              "line": 2
-            }
-          },
-          "to": "modules/util"
-        },
-        {
-          "from": {
-            "module": "modules/shapes/square"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules/shapes/square::side#function"
-        },
-        {
-          "from": {
-            "symbol": "modules/shapes/square::side#function"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 5
-            },
-            "start": {
-              "col": 13,
-              "line": 5
-            }
-          },
-          "to": "modules/shapes::Circle#type"
-        },
-        {
-          "from": {
-            "symbol": "modules/shapes/square::side#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 11,
-              "line": 6
-            },
-            "start": {
-              "col": 5,
-              "line": 6
-            }
-          },
-          "to": "modules/util::helper#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -1029,49 +677,6 @@
             ]
           },
           "statements": 2,
-          "steps": [
-            {
-              "kind": "assign",
-              "span": {
-                "end": {
-                  "col": 20,
-                  "line": 5
-                },
-                "start": {
-                  "col": 5,
-                  "line": 5
-                }
-              }
-            },
-            {
-              "calls": [
-                {
-                  "name": "helper",
-                  "site": {
-                    "end": {
-                      "col": 11,
-                      "line": 6
-                    },
-                    "start": {
-                      "col": 5,
-                      "line": 6
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 13,
-                  "line": 6
-                },
-                "start": {
-                  "col": 5,
-                  "line": 6
-                }
-              }
-            }
-          ],
           "symbol": "modules/shapes/square::side#function",
           "tokens": 10,
           "top_level": 2
@@ -1081,6 +686,80 @@
         {
           "name": "square",
           "path": "modules/shapes/square"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "module": "modules/shapes/square"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "modules/shapes"
+        },
+        {
+          "from": {
+            "module": "modules/shapes/square"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 25,
+              "line": 2
+            },
+            "start": {
+              "col": 1,
+              "line": 2
+            }
+          },
+          "to": "modules/util"
+        },
+        {
+          "from": {
+            "symbol": "modules/shapes/square::side#function"
+          },
+          "kind": "type",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 5
+            },
+            "start": {
+              "col": 13,
+              "line": 5
+            }
+          },
+          "to": "modules/shapes::Circle#type"
+        },
+        {
+          "from": {
+            "symbol": "modules/shapes/square::side#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 6
+            },
+            "start": {
+              "col": 5,
+              "line": 6
+            }
+          },
+          "to": "modules/util::helper#function"
         }
       ],
       "symbols": [
@@ -1116,34 +795,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "modules/util"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules/util::helper#function"
-        },
-        {
-          "from": {
-            "symbol": "modules/util::helper#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 4
-            },
-            "start": {
-              "col": 13,
-              "line": 4
-            }
-          },
-          "to": "modules/util/hidden::secret#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -1166,36 +817,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "hidden::secret",
-                  "site": {
-                    "end": {
-                      "col": 19,
-                      "line": 4
-                    },
-                    "start": {
-                      "col": 13,
-                      "line": 4
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 21,
-                  "line": 4
-                },
-                "start": {
-                  "col": 5,
-                  "line": 4
-                }
-              }
-            }
-          ],
           "symbol": "modules/util::helper#function",
           "tokens": 7,
           "top_level": 1
@@ -1205,6 +826,26 @@
         {
           "name": "util",
           "path": "modules/util"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "modules/util::helper#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 4
+            },
+            "start": {
+              "col": 13,
+              "line": 4
+            }
+          },
+          "to": "modules/util/hidden::secret#function"
         }
       ],
       "symbols": [
@@ -1240,16 +881,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "modules/util/hidden"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules/util/hidden::secret#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -1271,22 +902,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 6,
-                  "line": 2
-                },
-                "start": {
-                  "col": 5,
-                  "line": 2
-                }
-              }
-            }
-          ],
           "symbol": "modules/util/hidden::secret#function",
           "tokens": 3,
           "top_level": 1
@@ -1298,6 +913,7 @@
           "path": "modules/util/hidden"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

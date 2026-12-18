@@ -14,6 +14,9 @@ const WRAP_TAIL: &str = "}\n";
 pub(super) struct Text {
     pub(super) text: String,
     host: Vec<Option<[usize; 2]>>,
+    /// The host bytes of the written code, a hidden line's included: what
+    /// the page hides is still written there. `None` for the wrapper only.
+    written: Vec<Option<[usize; 2]>>,
 }
 
 impl Text {
@@ -23,6 +26,7 @@ impl Text {
         let mut text = Self {
             text: String::new(),
             host: Vec::new(),
+            written: Vec::new(),
         };
         let mut at = 0;
         for line in source.text.split_inclusive('\n') {
@@ -39,24 +43,48 @@ impl Text {
         let mut host: Vec<Option<[usize; 2]>> = vec![None; WRAP_HEAD.len()];
         text.push_str(&self.text);
         host.extend(&self.host);
+        let mut written: Vec<Option<[usize; 2]>> = vec![None; WRAP_HEAD.len()];
+        written.extend(&self.written);
         if !self.text.ends_with('\n') {
             text.push('\n');
             host.push(None);
+            written.push(None);
         }
         text.push_str(WRAP_TAIL);
         host.extend(vec![None; WRAP_TAIL.len()]);
-        Self { text, host }
+        written.extend(vec![None; WRAP_TAIL.len()]);
+        Self {
+            text,
+            host,
+            written,
+        }
     }
 
     /// The host bytes of the bytes `start..end` of the text: from where the
     /// first starts to where the last the host shows ends. `None` when the
     /// host shows none of them, as for a hidden line or the wrapper.
     pub(super) fn host(&self, start: usize, end: usize) -> Option<[usize; 2]> {
-        let from = self.host.get(start).copied().flatten()?;
+        Self::range(&self.host, start, end)
+    }
+
+    /// [`Text::host`] for what is written, hidden lines too: the page hides
+    /// them, the host file holds them. `None` for the wrapper alone.
+    pub(super) fn written(&self, start: usize, end: usize) -> Option<[usize; 2]> {
+        Self::range(&self.written, start, end)
+    }
+
+    fn range(host: &[Option<[usize; 2]>], start: usize, end: usize) -> Option<[usize; 2]> {
+        let from = host.get(start).copied().flatten()?;
         let last = (start..end.max(start + 1))
             .rev()
-            .find_map(|at| self.host.get(at).copied().flatten())?;
+            .find_map(|at| host.get(at).copied().flatten())?;
         Some([from[0], last[1].max(from[0])])
+    }
+
+    /// The host byte where the first byte of the text that the host shows
+    /// starts.
+    pub(super) fn first_shown(&self) -> Option<usize> {
+        self.host.iter().flatten().next().map(|range| range[0])
     }
 
     fn line(&mut self, line: &str, host: &[[usize; 2]]) {
@@ -78,6 +106,7 @@ impl Text {
     fn push(&mut self, text: &str, host: &[[usize; 2]], shown: bool) {
         self.text.push_str(text);
         self.host.extend(host.iter().map(|at| shown.then_some(*at)));
+        self.written.extend(host.iter().map(|at| Some(*at)));
     }
 }
 

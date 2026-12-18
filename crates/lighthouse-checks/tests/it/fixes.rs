@@ -69,6 +69,7 @@ fn declared(names: &[&str], extents: bool) -> Project {
                 type_ref: None,
                 embedded: false,
                 implementation: false,
+                implements: Vec::new(),
             };
             (symbol, place)
         })
@@ -500,7 +501,7 @@ fn reorder_proposes_no_edit_when_nothing_would_move() {
 
 #[test]
 fn the_fixer_carries_the_capabilities_the_fix_requires() {
-    let fix = "safety: safe\nrequires: [extent, reference-sites]\ntype: cel\nedits: '[remove(request.finding.symbol)]'";
+    let fix = "safety: safe\nrequires: [extent, complete-references]\ntype: cel\nedits: '[remove(request.finding.symbol)]'";
 
     let fixer = local(fix);
 
@@ -508,7 +509,7 @@ fn the_fixer_carries_the_capabilities_the_fix_requires() {
         fixer.manifest().requires,
         [
             lighthouse_model::ucm::Capability::Extent,
-            lighthouse_model::ucm::Capability::ReferenceSites
+            lighthouse_model::ucm::Capability::CompleteReferences
         ]
     );
     assert_eq!(fixer.manifest().id, "local/probe");
@@ -685,18 +686,18 @@ fn a_fix_reading_the_object_of_a_directive_is_refused_when_the_catalog_loads() {
 }
 
 #[test]
-fn a_fix_reading_the_object_of_an_edge_whose_check_sets_an_identity_is_refused() {
+fn a_fix_reading_the_object_of_a_reference_whose_check_sets_an_identity_is_refused() {
     let reads =
         "safety: unsafe\ntype: cel\nedits: \"[replace(request.finding.span, object.from)]\"";
     let identity = "    identity: { subject: 'object.from' }\n";
 
-    let refused = plugin_about("edge", "edge", reads, identity);
-    let allowed = plugin_about("edge", "edge", reads, "");
+    let refused = plugin_about("reference", "reference", reads, identity);
+    let allowed = plugin_about("reference", "reference", reads, "");
 
     let message = refused.err().expect("refused").to_string();
     assert_eq!(
         message,
-        "local/probe: fix: reading `object` of a edge whose check sets an `identity` is not supported yet"
+        "local/probe: fix: reading `object` of a reference whose check sets an `identity` is not supported yet"
     );
     assert!(allowed.is_ok());
 }

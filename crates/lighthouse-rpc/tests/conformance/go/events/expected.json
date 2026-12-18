@@ -17,456 +17,6 @@
           "text": "// Is compares errors on purpose: it is the method errors.Is calls."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 11,
-              "line": 4
-            },
-            "start": {
-              "col": 2,
-              "line": 4
-            }
-          },
-          "to": "context"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 10,
-              "line": 5
-            },
-            "start": {
-              "col": 2,
-              "line": 5
-            }
-          },
-          "to": "errors"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 7,
-              "line": 6
-            },
-            "start": {
-              "col": 2,
-              "line": 6
-            }
-          },
-          "to": "fmt"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 6,
-              "line": 7
-            },
-            "start": {
-              "col": 2,
-              "line": 7
-            }
-          },
-          "to": "io"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::ErrNotFound#var"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::secret#type"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Custom#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Custom#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Custom::Error#method"
-        },
-        {
-          "from": {
-            "symbol": ".::Custom#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Custom::Is#method"
-        },
-        {
-          "from": {
-            "symbol": ".::Custom::Is#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 68,
-              "line": 19
-            },
-            "start": {
-              "col": 57,
-              "line": 19
-            }
-          },
-          "to": ".::ErrNotFound"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Reader#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Reader#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Reader::ctx#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Reader#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Reader::name#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Reader#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Reader::cfg#field"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Fetch#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Open#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Must#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Compare#function"
-        },
-        {
-          "from": {
-            "symbol": ".::Compare#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 57,
-              "line": 38
-            },
-            "start": {
-              "col": 46,
-              "line": 38
-            }
-          },
-          "to": ".::ErrNotFound"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::NotNil#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::AtEnd#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Wrapped#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Wrapping#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Plain#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Assert#function"
-        },
-        {
-          "from": {
-            "symbol": ".::Assert#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 26,
-              "line": 51
-            },
-            "start": {
-              "col": 20,
-              "line": 51
-            }
-          },
-          "to": ".::Custom"
-        },
-        {
-          "from": {
-            "symbol": ".::Assert#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 17,
-              "line": 52
-            },
-            "start": {
-              "col": 12,
-              "line": 52
-            }
-          },
-          "to": ".::Custom::Error"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Kind#function"
-        },
-        {
-          "from": {
-            "symbol": ".::Kind#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 14,
-              "line": 59
-            },
-            "start": {
-              "col": 8,
-              "line": 59
-            }
-          },
-          "to": ".::Custom"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Choose#function"
-        },
-        {
-          "from": {
-            "symbol": ".::Choose#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 18,
-              "line": 67
-            },
-            "start": {
-              "col": 7,
-              "line": 67
-            }
-          },
-          "to": ".::ErrNotFound"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Closure#function"
-        },
-        {
-          "from": {
-            "symbol": ".::Closure#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 48,
-              "line": 74
-            },
-            "start": {
-              "col": 37,
-              "line": 74
-            }
-          },
-          "to": ".::ErrNotFound"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::format#const"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::ConstFormat#function"
-        },
-        {
-          "from": {
-            "symbol": ".::ConstFormat#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 61,
-              "line": 79
-            },
-            "start": {
-              "col": 55,
-              "line": 79
-            }
-          },
-          "to": ".::format"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Concat#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Dynamic#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Indexed#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Star#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::NoArgs#function"
-        }
-      ],
       "file": {
         "attributes": {
           "blocks": [
@@ -762,22 +312,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 48,
-                  "line": 16
-                },
-                "start": {
-                  "col": 33,
-                  "line": 16
-                }
-              }
-            }
-          ],
           "symbol": ".::Custom::Error#method",
           "tokens": 4,
           "top_level": 1
@@ -806,21 +340,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 68,
-                  "line": 19
-                },
-                "start": {
-                  "col": 40,
-                  "line": 19
-                }
-              }
-            }
-          ],
           "symbol": ".::Custom::Is#method",
           "tokens": 6,
           "top_level": 1
@@ -846,36 +365,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "context.Context.Err",
-                  "site": {
-                    "end": {
-                      "col": 68,
-                      "line": 27
-                    },
-                    "start": {
-                      "col": 65,
-                      "line": 27
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 70,
-                  "line": 27
-                },
-                "start": {
-                  "col": 54,
-                  "line": 27
-                }
-              }
-            }
-          ],
           "symbol": ".::Fetch#function",
           "tokens": 8,
           "top_level": 1
@@ -907,21 +396,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 79,
-                  "line": 29
-                },
-                "start": {
-                  "col": 64,
-                  "line": 29
-                }
-              }
-            }
-          ],
           "symbol": ".::Open#function",
           "tokens": 6,
           "top_level": 1
@@ -965,37 +439,6 @@
             ]
           },
           "statements": 3,
-          "steps": [
-            {
-              "guard": true,
-              "kind": "if",
-              "literals": 2,
-              "nested": 1,
-              "span": {
-                "end": {
-                  "col": 3,
-                  "line": 34
-                },
-                "start": {
-                  "col": 2,
-                  "line": 32
-                }
-              }
-            },
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 10,
-                  "line": 35
-                },
-                "start": {
-                  "col": 2,
-                  "line": 35
-                }
-              }
-            }
-          ],
           "symbol": ".::Must#function",
           "tokens": 14,
           "top_level": 2
@@ -1034,21 +477,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 57,
-                  "line": 38
-                },
-                "start": {
-                  "col": 32,
-                  "line": 38
-                }
-              }
-            }
-          ],
           "symbol": ".::Compare#function",
           "tokens": 6,
           "top_level": 1
@@ -1071,21 +499,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 48,
-                  "line": 40
-                },
-                "start": {
-                  "col": 31,
-                  "line": 40
-                }
-              }
-            }
-          ],
           "symbol": ".::NotNil#function",
           "tokens": 6,
           "top_level": 1
@@ -1108,21 +521,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 50,
-                  "line": 42
-                },
-                "start": {
-                  "col": 30,
-                  "line": 42
-                }
-              }
-            }
-          ],
           "symbol": ".::AtEnd#function",
           "tokens": 8,
           "top_level": 1
@@ -1161,37 +559,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "fmt.Errorf",
-                  "site": {
-                    "end": {
-                      "col": 50,
-                      "line": 44
-                    },
-                    "start": {
-                      "col": 44,
-                      "line": 44
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 68,
-                  "line": 44
-                },
-                "start": {
-                  "col": 33,
-                  "line": 44
-                }
-              }
-            }
-          ],
           "symbol": ".::Wrapped#function",
           "tokens": 11,
           "top_level": 1
@@ -1214,37 +581,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "fmt.Errorf",
-                  "site": {
-                    "end": {
-                      "col": 51,
-                      "line": 46
-                    },
-                    "start": {
-                      "col": 45,
-                      "line": 46
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 69,
-                  "line": 46
-                },
-                "start": {
-                  "col": 34,
-                  "line": 46
-                }
-              }
-            }
-          ],
           "symbol": ".::Wrapping#function",
           "tokens": 11,
           "top_level": 1
@@ -1267,37 +603,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "fmt.Errorf",
-                  "site": {
-                    "end": {
-                      "col": 50,
-                      "line": 48
-                    },
-                    "start": {
-                      "col": 44,
-                      "line": 48
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 68,
-                  "line": 48
-                },
-                "start": {
-                  "col": 33,
-                  "line": 48
-                }
-              }
-            }
-          ],
           "symbol": ".::Plain#function",
           "tokens": 11,
           "top_level": 1
@@ -1342,52 +647,6 @@
             ]
           },
           "statements": 3,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "example.com/events.Custom.Error",
-                  "site": {
-                    "end": {
-                      "col": 17,
-                      "line": 52
-                    },
-                    "start": {
-                      "col": 12,
-                      "line": 52
-                    }
-                  }
-                }
-              ],
-              "guard": true,
-              "kind": "if",
-              "nested": 1,
-              "span": {
-                "end": {
-                  "col": 3,
-                  "line": 53
-                },
-                "start": {
-                  "col": 2,
-                  "line": 51
-                }
-              }
-            },
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 11,
-                  "line": 54
-                },
-                "start": {
-                  "col": 2,
-                  "line": 54
-                }
-              }
-            }
-          ],
           "symbol": ".::Assert#function",
           "tokens": 25,
           "top_level": 2
@@ -1433,37 +692,6 @@
             ]
           },
           "statements": 4,
-          "steps": [
-            {
-              "kind": "switch",
-              "literals": 1,
-              "nested": 2,
-              "span": {
-                "end": {
-                  "col": 3,
-                  "line": 61
-                },
-                "start": {
-                  "col": 2,
-                  "line": 58
-                }
-              }
-            },
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 10,
-                  "line": 62
-                },
-                "start": {
-                  "col": 2,
-                  "line": 62
-                }
-              }
-            }
-          ],
           "symbol": ".::Kind#function",
           "tokens": 18,
           "top_level": 2
@@ -1509,37 +737,6 @@
             ]
           },
           "statements": 4,
-          "steps": [
-            {
-              "kind": "switch",
-              "literals": 1,
-              "nested": 2,
-              "span": {
-                "end": {
-                  "col": 3,
-                  "line": 69
-                },
-                "start": {
-                  "col": 2,
-                  "line": 66
-                }
-              }
-            },
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 10,
-                  "line": 70
-                },
-                "start": {
-                  "col": 2,
-                  "line": 70
-                }
-              }
-            }
-          ],
           "symbol": ".::Choose#function",
           "tokens": 13,
           "top_level": 2
@@ -1578,22 +775,6 @@
             ]
           },
           "statements": 2,
-          "steps": [
-            {
-              "kind": "return",
-              "nested": 1,
-              "span": {
-                "end": {
-                  "col": 50,
-                  "line": 74
-                },
-                "start": {
-                  "col": 2,
-                  "line": 74
-                }
-              }
-            }
-          ],
           "symbol": ".::Closure#function",
           "tokens": 13,
           "top_level": 1
@@ -1632,36 +813,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "fmt.Errorf",
-                  "site": {
-                    "end": {
-                      "col": 54,
-                      "line": 79
-                    },
-                    "start": {
-                      "col": 48,
-                      "line": 79
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 67,
-                  "line": 79
-                },
-                "start": {
-                  "col": 37,
-                  "line": 79
-                }
-              }
-            }
-          ],
           "symbol": ".::ConstFormat#function",
           "tokens": 11,
           "top_level": 1
@@ -1700,38 +851,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "fmt.Errorf",
-                  "site": {
-                    "end": {
-                      "col": 49,
-                      "line": 81
-                    },
-                    "start": {
-                      "col": 43,
-                      "line": 81
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "literals": 2,
-              "operators": 1,
-              "span": {
-                "end": {
-                  "col": 70,
-                  "line": 81
-                },
-                "start": {
-                  "col": 32,
-                  "line": 81
-                }
-              }
-            }
-          ],
           "symbol": ".::Concat#function",
           "tokens": 13,
           "top_level": 1
@@ -1757,36 +876,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "fmt.Errorf",
-                  "site": {
-                    "end": {
-                      "col": 60,
-                      "line": 83
-                    },
-                    "start": {
-                      "col": 54,
-                      "line": 83
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 68,
-                  "line": 83
-                },
-                "start": {
-                  "col": 43,
-                  "line": 83
-                }
-              }
-            }
-          ],
           "symbol": ".::Dynamic#function",
           "tokens": 11,
           "top_level": 1
@@ -1809,37 +898,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "fmt.Errorf",
-                  "site": {
-                    "end": {
-                      "col": 50,
-                      "line": 85
-                    },
-                    "start": {
-                      "col": 44,
-                      "line": 85
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 64,
-                  "line": 85
-                },
-                "start": {
-                  "col": 33,
-                  "line": 85
-                }
-              }
-            }
-          ],
           "symbol": ".::Indexed#function",
           "tokens": 11,
           "top_level": 1
@@ -1881,37 +939,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "fmt.Errorf",
-                  "site": {
-                    "end": {
-                      "col": 54,
-                      "line": 87
-                    },
-                    "start": {
-                      "col": 48,
-                      "line": 87
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "literals": 2,
-              "span": {
-                "end": {
-                  "col": 75,
-                  "line": 87
-                },
-                "start": {
-                  "col": 37,
-                  "line": 87
-                }
-              }
-            }
-          ],
           "symbol": ".::Star#function",
           "tokens": 15,
           "top_level": 1
@@ -1930,37 +957,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "fmt.Errorf",
-                  "site": {
-                    "end": {
-                      "col": 40,
-                      "line": 89
-                    },
-                    "start": {
-                      "col": 34,
-                      "line": 89
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 49,
-                  "line": 89
-                },
-                "start": {
-                  "col": 23,
-                  "line": 89
-                }
-              }
-            }
-          ],
           "symbol": ".::NoArgs#function",
           "tokens": 9,
           "top_level": 1
@@ -1970,6 +966,228 @@
         {
           "name": "events",
           "path": "."
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "."
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 4
+            },
+            "start": {
+              "col": 2,
+              "line": 4
+            }
+          },
+          "to": "context"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "."
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 10,
+              "line": 5
+            },
+            "start": {
+              "col": 2,
+              "line": 5
+            }
+          },
+          "to": "errors"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "."
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 7,
+              "line": 6
+            },
+            "start": {
+              "col": 2,
+              "line": 6
+            }
+          },
+          "to": "fmt"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "."
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 6,
+              "line": 7
+            },
+            "start": {
+              "col": 2,
+              "line": 7
+            }
+          },
+          "to": "io"
+        },
+        {
+          "from": {
+            "symbol": ".::Custom::Is#method"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 68,
+              "line": 19
+            },
+            "start": {
+              "col": 57,
+              "line": 19
+            }
+          },
+          "to": ".::ErrNotFound"
+        },
+        {
+          "from": {
+            "symbol": ".::Compare#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 57,
+              "line": 38
+            },
+            "start": {
+              "col": 46,
+              "line": 38
+            }
+          },
+          "to": ".::ErrNotFound"
+        },
+        {
+          "from": {
+            "symbol": ".::Assert#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 26,
+              "line": 51
+            },
+            "start": {
+              "col": 20,
+              "line": 51
+            }
+          },
+          "to": ".::Custom"
+        },
+        {
+          "from": {
+            "symbol": ".::Assert#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 52
+            },
+            "start": {
+              "col": 12,
+              "line": 52
+            }
+          },
+          "to": ".::Custom::Error"
+        },
+        {
+          "from": {
+            "symbol": ".::Kind#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 59
+            },
+            "start": {
+              "col": 8,
+              "line": 59
+            }
+          },
+          "to": ".::Custom"
+        },
+        {
+          "from": {
+            "symbol": ".::Choose#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 67
+            },
+            "start": {
+              "col": 7,
+              "line": 67
+            }
+          },
+          "to": ".::ErrNotFound"
+        },
+        {
+          "from": {
+            "symbol": ".::Closure#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 48,
+              "line": 74
+            },
+            "start": {
+              "col": 37,
+              "line": 74
+            }
+          },
+          "to": ".::ErrNotFound"
+        },
+        {
+          "from": {
+            "symbol": ".::ConstFormat#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 61,
+              "line": 79
+            },
+            "start": {
+              "col": 55,
+              "line": 79
+            }
+          },
+          "to": ".::format"
         }
       ],
       "symbols": [
@@ -2827,354 +2045,6 @@
           "text": "// entry is only ever used as a value of an interface of another package."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 9,
-              "line": 4
-            },
-            "start": {
-              "col": 2,
-              "line": 4
-            }
-          },
-          "to": "io/fs"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 6,
-              "line": 5
-            },
-            "start": {
-              "col": 2,
-              "line": 5
-            }
-          },
-          "to": "os"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 8,
-              "line": 6
-            },
-            "start": {
-              "col": 2,
-              "line": 6
-            }
-          },
-          "to": "time"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Base#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Base#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Base::Close#method"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Shielded#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Shielded#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Shielded::Base#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Shielded#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Shielded::Close#method"
-        },
-        {
-          "from": {
-            "symbol": ".::Shielded::Close#method"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 54,
-              "line": 16
-            },
-            "start": {
-              "col": 49,
-              "line": 16
-            }
-          },
-          "to": ".::Base::Close"
-        },
-        {
-          "from": {
-            "symbol": ".::Shielded::Close#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 48,
-              "line": 16
-            },
-            "start": {
-              "col": 44,
-              "line": 16
-            }
-          },
-          "to": ".::Shielded::Base"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Leaf#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Leaf#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Leaf::Name#method"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Holder#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Holder#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Holder::Leaf#field"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::namer#interface"
-        },
-        {
-          "from": {
-            "symbol": ".::namer#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::namer::Name#method"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Use#function"
-        },
-        {
-          "from": {
-            "symbol": ".::Use#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 41,
-              "line": 27
-            },
-            "start": {
-              "col": 37,
-              "line": 27
-            }
-          },
-          "to": ".::namer::Name"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Pass#function"
-        },
-        {
-          "from": {
-            "symbol": ".::Pass#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 32,
-              "line": 29
-            },
-            "start": {
-              "col": 29,
-              "line": 29
-            }
-          },
-          "to": ".::Use"
-        },
-        {
-          "from": {
-            "symbol": ".::Pass#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 39,
-              "line": 29
-            },
-            "start": {
-              "col": 33,
-              "line": 29
-            }
-          },
-          "to": ".::Holder"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Simple#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Simple#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Simple::Other#method"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::entry#type"
-        },
-        {
-          "from": {
-            "symbol": ".::entry#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::entry::Name#method"
-        },
-        {
-          "from": {
-            "symbol": ".::entry#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::entry::Size#method"
-        },
-        {
-          "from": {
-            "symbol": ".::entry#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::entry::Mode#method"
-        },
-        {
-          "from": {
-            "symbol": ".::entry#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::entry::ModTime#method"
-        },
-        {
-          "from": {
-            "symbol": ".::entry#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::entry::IsDir#method"
-        },
-        {
-          "from": {
-            "symbol": ".::entry#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::entry::Sys#method"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Stat#function"
-        },
-        {
-          "from": {
-            "symbol": ".::Stat#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 48
-            },
-            "start": {
-              "col": 10,
-              "line": 48
-            }
-          },
-          "to": ".::entry"
-        }
-      ],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -3378,21 +2248,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 39,
-                  "line": 11
-                },
-                "start": {
-                  "col": 29,
-                  "line": 11
-                }
-              }
-            }
-          ],
           "symbol": ".::Base::Close#method",
           "tokens": 4,
           "top_level": 1
@@ -3412,36 +2267,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "example.com/events.Base.Close",
-                  "site": {
-                    "end": {
-                      "col": 54,
-                      "line": 16
-                    },
-                    "start": {
-                      "col": 49,
-                      "line": 16
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 56,
-                  "line": 16
-                },
-                "start": {
-                  "col": 35,
-                  "line": 16
-                }
-              }
-            }
-          ],
           "symbol": ".::Shielded::Close#method",
           "tokens": 10,
           "top_level": 1
@@ -3461,22 +2286,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 38,
-                  "line": 20
-                },
-                "start": {
-                  "col": 29,
-                  "line": 20
-                }
-              }
-            }
-          ],
           "symbol": ".::Leaf::Name#method",
           "tokens": 4,
           "top_level": 1
@@ -3501,36 +2310,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "example.com/events.namer.Name",
-                  "site": {
-                    "end": {
-                      "col": 41,
-                      "line": 27
-                    },
-                    "start": {
-                      "col": 37,
-                      "line": 27
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 43,
-                  "line": 27
-                },
-                "start": {
-                  "col": 28,
-                  "line": 27
-                }
-              }
-            }
-          ],
           "symbol": ".::Use#function",
           "tokens": 8,
           "top_level": 1
@@ -3549,37 +2328,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "example.com/events.Use",
-                  "site": {
-                    "end": {
-                      "col": 32,
-                      "line": 29
-                    },
-                    "start": {
-                      "col": 29,
-                      "line": 29
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 42,
-                  "line": 29
-                },
-                "start": {
-                  "col": 22,
-                  "line": 29
-                }
-              }
-            }
-          ],
           "symbol": ".::Pass#function",
           "tokens": 9,
           "top_level": 1
@@ -3604,22 +2352,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 37,
-                  "line": 33
-                },
-                "start": {
-                  "col": 29,
-                  "line": 33
-                }
-              }
-            }
-          ],
           "symbol": ".::Simple::Other#method",
           "tokens": 4,
           "top_level": 1
@@ -3639,22 +2371,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 45,
-                  "line": 38
-                },
-                "start": {
-                  "col": 36,
-                  "line": 38
-                }
-              }
-            }
-          ],
           "symbol": ".::entry::Name#method",
           "tokens": 4,
           "top_level": 1
@@ -3674,22 +2390,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 44,
-                  "line": 39
-                },
-                "start": {
-                  "col": 36,
-                  "line": 39
-                }
-              }
-            }
-          ],
           "symbol": ".::entry::Size#method",
           "tokens": 4,
           "top_level": 1
@@ -3709,22 +2409,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 44,
-                  "line": 40
-                },
-                "start": {
-                  "col": 36,
-                  "line": 40
-                }
-              }
-            }
-          ],
           "symbol": ".::entry::Mode#method",
           "tokens": 4,
           "top_level": 1
@@ -3744,22 +2428,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 54,
-                  "line": 41
-                },
-                "start": {
-                  "col": 36,
-                  "line": 41
-                }
-              }
-            }
-          ],
           "symbol": ".::entry::ModTime#method",
           "tokens": 8,
           "top_level": 1
@@ -3779,21 +2447,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 48,
-                  "line": 42
-                },
-                "start": {
-                  "col": 36,
-                  "line": 42
-                }
-              }
-            }
-          ],
           "symbol": ".::entry::IsDir#method",
           "tokens": 4,
           "top_level": 1
@@ -3813,21 +2466,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 46,
-                  "line": 43
-                },
-                "start": {
-                  "col": 36,
-                  "line": 43
-                }
-              }
-            }
-          ],
           "symbol": ".::entry::Sys#method",
           "tokens": 4,
           "top_level": 1
@@ -3852,66 +2490,6 @@
             ]
           },
           "statements": 4,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "os.Stat",
-                  "site": {
-                    "end": {
-                      "col": 22,
-                      "line": 46
-                    },
-                    "start": {
-                      "col": 18,
-                      "line": 46
-                    }
-                  }
-                }
-              ],
-              "kind": "assign",
-              "literals": 1,
-              "span": {
-                "end": {
-                  "col": 27,
-                  "line": 46
-                },
-                "start": {
-                  "col": 2,
-                  "line": 46
-                }
-              }
-            },
-            {
-              "guard": true,
-              "kind": "if",
-              "literals": 1,
-              "nested": 1,
-              "span": {
-                "end": {
-                  "col": 3,
-                  "line": 49
-                },
-                "start": {
-                  "col": 2,
-                  "line": 47
-                }
-              }
-            },
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 13,
-                  "line": 50
-                },
-                "start": {
-                  "col": 2,
-                  "line": 50
-                }
-              }
-            }
-          ],
           "symbol": ".::Stat#function",
           "tokens": 24,
           "top_level": 3
@@ -3921,6 +2499,173 @@
         {
           "name": "events",
           "path": "."
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "."
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 9,
+              "line": 4
+            },
+            "start": {
+              "col": 2,
+              "line": 4
+            }
+          },
+          "to": "io/fs"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "."
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 6,
+              "line": 5
+            },
+            "start": {
+              "col": 2,
+              "line": 5
+            }
+          },
+          "to": "os"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "."
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 8,
+              "line": 6
+            },
+            "start": {
+              "col": 2,
+              "line": 6
+            }
+          },
+          "to": "time"
+        },
+        {
+          "from": {
+            "symbol": ".::Shielded::Close#method"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 54,
+              "line": 16
+            },
+            "start": {
+              "col": 49,
+              "line": 16
+            }
+          },
+          "to": ".::Base::Close"
+        },
+        {
+          "from": {
+            "symbol": ".::Shielded::Close#method"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 48,
+              "line": 16
+            },
+            "start": {
+              "col": 44,
+              "line": 16
+            }
+          },
+          "to": ".::Shielded::Base"
+        },
+        {
+          "from": {
+            "symbol": ".::Use#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 41,
+              "line": 27
+            },
+            "start": {
+              "col": 37,
+              "line": 27
+            }
+          },
+          "to": ".::namer::Name"
+        },
+        {
+          "from": {
+            "symbol": ".::Pass#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 32,
+              "line": 29
+            },
+            "start": {
+              "col": 29,
+              "line": 29
+            }
+          },
+          "to": ".::Use"
+        },
+        {
+          "from": {
+            "symbol": ".::Pass#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 39,
+              "line": 29
+            },
+            "start": {
+              "col": 33,
+              "line": 29
+            }
+          },
+          "to": ".::Holder"
+        },
+        {
+          "from": {
+            "symbol": ".::Stat#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 48
+            },
+            "start": {
+              "col": 10,
+              "line": 48
+            }
+          },
+          "to": ".::entry"
         }
       ],
       "symbols": [

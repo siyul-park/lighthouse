@@ -2,13 +2,13 @@
 
 Every data shape Lighthouse speaks, and how a document is read and stored. Layer L0. Never: processes, network, the store.
 
-The vocabulary every other crate shares, and the resource model of every spec document: the code model (UCM: project, symbol, edge, fragment) and the fix edit ops over it in `ucm`, diagnostics and fingerprints, the fix preview, and the review types (judgment, suppression, label); the KRM envelope, its formats, schemas, durations and the files they are kept in.
+The vocabulary every other crate shares, and the resource model of every spec document: the code model (UCM: project, symbol, reference, fragment) and the fix edit ops over it in `ucm`, diagnostics and fingerprints, the fix preview, and the review types (judgment, suppression, label); the KRM envelope, its formats, schemas, durations and the files they are kept in.
 
 **Depends on:** `lighthouse-protocol`.
 
 ## Entry points
 
-- `ucm::{Project, Symbol, Edge, Fragment, File, …}`: the code model (UCM), imported from `lighthouse_model::ucm` only; `Project::merge` joins fragments (`ucm/merge.rs`); `Project::discriminator` tells apart findings that share a fingerprint.
+- `ucm::{Project, Symbol, Reference, Fragment, File, …}`: the code model (UCM), imported from `lighthouse_model::ucm` only; `Project::merge` joins fragments (`ucm/merge.rs`); `Project::discriminator` tells apart findings that share a fingerprint.
 - `Diagnostic`, `Fingerprint`, `Severity`, `Incomplete`: what a check reports.
 - `Reach`, `RunScope`, `TestScope`: what a rule looks at and what its result depends on; `Applicability` (in `ucm`) decides which code-model subjects a rule applies to.
 - `ucm::{EditOp, Anchor, Owner, FixOutcome}`: the edits a fixer proposes over code-model nodes; `Safety`, `Preview`: the fix vocabulary that is not about code.

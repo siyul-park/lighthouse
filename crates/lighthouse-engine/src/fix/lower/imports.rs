@@ -7,7 +7,7 @@ use std::{ops::Range, path::Path};
 
 use lighthouse_model::{
     LineIndex,
-    ucm::{EdgeKind, Node},
+    ucm::{Node, ReferenceKind},
 };
 
 use super::Lowerer;
@@ -46,7 +46,7 @@ impl Lowerer<'_> {
     }
 
     /// The whole lines of the module-level imports of `file`: the sites of its
-    /// `imports` edges from a module that no declaration of the file holds, with
+    /// `import` references from a module that no declaration of the file holds, with
     /// the module each binds names in.
     pub(super) fn imports(&self, file: &Path, text: &str) -> Vec<(Range<usize>, String)> {
         let index = LineIndex::new(text);
@@ -56,11 +56,10 @@ impl Lowerer<'_> {
             .filter_map(|s| index.range(self.project.place(&s.id)?.extent?))
             .collect();
         self.project
-            .edges()
-            .enumerate()
-            .filter(|(at, e)| e.kind == EdgeKind::Imports && self.project.origin(*at) == Some(file))
-            .filter_map(|(_, e)| match &e.from {
-                Node::Module(module) => Some((index.range(e.site?)?, module.clone())),
+            .references_in(file)
+            .filter(|e| e.kind == ReferenceKind::Import)
+            .filter_map(|e| match &e.from {
+                Node::Module(module) => Some((index.range(e.span)?, module.clone())),
                 Node::Symbol(_) => None,
             })
             .filter(|(site, _)| {

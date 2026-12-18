@@ -2,58 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "src/flow"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/flow::shapes#function"
-        },
-        {
-          "from": {
-            "module": "src/flow"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/flow::pick#function"
-        },
-        {
-          "from": {
-            "module": "src/flow"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/flow::fact#function"
-        },
-        {
-          "from": {
-            "module": "src/flow"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/flow::arrow#function"
-        },
-        {
-          "from": {
-            "symbol": "src/flow::fact#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 31,
-              "line": 62
-            },
-            "start": {
-              "col": 27,
-              "line": 62
-            }
-          },
-          "to": "src/flow::fact#function"
-        }
-      ],
       "file": {
         "path": "src/flow.ts"
       },
@@ -249,6 +197,26 @@
       "modules": [
         {
           "path": "src/flow"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "src/flow::fact#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 31,
+              "line": 62
+            },
+            "start": {
+              "col": 27,
+              "line": 62
+            }
+          },
+          "to": "src/flow::fact#function"
         }
       ],
       "symbols": [

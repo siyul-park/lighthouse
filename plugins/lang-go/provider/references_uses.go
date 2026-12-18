@@ -2,6 +2,7 @@ package provider
 
 import (
 	"go/ast"
+	"go/token"
 	"go/types"
 )
 
@@ -11,6 +12,8 @@ type uses struct {
 	res     *resolver
 	info    *types.Info
 	handled map[ast.Node]bool
+	// written are the identifiers an assignment, an increment or a range sets.
+	written map[ast.Node]bool
 	seen    map[usage]bool
 	list    []usage
 	all     []occurrence
@@ -35,12 +38,23 @@ func (w *uses) Visit(n ast.Node) ast.Visitor {
 		if w.handled[n] {
 			return w
 		}
-		w.selector(n, edgeReferences)
+		w.selector(n, referenceRead)
 		ast.Walk(w, n.X)
 		return nil
 	case *ast.Ident:
 		if !w.handled[n] {
-			w.ident(n, edgeReferences)
+			w.ident(n, referenceRead)
+		}
+	case *ast.AssignStmt:
+		for _, left := range n.Lhs {
+			w.assigned(left)
+		}
+	case *ast.IncDecStmt:
+		w.assigned(n.X)
+	case *ast.RangeStmt:
+		if n.Tok == token.ASSIGN {
+			w.assigned(n.Key)
+			w.assigned(n.Value)
 		}
 	case *ast.CompositeLit:
 		w.literal(n)
@@ -57,11 +71,11 @@ func (w *uses) call(n *ast.CallExpr) {
 	switch f := callee(n.Fun).(type) {
 	case *ast.Ident:
 		w.handled[f] = true
-		w.ident(f, edgeCalls)
+		w.ident(f, referenceCall)
 	case *ast.SelectorExpr:
 		w.handled[f] = true
 		w.handled[f.Sel] = true
-		w.selector(f, edgeCalls)
+		w.selector(f, referenceCall)
 	}
 }
 
@@ -131,14 +145,38 @@ func (w *uses) object(obj types.Object, kind string, at ast.Node) {
 		return
 	}
 	if _, fn := obj.(*types.Func); !fn {
-		kind = edgeReferences
+		kind = w.plain(obj, at)
 	}
 	w.add(kind, to, at)
 }
 
 func (w *uses) field(owner *types.TypeName, field types.Object, at ast.Node) {
 	if to, ok := w.res.field(owner, field); ok {
-		w.add(edgeReferences, to, at)
+		w.add(w.plain(field, at), to, at)
+	}
+}
+
+// plain is the kind of a use of a variable, constant, type or field that is
+// not a call: a type is used as a type, what an assignment sets is written,
+// anything else is read.
+func (w *uses) plain(obj types.Object, at ast.Node) string {
+	if w.written[at] {
+		return referenceWrite
+	}
+	if _, ok := obj.(*types.TypeName); ok {
+		return referenceType
+	}
+	return referenceRead
+}
+
+// assigned marks the identifier that an assignment sets: the name itself or
+// the selected field, not what a longer expression reads on the way.
+func (w *uses) assigned(e ast.Expr) {
+	switch e := ast.Unparen(e).(type) {
+	case *ast.Ident:
+		w.written[e] = true
+	case *ast.SelectorExpr:
+		w.written[e.Sel] = true
 	}
 }
 

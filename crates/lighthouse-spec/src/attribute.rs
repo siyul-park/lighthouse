@@ -70,7 +70,7 @@ pub enum AttributeSubject {
     /// Not supported yet.
     Project,
     /// Not supported yet.
-    Edge,
+    Reference,
     /// Not supported yet.
     Event,
     /// Not supported yet.
@@ -89,7 +89,7 @@ impl AttributeSubject {
             Self::Directive => "directive",
             Self::Module => "module",
             Self::Project => "project",
-            Self::Edge => "edge",
+            Self::Reference => "reference",
             Self::Event => "event",
             Self::Rule => "rule",
         }
@@ -106,7 +106,7 @@ impl AttributeSubject {
             Self::Directive,
             Self::Module,
             Self::Project,
-            Self::Edge,
+            Self::Reference,
             Self::Event,
             Self::Rule,
         ]
@@ -124,7 +124,7 @@ impl AttributeSubject {
             Select::File => Some(Self::File),
             Select::Comment => Some(Self::Comment),
             Select::Directive => Some(Self::Directive),
-            Select::Edge | Select::Module | Select::Event | Select::Rule => None,
+            Select::Reference | Select::Module | Select::Event | Select::Rule => None,
         }
     }
 
@@ -137,7 +137,7 @@ impl AttributeSubject {
             Select::File => Self::File,
             Select::Comment => Self::Comment,
             Select::Directive => Self::Directive,
-            Select::Edge => Self::Edge,
+            Select::Reference => Self::Reference,
             Select::Module => Self::Module,
             Select::Event => Self::Event,
             Select::Rule => Self::Rule,
@@ -154,7 +154,7 @@ impl AttributeSubject {
             | Self::Directive
             | Self::Module
             | Self::Project
-            | Self::Edge
+            | Self::Reference
             | Self::Event
             | Self::Rule => None,
         }

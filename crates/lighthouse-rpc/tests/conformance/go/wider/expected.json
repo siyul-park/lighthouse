@@ -17,32 +17,6 @@
           "text": "// Sink takes what is written to it."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "api"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "api::Sink#interface"
-        },
-        {
-          "from": {
-            "symbol": "api::Sink#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "api::Sink::Close#method"
-        },
-        {
-          "from": {
-            "symbol": "api::Sink#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "api::Sink::Flush#method"
-        }
-      ],
       "file": {
         "path": "api/api.go"
       },
@@ -53,10 +27,10 @@
           "path": "api"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "Sink takes what is written to it.",
-          "edges": true,
           "extent": {
             "end": {
               "col": 2,
@@ -69,6 +43,7 @@
           },
           "file": "api/api.go",
           "id": "api::Sink#interface",
+          "implementable": true,
           "kind": "interface",
           "name": "Sink",
           "requires": [
@@ -163,74 +138,6 @@
           "text": "// Close closes."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "impl"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 13,
-              "line": 3
-            },
-            "start": {
-              "col": 8,
-              "line": 3
-            }
-          },
-          "to": "fmt"
-        },
-        {
-          "from": {
-            "module": "impl"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "impl::File#type"
-        },
-        {
-          "from": {
-            "symbol": "impl::File#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "impl::File::Close#method"
-        },
-        {
-          "from": {
-            "symbol": "impl::File#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "impl::File::Flush#method"
-        },
-        {
-          "from": {
-            "module": "impl"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "impl::source#type"
-        },
-        {
-          "from": {
-            "symbol": "impl::source#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "impl::source::Read#method"
-        },
-        {
-          "from": {
-            "symbol": "impl::source#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "impl::source::Other#method"
-        }
-      ],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -289,21 +196,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 42,
-                  "line": 8
-                },
-                "start": {
-                  "col": 32,
-                  "line": 8
-                }
-              }
-            }
-          ],
           "symbol": "impl::File::Close#method",
           "tokens": 4,
           "top_level": 1
@@ -346,36 +238,6 @@
             ]
           },
           "statements": 1,
-          "steps": [
-            {
-              "calls": [
-                {
-                  "name": "fmt.Println",
-                  "site": {
-                    "end": {
-                      "col": 63,
-                      "line": 14
-                    },
-                    "start": {
-                      "col": 56,
-                      "line": 14
-                    }
-                  }
-                }
-              ],
-              "kind": "return",
-              "span": {
-                "end": {
-                  "col": 71,
-                  "line": 14
-                },
-                "start": {
-                  "col": 45,
-                  "line": 14
-                }
-              }
-            }
-          ],
           "symbol": "impl::source::Read#method",
           "tokens": 12,
           "top_level": 1
@@ -401,6 +263,27 @@
         {
           "name": "impl",
           "path": "impl"
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "impl"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 3
+            },
+            "start": {
+              "col": 8,
+              "line": 3
+            }
+          },
+          "to": "fmt"
         }
       ],
       "symbols": [

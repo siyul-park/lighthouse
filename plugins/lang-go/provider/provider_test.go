@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -30,7 +31,7 @@ type answer struct {
 const testModule = "module example.com/m\n\ngo 1.22\n"
 
 const (
-	schemaPath = "../../../protocol/schema/lighthouse-protocol-0.12.json"
+	schemaPath = "../../../protocol/schema/lighthouse-protocol-0.13.json"
 	casesGlob  = "../../../crates/lighthouse-rpc/tests/conformance/go/*"
 )
 
@@ -176,6 +177,41 @@ func helper(t *testing.T)             {}
 		require.Len(t, cases, 3, "only Test, TestAdd and Test_add are test cases")
 	})
 
+	t.Run("a use is a call, a read, a write or a type, and an import says whether it is external", func(t *testing.T) {
+		root := t.TempDir()
+		require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/p\n\ngo 1.22\n"), 0o644))
+		require.NoError(t, os.MkdirAll(filepath.Join(root, "errors"), 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(root, "errors", "e.go"), []byte("package errors\n\nfunc Local() {}\n"), 0o644))
+		require.NoError(t, os.WriteFile(filepath.Join(root, "p.go"), []byte(
+			"package p\n\nimport (\n\t\"errors\"\n\tlocal \"example.com/p/errors\"\n)\n\nvar count int\n\ntype T struct{ n int }\n\nfunc run() {}\n\n"+
+				"func use(t *T) {\n\trun()\n\tcount = 1\n\tcount++\n\t_ = count\n\tt.n = 2\n\t_ = errors.New(\"x\")\n\tlocal.Local()\n\t_ = T{}\n}\n"), 0o644))
+
+		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
+			Project:  sdk.ProjectRef{Root: root},
+			Language: "go",
+			Units:    oneUnit(goFiles(t, root)),
+			Files:    filesOf(goFiles(t, root)),
+		})
+
+		require.NoError(t, err)
+		require.Empty(t, result.Incomplete)
+		kinds := []string{}
+		imports := []string{}
+		for _, f := range result.Fragments {
+			for _, r := range f.References {
+				if r.Kind == "import" {
+					imports = append(imports, fmt.Sprintf("%s external=%t", r.To, r.External))
+				} else if r.From.Symbol == ".::use#function" {
+					kinds = append(kinds, r.Kind+" "+r.To)
+				}
+			}
+		}
+		require.Equal(t, []string{
+			"call .::run", "write .::count", "write .::count", "read .::count", "write .::T::n", "call errors::Local", "type .::T",
+		}, kinds)
+		require.Equal(t, []string{"errors external=true", "errors external=false"}, imports, "the standard library is no directory of the project")
+	})
+
 	t.Run("a package variable's initializer uses what it names", func(t *testing.T) {
 		root := t.TempDir()
 		require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/p\n\ngo 1.22\n"), 0o644))
@@ -193,14 +229,14 @@ func helper(t *testing.T)             {}
 		require.Empty(t, result.Incomplete)
 		uses := map[string]string{}
 		for _, f := range result.Fragments {
-			for _, e := range f.Edges {
+			for _, e := range f.References {
 				if e.From.Symbol != "" {
 					uses[e.From.Symbol+" "+e.Kind] = e.To
 				}
 			}
 		}
-		require.Equal(t, ".::run", uses[".::handlers#var references"])
-		require.Equal(t, ".::build", uses[".::size#var calls"])
+		require.Equal(t, ".::run", uses[".::handlers#var read"])
+		require.Equal(t, ".::build", uses[".::size#var call"])
 	})
 
 	t.Run("reports an unknown option key as incomplete", func(t *testing.T) {

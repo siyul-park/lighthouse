@@ -64,7 +64,7 @@ fn subject_run_scope() {
         (Subject::File, RunScope::File),
         (Subject::Test, RunScope::File),
         (Subject::Module, RunScope::Project),
-        (Subject::Edge, RunScope::Project),
+        (Subject::Reference, RunScope::File),
         (Subject::Project, RunScope::Project),
         (Subject::Rule, RunScope::Project),
     ];
