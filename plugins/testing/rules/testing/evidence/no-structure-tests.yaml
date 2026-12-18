@@ -26,39 +26,102 @@ spec:
     wasDerivedFrom:
     - 'Lighthouse, docs/principles/testing.md#evidence'
   examples:
-  - name: invalid-contract
+  - name: go-asserts-private-layout
     language: go
     kind: invalid
     files:
-    - path: sample_test.go
+    - path: cache.go
       body: |
-        package sample
-        func TestBehavior(t *testing.T) { run(); if got := state(); got != "unexpected" { t.Fatal() } }
+        package cache
+
+        // Cache keeps integers by key.
+        type Cache struct{ slots map[string]int }
+
+        // New returns an empty Cache.
+        func New() *Cache { return &Cache{slots: map[string]int{}} }
+
+        // Put keeps value for key.
+        func (c *Cache) Put(key string, value int) { c.slots[key] = value }
+
+        // Get returns the value kept for key.
+        func (c *Cache) Get(key string) (int, bool) {
+        	v, ok := c.slots[key]
+        	return v, ok
+        }
+    - path: cache_test.go
+      body: |
+        package cache
+
+        import "testing"
+
+        func TestPutUsesAMap(t *testing.T) {
+        	c := New()
+        	c.Put("a", 1)
+        	if len(c.slots) != 1 {
+        		t.Fatalf("got %d slots", len(c.slots))
+        	}
+        }
     expect:
-    - line: 2
-  - name: valid-contract
+    - path: cache_test.go
+      line: 5
+  - name: go-asserts-behavior
     language: go
     kind: valid
     canonical: true
     files:
-    - path: sample_test.go
+    - path: cache.go
       body: |
-        package sample
-        func TestBehavior(t *testing.T) { run(); if got := state(); got != "expected" { t.Fatalf("got %q", got) } }
+        package cache
+
+        // Cache keeps integers by key.
+        type Cache struct{ slots map[string]int }
+
+        // New returns an empty Cache.
+        func New() *Cache { return &Cache{slots: map[string]int{}} }
+
+        // Put keeps value for key.
+        func (c *Cache) Put(key string, value int) { c.slots[key] = value }
+
+        // Get returns the value kept for key.
+        func (c *Cache) Get(key string) (int, bool) {
+        	v, ok := c.slots[key]
+        	return v, ok
+        }
+    - path: cache_test.go
+      body: |
+        package cache
+
+        import "testing"
+
+        func TestPutThenGet(t *testing.T) {
+        	c := New()
+        	c.Put("a", 1)
+        	if got, ok := c.Get("a"); !ok || got != 1 {
+        		t.Fatalf("got %d, %v", got, ok)
+        	}
+        }
   - name: python-asserts-private-layout
     language: python
     kind: invalid
     files:
     - path: cache.py
-      body: |-
+      body: |
         class Cache:
+            """Keeps integers by key."""
+
             def __init__(self) -> None:
+                """Create an empty cache."""
                 self._slots: dict[str, int] = {}
 
             def put(self, key: str, value: int) -> None:
+                """Keep value for key."""
                 self._slots[key] = value
+
+            def get(self, key: str) -> int | None:
+                """Return the value kept for key, or None."""
+                return self._slots.get(key)
     - path: test_cache.py
-      body: |-
+      body: |
         from cache import Cache
 
 
@@ -67,25 +130,31 @@ spec:
             cache.put("a", 1)
             assert isinstance(cache._slots, dict)
     expect:
-    - line: 4
+    - path: test_cache.py
+      line: 4
   - name: python-asserts-behavior
     language: python
     kind: valid
     canonical: true
     files:
     - path: cache.py
-      body: |-
+      body: |
         class Cache:
+            """Keeps integers by key."""
+
             def __init__(self) -> None:
+                """Create an empty cache."""
                 self._slots: dict[str, int] = {}
 
             def put(self, key: str, value: int) -> None:
+                """Keep value for key."""
                 self._slots[key] = value
 
             def get(self, key: str) -> int | None:
+                """Return the value kept for key, or None."""
                 return self._slots.get(key)
     - path: test_cache.py
-      body: |-
+      body: |
         from cache import Cache
 
 
@@ -93,3 +162,150 @@ spec:
             cache = Cache()
             cache.put("a", 1)
             assert cache.get("a") == 1
+  - name: rust-asserts-private-layout
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |
+        //! A cache.
+
+        use std::collections::HashMap;
+
+        /// Keeps integers by key.
+        #[derive(Default)]
+        pub struct Cache {
+            slots: HashMap<String, i32>,
+        }
+
+        impl Cache {
+            /// Keeps `value` for `key`.
+            pub fn put(&mut self, key: &str, value: i32) {
+                self.slots.insert(key.to_string(), value);
+            }
+
+            /// Returns the value kept for `key`.
+            pub fn get(&self, key: &str) -> Option<i32> {
+                self.slots.get(key).copied()
+            }
+        }
+
+        #[cfg(test)]
+        mod tests {
+            use super::*;
+
+            #[test]
+            fn put_uses_a_map() {
+                let mut cache = Cache::default();
+                cache.put("a", 1);
+                assert_eq!(cache.slots.len(), 1);
+            }
+        }
+    expect:
+    - line: 28
+  - name: rust-asserts-behavior
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |
+        //! A cache.
+
+        use std::collections::HashMap;
+
+        /// Keeps integers by key.
+        #[derive(Default)]
+        pub struct Cache {
+            slots: HashMap<String, i32>,
+        }
+
+        impl Cache {
+            /// Keeps `value` for `key`.
+            pub fn put(&mut self, key: &str, value: i32) {
+                self.slots.insert(key.to_string(), value);
+            }
+
+            /// Returns the value kept for `key`.
+            pub fn get(&self, key: &str) -> Option<i32> {
+                self.slots.get(key).copied()
+            }
+        }
+
+        #[cfg(test)]
+        mod tests {
+            use super::*;
+
+            #[test]
+            fn put_then_get() {
+                let mut cache = Cache::default();
+                cache.put("a", 1);
+                assert_eq!(cache.get("a"), Some(1));
+            }
+        }
+  - name: typescript-asserts-private-layout
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/cache.ts
+      body: |
+        /** Keeps integers by key. */
+        export class Cache {
+          private readonly slots = new Map<string, number>();
+
+          /** Keeps `value` for `key`. */
+          put(key: string, value: number): void {
+            this.slots.set(key, value);
+          }
+
+          /** Returns the value kept for `key`. */
+          get(key: string): number | undefined {
+            return this.slots.get(key);
+          }
+        }
+    - path: src/cache.test.ts
+      body: |
+        import { expect, test } from "vitest";
+
+        import { Cache } from "./cache";
+
+        test("put uses a map", () => {
+          const cache = new Cache();
+          cache.put("a", 1);
+          expect(cache["slots"].size).toBe(1);
+        });
+    expect:
+    - path: src/cache.test.ts
+      line: 5
+  - name: typescript-asserts-behavior
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/cache.ts
+      body: |
+        /** Keeps integers by key. */
+        export class Cache {
+          private readonly slots = new Map<string, number>();
+
+          /** Keeps `value` for `key`. */
+          put(key: string, value: number): void {
+            this.slots.set(key, value);
+          }
+
+          /** Returns the value kept for `key`. */
+          get(key: string): number | undefined {
+            return this.slots.get(key);
+          }
+        }
+    - path: src/cache.test.ts
+      body: |
+        import { expect, test } from "vitest";
+
+        import { Cache } from "./cache";
+
+        test("put then get", () => {
+          const cache = new Cache();
+          cache.put("a", 1);
+          expect(cache.get("a")).toBe(1);
+        });

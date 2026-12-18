@@ -34,9 +34,33 @@ spec:
     - path: sample_test.go
       body: |
         package sample
-        require.Eventually(t, func() bool { counter++; return counter > 1 }, time.Second, time.Millisecond)
+
+        import (
+        	"testing"
+        	"time"
+        )
+
+        func waitFor(t *testing.T, cond func() bool) {
+        	t.Helper()
+        	deadline := time.Now().Add(time.Second)
+        	for time.Now().Before(deadline) {
+        		if cond() {
+        			return
+        		}
+        		time.Sleep(time.Millisecond)
+        	}
+        	t.Fatal("condition not met")
+        }
+
+        func TestCounterPasses2(t *testing.T) {
+        	counter := 0
+        	waitFor(t, func() bool {
+        		counter++
+        		return counter > 1
+        	})
+        }
     expect:
-    - line: 2
+    - line: 20
   - name: valid-contract
     language: go
     kind: valid
@@ -45,13 +69,34 @@ spec:
     - path: sample_test.go
       body: |
         package sample
-        require.Eventually(t, func() bool { return store.Ready() }, time.Second, time.Millisecond)
+
+        import (
+        	"testing"
+        	"time"
+        )
+
+        func waitFor(t *testing.T, cond func() bool) {
+        	t.Helper()
+        	deadline := time.Now().Add(time.Second)
+        	for time.Now().Before(deadline) {
+        		if cond() {
+        			return
+        		}
+        		time.Sleep(time.Millisecond)
+        	}
+        	t.Fatal("condition not met")
+        }
+
+        func TestStoreBecomesReady(t *testing.T) {
+        	ready := true
+        	waitFor(t, func() bool { return ready })
+        }
   - name: python-poll-consumes-the-result
     language: python
     kind: invalid
     files:
     - path: test_worker.py
-      body: |-
+      body: |
         import time
 
         from worker import Worker
@@ -64,6 +109,7 @@ spec:
                     return True
                 time.sleep(0.05)
             return False
+
 
 
         def test_worker_reports_done() -> None:
@@ -71,14 +117,14 @@ spec:
             worker.start()
             assert wait_for(lambda: worker.take_result() == "done")
     expect:
-    - line: 15
+    - line: 16
   - name: python-poll-observes-the-status
     language: python
     kind: valid
     canonical: true
     files:
     - path: test_worker.py
-      body: |-
+      body: |
         import time
 
         from worker import Worker
@@ -93,8 +139,100 @@ spec:
             return False
 
 
+
         def test_worker_reports_done() -> None:
             worker = Worker()
             worker.start()
             assert wait_for(lambda: worker.status() == "done")
             assert worker.take_result() == "done"
+  - name: rust-poll-mutates-a-counter
+    language: rust
+    kind: invalid
+    files:
+    - path: tests/poll.rs
+      body: |
+        use std::thread::sleep;
+        use std::time::Duration;
+
+        fn wait_for(mut predicate: impl FnMut() -> bool) {
+            while !predicate() {
+                sleep(Duration::from_millis(1));
+            }
+        }
+
+
+        #[test]
+        fn counter_passes_two() {
+            let mut counter = 0;
+            wait_for(|| {
+                counter += 1;
+                counter > 1
+            });
+        }
+    expect:
+    - line: 12
+  - name: rust-poll-observes-the-state
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: tests/poll.rs
+      body: |
+        use std::thread::sleep;
+        use std::time::Duration;
+
+        fn wait_for(mut predicate: impl FnMut() -> bool) {
+            while !predicate() {
+                sleep(Duration::from_millis(1));
+            }
+        }
+
+
+        #[test]
+        fn store_becomes_ready() {
+            let ready = true;
+            wait_for(|| ready);
+        }
+  - name: typescript-poll-mutates-a-counter
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/poll.test.ts
+      body: |
+        import { expect, test } from "vitest";
+
+        async function waitFor(predicate: () => boolean): Promise<void> {
+          while (!predicate()) {
+            await new Promise((resolve) => setTimeout(resolve, 1));
+          }
+        }
+
+
+        test("counter passes two", async () => {
+          let counter = 0;
+          await waitFor(() => ++counter > 1);
+          expect(counter).toBeGreaterThan(1);
+        });
+    expect:
+    - line: 10
+  - name: typescript-poll-observes-the-state
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/poll.test.ts
+      body: |
+        import { expect, test } from "vitest";
+
+        async function waitFor(predicate: () => boolean): Promise<void> {
+          while (!predicate()) {
+            await new Promise((resolve) => setTimeout(resolve, 1));
+          }
+        }
+
+
+        test("store becomes ready", async () => {
+          const store = { ready: true };
+          await waitFor(() => store.ready);
+          expect(store.ready).toBe(true);
+        });

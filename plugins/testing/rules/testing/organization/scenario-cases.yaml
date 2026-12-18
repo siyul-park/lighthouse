@@ -33,9 +33,32 @@ spec:
     - path: sample_test.go
       body: |
         package sample
-        func TestAccount(t *testing.T) { a := NewAccount(); a.Deposit(2); a.Withdraw(1); a.Close(); if a.Balance() != 1 { t.Fatal() } }
+
+        import "testing"
+
+        type account struct{ balance int }
+
+        func (a *account) Deposit(n int)  { a.balance += n }
+        func (a *account) Withdraw(n int) { a.balance -= n }
+        func (a *account) Close()         {}
+
+        func TestAccount(t *testing.T) {
+        	var a account
+        	a.Deposit(2)
+        	if a.balance != 2 {
+        		t.Fatal("deposit")
+        	}
+        	a.Withdraw(1)
+        	if a.balance != 1 {
+        		t.Fatal("withdraw")
+        	}
+        	a.Close()
+        	if a.balance != 1 {
+        		t.Fatal("close")
+        	}
+        }
     expect:
-    - line: 2
+    - line: 11
   - name: valid-contract
     language: go
     kind: valid
@@ -44,14 +67,37 @@ spec:
     - path: sample_test.go
       body: |
         package sample
-        func TestDeposit(t *testing.T) { a := NewAccount(); a.Deposit(2); if a.Balance() != 2 { t.Fatal() } }
-        func TestWithdraw(t *testing.T) { a := NewAccount(); a.Deposit(2); a.Withdraw(1); if a.Balance() != 1 { t.Fatal() } }
+
+        import "testing"
+
+        type account struct{ balance int }
+
+        func (a *account) Deposit(n int)  { a.balance += n }
+        func (a *account) Withdraw(n int) { a.balance -= n }
+        func (a *account) Close()         {}
+
+        func TestDeposit(t *testing.T) {
+        	var a account
+        	a.Deposit(2)
+        	if a.balance != 2 {
+        		t.Fatalf("got %d", a.balance)
+        	}
+        }
+
+        func TestWithdraw(t *testing.T) {
+        	var a account
+        	a.Deposit(2)
+        	a.Withdraw(1)
+        	if a.balance != 1 {
+        		t.Fatalf("got %d", a.balance)
+        	}
+        }
   - name: python-unrelated-scenarios-in-one-table
     language: python
     kind: invalid
     files:
     - path: test_sample.py
-      body: |-
+      body: |
         import pytest
 
         from sample import get
@@ -75,7 +121,7 @@ spec:
     canonical: true
     files:
     - path: test_sample.py
-      body: |-
+      body: |
         import pytest
 
         from sample import get
@@ -89,3 +135,136 @@ spec:
         def test_get_rejects_a_path() -> None:
             with pytest.raises(ValueError):
                 get("dir/")
+  - name: rust-long-test-body
+    language: rust
+    kind: invalid
+    files:
+    - path: tests/account.rs
+      body: |
+        #[derive(Default)]
+        struct Account {
+            balance: i32,
+        }
+
+        impl Account {
+            fn deposit(&mut self, n: i32) {
+                self.balance += n;
+            }
+
+            fn withdraw(&mut self, n: i32) {
+                self.balance -= n;
+            }
+        }
+
+
+        #[test]
+        fn account() {
+            let mut account = Account::default();
+            account.deposit(2);
+            assert_eq!(account.balance, 2);
+            account.withdraw(1);
+            assert_eq!(account.balance, 1);
+        }
+    expect:
+    - line: 18
+  - name: rust-named-scenarios
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: tests/account.rs
+      body: |
+        #[derive(Default)]
+        struct Account {
+            balance: i32,
+        }
+
+        impl Account {
+            fn deposit(&mut self, n: i32) {
+                self.balance += n;
+            }
+
+            fn withdraw(&mut self, n: i32) {
+                self.balance -= n;
+            }
+        }
+
+
+        #[test]
+        fn deposit_adds_to_the_balance() {
+            let mut account = Account::default();
+            account.deposit(2);
+            assert_eq!(account.balance, 2);
+        }
+
+        #[test]
+        fn withdraw_subtracts_from_the_balance() {
+            let mut account = Account::default();
+            account.deposit(2);
+            account.withdraw(1);
+            assert_eq!(account.balance, 1);
+        }
+  - name: typescript-long-test-body
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/account.test.ts
+      body: |
+        import { expect, test } from "vitest";
+
+        class Account {
+          balance = 0;
+
+          deposit(n: number): void {
+            this.balance += n;
+          }
+
+          withdraw(n: number): void {
+            this.balance -= n;
+          }
+        }
+
+
+        test("account", () => {
+          const account = new Account();
+          account.deposit(2);
+          expect(account.balance).toBe(2);
+          account.withdraw(1);
+          expect(account.balance).toBe(1);
+        });
+    expect:
+    - line: 16
+  - name: typescript-named-scenarios
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/account.test.ts
+      body: |
+        import { expect, test } from "vitest";
+
+        class Account {
+          balance = 0;
+
+          deposit(n: number): void {
+            this.balance += n;
+          }
+
+          withdraw(n: number): void {
+            this.balance -= n;
+          }
+        }
+
+
+        test("deposit adds to the balance", () => {
+          const account = new Account();
+          account.deposit(2);
+          expect(account.balance).toBe(2);
+        });
+
+        test("withdraw subtracts from the balance", () => {
+          const account = new Account();
+          account.deposit(2);
+          account.withdraw(1);
+          expect(account.balance).toBe(1);
+        });

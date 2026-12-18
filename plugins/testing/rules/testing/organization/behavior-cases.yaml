@@ -36,9 +36,28 @@ spec:
     - path: sample_test.go
       body: |
         package sample
-        func TestStore(t *testing.T) { store.Open(); store.Close(); if store.Status() != "closed" { t.Fatal() } }
+
+        import "testing"
+
+        type store struct{ open bool }
+
+        func (s *store) Open()        { s.open = true }
+        func (s *store) Close()       { s.open = false }
+        func (s *store) IsOpen() bool { return s.open }
+
+        func TestStore(t *testing.T) {
+        	var s store
+        	s.Open()
+        	if !s.IsOpen() {
+        		t.Fatal("not open")
+        	}
+        	s.Close()
+        	if s.IsOpen() {
+        		t.Fatal("still open")
+        	}
+        }
     expect:
-    - line: 2
+    - line: 11
   - name: valid-contract
     language: go
     kind: valid
@@ -47,28 +66,57 @@ spec:
     - path: sample_test.go
       body: |
         package sample
-        func TestStoreOpen(t *testing.T) { store.Open(); if !store.IsOpen() { t.Fatal() } }
-        func TestStoreClose(t *testing.T) { store.Close(); if store.IsOpen() { t.Fatal() } }
+
+        import "testing"
+
+        type store struct{ open bool }
+
+        func (s *store) Open()        { s.open = true }
+        func (s *store) Close()       { s.open = false }
+        func (s *store) IsOpen() bool { return s.open }
+
+        func TestStoreOpen(t *testing.T) {
+        	var s store
+        	s.Open()
+        	if !s.IsOpen() {
+        		t.Fatal("not open")
+        	}
+        }
+
+        func TestStoreClose(t *testing.T) {
+        	var s store
+        	s.Open()
+        	s.Close()
+        	if s.IsOpen() {
+        		t.Fatal("still open")
+        	}
+        }
   - name: python-one-test-two-behaviors
     language: python
     kind: invalid
     files:
     - path: store.py
-      body: |-
+      body: |
         class Store:
+            """Opens and closes."""
+
             def __init__(self) -> None:
+                """Create a closed store."""
                 self._open = False
 
             def open(self) -> None:
+                """Open the store."""
                 self._open = True
 
             def close(self) -> None:
+                """Close the store."""
                 self._open = False
 
             def is_open(self) -> bool:
+                """Return whether the store is open."""
                 return self._open
     - path: test_store.py
-      body: |-
+      body: |
         from store import Store
 
 
@@ -79,28 +127,35 @@ spec:
             store.close()
             assert not store.is_open()
     expect:
-    - line: 4
+    - path: test_store.py
+      line: 4
   - name: python-one-test-per-behavior
     language: python
     kind: valid
     canonical: true
     files:
     - path: store.py
-      body: |-
+      body: |
         class Store:
+            """Opens and closes."""
+
             def __init__(self) -> None:
+                """Create a closed store."""
                 self._open = False
 
             def open(self) -> None:
+                """Open the store."""
                 self._open = True
 
             def close(self) -> None:
+                """Close the store."""
                 self._open = False
 
             def is_open(self) -> bool:
+                """Return whether the store is open."""
                 return self._open
     - path: test_store.py
-      body: |-
+      body: |
         from store import Store
 
 
@@ -115,3 +170,132 @@ spec:
             store.open()
             store.close()
             assert not store.is_open()
+  - name: rust-one-test-two-behaviors
+    language: rust
+    kind: invalid
+    files:
+    - path: tests/store.rs
+      body: |
+        #[derive(Default)]
+        struct Store {
+            opened: bool,
+        }
+
+        impl Store {
+            fn open(&mut self) {
+                self.opened = true;
+            }
+
+            fn close(&mut self) {
+                self.opened = false;
+            }
+        }
+
+        #[test]
+        fn store_opens_and_closes() {
+            let mut store = Store::default();
+            store.open();
+            assert!(store.opened);
+            store.close();
+            assert!(!store.opened);
+        }
+    expect:
+    - line: 17
+  - name: rust-one-test-per-behavior
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: tests/store.rs
+      body: |
+        #[derive(Default)]
+        struct Store {
+            opened: bool,
+        }
+
+        impl Store {
+            fn open(&mut self) {
+                self.opened = true;
+            }
+
+            fn close(&mut self) {
+                self.opened = false;
+            }
+        }
+
+        #[test]
+        fn open_makes_the_store_open() {
+            let mut store = Store::default();
+            store.open();
+            assert!(store.opened);
+        }
+
+        #[test]
+        fn close_makes_the_store_closed() {
+            let mut store = Store::default();
+            store.open();
+            store.close();
+            assert!(!store.opened);
+        }
+  - name: typescript-one-test-two-behaviors
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/store.test.ts
+      body: |
+        import { expect, test } from "vitest";
+
+        class Store {
+          opened = false;
+
+          open(): void {
+            this.opened = true;
+          }
+
+          close(): void {
+            this.opened = false;
+          }
+        }
+
+        test("store opens and closes", () => {
+          const store = new Store();
+          store.open();
+          expect(store.opened).toBe(true);
+          store.close();
+          expect(store.opened).toBe(false);
+        });
+    expect:
+    - line: 15
+  - name: typescript-one-test-per-behavior
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/store.test.ts
+      body: |
+        import { expect, test } from "vitest";
+
+        class Store {
+          opened = false;
+
+          open(): void {
+            this.opened = true;
+          }
+
+          close(): void {
+            this.opened = false;
+          }
+        }
+
+        test("open makes the store open", () => {
+          const store = new Store();
+          store.open();
+          expect(store.opened).toBe(true);
+        });
+
+        test("close makes the store closed", () => {
+          const store = new Store();
+          store.open();
+          store.close();
+          expect(store.opened).toBe(false);
+        });

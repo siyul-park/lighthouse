@@ -33,9 +33,19 @@ spec:
     - path: sample_test.go
       body: |
         package sample
-        func TestTotal(t *testing.T) { want := Total(100, 20); if got := Total(100, 20); got != want { t.Fatal() } }
+
+        import "testing"
+
+        func total(cents, rate int) int { return cents + cents*rate/100 }
+
+        func TestTotal(t *testing.T) {
+        	want := total(100, 20)
+        	if got := total(100, 20); got != want {
+        		t.Fatalf("got %d, want %d", got, want)
+        	}
+        }
     expect:
-    - line: 2
+    - line: 7
   - name: valid-contract
     language: go
     kind: valid
@@ -44,37 +54,115 @@ spec:
     - path: sample_test.go
       body: |
         package sample
-        func TestBehavior(t *testing.T) { run(); if got := state(); got != "expected" { t.Fatalf("got %q", got) } }
+
+        import "testing"
+
+        func total(cents, rate int) int { return cents + cents*rate/100 }
+
+        func TestTotal(t *testing.T) {
+        	if got := total(100, 20); got != 120 {
+        		t.Fatalf("got %d, want 120", got)
+        	}
+        }
   - name: python-expected-from-the-code-under-test
     language: python
     kind: invalid
     files:
     - path: pricing.py
-      body: |-
+      body: |
         def total(cents: int, rate: int) -> int:
+            """Return cents plus rate percent tax."""
             return cents + cents * rate // 100
     - path: test_pricing.py
-      body: |-
+      body: |
         from pricing import total
 
 
         def test_total_with_tax() -> None:
             assert total(100, 20) == 100 + 100 * 20 // 100
     expect:
-    - line: 4
+    - path: test_pricing.py
+      line: 4
   - name: python-expected-literal
     language: python
     kind: valid
     canonical: true
     files:
     - path: pricing.py
-      body: |-
+      body: |
         def total(cents: int, rate: int) -> int:
+            """Return cents plus rate percent tax."""
             return cents + cents * rate // 100
     - path: test_pricing.py
-      body: |-
+      body: |
         from pricing import total
 
 
         def test_total_with_tax() -> None:
             assert total(100, 20) == 120
+  - name: rust-expected-from-the-code-under-test
+    language: rust
+    kind: invalid
+    files:
+    - path: tests/pricing.rs
+      body: |
+        fn total(cents: u32, rate: u32) -> u32 {
+            cents + cents * rate / 100
+        }
+
+        #[test]
+        fn total_with_tax() {
+            let want = total(100, 20);
+            assert_eq!(total(100, 20), want);
+        }
+    expect:
+    - line: 6
+  - name: rust-expected-literal
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: tests/pricing.rs
+      body: |
+        fn total(cents: u32, rate: u32) -> u32 {
+            cents + cents * rate / 100
+        }
+
+        #[test]
+        fn total_with_tax() {
+            assert_eq!(total(100, 20), 120);
+        }
+  - name: typescript-expected-from-the-code-under-test
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/pricing.test.ts
+      body: |
+        import { expect, test } from "vitest";
+
+        function total(cents: number, rate: number): number {
+          return cents + Math.floor((cents * rate) / 100);
+        }
+
+        test("total with tax", () => {
+          const want = total(100, 20);
+          expect(total(100, 20)).toBe(want);
+        });
+    expect:
+    - line: 7
+  - name: typescript-expected-literal
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/pricing.test.ts
+      body: |
+        import { expect, test } from "vitest";
+
+        function total(cents: number, rate: number): number {
+          return cents + Math.floor((cents * rate) / 100);
+        }
+
+        test("total with tax", () => {
+          expect(total(100, 20)).toBe(120);
+        });

@@ -26,62 +26,220 @@ spec:
     wasDerivedFrom:
     - 'Lighthouse, docs/principles/testing.md#evidence'
   examples:
-  - name: invalid-contract
+  - name: go-rule-tested-only-through-the-api
     language: go
     kind: invalid
     files:
-    - path: sample_test.go
+    - path: rules.go
       body: |
-        package sample
-        func TestBehavior(t *testing.T) { run(); if got := state(); got != "unexpected" { t.Fatal() } }
+        package age
+
+        // IsAdult reports whether age is at least eighteen.
+        func IsAdult(age int) bool { return age >= 18 }
+    - path: api.go
+      body: |
+        package age
+
+        // Check answers whether age is an adult age.
+        func Check(age int) map[string]bool { return map[string]bool{"adult": IsAdult(age)} }
+    - path: api_test.go
+      body: |
+        package age
+
+        import (
+        	"reflect"
+        	"testing"
+        )
+
+        func TestCheckAdult(t *testing.T) {
+        	if got := Check(18); !reflect.DeepEqual(got, map[string]bool{"adult": true}) {
+        		t.Fatalf("got %v", got)
+        	}
+        }
     expect:
-    - line: 2
-  - name: valid-contract
+    - path: api_test.go
+      line: 8
+  - name: go-rule-tested-at-its-layer
     language: go
     kind: valid
     canonical: true
     files:
-    - path: sample_test.go
+    - path: rules.go
       body: |
-        package sample
-        func TestBehavior(t *testing.T) { run(); if got := state(); got != "expected" { t.Fatalf("got %q", got) } }
+        package age
+
+        // IsAdult reports whether age is at least eighteen.
+        func IsAdult(age int) bool { return age >= 18 }
+    - path: rules_test.go
+      body: |
+        package age
+
+        import "testing"
+
+        func TestIsAdultAtEighteen(t *testing.T) {
+        	if !IsAdult(18) {
+        		t.Fatal("18 is an adult age")
+        	}
+        }
   - name: python-rule-tested-only-through-the-api
     language: python
     kind: invalid
     files:
     - path: rules.py
-      body: |-
+      body: |
         def is_adult(age: int) -> bool:
+            """Return whether age is at least eighteen."""
             return age >= 18
     - path: api.py
-      body: |-
+      body: |
         from rules import is_adult
 
 
         def check(age: int) -> dict:
+            """Answer whether age is an adult age."""
             return {"adult": is_adult(age)}
     - path: test_api.py
-      body: |-
+      body: |
         from api import check
 
 
         def test_check_adult() -> None:
             assert check(18) == {"adult": True}
     expect:
-    - line: 4
+    - path: test_api.py
+      line: 4
   - name: python-rule-tested-at-its-layer
     language: python
     kind: valid
     canonical: true
     files:
     - path: rules.py
-      body: |-
+      body: |
         def is_adult(age: int) -> bool:
+            """Return whether age is at least eighteen."""
             return age >= 18
     - path: test_rules.py
-      body: |-
+      body: |
         from rules import is_adult
 
 
         def test_is_adult_at_eighteen() -> None:
             assert is_adult(18)
+  - name: rust-rule-tested-only-through-the-api
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |
+        //! Age checks.
+
+        /// The answer to an age check.
+        #[derive(Debug, PartialEq)]
+        pub struct Verdict {
+            /// Whether the age is an adult age.
+            pub adult: bool,
+        }
+
+        /// Returns whether `age` is at least eighteen.
+        pub fn is_adult(age: u32) -> bool {
+            age >= 18
+        }
+
+        /// Answers whether `age` is an adult age.
+        pub fn check(age: u32) -> Verdict {
+            Verdict { adult: is_adult(age) }
+        }
+    - path: tests/api.rs
+      body: |
+        use age::{check, Verdict};
+
+        #[test]
+        fn checks_an_adult() {
+            assert_eq!(check(18), Verdict { adult: true });
+        }
+    expect:
+    - path: tests/api.rs
+      line: 4
+  - name: rust-rule-tested-at-its-layer
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |
+        //! Age checks.
+
+        /// The answer to an age check.
+        #[derive(Debug, PartialEq)]
+        pub struct Verdict {
+            /// Whether the age is an adult age.
+            pub adult: bool,
+        }
+
+        /// Returns whether `age` is at least eighteen.
+        pub fn is_adult(age: u32) -> bool {
+            age >= 18
+        }
+
+        /// Answers whether `age` is an adult age.
+        pub fn check(age: u32) -> Verdict {
+            Verdict { adult: is_adult(age) }
+        }
+    - path: tests/rules.rs
+      body: |
+        use age::is_adult;
+
+        #[test]
+        fn is_adult_at_eighteen() {
+            assert!(is_adult(18));
+        }
+  - name: typescript-rule-tested-only-through-the-api
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/rules.ts
+      body: |
+        /** Returns whether `age` is at least eighteen. */
+        export function isAdult(age: number): boolean {
+          return age >= 18;
+        }
+    - path: src/api.ts
+      body: |
+        import { isAdult } from "./rules";
+
+        /** Answers whether `age` is an adult age. */
+        export function check(age: number): { adult: boolean } {
+          return { adult: isAdult(age) };
+        }
+    - path: src/api.test.ts
+      body: |
+        import { expect, test } from "vitest";
+
+        import { check } from "./api";
+
+        test("check reports an adult", () => {
+          expect(check(18)).toEqual({ adult: true });
+        });
+    expect:
+    - path: src/api.test.ts
+      line: 5
+  - name: typescript-rule-tested-at-its-layer
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/rules.ts
+      body: |
+        /** Returns whether `age` is at least eighteen. */
+        export function isAdult(age: number): boolean {
+          return age >= 18;
+        }
+    - path: src/rules.test.ts
+      body: |
+        import { expect, test } from "vitest";
+
+        import { isAdult } from "./rules";
+
+        test("is adult at eighteen", () => {
+          expect(isAdult(18)).toBe(true);
+        });

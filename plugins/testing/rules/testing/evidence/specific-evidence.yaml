@@ -26,31 +26,128 @@ spec:
     wasDerivedFrom:
     - 'Lighthouse, docs/principles/testing.md#evidence'
   examples:
-  - name: invalid-contract
+  - name: go-only-the-generic-success-path
     language: go
     kind: invalid
     files:
-    - path: sample_test.go
+    - path: fetch.go
       body: |
-        package sample
-        func TestBehavior(t *testing.T) { run(); if got := state(); got != "unexpected" { t.Fatal() } }
+        package fetch
+
+        import (
+        	"errors"
+        	"fmt"
+        	"os"
+        	"time"
+        )
+
+        // ErrTimeout reports a fetch that timed out.
+        var ErrTimeout = errors.New("fetch timed out")
+
+        // Client gets a URL within a timeout.
+        type Client interface {
+        	// Get returns the body of url.
+        	Get(url string, timeout time.Duration) (string, error)
+        }
+
+        // Fetch returns the body of url, turning a client timeout into ErrTimeout.
+        func Fetch(c Client, url string) (string, error) {
+        	body, err := c.Get(url, 3*time.Second)
+        	if errors.Is(err, os.ErrDeadlineExceeded) {
+        		return "", fmt.Errorf("%w: %s", ErrTimeout, url)
+        	}
+        	return body, err
+        }
+    - path: fetch_test.go
+      body: |
+        package fetch
+
+        import (
+        	"testing"
+        	"time"
+        )
+
+        type okClient struct{}
+
+        func (okClient) Get(string, time.Duration) (string, error) { return "ok", nil }
+
+        func TestFetchReturnsTheBody(t *testing.T) {
+        	if got, err := Fetch(okClient{}, "http://x"); err != nil || got != "ok" {
+        		t.Fatalf("got %q, %v", got, err)
+        	}
+        }
     expect:
-    - line: 2
-  - name: valid-contract
+    - path: fetch_test.go
+      line: 12
+  - name: go-exercises-the-timeout-boundary
     language: go
     kind: valid
     canonical: true
     files:
-    - path: sample_test.go
+    - path: fetch.go
       body: |
-        package sample
-        func TestBehavior(t *testing.T) { run(); if got := state(); got != "expected" { t.Fatalf("got %q", got) } }
+        package fetch
+
+        import (
+        	"errors"
+        	"fmt"
+        	"os"
+        	"time"
+        )
+
+        // ErrTimeout reports a fetch that timed out.
+        var ErrTimeout = errors.New("fetch timed out")
+
+        // Client gets a URL within a timeout.
+        type Client interface {
+        	// Get returns the body of url.
+        	Get(url string, timeout time.Duration) (string, error)
+        }
+
+        // Fetch returns the body of url, turning a client timeout into ErrTimeout.
+        func Fetch(c Client, url string) (string, error) {
+        	body, err := c.Get(url, 3*time.Second)
+        	if errors.Is(err, os.ErrDeadlineExceeded) {
+        		return "", fmt.Errorf("%w: %s", ErrTimeout, url)
+        	}
+        	return body, err
+        }
+    - path: fetch_test.go
+      body: |
+        package fetch
+
+        import (
+        	"errors"
+        	"os"
+        	"testing"
+        	"time"
+        )
+
+        type okClient struct{}
+
+        func (okClient) Get(string, time.Duration) (string, error) { return "ok", nil }
+
+        type slowClient struct{}
+
+        func (slowClient) Get(string, time.Duration) (string, error) { return "", os.ErrDeadlineExceeded }
+
+        func TestFetchReturnsTheBody(t *testing.T) {
+        	if got, err := Fetch(okClient{}, "http://x"); err != nil || got != "ok" {
+        		t.Fatalf("got %q, %v", got, err)
+        	}
+        }
+
+        func TestFetchTurnsAClientTimeoutIntoErrTimeout(t *testing.T) {
+        	if _, err := Fetch(slowClient{}, "http://x"); !errors.Is(err, ErrTimeout) {
+        		t.Fatalf("got %v", err)
+        	}
+        }
   - name: python-only-the-generic-success-path
     language: python
     kind: invalid
     files:
     - path: fetch.py
-      body: |-
+      body: |
         from typing import Protocol
 
 
@@ -59,16 +156,21 @@ spec:
 
 
         class Client(Protocol):
-            def get(self, url: str, timeout: float) -> str: ...
+            """Gets a URL within a timeout."""
+
+            def get(self, url: str, timeout: float) -> str:
+                """Return the body of url."""
+                ...
 
 
         def fetch(client: Client, url: str) -> str:
+            """Return the body of url; a client timeout becomes a FetchError."""
             try:
                 return client.get(url, timeout=3.0)
             except TimeoutError as e:
                 raise FetchError(url) from e
     - path: test_fetch.py
-      body: |-
+      body: |
         from fetch import fetch
 
 
@@ -80,14 +182,15 @@ spec:
         def test_fetch_returns_the_body() -> None:
             assert fetch(OkClient(), "http://x") == "ok"
     expect:
-    - line: 9
+    - path: test_fetch.py
+      line: 9
   - name: python-exercises-the-timeout-boundary
     language: python
     kind: valid
     canonical: true
     files:
     - path: fetch.py
-      body: |-
+      body: |
         from typing import Protocol
 
 
@@ -96,16 +199,21 @@ spec:
 
 
         class Client(Protocol):
-            def get(self, url: str, timeout: float) -> str: ...
+            """Gets a URL within a timeout."""
+
+            def get(self, url: str, timeout: float) -> str:
+                """Return the body of url."""
+                ...
 
 
         def fetch(client: Client, url: str) -> str:
+            """Return the body of url; a client timeout becomes a FetchError."""
             try:
                 return client.get(url, timeout=3.0)
             except TimeoutError as e:
                 raise FetchError(url) from e
     - path: test_fetch.py
-      body: |-
+      body: |
         import pytest
 
         from fetch import FetchError, fetch
@@ -128,3 +236,212 @@ spec:
         def test_fetch_turns_a_client_timeout_into_a_fetch_error() -> None:
             with pytest.raises(FetchError):
                 fetch(SlowClient(), "http://x")
+  - name: rust-only-the-generic-success-path
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |
+        //! Fetching with a timeout.
+
+        use std::io::{self, ErrorKind};
+        use std::time::Duration;
+
+        /// The fetch failed.
+        #[derive(Debug, PartialEq)]
+        pub enum FetchError {
+            /// The client timed out.
+            Timeout,
+            /// The client failed for another reason.
+            Other,
+        }
+
+        /// Gets a URL within a timeout.
+        pub trait Client {
+            /// Returns the body of `url`.
+            fn get(&self, url: &str, timeout: Duration) -> io::Result<String>;
+        }
+
+        /// Returns the body of `url`; a client timeout becomes `FetchError::Timeout`.
+        pub fn fetch(client: &impl Client, url: &str) -> Result<String, FetchError> {
+            match client.get(url, Duration::from_secs(3)) {
+                Ok(body) => Ok(body),
+                Err(e) if e.kind() == ErrorKind::TimedOut => Err(FetchError::Timeout),
+                Err(_) => Err(FetchError::Other),
+            }
+        }
+    - path: tests/fetch.rs
+      body: |
+        use std::io;
+        use std::time::Duration;
+
+        use fetch::{fetch, Client};
+
+        struct OkClient;
+
+        impl Client for OkClient {
+            fn get(&self, _url: &str, _timeout: Duration) -> io::Result<String> {
+                Ok("ok".to_string())
+            }
+        }
+
+        #[test]
+        fn fetch_returns_the_body() {
+            assert_eq!(fetch(&OkClient, "http://x"), Ok("ok".to_string()));
+        }
+    expect:
+    - path: tests/fetch.rs
+      line: 15
+  - name: rust-exercises-the-timeout-boundary
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |
+        //! Fetching with a timeout.
+
+        use std::io::{self, ErrorKind};
+        use std::time::Duration;
+
+        /// The fetch failed.
+        #[derive(Debug, PartialEq)]
+        pub enum FetchError {
+            /// The client timed out.
+            Timeout,
+            /// The client failed for another reason.
+            Other,
+        }
+
+        /// Gets a URL within a timeout.
+        pub trait Client {
+            /// Returns the body of `url`.
+            fn get(&self, url: &str, timeout: Duration) -> io::Result<String>;
+        }
+
+        /// Returns the body of `url`; a client timeout becomes `FetchError::Timeout`.
+        pub fn fetch(client: &impl Client, url: &str) -> Result<String, FetchError> {
+            match client.get(url, Duration::from_secs(3)) {
+                Ok(body) => Ok(body),
+                Err(e) if e.kind() == ErrorKind::TimedOut => Err(FetchError::Timeout),
+                Err(_) => Err(FetchError::Other),
+            }
+        }
+    - path: tests/fetch.rs
+      body: |
+        use std::io::{self, ErrorKind};
+        use std::time::Duration;
+
+        use fetch::{fetch, Client, FetchError};
+
+        struct OkClient;
+
+        impl Client for OkClient {
+            fn get(&self, _url: &str, _timeout: Duration) -> io::Result<String> {
+                Ok("ok".to_string())
+            }
+        }
+
+        struct SlowClient;
+
+        impl Client for SlowClient {
+            fn get(&self, _url: &str, _timeout: Duration) -> io::Result<String> {
+                Err(io::Error::from(ErrorKind::TimedOut))
+            }
+        }
+
+        #[test]
+        fn fetch_returns_the_body() {
+            assert_eq!(fetch(&OkClient, "http://x"), Ok("ok".to_string()));
+        }
+
+        #[test]
+        fn fetch_turns_a_client_timeout_into_a_fetch_error() {
+            assert_eq!(fetch(&SlowClient, "http://x"), Err(FetchError::Timeout));
+        }
+  - name: typescript-only-the-generic-success-path
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/fetch.ts
+      body: |
+        /** The fetch failed. */
+        export class FetchError extends Error {}
+
+        /** Gets a URL within a timeout. */
+        export interface Client {
+          get(url: string, timeoutMs: number): Promise<string>;
+        }
+
+        /** Returns the body of `url`; a client timeout becomes a `FetchError`. */
+        export async function fetchBody(client: Client, url: string): Promise<string> {
+          try {
+            return await client.get(url, 3000);
+          } catch (e) {
+            if (e instanceof Error && e.name === "TimeoutError") {
+              throw new FetchError(url);
+            }
+            throw e;
+          }
+        }
+    - path: src/fetch.test.ts
+      body: |
+        import { expect, test } from "vitest";
+
+        import { type Client, fetchBody } from "./fetch";
+
+        const okClient: Client = { get: async () => "ok" };
+
+        test("fetch returns the body", async () => {
+          expect(await fetchBody(okClient, "http://x")).toBe("ok");
+        });
+    expect:
+    - path: src/fetch.test.ts
+      line: 7
+  - name: typescript-exercises-the-timeout-boundary
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/fetch.ts
+      body: |
+        /** The fetch failed. */
+        export class FetchError extends Error {}
+
+        /** Gets a URL within a timeout. */
+        export interface Client {
+          get(url: string, timeoutMs: number): Promise<string>;
+        }
+
+        /** Returns the body of `url`; a client timeout becomes a `FetchError`. */
+        export async function fetchBody(client: Client, url: string): Promise<string> {
+          try {
+            return await client.get(url, 3000);
+          } catch (e) {
+            if (e instanceof Error && e.name === "TimeoutError") {
+              throw new FetchError(url);
+            }
+            throw e;
+          }
+        }
+    - path: src/fetch.test.ts
+      body: |
+        import { expect, test } from "vitest";
+
+        import { type Client, FetchError, fetchBody } from "./fetch";
+
+        const okClient: Client = { get: async () => "ok" };
+
+        const slowClient: Client = {
+          get: async () => {
+            throw new DOMException("timed out", "TimeoutError");
+          },
+        };
+
+        test("fetch returns the body", async () => {
+          expect(await fetchBody(okClient, "http://x")).toBe("ok");
+        });
+
+        test("fetch turns a client timeout into a fetch error", async () => {
+          await expect(fetchBody(slowClient, "http://x")).rejects.toBeInstanceOf(FetchError);
+        });
