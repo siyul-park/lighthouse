@@ -260,7 +260,7 @@
   ],
   "incomplete": [],
   "notices": [
-    "2 import(s) resolve to no file (dependencies not installed, or paths the configuration does not map); their edges are syntactic"
+    "2 import(s) resolve to no file (dependencies not installed, or paths the configuration does not map); their references are syntactic"
   ],
   "sources": []
 }
