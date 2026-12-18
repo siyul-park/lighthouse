@@ -31,24 +31,7 @@
           "text": "// Bar is part of the example."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Foo#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Bar#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -210,14 +193,6 @@
             }
           },
           "to": "testing"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::TestFoo#test"
         },
         {
           "from": {

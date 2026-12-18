@@ -63,12 +63,21 @@ class Unit:
         self.edges: list[Edge] = []
         self.seen: set[str] = set()
         self.targets: dict[str, dict[str, None]] = {}
+        self.implemented: dict[str, list[str]] = {}
         self.uses: Uses | None = None
         self.functions = Functions(model, parsed, types)
 
     def edge(self, kind: EdgeKind, source: Node, to: str, site: Span | None, resolution: Resolution) -> None:
         """Records an edge once, however often it is stated; a call or reference also says what its source touches."""
         self._keep(_edge_of(kind, source, to, site, resolution))
+
+    def implement(self, source: Node, to: str) -> None:
+        """Records that a declaration implements another: a class that names a contract as a base."""
+        if "symbol" not in source:
+            return
+        implemented = self.implemented.setdefault(source["symbol"], [])
+        if to not in implemented:
+            implemented.append(to)
 
     def load_edge(self, kind: EdgeKind, source: Node, to: str, site: Span | None, resolution: Resolution) -> None:
         """The same for a use that is evaluated as the module loads."""
@@ -90,11 +99,12 @@ class Unit:
         """The fragment of the file, with the count of imports that resolved nowhere and whether names were guessed."""
         decls = self.decls
         symbols = [self._symbol(decl) for decl in decls.list]
-        for decl in decls.list:
-            container: Node = {"symbol": decl.owner.id} if decl.owner is not None else {"module": decls.module}
-            self.edge("contains", container, decl.id, None, "semantic")
         self.uses = Uses(self.model, self.parsed, self, self.fence)
         self.uses.run()
+        for symbol in symbols:
+            implemented = self.implemented.get(symbol["id"])
+            if implemented:
+                symbol["implements"] = implemented
         functions: list[FunctionSummary] = []
         tests: list[TestCase] = []
         for decl in decls.list:

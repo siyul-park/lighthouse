@@ -72,16 +72,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "src/pkg/mod"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/pkg/mod::compute#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "src/pkg/mod.py"
       },
@@ -148,14 +139,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "tests/test_mod"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "tests/test_mod::test_compute#test"
-        },
         {
           "from": {
             "module": "tests/test_mod"

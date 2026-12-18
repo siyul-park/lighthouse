@@ -218,6 +218,17 @@ impl Index<'_> {
                 .entry(owner.id.clone())
                 .or_default()
                 .push(t.clone());
+            let declares = i.items.iter().any(|item| match item {
+                syn::ImplItem::Fn(_) => true,
+                syn::ImplItem::Const(_) => i.trait_.is_none(),
+                _ => false,
+            });
+            if declares || self.tree.mods[owner.module].file == self.tree.mods[m].file {
+                let traits = self.implementing.entry(owner.id.clone()).or_default();
+                if !traits.contains(&t.id) {
+                    traits.push(t.id.clone());
+                }
+            }
         }
         let module = owner.as_ref().map_or(m, |o| o.module);
         let parts = self.impl_parts(i, owner.as_ref());

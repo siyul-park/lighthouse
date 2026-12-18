@@ -7,14 +7,6 @@
           "from": {
             "module": "packages/app/src/app"
           },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "packages/app/src/app::app#function"
-        },
-        {
-          "from": {
-            "module": "packages/app/src/app"
-          },
           "kind": "imports",
           "resolution": "semantic",
           "site": {
@@ -109,16 +101,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "packages/core/src/core"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "packages/core/src/core::core#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "packages/core/src/core.ts"
       },

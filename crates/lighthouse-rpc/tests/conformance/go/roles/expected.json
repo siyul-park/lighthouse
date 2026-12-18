@@ -17,16 +17,7 @@
           "text": "// Greet greets."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Greet#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -134,46 +125,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::fixture#type"
-        },
-        {
-          "from": {
-            "symbol": ".::fixture#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::fixture::name#field"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::want#const"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::names#var"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::newFixture#function"
-        },
-        {
-          "from": {
             "symbol": ".::newFixture#function"
           },
           "kind": "references",
@@ -210,14 +161,6 @@
         },
         {
           "from": {
-            "symbol": ".::fixture#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::fixture::label#method"
-        },
-        {
-          "from": {
             "symbol": ".::fixture::label#method"
           },
           "kind": "references",
@@ -233,14 +176,6 @@
             }
           },
           "to": ".::fixture::name"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::TestGreet#test"
         },
         {
           "from": {
@@ -298,14 +233,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::BenchmarkGreet#test"
-        },
-        {
-          "from": {
             "symbol": ".::BenchmarkGreet#test"
           },
           "kind": "calls",
@@ -321,14 +248,6 @@
             }
           },
           "to": ".::measure"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::check#function"
         },
         {
           "from": {
@@ -368,14 +287,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::assertGreeting#function"
-        },
-        {
-          "from": {
             "symbol": ".::assertGreeting#function"
           },
           "kind": "references",
@@ -391,14 +302,6 @@
             }
           },
           "to": ".::want"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::measure#function"
         },
         {
           "from": {

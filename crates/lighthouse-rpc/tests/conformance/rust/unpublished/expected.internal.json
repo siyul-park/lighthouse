@@ -5,30 +5,6 @@
       "edges": [
         {
           "from": {
-            "module": "closed"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "closed::Handle#type"
-        },
-        {
-          "from": {
-            "symbol": "closed::Handle#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "closed::Handle::id#field"
-        },
-        {
-          "from": {
-            "symbol": "closed::Handle#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "closed::Handle::id#method"
-        },
-        {
-          "from": {
             "symbol": "closed::Handle::id#method"
           },
           "kind": "references",
@@ -191,14 +167,6 @@
         },
         {
           "from": {
-            "module": "consumer"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "consumer::identify#function"
-        },
-        {
-          "from": {
             "symbol": "consumer::identify#function"
           },
           "kind": "calls",
@@ -288,30 +256,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "open"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "open::Handle#type"
-        },
-        {
-          "from": {
-            "symbol": "open::Handle#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "open::Handle::id#field"
-        },
-        {
-          "from": {
-            "symbol": "open::Handle#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "open::Handle::id#method"
-        },
         {
           "from": {
             "symbol": "open::Handle::id#method"
@@ -456,30 +400,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "shared"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "shared::Handle#type"
-        },
-        {
-          "from": {
-            "symbol": "shared::Handle#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "shared::Handle::id#field"
-        },
-        {
-          "from": {
-            "symbol": "shared::Handle#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "shared::Handle::id#method"
-        },
         {
           "from": {
             "symbol": "shared::Handle::id#method"

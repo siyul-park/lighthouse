@@ -2,16 +2,7 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Name#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "inline_bodies": [

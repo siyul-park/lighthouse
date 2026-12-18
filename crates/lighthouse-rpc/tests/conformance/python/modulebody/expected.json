@@ -7,38 +7,6 @@
           "from": {
             "module": "body"
           },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "body::VERSION#const"
-        },
-        {
-          "from": {
-            "module": "body"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "body::setup#function"
-        },
-        {
-          "from": {
-            "module": "body"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "body::main#function"
-        },
-        {
-          "from": {
-            "module": "body"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "body::<module>#function"
-        },
-        {
-          "from": {
-            "module": "body"
-          },
           "kind": "imports",
           "resolution": "semantic",
           "site": {
@@ -262,22 +230,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "quiet"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "quiet::NAME#const"
-        },
-        {
-          "from": {
-            "module": "quiet"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "quiet::f#function"
-        },
         {
           "from": {
             "module": "quiet"

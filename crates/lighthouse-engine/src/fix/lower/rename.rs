@@ -8,7 +8,7 @@ use std::{
 
 use lighthouse_model::{
     LineIndex,
-    ucm::{EdgeKind, Node, Resolution, Site, Symbol, SymbolId, SymbolKind, Target, Visibility},
+    ucm::{Node, Resolution, Site, Symbol, SymbolId, SymbolKind, Target, Visibility},
 };
 
 use super::{Lowerer, TextEdit, has_word};
@@ -79,8 +79,7 @@ impl Lowerer<'_> {
             .ok_or_else(|| format!("`{}` is not in the project", id.as_str()))?;
         self.rename_allowed(symbol, name)?;
         let blocked = self.project.edges().find(|e| {
-            e.kind != EdgeKind::Contains
-                && e.to == Target::Resolved(Node::Symbol(id.clone()))
+            e.to == Target::Resolved(Node::Symbol(id.clone()))
                 && (e.resolution != Resolution::Semantic || e.site.is_none())
         });
         if let Some(edge) = blocked {
@@ -96,12 +95,7 @@ impl Lowerer<'_> {
             ));
         }
         // Where the lines start in each file with a site, found once.
-        let sites: Vec<_> = self
-            .project
-            .sites(id)
-            .iter()
-            .filter(|site| site.kind != EdgeKind::Contains)
-            .collect();
+        let sites: Vec<_> = self.project.sites(id).iter().collect();
         self.captured(symbol, &sites, name)?;
         let mut edits = Vec::new();
         let text = self.sources.text(&symbol.file)?;

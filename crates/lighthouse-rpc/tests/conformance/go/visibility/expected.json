@@ -48,54 +48,6 @@
       "edges": [
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Public#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Public#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Public::Name#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Public#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Public::secret#field"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::private#type"
-        },
-        {
-          "from": {
-            "symbol": ".::private#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::private::Value#field"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Exported#function"
-        },
-        {
-          "from": {
             "symbol": ".::Exported#function"
           },
           "kind": "references",
@@ -114,22 +66,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::unexported#function"
-        },
-        {
-          "from": {
-            "symbol": ".::Public#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Public::Show#method"
-        },
-        {
-          "from": {
             "symbol": ".::Public::Show#method"
           },
           "kind": "references",
@@ -145,30 +81,6 @@
             }
           },
           "to": ".::Public::secret"
-        },
-        {
-          "from": {
-            "symbol": ".::Public#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Public::hide#method"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Limit#const"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::limit#const"
         }
       ],
       "file": {

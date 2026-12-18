@@ -5,30 +5,6 @@
       "edges": [
         {
           "from": {
-            "module": "src/u"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/u::grüße#const"
-        },
-        {
-          "from": {
-            "module": "src/u"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/u::日本語#function"
-        },
-        {
-          "from": {
-            "module": "src/u"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/u::after#function"
-        },
-        {
-          "from": {
             "symbol": "src/u::日本語#function"
           },
           "kind": "references",

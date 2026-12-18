@@ -1,7 +1,7 @@
 //! The declarations of types: the type itself, the fields of a struct and the
 //! variants of an enum, with the type of each field.
 
-use lighthouse_protocol::{Node, Symbol, SymbolKind};
+use lighthouse_protocol::{Symbol, SymbolKind};
 use quote::ToTokens;
 use syn::Attribute;
 
@@ -28,20 +28,17 @@ impl Extractor<'_> {
         let module = self.idx.module_path(m).to_owned();
         let id = symbol_id(&module, &[&name], SymbolKind::Type);
         let visibility = self.idx.visibility(vis(v), m, &id);
-        self.declare(
-            Symbol {
-                id: id.clone(),
-                kind: SymbolKind::Type,
-                visibility,
-                owner: None,
-                span: span_of(self.src, item),
-                extent: Some(extent_of(self.src, item)),
-                doc: doc_of(attrs),
-                name: name.clone(),
-                ..self.blank()
-            },
-            Node::Module(module.clone()),
-        );
+        self.declare(Symbol {
+            id: id.clone(),
+            kind: SymbolKind::Type,
+            visibility,
+            owner: None,
+            span: span_of(self.src, item),
+            extent: Some(extent_of(self.src, item)),
+            doc: doc_of(attrs),
+            name: name.clone(),
+            ..self.blank()
+        });
         let owner = Owner {
             m,
             id,
@@ -68,20 +65,17 @@ impl Extractor<'_> {
             let id = symbol_id(&owner.module, &[&owner.name, &name], SymbolKind::Field);
             let visibility = cap(vis(&field.vis), owner.visibility);
             let optional = optional_field(field, container_default);
-            self.declare(
-                Symbol {
-                    id,
-                    kind: SymbolKind::Field,
-                    visibility,
-                    owner: Some(owner.id.clone()),
-                    span: span_of(self.src, field),
-                    extent: Some(extent_of(self.src, field)),
-                    doc: doc_of(&field.attrs),
-                    name,
-                    ..self.blank()
-                },
-                Node::Symbol(owner.id.clone()),
-            );
+            self.declare(Symbol {
+                id,
+                kind: SymbolKind::Field,
+                visibility,
+                owner: Some(owner.id.clone()),
+                span: span_of(self.src, field),
+                extent: Some(extent_of(self.src, field)),
+                doc: doc_of(&field.attrs),
+                name,
+                ..self.blank()
+            });
             if let Some(last) = self.frag.symbols.last_mut() {
                 last.optional = optional;
                 last.type_ref = Some(field_type(self.idx, owner.m, &field.ty));
@@ -93,20 +87,17 @@ impl Extractor<'_> {
         for variant in &e.variants {
             let name = variant.ident.to_string();
             let id = symbol_id(&owner.module, &[&owner.name, &name], SymbolKind::Variant);
-            self.declare(
-                Symbol {
-                    id,
-                    kind: SymbolKind::Variant,
-                    visibility: owner.visibility,
-                    owner: Some(owner.id.clone()),
-                    span: span_of(self.src, variant),
-                    extent: Some(extent_of(self.src, variant)),
-                    doc: doc_of(&variant.attrs),
-                    name,
-                    ..self.blank()
-                },
-                Node::Symbol(owner.id.clone()),
-            );
+            self.declare(Symbol {
+                id,
+                kind: SymbolKind::Variant,
+                visibility: owner.visibility,
+                owner: Some(owner.id.clone()),
+                span: span_of(self.src, variant),
+                extent: Some(extent_of(self.src, variant)),
+                doc: doc_of(&variant.attrs),
+                name,
+                ..self.blank()
+            });
         }
     }
 }

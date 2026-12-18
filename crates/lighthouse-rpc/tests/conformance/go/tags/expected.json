@@ -31,14 +31,6 @@
       "edges": [
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Mode#function"
-        },
-        {
-          "from": {
             "symbol": ".::Mode#function"
           },
           "kind": "references",
@@ -152,16 +144,7 @@
           "text": "//go:build !fast"
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::flavor#const"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "blocks": [

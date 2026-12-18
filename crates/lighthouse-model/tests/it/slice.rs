@@ -79,7 +79,7 @@ fn assemble_the_slices_resolved_against_the_table_as_merge_does() {
         resolved
             .iter()
             .zip(&listed)
-            .map(|(resolved, listed)| (resolved.slice.path.as_path(), listed.as_slice())),
+            .map(|(resolved, listed)| (resolved.slice.path.as_path(), listed)),
     );
     let reverse: &Reverse = &edges.reverse;
     let incoming = Incoming::new(&resolved[1], &table, reverse);

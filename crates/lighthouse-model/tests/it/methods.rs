@@ -33,12 +33,12 @@ fn provided(symbol: &str, at: At, list: &[&str]) -> Provided {
     }
 }
 
-fn required(symbol: &str, at: At, list: &[&str], edges: bool) -> Required {
+fn required(symbol: &str, at: At, list: &[&str], implementable: bool) -> Required {
     Required {
         symbol: id(symbol),
         at,
         keys: keys(list),
-        edges,
+        implementable,
     }
 }
 

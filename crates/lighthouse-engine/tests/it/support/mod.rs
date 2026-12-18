@@ -74,6 +74,7 @@ impl LanguageProvider for Toy {
                             type_ref: None,
                             embedded: false,
                             implementation: false,
+                            implements: Vec::new(),
                         };
                         Some((symbol, place))
                     })

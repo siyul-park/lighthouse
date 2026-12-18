@@ -56,6 +56,7 @@ pub(super) fn symbol(name: &str, lines: (u32, u32), end_col: u32) -> (Symbol, Pl
         type_ref: None,
         embedded: false,
         implementation: false,
+        implements: Vec::new(),
     };
     (symbol, place)
 }

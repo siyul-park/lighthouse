@@ -2,40 +2,7 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "calc"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "calc::add#function"
-        },
-        {
-          "from": {
-            "module": "calc"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "calc::sub#function"
-        },
-        {
-          "from": {
-            "module": "calc"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "calc::Account#type"
-        },
-        {
-          "from": {
-            "symbol": "calc::Account#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "calc::Account::deposit#method"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "calc.py"
       },
@@ -238,14 +205,6 @@
           "from": {
             "module": "conftest"
           },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "conftest::account#function"
-        },
-        {
-          "from": {
-            "module": "conftest"
-          },
           "kind": "imports",
           "resolution": "syntactic",
           "site": {
@@ -339,16 +298,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "pkg/shape"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "pkg/shape::area#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "pkg/shape.py"
       },
@@ -419,126 +369,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "test_calc"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "test_calc::ROWS#const"
-        },
-        {
-          "from": {
-            "module": "test_calc"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "test_calc::check_sum#function"
-        },
-        {
-          "from": {
-            "module": "test_calc"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "test_calc::build_rows#function"
-        },
-        {
-          "from": {
-            "module": "test_calc"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "test_calc::test_add#test"
-        },
-        {
-          "from": {
-            "module": "test_calc"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "test_calc::test_add_table#test"
-        },
-        {
-          "from": {
-            "module": "test_calc"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "test_calc::test_loop#test"
-        },
-        {
-          "from": {
-            "module": "test_calc"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "test_calc::test_manual#test"
-        },
-        {
-          "from": {
-            "module": "test_calc"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "test_calc::TestAccount#type"
-        },
-        {
-          "from": {
-            "symbol": "test_calc::TestAccount#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "test_calc::TestAccount::test_deposit#test"
-        },
-        {
-          "from": {
-            "symbol": "test_calc::TestAccount#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "test_calc::TestAccount::helper#method"
-        },
-        {
-          "from": {
-            "module": "test_calc"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "test_calc::Holder#type"
-        },
-        {
-          "from": {
-            "symbol": "test_calc::Holder#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "test_calc::Holder::test_ignored#method"
-        },
-        {
-          "from": {
-            "module": "test_calc"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "test_calc::TestNested#type"
-        },
-        {
-          "from": {
-            "symbol": "test_calc::TestNested#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "test_calc::TestNested::TestInner#type"
-        },
-        {
-          "from": {
-            "symbol": "test_calc::TestNested::TestInner#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "test_calc::TestNested::TestInner::test_deposit#test"
-        },
         {
           "from": {
             "module": "test_calc"
@@ -1462,46 +1292,6 @@
           "from": {
             "module": "test_unit"
           },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "test_unit::SubTests#type"
-        },
-        {
-          "from": {
-            "symbol": "test_unit::SubTests#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "test_unit::SubTests::setUp#method"
-        },
-        {
-          "from": {
-            "symbol": "test_unit::SubTests#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "test_unit::SubTests::test_sub#test"
-        },
-        {
-          "from": {
-            "symbol": "test_unit::SubTests#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "test_unit::SubTests::test_rows#test"
-        },
-        {
-          "from": {
-            "symbol": "test_unit::SubTests#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "test_unit::SubTests::value#field"
-        },
-        {
-          "from": {
-            "module": "test_unit"
-          },
           "kind": "imports",
           "resolution": "semantic",
           "site": {
@@ -1808,14 +1598,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "tests/test_shape"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "tests/test_shape::test_area#test"
-        },
         {
           "from": {
             "module": "tests/test_shape"

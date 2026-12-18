@@ -40,7 +40,9 @@ pub use model::{Boxed, Model};
 use crate::{Document, Span};
 use merge::{dedup_edges, resolve_all, settle, sites_of, sorted_union};
 pub use requirement::{Requirement, Requirements, Unmet};
-pub use slice::{Edges, Incoming, Resolved, Reverse, Sites, Slice, Tie, collisions, declared};
+pub use slice::{
+    Edges, Incoming, Listed, Resolved, Reverse, Sites, Slice, Tie, collisions, declared,
+};
 pub use table::{Declarations, Entry, Table};
 pub use view::{Held, View};
 
@@ -95,9 +97,6 @@ vocabulary!(EdgeKind, "edge kind" {
     Calls => "calls",
     References => "references",
     Imports => "imports",
-    Contains => "contains",
-    Implements => "implements",
-    AccessesPrivate => "accesses-private",
 });
 
 /// A construct and the number of enclosing nesting constructs (including
@@ -374,6 +373,11 @@ pub struct Symbol {
     /// A method of a trait impl: its signature is not its own to choose.
     #[serde(default)]
     pub implementation: bool,
+    /// What it implements: for a type the interfaces it declares or satisfies,
+    /// for a method the method of a project trait. Resolved against the
+    /// project's symbols like the target of an edge.
+    #[serde(default)]
+    pub implements: Vec<Target>,
 }
 
 /// Where a symbol is and what it says: what moves with every edit above it or
@@ -432,6 +436,7 @@ impl Symbol {
             type_ref: None,
             embedded: false,
             implementation: false,
+            implements: Vec::new(),
         }
     }
 }
@@ -577,14 +582,6 @@ pub enum EdgeKind {
     Calls,
     References,
     Imports,
-    Contains,
-    Implements,
-    /// Use of a member that its language keeps private, from outside the unit
-    /// that owns it. What the unit is depends on the language: a type, a
-    /// module, a package. Providers emit it only where such a use is possible;
-    /// Go cannot reach an unexported member from another package, so the Go
-    /// provider emits none.
-    AccessesPrivate,
 }
 
 /// A vertex of the dependency graph: a whole module or one symbol.
@@ -680,7 +677,17 @@ impl Project {
         let table = Table::of(&all);
         let sites = sites_of(&all, &table, &files);
         let origins = dedup_edges(&mut all, &files);
-        let reverse = Reverse::link(&table, all.edges.iter());
+        let implemented: Vec<(SymbolId, SymbolId)> = all
+            .symbols
+            .iter()
+            .flat_map(|symbol| {
+                symbol.implements.iter().filter_map(|to| match to {
+                    Target::Resolved(Node::Symbol(to)) => Some((symbol.id.clone(), to.clone())),
+                    _ => None,
+                })
+            })
+            .collect();
+        let reverse = Reverse::link(&table, all.edges.iter(), &implemented);
         Self::indexed(
             all,
             (Arc::new(reverse), Arc::new(Sites(sites))),

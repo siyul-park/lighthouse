@@ -22,14 +22,6 @@
           "from": {
             "module": "app/star"
           },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "app/star::use#function"
-        },
-        {
-          "from": {
-            "module": "app/star"
-          },
           "kind": "imports",
           "resolution": "semantic",
           "site": {
@@ -217,22 +209,6 @@
           "from": {
             "module": "app/sub/leaf"
           },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "app/sub/leaf::Leaf#type"
-        },
-        {
-          "from": {
-            "symbol": "app/sub/leaf::Leaf#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "app/sub/leaf::Leaf::go#method"
-        },
-        {
-          "from": {
-            "module": "app/sub/leaf"
-          },
           "kind": "imports",
           "resolution": "semantic",
           "site": {
@@ -410,30 +386,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "app/util"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "app/util::double#function"
-        },
-        {
-          "from": {
-            "module": "app/util"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "app/util::triple#function"
-        },
-        {
-          "from": {
-            "module": "app/util"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "app/util::quad#function"
-        },
         {
           "from": {
             "module": "app/util"
@@ -635,14 +587,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "main"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "main::main#function"
-        },
         {
           "from": {
             "module": "main"

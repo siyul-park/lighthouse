@@ -5,129 +5,9 @@
       "edges": [
         {
           "from": {
-            "module": "src/ns"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/ns::Shapes#type"
-        },
-        {
-          "from": {
-            "symbol": "src/ns::Shapes#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/ns::Shapes::Shape#interface"
-        },
-        {
-          "from": {
-            "symbol": "src/ns::Shapes::Shape#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/ns::Shapes::Shape::area#method"
-        },
-        {
-          "from": {
-            "symbol": "src/ns::Shapes#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/ns::Shapes::Circle#type"
-        },
-        {
-          "from": {
             "symbol": "src/ns::Shapes::Circle#type"
           },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/ns::Shapes::Circle::constructor#method"
-        },
-        {
-          "from": {
-            "symbol": "src/ns::Shapes::Circle#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/ns::Shapes::Circle::radius#field"
-        },
-        {
-          "from": {
-            "symbol": "src/ns::Shapes::Circle#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/ns::Shapes::Circle::area#method"
-        },
-        {
-          "from": {
-            "symbol": "src/ns::Shapes#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/ns::Shapes::hidden#const"
-        },
-        {
-          "from": {
-            "symbol": "src/ns::Shapes#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/ns::Shapes::unit#function"
-        },
-        {
-          "from": {
-            "module": "src/ns"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/ns::Outer#type"
-        },
-        {
-          "from": {
-            "symbol": "src/ns::Outer#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/ns::Outer::Inner#type"
-        },
-        {
-          "from": {
-            "symbol": "src/ns::Outer::Inner#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/ns::Outer::Inner::depth#const"
-        },
-        {
-          "from": {
-            "module": "src/ns"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/ns::Local#type"
-        },
-        {
-          "from": {
-            "symbol": "src/ns::Local#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/ns::Local::value#const"
-        },
-        {
-          "from": {
-            "module": "src/ns"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/ns::total#const"
-        },
-        {
-          "from": {
-            "symbol": "src/ns::Shapes::Circle#type"
-          },
-          "kind": "implements",
+          "kind": "references",
           "resolution": "semantic",
           "site": {
             "end": {
@@ -552,6 +432,9 @@
           },
           "file": "src/ns.ts",
           "id": "src/ns::Shapes::Circle#type",
+          "implements": [
+            "src/ns::Shapes::Shape#interface"
+          ],
           "kind": "type",
           "name": "Circle",
           "owner": "src/ns::Shapes#type",

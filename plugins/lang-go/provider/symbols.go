@@ -29,8 +29,6 @@ const (
 	edgeCalls      = "calls"
 	edgeReferences = "references"
 	edgeImports    = "imports"
-	edgeContains   = "contains"
-	edgeImplements = "implements"
 
 	resolutionSemantic = "semantic"
 

@@ -5,54 +5,6 @@
       "edges": [
         {
           "from": {
-            "module": "events"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "events::Ctx#type"
-        },
-        {
-          "from": {
-            "module": "events"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "events::Builder#type"
-        },
-        {
-          "from": {
-            "symbol": "events::Builder#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "events::Builder::ctx#field"
-        },
-        {
-          "from": {
-            "symbol": "events::Builder#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "events::Builder::name#field"
-        },
-        {
-          "from": {
-            "module": "events"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "events::first#function"
-        },
-        {
-          "from": {
-            "module": "events"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "events::named#function"
-        },
-        {
-          "from": {
             "symbol": "events::named#function"
           },
           "kind": "references",
@@ -71,46 +23,6 @@
         },
         {
           "from": {
-            "module": "events"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "events::never#function"
-        },
-        {
-          "from": {
-            "module": "events"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "events::later#function"
-        },
-        {
-          "from": {
-            "module": "events"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "events::missing#function"
-        },
-        {
-          "from": {
-            "module": "events"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "events::fails#function"
-        },
-        {
-          "from": {
-            "module": "events"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "events::inner#function"
-        },
-        {
-          "from": {
             "symbol": "events::inner#function"
           },
           "kind": "calls",
@@ -126,38 +38,6 @@
             }
           },
           "to": "events::inner::helper#function"
-        },
-        {
-          "from": {
-            "symbol": "events::inner#function"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "events::inner::helper#function"
-        },
-        {
-          "from": {
-            "module": "events"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "events::flipped#function"
-        },
-        {
-          "from": {
-            "module": "events"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "events::declared#function"
-        },
-        {
-          "from": {
-            "module": "events"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "events::quiet#function"
         }
       ],
       "file": {

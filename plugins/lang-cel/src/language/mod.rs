@@ -3,7 +3,7 @@ use std::{collections::BTreeSet, sync::Arc};
 use cel::Env;
 use lighthouse_model::{
     Incomplete,
-    ucm::{Edge, EdgeKind, Fragment, Module, Node, Place, Resolution, Symbol, SymbolId, Target},
+    ucm::{Fragment, Module, Place, Symbol, SymbolId},
 };
 use lighthouse_plugin::{
     CelLibraryManifest, EmbeddedFile, EmbeddedRegion, Error, Fragments, Indexed, LanguageManifest,
@@ -444,11 +444,7 @@ fn template_parts(text: &str) -> Result<Vec<(usize, usize)>, String> {
 
 fn declare_variables(fragment: &mut Fragment, draft: &FileDraft) {
     for variable in &draft.variables {
-        declare(
-            fragment,
-            Node::Module(draft.module.clone()),
-            variable.symbol(&draft.file),
-        );
+        declare(fragment, variable.symbol(&draft.file));
     }
 }
 
@@ -461,11 +457,7 @@ fn index_snippets(
 ) {
     for snippet in &draft.snippets {
         if snippet.declared {
-            declare(
-                fragment,
-                Node::Module(draft.module.clone()),
-                snippet.symbol(&draft.file),
-            );
+            declare(fragment, snippet.symbol(&draft.file));
         }
         match env.compile(&snippet.source.text) {
             Ok(program) => {
@@ -495,15 +487,7 @@ fn index_snippets(
     }
 }
 
-fn declare(fragment: &mut Fragment, from: Node, (symbol, place): (Symbol, Place)) {
-    fragment.edges.push(Edge {
-        kind: EdgeKind::Contains,
-        from,
-        to: Target::Path(symbol.id.as_str().to_owned()),
-        resolution: Resolution::Syntactic,
-        site: Some(place.span),
-        when: Default::default(),
-    });
+fn declare(fragment: &mut Fragment, (symbol, place): (Symbol, Place)) {
     fragment.symbols.push(symbol);
     fragment.places.push(place);
 }

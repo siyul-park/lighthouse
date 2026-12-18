@@ -184,110 +184,6 @@
       "edges": [
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Limit#const"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::plain#var"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Fast#const"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Slow#const"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::left#var"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::right#var"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::only#var"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Service#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Service#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Service::name#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Service#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Service::size#field"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Reader#interface"
-        },
-        {
-          "from": {
-            "symbol": ".::Reader#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Reader::Read#method"
-        },
-        {
-          "from": {
-            "symbol": ".::Service#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Service::Run#method"
-        },
-        {
-          "from": {
             "symbol": ".::Service::Run#method"
           },
           "kind": "references",
@@ -324,22 +220,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::kept#var"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::helper#function"
-        },
-        {
-          "from": {
             "symbol": ".::helper#function"
           },
           "kind": "references",
@@ -355,38 +235,6 @@
             }
           },
           "to": ".::plain"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Pair#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Pair#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Pair::a#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Pair#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Pair::b#field"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Solo#type"
         }
       ],
       "file": {

@@ -57,24 +57,7 @@
           "text": "/* block comment */"
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Run#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Block#var"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "blocks": [

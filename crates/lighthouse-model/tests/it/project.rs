@@ -26,6 +26,7 @@ fn symbol(module: &str, name: &str) -> Symbol {
         type_ref: None,
         embedded: false,
         implementation: false,
+        implements: Vec::new(),
     }
 }
 
@@ -148,7 +149,6 @@ fn summary(symbol: &Symbol, forwards_to: Option<Target>) -> FunctionSummary {
         manual_assertions: 0,
         constructs: false,
         configures: None,
-        implements: None,
     }
 }
 
@@ -635,14 +635,10 @@ fn typed(module: &str, name: &str, kind: SymbolKind, owner: Option<&Symbol>) -> 
     }
 }
 
-fn implements(ty: &Symbol, interface: &Symbol) -> Edge {
-    Edge {
-        kind: EdgeKind::Implements,
-        from: Node::Symbol(ty.id.clone()),
-        to: Target::Resolved(Node::Symbol(interface.id.clone())),
-        resolution: Resolution::Semantic,
-        site: None,
-        when: Default::default(),
+fn implementing(ty: &Symbol, interface: &Symbol) -> Symbol {
+    Symbol {
+        implements: vec![Target::Resolved(Node::Symbol(interface.id.clone()))],
+        ..ty.clone()
     }
 }
 
@@ -676,8 +672,7 @@ fn project_implementers_follow_the_interfaces_of_a_type() {
     let read = typed("m", "Read", SymbolKind::Method, Some(&reader));
     let project = Project::merge([Fragment {
         files: vec![file_of(&store)],
-        symbols: vec![store.clone(), reader.clone(), read],
-        edges: vec![implements(&store, &reader)],
+        symbols: vec![implementing(&store, &reader), reader.clone(), read],
         ..Fragment::default()
     }]);
 

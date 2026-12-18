@@ -27,6 +27,7 @@ fn symbol(name: &str, file: &str) -> Symbol {
         type_ref: None,
         embedded: false,
         implementation: false,
+        implements: Vec::new(),
     }
 }
 

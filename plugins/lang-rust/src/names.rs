@@ -64,6 +64,10 @@ pub struct Index<'t> {
     pub aliases: HashMap<String, (syn::Type, TyCx)>,
     pub assoc: HashMap<String, BTreeMap<String, Vec<Assoc>>>,
     pub trait_impls: HashMap<String, Vec<Sym>>,
+    /// The project traits each type states that it implements, by id, as the
+    /// type's own fragment says them: an impl block counts when it declares a
+    /// member or sits in the file of the type's module.
+    pub implementing: HashMap<String, Vec<String>>,
     pub trait_methods: HashMap<String, BTreeMap<String, Assoc>>,
     pub sigs: HashMap<String, Sig>,
     pub variant_owner: HashMap<String, Sym>,
@@ -95,6 +99,7 @@ impl<'t> Index<'t> {
             aliases: HashMap::new(),
             assoc: HashMap::new(),
             trait_impls: HashMap::new(),
+            implementing: HashMap::new(),
             trait_methods: HashMap::new(),
             sigs: HashMap::new(),
             variant_owner: HashMap::new(),

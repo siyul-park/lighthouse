@@ -180,6 +180,7 @@ fn declared(name: &str, lines: (u32, u32)) -> (Symbol, Place) {
         type_ref: None,
         embedded: false,
         implementation: false,
+        implements: Vec::new(),
     };
     (symbol, place)
 }

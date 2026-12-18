@@ -29,7 +29,7 @@ variants! {
     }
     visibility: Visibility { Public, Private, Internal }
     role: SymbolRole { TestHelper, Fixture }
-    edge_kind: EdgeKind { Calls, References, Imports, Contains, Implements, AccessesPrivate }
+    edge_kind: EdgeKind { Calls, References, Imports }
     resolution: Resolution { Semantic, Syntactic, Heuristic }
     flow_kind: FlowKind { If, ElseIf, Else, Switch, Loop, Catch, Jump, Logic, Recursion }
     event_kind: EventKind { Panic, Unwrap, ErrorCompare, ErrorAssert, ErrorfUnwrapped }
@@ -343,7 +343,7 @@ fn methods(f: &wire::Fragment, out: &mut core::Methods) -> Result<(), String> {
                 symbol: id(s.id.clone())?,
                 at: at(s),
                 keys: s.requires.clone(),
-                edges: s.edges,
+                implementable: s.implementable,
             });
         }
     }
@@ -403,6 +403,7 @@ fn symbol(s: wire::Symbol) -> Result<(core::Symbol, core::Place), String> {
         type_ref: s.type_ref.map(type_ref),
         embedded: s.embedded,
         implementation: false,
+        implements: s.implements.into_iter().map(core::Target::Path).collect(),
     };
     Ok((symbol, place))
 }
@@ -468,7 +469,6 @@ fn function(f: wire::FunctionSummary) -> Result<(core::FunctionSummary, bool), S
         manual_assertions: f.manual_assertions,
         constructs: f.constructs,
         configures: f.configures,
-        implements: f.implements,
     };
     Ok((summary, implementation))
 }

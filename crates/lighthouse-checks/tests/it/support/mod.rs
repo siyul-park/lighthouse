@@ -157,6 +157,7 @@ impl World {
             type_ref: None,
             embedded: false,
             implementation: false,
+            implements: Vec::new(),
         };
         self.places.push(Place::new(symbol.id.clone(), at(line)));
         self.symbols.push(symbol.clone());
@@ -222,7 +223,6 @@ impl World {
             manual_assertions: 0,
             constructs: false,
             configures: None,
-            implements: None,
         });
     }
 
@@ -235,6 +235,14 @@ impl World {
             site: None,
             when: Default::default(),
         });
+    }
+
+    /// The type `ty` implements the interface.
+    pub fn implements(&mut self, ty: &Symbol, interface: &Symbol) {
+        let at = self.symbols.iter().position(|s| s.id == ty.id).unwrap();
+        self.symbols[at]
+            .implements
+            .push(Target::Path(interface.id.as_str().to_owned()));
     }
 
     /// Module `from` imports module `to`.

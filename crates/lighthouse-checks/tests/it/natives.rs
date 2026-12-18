@@ -188,7 +188,7 @@ fn world() -> crate::support::World {
     w.private(&helper);
     w.edge(EdgeKind::Calls, &run, &helper);
     w.edge(EdgeKind::Calls, &run, &put);
-    w.edge(EdgeKind::Implements, &store, &sink);
+    w.implements(&store, &sink);
     let test = w.symbol("m[test]", "TestRun", SymbolKind::Test, "m/a_test.ucm");
     w.edge(EdgeKind::Calls, &test, &run);
     w.test_case(&test, &[&run]);

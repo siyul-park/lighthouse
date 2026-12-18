@@ -59,6 +59,7 @@ fn symbol(text: &str, name: &str, from: u32, to: u32) -> (Symbol, Place) {
         type_ref: None,
         embedded: false,
         implementation: false,
+        implements: Vec::new(),
     };
     (symbol, place)
 }

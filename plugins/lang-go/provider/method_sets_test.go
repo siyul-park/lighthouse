@@ -60,7 +60,7 @@ func TestProviderMethodKeys(t *testing.T) {
 		require.Equal(t, []string{"A:func()()", "B:func()()"}, got.requires["p::J#interface"])
 		require.Equal(t, got.requires["p::J#interface"], got.provides["p::T#type"])
 		require.True(t, got.edges["p::J#interface"])
-		require.False(t, got.edges["p::I#interface"], "an interface of one method has no edges")
+		require.False(t, got.edges["p::I#interface"], "an interface of one method is not implementable")
 	})
 
 	t.Run("a generic type provides the methods of its own instance", func(t *testing.T) {
@@ -131,7 +131,7 @@ func setsOf(t *testing.T, root string, ids ...string) methodSets {
 	for _, unit := range result.Units {
 		for _, fragment := range unit.Fragments {
 			for _, s := range fragment.Symbols {
-				sets.provides[s.ID], sets.requires[s.ID], sets.edges[s.ID] = s.Provides, s.Requires, s.Edges
+				sets.provides[s.ID], sets.requires[s.ID], sets.edges[s.ID] = s.Provides, s.Requires, s.Implementable
 			}
 			for _, f := range fragment.Functions {
 				if f.Pending != nil {

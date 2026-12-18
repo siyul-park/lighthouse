@@ -76,126 +76,6 @@
       "edges": [
         {
           "from": {
-            "module": "guesses"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::A#type"
-        },
-        {
-          "from": {
-            "module": "guesses"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::B#type"
-        },
-        {
-          "from": {
-            "module": "guesses"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::C#type"
-        },
-        {
-          "from": {
-            "module": "guesses"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::D#type"
-        },
-        {
-          "from": {
-            "module": "guesses"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::E#type"
-        },
-        {
-          "from": {
-            "symbol": "guesses::A#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::A::run#method"
-        },
-        {
-          "from": {
-            "symbol": "guesses::A#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::A::tick#method"
-        },
-        {
-          "from": {
-            "symbol": "guesses::A#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::A::once#method"
-        },
-        {
-          "from": {
-            "symbol": "guesses::B#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::B::run#method"
-        },
-        {
-          "from": {
-            "symbol": "guesses::B#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::B::tick#method"
-        },
-        {
-          "from": {
-            "symbol": "guesses::C#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::C::run#method"
-        },
-        {
-          "from": {
-            "symbol": "guesses::D#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::D::run#method"
-        },
-        {
-          "from": {
-            "symbol": "guesses::E#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::E::run#method"
-        },
-        {
-          "from": {
-            "module": "guesses"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::common#function"
-        },
-        {
-          "from": {
-            "module": "guesses"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::few#function"
-        },
-        {
-          "from": {
             "symbol": "guesses::few#function"
           },
           "kind": "references",
@@ -229,14 +109,6 @@
             }
           },
           "to": "guesses::B::tick#method"
-        },
-        {
-          "from": {
-            "module": "guesses"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::single#function"
         },
         {
           "from": {
@@ -258,14 +130,6 @@
         },
         {
           "from": {
-            "module": "guesses"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::exact#function"
-        },
-        {
-          "from": {
             "symbol": "guesses::exact#function"
           },
           "kind": "calls",
@@ -281,46 +145,6 @@
             }
           },
           "to": "guesses::A::tick#method"
-        },
-        {
-          "from": {
-            "module": "guesses"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::P#type"
-        },
-        {
-          "from": {
-            "module": "guesses"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::Q#type"
-        },
-        {
-          "from": {
-            "symbol": "guesses::P#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::P::register#method"
-        },
-        {
-          "from": {
-            "symbol": "guesses::Q#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::Q::register#method"
-        },
-        {
-          "from": {
-            "module": "guesses"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "guesses::exercise#function"
         },
         {
           "from": {

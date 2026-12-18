@@ -75,62 +75,6 @@
       "edges": [
         {
           "from": {
-            "module": "src/shapes"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/shapes::move#function"
-        },
-        {
-          "from": {
-            "module": "src/shapes"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/shapes::Grid#type"
-        },
-        {
-          "from": {
-            "symbol": "src/shapes::Grid#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/shapes::Grid::constructor#method"
-        },
-        {
-          "from": {
-            "symbol": "src/shapes::Grid#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/shapes::Grid::cells#field"
-        },
-        {
-          "from": {
-            "symbol": "src/shapes::Grid#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/shapes::Grid::size#field"
-        },
-        {
-          "from": {
-            "symbol": "src/shapes::Grid#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/shapes::Grid::count#method"
-        },
-        {
-          "from": {
-            "module": "src/shapes"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/shapes::origin#const"
-        },
-        {
-          "from": {
             "symbol": "src/shapes::Grid::cells#field"
           },
           "kind": "references",
@@ -485,14 +429,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "src/use"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/use::run#function"
-        },
         {
           "from": {
             "module": "src/use"

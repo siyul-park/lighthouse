@@ -17,16 +17,7 @@
           "text": "// Open opens."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "api"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "api::Open#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "api/api.go"
       },
@@ -97,32 +88,7 @@
           "text": "// sink is an interface only a test of the package declares."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "api"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "api::sink#interface"
-        },
-        {
-          "from": {
-            "symbol": "api::sink#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "api::sink::Close#method"
-        },
-        {
-          "from": {
-            "symbol": "api::sink#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "api::sink::Flush#method"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "api/api_test.go"
       },
@@ -136,7 +102,6 @@
       "symbols": [
         {
           "doc": "sink is an interface only a test of the package declares.",
-          "edges": true,
           "extent": {
             "end": {
               "col": 2,
@@ -149,6 +114,7 @@
           },
           "file": "api/api_test.go",
           "id": "api::sink#interface",
+          "implementable": true,
           "kind": "interface",
           "name": "sink",
           "requires": [
@@ -272,32 +238,7 @@
           "text": "// Flush flushes."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "impl"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "impl::File#type"
-        },
-        {
-          "from": {
-            "symbol": "impl::File#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "impl::File::Close#method"
-        },
-        {
-          "from": {
-            "symbol": "impl::File#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "impl::File::Flush#method"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "inline_bodies": [

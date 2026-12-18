@@ -5,121 +5,9 @@
       "edges": [
         {
           "from": {
-            "module": "src/h"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/h::Animal#interface"
-        },
-        {
-          "from": {
-            "symbol": "src/h::Animal#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/h::Animal::speak#method"
-        },
-        {
-          "from": {
-            "module": "src/h"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/h::Base#type"
-        },
-        {
-          "from": {
             "symbol": "src/h::Base#type"
           },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/h::Base::speak#method"
-        },
-        {
-          "from": {
-            "symbol": "src/h::Base#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/h::Base::describe#method"
-        },
-        {
-          "from": {
-            "module": "src/h"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/h::Dog#type"
-        },
-        {
-          "from": {
-            "symbol": "src/h::Dog#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/h::Dog::speak#method"
-        },
-        {
-          "from": {
-            "symbol": "src/h::Dog#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/h::Dog::describe#method"
-        },
-        {
-          "from": {
-            "symbol": "src/h::Dog#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/h::Dog::forward#method"
-        },
-        {
-          "from": {
-            "symbol": "src/h::Dog#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/h::Dog::wrap#method"
-        },
-        {
-          "from": {
-            "symbol": "src/h::Dog#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/h::Dog::make#method"
-        },
-        {
-          "from": {
-            "module": "src/h"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/h::build#function"
-        },
-        {
-          "from": {
-            "module": "src/h"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/h::forwarded#function"
-        },
-        {
-          "from": {
-            "module": "src/h"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/h::add#function"
-        },
-        {
-          "from": {
-            "symbol": "src/h::Base#type"
-          },
-          "kind": "implements",
+          "kind": "references",
           "resolution": "semantic",
           "site": {
             "end": {
@@ -590,6 +478,9 @@
           },
           "file": "src/h.ts",
           "id": "src/h::Base#type",
+          "implements": [
+            "src/h::Animal#interface"
+          ],
           "kind": "type",
           "name": "Base",
           "span": {

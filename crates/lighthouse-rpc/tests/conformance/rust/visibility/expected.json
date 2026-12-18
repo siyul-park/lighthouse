@@ -23,150 +23,6 @@
         },
         {
           "from": {
-            "module": "visibility"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::Open#type"
-        },
-        {
-          "from": {
-            "symbol": "visibility::Open#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::Open::a#field"
-        },
-        {
-          "from": {
-            "symbol": "visibility::Open#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::Open::b#field"
-        },
-        {
-          "from": {
-            "symbol": "visibility::Open#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::Open::c#field"
-        },
-        {
-          "from": {
-            "module": "visibility"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::Shared#type"
-        },
-        {
-          "from": {
-            "module": "visibility"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::Hidden#type"
-        },
-        {
-          "from": {
-            "module": "visibility"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::Kind#type"
-        },
-        {
-          "from": {
-            "symbol": "visibility::Kind#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::Kind::A#variant"
-        },
-        {
-          "from": {
-            "symbol": "visibility::Kind#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::Kind::B#variant"
-        },
-        {
-          "from": {
-            "module": "visibility"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::Tr#interface"
-        },
-        {
-          "from": {
-            "symbol": "visibility::Tr#interface"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::Tr::m#method"
-        },
-        {
-          "from": {
-            "module": "visibility"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::LIMIT#const"
-        },
-        {
-          "from": {
-            "module": "visibility"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::SOFT#const"
-        },
-        {
-          "from": {
-            "module": "visibility"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::COUNT#var"
-        },
-        {
-          "from": {
-            "module": "visibility"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::open#function"
-        },
-        {
-          "from": {
-            "module": "visibility"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::crate_wide#function"
-        },
-        {
-          "from": {
-            "module": "visibility"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::private#function"
-        },
-        {
-          "from": {
-            "symbol": "visibility::Open#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::Open::get#method"
-        },
-        {
-          "from": {
             "symbol": "visibility::Open::get#method"
           },
           "kind": "references",
@@ -182,14 +38,6 @@
             }
           },
           "to": "visibility::Open::a#field"
-        },
-        {
-          "from": {
-            "symbol": "visibility::Open#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::Open::soft#method"
         },
         {
           "from": {
@@ -211,14 +59,6 @@
         },
         {
           "from": {
-            "symbol": "visibility::Open#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::Open::hide#method"
-        },
-        {
-          "from": {
             "symbol": "visibility::Open::hide#method"
           },
           "kind": "references",
@@ -234,94 +74,6 @@
             }
           },
           "to": "visibility::Open::c#field"
-        },
-        {
-          "from": {
-            "symbol": "visibility::Open#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility::Open::Tr::m#method"
-        },
-        {
-          "from": {
-            "symbol": "visibility::Open#type"
-          },
-          "kind": "implements",
-          "resolution": "syntactic",
-          "to": "visibility::Tr#interface"
-        },
-        {
-          "from": {
-            "module": "visibility/inner"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility/inner::exposed_internal#function"
-        },
-        {
-          "from": {
-            "module": "visibility/inner"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility/inner::scoped#function"
-        },
-        {
-          "from": {
-            "module": "visibility/inner"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility/inner::reexported#function"
-        },
-        {
-          "from": {
-            "module": "visibility/inner"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility/inner::up#function"
-        },
-        {
-          "from": {
-            "module": "visibility/outer"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility/outer::deep#function"
-        },
-        {
-          "from": {
-            "module": "visibility/outer"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility/outer::parent#function"
-        },
-        {
-          "from": {
-            "module": "visibility/outer"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility/outer::own#function"
-        },
-        {
-          "from": {
-            "module": "visibility/tests"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility/tests::helper#function"
-        },
-        {
-          "from": {
-            "module": "visibility/tests"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "visibility/tests::t#test"
         },
         {
           "from": {
@@ -436,7 +188,6 @@
         {
           "flow": [],
           "implementation": true,
-          "implements": "visibility::Tr::m#method",
           "max_nesting": 0,
           "params": 0,
           "returns": 0,
@@ -570,6 +321,9 @@
           },
           "file": "src/lib.rs",
           "id": "visibility::Open#type",
+          "implements": [
+            "visibility::Tr#interface"
+          ],
           "kind": "type",
           "name": "Open",
           "span": {
@@ -1128,6 +882,9 @@
           },
           "file": "src/lib.rs",
           "id": "visibility::Open::Tr::m#method",
+          "implements": [
+            "visibility::Tr::m#method"
+          ],
           "kind": "method",
           "name": "m",
           "owner": "visibility::Open#type",

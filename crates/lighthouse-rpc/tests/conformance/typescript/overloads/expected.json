@@ -19,54 +19,6 @@
       "edges": [
         {
           "from": {
-            "module": "src/over"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/over::parse#function"
-        },
-        {
-          "from": {
-            "module": "src/over"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/over::Writer#type"
-        },
-        {
-          "from": {
-            "symbol": "src/over::Writer#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/over::Writer::constructor#method"
-        },
-        {
-          "from": {
-            "symbol": "src/over::Writer#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/over::Writer::target#field"
-        },
-        {
-          "from": {
-            "symbol": "src/over::Writer#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/over::Writer::write#method"
-        },
-        {
-          "from": {
-            "module": "src/over"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/over::use#function"
-        },
-        {
-          "from": {
             "symbol": "src/over::Writer::constructor#method"
           },
           "kind": "references",

@@ -40,9 +40,6 @@ pub struct FunctionSummary {
     /// The type a functional-option builder configures (`module::name`).
     #[serde(default)]
     pub configures: Option<String>,
-    /// The method of a project trait this function implements, as a symbol id.
-    #[serde(default)]
-    pub implements: Option<String>,
 }
 
 /// The parameter and result types of a function, receiver excluded, one entry

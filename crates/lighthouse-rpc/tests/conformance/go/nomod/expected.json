@@ -2,16 +2,7 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "other"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "other::B#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "other/b.go"
       },
@@ -81,16 +72,7 @@
           "text": "// A is exported."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "pkg"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "pkg::A#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "pkg/a.go"
       },

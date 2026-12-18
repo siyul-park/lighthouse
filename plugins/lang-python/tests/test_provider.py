@@ -154,9 +154,12 @@ class EdgeTests(unittest.TestCase):
             }
         )
         found = edges(result, "m.py")
-        self.assertIn(("implements", "m::C#type", "m::P#interface", "semantic"), found)
-        self.assertIn(("implements", "m::C#type", "m::B#type", "semantic"), found)
+        self.assertIn(("references", "m::C#type", "m::P#interface", "semantic"), found)
+        self.assertIn(("references", "m::C#type", "m::B#type", "semantic"), found)
         self.assertIn(("references", "m::D#type", "m::C#type", "semantic"), found)
+        implements = {i: s.get("implements") for i, s in symbols(result, "m.py").items()}
+        self.assertEqual(implements["m::C#type"], ["m::P#interface", "m::B#type"])
+        self.assertIsNone(implements["m::D#type"])
 
     def test_a_relative_import_that_resolves_nowhere_is_a_notice(self):
         result = index({"m.py": "from .ghost import x\n"})

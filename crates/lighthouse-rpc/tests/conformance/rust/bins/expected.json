@@ -23,14 +23,6 @@
         },
         {
           "from": {
-            "module": "bins[bin:tool]"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "bins[bin:tool]::main#function"
-        },
-        {
-          "from": {
             "symbol": "bins[bin:tool]::main#function"
           },
           "kind": "calls",
@@ -107,14 +99,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "bins[bin:bins]/cli"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "bins[bin:bins]/cli::run#function"
-        },
         {
           "from": {
             "symbol": "bins[bin:bins]/cli::run#function"
@@ -206,16 +190,7 @@
           "text": "/// The library surface."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "bins"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "bins::api#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -283,14 +258,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "bins[bin:bins]"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "bins[bin:bins]::main#function"
-        },
         {
           "from": {
             "symbol": "bins[bin:bins]::main#function"

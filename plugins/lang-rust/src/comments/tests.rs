@@ -59,7 +59,8 @@ fn symbol_at(from: (u32, u32), to: (u32, u32)) -> Symbol {
         embedded: false,
         provides: Vec::new(),
         requires: Vec::new(),
-        edges: false,
+        implementable: false,
+        implements: Vec::new(),
     }
 }
 

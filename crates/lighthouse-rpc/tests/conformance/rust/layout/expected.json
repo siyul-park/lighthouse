@@ -20,22 +20,6 @@
       "edges": [
         {
           "from": {
-            "module": "layout"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "layout::add#function"
-        },
-        {
-          "from": {
-            "module": "layout"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "layout::private_sum#function"
-        },
-        {
-          "from": {
             "module": "layout/tests"
           },
           "kind": "imports",
@@ -51,14 +35,6 @@
             }
           },
           "to": "layout"
-        },
-        {
-          "from": {
-            "module": "layout/tests"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "layout/tests::adds#test"
         },
         {
           "from": {
@@ -80,14 +56,6 @@
         },
         {
           "from": {
-            "module": "layout/tests"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "layout/tests::adds_many#test"
-        },
-        {
-          "from": {
             "symbol": "layout/tests::adds_many#test"
           },
           "kind": "calls",
@@ -103,14 +71,6 @@
             }
           },
           "to": "layout::add#function"
-        },
-        {
-          "from": {
-            "module": "layout/tests"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "layout/tests::sums_privately#test"
         },
         {
           "from": {
@@ -420,14 +380,6 @@
         },
         {
           "from": {
-            "module": "layout/more"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "layout/more::from_a_file_module#test"
-        },
-        {
-          "from": {
             "symbol": "layout/more::from_a_file_module#test"
           },
           "kind": "calls",
@@ -512,16 +464,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "layout[test:integration]/common"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "layout[test:integration]/common::two#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -609,38 +552,6 @@
         },
         {
           "from": {
-            "module": "layout[test:integration]"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "layout[test:integration]::Case#type"
-        },
-        {
-          "from": {
-            "symbol": "layout[test:integration]::Case#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "layout[test:integration]::Case::a#field"
-        },
-        {
-          "from": {
-            "symbol": "layout[test:integration]::Case#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "layout[test:integration]::Case::b#field"
-        },
-        {
-          "from": {
-            "module": "layout[test:integration]"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "layout[test:integration]::through_the_public_api#test"
-        },
-        {
-          "from": {
             "symbol": "layout[test:integration]::through_the_public_api#test"
           },
           "kind": "calls",
@@ -674,14 +585,6 @@
             }
           },
           "to": "layout[test:integration]/common::two#function"
-        },
-        {
-          "from": {
-            "module": "layout[test:integration]"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "layout[test:integration]::table_of_structs#test"
         },
         {
           "from": {
@@ -811,14 +714,6 @@
         },
         {
           "from": {
-            "module": "layout[test:integration]"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "layout[test:integration]::async_case#test"
-        },
-        {
-          "from": {
             "symbol": "layout[test:integration]::async_case#test"
           },
           "kind": "calls",
@@ -834,14 +729,6 @@
             }
           },
           "to": "layout::add#function"
-        },
-        {
-          "from": {
-            "module": "layout[test:integration]"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "layout[test:integration]::cases_by_attribute#test"
         },
         {
           "from": {
@@ -863,14 +750,6 @@
         },
         {
           "from": {
-            "module": "layout[test:integration]"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "layout[test:integration]::test_case_by_path#test"
-        },
-        {
-          "from": {
             "symbol": "layout[test:integration]::test_case_by_path#test"
           },
           "kind": "calls",
@@ -889,14 +768,6 @@
         },
         {
           "from": {
-            "module": "layout[test:integration]"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "layout[test:integration]::one_case_is_a_scenario#test"
-        },
-        {
-          "from": {
             "symbol": "layout[test:integration]::one_case_is_a_scenario#test"
           },
           "kind": "calls",
@@ -912,14 +783,6 @@
             }
           },
           "to": "layout::add#function"
-        },
-        {
-          "from": {
-            "module": "layout[test:integration]"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "layout[test:integration]::not_a_test_by_path#function"
         },
         {
           "from": {
@@ -1396,14 +1259,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "layout[test:other]"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "layout[test:other]::shares_the_helper#test"
-        },
         {
           "from": {
             "symbol": "layout[test:other]::shares_the_helper#test"

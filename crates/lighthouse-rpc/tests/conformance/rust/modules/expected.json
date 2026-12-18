@@ -59,14 +59,6 @@
         },
         {
           "from": {
-            "module": "modules"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules::run#function"
-        },
-        {
-          "from": {
             "symbol": "modules::run#function"
           },
           "kind": "references",
@@ -193,14 +185,6 @@
         },
         {
           "from": {
-            "module": "modules"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules::platform_name#function"
-        },
-        {
-          "from": {
             "symbol": "modules::platform_name#function"
           },
           "kind": "calls",
@@ -216,14 +200,6 @@
             }
           },
           "to": "modules/platform::name#function"
-        },
-        {
-          "from": {
-            "module": "modules/nested/deep"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules/nested/deep::f#function"
         }
       ],
       "file": {
@@ -390,16 +366,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "modules/platform"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules/platform::name#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -465,16 +432,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "modules/special"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules/special::special#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -558,30 +516,6 @@
             }
           },
           "to": "modules/util"
-        },
-        {
-          "from": {
-            "module": "modules/shapes"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules/shapes::Circle#type"
-        },
-        {
-          "from": {
-            "module": "modules/shapes"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules/shapes::Square#type"
-        },
-        {
-          "from": {
-            "module": "modules/shapes"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules/shapes::area#function"
         },
         {
           "from": {
@@ -761,14 +695,6 @@
         },
         {
           "from": {
-            "module": "modules/shapes/square"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules/shapes/square::side#function"
-        },
-        {
-          "from": {
             "symbol": "modules/shapes/square::side#function"
           },
           "kind": "references",
@@ -872,14 +798,6 @@
       "edges": [
         {
           "from": {
-            "module": "modules/util"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules/util::helper#function"
-        },
-        {
-          "from": {
             "symbol": "modules/util::helper#function"
           },
           "kind": "calls",
@@ -963,16 +881,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "modules/util/hidden"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "modules/util/hidden::secret#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "edition": "2024"

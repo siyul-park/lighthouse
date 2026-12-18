@@ -7,38 +7,6 @@
           "from": {
             "module": "asyncs"
           },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "asyncs::fetch#function"
-        },
-        {
-          "from": {
-            "module": "asyncs"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "asyncs::gather#function"
-        },
-        {
-          "from": {
-            "module": "asyncs"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "asyncs::stream#function"
-        },
-        {
-          "from": {
-            "module": "asyncs"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "asyncs::lock#function"
-        },
-        {
-          "from": {
-            "module": "asyncs"
-          },
           "kind": "imports",
           "resolution": "semantic",
           "site": {

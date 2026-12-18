@@ -23,14 +23,6 @@
         },
         {
           "from": {
-            "module": "app[bin:app]"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "app[bin:app]::main#function"
-        },
-        {
-          "from": {
             "symbol": "app[bin:app]::main#function"
           },
           "kind": "calls",
@@ -171,30 +163,6 @@
         }
       ],
       "edges": [
-        {
-          "from": {
-            "module": "core_lib"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "core_lib::Thing#type"
-        },
-        {
-          "from": {
-            "symbol": "core_lib::Thing#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "core_lib::Thing::size#method"
-        },
-        {
-          "from": {
-            "module": "core_lib"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "core_lib::make#function"
-        },
         {
           "from": {
             "symbol": "core_lib::make#function"

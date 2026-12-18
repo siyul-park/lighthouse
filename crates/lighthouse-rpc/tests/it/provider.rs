@@ -117,14 +117,6 @@ fn module_is_the_package_directory_and_imports_resolve_to_project_modules() {
         edges(&fragment, EdgeKind::Imports, "internal/store"),
         ["fmt", "internal/util"]
     );
-    assert_eq!(
-        edges(&fragment, EdgeKind::Contains, "internal/store::Store#type"),
-        [
-            "internal/store::Store::items#field",
-            "internal/store::Store::Name#field",
-            "internal/store::Store::Get#method"
-        ]
-    );
 }
 
 #[test]
@@ -208,13 +200,6 @@ func New() *A { return &A{secret: 2} }
     assert_eq!(
         edges(&fragment, EdgeKind::Calls, "A::Use"),
         [".::B::run", ".::A::Use"]
-    );
-    assert!(
-        fragment
-            .edges
-            .iter()
-            .all(|e| e.kind != EdgeKind::AccessesPrivate),
-        "unexported access across types cannot cross a package in Go"
     );
     assert_eq!(
         edges(&fragment, EdgeKind::References, "::New#"),
@@ -390,7 +375,7 @@ func use() []int { return Map[string, int](nil, func(s string) int { return len(
         .methods
         .interfaces
         .iter()
-        .map(|i| (i.symbol.as_str(), i.edges))
+        .map(|i| (i.symbol.as_str(), i.implementable))
         .collect();
     assert_eq!(
         interfaces,

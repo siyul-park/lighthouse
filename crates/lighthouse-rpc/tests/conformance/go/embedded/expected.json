@@ -122,70 +122,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Logger#interface"
-        },
-        {
-          "from": {
-            "symbol": ".::Logger#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Logger::Log#method"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Closer#interface"
-        },
-        {
-          "from": {
-            "symbol": ".::Closer#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Closer::Close#method"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::LogCloser#interface"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Base#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Base#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Base::prefix#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Base#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Base::Log#method"
-        },
-        {
-          "from": {
             "symbol": ".::Base::Log#method"
           },
           "kind": "references",
@@ -201,54 +137,6 @@
             }
           },
           "to": ".::Base::prefix"
-        },
-        {
-          "from": {
-            "symbol": ".::Base#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Base::Close#method"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Service#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Service#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Service::Base#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Service#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Service::Reader#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Service#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Service::name#field"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::run#function"
         },
         {
           "from": {
@@ -288,14 +176,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::peek#function"
-        },
-        {
-          "from": {
             "symbol": ".::peek#function"
           },
           "kind": "references",
@@ -329,14 +209,6 @@
             }
           },
           "to": ".::Base::prefix"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::build#function"
         },
         {
           "from": {
@@ -427,14 +299,6 @@
             }
           },
           "to": ".::Base"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::closeAll#function"
         },
         {
           "from": {
@@ -781,7 +645,6 @@
         },
         {
           "doc": "LogCloser does both.",
-          "edges": true,
           "extent": {
             "end": {
               "col": 2,
@@ -794,6 +657,7 @@
           },
           "file": "embedded.go",
           "id": ".::LogCloser#interface",
+          "implementable": true,
           "kind": "interface",
           "name": "LogCloser",
           "requires": [

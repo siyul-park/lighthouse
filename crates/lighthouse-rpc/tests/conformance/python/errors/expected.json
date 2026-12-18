@@ -17,16 +17,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "fine"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "fine::fine#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "fine.py"
       },

@@ -23,94 +23,6 @@
         },
         {
           "from": {
-            "module": "signatures"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "signatures::Request#type"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Request#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "signatures::Request::id#field"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Request#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "signatures::Request::name#field"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Request#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "signatures::Request::parent#field"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Request#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "signatures::Request::tags#field"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Request#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "signatures::Request::index#field"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Request#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "signatures::Request::depth#field"
-        },
-        {
-          "from": {
-            "module": "signatures"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "signatures::Pair#type"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Pair#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "signatures::Pair::a#field"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Pair#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "signatures::Pair::b#field"
-        },
-        {
-          "from": {
-            "module": "signatures"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "signatures::build#function"
-        },
-        {
-          "from": {
             "symbol": "signatures::build#function"
           },
           "kind": "references",
@@ -126,14 +38,6 @@
             }
           },
           "to": "signatures::Request::id#field"
-        },
-        {
-          "from": {
-            "module": "signatures"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "signatures::split#function"
         },
         {
           "from": {
@@ -191,22 +95,6 @@
         },
         {
           "from": {
-            "module": "signatures"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "signatures::Server#type"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Server#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "signatures::Server::new#method"
-        },
-        {
-          "from": {
             "symbol": "signatures::Server::new#method"
           },
           "kind": "references",
@@ -222,14 +110,6 @@
             }
           },
           "to": "signatures::Server#type"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Server#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "signatures::Server::Default::default#method"
         },
         {
           "from": {

@@ -130,62 +130,6 @@
       "edges": [
         {
           "from": {
-            "module": "extents"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "extents::Limit#type"
-        },
-        {
-          "from": {
-            "symbol": "extents::Limit#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "extents::Limit::count#field"
-        },
-        {
-          "from": {
-            "module": "extents"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "extents::Kind#type"
-        },
-        {
-          "from": {
-            "symbol": "extents::Kind#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "extents::Kind::Fast#variant"
-        },
-        {
-          "from": {
-            "symbol": "extents::Kind#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "extents::Kind::Slow#variant"
-        },
-        {
-          "from": {
-            "module": "extents"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "extents::extra#function"
-        },
-        {
-          "from": {
-            "symbol": "extents::Limit#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "extents::Limit::new#method"
-        },
-        {
-          "from": {
             "symbol": "extents::Limit::new#method"
           },
           "kind": "references",
@@ -222,14 +166,6 @@
         },
         {
           "from": {
-            "symbol": "extents::Limit#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "extents::Limit::count#method"
-        },
-        {
-          "from": {
             "symbol": "extents::Limit::count#method"
           },
           "kind": "references",
@@ -248,14 +184,6 @@
         },
         {
           "from": {
-            "module": "extents"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "extents::MAX#const"
-        },
-        {
-          "from": {
             "module": "extents/tests"
           },
           "kind": "imports",
@@ -271,14 +199,6 @@
             }
           },
           "to": "extents"
-        },
-        {
-          "from": {
-            "module": "extents/tests"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "extents/tests::new_starts_at_zero#test"
         },
         {
           "from": {

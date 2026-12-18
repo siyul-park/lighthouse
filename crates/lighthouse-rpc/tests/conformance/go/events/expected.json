@@ -92,46 +92,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::ErrNotFound#var"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::secret#type"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Custom#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Custom#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Custom::Error#method"
-        },
-        {
-          "from": {
-            "symbol": ".::Custom#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Custom::Is#method"
-        },
-        {
-          "from": {
             "symbol": ".::Custom::Is#method"
           },
           "kind": "references",
@@ -150,70 +110,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Reader#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Reader#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Reader::ctx#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Reader#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Reader::name#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Reader#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Reader::cfg#field"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Fetch#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Open#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Must#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Compare#function"
-        },
-        {
-          "from": {
             "symbol": ".::Compare#function"
           },
           "kind": "references",
@@ -229,54 +125,6 @@
             }
           },
           "to": ".::ErrNotFound"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::NotNil#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::AtEnd#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Wrapped#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Wrapping#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Plain#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Assert#function"
         },
         {
           "from": {
@@ -316,14 +164,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Kind#function"
-        },
-        {
-          "from": {
             "symbol": ".::Kind#function"
           },
           "kind": "references",
@@ -339,14 +179,6 @@
             }
           },
           "to": ".::Custom"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Choose#function"
         },
         {
           "from": {
@@ -368,14 +200,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Closure#function"
-        },
-        {
-          "from": {
             "symbol": ".::Closure#function"
           },
           "kind": "references",
@@ -394,22 +218,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::format#const"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::ConstFormat#function"
-        },
-        {
-          "from": {
             "symbol": ".::ConstFormat#function"
           },
           "kind": "references",
@@ -425,46 +233,6 @@
             }
           },
           "to": ".::format"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Concat#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Dynamic#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Indexed#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Star#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::NoArgs#function"
         }
       ],
       "file": {
@@ -2330,46 +2098,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Base#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Base#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Base::Close#method"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Shielded#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Shielded#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Shielded::Base#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Shielded#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Shielded::Close#method"
-        },
-        {
-          "from": {
             "symbol": ".::Shielded::Close#method"
           },
           "kind": "calls",
@@ -2406,62 +2134,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Leaf#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Leaf#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Leaf::Name#method"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Holder#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Holder#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Holder::Leaf#field"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::namer#interface"
-        },
-        {
-          "from": {
-            "symbol": ".::namer#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::namer::Name#method"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Use#function"
-        },
-        {
-          "from": {
             "symbol": ".::Use#function"
           },
           "kind": "calls",
@@ -2477,14 +2149,6 @@
             }
           },
           "to": ".::namer::Name"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Pass#function"
         },
         {
           "from": {
@@ -2521,86 +2185,6 @@
             }
           },
           "to": ".::Holder"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Simple#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Simple#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Simple::Other#method"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::entry#type"
-        },
-        {
-          "from": {
-            "symbol": ".::entry#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::entry::Name#method"
-        },
-        {
-          "from": {
-            "symbol": ".::entry#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::entry::Size#method"
-        },
-        {
-          "from": {
-            "symbol": ".::entry#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::entry::Mode#method"
-        },
-        {
-          "from": {
-            "symbol": ".::entry#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::entry::ModTime#method"
-        },
-        {
-          "from": {
-            "symbol": ".::entry#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::entry::IsDir#method"
-        },
-        {
-          "from": {
-            "symbol": ".::entry#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::entry::Sys#method"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Stat#function"
         },
         {
           "from": {

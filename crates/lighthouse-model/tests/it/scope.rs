@@ -31,6 +31,7 @@ fn symbol(path: &str, name: &str) -> Symbol {
         type_ref: None,
         embedded: false,
         implementation: false,
+        implements: Vec::new(),
     }
 }
 

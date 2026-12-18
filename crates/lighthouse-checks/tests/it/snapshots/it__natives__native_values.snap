@@ -93,18 +93,18 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "directive.snippet": "// lighthouse:disable-next-line local/event -- shown",
   "directive.used": false,
   "edge.from": {
-    "id": "m::Store#type",
-    "kind": "symbol",
+    "id": "m",
+    "kind": "module",
     "module": "m",
-    "name": "Store"
+    "name": "m"
   },
-  "edge.kind": "implements",
+  "edge.kind": "imports",
   "edge.resolution": "syntactic",
   "edge.to": {
-    "id": "m::Sink#interface",
-    "kind": "symbol",
-    "module": "m",
-    "name": "Sink"
+    "id": "fmt",
+    "kind": "unresolved",
+    "module": "",
+    "name": "fmt"
   },
   "event.col": 1,
   "event.detail": "boom",
@@ -291,7 +291,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     {
       "exempt": false,
       "line": 1,
-      "width": 3329
+      "width": 3244
     }
   ],
   "file.lines": 1,

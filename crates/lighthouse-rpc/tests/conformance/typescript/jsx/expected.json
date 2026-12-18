@@ -16,38 +16,6 @@
       "edges": [
         {
           "from": {
-            "module": "src/view"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/view::Greeting#function"
-        },
-        {
-          "from": {
-            "module": "src/view"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/view::Layout#const"
-        },
-        {
-          "from": {
-            "module": "src/view"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/view::Page#type"
-        },
-        {
-          "from": {
-            "symbol": "src/view::Page#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/view::Page::render#method"
-        },
-        {
-          "from": {
             "symbol": "src/view::Page::render#method"
           },
           "kind": "references",

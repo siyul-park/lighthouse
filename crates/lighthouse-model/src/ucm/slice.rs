@@ -37,9 +37,32 @@ impl Resolved {
         Self { slice, ambiguous }
     }
 
+    /// What the symbols of the slice implement among the symbols of the
+    /// project: the symbol, and the one it implements.
+    pub fn implemented(&self) -> Vec<(SymbolId, SymbolId)> {
+        let mut found = Vec::new();
+        for symbol in &self.slice.fragment.symbols {
+            for target in &symbol.implements {
+                if let Target::Resolved(Node::Symbol(to)) = target {
+                    found.push((symbol.id.clone(), to.clone()));
+                }
+            }
+        }
+        found
+    }
+
+    /// The edges of the slice and what its symbols implement, as one file
+    /// states them: what a read of the relations of the project takes of it.
+    pub fn listed(&self) -> Listed {
+        Listed {
+            edges: self.edges(),
+            implemented: self.implemented(),
+        }
+    }
+
     /// The edges of the slice in the order they stand, each with the file the
     /// fragment about it is about when it starts at a module.
-    pub fn listed(&self) -> Vec<(Edge, Option<PathBuf>)> {
+    fn edges(&self) -> Vec<(Edge, Option<PathBuf>)> {
         let slice = &self.slice;
         let mut files = slice
             .runs
@@ -56,6 +79,15 @@ impl Resolved {
             })
             .collect()
     }
+}
+
+/// What one file says of the relations of the project: its edges in the order
+/// they stand, each with the file the fragment about it is about when it
+/// starts at a module, and the symbols its symbols implement.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Listed {
+    pub edges: Vec<(Edge, Option<PathBuf>)>,
+    pub implemented: Vec<(SymbolId, SymbolId)>,
 }
 
 /// What a file contributes to the project: the fragments whose first file it is,
@@ -113,13 +145,15 @@ impl Edges {
     /// of their paths.
     pub fn new<'a>(
         table: &Table,
-        listed: impl IntoIterator<Item = (&'a Path, &'a [(Edge, Option<PathBuf>)])>,
+        listed: impl IntoIterator<Item = (&'a Path, &'a Listed)>,
     ) -> Self {
         let mut seen = HashSet::new();
         let mut dropped: BTreeMap<PathBuf, Vec<u32>> = BTreeMap::new();
         let mut kept: Vec<&Edge> = Vec::new();
-        for (path, edges) in listed {
-            for (at, (edge, _)) in edges.iter().enumerate() {
+        let mut implemented = Vec::new();
+        for (path, listed) in listed {
+            implemented.extend(listed.implemented.iter());
+            for (at, (edge, _)) in listed.edges.iter().enumerate() {
                 let key = (edge.kind, &edge.from, &edge.to, edge.resolution, edge.when);
                 if seen.insert(key) {
                     kept.push(edge);
@@ -130,7 +164,7 @@ impl Edges {
         }
         Self {
             dropped,
-            reverse: Arc::new(Reverse::link(table, kept.into_iter())),
+            reverse: Arc::new(Reverse::link(table, kept.into_iter(), implemented)),
         }
     }
 }
@@ -144,49 +178,53 @@ pub struct Reverse {
     pub uses: BTreeMap<SymbolId, Vec<SymbolId>>,
     pub members: BTreeMap<SymbolId, Vec<SymbolId>>,
     pub implementers: BTreeMap<SymbolId, Vec<SymbolId>>,
-    /// Every edge that ends at a symbol: its kind, resolution and start.
-    pub incoming: BTreeMap<SymbolId, Vec<(EdgeKind, Resolution, Node)>>,
 }
 
 impl Reverse {
-    /// Links the edges, in the project's order: the implementers of
-    /// interfaces, and the calls, uses and references between resolved
-    /// symbols of project code; and the members of every owner.
-    pub(super) fn link<'a>(table: &Table, edges: impl Iterator<Item = &'a Edge>) -> Self {
+    /// Links the edges, in the project's order: the calls, uses and
+    /// references between resolved symbols of project code; the implementers
+    /// of interfaces, from what the symbols implement; and the members of
+    /// every owner.
+    pub(super) fn link<'a>(
+        table: &Table,
+        edges: impl Iterator<Item = &'a Edge>,
+        implemented: impl IntoIterator<Item = &'a (SymbolId, SymbolId)>,
+    ) -> Self {
         let mut reverse = Self::default();
         let mut calls = BTreeSet::new();
         let mut references = BTreeSet::new();
         let mut uses = BTreeSet::new();
-        for edge in edges {
-            if let Target::Resolved(Node::Symbol(to)) = &edge.to {
-                reverse.incoming.entry(to.clone()).or_default().push((
-                    edge.kind,
-                    edge.resolution,
-                    edge.from.clone(),
-                ));
-            }
-            let Node::Symbol(from) = &edge.from else {
-                continue;
-            };
-            // An example uses nothing: its edges stay as sites of use, and are
-            // not callers, references or implementers of what they name.
+        // An example uses nothing: its edges stay as sites of use, and are
+        // not callers, references or implementers of what they name.
+        let in_example = |from: &SymbolId| {
             let in_example_file = table
                 .symbols
                 .get(from)
                 .is_some_and(|entry| table.examples.contains(&entry.file));
-            if table.modules.get(from.module()).is_some_and(|m| m.example) || in_example_file {
+            table.modules.get(from.module()).is_some_and(|m| m.example) || in_example_file
+        };
+        let implementers: BTreeSet<(&SymbolId, &SymbolId)> = implemented
+            .into_iter()
+            .filter(|(from, _)| !in_example(from))
+            .map(|(from, to)| (to, from))
+            .collect();
+        for (to, from) in implementers {
+            reverse
+                .implementers
+                .entry(to.clone())
+                .or_default()
+                .push(from.clone());
+        }
+        for edge in edges {
+            let Node::Symbol(from) = &edge.from else {
+                continue;
+            };
+            if in_example(from) {
                 continue;
             }
             let Target::Resolved(Node::Symbol(to)) = &edge.to else {
                 continue;
             };
-            if edge.kind == EdgeKind::Implements {
-                reverse
-                    .implementers
-                    .entry(to.clone())
-                    .or_default()
-                    .push(from.clone());
-            }
             let precise = edge.resolution != Resolution::Heuristic;
             if from != to && precise && matches!(edge.kind, EdgeKind::Calls | EdgeKind::References)
             {
@@ -281,8 +319,6 @@ pub struct Tie {
     pub callees: Vec<SymbolId>,
     /// The symbols it calls or references through a resolved edge.
     pub uses: Vec<SymbolId>,
-    /// Every edge that ends at it.
-    pub edges: Vec<(EdgeKind, Resolution, Node)>,
 }
 
 impl Incoming {
@@ -305,11 +341,6 @@ impl Incoming {
                 members: of(&reverse.members),
                 callees: of(&reverse.callees),
                 uses: of(&reverse.uses),
-                edges: reverse
-                    .incoming
-                    .get(&symbol.id)
-                    .cloned()
-                    .unwrap_or_default(),
             };
             if tie != Tie::default() {
                 by_symbol.insert(symbol.id.clone(), tie);

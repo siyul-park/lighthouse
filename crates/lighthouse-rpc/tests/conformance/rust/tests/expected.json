@@ -31,24 +31,7 @@
           "text": "/// Subtracts one number from another."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "tests"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "tests::add#function"
-        },
-        {
-          "from": {
-            "module": "tests"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "tests::sub#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -196,14 +179,6 @@
         },
         {
           "from": {
-            "module": "tests/tests"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "tests/tests::adds_two_numbers#test"
-        },
-        {
-          "from": {
             "symbol": "tests/tests::adds_two_numbers#test"
           },
           "kind": "calls",
@@ -289,14 +264,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "tests[test:it]"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "tests[test:it]::subtracts_two_numbers#test"
-        },
         {
           "from": {
             "symbol": "tests[test:it]::subtracts_two_numbers#test"

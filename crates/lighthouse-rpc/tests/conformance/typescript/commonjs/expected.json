@@ -5,46 +5,6 @@
       "edges": [
         {
           "from": {
-            "module": "lib"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "lib::helper#function"
-        },
-        {
-          "from": {
-            "module": "lib"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "lib::Widget#function"
-        },
-        {
-          "from": {
-            "symbol": "lib::Widget#function"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "lib::Widget::render#method"
-        },
-        {
-          "from": {
-            "symbol": "lib::Widget#function"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "lib::Widget::create#method"
-        },
-        {
-          "from": {
-            "module": "lib"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "lib::twice#function"
-        },
-        {
-          "from": {
             "symbol": "lib::Widget::render#method"
           },
           "kind": "calls",
@@ -410,22 +370,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "main"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "main::run#function"
-        },
-        {
-          "from": {
-            "module": "main"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "main::VERSION#const"
-        },
         {
           "from": {
             "module": "main"

@@ -250,7 +250,7 @@ fn files_without_a_manifest_form_one_synthetic_package() {
     assert!(result.incomplete.is_empty(), "{:?}", result.incomplete);
     let lib = &result.fragments[0];
     assert_eq!(lib.symbols[0].id, "workspace::run#function");
-    assert_eq!(lib.edges.len(), 2, "{:?}", lib.edges);
+    assert_eq!(lib.edges.len(), 1, "{:?}", lib.edges);
 }
 
 #[test]

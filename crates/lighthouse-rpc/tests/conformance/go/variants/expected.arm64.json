@@ -17,16 +17,7 @@
           "text": "// Enter is part of the example."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Enter#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -143,14 +134,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::TestEnter#test"
-        },
-        {
-          "from": {
             "symbol": ".::TestEnter#test"
           },
           "kind": "calls",
@@ -260,16 +243,7 @@
           "text": "// Extra is part of the example."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Extra#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "inline_bodies": [

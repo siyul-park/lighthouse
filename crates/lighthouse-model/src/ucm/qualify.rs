@@ -27,6 +27,9 @@ impl Swap<'_> {
             if let Some(owner) = &mut symbol.owner {
                 self.id(owner);
             }
+            for implemented in &mut symbol.implements {
+                self.target(implemented);
+            }
         }
         for place in &mut part.places {
             self.id(&mut place.symbol);

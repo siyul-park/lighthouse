@@ -33,6 +33,7 @@ fn ring(size: usize) -> Fragment {
             type_ref: None,
             embedded: false,
             implementation: false,
+            implements: Vec::new(),
         })
         .collect();
     let edges = ids

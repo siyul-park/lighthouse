@@ -5,38 +5,6 @@
       "edges": [
         {
           "from": {
-            "module": "app"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "app::app#const"
-        },
-        {
-          "from": {
-            "symbol": "app::app#const"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "app::app::init#method"
-        },
-        {
-          "from": {
-            "symbol": "app::app#const"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "app::app::defaults#method"
-        },
-        {
-          "from": {
-            "symbol": "app::app#const"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "app::app::path#method"
-        },
-        {
-          "from": {
             "symbol": "app::app::init#method"
           },
           "kind": "calls",
@@ -278,16 +246,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "lib"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "lib::lib#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "lib.js"
       },
@@ -350,14 +309,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "main"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "main::<module>#function"
-        },
         {
           "from": {
             "module": "main"
@@ -429,30 +380,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "run"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "run::usedAtLoad#function"
-        },
-        {
-          "from": {
-            "module": "run"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "run::neverUsed#function"
-        },
-        {
-          "from": {
-            "module": "run"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "run::<module>#function"
-        },
         {
           "from": {
             "module": "run"
@@ -637,14 +564,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "run.test"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "run.test::run#test"
-        },
         {
           "from": {
             "module": "run.test"

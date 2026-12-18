@@ -19,62 +19,6 @@
       "edges": [
         {
           "from": {
-            "module": "scopes"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "scopes::counter#var"
-        },
-        {
-          "from": {
-            "module": "scopes"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "scopes::helper#function"
-        },
-        {
-          "from": {
-            "module": "scopes"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "scopes::outer#function"
-        },
-        {
-          "from": {
-            "module": "scopes"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "scopes::bump#function"
-        },
-        {
-          "from": {
-            "module": "scopes"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "scopes::Holder#type"
-        },
-        {
-          "from": {
-            "symbol": "scopes::Holder#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "scopes::Holder::size#field"
-        },
-        {
-          "from": {
-            "symbol": "scopes::Holder#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "scopes::Holder::method#method"
-        },
-        {
-          "from": {
             "symbol": "scopes::outer#function"
           },
           "kind": "calls",

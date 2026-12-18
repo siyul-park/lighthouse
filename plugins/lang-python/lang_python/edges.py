@@ -51,6 +51,8 @@ def _defers_annotations(tree: ast.Module) -> bool:
 class _EdgeSink(Protocol):
     def edge(self, kind: EdgeKind, source: Node, to: str, site: Span | None, resolution: Resolution) -> None: ...
 
+    def implement(self, source: Node, to: str) -> None: ...
+
     def load_edge(self, kind: EdgeKind, source: Node, to: str, site: Span | None, resolution: Resolution) -> None: ...
 
 
@@ -232,13 +234,14 @@ class Uses:
             self._visit(node, scope, owner)
 
     def _heritage(self, base: ast.expr, scope: Scope, owner: Node, decl: Decl | None) -> None:
-        """A base class: `implements` when it is a project interface or abstract class, else a reference."""
+        """A base class: a reference, and an implemented contract when it is a project interface or abstract class."""
         inner = base.value if isinstance(base, ast.Subscript) else base
         value = self.resolver.expr_value(inner, scope) if isinstance(inner, (ast.Name, ast.Attribute)) else None
         if isinstance(value, DeclVal) and value.decl.kind in TYPES:
             self._walk_names(inner, scope, owner)
-            kind: EdgeKind = "implements" if self._is_contract(value.decl) else "references"
-            self._edge(kind, owner, value.decl.id, self._name_span(inner), "semantic")
+            if self._is_contract(value.decl):
+                self.sink.implement(owner, value.decl.id)
+            self._edge("references", owner, value.decl.id, self._name_span(inner), "semantic")
             if isinstance(base, ast.Subscript):
                 self._visit(base.slice, scope, owner)
             return

@@ -360,7 +360,7 @@ type Node struct {
 type Edge struct {
 	// An edge endpoint: a whole module or one symbol.
 	From Node `json:"from"`
-	// The relation an edge states between its endpoints. One of "calls", "references", "imports", "contains", "implements", "accesses-private".
+	// The relation an edge states between its endpoints. One of "calls", "references", "imports".
 	Kind string `json:"kind"`
 	// How reliable an edge's target is. One of "semantic", "syntactic", "heuristic".
 	Resolution string `json:"resolution"`
@@ -481,10 +481,6 @@ type FunctionSummary struct {
 	// The function implements a method that a trait or interface declares
 	// elsewhere (a method of a trait impl in Rust). Added in 0.1 before 1.0.
 	Implementation bool `json:"implementation,omitempty"`
-	// The method of a project trait that this function implements, as a
-	// symbol id (a method of `impl Trait for T` in Rust); it tells two traits
-	// that share a method name apart. Added in 0.9.
-	Implements string `json:"implements,omitempty"`
 	// Checks of a test file's function written out by hand: an `if` that
 	// compares and whose only effect is to fail the test. Added in 0.1
 	// before 1.0; zero when the plugin does not count them.
@@ -521,9 +517,6 @@ type Module struct {
 // Symbol: A named declaration; `id` is unique across the project.
 type Symbol struct {
 	Doc string `json:"doc,omitempty"`
-	// The host adds an `implements` edge from every type that provides what
-	// the interface requires.
-	Edges bool `json:"edges,omitempty"`
 	// A field that embeds its type (a Go field written without a name), whose
 	// methods the struct gets as its own. Added in 0.9.
 	Embedded bool `json:"embedded,omitempty"`
@@ -536,6 +529,17 @@ type Symbol struct {
 	File string `json:"file"`
 	// `module::owner::name#kind`, see docs/plugin-protocol.md.
 	ID string `json:"id"`
+	// The host states `implements` on every type that provides what the
+	// interface requires.
+	Implementable bool `json:"implementable,omitempty"`
+	// The declarations this one implements, as symbol ids or kind-less symbol
+	// ids (`module::owner::name`): the interfaces a type declares it
+	// implements (a Rust `impl Trait for T`, a TypeScript `implements`
+	// clause, a Python base class that is a contract), and for a method the
+	// method of a project trait it implements. A language that satisfies
+	// interfaces by structure states none: the host settles them from
+	// `provides` and `requires`. Added in 0.13.
+	Implements []string `json:"implements,omitempty"`
 	// What a symbol declares; the kebab-case name is the `#kind` suffix of its id. One of "function", "method", "type", "field", "variant", "const", "var", "interface", "test".
 	Kind string `json:"kind"`
 	Name string `json:"name"`

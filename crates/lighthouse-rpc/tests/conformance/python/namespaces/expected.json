@@ -2,16 +2,7 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "ns/a/mod"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "ns/a/mod::alpha#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "ns/a/mod.py"
       },
@@ -73,16 +64,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "ns/b/other"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "ns/b/other::beta#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "ns/b/other.py"
       },
@@ -145,14 +127,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "use"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "use::use#function"
-        },
         {
           "from": {
             "module": "use"

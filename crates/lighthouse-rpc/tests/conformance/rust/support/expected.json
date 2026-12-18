@@ -5,14 +5,6 @@
       "edges": [
         {
           "from": {
-            "module": "app"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "app::run#function"
-        },
-        {
-          "from": {
             "symbol": "app::run#function"
           },
           "kind": "calls",
@@ -28,14 +20,6 @@
             }
           },
           "to": "shared::shared#function"
-        },
-        {
-          "from": {
-            "module": "app/tests"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "app/tests::adds#test"
         },
         {
           "from": {
@@ -195,16 +179,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "fixtures"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "fixtures::sample#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -287,16 +262,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "shared"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "shared::shared#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "edition": "2024"

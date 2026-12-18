@@ -36,16 +36,7 @@
           "text": "/// Fine: a file beside one that does not parse."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "errors"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "errors::fine#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "edition": "2024"

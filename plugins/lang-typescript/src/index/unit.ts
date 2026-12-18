@@ -50,6 +50,7 @@ export class Unit implements EdgeSink {
   private readonly edges: Edge[] = [];
   private readonly seen = new Set<string>();
   private readonly targets = new Map<string, Set<string>>();
+  private readonly implemented = new Map<string, string[]>();
   private unresolved = 0;
 
   constructor(
@@ -86,14 +87,21 @@ export class Unit implements EdgeSink {
     }
   }
 
+  implement(from: Node, to: string): void {
+    if (!("symbol" in from)) return;
+    const list = this.implemented.get(from.symbol) ?? [];
+    if (!list.includes(to)) list.push(to);
+    this.implemented.set(from.symbol, list);
+  }
+
   index(): Indexed {
     const decls = this.model.declsOf(this.file)!;
     const symbols = decls.list.map((decl) => this.symbol(decl));
-    for (const decl of decls.list) {
-      const container: Node = decl.owner === undefined ? { module: decls.module } : { symbol: decl.owner.id };
-      this.edge("contains", container, decl.id, undefined, "semantic");
-    }
     new Uses(this.model, decls, this).run(this.file);
+    for (const symbol of symbols) {
+      const implemented = this.implemented.get(symbol.id);
+      if (implemented !== undefined) symbol.implements = implemented;
+    }
     const functions: FunctionSummary[] = [];
     const tests: TestCase[] = [];
     for (const decl of decls.list) {

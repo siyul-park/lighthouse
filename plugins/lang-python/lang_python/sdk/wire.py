@@ -335,7 +335,7 @@ Comment = TypedDict(
 Node = dict[str, Any] | dict[str, Any]
 
 
-EdgeKind = Literal["calls", "references", "imports", "contains", "implements", "accesses-private"]
+EdgeKind = Literal["calls", "references", "imports"]
 
 
 Resolution = Literal["semantic", "syntactic", "heuristic"]
@@ -441,7 +441,6 @@ FunctionSummary = TypedDict(
         "flow": Required[list[Flow]],
         "forwards_to": str | None,
         "implementation": bool,
-        "implements": str | None,
         "manual_assertions": int,
         "max_nesting": Required[int],
         "params": Required[int],
@@ -481,11 +480,12 @@ Symbol = TypedDict(
     "Symbol",
     {
         "doc": str | None,
-        "edges": bool,
         "embedded": bool,
         "extent": Span | None,
         "file": Required[str],
         "id": Required[str],
+        "implementable": bool,
+        "implements": list[str],
         "kind": Required[SymbolKind],
         "name": Required[str],
         "optional": bool,

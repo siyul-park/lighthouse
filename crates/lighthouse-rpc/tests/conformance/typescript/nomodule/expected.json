@@ -7,14 +7,6 @@
           "from": {
             "module": "a"
           },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "a::a#function"
-        },
-        {
-          "from": {
-            "module": "a"
-          },
           "kind": "imports",
           "resolution": "semantic",
           "site": {
@@ -109,16 +101,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "b"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "b::b#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "b.js"
       },
@@ -180,16 +163,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "c"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "c::C#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "c.tsx"
       },

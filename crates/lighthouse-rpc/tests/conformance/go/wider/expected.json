@@ -17,32 +17,7 @@
           "text": "// Sink takes what is written to it."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "api"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "api::Sink#interface"
-        },
-        {
-          "from": {
-            "symbol": "api::Sink#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "api::Sink::Close#method"
-        },
-        {
-          "from": {
-            "symbol": "api::Sink#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "api::Sink::Flush#method"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "api/api.go"
       },
@@ -56,7 +31,6 @@
       "symbols": [
         {
           "doc": "Sink takes what is written to it.",
-          "edges": true,
           "extent": {
             "end": {
               "col": 2,
@@ -69,6 +43,7 @@
           },
           "file": "api/api.go",
           "id": "api::Sink#interface",
+          "implementable": true,
           "kind": "interface",
           "name": "Sink",
           "requires": [
@@ -181,54 +156,6 @@
             }
           },
           "to": "fmt"
-        },
-        {
-          "from": {
-            "module": "impl"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "impl::File#type"
-        },
-        {
-          "from": {
-            "symbol": "impl::File#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "impl::File::Close#method"
-        },
-        {
-          "from": {
-            "symbol": "impl::File#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "impl::File::Flush#method"
-        },
-        {
-          "from": {
-            "module": "impl"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "impl::source#type"
-        },
-        {
-          "from": {
-            "symbol": "impl::source#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "impl::source::Read#method"
-        },
-        {
-          "from": {
-            "symbol": "impl::source#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "impl::source::Other#method"
         }
       ],
       "file": {

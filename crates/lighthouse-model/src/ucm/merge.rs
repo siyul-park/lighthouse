@@ -71,7 +71,7 @@ impl<'a> Resolver<'a> {
     }
 }
 
-/// Resolves edge, test and forwarding targets in place and returns how many
+/// Resolves edge, implemented, test and forwarding targets in place and returns how many
 /// targets stayed ambiguous.
 pub(super) fn resolve_all(all: &mut Fragment) -> usize {
     let table = Table::of(all);
@@ -102,6 +102,16 @@ pub(super) fn resolve_in(all: &mut Fragment, table: &Table) -> usize {
                 .collect()
         })
         .collect();
+    let implemented: Vec<Vec<Target>> = all
+        .symbols
+        .iter()
+        .map(|s| {
+            s.implements
+                .iter()
+                .map(|x| resolver.resolve(x, false, false))
+                .collect()
+        })
+        .collect();
     let forwards: Vec<Option<Target>> = all
         .functions
         .iter()
@@ -117,6 +127,9 @@ pub(super) fn resolve_in(all: &mut Fragment, table: &Table) -> usize {
     }
     for (test, targets) in all.tests.iter_mut().zip(targets) {
         test.targets = targets;
+    }
+    for (symbol, implements) in all.symbols.iter_mut().zip(implemented) {
+        symbol.implements = implements;
     }
     for (function, to) in all.functions.iter_mut().zip(forwards) {
         function.forwards_to = to;

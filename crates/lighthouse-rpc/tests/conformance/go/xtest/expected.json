@@ -23,14 +23,6 @@
         },
         {
           "from": {
-            "module": "pkg"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "pkg::TestHelper#test"
-        },
-        {
-          "from": {
             "symbol": "pkg::TestHelper#test"
           },
           "kind": "calls",
@@ -143,14 +135,6 @@
       "edges": [
         {
           "from": {
-            "module": "pkg"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "pkg::Run#function"
-        },
-        {
-          "from": {
             "symbol": "pkg::Run#function"
           },
           "kind": "calls",
@@ -166,14 +150,6 @@
             }
           },
           "to": "pkg::helper"
-        },
-        {
-          "from": {
-            "module": "pkg"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "pkg::helper#function"
         }
       ],
       "file": {
@@ -355,14 +331,6 @@
             }
           },
           "to": "pkg"
-        },
-        {
-          "from": {
-            "module": "pkg[test]"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "pkg[test]::TestRun#test"
         },
         {
           "from": {

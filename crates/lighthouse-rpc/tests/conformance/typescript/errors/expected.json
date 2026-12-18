@@ -2,16 +2,7 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "src/broken"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/broken::broken#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "src/broken.ts"
       },
@@ -54,16 +45,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "src/ok"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/ok::ok#const"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "src/ok.ts"
       },

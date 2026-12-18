@@ -25,7 +25,7 @@ use lighthouse_graph::{Durability, Error, Graph, Input, Query};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Declarations, Edge, Edges, File, Fragment, FunctionSummary, Held, Implemented, Incoming,
+    Declarations, Edges, File, Fragment, FunctionSummary, Held, Implemented, Incoming, Listed,
     Markers, Methods, Model, Place, Project, Region, Resolved, Settled, Sites, Slice, Symbol,
     SymbolId, Table, TestCase, View, ambiguity, collisions, declared, merge::duplicate_notice,
     methods,
@@ -87,7 +87,7 @@ pub static FUNCTIONS: Query<String, Vec<FunctionSummary>> = Query::new("function
 /// The edges of a file in the order they stand, each with the file the fragment
 /// about it is about when it starts at a module: what a read of the edges of the
 /// project takes of the file.
-pub static EDGES_IN: Query<String, Vec<(Edge, Option<PathBuf>)>> = Query::new("edges_in", edges_in);
+pub static EDGES_IN: Query<String, Listed> = Query::new("edges_in", edges_in);
 /// The reverse maps of all edges.
 pub static EDGES: Query<(), Edges> = Query::new("edges", edges);
 /// Where the edges refer from.
@@ -438,7 +438,7 @@ fn functions(graph: &Graph, path: &String) -> Result<Vec<FunctionSummary>, Error
     Ok(resolved.slice.fragment.functions.clone())
 }
 
-fn edges_in(graph: &Graph, path: &String) -> Result<Vec<(Edge, Option<PathBuf>)>, Error> {
+fn edges_in(graph: &Graph, path: &String) -> Result<Listed, Error> {
     Ok(graph.query(&RESOLVED, path)?.listed())
 }
 
@@ -451,7 +451,7 @@ fn edges(graph: &Graph, _: &()) -> Result<Edges, Error> {
         paths
             .iter()
             .map(Path::new)
-            .zip(listed.iter().map(|listed| listed.as_slice())),
+            .zip(listed.iter().map(Arc::as_ref)),
     ))
 }
 

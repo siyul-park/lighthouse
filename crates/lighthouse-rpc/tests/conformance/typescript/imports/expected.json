@@ -7,22 +7,6 @@
           "from": {
             "module": "src/consumer"
           },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/consumer::lazy#function"
-        },
-        {
-          "from": {
-            "module": "src/consumer"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/consumer::use#function"
-        },
-        {
-          "from": {
-            "module": "src/consumer"
-          },
           "kind": "imports",
           "resolution": "semantic",
           "site": {
@@ -416,16 +400,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "src/side"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/side::<module>#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "src/side.ts"
       },
@@ -459,38 +434,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "src/util"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/util::VERSION#const"
-        },
-        {
-          "from": {
-            "module": "src/util"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/util::slug#function"
-        },
-        {
-          "from": {
-            "module": "src/util"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/util::main#function"
-        },
-        {
-          "from": {
-            "module": "src/util"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/util::Id#type"
-        },
         {
           "from": {
             "symbol": "src/util::main#function"

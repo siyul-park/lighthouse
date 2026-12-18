@@ -7,14 +7,6 @@
           "from": {
             "module": "src/use"
           },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/use::twice#function"
-        },
-        {
-          "from": {
-            "module": "src/use"
-          },
           "kind": "imports",
           "resolution": "semantic",
           "site": {
@@ -109,16 +101,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "src/value"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/value::value#const"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "src/value.ts"
       },

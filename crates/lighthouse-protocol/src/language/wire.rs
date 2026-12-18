@@ -692,10 +692,19 @@ pub struct Symbol {
     /// of them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub requires: Vec<String>,
-    /// The host adds an `implements` edge from every type that provides what
-    /// the interface requires.
+    /// The host states `implements` on every type that provides what the
+    /// interface requires.
     #[serde(default, skip_serializing_if = "is_false")]
-    pub edges: bool,
+    pub implementable: bool,
+    /// The declarations this one implements, as symbol ids or kind-less symbol
+    /// ids (`module::owner::name`): the interfaces a type declares it
+    /// implements (a Rust `impl Trait for T`, a TypeScript `implements`
+    /// clause, a Python base class that is a contract), and for a method the
+    /// method of a project trait it implements. A language that satisfies
+    /// interfaces by structure states none: the host settles them from
+    /// `provides` and `requires`. Added in 0.13.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub implements: Vec<String>,
 }
 
 /// What a declaration of a test file is for. Added in 0.1 before 1.0; a
@@ -813,9 +822,6 @@ pub enum EdgeKind {
     Calls,
     References,
     Imports,
-    Contains,
-    Implements,
-    AccessesPrivate,
 }
 
 /// An edge endpoint: a whole module or one symbol.
@@ -860,11 +866,6 @@ pub struct FunctionSummary {
     /// elsewhere (a method of a trait impl in Rust). Added in 0.1 before 1.0.
     #[serde(default, skip_serializing_if = "is_false")]
     pub implementation: bool,
-    /// The method of a project trait that this function implements, as a
-    /// symbol id (a method of `impl Trait for T` in Rust); it tells two traits
-    /// that share a method name apart. Added in 0.9.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub implements: Option<String>,
     /// The function builds a value of its owner type without taking one: an
     /// associated function without a receiver that returns `Self` or the
     /// owner. Added in 0.1 before 1.0.

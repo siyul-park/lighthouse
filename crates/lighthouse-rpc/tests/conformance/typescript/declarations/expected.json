@@ -18,14 +18,6 @@
           "from": {
             "module": "src/use"
           },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/use::sides#function"
-        },
-        {
-          "from": {
-            "module": "src/use"
-          },
           "kind": "imports",
           "resolution": "semantic",
           "site": {

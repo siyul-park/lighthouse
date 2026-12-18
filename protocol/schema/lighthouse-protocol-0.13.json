@@ -354,10 +354,7 @@
       "enum": [
         "calls",
         "references",
-        "imports",
-        "contains",
-        "implements",
-        "accesses-private"
+        "imports"
       ],
       "type": "string"
     },
@@ -986,13 +983,6 @@
         "implementation": {
           "description": "The function implements a method that a trait or interface declares\nelsewhere (a method of a trait impl in Rust). Added in 0.1 before 1.0.",
           "type": "boolean"
-        },
-        "implements": {
-          "description": "The method of a project trait that this function implements, as a\nsymbol id (a method of `impl Trait for T` in Rust); it tells two traits\nthat share a method name apart. Added in 0.9.",
-          "type": [
-            "string",
-            "null"
-          ]
         },
         "manual_assertions": {
           "description": "Checks of a test file's function written out by hand: an `if` that\ncompares and whose only effect is to fail the test. Added in 0.1\nbefore 1.0; zero when the plugin does not count them.",
@@ -1768,10 +1758,6 @@
             "null"
           ]
         },
-        "edges": {
-          "description": "The host adds an `implements` edge from every type that provides what\nthe interface requires.",
-          "type": "boolean"
-        },
         "embedded": {
           "description": "A field that embeds its type (a Go field written without a name), whose\nmethods the struct gets as its own. Added in 0.9.",
           "type": "boolean"
@@ -1794,6 +1780,17 @@
         "id": {
           "description": "`module::owner::name#kind`, see docs/plugin-protocol.md.",
           "type": "string"
+        },
+        "implementable": {
+          "description": "The host states `implements` on every type that provides what the\ninterface requires.",
+          "type": "boolean"
+        },
+        "implements": {
+          "description": "The declarations this one implements, as symbol ids or kind-less symbol\nids (`module::owner::name`): the interfaces a type declares it\nimplements (a Rust `impl Trait for T`, a TypeScript `implements`\nclause, a Python base class that is a contract), and for a method the\nmethod of a project trait it implements. A language that satisfies\ninterfaces by structure states none: the host settles them from\n`provides` and `requires`. Added in 0.13.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "kind": {
           "$ref": "#/$defs/SymbolKind"

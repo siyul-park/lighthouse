@@ -17,16 +17,7 @@
           "text": "// Fine compiles."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Fine#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -109,16 +100,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "syntax"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "syntax::f#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "syntax/bad.go"
       },
@@ -162,16 +144,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::broken#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "inline_bodies": [

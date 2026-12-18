@@ -34,110 +34,6 @@
       "edges": [
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Request#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Request#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Request::ID#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Request#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Request::Name#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Request#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Request::Tags#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Request#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Request::Limit#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Request#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Request::Hook#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Request#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Request::Next#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Request#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Request::Done#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Request#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Request::Index#field"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Pair#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Pair#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Pair::A#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Pair#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Pair::B#field"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Build#function"
-        },
-        {
-          "from": {
             "symbol": ".::Build#function"
           },
           "kind": "references",
@@ -153,14 +49,6 @@
             }
           },
           "to": ".::Request::ID"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Split#function"
         },
         {
           "from": {

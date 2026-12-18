@@ -76,38 +76,6 @@
       "edges": [
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Program#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Program#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Program::name#field"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Option#type"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::WithName#function"
-        },
-        {
-          "from": {
             "symbol": ".::WithName#function"
           },
           "kind": "references",
@@ -126,14 +94,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::WithAlias#function"
-        },
-        {
-          "from": {
             "symbol": ".::WithAlias#function"
           },
           "kind": "references",
@@ -149,14 +109,6 @@
             }
           },
           "to": ".::Program::name"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Apply#function"
         }
       ],
       "file": {

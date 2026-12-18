@@ -7,22 +7,6 @@
           "from": {
             "module": "listed"
           },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "listed::chosen#function"
-        },
-        {
-          "from": {
-            "module": "listed"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "listed::unlisted#function"
-        },
-        {
-          "from": {
-            "module": "listed"
-          },
           "kind": "references",
           "resolution": "semantic",
           "site": {
@@ -250,16 +234,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "pkg/_internal"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "pkg/_internal::shared#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "pkg/_internal.py"
       },
@@ -321,64 +296,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "pkg/impl"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "pkg/impl::exposed#function"
-        },
-        {
-          "from": {
-            "module": "pkg/impl"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "pkg/impl::_lifted#function"
-        },
-        {
-          "from": {
-            "module": "pkg/impl"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "pkg/impl::_hidden#function"
-        },
-        {
-          "from": {
-            "module": "pkg/impl"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "pkg/impl::_Quiet#type"
-        },
-        {
-          "from": {
-            "symbol": "pkg/impl::_Quiet#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "pkg/impl::_Quiet::visible#method"
-        },
-        {
-          "from": {
-            "symbol": "pkg/impl::_Quiet#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "pkg/impl::_Quiet::_tucked#method"
-        },
-        {
-          "from": {
-            "symbol": "pkg/impl::_Quiet#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "pkg/impl::_Quiet::__repr__#method"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "pkg/impl.py"
       },

@@ -2,16 +2,7 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "src/esm"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/esm::fromEsm#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "src/esm.mts"
       },
@@ -74,22 +65,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "src/legacy"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/legacy::Legacy#type"
-        },
-        {
-          "from": {
-            "symbol": "src/legacy::Legacy#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/legacy::Legacy::run#method"
-        },
         {
           "from": {
             "module": "src/legacy"
@@ -200,14 +175,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "src/main"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/main::both#function"
-        },
         {
           "from": {
             "module": "src/main"
@@ -396,16 +363,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "src/shared"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/shared::fromCjs#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "src/shared.cts"
       },

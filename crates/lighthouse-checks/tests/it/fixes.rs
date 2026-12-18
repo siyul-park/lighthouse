@@ -69,6 +69,7 @@ fn declared(names: &[&str], extents: bool) -> Project {
                 type_ref: None,
                 embedded: false,
                 implementation: false,
+                implements: Vec::new(),
             };
             (symbol, place)
         })

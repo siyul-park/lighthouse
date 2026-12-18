@@ -75,62 +75,6 @@
           "from": {
             "module": "extents"
           },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "extents::lead#function"
-        },
-        {
-          "from": {
-            "module": "extents"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "extents::detached#function"
-        },
-        {
-          "from": {
-            "module": "extents"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "extents::decorated#function"
-        },
-        {
-          "from": {
-            "module": "extents"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "extents::LIMIT#const"
-        },
-        {
-          "from": {
-            "module": "extents"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "extents::Box#type"
-        },
-        {
-          "from": {
-            "symbol": "extents::Box#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "extents::Box::size#field"
-        },
-        {
-          "from": {
-            "symbol": "extents::Box#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "extents::Box::method#method"
-        },
-        {
-          "from": {
-            "module": "extents"
-          },
           "kind": "imports",
           "resolution": "semantic",
           "site": {

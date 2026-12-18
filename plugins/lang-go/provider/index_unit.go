@@ -365,7 +365,7 @@ func (u *unit) typeSpec(s *ast.TypeSpec, d *ast.GenDecl) {
 
 // methodSet states what the host needs to settle which types satisfy which
 // interfaces of the project: the keys of the methods a type provides, the keys
-// an interface requires, and whether the host draws an `implements` edge for it.
+// an interface requires, and whether the host states a type that satisfies it as implementing it.
 func (u *unit) methodSet(sym *sdk.Symbol, name *ast.Ident) {
 	obj, ok := u.info().Defs[name].(*types.TypeName)
 	if !ok || obj.IsAlias() {
@@ -384,7 +384,7 @@ func (u *unit) methodSet(sym *sdk.Symbol, name *ast.Ident) {
 		return
 	}
 	sym.Requires = requiredKeys(iface)
-	sym.Edges = iface.NumMethods() > 1 || (iface.NumMethods() == 1 && u.small)
+	sym.Implementable = iface.NumMethods() > 1 || (iface.NumMethods() == 1 && u.small)
 }
 
 func (u *unit) fields(t *ast.StructType, owner, ownerID string) {
@@ -464,11 +464,6 @@ func (u *unit) symbol(sym sdk.Symbol, from, to token.Pos, extent *sdk.Span) {
 	sym.Extent = extent
 	sym.Role = u.declarationRole(sym.Kind, sym.Owner)
 	u.frag.Symbols = append(u.frag.Symbols, sym)
-	container := sdk.Node{Module: u.module}
-	if sym.Owner != "" {
-		container = sdk.Node{Symbol: sym.Owner}
-	}
-	u.edge(edgeContains, container, sym.ID)
 }
 
 // declarationRole is the role of a type, constant or variable of a test
@@ -482,10 +477,6 @@ func (u *unit) declarationRole(kind, owner string) string {
 	default:
 		return ""
 	}
-}
-
-func (u *unit) edge(kind string, from sdk.Node, to string) {
-	u.edgeAt(kind, from, to, nil)
 }
 
 // edgeAt emits an edge once per distinct relation and site.

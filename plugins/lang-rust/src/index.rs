@@ -27,7 +27,6 @@ mod types;
 
 struct Extractor<'a> {
     idx: &'a Index<'a>,
-    file: usize,
     src: &'a SourceFile,
     frag: Fragment,
     seen: HashSet<SeenEdge>,
@@ -155,20 +154,17 @@ impl Extractor<'_> {
         let module = self.idx.module_path(m).to_owned();
         let id = symbol_id(&module, &[&name], kind);
         let visibility = self.idx.visibility(vis(&f.vis), m, &id);
-        self.declare(
-            Symbol {
-                id: id.clone(),
-                kind,
-                visibility,
-                owner: None,
-                span: span_of(self.src, f),
-                extent: Some(extent_of(self.src, f)),
-                doc: doc_of(&f.attrs),
-                name: name.clone(),
-                ..self.blank()
-            },
-            Node::Module(module.clone()),
-        );
+        self.declare(Symbol {
+            id: id.clone(),
+            kind,
+            visibility,
+            owner: None,
+            span: span_of(self.src, f),
+            extent: Some(extent_of(self.src, f)),
+            doc: doc_of(&f.attrs),
+            name: name.clone(),
+            ..self.blank()
+        });
         let cx = TyCx {
             module: m,
             self_ty: None,
@@ -177,7 +173,6 @@ impl Extractor<'_> {
         // A free function that returns a type of its own module builds it.
         let role = Role {
             implementation: false,
-            implements: None,
             constructs: built_type(&f.sig)
                 .and_then(|ty| self.idx.type_sym(ty, &cx))
                 .is_some_and(|sym| sym.id.rsplit_once("::").is_some_and(|(m, _)| m == module)),
@@ -197,14 +192,9 @@ impl Extractor<'_> {
         );
     }
 
-    /// Records a declared symbol and the `contains` edge from its container.
-    fn declare(&mut self, symbol: Symbol, container: Node) {
-        self.edge(EdgeKind::Contains, container, symbol.id.clone());
+    /// Records a declared symbol.
+    fn declare(&mut self, symbol: Symbol) {
         self.frag.symbols.push(symbol);
-    }
-
-    fn edge(&mut self, kind: EdgeKind, from: Node, to: String) {
-        self.edge_as(kind, from, to, Resolution::Syntactic, None);
     }
 
     /// The symbol a declaration starts from: everything a declaration of this
@@ -227,7 +217,8 @@ impl Extractor<'_> {
             embedded: false,
             provides: Vec::new(),
             requires: Vec::new(),
-            edges: false,
+            implementable: false,
+            implements: Vec::new(),
         }
     }
 
@@ -274,7 +265,6 @@ impl Extractor<'_> {
             manual_assertions: 0,
             implementation: role.implementation,
             constructs: role.constructs,
-            implements: role.implements,
             configures: None,
             pending: None,
         });
@@ -302,20 +292,17 @@ impl Extractor<'_> {
         parts.push(name.clone());
         let ids: Vec<&str> = parts.iter().map(String::as_str).collect();
         let id = symbol_id(&home.module_path, &ids, SymbolKind::Function);
-        self.declare(
-            Symbol {
-                id: id.clone(),
-                kind: SymbolKind::Function,
-                visibility: Visibility::Private,
-                owner: Some(outer.to_owned()),
-                span: span_of(self.src, f),
-                extent: Some(extent_of(self.src, f)),
-                doc: doc_of(&f.attrs),
-                name,
-                ..self.blank()
-            },
-            Node::Symbol(outer.to_owned()),
-        );
+        self.declare(Symbol {
+            id: id.clone(),
+            kind: SymbolKind::Function,
+            visibility: Visibility::Private,
+            owner: Some(outer.to_owned()),
+            span: span_of(self.src, f),
+            extent: Some(extent_of(self.src, f)),
+            doc: doc_of(&f.attrs),
+            name,
+            ..self.blank()
+        });
         let inner = Home {
             kind: SymbolKind::Function,
             module_path: home.module_path.clone(),
@@ -372,20 +359,17 @@ impl Extractor<'_> {
         let module = self.idx.module_path(m).to_owned();
         let id = symbol_id(&module, &[&name], kind);
         let visibility = self.idx.visibility(vis(v), m, &id);
-        self.declare(
-            Symbol {
-                id,
-                kind,
-                visibility,
-                owner: None,
-                span: span_of(self.src, item),
-                extent: Some(extent_of(self.src, item)),
-                doc: doc_of(attrs),
-                name,
-                ..self.blank()
-            },
-            Node::Module(module),
-        );
+        self.declare(Symbol {
+            id,
+            kind,
+            visibility,
+            owner: None,
+            span: span_of(self.src, item),
+            extent: Some(extent_of(self.src, item)),
+            doc: doc_of(attrs),
+            name,
+            ..self.blank()
+        });
     }
 
     fn trait_item(&mut self, m: ModId, t: &syn::ItemTrait) {
@@ -393,20 +377,17 @@ impl Extractor<'_> {
         let module = self.idx.module_path(m).to_owned();
         let id = symbol_id(&module, &[&name], SymbolKind::Interface);
         let visibility = self.idx.visibility(vis(&t.vis), m, &id);
-        self.declare(
-            Symbol {
-                id: id.clone(),
-                kind: SymbolKind::Interface,
-                visibility,
-                owner: None,
-                span: span_of(self.src, t),
-                extent: Some(extent_of(self.src, t)),
-                doc: doc_of(&t.attrs),
-                name: name.clone(),
-                ..self.blank()
-            },
-            Node::Module(module.clone()),
-        );
+        self.declare(Symbol {
+            id: id.clone(),
+            kind: SymbolKind::Interface,
+            visibility,
+            owner: None,
+            span: span_of(self.src, t),
+            extent: Some(extent_of(self.src, t)),
+            doc: doc_of(&t.attrs),
+            name: name.clone(),
+            ..self.blank()
+        });
         let self_ty = self.idx.names[m].types.get(&name).and_then(|d| match d {
             crate::names::Def::Sym(s) => Some(s.clone()),
             crate::names::Def::Module(..) => None,
@@ -418,20 +399,17 @@ impl Extractor<'_> {
             };
             let method = f.sig.ident.to_string();
             let method_id = symbol_id(&module, &[&name, &method], SymbolKind::Method);
-            self.declare(
-                Symbol {
-                    id: method_id.clone(),
-                    kind: SymbolKind::Method,
-                    visibility,
-                    owner: Some(id.clone()),
-                    span: span_of(self.src, f),
-                    extent: Some(extent_of(self.src, f)),
-                    doc: doc_of(&f.attrs),
-                    name: method.clone(),
-                    ..self.blank()
-                },
-                Node::Symbol(id.clone()),
-            );
+            self.declare(Symbol {
+                id: method_id.clone(),
+                kind: SymbolKind::Method,
+                visibility,
+                owner: Some(id.clone()),
+                span: span_of(self.src, f),
+                extent: Some(extent_of(self.src, f)),
+                doc: doc_of(&f.attrs),
+                name: method.clone(),
+                ..self.blank()
+            });
             let Some(block) = &f.default else {
                 continue;
             };
@@ -464,10 +442,6 @@ impl Extractor<'_> {
             .map_or_else(|| idx.module_path(m), |o| idx.module_path(o.module))
             .to_owned();
         let parts = idx.impl_parts(i, owner.as_ref());
-        let container = match &owner {
-            Some(o) => Node::Symbol(o.id.clone()),
-            None => Node::Module(module.clone()),
-        };
         let ctx = ImplCtx {
             m,
             module,
@@ -475,24 +449,12 @@ impl Extractor<'_> {
             owner: owner.clone(),
             via: via.clone(),
             generics,
-            container,
             owner_vis: owner
                 .as_ref()
                 .map(|o| idx.visibility(o.vis, o.module, &o.id)),
         };
-        let mut declared_any = false;
         for item in &i.items {
-            declared_any |= self.impl_member(&ctx, i, item);
-        }
-        if let (Some(o), Some(ViaTrait::Project(t))) = (&owner, &via) {
-            let anchored = declared_any || idx.tree.mods[o.module].file == self.file;
-            if anchored {
-                self.edge(
-                    EdgeKind::Implements,
-                    Node::Symbol(o.id.clone()),
-                    t.id.clone(),
-                );
-            }
+            self.impl_member(&ctx, i, item);
         }
     }
 
@@ -505,36 +467,29 @@ impl Extractor<'_> {
         })
     }
 
-    /// Reports one impl item; true when a symbol was declared.
-    fn impl_member(&mut self, ctx: &ImplCtx, i: &syn::ItemImpl, item: &syn::ImplItem) -> bool {
+    /// Reports one impl item.
+    fn impl_member(&mut self, ctx: &ImplCtx, i: &syn::ItemImpl, item: &syn::ImplItem) {
         match item {
-            syn::ImplItem::Fn(f) => {
-                self.impl_fn(ctx, f);
-                true
-            }
+            syn::ImplItem::Fn(f) => self.impl_fn(ctx, f),
             syn::ImplItem::Const(c) if i.trait_.is_none() => {
                 let name = c.ident.to_string();
                 let mut ids: Vec<&str> = ctx.parts.iter().map(String::as_str).collect();
                 ids.push(&name);
                 let id = symbol_id(&ctx.module, &ids, SymbolKind::Const);
                 let visibility = self.member_visibility(ctx, vis(&c.vis));
-                self.declare(
-                    Symbol {
-                        id,
-                        kind: SymbolKind::Const,
-                        visibility,
-                        owner: ctx.owner.as_ref().map(|o| o.id.clone()),
-                        span: span_of(self.src, c),
-                        extent: Some(extent_of(self.src, c)),
-                        doc: doc_of(&c.attrs),
-                        name,
-                        ..self.blank()
-                    },
-                    ctx.container.clone(),
-                );
-                true
+                self.declare(Symbol {
+                    id,
+                    kind: SymbolKind::Const,
+                    visibility,
+                    owner: ctx.owner.as_ref().map(|o| o.id.clone()),
+                    span: span_of(self.src, c),
+                    extent: Some(extent_of(self.src, c)),
+                    doc: doc_of(&c.attrs),
+                    name,
+                    ..self.blank()
+                });
             }
-            _ => false,
+            _ => {}
         }
     }
 
@@ -546,20 +501,19 @@ impl Extractor<'_> {
         let id = symbol_id(&ctx.module, &ids, SymbolKind::Method);
         let doc = doc_of(&f.attrs).or_else(|| self.inherited_doc(ctx, &name));
         let visibility = self.member_visibility(ctx, vis(&f.vis));
-        self.declare(
-            Symbol {
-                id: id.clone(),
-                kind: SymbolKind::Method,
-                visibility,
-                owner: ctx.owner.as_ref().map(|o| o.id.clone()),
-                span: span_of(self.src, f),
-                extent: Some(extent_of(self.src, f)),
-                doc,
-                name,
-                ..self.blank()
-            },
-            ctx.container.clone(),
-        );
+        let implements = self.implemented(ctx, &name).into_iter().collect();
+        self.declare(Symbol {
+            id: id.clone(),
+            kind: SymbolKind::Method,
+            visibility,
+            owner: ctx.owner.as_ref().map(|o| o.id.clone()),
+            span: span_of(self.src, f),
+            extent: Some(extent_of(self.src, f)),
+            doc,
+            name,
+            implements,
+            ..self.blank()
+        });
         let home = Home {
             kind: SymbolKind::Method,
             module_path: ctx.module.clone(),
@@ -572,7 +526,6 @@ impl Extractor<'_> {
         };
         let role = Role {
             implementation: ctx.via.is_some(),
-            implements: self.implemented(ctx, &f.sig.ident.to_string()),
             constructs: ctx
                 .owner
                 .as_ref()
@@ -650,8 +603,6 @@ pub struct MacroStats {
 #[derive(Clone, Default)]
 struct Role {
     implementation: bool,
-    /// The method of a project trait the function implements.
-    implements: Option<String>,
     constructs: bool,
 }
 
@@ -676,7 +627,6 @@ struct ImplCtx {
     owner: Option<Sym>,
     via: Option<ViaTrait>,
     generics: Generics,
-    container: Node,
     owner_vis: Option<Visibility>,
 }
 
@@ -687,7 +637,6 @@ pub fn fragment(idx: &Index, file: usize) -> (Fragment, MacroStats) {
     let src = &idx.tree.files[file];
     let mut out = Extractor {
         idx,
-        file,
         src,
         frag: Fragment {
             file: FileInfo {
@@ -704,6 +653,11 @@ pub fn fragment(idx: &Index, file: usize) -> (Fragment, MacroStats) {
     for (m, module) in idx.tree.mods.iter().enumerate() {
         if module.file == file {
             out.module(m);
+        }
+    }
+    for symbol in &mut out.frag.symbols {
+        if let Some(traits) = idx.implementing.get(&symbol.id) {
+            symbol.implements = traits.clone();
         }
     }
     out.frag.comments = comments::scan(&src.text, &out.frag.symbols);

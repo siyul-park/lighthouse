@@ -2,16 +2,7 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "lib/src/text"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "lib/src/text::shout#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "lib/src/text.ts"
       },
@@ -77,16 +68,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "orphan/loose"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "orphan/loose::loose#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "orphan/loose.ts"
       },
@@ -153,14 +135,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "web/src/page"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "web/src/page::title#function"
-        },
         {
           "from": {
             "module": "web/src/page"

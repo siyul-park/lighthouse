@@ -25,6 +25,8 @@ interface Reference {
 /** Takes the edges a file states. */
 export interface EdgeSink {
   edge(kind: EdgeKind, from: Node, to: string, site: Span | undefined, resolution: Resolution, when?: When): void;
+  /** States that the declaration `from` implements the declaration `to`. */
+  implement(from: Node, to: string): void;
 }
 
 /** Walks a file once and states what each declaration calls, references, imports and implements. */
@@ -308,7 +310,8 @@ export class Uses {
         const symbol = this.model.checker.getSymbolAtLocation(name);
         const decl = this.model.declsOfSymbol(symbol)[0];
         if (decl !== undefined) {
-          this.emit({ kind: "implements", from, to: decl.id, site: this.spanOf(name), resolution: "semantic" });
+          this.sink.implement(from, decl.id);
+          this.emit({ kind: "references", from, to: decl.id, site: this.spanOf(name), resolution: "semantic" });
         } else this.use({ name: name, from, call: false });
       } else this.visit(type.expression, from);
       this.visitAll(type.typeArguments, from);

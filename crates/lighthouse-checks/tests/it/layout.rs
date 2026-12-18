@@ -36,6 +36,7 @@ fn symbol(name: &str, kind: SymbolKind, owner: Option<&Symbol>, _line: u32) -> S
         type_ref: None,
         embedded: false,
         implementation: false,
+        implements: Vec::new(),
     }
 }
 

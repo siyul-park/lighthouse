@@ -80,46 +80,6 @@
         },
         {
           "from": {
-            "module": "impls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Stack#type"
-        },
-        {
-          "from": {
-            "symbol": "impls::Stack#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Stack::items#field"
-        },
-        {
-          "from": {
-            "symbol": "impls::Stack#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Stack::limit#field"
-        },
-        {
-          "from": {
-            "symbol": "impls::Stack#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Stack::EMPTY#const"
-        },
-        {
-          "from": {
-            "symbol": "impls::Stack#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Stack::new#method"
-        },
-        {
-          "from": {
             "symbol": "impls::Stack::new#method"
           },
           "kind": "references",
@@ -174,14 +134,6 @@
         },
         {
           "from": {
-            "symbol": "impls::Stack#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Stack::push#method"
-        },
-        {
-          "from": {
             "symbol": "impls::Stack::push#method"
           },
           "kind": "calls",
@@ -215,14 +167,6 @@
             }
           },
           "to": "impls::Stack::items#field"
-        },
-        {
-          "from": {
-            "symbol": "impls::Stack#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Stack::check#method"
         },
         {
           "from": {
@@ -244,14 +188,6 @@
         },
         {
           "from": {
-            "symbol": "impls::Stack#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Stack::Display::fmt#method"
-        },
-        {
-          "from": {
             "symbol": "impls::Stack::Display::fmt#method"
           },
           "kind": "references",
@@ -267,30 +203,6 @@
             }
           },
           "to": "impls::Stack::items#field"
-        },
-        {
-          "from": {
-            "module": "impls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Named#interface"
-        },
-        {
-          "from": {
-            "symbol": "impls::Named#interface"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Named::name#method"
-        },
-        {
-          "from": {
-            "symbol": "impls::Named#interface"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Named::shout#method"
         },
         {
           "from": {
@@ -312,70 +224,6 @@
         },
         {
           "from": {
-            "module": "impls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Aged#interface"
-        },
-        {
-          "from": {
-            "symbol": "impls::Aged#interface"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Aged::name#method"
-        },
-        {
-          "from": {
-            "module": "impls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Dog#type"
-        },
-        {
-          "from": {
-            "symbol": "impls::Dog#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Dog::Named::name#method"
-        },
-        {
-          "from": {
-            "symbol": "impls::Dog#type"
-          },
-          "kind": "implements",
-          "resolution": "syntactic",
-          "to": "impls::Named#interface"
-        },
-        {
-          "from": {
-            "symbol": "impls::Dog#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Dog::Aged::name#method"
-        },
-        {
-          "from": {
-            "symbol": "impls::Dog#type"
-          },
-          "kind": "implements",
-          "resolution": "syntactic",
-          "to": "impls::Aged#interface"
-        },
-        {
-          "from": {
-            "symbol": "impls::Dog#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Dog::bark#method"
-        },
-        {
-          "from": {
             "symbol": "impls::Dog::bark#method"
           },
           "kind": "calls",
@@ -391,22 +239,6 @@
             }
           },
           "to": "impls::Named::shout#method"
-        },
-        {
-          "from": {
-            "module": "impls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Meters#type"
-        },
-        {
-          "from": {
-            "symbol": "impls::Meters#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Meters::From<f64>::from#method"
         },
         {
           "from": {
@@ -428,14 +260,6 @@
         },
         {
           "from": {
-            "symbol": "impls::Meters#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Meters::From<u32>::from#method"
-        },
-        {
-          "from": {
             "symbol": "impls::Meters::From<u32>::from#method"
           },
           "kind": "references",
@@ -451,70 +275,6 @@
             }
           },
           "to": "impls::Meters#type"
-        },
-        {
-          "from": {
-            "module": "impls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Summary#interface"
-        },
-        {
-          "from": {
-            "symbol": "impls::Summary#interface"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Summary::summary#method"
-        },
-        {
-          "from": {
-            "module": "impls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::T::Summary::summary#method"
-        },
-        {
-          "from": {
-            "module": "impls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::String::Named::name#method"
-        },
-        {
-          "from": {
-            "module": "impls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Marker#type"
-        },
-        {
-          "from": {
-            "symbol": "impls::Marker#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Marker::Summary::summary#method"
-        },
-        {
-          "from": {
-            "symbol": "impls::Marker#type"
-          },
-          "kind": "implements",
-          "resolution": "syntactic",
-          "to": "impls::Summary#interface"
-        },
-        {
-          "from": {
-            "module": "impls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::build#function"
         },
         {
           "from": {
@@ -551,14 +311,6 @@
             }
           },
           "to": "impls::Stack::push#method"
-        },
-        {
-          "from": {
-            "symbol": "impls::Dog#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "impls::Dog::wag#method"
         }
       ],
       "file": {
@@ -665,7 +417,6 @@
         {
           "flow": [],
           "implementation": true,
-          "implements": "impls::Named::name#method",
           "max_nesting": 0,
           "params": 0,
           "returns": 1,
@@ -685,7 +436,6 @@
         {
           "flow": [],
           "implementation": true,
-          "implements": "impls::Aged::name#method",
           "max_nesting": 0,
           "params": 0,
           "returns": 1,
@@ -776,7 +526,6 @@
         {
           "flow": [],
           "implementation": true,
-          "implements": "impls::Summary::summary#method",
           "max_nesting": 0,
           "params": 0,
           "returns": 1,
@@ -796,7 +545,6 @@
         {
           "flow": [],
           "implementation": true,
-          "implements": "impls::Named::name#method",
           "max_nesting": 0,
           "params": 0,
           "returns": 1,
@@ -816,7 +564,6 @@
         {
           "flow": [],
           "implementation": true,
-          "implements": "impls::Summary::summary#method",
           "max_nesting": 0,
           "params": 0,
           "returns": 1,
@@ -1261,6 +1008,10 @@
           },
           "file": "src/lib.rs",
           "id": "impls::Dog#type",
+          "implements": [
+            "impls::Named#interface",
+            "impls::Aged#interface"
+          ],
           "kind": "type",
           "name": "Dog",
           "span": {
@@ -1289,6 +1040,9 @@
           },
           "file": "src/lib.rs",
           "id": "impls::Dog::Named::name#method",
+          "implements": [
+            "impls::Named::name#method"
+          ],
           "kind": "method",
           "name": "name",
           "owner": "impls::Dog#type",
@@ -1317,6 +1071,9 @@
           },
           "file": "src/lib.rs",
           "id": "impls::Dog::Aged::name#method",
+          "implements": [
+            "impls::Aged::name#method"
+          ],
           "kind": "method",
           "name": "name",
           "owner": "impls::Dog#type",
@@ -1511,6 +1268,9 @@
           },
           "file": "src/lib.rs",
           "id": "impls::T::Summary::summary#method",
+          "implements": [
+            "impls::Summary::summary#method"
+          ],
           "kind": "method",
           "name": "summary",
           "span": {
@@ -1539,6 +1299,9 @@
           },
           "file": "src/lib.rs",
           "id": "impls::String::Named::name#method",
+          "implements": [
+            "impls::Named::name#method"
+          ],
           "kind": "method",
           "name": "name",
           "span": {
@@ -1566,6 +1329,9 @@
           },
           "file": "src/lib.rs",
           "id": "impls::Marker#type",
+          "implements": [
+            "impls::Summary#interface"
+          ],
           "kind": "type",
           "name": "Marker",
           "span": {
@@ -1593,6 +1359,9 @@
           },
           "file": "src/lib.rs",
           "id": "impls::Marker::Summary::summary#method",
+          "implements": [
+            "impls::Summary::summary#method"
+          ],
           "kind": "method",
           "name": "summary",
           "owner": "impls::Marker#type",

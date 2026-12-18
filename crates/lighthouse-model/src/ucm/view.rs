@@ -17,8 +17,8 @@ use typed_arena::Arena;
 
 use super::{
     Boxed, Comment, DECLARATIONS, Declarations, EDGES, EDGES_IN, Edge, Edges, FUNCTIONS, File,
-    FunctionSummary, INCOMING, Incoming, LoadNeed, MODULE_CASES, Model, Module, Node, PATHS,
-    PLACES, Place, RESOLVED, Resolved, SITES, SYMBOLS, Site, Sites, Symbol, SymbolId, Table,
+    FunctionSummary, INCOMING, Incoming, Listed, LoadNeed, MODULE_CASES, Model, Module, Node,
+    PATHS, PLACES, Place, RESOLVED, Resolved, SITES, SYMBOLS, Site, Sites, Symbol, SymbolId, Table,
     TestCase, Tie, When, key, kinds::DUPLICATED, load_needs,
 };
 
@@ -80,10 +80,6 @@ pub struct Held {
     cases: Arena<Arc<Vec<TestCase>>>,
     files: Arena<File>,
 }
-
-/// The edges of a file in the order they stand, each with the file of the
-/// fragment about it when it starts at a module.
-type Listed = Vec<(Edge, Option<PathBuf>)>;
 
 impl<'v> View<'v> {
     /// The view of the project `graph` holds.
@@ -152,7 +148,7 @@ impl<'v> View<'v> {
                 let dropped = edges
                     .and_then(|edges| edges.dropped.get(Path::new(&path)))
                     .map_or(&[][..], Vec::as_slice);
-                for (at, (edge, origin)) in listed.iter().enumerate() {
+                for (at, (edge, origin)) in listed.edges.iter().enumerate() {
                     if dropped.binary_search(&(at as u32)).is_ok() {
                         continue;
                     }

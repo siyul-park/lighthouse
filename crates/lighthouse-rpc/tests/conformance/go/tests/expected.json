@@ -31,24 +31,7 @@
           "text": "// Double doubles."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Add#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Double#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -224,14 +207,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::TestAddTable#test"
-        },
-        {
-          "from": {
             "symbol": ".::TestAddTable#test"
           },
           "kind": "calls",
@@ -247,14 +222,6 @@
             }
           },
           "to": ".::Add"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::TestNested#test"
         },
         {
           "from": {
@@ -276,14 +243,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::TestPlain#test"
-        },
-        {
-          "from": {
             "symbol": ".::TestPlain#test"
           },
           "kind": "calls",
@@ -299,22 +258,6 @@
             }
           },
           "to": ".::helper"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Testing#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::helper#function"
         },
         {
           "from": {
@@ -336,14 +279,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::BenchmarkAdd#test"
-        },
-        {
-          "from": {
             "symbol": ".::BenchmarkAdd#test"
           },
           "kind": "calls",
@@ -359,14 +294,6 @@
             }
           },
           "to": ".::Add"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::ExampleDouble#test"
         },
         {
           "from": {

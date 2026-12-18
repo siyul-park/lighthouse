@@ -70,22 +70,6 @@
         },
         {
           "from": {
-            "module": "cmd/app"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "cmd/app::Version#var"
-        },
-        {
-          "from": {
-            "module": "cmd/app"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "cmd/app::Greeting#function"
-        },
-        {
-          "from": {
             "symbol": "cmd/app::Greeting#function"
           },
           "kind": "calls",
@@ -101,14 +85,6 @@
             }
           },
           "to": "internal/text::Count"
-        },
-        {
-          "from": {
-            "module": "cmd/app"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "cmd/app::main#function"
         },
         {
           "from": {
@@ -335,24 +311,7 @@
           "text": "// Count counts words."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "internal/text"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "internal/text::Count#function"
-        },
-        {
-          "from": {
-            "module": "internal/text"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "internal/text::hidden#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "attributes": {
           "inline_bodies": [

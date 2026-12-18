@@ -5,46 +5,6 @@
       "edges": [
         {
           "from": {
-            "module": "flow"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "flow::branches#function"
-        },
-        {
-          "from": {
-            "module": "flow"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "flow::guarded#function"
-        },
-        {
-          "from": {
-            "module": "flow"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "flow::dispatcher#function"
-        },
-        {
-          "from": {
-            "module": "flow"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "flow::explicit_returns#function"
-        },
-        {
-          "from": {
-            "module": "flow"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "flow::side_effects#function"
-        },
-        {
-          "from": {
             "symbol": "flow::side_effects#function"
           },
           "kind": "calls",
@@ -78,22 +38,6 @@
             }
           },
           "to": "flow::touch#function"
-        },
-        {
-          "from": {
-            "module": "flow"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "flow::touch#function"
-        },
-        {
-          "from": {
-            "module": "flow"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "flow::statements_in_arms#function"
         },
         {
           "from": {
@@ -115,62 +59,6 @@
         },
         {
           "from": {
-            "module": "flow"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "flow::let_else#function"
-        },
-        {
-          "from": {
-            "module": "flow"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "flow::if_let#function"
-        },
-        {
-          "from": {
-            "module": "flow"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "flow::loops#function"
-        },
-        {
-          "from": {
-            "module": "flow"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "flow::closures#function"
-        },
-        {
-          "from": {
-            "module": "flow"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "flow::question#function"
-        },
-        {
-          "from": {
-            "module": "flow"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "flow::logic#function"
-        },
-        {
-          "from": {
-            "module": "flow"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "flow::factorial#function"
-        },
-        {
-          "from": {
             "symbol": "flow::factorial#function"
           },
           "kind": "calls",
@@ -186,22 +74,6 @@
             }
           },
           "to": "flow::factorial#function"
-        },
-        {
-          "from": {
-            "module": "flow"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "flow::Walker#type"
-        },
-        {
-          "from": {
-            "symbol": "flow::Walker#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "flow::Walker::walk#method"
         },
         {
           "from": {
@@ -223,14 +95,6 @@
         },
         {
           "from": {
-            "module": "flow"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "flow::outer#function"
-        },
-        {
-          "from": {
             "symbol": "flow::outer#function"
           },
           "kind": "calls",
@@ -246,22 +110,6 @@
             }
           },
           "to": "flow::outer::inner#function"
-        },
-        {
-          "from": {
-            "symbol": "flow::outer#function"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "flow::outer::inner#function"
-        },
-        {
-          "from": {
-            "module": "flow"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "flow::asyncs#function"
         }
       ],
       "file": {

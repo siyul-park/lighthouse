@@ -28,6 +28,10 @@ class Sink:
     def __init__(self):
         self.edges: list[tuple[str, str, str, str]] = []
         self.loads: list[tuple[str, str, str]] = []
+        self.implemented: list[tuple[str, str]] = []
+
+    def implement(self, source, to):
+        self.implemented.append((source.get("symbol") or source["module"], to))
 
     def edge(self, kind, source, to, site, resolution):
         self.edges.append((kind, source.get("symbol") or source["module"], to, resolution))
@@ -72,7 +76,8 @@ class UsesTests(unittest.TestCase):
         )
         sink = Sink()
         Uses(model, model.file("m.py"), sink).run()
-        self.assertIn(("implements", "m::Impl#type", "m::Base#type", "semantic"), sink.edges)
+        self.assertIn(("m::Impl#type", "m::Base#type"), sink.implemented)
+        self.assertIn(("references", "m::Impl#type", "m::Base#type", "semantic"), sink.edges)
 
     def test_uses_run_reports_a_modules_exports_as_references(self):
         model = model_of({"m.py": "__all__ = ['f']\n\n\ndef f(): ...\n"})

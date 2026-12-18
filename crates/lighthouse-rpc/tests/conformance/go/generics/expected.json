@@ -90,38 +90,6 @@
       "edges": [
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Number#interface"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Stack#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Stack#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Stack::items#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Stack#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Stack::Push#method"
-        },
-        {
-          "from": {
             "symbol": ".::Stack::Push#method"
           },
           "kind": "references",
@@ -158,14 +126,6 @@
         },
         {
           "from": {
-            "symbol": ".::Stack#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Stack::Len#method"
-        },
-        {
-          "from": {
             "symbol": ".::Stack::Len#method"
           },
           "kind": "references",
@@ -181,30 +141,6 @@
             }
           },
           "to": ".::Stack::items"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Map#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Sum#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::lengths#function"
         },
         {
           "from": {
@@ -226,14 +162,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::total#function"
-        },
-        {
-          "from": {
             "symbol": ".::total#function"
           },
           "kind": "calls",
@@ -249,14 +177,6 @@
             }
           },
           "to": ".::Sum"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::fill#function"
         },
         {
           "from": {

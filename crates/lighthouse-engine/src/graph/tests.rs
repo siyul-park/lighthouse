@@ -135,7 +135,6 @@ fn summary(symbol: SymbolId, statements: u32) -> FunctionSummary {
         manual_assertions: 0,
         constructs: false,
         configures: None,
-        implements: None,
     }
 }
 

@@ -2,24 +2,7 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "src/shared"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/shared::shared#const"
-        },
-        {
-          "from": {
-            "module": "src/shared"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/shared::dynamic#function"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "src/shared.ts"
       },
@@ -101,14 +84,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "src/u"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/u::run#function"
-        },
         {
           "from": {
             "module": "src/u"

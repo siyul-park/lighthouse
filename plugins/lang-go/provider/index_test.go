@@ -67,7 +67,7 @@ func TestProviderGenericImplementations(t *testing.T) {
 		got, _ := indexWith(t, provider.New("lang-go", "test"), root, nil)
 
 		require.Contains(t, got, `"id":"p::Pair#type","kind":"type","name":"Pair","provides":["M:func()(int)","N:func()(int)"]`)
-		require.Contains(t, got, `"id":"d::I#interface","kind":"interface","name":"I","requires":["M:func()(int)","N:func()(int)"]`)
+		require.Contains(t, got, `"id":"d::I#interface","implementable":true,"kind":"interface","name":"I","requires":["M:func()(int)","N:func()(int)"]`)
 		require.NotContains(t, got, `"kind":"implements"`)
 	})
 }

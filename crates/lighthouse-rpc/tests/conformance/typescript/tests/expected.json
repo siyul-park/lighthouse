@@ -7,14 +7,6 @@
           "from": {
             "module": "src/__tests__/sub"
           },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/__tests__/sub::sub#test"
-        },
-        {
-          "from": {
-            "module": "src/__tests__/sub"
-          },
           "kind": "imports",
           "resolution": "semantic",
           "site": {
@@ -118,86 +110,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "src/calc.test"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/calc.test::rows#const"
-        },
-        {
-          "from": {
-            "module": "src/calc.test"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/calc.test::Row#type"
-        },
-        {
-          "from": {
-            "symbol": "src/calc.test::Row#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/calc.test::Row::a#field"
-        },
-        {
-          "from": {
-            "module": "src/calc.test"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/calc.test::check#function"
-        },
-        {
-          "from": {
-            "module": "src/calc.test"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/calc.test::FIXTURE#const"
-        },
-        {
-          "from": {
-            "module": "src/calc.test"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/calc.test::add#test"
-        },
-        {
-          "from": {
-            "module": "src/calc.test"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/calc.test::Calc#test"
-        },
-        {
-          "from": {
-            "module": "src/calc.test"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/calc.test::table#test"
-        },
-        {
-          "from": {
-            "module": "src/calc.test"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/calc.test::by hand#test"
-        },
-        {
-          "from": {
-            "module": "src/calc.test"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/calc.test::each %i#test"
-        },
         {
           "from": {
             "module": "src/calc.test"
@@ -864,40 +776,7 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "src/calc"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/calc::add#function"
-        },
-        {
-          "from": {
-            "module": "src/calc"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/calc::sub#function"
-        },
-        {
-          "from": {
-            "module": "src/calc"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/calc::Calc#type"
-        },
-        {
-          "from": {
-            "symbol": "src/calc::Calc#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/calc::Calc::mul#method"
-        }
-      ],
+      "edges": [],
       "file": {
         "path": "src/calc.ts"
       },

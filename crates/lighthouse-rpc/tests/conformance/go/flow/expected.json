@@ -5,70 +5,6 @@
       "edges": [
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Tree#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Tree#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Tree::left#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Tree#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Tree::right#field"
-        },
-        {
-          "from": {
-            "symbol": ".::Tree#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Tree::value#field"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::chain#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::labeled#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::selects#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::fact#function"
-        },
-        {
-          "from": {
             "symbol": ".::fact#function"
           },
           "kind": "calls",
@@ -84,14 +20,6 @@
             }
           },
           "to": ".::fact"
-        },
-        {
-          "from": {
-            "symbol": ".::Tree#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Tree::Sum#method"
         },
         {
           "from": {
@@ -185,62 +113,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::name#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::mixed#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::logic#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::closures#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::jump#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::typed#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::wrap#function"
-        },
-        {
-          "from": {
             "symbol": ".::wrap#function"
           },
           "kind": "calls",
@@ -256,14 +128,6 @@
             }
           },
           "to": ".::inner"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::reorder#function"
         },
         {
           "from": {
@@ -285,22 +149,6 @@
         },
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::inner#function"
-        },
-        {
-          "from": {
-            "symbol": ".::Tree#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Tree::left0#method"
-        },
-        {
-          "from": {
             "symbol": ".::Tree::left0#method"
           },
           "kind": "calls",
@@ -316,14 +164,6 @@
             }
           },
           "to": ".::Tree::child"
-        },
-        {
-          "from": {
-            "symbol": ".::Tree#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Tree::child#method"
         },
         {
           "from": {

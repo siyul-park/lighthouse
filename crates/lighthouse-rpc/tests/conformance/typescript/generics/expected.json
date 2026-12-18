@@ -20,102 +20,6 @@
       "edges": [
         {
           "from": {
-            "module": "src/box"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::Named#interface"
-        },
-        {
-          "from": {
-            "symbol": "src/box::Named#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::Named::name#field"
-        },
-        {
-          "from": {
-            "module": "src/box"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::Box#type"
-        },
-        {
-          "from": {
-            "symbol": "src/box::Box#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::Box::value#field"
-        },
-        {
-          "from": {
-            "symbol": "src/box::Box#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::Box::constructor#method"
-        },
-        {
-          "from": {
-            "symbol": "src/box::Box#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::Box::map#method"
-        },
-        {
-          "from": {
-            "module": "src/box"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::Pair#type"
-        },
-        {
-          "from": {
-            "symbol": "src/box::Pair#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::Pair::first#field"
-        },
-        {
-          "from": {
-            "symbol": "src/box::Pair#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::Pair::second#field"
-        },
-        {
-          "from": {
-            "module": "src/box"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::first#function"
-        },
-        {
-          "from": {
-            "module": "src/box"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::describe#function"
-        },
-        {
-          "from": {
-            "module": "src/box"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/box::identity#function"
-        },
-        {
-          "from": {
             "symbol": "src/box::Box#type"
           },
           "kind": "references",
@@ -792,14 +696,6 @@
     {
       "comments": [],
       "edges": [
-        {
-          "from": {
-            "module": "src/use"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/use::run#function"
-        },
         {
           "from": {
             "module": "src/use"

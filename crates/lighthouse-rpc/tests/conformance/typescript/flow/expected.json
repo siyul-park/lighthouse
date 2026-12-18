@@ -5,38 +5,6 @@
       "edges": [
         {
           "from": {
-            "module": "src/flow"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/flow::shapes#function"
-        },
-        {
-          "from": {
-            "module": "src/flow"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/flow::pick#function"
-        },
-        {
-          "from": {
-            "module": "src/flow"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/flow::fact#function"
-        },
-        {
-          "from": {
-            "module": "src/flow"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": "src/flow::arrow#function"
-        },
-        {
-          "from": {
             "symbol": "src/flow::fact#function"
           },
           "kind": "calls",

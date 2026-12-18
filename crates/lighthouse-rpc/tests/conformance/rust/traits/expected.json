@@ -34,30 +34,6 @@
       "edges": [
         {
           "from": {
-            "module": "traits"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "traits::Shape#interface"
-        },
-        {
-          "from": {
-            "symbol": "traits::Shape#interface"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "traits::Shape::area#method"
-        },
-        {
-          "from": {
-            "symbol": "traits::Shape#interface"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "traits::Shape::describe#method"
-        },
-        {
-          "from": {
             "symbol": "traits::Shape::describe#method"
           },
           "kind": "calls",
@@ -73,46 +49,6 @@
             }
           },
           "to": "traits::Shape::area#method"
-        },
-        {
-          "from": {
-            "module": "traits"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "traits::Solid#interface"
-        },
-        {
-          "from": {
-            "symbol": "traits::Solid#interface"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "traits::Solid::volume#method"
-        },
-        {
-          "from": {
-            "module": "traits"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "traits::Circle#type"
-        },
-        {
-          "from": {
-            "symbol": "traits::Circle#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "traits::Circle::r#field"
-        },
-        {
-          "from": {
-            "symbol": "traits::Circle#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "traits::Circle::Shape::area#method"
         },
         {
           "from": {
@@ -152,22 +88,6 @@
         },
         {
           "from": {
-            "symbol": "traits::Circle#type"
-          },
-          "kind": "implements",
-          "resolution": "syntactic",
-          "to": "traits::Shape#interface"
-        },
-        {
-          "from": {
-            "module": "traits"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "traits::show#function"
-        },
-        {
-          "from": {
             "symbol": "traits::show#function"
           },
           "kind": "calls",
@@ -183,14 +103,6 @@
             }
           },
           "to": "traits::Shape::describe#method"
-        },
-        {
-          "from": {
-            "module": "traits"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "traits::show_impl#function"
         },
         {
           "from": {
@@ -212,14 +124,6 @@
         },
         {
           "from": {
-            "module": "traits"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "traits::show_generic#function"
-        },
-        {
-          "from": {
             "symbol": "traits::show_generic#function"
           },
           "kind": "calls",
@@ -235,14 +139,6 @@
             }
           },
           "to": "traits::Shape::area#method"
-        },
-        {
-          "from": {
-            "module": "traits"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "traits::show_where#function"
         },
         {
           "from": {
@@ -264,14 +160,6 @@
         },
         {
           "from": {
-            "module": "traits"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "traits::show_path#function"
-        },
-        {
-          "from": {
             "symbol": "traits::show_path#function"
           },
           "kind": "calls",
@@ -287,30 +175,6 @@
             }
           },
           "to": "traits::Shape::area#method"
-        },
-        {
-          "from": {
-            "module": "traits"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "traits::Holder#type"
-        },
-        {
-          "from": {
-            "symbol": "traits::Holder#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "traits::Holder::inner#field"
-        },
-        {
-          "from": {
-            "symbol": "traits::Holder#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "traits::Holder::area#method"
         },
         {
           "from": {
@@ -377,7 +241,6 @@
         {
           "flow": [],
           "implementation": true,
-          "implements": "traits::Shape::area#method",
           "max_nesting": 0,
           "params": 0,
           "returns": 1,
@@ -694,6 +557,9 @@
           },
           "file": "src/lib.rs",
           "id": "traits::Circle#type",
+          "implements": [
+            "traits::Shape#interface"
+          ],
           "kind": "type",
           "name": "Circle",
           "span": {
@@ -753,6 +619,9 @@
           },
           "file": "src/lib.rs",
           "id": "traits::Circle::Shape::area#method",
+          "implements": [
+            "traits::Shape::area#method"
+          ],
           "kind": "method",
           "name": "area",
           "owner": "traits::Circle#type",

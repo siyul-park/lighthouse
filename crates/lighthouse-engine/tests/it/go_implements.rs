@@ -5,7 +5,7 @@
 use std::{fs, path::Path};
 
 use lighthouse_engine::Engine;
-use lighthouse_model::ucm::{EdgeKind, Model, Node, Project, SymbolId, Target};
+use lighthouse_model::ucm::{Model, Node, Project, SymbolId, Target};
 use lighthouse_spec::Config;
 
 const CONFORMANCE: &str = "../lighthouse-rpc/tests/conformance/go";
@@ -56,11 +56,13 @@ fn id(text: &str) -> SymbolId {
     SymbolId::parse(text).unwrap()
 }
 
-/// Whether a type has an `implements` edge to an interface.
+/// Whether a type states that it implements an interface.
 fn implements(project: &Project, from: &str, to: &str) -> bool {
     let (from, to) = (id(from), id(to));
-    project.edges_from(&from).any(|edge| {
-        edge.kind == EdgeKind::Implements && edge.to == Target::Resolved(Node::Symbol(to.clone()))
+    project.symbol(&from).is_some_and(|symbol| {
+        symbol
+            .implements
+            .contains(&Target::Resolved(Node::Symbol(to.clone())))
     })
 }
 

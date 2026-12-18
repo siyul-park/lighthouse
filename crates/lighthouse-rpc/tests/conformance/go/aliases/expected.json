@@ -76,62 +76,6 @@
       "edges": [
         {
           "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Store#type"
-        },
-        {
-          "from": {
-            "symbol": ".::Store#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Store::data#field"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Repo#type"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Handler#type"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Reader#interface"
-        },
-        {
-          "from": {
-            "symbol": ".::Reader#interface"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Reader::Read#method"
-        },
-        {
-          "from": {
-            "symbol": ".::Store#type"
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::Store::Read#method"
-        },
-        {
-          "from": {
             "symbol": ".::Store::Read#method"
           },
           "kind": "references",
@@ -147,22 +91,6 @@
             }
           },
           "to": ".::Store::data"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::use#function"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "contains",
-          "resolution": "semantic",
-          "to": ".::count#function"
         },
         {
           "from": {

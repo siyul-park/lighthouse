@@ -137,10 +137,8 @@ fn needs_of(model: &dyn Model, origin: &Edge, file: &Path, needs: &mut BTreeSet<
 
 /// The symbol a use names, when it is in `file` and an edge that counts.
 fn target_in<'m>(model: &'m dyn Model, edge: &Edge, file: &Path) -> Option<&'m Symbol> {
-    let counts = matches!(
-        edge.kind,
-        EdgeKind::Calls | EdgeKind::References | EdgeKind::Implements
-    ) && edge.resolution != Resolution::Heuristic;
+    let counts = matches!(edge.kind, EdgeKind::Calls | EdgeKind::References)
+        && edge.resolution != Resolution::Heuristic;
     let Target::Resolved(Node::Symbol(to)) = &edge.to else {
         return None;
     };

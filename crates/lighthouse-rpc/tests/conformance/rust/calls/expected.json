@@ -59,38 +59,6 @@
         },
         {
           "from": {
-            "module": "calls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "calls::Counter#type"
-        },
-        {
-          "from": {
-            "symbol": "calls::Counter#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "calls::Counter::count#field"
-        },
-        {
-          "from": {
-            "symbol": "calls::Counter#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "calls::Counter::label#field"
-        },
-        {
-          "from": {
-            "symbol": "calls::Counter#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "calls::Counter::new#method"
-        },
-        {
-          "from": {
             "symbol": "calls::Counter::new#method"
           },
           "kind": "references",
@@ -145,14 +113,6 @@
         },
         {
           "from": {
-            "symbol": "calls::Counter#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "calls::Counter::bump#method"
-        },
-        {
-          "from": {
             "symbol": "calls::Counter::bump#method"
           },
           "kind": "references",
@@ -185,14 +145,6 @@
               "line": 31
             }
           },
-          "to": "calls::Counter::double#method"
-        },
-        {
-          "from": {
-            "symbol": "calls::Counter#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
           "to": "calls::Counter::double#method"
         },
         {
@@ -251,14 +203,6 @@
         },
         {
           "from": {
-            "symbol": "calls::Counter#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "calls::Counter::load#method"
-        },
-        {
-          "from": {
             "symbol": "calls::Counter::load#method"
           },
           "kind": "calls",
@@ -274,22 +218,6 @@
             }
           },
           "to": "calls::Counter::read#method"
-        },
-        {
-          "from": {
-            "symbol": "calls::Counter#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "calls::Counter::read#method"
-        },
-        {
-          "from": {
-            "symbol": "calls::Counter#type"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "calls::Counter::get#method"
         },
         {
           "from": {
@@ -311,22 +239,6 @@
         },
         {
           "from": {
-            "module": "calls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "calls::helper#function"
-        },
-        {
-          "from": {
-            "module": "calls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "calls::wrapper#function"
-        },
-        {
-          "from": {
             "symbol": "calls::wrapper#function"
           },
           "kind": "calls",
@@ -342,14 +254,6 @@
             }
           },
           "to": "calls::helper#function"
-        },
-        {
-          "from": {
-            "module": "calls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "calls::apply#function"
         },
         {
           "from": {
@@ -371,14 +275,6 @@
         },
         {
           "from": {
-            "module": "calls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "calls::unknown#function"
-        },
-        {
-          "from": {
             "symbol": "calls::unknown#function"
           },
           "kind": "references",
@@ -394,14 +290,6 @@
             }
           },
           "to": "calls::Counter::double#method"
-        },
-        {
-          "from": {
-            "module": "calls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "calls::literal#function"
         },
         {
           "from": {
@@ -459,22 +347,6 @@
         },
         {
           "from": {
-            "module": "calls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "calls::map#function"
-        },
-        {
-          "from": {
-            "module": "calls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "calls::typed#function"
-        },
-        {
-          "from": {
             "symbol": "calls::typed#function"
           },
           "kind": "calls",
@@ -490,14 +362,6 @@
             }
           },
           "to": "calls::Counter::bump#method"
-        },
-        {
-          "from": {
-            "module": "calls"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "calls::chain#function"
         },
         {
           "from": {
@@ -552,22 +416,6 @@
             }
           },
           "to": "calls::Counter::count#field"
-        },
-        {
-          "from": {
-            "module": "calls/math"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "calls/math::SCALE#const"
-        },
-        {
-          "from": {
-            "module": "calls/math"
-          },
-          "kind": "contains",
-          "resolution": "syntactic",
-          "to": "calls/math::square#function"
         }
       ],
       "file": {
