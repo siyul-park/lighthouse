@@ -995,12 +995,6 @@ pub struct Event {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum EventKind {
-    /// Go: a call of the builtin `panic`. Rust: the `panic!`, `unreachable!`,
-    /// `todo!` and `unimplemented!` macros (the detail names the macro).
-    Panic,
-    /// Rust: a `.unwrap()` or `.expect(..)` call on any receiver (the detail
-    /// names the method).
-    Unwrap,
     /// Go: `==` or `!=` where one operand has type `error` and the other is
     /// not nil (the detail is the operand text).
     ErrorCompare,

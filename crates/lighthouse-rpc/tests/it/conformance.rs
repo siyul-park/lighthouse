@@ -138,7 +138,12 @@ const SHARED: [&str; 9] = [
 ];
 
 /// Cases a language does not run, and why: the reason a case is absent.
-const NOT_APPLICABLE: [(&str, &str, &str); 2] = [
+const NOT_APPLICABLE: [(&str, &str, &str); 3] = [
+    (
+        "events",
+        "rust",
+        "the provider reports no body events (`FunctionSummary.events`)",
+    ),
     (
         "events",
         "typescript",

@@ -70,7 +70,7 @@ impl Plugin for Fixture {
     // when a test asks for them: rules apply to the languages they list.
     fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
         let go = LanguageManifest {
-            capabilities: vec![Capability::Overlays],
+            capabilities: vec![Capability::Overlays, Capability::Calls],
             conventions: Conventions {
                 test_globs: vec!["**/*_test.ucm".to_owned()],
                 constructor_prefixes: ["New", "new", "MustNew", "mustNew"]

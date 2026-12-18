@@ -46,21 +46,6 @@
           "top_level": 0
         },
         {
-          "events": [
-            {
-              "kind": "panic",
-              "span": {
-                "end": {
-                  "col": 12,
-                  "line": 23
-                },
-                "start": {
-                  "col": 2,
-                  "line": 23
-                }
-              }
-            }
-          ],
           "flow": [],
           "max_nesting": 1,
           "params": 4,

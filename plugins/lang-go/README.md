@@ -23,7 +23,7 @@ The Go language provider: loads packages with `go/packages`, type-checks with `g
 | `modules` | one per package, with `test_of` for external test packages |
 | `symbols` | functions, methods, types, struct fields, interface methods, constants, variables, tests; `extent`, `doc`, `optional`, `type_ref` of fields; `provides` of a type, `requires` and `implementable` of an interface (method sets the host settles) |
 | `references` | `call`, `read`, `write`, `type`, `import` from `go/types`, each at its identifier; `external` for an import outside the module and for a call of what the module does not declare (`testing::T::Run`, builtin `panic`); `syntactic` for names the prose of a fence defines |
-| `functions` | flow, nesting, statements, tokens, signature, `events` (`panic`, error comparisons and assertions, `fmt.Errorf` without `%w`), `forwards_to`, `implementation`, `pending`, `constructs`, `configures`, `manual_assertions` |
+| `functions` | flow, nesting, statements, tokens, signature, `events` (error comparisons and assertions, `fmt.Errorf` without `%w`), `forwards_to`, `implementation`, `pending`, `constructs`, `configures`, `manual_assertions` |
 | `tests` | `Test*` functions and their `t.Run` subtests, with table or scenario style |
 | `comments` | every comment group, with its markers (the host reads the `Code generated ... DO NOT EDIT.` header) |
 

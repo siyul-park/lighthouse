@@ -198,6 +198,9 @@ impl Plugin for FakePlugin {
                     &[Capability::SemanticReferences],
                 ),
             }),
+            Box::new(Fake {
+                meta: meta("fake/calls", RunScope::File, &[], &[Capability::Calls]),
+            }),
         ]
     }
 }
@@ -390,6 +393,28 @@ fn missing_capability_skips_with_notice() {
         out.notices
             .iter()
             .any(|n| n.contains("fake/semantic") && n.contains("semantic-references"))
+    );
+}
+
+/// A rule about calls to code outside the project is not applicable to a
+/// language that does not state them: it is skipped with a notice, never clean.
+#[test]
+fn a_rule_about_calls_is_not_applicable_to_a_language_that_does_not_state_them() {
+    let dir = project(&[("x.txt", b"1")]);
+    let out = engine(
+        &dir,
+        "plugins = [\"fake\"]\n[rules]\n\"fake/calls\" = \"warn\"\n",
+    )
+    .unwrap()
+    .check(&root(&dir), &["fake/calls".to_owned()])
+    .unwrap();
+    assert!(out.diagnostics.is_empty());
+    assert!(
+        out.notices
+            .iter()
+            .any(|n| n.starts_with("fake/calls: skipped") && n.contains("calls")),
+        "{:?}",
+        out.notices
     );
 }
 

@@ -490,16 +490,6 @@
       "description": "What a function body does that a rule may flag; the same kinds for every\nlanguage, each only where the language has it.",
       "oneOf": [
         {
-          "const": "panic",
-          "description": "Go: a call of the builtin `panic`. Rust: the `panic!`, `unreachable!`,\n`todo!` and `unimplemented!` macros (the detail names the macro).",
-          "type": "string"
-        },
-        {
-          "const": "unwrap",
-          "description": "Rust: a `.unwrap()` or `.expect(..)` call on any receiver (the detail\nnames the method).",
-          "type": "string"
-        },
-        {
           "const": "error-compare",
           "description": "Go: `==` or `!=` where one operand has type `error` and the other is\nnot nil (the detail is the operand text).",
           "type": "string"

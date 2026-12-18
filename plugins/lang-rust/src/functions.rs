@@ -2,7 +2,6 @@
 //! name index and the receiver types that are syntactically known), its
 //! normalized control flow, and the counts of its summary.
 
-pub(crate) mod events;
 mod flow;
 mod references;
 pub(crate) mod signature;

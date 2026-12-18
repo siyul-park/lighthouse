@@ -372,7 +372,7 @@ type FileInfo struct {
 type Event struct {
 	Detail string `json:"detail,omitempty"`
 	// What a function body does that a rule may flag; the same kinds for every
-	// language, each only where the language has it. One of "panic", "unwrap", "error-compare", "error-assert", "errorf-unwrapped".
+	// language, each only where the language has it. One of "error-compare", "error-assert", "errorf-unwrapped".
 	Kind string `json:"kind"`
 	// `end` is exclusive.
 	Span Span `json:"span"`

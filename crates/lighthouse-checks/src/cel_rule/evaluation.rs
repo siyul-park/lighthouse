@@ -174,7 +174,7 @@ impl Evaluation<'_> {
             let Some(place) = reference_anchor(ctx, file, reference) else {
                 continue;
             };
-            let value = cel_var(&base::reference(project, reference, &file.path, id));
+            let value = cel_var(&self.builder.reference(reference, &file.path, id));
             found.extend(self.judge_at(value, || Some(place), id, None)?);
         }
         Ok(found)

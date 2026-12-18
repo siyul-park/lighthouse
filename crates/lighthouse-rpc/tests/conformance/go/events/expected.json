@@ -401,21 +401,6 @@
           "top_level": 1
         },
         {
-          "events": [
-            {
-              "kind": "panic",
-              "span": {
-                "end": {
-                  "col": 20,
-                  "line": 33
-                },
-                "start": {
-                  "col": 3,
-                  "line": 33
-                }
-              }
-            }
-          ],
           "flow": [
             {
               "guard": true,

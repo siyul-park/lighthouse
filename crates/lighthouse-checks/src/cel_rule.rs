@@ -296,7 +296,8 @@ mod fidelity;
 
 /// Where the findings about `reference` of `file` are reported, when it
 /// starts at a subject of the rule's scope: at the identifier that names the
-/// target. A reference of a module is judged by the file it stands in.
+/// target, held by the symbol that holds the reference. A reference of a module
+/// is judged by the file it stands in.
 fn reference_anchor(ctx: &Context, file: &File, reference: &Reference) -> Option<Anchor> {
     let project = ctx.model;
     let admitted = match &reference.from {
@@ -310,7 +311,10 @@ fn reference_anchor(ctx: &Context, file: &File, reference: &Reference) -> Option
     admitted.then(|| Anchor {
         file: file.path.clone(),
         span: reference.span,
-        symbol: None,
+        symbol: match &reference.from {
+            Node::Symbol(id) => Some(id.clone()),
+            Node::Module(_) => None,
+        },
     })
 }
 

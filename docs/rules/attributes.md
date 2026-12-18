@@ -342,7 +342,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `col` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `file` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `from` | native | `{"type":["object","null"]}` | all |  | docs/rules/attributes.md | 1 | host |
+| `from` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | docs/rules/attributes.md | 1 | host |
 | `id` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `kind` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -351,12 +351,12 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 - `col`: the column of the identifier that names the target
 - `file`: the path of the file the reference stands in
-- `from`: the declaration that holds the place, `{kind, id, module, name, qualified_name, external}` with `kind` `symbol` or `module`: the module of the file at the top level
+- `from`: the declaration that holds the place, a symbol with the fields the check reads of one; at the top level of a file the module, `{kind: module, id, module, name, qualified_name, external}`
 - `id`: `<from>#<kind>#<qualified_name>#<n>`, `n` counting equal ones in the holder; a module holds by the path of its file
 - `kind`: the kind of the reference: `call`, `read`, `write`, `type` or `import`
 - `line`: the line of the identifier that names the target
 - `resolution`: how the target was resolved
-- `to`: the node the reference names, `{kind, id, module, name, qualified_name, external}`: `kind` is `symbol` or `module` for a declaration of the project, empty when nothing resolves it
+- `to`: the node the reference names, `{kind, id, module, name, qualified_name, external}`: `kind` is `symbol` or `module` for a declaration of the project, empty when nothing in the project resolves it, with `module` what leads its `::` path and `name` what ends it, and `external` as the provider stated
 
 ## event
 

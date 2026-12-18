@@ -200,7 +200,7 @@ fn world() -> crate::support::World {
         .unwrap()
         .events
         .push(lighthouse_model::ucm::Event {
-            kind: lighthouse_model::ucm::EventKind::Panic,
+            kind: lighthouse_model::ucm::EventKind::ErrorCompare,
             span: crate::support::at(5),
             detail: Some("boom".to_owned()),
         });

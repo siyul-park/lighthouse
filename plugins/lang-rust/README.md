@@ -14,7 +14,7 @@ The Rust language provider: reads sources with `syn`, resolves names through its
 - `index.rs` (with `index/types.rs`): the fragment of one file; `cache.rs`: the fragment cache.
 - `project.rs`, `project/cargo.rs`: the module tree of every crate target of the packages a request asks for and of those they depend on, and the packages from `Cargo.toml`.
 - `names.rs`, `names/` (declare, resolve, query): what every module declares and imports, and path resolution; `symbols.rs`, `symbols/`: the syntax tree handed to the host (`source-ast`).
-- `functions.rs`: one function body, with `functions/references.rs` (calls and references), `functions/flow.rs`, `functions/events.rs` and `functions/signature.rs`.
+- `functions.rs`: one function body, with `functions/references.rs` (calls and references), `functions/flow.rs` and `functions/signature.rs`.
 - `extent.rs`, `visibility.rs`, `comments.rs`, `tests.rs`, `regions.rs` (with `regions/`): the roles named after what they fill; `syntax.rs` and `macros.rs` are the syn helpers they share.
 
 ## Attributes and capabilities
@@ -24,7 +24,7 @@ The Rust language provider: reads sources with `syn`, resolves names through its
 | `modules` | one per module of every crate target, named by its path from the crate root |
 | `symbols` | functions, methods, types, interfaces (traits), fields, variants, constants, variables (statics), tests; `extent`, `doc`, `optional` and `type_ref` of fields |
 | `references` | `call`, `read`, `write`, `type`, `import`, each at its identifier; `implements` on the symbol; `syntactic` or `heuristic` where names are not settled; every other call as written: `external` through `use` (`std::mem::swap`) or `unresolved` (a method by its name, a macro with its `!`) |
-| `functions` | flow, nesting, statements, tokens, signature, `events` (panicking macros, `unwrap`, `expect`), `forwards_to`, `implementation`, `constructs`, `manual_assertions` |
+| `functions` | flow, nesting, statements, tokens, signature, `forwards_to`, `implementation`, `constructs`, `manual_assertions` |
 | `tests` | `#[test]` and its framework variants, in unit and integration targets |
 | `comments` | doc and line comments (the host reads the `@generated` header) |
 
@@ -49,7 +49,7 @@ A Rust fence of a Markdown file is a unit of its own, as rustdoc reads a doctest
 
 ## Conformance
 
-Goldens: `crates/lighthouse-rpc/tests/conformance/rust`. Shared cases (the same name in every language plugin): `calls`, `comments`, `errors`, `extents`, `flow`, `generated`, `signatures`, `tests`, `visibility`, and `events`. Own cases: `bins`, `editions`, `guesses`, `impls`, `layout`, `macros`, `modules`, `private-traits`, `reexports`, `traits`, `support`, `unpublished`, `workspace`.
+Goldens: `crates/lighthouse-rpc/tests/conformance/rust`. Shared cases (the same name in every language plugin): `calls`, `comments`, `errors`, `extents`, `flow`, `generated`, `signatures`, `tests`, `visibility`. Own cases: `bins`, `editions`, `guesses`, `impls`, `layout`, `macros`, `modules`, `private-traits`, `reexports`, `traits`, `support`, `unpublished`, `workspace`.
 
 ## Build
 

@@ -21,7 +21,6 @@ type eventWalker struct {
 
 // The kinds of body events, as the protocol names them.
 const (
-	eventPanic           = "panic"
 	eventErrorCompare    = "error-compare"
 	eventErrorAssert     = "error-assert"
 	eventErrorfUnwrapped = "errorf-unwrapped"
@@ -53,10 +52,7 @@ func (w *eventWalker) visit(n ast.Node) bool {
 }
 
 func (w *eventWalker) call(n *ast.CallExpr) {
-	if id, ok := n.Fun.(*ast.Ident); ok {
-		if b, ok := w.info().Uses[id].(*types.Builtin); ok && b.Name() == "panic" {
-			w.add(eventPanic, n.Pos(), n.End(), "")
-		}
+	if _, ok := n.Fun.(*ast.Ident); ok {
 		return
 	}
 	if isFmtErrorf(n, w.info()) {
@@ -168,7 +164,7 @@ func (w *eventWalker) text(n ast.Node) string {
 	return string(w.src[start:end])
 }
 
-// events are the places a body panics or handles an error in a way that
+// events are the places a body handles an error in a way that
 // stops working once the error is wrapped, as go-errorlint reads them: an
 // error compared with == or != (or switched on), an assertion or type switch
 // on an error, and a fmt.Errorf that formats an error without %w.

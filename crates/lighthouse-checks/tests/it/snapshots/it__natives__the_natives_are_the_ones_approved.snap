@@ -100,7 +100,7 @@ module.imports v1 {"items":{"type":"string"},"type":"array"}
 module.tests v1 {"items":{"type":"string"},"type":"array"}
 reference.kind v1 {"type":"string"}
 reference.resolution v1 {"type":"string"}
-reference.from v1 {"type":["object","null"]}
+reference.from v1 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}
 reference.to v1 {"type":["object","null"]}
 reference.id v1 {"type":"string"}
 reference.file v1 {"type":"string"}

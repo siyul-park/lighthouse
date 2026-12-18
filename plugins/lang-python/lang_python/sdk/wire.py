@@ -344,7 +344,7 @@ FileInfo = TypedDict(
 )
 
 
-EventKind = Literal["panic", "unwrap", "error-compare", "error-assert", "errorf-unwrapped"]
+EventKind = Literal["error-compare", "error-assert", "errorf-unwrapped"]
 
 
 Event = TypedDict(

@@ -205,22 +205,6 @@
       },
       "functions": [
         {
-          "events": [
-            {
-              "detail": "unwrap",
-              "kind": "unwrap",
-              "span": {
-                "end": {
-                  "col": 19,
-                  "line": 2
-                },
-                "start": {
-                  "col": 13,
-                  "line": 2
-                }
-              }
-            }
-          ],
           "flow": [],
           "max_nesting": 0,
           "params": 0,

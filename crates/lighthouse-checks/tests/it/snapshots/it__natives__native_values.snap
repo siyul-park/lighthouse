@@ -133,7 +133,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "test_role": "",
     "visibility": "public"
   },
-  "event.kind": "panic",
+  "event.kind": "error-compare",
   "event.line": 5,
   "file.comments": [
     {
@@ -278,7 +278,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     {
       "exempt": false,
       "line": 1,
-      "width": 3509
+      "width": 3517
     }
   ],
   "file.lines": 1,
@@ -407,12 +407,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "reference.col": 1,
   "reference.file": "m/a.ucm",
   "reference.from": {
-    "external": false,
-    "id": "m::Run#function",
-    "kind": "symbol",
-    "module": "m",
-    "name": "Run",
-    "qualified_name": "m::Run"
+    "id": "m::Run#function"
   },
   "reference.id": "m::Run#function#call#m::helper#1",
   "reference.kind": "call",

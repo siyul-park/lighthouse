@@ -545,8 +545,9 @@ A field symbol carries the same `type_ref` for the type of the field, and may ca
 `optional: true`: a caller may leave it out (Go pointer, slice, map, function,
 channel or interface; Rust `Option`, `Vec`, a map, or a `#[serde(default)]` field).
 
-`events` (optional) lists what a function body does that a rule may flag, in
-source order, each `{ kind, span, detail? }`. The kinds are the same for every
+`events` (optional) lists what a function body does that a rule may flag and that needs the
+type of an operand, which a reference does not have (a panic or an unwrap is a call, and a
+reference), in source order, each `{ kind, span, detail? }`. The kinds are the same for every
 language and each is reported only where the language has it; only a function with
 a body has events, and a plugin that reports none leaves the field out. Closures
 count for the function that contains them; functions declared inside a body have
@@ -554,8 +555,6 @@ summaries of their own.
 
 | kind | maps |
 | --- | --- |
-| `panic` | Go: a call of the builtin `panic`. Rust: the `panic!`, `unreachable!`, `todo!` and `unimplemented!` macros; `detail` is the macro name |
-| `unwrap` | Rust: a `.unwrap()`, `.expect(..)`, `.unwrap_err()` or `.expect_err(..)` call on any receiver, as clippy's `unwrap_used` and `expect_used` see it; `detail` is the method name |
 | `error-compare` | Go: `==` or `!=` where one operand has type `error` and the other is not `nil` (or a `switch` on an error with a case other than `nil`), after go-errorlint's `comparison`; `detail` is the error operand. `io.EOF`, `sql.ErrNoRows` and the body of an `Is(error) bool` method are exempt |
 | `error-assert` | Go: a type assertion to an error type, or a type switch, on an `error` value, after go-errorlint's `asserts`; `detail` is the asserted type, or the operand of a type switch |
 | `errorf-unwrapped` | Go: `fmt.Errorf` with a literal format that has no `%w` and an argument that is an error, after go-errorlint's `errorf`; `detail` is the verb that formats the first such argument |
@@ -670,9 +669,9 @@ references, visibility, ownership, spans, flow, tests, capabilities and a
 deterministic order. `cargo test -p lighthouse-rpc` runs the suite against the
 built plugin and validates every result against the schema.
 
-The cases `comments`, `errors`, `extents`, `flow`, `generated`, `signatures`, `tests`
+The cases `calls`, `comments`, `errors`, `extents`, `flow`, `generated`, `signatures`, `tests`
 and `visibility` exist under the same name in every language, and `events` in every provider that
-reports body events; each language adds its own beside them. A shared case a language cannot
+reports body events (Go); each language adds its own beside them. A shared case a language cannot
 run is listed with its reason in `NOT_APPLICABLE` of `crates/lighthouse-rpc/tests/it/conformance.rs`.
 
 The exchanges of the protocol itself are recorded in `protocol/conformance/*.json`: each file

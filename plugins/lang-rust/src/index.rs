@@ -266,7 +266,7 @@ impl Extractor<'_> {
             flow: measures.flow,
             forwards_to: measures.forwards_to,
             signature,
-            events: functions::events::of(self.src, block),
+            events: Vec::new(),
             manual_assertions: 0,
             implementation: role.implementation,
             constructs: role.constructs,
