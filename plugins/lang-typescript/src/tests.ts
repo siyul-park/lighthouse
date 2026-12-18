@@ -33,6 +33,8 @@ export function calleeOf(call: ts.CallExpression): { each: boolean; suite: boole
       current = current.expression;
     } else if (ts.isCallExpression(current)) {
       current = current.expression;
+    } else if (ts.isTaggedTemplateExpression(current)) {
+      current = current.tag;
     } else {
       return undefined;
     }
@@ -120,6 +122,8 @@ export function isTable(call: TestCall, file: ts.SourceFile): boolean {
   let table = false;
   const find = (node: ts.Node): void => {
     if (table) return;
+    // A nested suite is its own table or not.
+    if (ts.isCallExpression(node) && calleeOf(node)?.suite === true) return;
     if (ts.isForOfStatement(node) && rows(node.expression)) table = true;
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
       const method = node.expression.name.text;
@@ -139,7 +143,8 @@ function holdsEachCase(call: TestCall): boolean {
     if (found) return;
     const nested = ts.isCallExpression(node) ? calleeOf(node) : undefined;
     if (nested?.suite === true) return;
-    if (nested?.each === true) found = true;
+    // A row builder (`it.each(rows)` with no title) declares no case.
+    if (nested?.each === true && testCallOf(node as ts.CallExpression) !== undefined) found = true;
     else ts.forEachChild(node, visit);
   };
   visit(call.callback.body);
