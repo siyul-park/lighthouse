@@ -35,9 +35,18 @@ spec:
       body: |
         package sample
 
+        import (
+        	"log"
+        	"time"
+        )
+
+        // Client talks to a server.
+        type Client struct{}
+
+        // NewClient builds a client from positional optional settings.
         func NewClient(url string, timeout time.Duration, retries int, insecure bool, logger *log.Logger, cache bool) *Client { return nil }
     expect:
-    - line: 3
+    - line: 12
   - name: valid-contract
     language: go
     kind: valid
@@ -47,7 +56,15 @@ spec:
       body: |
         package sample
 
+        import "time"
+
+        // Client talks to a server.
+        type Client struct{}
+
+        // ClientOptions holds the optional settings.
         type ClientOptions struct { Timeout time.Duration; Retries int; Insecure bool }
+
+        // NewClient builds a client.
         func NewClient(url string, opts ClientOptions) *Client { return nil }
   - name: python-optional-flags-as-parameters
     language: python
@@ -78,6 +95,8 @@ spec:
 
         @dataclass(frozen=True)
         class Options:
+            """Optional connection settings."""
+
             tls: bool = True
             retries: int = 3
             timeout: float = 10.0
@@ -85,4 +104,82 @@ spec:
 
 
         def connect(host: str, port: int, options: Options) -> None:
+            """Connect to the host."""
             return None
+  - name: rust-optional-flags-as-parameters
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// A client.
+        pub struct Client;
+
+        /// Builds a client from positional optional settings.
+        pub fn new_client(url: &str, timeout: u64, retries: u32, insecure: bool, cache: bool) -> Client {
+            let _ = (url, timeout, retries, insecure, cache);
+            Client
+        }
+    expect:
+    - line: 5
+  - name: rust-options-object
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// A client.
+        pub struct Client;
+
+        /// Optional client settings.
+        #[derive(Default)]
+        pub struct ClientOptions {
+            pub timeout: u64,
+            pub retries: u32,
+            pub insecure: bool,
+        }
+
+        /// Builds a client.
+        pub fn new_client(url: &str, options: ClientOptions) -> Client {
+            let _ = (url, options);
+            Client
+        }
+  - name: typescript-optional-flags-as-parameters
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/client.ts
+      body: |-
+        /** A client. */
+        export class Client {}
+
+        /** Builds a client from positional optional settings. */
+        export function newClient(url: string, timeout: number, retries: number, insecure: boolean, cache: boolean): Client {
+          void [url, timeout, retries, insecure, cache];
+          return new Client();
+        }
+    expect:
+    - line: 5
+  - name: typescript-options-object
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/client.ts
+      body: |-
+        /** A client. */
+        export class Client {}
+
+        /** Optional client settings. */
+        export interface ClientOptions {
+          timeout?: number;
+          retries?: number;
+          insecure?: boolean;
+        }
+
+        /** Builds a client. */
+        export function newClient(url: string, options: ClientOptions = {}): Client {
+          void [url, options];
+          return new Client();
+        }

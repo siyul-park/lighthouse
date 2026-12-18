@@ -38,20 +38,40 @@ spec:
       body: |
         package sample
 
+        import "encoding/binary"
+
+        // Order is a placed order.
+        type Order struct {
+        	ID    string
+        	Lines []Line
+        }
+
+        // Line is one line of an order.
+        type Line struct{ Qty int }
+
+        type sender struct{}
+
+        func (sender) Send([]byte) error { return nil }
+
+        var queue sender
+
+        func validate(Order) error { return nil }
+
+        // Publish validates an order and sends it.
         func Publish(order Order) error {
-            if err := validate(order); err != nil {
-                return err
-            }
-            buf := make([]byte, 0, 64)
-            buf = append(buf, order.ID...)
-            buf = append(buf, 0)
-            for i := range order.Lines {
-                buf = binary.BigEndian.AppendUint32(buf, uint32(order.Lines[i].Qty))
-            }
-            return queue.Send(buf)
+        	if err := validate(order); err != nil {
+        		return err
+        	}
+        	buf := make([]byte, 0, 64)
+        	buf = append(buf, order.ID...)
+        	buf = append(buf, 0)
+        	for i := range order.Lines {
+        		buf = binary.BigEndian.AppendUint32(buf, uint32(order.Lines[i].Qty))
+        	}
+        	return queue.Send(buf)
         }
     expect:
-    - line: 3
+    - line: 23
   - name: one-level-go
     language: go
     kind: valid
@@ -61,11 +81,31 @@ spec:
       body: |
         package sample
 
+        // Order is a placed order.
+        type Order struct {
+        	ID    string
+        	Lines []Line
+        }
+
+        // Line is one line of an order.
+        type Line struct{ Qty int }
+
+        type sender struct{}
+
+        func (sender) Send([]byte) error { return nil }
+
+        var queue sender
+
+        func validate(Order) error { return nil }
+
+        func encode(Order) []byte { return nil }
+
+        // Publish validates an order and sends it.
         func Publish(order Order) error {
-            if err := validate(order); err != nil {
-                return err
-            }
-            return queue.Send(encode(order))
+        	if err := validate(order); err != nil {
+        		return err
+        	}
+        	return queue.Send(encode(order))
         }
   - name: mixed-level-rust
     language: rust
@@ -73,6 +113,7 @@ spec:
     files:
     - path: src/lib.rs
       body: |
+        /// Validates an order and sends it.
         pub fn publish(order: &Order) -> Result<(), Error> {
             validate(order)?;
             let mut buf = Vec::with_capacity(64);
@@ -84,13 +125,15 @@ spec:
             queue::send(&buf)
         }
     expect:
-    - line: 1
+    - line: 2
   - name: one-level-rust
     language: rust
     kind: valid
+    canonical: true
     files:
     - path: src/lib.rs
       body: |
+        /// Validates an order and sends it.
         pub fn publish(order: &Order) -> Result<(), Error> {
             validate(order)?;
             queue::send(&encode(order))
@@ -102,6 +145,7 @@ spec:
     - path: orders/place.py
       body: |-
         def place(order: dict) -> None:
+            """Total an order and store it."""
             total = sum(i["price"] * i["qty"] for i in order["items"])
             conn = open_socket("db:5432")
             conn.send(f"INSERT {total}".encode())
@@ -115,9 +159,48 @@ spec:
     - path: orders/place.py
       body: |-
         def place(order: dict) -> None:
+            """Total an order and store it."""
             total = order_total(order)
             save_order(total)
 
 
         def order_total(order: dict) -> int:
+            """Sum the price of every item."""
             return sum(i["price"] * i["qty"] for i in order["items"])
+  - name: mixed-level-typescript
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/order.ts
+      body: |
+        import { queue, validate } from "./queue";
+        import type { Order } from "./types";
+
+        /** Validates an order and sends it. */
+        export function publish(order: Order): void {
+          validate(order);
+          const buf = new DataView(new ArrayBuffer(64));
+          let offset = 0;
+          for (const line of order.lines) {
+            buf.setUint32(offset, line.qty);
+            offset += 4;
+          }
+          queue.send(buf.buffer);
+        }
+    expect:
+    - line: 5
+  - name: one-level-typescript
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/order.ts
+      body: |
+        import { encode, queue, validate } from "./queue";
+        import type { Order } from "./types";
+
+        /** Validates an order and sends it. */
+        export function publish(order: Order): void {
+          validate(order);
+          queue.send(encode(order));
+        }

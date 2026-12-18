@@ -32,9 +32,17 @@ spec:
     - path: sample.go
       body: |
         package sample
-        func Load() error { return storage.Get() }
+
+        type store struct{}
+
+        func (store) get() error { return nil }
+
+        var storage store
+
+        // Load returns storage errors without saying which operation failed.
+        func Load() error { return storage.get() }
     expect:
-    - line: 2
+    - line: 10
   - name: valid-contract
     language: go
     kind: valid
@@ -43,7 +51,22 @@ spec:
     - path: sample.go
       body: |
         package sample
-        func Load() error { if err := storage.Get(); err != nil { return fmt.Errorf("load account: %w", err) }; return nil }
+
+        import "fmt"
+
+        type store struct{}
+
+        func (store) get() error { return nil }
+
+        var storage store
+
+        // Load adds the operation to storage errors.
+        func Load() error {
+        	if err := storage.get(); err != nil {
+        		return fmt.Errorf("load account: %w", err)
+        	}
+        	return nil
+        }
   - name: python-every-layer-rewraps
     language: python
     kind: invalid
@@ -51,6 +74,7 @@ spec:
     - path: infra/file.py
       body: |-
         def read(path: str) -> str:
+            """Read a file."""
             try:
                 with open(path) as f:
                     return f.read()
@@ -62,12 +86,14 @@ spec:
 
 
         def load(path: str) -> str:
+            """Load the configuration."""
             try:
                 return read(path)
             except RuntimeError as e:
                 raise RuntimeError(str(e)) from e
     expect:
-    - line: 4
+    - path: domain/config.py
+      line: 4
   - name: python-boundary-adds-operation
     language: python
     kind: valid
@@ -76,6 +102,7 @@ spec:
     - path: infra/file.py
       body: |-
         def read(path: str) -> str:
+            """Read a file."""
             with open(path) as f:
                 return f.read()
     - path: domain/config.py
@@ -88,7 +115,66 @@ spec:
 
 
         def load(path: str) -> str:
+            """Load the configuration."""
             try:
                 return read(path)
             except OSError as e:
                 raise LoadError(f"load config {path}") from e
+  - name: rust-error-passes-through
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |
+        /// Loads an account without saying which operation failed.
+        pub fn load() -> Result<(), std::io::Error> {
+            storage::get()
+        }
+    expect:
+    - line: 2
+  - name: rust-boundary-adds-operation
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |
+        /// The account could not be loaded.
+        #[derive(Debug)]
+        pub struct LoadError(pub std::io::Error);
+
+        /// Loads an account and names the operation on failure.
+        pub fn load() -> Result<(), LoadError> {
+            storage::get().map_err(LoadError)
+        }
+  - name: typescript-error-passes-through
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/account.ts
+      body: |
+        import { storage } from "./storage";
+
+        /** Loads an account without saying which operation failed. */
+        export function load(): void {
+          storage.get();
+        }
+    expect:
+    - line: 4
+  - name: typescript-boundary-adds-operation
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/account.ts
+      body: |
+        import { storage } from "./storage";
+
+        /** Loads an account and names the operation on failure. */
+        export function load(): void {
+          try {
+            storage.get();
+          } catch (cause) {
+            throw new Error("load account", { cause });
+          }
+        }

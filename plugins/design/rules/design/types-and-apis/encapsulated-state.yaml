@@ -32,10 +32,23 @@ spec:
       body: |
         package sample
 
-        type Session struct { Token string; Expiry time.Time }
-        func Refresh(s *Session) { s.Token = renew(); s.Expiry = time.Now().Add(time.Hour) }
+        import "time"
+
+        // Session holds credentials.
+        type Session struct {
+        	Token  string
+        	Expiry time.Time
+        }
+
+        func renew() string { return "" }
+
+        // Refresh renews a session from outside its owner.
+        func Refresh(s *Session) {
+        	s.Token = renew()
+        	s.Expiry = time.Now().Add(time.Hour)
+        }
     expect:
-    - line: 4
+    - line: 14
   - name: valid-contract
     language: go
     kind: valid
@@ -45,8 +58,21 @@ spec:
       body: |
         package sample
 
-        type Session struct { token string; expiry time.Time }
-        func (s *Session) Refresh() { s.token = renew(); s.expiry = time.Now().Add(time.Hour) }
+        import "time"
+
+        // Session holds credentials.
+        type Session struct {
+        	token  string
+        	expiry time.Time
+        }
+
+        func renew() string { return "" }
+
+        // Refresh renews the session.
+        func (s *Session) Refresh() {
+        	s.token = renew()
+        	s.expiry = time.Now().Add(time.Hour)
+        }
   - name: python-state-mutated-by-an-outside-function
     language: python
     kind: invalid
@@ -57,16 +83,19 @@ spec:
 
 
         class Session:
+            """A signed-in session."""
+
             def __init__(self, token: str) -> None:
                 self.token = token
                 self.expiry = time.time() + 3600
 
 
         def refresh(session: Session, token: str) -> None:
+            """Renew a session from outside its owner."""
             session.token = token
             session.expiry = time.time() + 3600
     expect:
-    - line: 10
+    - line: 12
   - name: python-state-changed-through-its-owner
     language: python
     kind: valid
@@ -78,10 +107,91 @@ spec:
 
 
         class Session:
+            """A signed-in session."""
+
             def __init__(self, token: str) -> None:
                 self._token = token
                 self._expiry = time.time() + 3600
 
             def refresh(self, token: str) -> None:
+                """Renew the session."""
                 self._token = token
                 self._expiry = time.time() + 3600
+  - name: rust-state-mutated-by-an-outside-function
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |
+        /// A signed-in session.
+        pub struct Session {
+            /// The bearer token.
+            pub token: String,
+            /// Seconds since the epoch when the session ends.
+            pub expiry: u64,
+        }
+
+        /// Renews a session from outside its owner.
+        pub fn refresh(session: &mut Session, token: String, expiry: u64) {
+            session.token = token;
+            session.expiry = expiry;
+        }
+    expect:
+    - line: 10
+  - name: rust-state-changed-through-its-owner
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |
+        /// A signed-in session.
+        pub struct Session {
+            token: String,
+            expiry: u64,
+        }
+
+        impl Session {
+            /// Renews the session.
+            pub fn refresh(&mut self, token: String, expiry: u64) {
+                self.token = token;
+                self.expiry = expiry;
+            }
+        }
+  - name: typescript-state-mutated-by-an-outside-function
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/session.ts
+      body: |
+        /** A signed-in session. */
+        export class Session {
+          token = "";
+          expiry = 0;
+        }
+
+        /** Renews a session from outside its owner. */
+        export function refresh(session: Session, token: string): void {
+          session.token = token;
+          session.expiry = Date.now() + 3600_000;
+        }
+    expect:
+    - line: 8
+  - name: typescript-state-changed-through-its-owner
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/session.ts
+      body: |
+        /** A signed-in session. */
+        export class Session {
+          private token = "";
+          private expiry = 0;
+
+          /** Renews the session. */
+          refresh(token: string): void {
+            this.token = token;
+            this.expiry = Date.now() + 3600_000;
+          }
+        }

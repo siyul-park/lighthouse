@@ -49,7 +49,10 @@ spec:
       body: |
         package sample
 
+        // Store holds data.
         type Store struct{}
+
+        // Open returns a store.
         func Open() *Store { return &Store{} }
   - name: python-reimplements-stdlib
     language: python
@@ -77,4 +80,89 @@ spec:
     - path: text/words.py
       body: |-
         def count_words(text: str) -> int:
+            """Count the words in the text."""
             return len(text.split())
+  - name: rust-factory-for-one-type
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// A store.
+        pub struct Store;
+
+        /// A factory with a single implementation.
+        pub trait StoreFactory {
+            fn create(&self) -> Store;
+        }
+
+        /// The only factory.
+        pub struct DefaultStoreFactory;
+
+        impl StoreFactory for DefaultStoreFactory {
+            fn create(&self) -> Store {
+                Store
+            }
+        }
+
+        /// Opens a store.
+        pub fn open() -> Store {
+            DefaultStoreFactory.create()
+        }
+    expect:
+    - line: 5
+  - name: rust-constructs-directly
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// A store.
+        pub struct Store;
+
+        /// Opens a store.
+        pub fn open() -> Store {
+            Store
+        }
+  - name: typescript-factory-for-one-type
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/store.ts
+      body: |-
+        /** A store. */
+        export class Store {}
+
+        /** A factory with a single implementation. */
+        export interface StoreFactory {
+          create(): Store;
+        }
+
+        /** The only factory. */
+        export class DefaultStoreFactory implements StoreFactory {
+          create(): Store {
+            return new Store();
+          }
+        }
+
+        /** Opens a store. */
+        export function open(): Store {
+          return new DefaultStoreFactory().create();
+        }
+    expect:
+    - line: 5
+  - name: typescript-constructs-directly
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/store.ts
+      body: |-
+        /** A store. */
+        export class Store {}
+
+        /** Opens a store. */
+        export function open(): Store {
+          return new Store();
+        }

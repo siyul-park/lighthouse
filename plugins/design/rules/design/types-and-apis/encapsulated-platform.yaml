@@ -31,10 +31,26 @@ spec:
     - path: sample.go
       body: |
         package sample
-        func Load() { if runtime.GOOS == "windows" { /* windows code */ } else { /* unix code */ } }
-        func Save() { if runtime.GOOS == "windows" { /* windows code */ } else { /* unix code */ } }
+
+        import "runtime"
+
+        // Load returns the config path.
+        func Load() string {
+        	if runtime.GOOS == "windows" {
+        		return `C:\tool\config`
+        	}
+        	return "/etc/tool/config"
+        }
+
+        // Save returns the cache path.
+        func Save() string {
+        	if runtime.GOOS == "windows" {
+        		return `C:\tool\cache`
+        	}
+        	return "/var/cache/tool"
+        }
     expect:
-    - line: 2
+    - line: 6
   - name: valid-contract
     language: go
     kind: valid
@@ -43,8 +59,38 @@ spec:
     - path: sample.go
       body: |
         package sample
-        type Platform interface { Load(); Save() }
-        func NewPlatform() Platform { if runtime.GOOS == "windows" { return windowsPlatform{} }; return unixPlatform{} }
+
+        import "runtime"
+
+        // Platform hides what differs between operating systems.
+        type Platform interface {
+        	Load() string
+        	Save() string
+        }
+
+        type windows struct{}
+
+        // Load returns the config path.
+        func (windows) Load() string { return `C:\tool\config` }
+
+        // Save returns the cache path.
+        func (windows) Save() string { return `C:\tool\cache` }
+
+        type unix struct{}
+
+        // Load returns the config path.
+        func (unix) Load() string { return "/etc/tool/config" }
+
+        // Save returns the cache path.
+        func (unix) Save() string { return "/var/cache/tool" }
+
+        // NewPlatform returns the platform this program runs on.
+        func NewPlatform() Platform {
+        	if runtime.GOOS == "windows" {
+        		return windows{}
+        	}
+        	return unix{}
+        }
   - name: python-platform-checks-in-every-function
     language: python
     kind: invalid
@@ -56,12 +102,14 @@ spec:
 
 
         def config_file() -> str:
+            """Return the config path."""
             if sys.platform == "win32":
                 return os.path.join(os.environ["APPDATA"], "tool", "config.toml")
             return os.path.expanduser("~/.config/tool/config.toml")
 
 
         def cache_dir() -> str:
+            """Return the cache directory."""
             if sys.platform == "win32":
                 return os.path.join(os.environ["LOCALAPPDATA"], "tool")
             return os.path.expanduser("~/.cache/tool")
@@ -80,12 +128,16 @@ spec:
 
 
         class Platform(Protocol):
+            """What differs between operating systems."""
+
             def config_file(self) -> str: ...
 
             def cache_dir(self) -> str: ...
 
 
         class WindowsPlatform:
+            """Windows paths."""
+
             def config_file(self) -> str:
                 return os.path.join(os.environ["APPDATA"], "tool", "config.toml")
 
@@ -94,6 +146,8 @@ spec:
 
 
         class PosixPlatform:
+            """POSIX paths."""
+
             def config_file(self) -> str:
                 return os.path.expanduser("~/.config/tool/config.toml")
 
@@ -102,4 +156,119 @@ spec:
 
 
         def current() -> Platform:
+            """Return the platform this program runs on."""
             return WindowsPlatform() if sys.platform == "win32" else PosixPlatform()
+  - name: rust-platform-checks-in-every-function
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |
+        /// Returns the config path.
+        pub fn config_file() -> &'static str {
+            if cfg!(windows) {
+                "C:\\tool\\config"
+            } else {
+                "/etc/tool/config"
+            }
+        }
+
+        /// Returns the cache path.
+        pub fn cache_dir() -> &'static str {
+            if cfg!(windows) {
+                "C:\\tool\\cache"
+            } else {
+                "/var/cache/tool"
+            }
+        }
+    expect:
+    - line: 2
+  - name: rust-platform-behind-an-interface
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |
+        /// What differs between operating systems.
+        pub trait Platform {
+            /// Returns the config path.
+            fn config_file(&self) -> &'static str;
+            /// Returns the cache path.
+            fn cache_dir(&self) -> &'static str;
+        }
+
+        struct Windows;
+
+        impl Platform for Windows {
+            fn config_file(&self) -> &'static str {
+                "C:\\tool\\config"
+            }
+            fn cache_dir(&self) -> &'static str {
+                "C:\\tool\\cache"
+            }
+        }
+
+        struct Unix;
+
+        impl Platform for Unix {
+            fn config_file(&self) -> &'static str {
+                "/etc/tool/config"
+            }
+            fn cache_dir(&self) -> &'static str {
+                "/var/cache/tool"
+            }
+        }
+
+        /// Returns the platform this program runs on.
+        pub fn current() -> Box<dyn Platform> {
+            if cfg!(windows) {
+                Box::new(Windows)
+            } else {
+                Box::new(Unix)
+            }
+        }
+  - name: typescript-platform-checks-in-every-function
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/paths.ts
+      body: |
+        /** Returns the config path. */
+        export function configFile(): string {
+          return process.platform === "win32" ? "C:\\tool\\config" : "/etc/tool/config";
+        }
+
+        /** Returns the cache path. */
+        export function cacheDir(): string {
+          return process.platform === "win32" ? "C:\\tool\\cache" : "/var/cache/tool";
+        }
+    expect:
+    - line: 2
+  - name: typescript-platform-behind-an-interface
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/paths.ts
+      body: |
+        /** What differs between operating systems. */
+        export interface Platform {
+          configFile(): string;
+          cacheDir(): string;
+        }
+
+        const windows: Platform = {
+          configFile: () => "C:\\tool\\config",
+          cacheDir: () => "C:\\tool\\cache",
+        };
+
+        const unix: Platform = {
+          configFile: () => "/etc/tool/config",
+          cacheDir: () => "/var/cache/tool",
+        };
+
+        /** Returns the platform this program runs on. */
+        export function current(): Platform {
+          return process.platform === "win32" ? windows : unix;
+        }

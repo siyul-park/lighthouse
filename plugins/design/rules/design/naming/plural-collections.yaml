@@ -31,10 +31,17 @@ spec:
     - path: sample.go
       body: |
         package sample
-        type Store struct { item []Item; users User }
-        func (s Store) GetItems() []Item { return s.item }
+
+        // Total sums the amounts.
+        func Total(amount []int) int {
+        	sum := 0
+        	for _, a := range amount {
+        		sum += a
+        	}
+        	return sum
+        }
     expect:
-    - line: 2
+    - line: 4
   - name: valid-contract
     language: go
     kind: valid
@@ -43,18 +50,27 @@ spec:
     - path: sample.go
       body: |
         package sample
-        type Store struct { items []Item; user User }
-        func (s Store) GetItems() []Item { return s.items }
 
+        // Total sums the amounts.
+        func Total(amounts []int) int {
+        	sum := 0
+        	for _, a := range amounts {
+        		sum += a
+        	}
+        	return sum
+        }
   - name: rust-singular-collection-name
     language: rust
     kind: invalid
     files:
     - path: src/lib.rs
       body: |-
-        pub struct Store { pub item: Vec<String> }
+        /// Sums the amounts.
+        pub fn total(amount: &[i32]) -> i32 {
+            amount.iter().sum()
+        }
     expect:
-    - line: 1
+    - line: 2
   - name: rust-plural-collection-name
     language: rust
     kind: valid
@@ -62,7 +78,10 @@ spec:
     files:
     - path: src/lib.rs
       body: |-
-        pub struct Store { pub items: Vec<String> }
+        /// Sums the amounts.
+        pub fn total(amounts: &[i32]) -> i32 {
+            amounts.iter().sum()
+        }
   - name: python-singular-collection
     language: python
     kind: invalid
@@ -81,4 +100,28 @@ spec:
     - path: cart/items.py
       body: |-
         def total(items: list[int]) -> int:
+            """Sum the items."""
             return sum(items)
+  - name: typescript-singular-collection
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/cart.ts
+      body: |-
+        /** Sums the amounts. */
+        export function total(amount: number[]): number {
+          return amount.reduce((a, b) => a + b, 0);
+        }
+    expect:
+    - line: 2
+  - name: typescript-plural-collection
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/cart.ts
+      body: |-
+        /** Sums the amounts. */
+        export function total(amounts: number[]): number {
+          return amounts.reduce((a, b) => a + b, 0);
+        }

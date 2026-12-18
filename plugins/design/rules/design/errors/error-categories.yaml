@@ -33,11 +33,20 @@ spec:
     - path: sample.go
       body: |
         package sample
-        return fmt.Errorf("bad input")
-        return fmt.Errorf("not found")
-        return fmt.Errorf("permission denied")
+
+        import "fmt"
+
+        // Find looks a user up.
+        func Find(id string) error {
+        	return fmt.Errorf("user not found")
+        }
+
+        // Get fetches a user.
+        func Get(id string) error {
+        	return fmt.Errorf("user not found")
+        }
     expect:
-    - line: 2
+    - line: 6
   - name: valid-contract
     language: go
     kind: valid
@@ -46,9 +55,21 @@ spec:
     - path: sample.go
       body: |
         package sample
-        var ErrBadInput = errors.New("bad input")
-        var ErrNotFound = errors.New("not found")
-        var ErrPermissionDenied = errors.New("permission denied")
+
+        import "errors"
+
+        // ErrNotFound reports that no user has the given ID.
+        var ErrNotFound = errors.New("user not found")
+
+        // Find looks a user up.
+        func Find(id string) error {
+        	return ErrNotFound
+        }
+
+        // Get fetches a user.
+        func Get(id string) error {
+        	return ErrNotFound
+        }
   - name: python-ad-hoc-error-strings
     language: python
     kind: invalid
@@ -56,10 +77,12 @@ spec:
     - path: users/store.py
       body: |-
         def find(user_id: str) -> str:
+            """Look a user up."""
             raise ValueError("user not found")
 
 
         def get(user_id: str) -> str:
+            """Fetch a user."""
             raise ValueError("user not found")
     expect:
     - line: 1
@@ -75,4 +98,86 @@ spec:
 
 
         def find(user_id: str) -> str:
+            """Look a user up."""
             raise UserNotFoundError(user_id)
+
+
+        def get(user_id: str) -> str:
+            """Fetch a user."""
+            raise UserNotFoundError(user_id)
+  - name: rust-ad-hoc-error-strings
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |
+        /// Looks a user up.
+        pub fn find(id: &str) -> Result<String, String> {
+            Err(format!("user not found: {id}"))
+        }
+
+        /// Fetches a user.
+        pub fn get(id: &str) -> Result<String, String> {
+            Err(format!("user not found: {id}"))
+        }
+    expect:
+    - line: 2
+  - name: rust-named-error
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |
+        /// Why a user lookup failed.
+        #[derive(Debug)]
+        pub enum UserError {
+            /// No user has the given ID.
+            NotFound(String),
+        }
+
+        /// Looks a user up.
+        pub fn find(id: &str) -> Result<String, UserError> {
+            Err(UserError::NotFound(id.to_string()))
+        }
+
+        /// Fetches a user.
+        pub fn get(id: &str) -> Result<String, UserError> {
+            Err(UserError::NotFound(id.to_string()))
+        }
+  - name: typescript-ad-hoc-error-strings
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/users.ts
+      body: |
+        /** Looks a user up. */
+        export function find(id: string): string {
+          throw new Error(`user not found: ${id}`);
+        }
+
+        /** Fetches a user. */
+        export function get(id: string): string {
+          throw new Error(`user not found: ${id}`);
+        }
+    expect:
+    - line: 2
+  - name: typescript-named-error
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/users.ts
+      body: |
+        /** No user has the given ID. */
+        export class UserNotFoundError extends Error {}
+
+        /** Looks a user up. */
+        export function find(id: string): string {
+          throw new UserNotFoundError(id);
+        }
+
+        /** Fetches a user. */
+        export function get(id: string): string {
+          throw new UserNotFoundError(id);
+        }

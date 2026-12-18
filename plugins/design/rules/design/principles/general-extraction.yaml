@@ -50,17 +50,20 @@ spec:
         func pathFor(kind, id string) string { return "/" + kind + "/" + id }
         func buildUserURL(id string) string { return pathFor("users", id) }
         func buildTeamURL(id string) string { return pathFor("teams", id) }
-  - name: python-specific-helper-in-place
+  - name: python-specific-helpers
     language: python
     kind: invalid
     files:
-    - path: report/render.py
+    - path: report/urls.py
       body: |-
-        def render(rows: list[tuple[str, int]]) -> str:
-            lines = []
-            for name, count in rows:
-                lines.append(name.strip().lower().replace(" ", "-") + f"={count}")
-            return "\n".join(lines)
+        def build_user_url(user_id: str) -> str:
+            """Return the URL of a user."""
+            return "/users/" + user_id
+
+
+        def build_team_url(team_id: str) -> str:
+            """Return the URL of a team."""
+            return "/teams/" + team_id
     expect:
     - line: 1
   - name: python-general-helper
@@ -68,11 +71,84 @@ spec:
     kind: valid
     canonical: true
     files:
-    - path: report/render.py
+    - path: report/urls.py
       body: |-
-        def slug(name: str) -> str:
-            return name.strip().lower().replace(" ", "-")
+        def path_for(kind: str, ident: str) -> str:
+            """Return the URL of a resource."""
+            return "/" + kind + "/" + ident
 
 
-        def render(rows: list[tuple[str, int]]) -> str:
-            return "\n".join(f"{slug(name)}={count}" for name, count in rows)
+        def build_user_url(ident: str) -> str:
+            """Return the URL of a user."""
+            return path_for("users", ident)
+
+
+        def build_team_url(ident: str) -> str:
+            """Return the URL of a team."""
+            return path_for("teams", ident)
+  - name: rust-specific-helpers
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |
+        fn build_user_url(user_id: &str) -> String {
+            format!("/users/{user_id}")
+        }
+
+        fn build_team_url(team_id: &str) -> String {
+            format!("/teams/{team_id}")
+        }
+    expect:
+    - line: 1
+  - name: rust-general-helper
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |
+        fn path_for(kind: &str, id: &str) -> String {
+            format!("/{kind}/{id}")
+        }
+
+        fn build_user_url(id: &str) -> String {
+            path_for("users", id)
+        }
+
+        fn build_team_url(id: &str) -> String {
+            path_for("teams", id)
+        }
+  - name: typescript-specific-helpers
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/urls.ts
+      body: |
+        function buildUserUrl(userId: string): string {
+          return `/users/${userId}`;
+        }
+
+        function buildTeamUrl(teamId: string): string {
+          return `/teams/${teamId}`;
+        }
+    expect:
+    - line: 1
+  - name: typescript-general-helper
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/urls.ts
+      body: |
+        function pathFor(kind: string, id: string): string {
+          return `/${kind}/${id}`;
+        }
+
+        function buildUserUrl(id: string): string {
+          return pathFor("users", id);
+        }
+
+        function buildTeamUrl(id: string): string {
+          return pathFor("teams", id);
+        }
