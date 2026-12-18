@@ -384,11 +384,10 @@ impl<'a> RuleTester<'a> {
         }
         let candidates_meet =
             example.kind == ExampleKind::Invalid && model_only_in(&engine, rule, example);
-        let matched = matched(example, rule.id(), &outcome, candidates_meet);
-        let review =
-            |fix_unchecked| review_line(rule.id(), matched.candidate_lines(), fix_unchecked);
+        let met = matched(example, rule.id(), &outcome, candidates_meet);
+        let review = |fix_unchecked| review_line(rule.id(), &met.candidate_lines, fix_unchecked);
         match example.kind {
-            ExampleKind::Valid if matched.findings.is_empty() => {
+            ExampleKind::Valid if met.findings.is_empty() => {
                 let hits = timed(&mut spent.crossing, || {
                     hits.map_or_else(|| cross(&engine, &others, example), Ok)
                 });
@@ -397,24 +396,21 @@ impl<'a> RuleTester<'a> {
                     review: review(false),
                 })
             }
-            ExampleKind::Valid => Err(format!(
-                "expected no diagnostics, got {}",
-                matched.describe()
-            )),
+            ExampleKind::Valid => Err(format!("expected no diagnostics, got {}", met.describe())),
             ExampleKind::Invalid => {
-                if let Some(failure) = matched.failure() {
+                if let Some(failure) = met.failure() {
                     return Err(failure);
                 }
                 // A line a model's verdict decides: the fix of a subject no
                 // model failed has nothing to fix.
-                let conflicts = if fixing && matched.candidates.is_empty() {
+                let conflicts = if fixing && met.met_by_candidate.is_empty() {
                     self.fixed(rule, example, (&engine, &others, dir.path()), spent)?
                 } else {
                     judge(example, &[])?
                 };
                 Ok(Ran {
                     conflicts,
-                    review: review(wants_fix && !matched.candidates.is_empty()),
+                    review: review(wants_fix && !met.met_by_candidate.is_empty()),
                 })
             }
         }

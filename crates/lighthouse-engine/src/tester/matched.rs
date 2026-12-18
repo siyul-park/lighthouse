@@ -12,13 +12,8 @@ use crate::Run;
 /// example. A candidate is a subject a check suspects and a model would judge.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Matched {
-    /// Lines of `expect` met by a finding.
-    pub found: Vec<u32>,
     /// Lines of `expect` met by a candidate: their verdict is a model's.
-    pub candidates: Vec<u32>,
-    /// Lines of the candidates no `expect` names, every one for a valid
-    /// example.
-    pub other_candidates: Vec<u32>,
+    pub met_by_candidate: Vec<u32>,
     /// Lines of `expect` met by neither a finding nor a candidate.
     pub missing: Vec<u32>,
     /// Lines of `expect` met by a candidate where the check decides, and a
@@ -31,8 +26,8 @@ pub struct Matched {
     pub wrong_message: Vec<(u32, String, String)>,
     /// Every finding of the checker, by line and message.
     pub findings: Vec<(u32, String)>,
-    /// The line of every candidate of the checker.
-    pub reviews: Vec<u32>,
+    /// The line of every candidate of the checker, ascending.
+    pub candidate_lines: Vec<u32>,
     /// The lines of `expect`, in its order.
     pub expected: Vec<u32>,
     /// What met each line of `expect`, in its order.
@@ -78,14 +73,9 @@ impl Matched {
         (!told.is_empty()).then(|| told.join("; "))
     }
 
-    /// The lines of every candidate of the checker, ascending.
-    pub fn candidate_lines(&self) -> &[u32] {
-        &self.reviews
-    }
-
     /// The findings and candidates of the checker, as `rule test` tells them.
     pub fn describe(&self) -> String {
-        describe(&self.findings, &self.reviews)
+        describe(&self.findings, &self.candidate_lines)
     }
 }
 
@@ -114,7 +104,7 @@ pub fn matched(example: &Example, checker: &str, run: &Run, candidates_meet: boo
             .iter()
             .map(|seen| (seen.line, seen.message.clone()))
             .collect(),
-        reviews: candidates.iter().map(|seen| seen.line).collect(),
+        candidate_lines: candidates.iter().map(|seen| seen.line).collect(),
         expected: example.expect.iter().map(|expect| expect.line).collect(),
         ..Matched::default()
     };
@@ -129,7 +119,6 @@ pub fn matched(example: &Example, checker: &str, run: &Run, candidates_meet: boo
         };
         let hit = if let Some(index) = findings.iter().position(at) {
             let seen = findings.remove(index);
-            matched.found.push(expect.line);
             matched.wrong_message.extend(lacking(&seen.message));
             Some(Hit {
                 candidate: false,
@@ -138,7 +127,7 @@ pub fn matched(example: &Example, checker: &str, run: &Run, candidates_meet: boo
         } else if let Some(index) = candidates.iter().position(at) {
             let seen = candidates.remove(index);
             if candidates_meet {
-                matched.candidates.push(expect.line);
+                matched.met_by_candidate.push(expect.line);
                 matched.wrong_message.extend(lacking(&seen.message));
                 Some(Hit {
                     candidate: true,
@@ -158,7 +147,6 @@ pub fn matched(example: &Example, checker: &str, run: &Run, candidates_meet: boo
         .into_iter()
         .map(|seen| (seen.line, seen.message))
         .collect();
-    matched.other_candidates = candidates.into_iter().map(|seen| seen.line).collect();
     matched
 }
 
@@ -241,7 +229,6 @@ mod tests {
 
         let met = matched(&own, "p/a", &run(&[(2, "bad")], &[]), false);
 
-        assert_eq!(met.found, [2]);
         assert_eq!(met.failure(), None);
         assert_eq!(met.hits[0].as_ref().map(|hit| hit.candidate), Some(false));
     }
@@ -254,7 +241,7 @@ mod tests {
         let by_model = matched(&own, "p/a", &seen, true);
         let by_check = matched(&own, "p/a", &seen, false);
 
-        assert_eq!(by_model.candidates, [2]);
+        assert_eq!(by_model.met_by_candidate, [2]);
         assert_eq!(by_model.failure(), None);
         assert_eq!(
             by_check.failure().as_deref(),
@@ -273,7 +260,7 @@ mod tests {
             met.failure().as_deref(),
             Some("expected diagnostics at lines [1], got [3: bad] [5 (candidate)]")
         );
-        assert_eq!(met.candidate_lines(), [5]);
+        assert_eq!(met.candidate_lines, [5]);
         assert_eq!(met.describe(), "[3: bad] [5 (candidate)]");
     }
 
@@ -284,7 +271,7 @@ mod tests {
         let met = matched(&valid, "p/a", &run(&[(1, "bad")], &[(2, "maybe")]), true);
 
         assert_eq!(met.unexpected, [(1, "bad".to_owned())]);
-        assert_eq!(met.other_candidates, [2]);
+        assert_eq!(met.candidate_lines, [2]);
     }
 
     #[test]
