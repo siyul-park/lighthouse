@@ -34,8 +34,8 @@ spec:
       body: |
         package sample
 
-        // Valid reports whether the input is valid.
-        func Valid() bool { return true }
+        // Validate checks the input.
+        func Validate(input string) bool { return input != "" }
     expect:
     - line: 4
   - name: valid-contract
@@ -80,7 +80,8 @@ spec:
     files:
     - path: session/state.py
       body: |-
-        def expired(session: dict) -> bool:
+        def check_expiry(session: dict) -> bool:
+            """Report whether the session is expired."""
             return session["age"] > 3600
     expect:
     - line: 1

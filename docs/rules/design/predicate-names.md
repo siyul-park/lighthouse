@@ -13,8 +13,8 @@ Derived from: Lighthouse, docs/principles/design.md#naming; Martin, Clean Code (
 ```go invalid
 package sample
 
-// Valid reports whether the input is valid.
-func Valid() bool { return true }
+// Validate checks the input.
+func Validate(input string) bool { return input != "" }
 ```
 
 ```go valid

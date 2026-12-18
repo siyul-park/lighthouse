@@ -113,6 +113,22 @@ spec:
     files:
     - path: src/lib.rs
       body: |
+        /// An order line.
+        pub struct Line { pub qty: u32 }
+
+        /// An order.
+        pub struct Order { pub id: String, pub lines: Vec<Line> }
+
+        /// A failure to send an order.
+        #[derive(Debug)]
+        pub struct Error;
+
+        fn validate(_order: &Order) -> Result<(), Error> { Ok(()) }
+
+        mod queue {
+            pub fn send(_bytes: &[u8]) -> Result<(), super::Error> { Ok(()) }
+        }
+
         /// Validates an order and sends it.
         pub fn publish(order: &Order) -> Result<(), Error> {
             validate(order)?;
@@ -125,7 +141,7 @@ spec:
             queue::send(&buf)
         }
     expect:
-    - line: 2
+    - line: 18
   - name: one-level-rust
     language: rust
     kind: valid
@@ -133,6 +149,24 @@ spec:
     files:
     - path: src/lib.rs
       body: |
+        /// An order line.
+        pub struct Line { pub qty: u32 }
+
+        /// An order.
+        pub struct Order { pub id: String, pub lines: Vec<Line> }
+
+        /// A failure to send an order.
+        #[derive(Debug)]
+        pub struct Error;
+
+        fn validate(_order: &Order) -> Result<(), Error> { Ok(()) }
+
+        fn encode(order: &Order) -> Vec<u8> { order.id.as_bytes().to_vec() }
+
+        mod queue {
+            pub fn send(_bytes: &[u8]) -> Result<(), super::Error> { Ok(()) }
+        }
+
         /// Validates an order and sends it.
         pub fn publish(order: &Order) -> Result<(), Error> {
             validate(order)?;
@@ -173,8 +207,14 @@ spec:
     files:
     - path: src/order.ts
       body: |
-        import { queue, validate } from "./queue";
-        import type { Order } from "./types";
+        /** An order line. */
+        export interface Line { qty: number }
+
+        /** An order. */
+        export interface Order { lines: Line[] }
+        const queue = { send(_buffer: ArrayBuffer): void {} };
+
+        function validate(_order: Order): void {}
 
         /** Validates an order and sends it. */
         export function publish(order: Order): void {
@@ -188,7 +228,7 @@ spec:
           queue.send(buf.buffer);
         }
     expect:
-    - line: 5
+    - line: 11
   - name: one-level-typescript
     language: typescript
     kind: valid
@@ -196,8 +236,15 @@ spec:
     files:
     - path: src/order.ts
       body: |
-        import { encode, queue, validate } from "./queue";
-        import type { Order } from "./types";
+        /** An order line. */
+        export interface Line { qty: number }
+
+        /** An order. */
+        export interface Order { lines: Line[] }
+        const queue = { send(_buffer: ArrayBuffer): void {} };
+
+        function encode(_order: Order): ArrayBuffer { return new ArrayBuffer(0); }
+        function validate(_order: Order): void {}
 
         /** Validates an order and sends it. */
         export function publish(order: Order): void {

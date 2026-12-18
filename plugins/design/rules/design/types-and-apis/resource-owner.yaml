@@ -65,6 +65,7 @@ spec:
     - path: logs/writer.py
       body: |-
         def write_line(path: str, line: str) -> None:
+            """Append a line to the file."""
             f = open(path, "a")
             f.write(line + "\n")
     expect:

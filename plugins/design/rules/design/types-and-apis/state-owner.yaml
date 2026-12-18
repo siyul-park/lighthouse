@@ -142,6 +142,11 @@ spec:
           count += 1;
           return count;
         }
+
+        /** Sets the module count back to zero, from wherever it is called. */
+        export function reset(): void {
+          count = 0;
+        }
     expect:
     - line: 1
   - name: typescript-state-owned-by-instance

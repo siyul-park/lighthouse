@@ -13,9 +13,16 @@ Derived from: Martin, Clean Code (2008), G12 Clutter; Ousterhout, A Philosophy o
 ```go invalid
 package sample
 
+// Store opens the store.
 type Store struct{}
+
+// StoreOptions configures modes nothing uses yet.
 type StoreOptions struct { FutureMode bool; RetryPolicy string }
+
+// StoreExtension is an extension point nothing implements.
 type StoreExtension interface { BeforeOpen(); AfterOpen() }
+
+// StoreV2 is an alias for a version that does not exist.
 type StoreV2 = Store
 ```
 

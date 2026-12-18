@@ -126,12 +126,16 @@ spec:
     files:
     - path: src/lib.rs
       body: |
+        mod storage {
+            pub fn get() -> Result<(), std::io::Error> { Ok(()) }
+        }
+
         /// Loads an account without saying which operation failed.
         pub fn load() -> Result<(), std::io::Error> {
             storage::get()
         }
     expect:
-    - line: 2
+    - line: 6
   - name: rust-boundary-adds-operation
     language: rust
     kind: valid
@@ -139,6 +143,10 @@ spec:
     files:
     - path: src/lib.rs
       body: |
+        mod storage {
+            pub fn get() -> Result<(), std::io::Error> { Ok(()) }
+        }
+
         /// The account could not be loaded.
         #[derive(Debug)]
         pub struct LoadError(pub std::io::Error);
@@ -153,7 +161,7 @@ spec:
     files:
     - path: src/account.ts
       body: |
-        import { storage } from "./storage";
+        const storage = { get(): void {} };
 
         /** Loads an account without saying which operation failed. */
         export function load(): void {
@@ -168,7 +176,7 @@ spec:
     files:
     - path: src/account.ts
       body: |
-        import { storage } from "./storage";
+        const storage = { get(): void {} };
 
         /** Loads an account and names the operation on failure. */
         export function load(): void {

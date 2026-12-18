@@ -60,11 +60,14 @@ spec:
     - path: shop/cart_view.py
       body: |-
         class CartView:
+            """A cart view that keeps its own state."""
+
             def __init__(self) -> None:
                 self.items: list[str] = []
                 self.last_route = "/cart"
 
             def render(self) -> str:
+                """Render the cart."""
                 return "\n".join(self.items)
     expect:
     - line: 1

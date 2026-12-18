@@ -33,13 +33,22 @@ spec:
       body: |
         package sample
 
+        // StoreFactory builds stores; only one implementation exists.
         type StoreFactory interface { New() *Store }
+
+        // DefaultStoreFactory is the only StoreFactory.
         type DefaultStoreFactory struct{}
+
+        // New builds a store.
         func (DefaultStoreFactory) New() *Store { return &Store{} }
+
+        // Store is a store.
         type Store struct{}
+
+        // Open opens a store.
         func Open() *Store { return DefaultStoreFactory{}.New() }
     expect:
-    - line: 3
+    - line: 4
   - name: valid-contract
     language: go
     kind: valid
@@ -61,6 +70,7 @@ spec:
     - path: text/words.py
       body: |-
         def count_words(text: str) -> int:
+            """Count the words in the text."""
             n = 0
             in_word = False
             for ch in text:

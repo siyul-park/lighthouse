@@ -69,10 +69,13 @@ spec:
     - path: users/user.py
       body: |-
         class User:
+            """A user that also saves itself."""
+
             def __init__(self, name: str):
                 self.name = name
 
             def save(self) -> None:
+                """Save the user."""
                 open("users.db", "a").write(self.name)
     expect:
     - line: 1

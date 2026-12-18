@@ -89,6 +89,7 @@ spec:
     - path: cart/items.py
       body: |-
         def total(item: list[int]) -> int:
+            """Total the items."""
             return sum(item)
     expect:
     - line: 1
