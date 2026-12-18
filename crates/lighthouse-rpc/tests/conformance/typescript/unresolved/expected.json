@@ -191,9 +191,8 @@
               "to": "missing-package::thing"
             },
             {
-              "external": true,
               "kind": "call",
-              "resolution": "syntactic",
+              "resolution": "unresolved",
               "span": {
                 "end": {
                   "col": 12,
@@ -204,7 +203,7 @@
                   "line": 7
                 }
               },
-              "to": "./gone::gone::call"
+              "to": "src/gone::gone::call"
             },
             {
               "kind": "call",

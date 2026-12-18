@@ -182,7 +182,7 @@
                   "line": 15
                 }
               },
-              "to": "os::path::join"
+              "to": "os.path::join"
             },
             {
               "external": true,
@@ -201,8 +201,9 @@
               "to": "pytest::fail"
             },
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "syntactic",
               "span": {
                 "end": {
                   "col": 10,

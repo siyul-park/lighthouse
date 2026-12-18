@@ -133,6 +133,13 @@ class EdgeTests(unittest.TestCase):
         self.assertIn(("read", "m::A::add#method", "m::A::items#field", "semantic"), refs)
         self.assertIn(("write", "m::A::add#method", "m::A::last#field", "semantic"), refs)
 
+    def test_a_call_of_what_a_project_module_does_not_declare_is_stated_by_its_name(self):
+        result = index(
+            {"pkg/__init__.py": "", "pkg/lib.py": "", "m.py": "from pkg import lib\n\n\ndef f():\n    lib.missing()\n"}
+        )
+        found = [(c[2], c[3]) for c in references(result, "m.py", "call")]
+        self.assertEqual(found, [("missing", "unresolved")])
+
     def test_an_untyped_receiver_is_a_guess_and_every_method_is_stated_by_its_name(self):
         result = index(
             {
@@ -144,7 +151,6 @@ class EdgeTests(unittest.TestCase):
             found,
             [
                 ("call", "m::f#function", "m::A::go#method", "syntactic"),
-                ("call", "m::f#function", "go", "unresolved"),
                 ("call", "m::f#function", "nothing", "unresolved"),
             ],
         )
@@ -162,13 +168,13 @@ class EdgeTests(unittest.TestCase):
             found,
             [
                 ("numpy::array", "syntactic"),
-                ("os::path::join", "syntactic"),
+                ("os.path::join", "syntactic"),
                 ("pytest::mark::parametrize", "syntactic"),
-                ("print", "unresolved"),
+                ("print", "syntactic"),
             ],
         )
         external = {e["to"] for e in placed(fragment(result, "m.py")) if e.get("external") and e["kind"] == "call"}
-        self.assertEqual(external, {"numpy::array", "os::path::join", "pytest::mark::parametrize"})
+        self.assertEqual(external, {"numpy::array", "os.path::join", "pytest::mark::parametrize", "print"})
 
     def test_a_local_that_shadows_a_module_name_is_not_an_edge(self):
         result = index({"m.py": "def g():\n    pass\n\n\ndef f():\n    g = 1\n    return g\n"})

@@ -639,6 +639,17 @@ fn no_panic_reports_each_panicking_call_at_its_place() {
 }
 
 #[test]
+fn a_finding_on_a_reference_is_about_the_declaration_that_holds_it() {
+    let mut w = World::default();
+    let run = w.func("m", "run", "m/a.ucm");
+    calls_outside(&mut w, &run, "panic", 9);
+
+    let owners = w.owners("design/no-panic", json!({ "kinds": ["panic"] }));
+
+    assert_eq!(owners, [Some(run.id.as_str().to_owned())]);
+}
+
+#[test]
 fn a_panicking_call_keeps_its_identity_when_a_different_call_comes_before_it() {
     let mut w = World::default();
     let run = w.func("m", "run", "m/a.ucm");

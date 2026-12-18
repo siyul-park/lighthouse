@@ -469,8 +469,9 @@
               "to": "calls::Counter::label#field"
             },
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "syntactic",
               "span": {
                 "end": {
                   "col": 31,
@@ -795,8 +796,9 @@
               "to": "calls::Counter::label#field"
             },
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "syntactic",
               "span": {
                 "end": {
                   "col": 27,
@@ -960,8 +962,9 @@
               "to": "std::mem::swap"
             },
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "syntactic",
               "span": {
                 "end": {
                   "col": 19,

@@ -51,9 +51,11 @@ Value = ModuleVal | DeclVal | InstanceVal
 
 @dataclass(frozen=True)
 class _ImportModule:
-    """`import a.b` binds `a`; `import a.b as x` binds `x` to `a.b`."""
+    """`import a.b` binds `a`; `import a.b as x` binds `x` to `a.b`. `submodules` are the dotted names that
+    `import a.b` statements wrote under the bound `a`."""
 
     dotted: str
+    submodules: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -149,9 +151,10 @@ class Resolver:
             scope.cache["imports"] = _import_bindings(body) if isinstance(body, list) else {}
         return scope.cache["imports"]
 
-    def imported(self, name: str, scope: Scope) -> list[str] | None:
-        """The module and the name that an import of something outside the project binds `name` to, as written
-        (aliases undone; the module alone for `import m`); None for any other name."""
+    def imported(self, name: str, scope: Scope, names: tuple[str, ...] = ()) -> list[str] | None:
+        """What `name.names` is called by the module that an import of something outside the project binds `name`
+        to: the module as written (aliases undone, the dotted module whole, one `import a.b` statement extending
+        `a` by the submodule it wrote), the name it imports, then `names`; None for any other name."""
         bound = binding_scope(scope, name)
         if bound is None:
             binding = self.module_imports().get(name)
@@ -167,8 +170,12 @@ class Resolver:
             return None
         if self.project.find(module, self.parsed.rel) is not None:
             return None
-        parts = module.split(".")
-        return [*parts, binding.name] if isinstance(binding, _ImportName) else parts
+        if isinstance(binding, _ImportName):
+            return [module, binding.name, *names]
+        rest = list(names)
+        while rest and f"{module}.{rest[0]}" in binding.submodules:
+            module = f"{module}.{rest.pop(0)}"
+        return [module, *rest]
 
     def _star_modules(self) -> list[ModuleLoc]:
         """The project modules the file imports from with `*`."""
@@ -570,7 +577,9 @@ def _import_bindings(body: list[ast.stmt]) -> dict[str, Binding]:
                     found[alias.asname] = _ImportModule(alias.name)
                 else:
                     top = alias.name.split(".")[0]
-                    found[top] = _ImportModule(top)
+                    earlier = found.get(top)
+                    seen = earlier.submodules if isinstance(earlier, _ImportModule) else frozenset()
+                    found[top] = _ImportModule(top, seen | {alias.name} if alias.name != top else seen)
         elif isinstance(stmt, ast.ImportFrom):
             for alias in stmt.names:
                 if alias.name != "*":

@@ -411,6 +411,40 @@ fn a_constructor_is_no_call_and_a_function_the_project_does_not_declare_is() {
 }
 
 #[test]
+fn a_call_is_external_only_when_its_path_starts_outside_the_project() {
+    let source = "use std::mem;\n\
+        mod a {}\n\
+        #[derive(Default)]\n\
+        pub struct Point;\n\
+        pub fn run(mut x: u32, mut y: u32) {\n\
+        a::missing();\n\
+        let _ = Point::default();\n\
+        mem::swap(&mut x, &mut y);\n\
+        serde::to_string();\n\
+        let _ = <u32 as std::str::FromStr>::from_str(\"1\");\n\
+        }\n";
+    let dir = project(&[("Cargo.toml", MANIFEST), ("src/lib.rs", source)]);
+    let result = index(dir.path(), serde_json::json!({}));
+    assert!(result.incomplete.is_empty(), "{:?}", result.incomplete);
+
+    let calls: Vec<(&str, wire::Resolution, bool)> = placed(&result.fragments[0])
+        .filter(|(_, r)| r.kind == wire::ReferenceKind::Call)
+        .map(|(_, r)| (r.to.as_str(), r.resolution, r.external))
+        .collect();
+
+    assert_eq!(
+        calls,
+        [
+            ("a::missing", wire::Resolution::Unresolved, false),
+            ("demo::Point::default", wire::Resolution::Unresolved, false),
+            ("std::mem::swap", wire::Resolution::Syntactic, true),
+            ("serde::to_string", wire::Resolution::Syntactic, true),
+            ("from_str", wire::Resolution::Unresolved, false),
+        ]
+    );
+}
+
+#[test]
 fn a_use_is_a_call_a_read_a_write_or_a_type_and_an_import_of_a_crate_is_external() {
     let source = "use std::fmt;\n\
         pub struct Counter { pub n: u32 }\n\

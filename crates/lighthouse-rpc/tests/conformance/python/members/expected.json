@@ -323,8 +323,9 @@
           },
           "references": [
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "syntactic",
               "span": {
                 "end": {
                   "col": 14,
@@ -352,21 +353,6 @@
                 }
               },
               "to": "classes::Outer::name#field"
-            },
-            {
-              "kind": "call",
-              "resolution": "unresolved",
-              "span": {
-                "end": {
-                  "col": 31,
-                  "line": 30
-                },
-                "start": {
-                  "col": 26,
-                  "line": 30
-                }
-              },
-              "to": "title"
             },
             {
               "kind": "call",
@@ -407,8 +393,9 @@
           },
           "references": [
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "syntactic",
               "span": {
                 "end": {
                   "col": 18,
@@ -445,8 +432,9 @@
           },
           "references": [
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "syntactic",
               "span": {
                 "end": {
                   "col": 17,
@@ -626,8 +614,9 @@
           },
           "references": [
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "syntactic",
               "span": {
                 "end": {
                   "col": 21,

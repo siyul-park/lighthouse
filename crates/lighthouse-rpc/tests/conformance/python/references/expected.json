@@ -220,23 +220,9 @@
               "to": "refs::Engine::stop#method"
             },
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
-              "span": {
-                "end": {
-                  "col": 15,
-                  "line": 18
-                },
-                "start": {
-                  "col": 11,
-                  "line": 18
-                }
-              },
-              "to": "stop"
-            },
-            {
-              "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "syntactic",
               "span": {
                 "end": {
                   "col": 12,

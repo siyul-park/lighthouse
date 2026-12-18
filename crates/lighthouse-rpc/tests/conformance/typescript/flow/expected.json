@@ -206,8 +206,9 @@
           },
           "references": [
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "semantic",
               "span": {
                 "end": {
                   "col": 24,

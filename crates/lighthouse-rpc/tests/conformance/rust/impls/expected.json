@@ -443,8 +443,9 @@
               "to": "impls::Stack::limit#field"
             },
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "syntactic",
               "span": {
                 "end": {
                   "col": 28,
@@ -761,8 +762,9 @@
           },
           "references": [
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "syntactic",
               "span": {
                 "end": {
                   "col": 20,

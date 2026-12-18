@@ -105,8 +105,9 @@
               "to": "src/calc::sub#function"
             },
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "semantic",
               "span": {
                 "end": {
                   "col": 41,
@@ -701,8 +702,9 @@
               "to": "src/calc::add#function"
             },
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "semantic",
               "span": {
                 "end": {
                   "col": 20,

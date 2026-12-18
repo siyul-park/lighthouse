@@ -417,9 +417,11 @@ class Uses:
         elif isinstance(found, ModuleVal):
             return
         elif isinstance(base, ModuleVal):
+            if call:
+                self._reference("call", owner, node.attr, site, "unresolved")
             return
-        else:
-            self._by_name(node.attr, site, owner, how, members=True)
+        elif self._by_name(node.attr, site, owner, how, members=True) and call:
+            return
         if call and not isinstance(found, DeclVal):
             self._outside(node, scope, owner, site)
 
@@ -436,9 +438,9 @@ class Uses:
         if not isinstance(head, ast.Name):
             self._reference("call", owner, names[-1], site, "unresolved")
             return
-        imported = self.resolver.imported(head.id, scope)
+        imported = self.resolver.imported(head.id, scope, tuple(names))
         if imported is not None:
-            self._reference("call", owner, Target("::".join([*imported, *names]), external=True), site, "syntactic")
+            self._reference("call", owner, Target("::".join(imported), external=True), site, "syntactic")
             return
         symbol = scope.symbol(head.id)
         if symbol is not None and (symbol.is_local() or symbol.is_parameter() or symbol.is_free()):
@@ -449,7 +451,11 @@ class Uses:
             if names:
                 self._reference("call", owner, names[-1], site, "unresolved")
             return
-        self._reference("call", owner, "::".join([head.id, *names]), site, "unresolved")
+        written = "::".join([head.id, *names])
+        if hasattr(builtins, head.id):
+            self._reference("call", owner, Target(written, external=True), site, "syntactic")
+        else:
+            self._reference("call", owner, written, site, "unresolved")
 
     def _is_super(self, expr: ast.expr, scope: Scope) -> bool:
         return (
@@ -480,17 +486,19 @@ class Uses:
             current = parent
         return None
 
-    def _by_name(self, name: str, site: Span, owner: Node, how: Use, members: bool) -> None:
-        """A use of a name the file cannot resolve: each project declaration that bears it, when few do."""
+    def _by_name(self, name: str, site: Span, owner: Node, how: Use, members: bool) -> bool:
+        """A use of a name the file cannot resolve: each project declaration that bears it, when few do. Whether
+        a guess stands for the call: then no `unresolved` call of the same place is added."""
         candidates = [d for d in self.model.named(name) if (d.owner is not None) == members and d.name != "<module>"]
         if members:
             candidates = [d for d in candidates if d.kind != "test"]
         if not candidates or len(candidates) > MAX_CANDIDATES:
-            return
+            return False
         self.guessed = True
         for decl in candidates:
             if decl.id != owner.get("symbol"):
                 self._to_decl(decl, site, owner, how, "syntactic")
+        return any(d.kind in TYPES or d.kind in CALLABLE for d in candidates)
 
     def _to_decl(self, decl: Decl, site: Span, owner: Node, how: Use, resolution: Resolution) -> None:
         source = owner.get("symbol")

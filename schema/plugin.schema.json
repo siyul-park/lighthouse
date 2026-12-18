@@ -60,7 +60,7 @@
         },
         {
           "const": "calls",
-          "description": "Every call written with a name is a reference, whoever declares what it\ncalls: a rule about calls to the standard library or to a dependency\nreads them. A language without it has no such rule applied.",
+          "description": "Every call written with a name is a reference, whoever declares what it\ncalls: a rule about calls to the standard library or to a dependency\nreads them. A rule that requires it is not applicable to a language without it,\nwith a notice.",
           "type": "string"
         },
         {

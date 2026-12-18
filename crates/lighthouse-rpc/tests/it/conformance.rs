@@ -315,6 +315,30 @@ fn together(mut result: Value) -> Value {
     out
 }
 
+/// The places of `actual` that hold more than one call: a call is stated once
+/// per place, the known one or else one `unresolved`.
+fn calls_twice_at_a_place(actual: &Value) -> Vec<String> {
+    let mut seen = std::collections::BTreeSet::new();
+    let mut twice = Vec::new();
+    for fragment in actual["fragments"].as_array().into_iter().flatten() {
+        for holder in fragment["references"].as_array().into_iter().flatten() {
+            for reference in holder["references"].as_array().into_iter().flatten() {
+                if reference["kind"] != "call" {
+                    continue;
+                }
+                let place = format!(
+                    "{} {} {}",
+                    fragment["file"]["path"], holder["from"], reference["span"]
+                );
+                if !seen.insert(place.clone()) {
+                    twice.push(format!("two calls at {place}"));
+                }
+            }
+        }
+    }
+    twice
+}
+
 fn golden(lang: &Lang) {
     let Some(dir) = (lang.plugin)() else {
         return;
@@ -340,6 +364,9 @@ fn golden(lang: &Lang) {
             plugin.initialize(&root);
             let actual = index(&mut plugin, &root, lang.id, &options, &sources);
             assert_eq!(plugin.finish(), Some(0));
+            if case.file_name().is_some_and(|name| name == "calls") {
+                failures.extend(calls_twice_at_a_place(&actual));
+            }
             let name = if variant.is_empty() {
                 "expected.json".to_owned()
             } else {

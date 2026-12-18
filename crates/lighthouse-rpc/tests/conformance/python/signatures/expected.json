@@ -516,8 +516,9 @@
           },
           "references": [
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "syntactic",
               "span": {
                 "end": {
                   "col": 17,
@@ -584,8 +585,9 @@
           },
           "references": [
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "syntactic",
               "span": {
                 "end": {
                   "col": 18,

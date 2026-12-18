@@ -413,7 +413,9 @@ export class Uses {
 
   /**
    * The path of a callee made of names, and what that says. `undefined` when it is a method of a value, which has
-   * no name but its own; `"value"` when it is a value of the code that is called, which has none.
+   * no name but its own; `"value"` when it is a value of the code that is called, which has none. A name the
+   * project declares is a value of the code; one declared outside it (the default library, a package's types, an
+   * import) is external, however it is written.
    */
   private written(callee: ts.Node): [string, Resolution, boolean] | "value" | undefined {
     const names: string[] = [];
@@ -425,23 +427,48 @@ export class Uses {
     if (!ts.isIdentifier(at)) return undefined;
     const symbol = this.model.checker.getSymbolAtLocation(at);
     const imported = symbol === undefined ? undefined : this.importedAs(symbol);
-    if (imported !== undefined) return [[...imported, ...names].join("::"), "syntactic", true];
-    const local = symbol?.declarations?.some((d) => !this.model.program.isSourceFileDefaultLibrary(d.getSourceFile()));
-    if (local === true) return names.length === 0 ? "value" : undefined;
-    return [[at.text, ...names].join("::"), "unresolved", false];
+    if (imported !== undefined) {
+      const [module, external] = imported.module;
+      return [[module, ...imported.names, ...names].join("::"), external ? "syntactic" : "unresolved", external];
+    }
+    const declared = symbol?.declarations ?? [];
+    if (declared.some((d) => this.inProject(d.getSourceFile()))) return names.length === 0 ? "value" : undefined;
+    return [[at.text, ...names].join("::"), declared.length > 0 ? "semantic" : "unresolved", declared.length > 0];
   }
 
-  /** What an imported name is called by the module that exports it: the module and the name it exports (`default` for a default import: the name the checker gives a default export, `ts.InternalSymbolName.Default`), none for a namespace. */
-  private importedAs(symbol: ts.Symbol): string[] | undefined {
-    if ((symbol.flags & ts.SymbolFlags.Alias) === 0) return undefined;
+  /** Whether a source file is code of the project, as an import of it is. */
+  private inProject(file: ts.SourceFile): boolean {
+    const rel = relative(this.model.root, file.fileName);
+    return rel !== undefined && this.model.isSubject(rel) && SOURCE_FILE.test(file.fileName);
+  }
+
+  /**
+   * What an imported name is called by the module that exports it: the module as `importTarget` names it, then the
+   * name it exports. A namespace import, a synthesized default (`esModuleInterop`, `export =`) and a `require` of a
+   * module name no export, so they are the module alone; only a real `export default` is `default`, the name the
+   * checker gives it.
+   */
+  private importedAs(symbol: ts.Symbol): { module: [string, boolean]; names: string[] } | undefined {
+    if ((symbol.flags & ts.SymbolFlags.Alias) === 0 && !symbol.declarations?.some(requiresModule)) return undefined;
     const declaration = symbol.declarations?.[0];
-    const statement = declaration === undefined ? undefined : ts.findAncestor(declaration, ts.isImportDeclaration);
-    const specifier = statement?.moduleSpecifier;
-    if (declaration === undefined || specifier === undefined || !ts.isStringLiteralLike(specifier)) return undefined;
-    const module = specifier.text;
-    if (ts.isImportSpecifier(declaration)) return [module, (declaration.propertyName ?? declaration.name).text];
-    if (ts.isImportClause(declaration)) return [module, ts.InternalSymbolName.Default];
-    return ts.isNamespaceImport(declaration) ? [module] : undefined;
+    if (declaration === undefined) return undefined;
+    const specifier = specifierOf(declaration);
+    if (specifier === undefined) return undefined;
+    const [module, , external] = this.importTarget(specifier);
+    const names = this.exportedAs(declaration, specifier);
+    return { module: [module, external], names };
+  }
+
+  private exportedAs(declaration: ts.Declaration, specifier: ts.StringLiteralLike): string[] {
+    if (ts.isImportSpecifier(declaration)) return [(declaration.propertyName ?? declaration.name).text];
+    if (ts.isBindingElement(declaration)) {
+      const key = declaration.propertyName ?? declaration.name;
+      return ts.isIdentifier(key) || ts.isStringLiteralLike(key) ? [key.text] : [];
+    }
+    if (!ts.isImportClause(declaration)) return [];
+    const module = this.model.checker.getSymbolAtLocation(specifier);
+    const exported = module === undefined ? [] : this.model.checker.getExportsOfModule(module);
+    return exported.some((e) => e.name === ts.InternalSymbolName.Default) ? [ts.InternalSymbolName.Default] : [];
   }
 
   /** A name used on a value of no known type may be any function or method that bears it, when few do: each is referenced, as a guess. */
@@ -574,6 +601,37 @@ function nameOf(expression: ts.Expression): ts.Identifier | undefined {
 
 function isRequire(call: ts.CallExpression): boolean {
   return ts.isIdentifier(call.expression) && call.expression.text === "require" && call.arguments.length === 1;
+}
+
+/** The module name an import or a `require` of a declaration writes. */
+function specifierOf(declaration: ts.Declaration): ts.StringLiteralLike | undefined {
+  if (ts.isImportEqualsDeclaration(declaration)) {
+    const reference = declaration.moduleReference;
+    return ts.isExternalModuleReference(reference) && ts.isStringLiteralLike(reference.expression)
+      ? reference.expression
+      : undefined;
+  }
+  const required = requireOf(declaration);
+  if (required !== undefined) return required;
+  const specifier = ts.findAncestor(declaration, ts.isImportDeclaration)?.moduleSpecifier;
+  return specifier !== undefined && ts.isStringLiteralLike(specifier) ? specifier : undefined;
+}
+
+/** The module name of `const x = require("m")` or `const { x } = require("m")`. */
+function requireOf(declaration: ts.Declaration): ts.StringLiteralLike | undefined {
+  const variable = ts.isBindingElement(declaration)
+    ? ts.findAncestor(declaration, ts.isVariableDeclaration)
+    : ts.isVariableDeclaration(declaration)
+      ? declaration
+      : undefined;
+  const init = variable?.initializer === undefined ? undefined : strip(variable.initializer);
+  if (init === undefined || !ts.isCallExpression(init) || !isRequire(init)) return undefined;
+  const [argument] = init.arguments;
+  return argument !== undefined && ts.isStringLiteralLike(argument) ? argument : undefined;
+}
+
+function requiresModule(declaration: ts.Declaration): boolean {
+  return requireOf(declaration) !== undefined;
 }
 
 function isBuiltin(specifier: string): boolean {

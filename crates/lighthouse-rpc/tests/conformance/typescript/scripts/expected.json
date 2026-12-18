@@ -485,8 +485,9 @@
           },
           "references": [
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "syntactic",
               "span": {
                 "end": {
                   "col": 19,
@@ -497,7 +498,7 @@
                   "line": 7
                 }
               },
-              "to": "join"
+              "to": "node:path::join"
             }
           ]
         },
@@ -507,8 +508,9 @@
           },
           "references": [
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "semantic",
               "span": {
                 "end": {
                   "col": 15,
@@ -701,8 +703,9 @@
               "when": "load"
             },
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "syntactic",
               "span": {
                 "end": {
                   "col": 14,
@@ -713,7 +716,7 @@
                   "line": 7
                 }
               },
-              "to": "join"
+              "to": "node:path::join"
             }
           ]
         }

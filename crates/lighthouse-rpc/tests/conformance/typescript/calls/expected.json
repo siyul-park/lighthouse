@@ -182,11 +182,12 @@
                   "line": 12
                 }
               },
-              "to": "node:fs::default::readFileSync"
+              "to": "node:fs::readFileSync"
             },
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "semantic",
               "span": {
                 "end": {
                   "col": 14,

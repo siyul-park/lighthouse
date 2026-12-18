@@ -441,9 +441,13 @@ so a host can rename it, and is required.
 | `import` | an import as written; its target is a module |
 
 A provider with the capability `calls` states every call written with a name, whoever
-declares what it calls, and says `external: true` for one declared outside the project;
-a name that nothing denotes (a method called on a value whose type is not known, a macro)
-is stated as written with `resolution: "unresolved"`. The `to` of such a call is
+declares what it calls, once per place: the call of what is known (or guessed by name, where the
+language does so), else one `unresolved` call. `external: true` says what the reference names is
+declared outside the project, in one meaning for every language: the standard library, the
+builtins and the globals of the language and the dependencies are outside (`len`, `print`,
+`console.log`, `std::mem::swap`). A name that nothing denotes (a method called on a value whose
+type is not known, a macro, a global no declaration gives) is stated as written with
+`resolution: "unresolved"`, and is not external. The `to` of such a call is
 `<module>::<owner>::<name>` as far as the provider knows it (`testing::T::Run`,
 `vitest::it::each`, `pytest::mark::parametrize`, `std::mem::swap`), the bare name
 (`panic`, `unwrap`, `println!`, a macro with its `!`) when it knows no more. The host does
@@ -868,9 +872,13 @@ Rust with a notice.
   the project does not know is `unresolved` with the method name alone (`unwrap`), a macro is
   `unresolved` with its name and `!` (`panic!`, `std::panic!` when written so), and a path
   that no declaration of the project answers is `unresolved` as written (`Option::unwrap`),
-  its first segment replaced by what a `use` binds it to; one that leads into a crate outside
-  the project (`std::mem::swap`, `tokio::time::sleep`) is `syntactic` and `external`. A name
-  that ends with a capital is the constructor of a type or a variant and no call. The span is the
+  its first segment replaced by what a `use` binds it to; one that the resolver says leads into the
+  standard library or a crate outside the project (`std::mem::swap`, `tokio::time::sleep`) is
+  `syntactic` and `external`, and the name of a module, a type or a workspace crate of the
+  project never is. An associated function of a project type that nothing indexed answers (a
+  derived one) is `unresolved`, named by its owner; `<T as Trait>::f()` is `unresolved` with `f`.
+  A last segment that starts with a capital is the constructor of a type or a variant and no call
+  (RFC 430: types and variants are UpperCamelCase, functions snake_case). The span is the
   identifier, without the `!`. A type's `implements` lists the project traits it implements (not
   stated for an empty impl in a file other than the type's). An `import` runs
   between modules, and to the crate name, `external`, for dependencies outside the project.
@@ -935,11 +943,15 @@ and the `api` of the project files it imports, so that a body edit analyzes one 
   clauses only, and each name in a clause is also a `type` reference. An import runs from the module to the module (a project `.d.ts`
   target by path without extension) or to the package specifier of an external
   module. A call that no declaration of the project answers is stated with the name a rule
-  matches: written through an import it is `<module>::<name>` and the names after it
-  (`vitest::it::each`, `node:path::join`), the name the module exports (aliases undone, `default`
-  for a default import, none for a namespace import), `syntactic` and `external`; a global is
-  `unresolved` as written (`console::log`); a method of a value is `unresolved` with its own name;
-  a call of a local value is left out. A `syntactic` reference to a bare name is emitted only for an unresolved
+  matches: written through an import (`import`, `import = require`, `require`) it is the module as the
+  import of it is named (a project module by its path, a package as written) and the names after it
+  (`vitest::it::each`, `node:path::join`), the name the module exports (aliases undone; `default` only
+  for a real `export default`, and none for a namespace import, a synthesized default or `export =`),
+  `syntactic` and `external` for a package, `unresolved` for a relative import that resolves nowhere. A
+  global is named as written: `external` and `semantic` when a declaration outside the project gives it
+  (`console::log`, a test global of `@types`), `unresolved` when none does (`process::exit` without
+  `@types/node`); a method of a value is `unresolved` with its own name; only a call of a value the code
+  declares in a file of the project is left out. A `syntactic` reference to a bare name is emitted only for an unresolved
   relative import, a call on an `any` receiver, or a name a fence defines in the
   prose, and only when a file of the project declares that name.
 - Flow follows the model's mapping: `if`/`else if`/`else`, `?:` (an `if`),
@@ -1002,9 +1014,12 @@ settle are `semantic`.
   unknown type, and `getattr(x, "name")`, is a `syntactic` reference to each project member that bears the name when at most
   eight do. Imports of anything outside the project, the standard library included, are `external`, named by their
   dotted path. A call that no declaration of the project answers is named like a TypeScript one: through an import
-  `<module>::<name>` and the names after it, aliases undone (`pytest::mark::parametrize`, `os::path::join`),
-  `syntactic` and `external`; a builtin or global is `unresolved` as written (`print`); a method of a value is
-  `unresolved` with its own name (`go`); a call of a local value is left out.
+  `<module>::<name>` and the names after it, aliases undone, the dotted module whole
+  (`pytest::mark::parametrize`, `os.path::join`), `syntactic` and `external`; a builtin is `syntactic` and
+  `external` as written (`print`); another global is `unresolved` as written; a method of a value is
+  `unresolved` with its own name (`go`), also on a project module that does not declare it
+  (`pkg.missing()`); a call of a local value is left out. A guess by name stands for the call of its
+  place, so such a place has no `unresolved` call beside it.
 - Flow follows the model's mapping: `if`/`elif`/`else`, conditional expressions (an `if`), `for`/`while` (`loop`),
   `match` (`switch`, `arms` excluding the wildcard or capture arm), `except` (`catch`), runs of `and`/`or`, a call of the
   enclosing function (`recursion`); nested functions and lambdas raise nesting; comprehensions emit nothing. No `jump`

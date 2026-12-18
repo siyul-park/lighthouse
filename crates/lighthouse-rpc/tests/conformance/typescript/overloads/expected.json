@@ -107,8 +107,9 @@
           },
           "references": [
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "semantic",
               "span": {
                 "end": {
                   "col": 44,
@@ -122,8 +123,9 @@
               "to": "Number"
             },
             {
+              "external": true,
               "kind": "call",
-              "resolution": "unresolved",
+              "resolution": "semantic",
               "span": {
                 "end": {
                   "col": 60,

@@ -70,9 +70,8 @@
           },
           "references": [
             {
-              "external": true,
               "kind": "call",
-              "resolution": "syntactic",
+              "resolution": "unresolved",
               "span": {
                 "end": {
                   "col": 28,
@@ -83,7 +82,7 @@
                   "line": 4
                 }
               },
-              "to": "./types::make"
+              "to": "src/types::make"
             }
           ]
         }

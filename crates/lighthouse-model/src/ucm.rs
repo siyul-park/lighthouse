@@ -55,7 +55,8 @@ pub enum Capability {
     SemanticReferences,
     /// Every call written with a name is a reference, whoever declares what it
     /// calls: a rule about calls to the standard library or to a dependency
-    /// reads them. A language without it has no such rule applied.
+    /// reads them. A rule that requires it is not applicable to a language without it,
+    /// with a notice.
     Calls,
     /// Symbols carry an [`Symbol::extent`]: the full declaration range.
     Extent,

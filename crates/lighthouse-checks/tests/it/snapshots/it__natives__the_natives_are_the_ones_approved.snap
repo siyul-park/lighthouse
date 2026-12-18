@@ -100,8 +100,8 @@ module.imports v1 {"items":{"type":"string"},"type":"array"}
 module.tests v1 {"items":{"type":"string"},"type":"array"}
 reference.kind v1 {"type":"string"}
 reference.resolution v1 {"type":"string"}
-reference.from v1 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}
-reference.to v1 {"type":["object","null"]}
+reference.from v2 {"oneOf":[{"$ref":"#/$defs/symbol"},{"properties":{"external":{"type":"boolean"},"id":{"type":"string"},"kind":{"const":"module"},"module":{"type":"string"},"name":{"type":"string"},"qualified_name":{"type":"string"}},"type":"object"}]}
+reference.to v2 {"type":["object","null"]}
 reference.id v1 {"type":"string"}
 reference.file v1 {"type":"string"}
 reference.line v1 {"type":"integer"}

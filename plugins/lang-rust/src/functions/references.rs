@@ -89,8 +89,13 @@ impl Walker<'_> {
                 if recursive {
                     self.event(FlowKind::Recursion);
                 }
-            } else if p.qself.is_none() && matches!(hit, Hit::Unknown | Hit::Assoc(..)) {
-                self.outside_call(&p.path);
+            } else if let Some(at) = last_ident(&p.path) {
+                match &hit {
+                    _ if p.qself.is_some() => self.outside_qself(at),
+                    Hit::Assoc(owner, name) => self.outside_assoc(owner, name, at),
+                    Hit::Unknown => self.outside_call(&p.path),
+                    _ => {}
+                }
             }
             self.visit_path(&p.path);
         } else {
@@ -116,6 +121,12 @@ impl Walker<'_> {
         self.outside_path(path, "");
     }
 
+    /// A call written `<T as Trait>::f()` names a function by its last segment
+    /// alone: the type is not the project's to say.
+    fn outside_qself(&mut self, at: &syn::Ident) {
+        self.record_outside(at.to_string(), Resolution::Unresolved, false, at);
+    }
+
     /// A macro invocation names a macro, whoever declares it; the `!` is part of
     /// the name.
     pub(super) fn macro_call(&mut self, path: &syn::Path) {
@@ -124,32 +135,21 @@ impl Walker<'_> {
 
     /// Records the call of `path` with `suffix` after its last segment. Its
     /// first segment is what a `use` binds it to; a path that then leaves the
-    /// project (a crate of the standard library or a dependency) is `external`
-    /// and `syntactic`, any other is `unresolved`.
+    /// project (the standard library or a dependency, as the resolver says) is
+    /// `external` and `syntactic`, any other is `unresolved`.
     fn outside_path(&mut self, path: &syn::Path, suffix: &str) {
         let Some(at) = last_ident(path) else {
             return;
         };
-        let mut segs: Vec<String> = path
+        let segs: Vec<String> = path
             .segments
             .iter()
             .map(|s| s.ident.to_string().trim_start_matches("r#").to_owned())
             .collect();
-        let mut bound = false;
-        if let Some(entry) = self
-            .used(&segs[0])
-            .filter(|e| e.name != "*" && !e.path.is_empty())
-        {
-            let mut expanded = entry.path.clone();
-            expanded.extend(segs.drain(1..));
-            segs = expanded;
-            bound = true;
-        }
-        let leaves = !matches!(segs[0].as_str(), "crate" | "self" | "super" | "Self")
-            && !segs[0].starts_with(char::is_uppercase)
-            && self.cx.generics.get(&segs[0]).is_none()
-            && (bound || segs.len() > 1);
-        if let Some(last) = segs.last_mut() {
+        let written = self.idx.written(self.cx.module, &segs, &self.extra);
+        let leaves = written.leaves && self.cx.generics.get(&segs[0]).is_none();
+        let mut path = written.path;
+        if let Some(last) = path.last_mut() {
             last.push_str(suffix);
         }
         let resolution = if leaves {
@@ -157,21 +157,19 @@ impl Walker<'_> {
         } else {
             Resolution::Unresolved
         };
-        self.record_outside(segs.join("::"), resolution, leaves, at);
+        self.record_outside(path.join("::"), resolution, leaves, at);
     }
 
-    /// The `use` of the body or of the module that binds `name`.
-    fn used(&self, name: &str) -> Option<&UseEntry> {
-        self.extra
-            .iter()
-            .rev()
-            .find(|u| u.name == name)
-            .or_else(|| {
-                self.idx.names[self.cx.module]
-                    .uses
-                    .iter()
-                    .find(|u| u.name == name)
-            })
+    /// An associated item of a type of the project that nothing indexed answers
+    /// (a derived or generated function): named by its owner, never external.
+    fn outside_assoc(&mut self, owner: &Sym, name: &str, at: &syn::Ident) {
+        let owner = owner.id.split('#').next().unwrap_or(&owner.id);
+        self.record_outside(
+            format!("{owner}::{name}"),
+            Resolution::Unresolved,
+            false,
+            at,
+        );
     }
 
     fn call_target(&self, hit: &Hit) -> Option<(ReferenceKind, String)> {

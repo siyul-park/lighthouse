@@ -342,16 +342,16 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `col` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `file` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `from` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | docs/rules/attributes.md | 1 | host |
+| `from` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"properties":{"external":{"type":"boolean"},"id":{"type":"string"},"kind":{"const":"module"},"module":{"type":"string"},"name":{"type":"string"},"qualified_name":{"type":"string"}},"type":"object"}]}` | all |  | docs/rules/attributes.md | 2 | host |
 | `id` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `kind` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `resolution` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `to` | native | `{"type":["object","null"]}` | all |  | docs/rules/attributes.md | 1 | host |
+| `to` | native | `{"type":["object","null"]}` | all |  | docs/rules/attributes.md | 2 | host |
 
 - `col`: the column of the identifier that names the target
 - `file`: the path of the file the reference stands in
-- `from`: the declaration that holds the place, a symbol with the fields the check reads of one; at the top level of a file the module, `{kind: module, id, module, name, qualified_name, external}`
+- `from`: the declaration that holds the place, a symbol with the fields the check reads of one; at the top level of a file the module, `{kind: module, id, module, name, qualified_name, external}`, never null
 - `id`: `<from>#<kind>#<qualified_name>#<n>`, `n` counting equal ones in the holder; a module holds by the path of its file
 - `kind`: the kind of the reference: `call`, `read`, `write`, `type` or `import`
 - `line`: the line of the identifier that names the target

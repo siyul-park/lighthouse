@@ -58,7 +58,7 @@ spec:
         (variables.unwraps ? ['unwrap'] : [])"
     - name: found
       expression: variables.matched.filter(k, k in params.kinds)
-    where: size(variables.found)>0
+    where: object.kind == 'call' && size(variables.found)>0
     message: "{{ variables.found[0] == 'unwrap' ? '.' + variables.what + '() can panic in ' + object.from.name
       + ': return an error instead' : variables.what + ' can panic in ' + object.from.name +
       ': return an error instead' }}"

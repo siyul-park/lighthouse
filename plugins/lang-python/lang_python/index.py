@@ -39,7 +39,7 @@ def _reference_of(kind: ReferenceKind, to: Target, span: Span, resolution: Resol
     return reference
 
 
-def _outside(reference: Reference) -> bool:
+def _is_outside(reference: Reference) -> bool:
     """Whether a reference names what the project does not declare: it is no target of a test."""
     return reference.get("external", False) or reference["resolution"] == "unresolved"
 
@@ -101,7 +101,7 @@ class Unit:
             return
         self.seen.add(key)
         hold(self.references, source, reference)
-        if reference["kind"] != "import" and "symbol" in source and not _outside(reference):
+        if reference["kind"] != "import" and "symbol" in source and not _is_outside(reference):
             self.targets.setdefault(source["symbol"], {})[reference["to"]] = None
 
     def index(self) -> Indexed:

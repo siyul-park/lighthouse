@@ -409,6 +409,24 @@ impl World {
             .collect()
     }
 
+    /// The symbols `rule` reports its findings about, in report order.
+    pub fn owners(&self, rule: &str, options: Value) -> Vec<Option<String>> {
+        let design = Checks::new(
+            &lighthouse_test_support::composition(),
+            "design",
+            lighthouse_test_support::bundled(),
+        )
+        .unwrap();
+        let subject = Subject {
+            plugin: &design,
+            id: "design",
+        };
+        self.diagnose_in(&subject, rule, options)
+            .into_iter()
+            .map(|d| d.symbol)
+            .collect()
+    }
+
     /// The fingerprints of what `rule` reports, in report order.
     pub fn fingerprints(&self, rule: &str, options: Value) -> Vec<String> {
         let design = Checks::new(
