@@ -246,7 +246,8 @@ impl World {
                 symbol: Some(named.to_owned()),
                 exported: None,
             });
-        self.edge(ReferenceKind::Type, function, ty);
+        let line = self.line_of(function);
+        self.edge_at(ReferenceKind::Type, function, ty, line);
     }
 
     pub fn edge(&mut self, kind: ReferenceKind, from: &Symbol, to: &Symbol) {

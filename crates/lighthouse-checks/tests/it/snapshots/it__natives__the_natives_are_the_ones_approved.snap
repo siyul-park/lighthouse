@@ -51,7 +51,7 @@ symbol.configures v1 {"type":"string"}
 symbol.constructor_named v1 {"type":"boolean"}
 symbol.param_structs v1 {"items":{"type":"object"},"type":"array"}
 symbol.role v1 {"type":"string"}
-symbol.envy v3 {"additionalProperties":false,"properties":{"count":{"type":"integer"},"entry":{"type":"boolean"},"member_names":{"items":{"type":"string"},"type":"array"},"others":{"items":{"type":"string"},"type":"array"},"same_module":{"type":"boolean"},"target":{"type":"string"},"target_name":{"type":"string"}},"type":"object"}
+symbol.envy v4 {"additionalProperties":false,"properties":{"count":{"type":"integer"},"entry":{"type":"boolean"},"member_names":{"items":{"type":"string"},"type":"array"},"others":{"items":{"type":"string"},"type":"array"},"same_module":{"type":"boolean"},"target":{"type":"string"},"target_name":{"type":"string"}},"type":"object"}
 symbol.file_uses v1 {"items":{"type":"object"},"type":"array"}
 symbol.load_after v1 {"items":{"type":"object"},"type":"array"}
 symbol.load_before v1 {"items":{"type":"object"},"type":"array"}

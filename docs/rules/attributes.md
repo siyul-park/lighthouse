@@ -70,7 +70,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `doc` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `documented` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `end_line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `envy` | native | `{"additionalProperties":false,"properties":{"count":{"type":"integer"},"entry":{"type":"boolean"},"member_names":{"items":{"type":"string"},"type":"array"},"others":{"items":{"type":"string"},"type":"array"},"same_module":{"type":"boolean"},"target":{"type":"string"},"target_name":{"type":"string"}},"type":"object"}` | all |  | Lanza and Marinescu 2006, Object-Oriented Metrics in Practice (ATFD, FDP) | 3 | host |
+| `envy` | native | `{"additionalProperties":false,"properties":{"count":{"type":"integer"},"entry":{"type":"boolean"},"member_names":{"items":{"type":"string"},"type":"array"},"others":{"items":{"type":"string"},"type":"array"},"same_module":{"type":"boolean"},"target":{"type":"string"},"target_name":{"type":"string"}},"type":"object"}` | all |  | Lanza and Marinescu 2006, Object-Oriented Metrics in Practice (ATFD, FDP) | 4 | host |
 | `file` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `file_stem` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `file_test` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |

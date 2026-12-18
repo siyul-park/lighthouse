@@ -380,7 +380,7 @@ pub(super) const HOST: &[HostNative] = &[
         "the other type the method uses more than its own",
         "Lanza and Marinescu 2006, Object-Oriented Metrics in Practice (ATFD, FDP)",
     )
-    .revised(3),
+    .revised(4),
     row(
         AttributeSubject::Symbol,
         "file_uses",

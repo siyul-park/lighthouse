@@ -113,6 +113,18 @@ fn feature_envy_counts_a_type_only_the_signature_names_as_the_type_the_function_
 }
 
 #[test]
+fn feature_envy_keeps_the_type_a_body_names_beside_the_signature() {
+    // `summary(s Store)` that also declares a `Store` of its own builds or
+    // holds an instance: the members it uses are its own.
+    let (mut w, summary) = envious(&["items", "total", "extra"]);
+    let store = w.symbol("m", "Store", SymbolKind::Type, "m/a.ucm");
+    w.takes(&summary, &store);
+    let line = w.line_of(&summary) + 2;
+    w.edge_at(ReferenceKind::Type, &summary, &store, line);
+    assert!(envy(&w, json!({})).is_empty());
+}
+
+#[test]
 fn feature_envy_needs_enough_members_and_no_other_type() {
     let (w, _) = envious(&["items"]);
     assert!(envy(&w, json!({})).is_empty(), "one member");
