@@ -37,7 +37,7 @@ pub use events::EventsSpec;
 pub use fixing::{FixEnvironment, FixPolicy, FixSpec};
 use globset::{GlobBuilder, GlobSetBuilder};
 pub use layers::{BUNDLED, Entry, Layer, Layers};
-use lighthouse_model::{Duration, Options, Severity, documents, resource};
+use lighthouse_model::{AttributeParams, Duration, Options, Severity, documents, resource};
 pub use lighthouse_model::{Format, Metadata, Resource};
 pub use lighthouse_process::Policy;
 use lighthouse_protocol::Selector;
@@ -447,6 +447,33 @@ impl Config {
         }
         self.rules
             .insert(id.to_owned(), RuleConfig::new(Some(level)));
+        self.resolved = Resolved::default();
+        self
+    }
+
+    /// The same configuration with the options `params` set over those of
+    /// rule `id`, which is enabled at `level` when the project does not say:
+    /// how an example sets the options of its rule.
+    pub fn with_rule_params(mut self, id: &str, level: Severity, params: &Options) -> Self {
+        let rule = self
+            .rules
+            .entry(id.to_owned())
+            .or_insert_with(|| RuleConfig::new(Some(level)));
+        rule.params.extend(params.clone());
+        self.resolved = Resolved::default();
+        self
+    }
+
+    /// The same configuration with the params `attributes` set over those it
+    /// has: how an example sets the params of the attributes its rule reads.
+    pub fn with_attribute_params(mut self, attributes: &AttributeParams) -> Self {
+        for (id, params) in attributes {
+            self.attributes
+                .entry(id.clone())
+                .or_default()
+                .params
+                .extend(params.clone());
+        }
         self.resolved = Resolved::default();
         self
     }

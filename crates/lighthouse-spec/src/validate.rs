@@ -467,6 +467,17 @@ fn example(rule: &Rule, example: &Example) -> Result<(), Error> {
             "an invalid example expects at least one diagnostic".to_owned(),
         ));
     }
+    for path in example
+        .expect
+        .iter()
+        .filter_map(|expect| expect.path.as_ref())
+    {
+        if !paths.contains(path) {
+            return Err(fail(format!(
+                "expects a diagnostic in `{path}`, which is not a file of the example"
+            )));
+        }
+    }
     let mut conflicts = BTreeSet::new();
     for other in &example.conflicts {
         if other == id

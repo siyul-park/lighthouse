@@ -44,7 +44,7 @@ A rule is a `Rule` resource committed with the catalog (see
 | Meaning (hashed into the meaning version) | `requirement` (RFC 2119 wording, exceptions included), `scope`, `severity`, `params`, `languages.<id>.params` |
 | Record (ADR) | `title`, `context` (why), `consequences`, `status`, `supersedes` |
 | Enforcement | `check` (optional; none = documentation), `fix` (optional) |
-| Examples | `examples`: authored judgments (`valid`, `invalid`, `fixed`); an invalid example names the lines it fires on (`expect`, at least one). With no model asked, `rule test` asserts the subjects a model would judge as selected and counts them in `review`, neither a pass nor a failure; `rule eval` measures their verdicts |
+| Examples | `examples`: authored judgments (`valid`, `invalid`, `fixed`); an invalid example names the lines it fires on (`expect`, at least one; a `path` names the file when the example has several). With no model asked, `rule test` asserts the subjects a model would judge as selected and counts them in `review`, neither a pass nor a failure; `rule eval` measures their verdicts |
 | Provenance | `provenance`: PROV `wasDerivedFrom` (papers, source documents, issues, signals) |
 
 - `status` follows MADR: `proposed`, `accepted`, `rejected`, `deprecated`, `superseded`.

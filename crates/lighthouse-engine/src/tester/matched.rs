@@ -45,6 +45,7 @@ pub struct Hit {
 
 /// A finding or candidate of the checker.
 struct Seen {
+    file: String,
     line: u32,
     message: String,
     fingerprint: String,
@@ -89,6 +90,7 @@ pub fn matched(example: &Example, checker: &str, run: &Run, candidates_meet: boo
             .iter()
             .filter(|d| d.rule_id == checker)
             .map(|d| Seen {
+                file: d.file.to_string_lossy().replace('\\', "/"),
                 line: d.span.start.line,
                 message: d.message.clone(),
                 fingerprint: d.fingerprint.as_str().to_owned(),
@@ -109,7 +111,9 @@ pub fn matched(example: &Example, checker: &str, run: &Run, candidates_meet: boo
         ..Matched::default()
     };
     for expect in &example.expect {
-        let at = |seen: &Seen| seen.line == expect.line;
+        let at = |seen: &Seen| {
+            seen.line == expect.line && expect.path.as_ref().is_none_or(|path| *path == seen.file)
+        };
         let lacking = |message: &str| {
             expect
                 .message
@@ -175,12 +179,16 @@ mod tests {
     use super::*;
 
     fn diagnostic(line: u32, message: &str, review: bool) -> Diagnostic {
+        in_file("a.txt", line, message, review)
+    }
+
+    fn in_file(file: &str, line: u32, message: &str, review: bool) -> Diagnostic {
         let at = Position { line, col: 1 };
         let mut found = Diagnostic::new(
             "p/a",
             Severity::Warn,
             message,
-            "a.txt",
+            file,
             Span { start: at, end: at },
             Fingerprint::new("p/a", "a.txt", &format!("{line}{message}")),
         );
@@ -199,6 +207,7 @@ mod tests {
                 .iter()
                 .map(|(line, message)| Expect {
                     line: *line,
+                    path: None,
                     message: message.map(str::to_owned),
                 })
                 .collect(),
@@ -296,5 +305,29 @@ mod tests {
         let met = matched(&own, "p/other", &run(&[(1, "bad")], &[]), true);
 
         assert_eq!(met.missing, [1]);
+    }
+
+    #[test]
+    fn a_line_with_a_path_is_met_only_in_that_file() {
+        let seen = Run {
+            diagnostics: vec![
+                in_file("parse.py", 4, "bad", false),
+                in_file("test_parse.py", 4, "bad", false),
+            ],
+            ..Run::default()
+        };
+        let expecting = |paths: &[&str]| {
+            let mut own = example(ExampleKind::Invalid, &vec![(4, None); paths.len()]);
+            for (expect, path) in own.expect.iter_mut().zip(paths) {
+                expect.path = Some((*path).to_owned());
+            }
+            matched(&own, "p/a", &seen, false)
+        };
+
+        assert_eq!(expecting(&["parse.py", "test_parse.py"]).failure(), None);
+        let one = expecting(&["test_parse.py"]);
+        assert_eq!(one.missing, Vec::<u32>::new());
+        assert_eq!(one.unexpected, [(4, "bad".to_owned())]);
+        assert_eq!(expecting(&["other.py"]).missing, [4]);
     }
 }

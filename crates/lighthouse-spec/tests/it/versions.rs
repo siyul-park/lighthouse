@@ -70,6 +70,7 @@ mod write {
                     canonical: false,
                     expect: vec![Expect {
                         line: 3,
+                        path: None,
                         message: Some("F".into()),
                     }],
                     params: Map::from_iter([("max".to_owned(), json!(1))]),

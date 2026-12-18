@@ -269,6 +269,30 @@ fn an_invalid_example_without_expect_is_refused() {
 }
 
 #[test]
+fn an_expect_names_a_file_of_its_example() {
+    let at = |path: &str| {
+        format!(
+            "  severity: info\n  check:\n    type: cel\n    select: file\n    where: 'true'\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1, path: {path} }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: y }}]\n"
+        )
+    };
+    Catalog::from_files(
+        with(
+            "p/s/a.yaml",
+            &rule("p/a", &format!("{SPEC}{}", at("a.txt"))),
+        ),
+        &lighthouse_test_support::cel(),
+    )
+    .unwrap();
+    rejected(
+        with(
+            "p/s/a.yaml",
+            &rule("p/a", &format!("{SPEC}{}", at("b.txt"))),
+        ),
+        "expects a diagnostic in `b.txt`, which is not a file of the example",
+    );
+}
+
+#[test]
 fn a_param_key_is_snake_case_words() {
     let keyed = |key: &str| options("integer", "1", "").replace("max:", &format!("{key}:"));
     for key in ["max_words", "utf8", "max"] {
