@@ -71,7 +71,7 @@ impl RuleTester<'_> {
         )?;
         Ok(Engine::new(registry, config, self.catalog, dir)
             .map_err(|e| e.to_string())?
-            .with_models(ModelOptions::default()))
+            .with_models(ModelOptions::candidates_only()))
     }
 }
 
