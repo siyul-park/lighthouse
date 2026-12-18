@@ -12,7 +12,7 @@ Derived from: Ousterhout, A Philosophy of Software Design, chs. 4 and 9
 
 | param | default | meaning |
 | --- | --- | --- |
-| `limits` | `{"direct_declarations":3}` | Direct declaration count above which code beside a language directory is a warning rather than a model-review candidate. |
+| `limits` | `{"direct_declarations":3}` | Direct declaration count above which code beside a language directory is a warning. |
 
 invalid with `limits: {"direct_declarations":3}`:
 

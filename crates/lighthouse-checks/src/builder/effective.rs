@@ -93,6 +93,17 @@ pub(super) fn named_params(summary: &FunctionSummary) -> impl Iterator<Item = &s
         .filter_map(|p| p.symbol.as_deref())
 }
 
+/// The project types the parameters and results name, as kind-less ids.
+pub(super) fn signature_types(summary: &FunctionSummary) -> impl Iterator<Item = &str> {
+    named_params(summary).chain(
+        summary
+            .signature
+            .results
+            .iter()
+            .filter_map(|t| t.symbol.as_deref()),
+    )
+}
+
 /// Who takes and touches which type in the project.
 pub fn takers(project: &dyn Model) -> Takers {
     let mut index = Takers::default();

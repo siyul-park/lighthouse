@@ -33,6 +33,8 @@ spec:
       body: |
         package sample
         func Load() error { return storage.Get() }
+    expect:
+    - line: 2
   - name: valid-contract
     language: go
     kind: valid
@@ -64,6 +66,8 @@ spec:
                 return read(path)
             except RuntimeError as e:
                 raise RuntimeError(str(e)) from e
+    expect:
+    - line: 4
   - name: python-boundary-adds-operation
     language: python
     kind: valid

@@ -46,3 +46,28 @@ fn validate_paths() {
     let missing = lighthouse_session::validate_paths(&session, &[dir.path().join("none")], false);
     assert!(missing.err().unwrap().to_string().contains("no such file"));
 }
+
+#[test]
+fn validate_paths_with_examples_lists_the_examples_left_to_review() {
+    let dir = project_with("error", UNSANDBOXED);
+    write(
+        dir.path(),
+        ".lighthouse/rules/suspect.yaml",
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/suspect\n  uid: 3f1c9a52-6d7e-4b8a-9c10-2e4f5a6b7c8d\nspec:\n  title: Suspect\n  context: A suspect file is for a model.\n  scope: { subject: file }\n  requirement: A file MUST NOT be suspect.\n  severity: warn\n  check:\n    type: cel\n    select: file\n    where: 'false'\n    abstain: object.path.startsWith('bad')\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: bad.txt, body: x }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: good.txt, body: x }]\n",
+    );
+    let session = session(dir.path());
+    let rules = dir.path().join(".lighthouse/rules");
+
+    let with =
+        lighthouse_session::validate_paths(&session, std::slice::from_ref(&rules), true).unwrap();
+    let without = lighthouse_session::validate_paths(&session, &[rules], false).unwrap();
+
+    assert!(with.problems.is_empty(), "{:?}", with.problems);
+    assert_eq!(with.review.len(), 1, "{:?}", with.review);
+    assert!(
+        with.review[0].contains("local/suspect bad:"),
+        "{:?}",
+        with.review
+    );
+    assert!(without.review.is_empty());
+}

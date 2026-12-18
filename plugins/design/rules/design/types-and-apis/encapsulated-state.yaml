@@ -34,6 +34,8 @@ spec:
 
         type Session struct { Token string; Expiry time.Time }
         func Refresh(s *Session) { s.Token = renew(); s.Expiry = time.Now().Add(time.Hour) }
+    expect:
+    - line: 4
   - name: valid-contract
     language: go
     kind: valid
@@ -63,6 +65,8 @@ spec:
         def refresh(session: Session, token: str) -> None:
             session.token = token
             session.expiry = time.time() + 3600
+    expect:
+    - line: 10
   - name: python-state-changed-through-its-owner
     language: python
     kind: valid

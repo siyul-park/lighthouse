@@ -38,6 +38,8 @@ spec:
         func (DefaultStoreFactory) New() *Store { return &Store{} }
         type Store struct{}
         func Open() *Store { return DefaultStoreFactory{}.New() }
+    expect:
+    - line: 3
   - name: valid-contract
     language: go
     kind: valid
@@ -65,6 +67,8 @@ spec:
                     in_word = True
                     n += 1
             return n
+    expect:
+    - line: 1
   - name: python-reuses-stdlib
     language: python
     kind: valid

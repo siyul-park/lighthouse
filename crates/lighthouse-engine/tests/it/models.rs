@@ -259,3 +259,24 @@ fn engine_set_models() {
 
     assert!(engine.model("work/some/model:free").is_ok());
 }
+
+#[test]
+fn candidates_only_asks_no_model_and_keeps_every_subject_a_rule_suspects() {
+    let only = ModelOptions::candidates_only();
+
+    assert!(only.off && only.collect);
+    assert!(!only.all && only.fingerprints.is_none() && only.attached.is_empty());
+}
+
+#[test]
+fn the_notice_of_rules_whose_model_check_did_not_run_is_told_from_the_rest() {
+    let listed = "no model is bound: the model check of 1 rule(s) did not run, their subjects are left to review (a/b)";
+    assert!(lighthouse_engine::is_unjudged_notice(listed));
+    assert!(lighthouse_engine::is_unjudged_notice(
+        &listed.replace("no model is bound", "models are off")
+    ));
+    assert!(!lighthouse_engine::is_unjudged_notice(
+        "go/cross-build: analysis incomplete"
+    ));
+    assert!(!lighthouse_engine::is_unjudged_notice("no model is bound"));
+}

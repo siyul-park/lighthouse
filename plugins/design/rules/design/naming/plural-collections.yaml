@@ -33,6 +33,8 @@ spec:
         package sample
         type Store struct { item []Item; users User }
         func (s Store) GetItems() []Item { return s.item }
+    expect:
+    - line: 2
   - name: valid-contract
     language: go
     kind: valid
@@ -51,6 +53,8 @@ spec:
     - path: src/lib.rs
       body: |-
         pub struct Store { pub item: Vec<String> }
+    expect:
+    - line: 1
   - name: rust-plural-collection-name
     language: rust
     kind: valid
@@ -67,6 +71,8 @@ spec:
       body: |-
         def total(item: list[int]) -> int:
             return sum(item)
+    expect:
+    - line: 1
   - name: python-plural-collection
     language: python
     kind: valid

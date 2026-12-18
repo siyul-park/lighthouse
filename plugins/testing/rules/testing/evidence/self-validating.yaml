@@ -35,6 +35,8 @@ spec:
       body: |
         package sample
         func TestOutput(t *testing.T) { fmt.Println(run()) /* inspect output manually */ }
+    expect:
+    - line: 2
   - name: valid-contract
     language: go
     kind: valid
@@ -55,6 +57,8 @@ spec:
 
         def test_get() -> None:
             print(get("ab"))
+    expect:
+    - line: 4
   - name: python-asserts-the-result
     language: python
     kind: valid

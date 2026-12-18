@@ -1,6 +1,6 @@
 //! Authoring project-local rules. A change is written to
 //! `.lighthouse/rules` only after the candidate layer loads, its checks
-//! compile and every example passes the whole engine; a rejected change leaves
+//! compile and every example passes the whole engine or is listed for review; a rejected change leaves
 //! the project exactly as it was.
 
 use std::{

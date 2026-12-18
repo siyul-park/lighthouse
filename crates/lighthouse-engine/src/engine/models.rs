@@ -38,6 +38,10 @@ pub(super) const MAX_QUESTIONS: usize = 32;
 /// subject's place in the sample a share between 0 and 1.
 const SAMPLE_SPAN: f64 = 4_294_967_296.0;
 
+/// Why the model check of a rule did not run, as its notice opens.
+const OFF: &str = "models are off";
+const UNBOUND: &str = "no model is bound";
+
 /// What a run needs to ask models: who is bound, how much may be spent, and
 /// where answers are kept.
 pub(super) struct RunModels<'a> {
@@ -302,6 +306,29 @@ impl<'a> RunModels<'a> {
             ));
         }
         notes
+    }
+
+    /// The notice for the rules of `rules` whose model check did not run: no
+    /// model is bound to them, or models are off. Their subjects are not
+    /// counted, for finding them takes the `abstain` of each, which a run that
+    /// asks no model does not evaluate.
+    pub(super) fn unjudged(&self, rules: &[&dyn lighthouse_plugin::Rule]) -> Option<String> {
+        let mut ids: Vec<&str> = rules
+            .iter()
+            .filter(|rule| rule.reviews())
+            .map(|rule| rule.manifest().id.as_str())
+            .filter(|id| !self.asks(id))
+            .collect();
+        if ids.is_empty() {
+            return None;
+        }
+        ids.sort_unstable();
+        let why = if self.off { OFF } else { UNBOUND };
+        Some(format!(
+            "{why}: the model check of {} rule(s) did not run, their subjects are left to review ({})",
+            ids.len(),
+            ids.join(", ")
+        ))
     }
 
     /// The layers that judge the rule, most specific binding first:
@@ -695,6 +722,17 @@ impl Models for RunModels<'_> {
 /// The model as evidence names it: `<provider>/<model>@<version>`.
 pub(super) fn named(model: &Model) -> String {
     format!("{}@{}", model.id, model.version)
+}
+
+/// Whether `notice` is the one that lists the rules whose model check did not
+/// run, for a run that asked no model.
+#[must_use]
+pub fn is_unjudged_notice(notice: &str) -> bool {
+    [OFF, UNBOUND].iter().any(|why| {
+        notice
+            .strip_prefix(why)
+            .is_some_and(|rest| rest.starts_with(':'))
+    })
 }
 
 /// Whether exploring takes the subject: the same subjects every run, a share

@@ -123,15 +123,13 @@ fn checked_rules_carry_runnable_examples() {
         .rules()
         .filter(|d| d.automated())
     {
-        let model_route = rule.check.as_ref().is_some_and(|check| {
-            matches!(&check.kind, lighthouse_spec::CheckKind::Cel(cel) if cel.abstain.is_some())
-        });
-        let invalid = rule.examples.iter().find(|e| {
-            e.kind == lighthouse_spec::ExampleKind::Invalid && (!e.expect.is_empty() || model_route)
-        });
+        let invalid = rule
+            .examples
+            .iter()
+            .find(|e| e.kind == lighthouse_spec::ExampleKind::Invalid && !e.expect.is_empty());
         assert!(
             invalid.is_some(),
-            "{} has no invalid example or model-review candidate",
+            "{} has no invalid example that expects a diagnostic",
             rule.id()
         );
     }

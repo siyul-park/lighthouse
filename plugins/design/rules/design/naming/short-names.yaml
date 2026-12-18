@@ -46,6 +46,8 @@ spec:
         package sample
 
         func x() string { return "x" }
+    expect:
+    - line: 3
   - name: descriptive-go-name
     language: go
     kind: valid
@@ -64,6 +66,8 @@ spec:
     - path: src/lib.rs
       body: |-
         fn x() -> &'static str { "x" }
+    expect:
+    - line: 1
   - name: descriptive-rust-name
     language: rust
     kind: valid

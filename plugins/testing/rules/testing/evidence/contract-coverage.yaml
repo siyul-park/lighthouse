@@ -38,6 +38,8 @@ spec:
       body: |
         package sample
         func TestBehavior(t *testing.T) { run(); if got := state(); got != "unexpected" { t.Fatal() } }
+    expect:
+    - line: 2
   - name: valid-contract
     language: go
     kind: valid
@@ -64,6 +66,8 @@ spec:
 
         def test_parse_port() -> None:
             assert parse_port("80") == 80
+    expect:
+    - line: 4
   - name: python-success-and-failure-tested
     language: python
     kind: valid

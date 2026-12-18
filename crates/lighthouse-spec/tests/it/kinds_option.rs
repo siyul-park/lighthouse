@@ -18,6 +18,7 @@ const CHECK: &str = "  check:
       language: go
       kind: invalid
       files: [{ path: a.go, body: x }]
+      expect: [{ line: 1 }]
     - name: good
       language: go
       kind: valid

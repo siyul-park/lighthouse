@@ -16,8 +16,8 @@ export interface TestCall {
   suite: boolean;
 }
 
-/** The test a call declares: `describe("x", fn)`, `it.skip("x", fn)`, `test.each(rows)("x", fn)`. */
-export function testCallOf(call: ts.CallExpression): TestCall | undefined {
+/** What the callee of a call says it is: `describe`, `it.skip`, `test.each(rows)`; none when it is no test call. */
+export function calleeOf(call: ts.CallExpression): { each: boolean; suite: boolean } | undefined {
   let each = false;
   let suite = false;
   let current: ts.Expression = call.expression;
@@ -26,7 +26,7 @@ export function testCallOf(call: ts.CallExpression): TestCall | undefined {
     if (ts.isIdentifier(current)) {
       if (!TEST_NAMES.has(current.text)) return undefined;
       suite = SUITE_NAMES.has(current.text);
-      break;
+      return { each, suite };
     }
     if (ts.isPropertyAccessExpression(current)) {
       each ||= current.name.text === "each";
@@ -37,6 +37,13 @@ export function testCallOf(call: ts.CallExpression): TestCall | undefined {
       return undefined;
     }
   }
+}
+
+/** The test a call declares: `describe("x", fn)`, `it.skip("x", fn)`, `test.each(rows)("x", fn)`. */
+export function testCallOf(call: ts.CallExpression): TestCall | undefined {
+  const callee = calleeOf(call);
+  if (callee === undefined) return undefined;
+  const { each, suite } = callee;
   const [first] = call.arguments;
   if (first === undefined || !ts.isStringLiteralLike(first)) return undefined;
   const callback = [...call.arguments]
@@ -87,9 +94,9 @@ export function nestingOf(node: ts.Node | undefined): number {
   return deepest;
 }
 
-/** Whether a test runs over rows written in the file: `.each`, or a loop over a literal array of rows. */
+/** Whether a test runs over rows written in the file: `.each`, a loop over a literal array of rows, or a suite of `.each` cases. */
 export function isTable(call: TestCall, file: ts.SourceFile): boolean {
-  if (call.each) return true;
+  if (call.each || holdsEachCase(call)) return true;
   const body = call.callback?.body;
   if (body === undefined) return false;
   const arrays = new Map<string, ts.ArrayLiteralExpression>();
@@ -122,6 +129,21 @@ export function isTable(call: TestCall, file: ts.SourceFile): boolean {
   };
   find(body);
   return table;
+}
+
+/** Whether a suite declares an `.each` case of its own, not one of a nested suite: its cases are a table. */
+function holdsEachCase(call: TestCall): boolean {
+  if (!call.suite || call.callback?.body === undefined) return false;
+  let found = false;
+  const visit = (node: ts.Node): void => {
+    if (found) return;
+    const nested = ts.isCallExpression(node) ? calleeOf(node) : undefined;
+    if (nested?.suite === true) return;
+    if (nested?.each === true) found = true;
+    else ts.forEachChild(node, visit);
+  };
+  visit(call.callback.body);
+  return found;
 }
 
 function isRow(element: ts.Expression): boolean {

@@ -36,6 +36,8 @@ spec:
       body: |
         package sample
         func TestStore(t *testing.T) { got := store.Get(); if got != want { t.Fatal() }; t.Run("missing", func(t *testing.T) { store.GetMissing() }) }
+    expect:
+    - line: 2
   - name: valid-contract
     language: go
     kind: valid
@@ -64,13 +66,15 @@ spec:
       body: |-
         from store import Store
 
-        store = Store()
-        store.put("a", 1)
-        assert store.get("a") == 1
 
-
-        def test_get_of_a_missing_key_is_none() -> None:
-            assert store.get("b") is None
+        def test_store(subtests) -> None:
+            store = Store()
+            store.put("a", 1)
+            assert store.get("a") == 1
+            with subtests.test(msg="missing"):
+                assert store.get("b") is None
+    expect:
+    - line: 4
   - name: python-setup-in-a-fixture-assertions-in-cases
     language: python
     kind: valid

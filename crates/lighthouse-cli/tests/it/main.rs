@@ -40,6 +40,7 @@ mod markdown_cache;
 mod mcp;
 mod mcp_contract;
 mod mcp_warm;
+mod model_checks;
 mod models;
 mod models_plugin;
 mod plugin_programs;

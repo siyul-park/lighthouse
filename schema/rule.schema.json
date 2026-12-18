@@ -553,7 +553,7 @@
           "type": "array"
         },
         "expect": {
-          "description": "Diagnostics an invalid example must produce.",
+          "description": "Diagnostics an invalid example must produce, at least one; for a check\na model decides, the line of each subject it must fail.",
           "items": {
             "$ref": "#/$defs/Expect"
           },

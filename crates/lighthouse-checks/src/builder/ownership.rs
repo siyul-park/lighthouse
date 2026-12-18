@@ -4,10 +4,13 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use lighthouse_model::ucm::{Model, Symbol, SymbolId, SymbolKind, Visibility};
+use lighthouse_model::ucm::{Model, Node, Symbol, SymbolId, SymbolKind, Target, Visibility};
 use serde_json::{Value, json};
 
-use super::{Builder, effective::named_params};
+use super::{
+    Builder,
+    effective::{named_params, signature_types},
+};
 use crate::layout;
 
 impl Builder<'_> {
@@ -45,13 +48,22 @@ impl Builder<'_> {
         }
         let mut members: BTreeMap<&SymbolId, BTreeSet<&str>> = BTreeMap::new();
         // A function that names a type itself (a literal, `var x T`) builds
-        // or holds an instance of it: its members are the function's own.
+        // or holds an instance of it: its members are the function's own. A
+        // type its signature names is the type it takes or returns, which
+        // some providers state as a reference of the function and others do
+        // not: it is no more than the use of its members says.
+        let signed = project
+            .function(&symbol.id)
+            .map_or_else(BTreeSet::new, |f| {
+                signature_types(f).collect::<BTreeSet<_>>()
+            });
         let named: BTreeSet<&SymbolId> = used
             .iter()
             .filter(|id| {
                 project
                     .symbol(id)
                     .is_some_and(|s| s.kind == SymbolKind::Type)
+                    && !(signed.contains(id.qualified()) && only_in_signature(project, symbol, id))
             })
             .collect();
         for id in used {
@@ -131,6 +143,30 @@ fn sole_owner(callers: &[&Symbol]) -> Option<String> {
     owners
         .all(|o| o.as_deref() == Some(first.as_str()))
         .then_some(first)
+}
+
+/// Whether `function` names the type `ty` only where it declares its
+/// signature: every reference it holds to `ty` is on the line of its
+/// declaration. A provider that states references in signatures gives it one
+/// for each mention; one that reads bodies only gives it none, so a reference
+/// elsewhere, such as a `var x T` in the body, is the function's own.
+fn only_in_signature(project: &dyn Model, function: &Symbol, ty: &SymbolId) -> bool {
+    let Some(place) = project.place(&function.id) else {
+        return false;
+    };
+    project
+        .references_from(&function.id)
+        .filter(|r| names(&r.to, ty))
+        .all(|r| r.span.start.line == place.span.start.line)
+}
+
+/// Whether a reference target names the symbol `id`.
+fn names(target: &Target, id: &SymbolId) -> bool {
+    match target {
+        Target::Resolved(Node::Symbol(found)) => found == id,
+        Target::Path(path) => path == id.as_str() || path == id.qualified(),
+        Target::Resolved(Node::Module(_)) => false,
+    }
 }
 
 /// The type whose member `id` is: not an interface, whose methods any type

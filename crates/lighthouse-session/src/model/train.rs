@@ -94,11 +94,7 @@ fn gather(
             rules: vec![rule.to_owned()],
             store: false,
             cache: false,
-            models: ModelOptions {
-                off: true,
-                collect: true,
-                ..ModelOptions::default()
-            },
+            models: ModelOptions::candidates_only(),
             ..CheckRequest::default()
         },
     )?;

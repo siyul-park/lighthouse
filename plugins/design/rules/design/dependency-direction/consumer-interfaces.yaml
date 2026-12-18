@@ -45,6 +45,8 @@ spec:
         package infra
 
         func Read() string { return "" }
+    expect:
+    - line: 5
   - name: go-import-points-down
     language: go
     kind: valid
@@ -83,6 +85,8 @@ spec:
         class FileStore:
             def read(self) -> str:
                 return ""
+    expect:
+    - line: 4
   - name: python-interface-with-consumer
     language: python
     kind: valid

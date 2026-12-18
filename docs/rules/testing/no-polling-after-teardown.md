@@ -12,7 +12,7 @@ Derived from: Lighthouse, docs/principles/testing.md#evidence
 
 ```go invalid
 package sample
-func TestWorker(t *testing.T) { worker.Start(); t.Cleanup(worker.Stop); require.Eventually(t, worker.Ready, time.Second, time.Millisecond) }
+func TestWorker(t *testing.T) { worker.Start(); worker.Stop(); require.Eventually(t, worker.Ready, time.Second, time.Millisecond) }
 ```
 
 ```go valid

@@ -62,6 +62,7 @@ pub use conflicts::{
 };
 pub use environment::{Environment, Place};
 use models::RunModels;
+pub use models::is_unjudged_notice;
 pub(crate) use phases::in_pool;
 pub(crate) use route::{Member, Refusal, Route, Usage};
 pub(crate) use scopes::Scopes;
@@ -419,6 +420,19 @@ pub struct ModelOptions {
     /// without them is the check without the layer a revision adds, which is
     /// what grading that layer starts from.
     pub attached: BTreeMap<String, String>,
+}
+
+impl ModelOptions {
+    /// No model is asked and every subject a check suspects is kept: what a
+    /// deterministic run, such as `rule test` or training, asserts or labels.
+    #[must_use]
+    pub fn candidates_only() -> Self {
+        Self {
+            off: true,
+            collect: true,
+            ..Self::default()
+        }
+    }
 }
 
 impl Engine {

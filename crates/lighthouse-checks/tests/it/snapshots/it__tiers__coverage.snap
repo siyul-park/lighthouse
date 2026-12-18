@@ -33,8 +33,8 @@ design/file-placement	T	model
 design/general-extraction	T	model
 design/layers	T	outside-fragment:ternary
 design/max-name-words	T	outside-fragment:size
-design/meaningful-separation	T	abstain
-design/module-layout	T	abstain
+design/meaningful-separation	T	no-check
+design/module-layout	T	outside-fragment:ternary
 design/module-placement	T	model
 design/narrow-inputs	T	model
 design/no-caller-dependency	T	model
@@ -67,7 +67,7 @@ design/resource-owner	T	model
 design/scoped-borrows	T	model
 design/short-names	T	abstain
 design/signature-size	T	outside-fragment:concatenation
-design/single-responsibility	T	abstain
+design/single-responsibility	T	outside-fragment:size
 design/state-owner	T	model
 design/stateless-layout	T	model
 design/task-shutdown	T	model

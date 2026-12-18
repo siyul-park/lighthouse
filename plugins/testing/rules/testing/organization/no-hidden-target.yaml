@@ -24,7 +24,7 @@ spec:
     type: cel
     select: test
     where: 'false'
-    abstain: object.target_count == 0 && object.callees.exists(c, c.test_role == 'test-helper')
+    abstain: "object.callees.exists(c, c.test_role == 'test-helper') && !object.callees.exists(c, c.test_role != 'test-helper')"
     message: "{{ object.name + ' reaches production code only through test helpers; review whether the target call and the expected value are visible' }}"
     evidence:
       helpers: object.callees.filter(c, c.test_role == 'test-helper').map(c, c.name)
@@ -63,6 +63,8 @@ spec:
         }
 
         func TestGet(t *testing.T) { assertGetIsOne(t) }
+    expect:
+    - line: 12
   - name: valid-contract
     language: go
     kind: valid
@@ -129,6 +131,8 @@ spec:
             assertGetIsOne();
           });
         });
+    expect:
+    - line: 8
   - name: visible-typescript-valid
     language: typescript
     kind: valid
@@ -168,6 +172,8 @@ spec:
 
         def test_get_is_one() -> None:
             assert_get_is_one()
+    expect:
+    - line: 8
   - name: python-visible-target-valid
     language: python
     kind: valid

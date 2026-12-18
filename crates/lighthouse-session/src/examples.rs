@@ -19,6 +19,8 @@ use crate::{Result, Session, contradictions, rules::Analysis};
 pub(crate) struct Found {
     pub(crate) failures: Vec<String>,
     pub(crate) skipped: Vec<String>,
+    /// The examples whose outcome needs a model's verdict.
+    pub(crate) review: Vec<String>,
     pub(crate) not_applicable: Vec<String>,
     /// The plugins examples need and the registry lacks, with how many
     /// examples each keeps from running.
@@ -38,9 +40,7 @@ pub(crate) struct Found {
 struct Unit {
     language: String,
     rule: String,
-    skipped: Vec<String>,
     not_applicable: Vec<String>,
-    lacking: Vec<(String, usize)>,
     tested: Tested,
 }
 
@@ -111,9 +111,7 @@ fn unit(language: &str, tester: &RuleTester<'_>, rule: &Rule) -> Unit {
     Unit {
         language: language.to_owned(),
         rule: rule.id().to_owned(),
-        skipped: tester.skipped(rule),
         not_applicable: tester.not_applicable(rule),
-        lacking: tester.lacking_plugins(rule).into_iter().collect(),
         tested: tester.tested(rule),
     }
 }
@@ -129,9 +127,10 @@ fn merge(units: Vec<Unit>) -> Found {
                 .map(|line| format!("[{language}] {line}"))
                 .collect()
         };
-        found.skipped.extend(prefixed(unit.skipped));
+        found.skipped.extend(prefixed(unit.tested.skipped));
         found.not_applicable.extend(prefixed(unit.not_applicable));
-        found.lacking.extend(unit.lacking);
+        found.lacking.extend(unit.tested.lacking);
+        found.review.extend(prefixed(unit.tested.review));
         found.spent += unit.tested.spent;
         let total = unit.tested.spent.total();
         found.per_unit.push((unit.rule, language.clone(), total));

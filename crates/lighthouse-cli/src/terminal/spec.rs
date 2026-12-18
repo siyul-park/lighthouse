@@ -36,8 +36,15 @@ pub fn validate(config: Option<&Path>, paths: &[PathBuf], examples: bool) -> Res
     for notice in &report.notices {
         println!("note: {notice}");
     }
+    for line in &report.review {
+        println!("review: {line}");
+    }
+    let review = match report.review.len() {
+        0 => String::new(),
+        n => format!(", {n} example(s) for review"),
+    };
     println!(
-        "validated {} document(s) in {} file(s): {} problem(s)",
+        "validated {} document(s) in {} file(s): {} problem(s){review}",
         report.documents,
         report.files,
         report.problems.len()

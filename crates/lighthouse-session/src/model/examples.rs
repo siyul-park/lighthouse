@@ -4,7 +4,7 @@
 //! invalid example is `fail` where it says it expects a diagnostic; a valid
 //! one is `pass` wherever the check looked.
 
-use lighthouse_engine::{ExampleRun, ModelOptions, Run};
+use lighthouse_engine::{ExampleRun, ModelOptions, Run, matched};
 use lighthouse_ml::{labels::Sample, metrics::Outcome};
 use lighthouse_model::{Diagnostic, Judgment};
 use lighthouse_spec::{Example, ExampleKind, Rule};
@@ -39,35 +39,42 @@ pub(super) fn labels(
         }
         .run(checker, example)
         .map_err(|e| format!("{} {}: {e}", rule.id(), example.name))?;
-        all.extend(of_example(rule.id(), example, &run));
+        all.extend(of_example(rule.id(), checker, example, &run));
     }
     Ok(all)
 }
 
-fn of_example(rule: &str, example: &Example, run: &Run) -> Vec<Sample> {
+fn of_example(rule: &str, checker: &str, example: &Example, run: &Run) -> Vec<Sample> {
     let prefix = format!("example:{rule}:{}", example.name);
     let label =
         |key, judgment, outcome, subject| Sample::example(rule, key, judgment, outcome, subject);
     match example.kind {
-        ExampleKind::Invalid => example
-            .expect
-            .iter()
-            .map(|expect| {
-                let at = |d: &&Diagnostic| d.span.start.line == expect.line;
-                let hit = run
-                    .diagnostics
-                    .iter()
-                    .find(at)
-                    .map(|d| (Outcome::Fail, d))
-                    .or_else(|| run.reviews.iter().find(at).map(|d| (Outcome::Review, d)));
-                label(
-                    format!("{prefix}:{}", expect.line),
-                    Judgment::Fail,
-                    hit.map_or(Outcome::NotApplicable, |(outcome, _)| outcome),
-                    hit.and_then(|(_, d)| run.questions.get(d.fingerprint.as_str()).cloned()),
-                )
-            })
-            .collect(),
+        ExampleKind::Invalid => {
+            let met = matched(example, checker, run, true);
+            example
+                .expect
+                .iter()
+                .zip(&met.hits)
+                .map(|(expect, hit)| {
+                    let outcome = hit.as_ref().map_or(Outcome::NotApplicable, |hit| {
+                        if hit.candidate {
+                            Outcome::Review
+                        } else {
+                            Outcome::Fail
+                        }
+                    });
+                    let subject = hit
+                        .as_ref()
+                        .and_then(|hit| run.questions.get(&hit.fingerprint).cloned());
+                    label(
+                        format!("{prefix}:{}", expect.line),
+                        Judgment::Fail,
+                        outcome,
+                        subject,
+                    )
+                })
+                .collect()
+        }
         ExampleKind::Valid => {
             let state = |fingerprint: &str| {
                 let is = |d: &Diagnostic| d.fingerprint.as_str() == fingerprint;

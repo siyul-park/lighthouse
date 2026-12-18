@@ -19,7 +19,7 @@ pub mod cache;
 pub use engine::{
     CommandModels, Conflicts, Contradicted, Contradictions, EXIT_INCOMPLETE, Engine, Environment,
     FailOn, Found, Gaps, ModelOptions, Nogood, NogoodKind, Orders, Outcome, Overlays, Place, Run,
-    active,
+    active, is_unjudged_notice,
 };
 pub use error::Error;
 pub use fix::{
@@ -28,8 +28,8 @@ pub use fix::{
 };
 pub use tester::{
     Alphabet, Arrangement, Basis, Bounded, Cell, Contradiction, Decl, Edge, ExampleRun, Flagged,
-    Forced, Incomplete, Interference, Kind, Language, MAX_BOUND, Oracle, Plant, Planted, Relation,
-    RuleTester, Scratch, Searched, Shape, Single, Spent, Tested, Unit, Verdict, Visibility,
-    Witness, enumerate, local_rules,
+    Forced, Hit, Incomplete, Interference, Kind, Language, MAX_BOUND, Matched, Oracle, Plant,
+    Planted, Relation, RuleTester, Scratch, Searched, Shape, Single, Spent, Tested, Unit, Verdict,
+    Visibility, Witness, enumerate, local_rules, matched,
 };
 pub use timings::{Detect, FixTimings, Timings};

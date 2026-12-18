@@ -21,6 +21,7 @@ const EXAMPLES: &str = "  examples:
       language: go
       kind: invalid
       files: [{ path: a.go, body: x }]
+      expect: [{ line: 1 }]
       fixed: [{ path: a.go, body: y }]
     - name: good
       language: go

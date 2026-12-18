@@ -25,17 +25,19 @@ spec:
     language: rust
     kind: invalid
     files:
-    - path: sample.go
+    - path: sample.rs
       body: |
         pub struct Parser { input: String }
         pub fn view<'a>(p: &'a Parser) -> &'a str { p.input.as_str() }
         pub fn leaked<'a>(p: &'a Parser) -> &'a mut String { &mut p.input }
+    expect:
+    - line: 3
   - name: valid-contract
     language: rust
     kind: valid
     canonical: true
     files:
-    - path: sample.go
+    - path: sample.rs
       body: |
         pub struct Parser { input: String }
         pub fn view(p: &Parser) -> &str { p.input.as_str() }

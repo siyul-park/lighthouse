@@ -380,7 +380,7 @@ pub(super) const HOST: &[HostNative] = &[
         "the other type the method uses more than its own",
         "Lanza and Marinescu 2006, Object-Oriented Metrics in Practice (ATFD, FDP)",
     )
-    .revised(2),
+    .revised(4),
     row(
         AttributeSubject::Symbol,
         "file_uses",
@@ -439,7 +439,8 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"boolean"}"#,
         "whether the declaration mixes test styles",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "call_cycle",

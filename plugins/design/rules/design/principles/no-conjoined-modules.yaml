@@ -12,7 +12,6 @@ spec:
   scope:
     subject: module
   languages:
-    go: {}
     python: {}
     rust: {}
     typescript: {}
@@ -73,45 +72,6 @@ spec:
     - path: src/part.rs
       body: |
         pub fn work() -> i32 { super::api() + 1 }
-  - name: go-modules-with-public-boundary
-    language: go
-    kind: valid
-    canonical: true
-    files:
-    - path: go.mod
-      body: |-
-        module example.com/sample
-
-        go 1.26
-    - path: sample.go
-      body: |-
-        package sample
-
-        // API is part of the example.
-        func API() int { return 1 }
-    - path: part/part.go
-      body: |-
-        package part
-
-        import "example.com/sample"
-
-        // Work is part of the example.
-        func Work() int { return sample.API() }
-
-  - name: go-unrelated-responsibilities-share-package
-    language: go
-    kind: invalid
-    files:
-    - path: http.go
-      body: |-
-        package app
-        type Handler struct{}
-        func (Handler) Serve() {}
-    - path: storage.go
-      body: |-
-        package app
-        type Repository struct{}
-        func (Repository) Migrate() {}
   - name: typescript-modules-with-public-boundary
     language: typescript
     kind: valid

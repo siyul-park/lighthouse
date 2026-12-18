@@ -38,6 +38,8 @@ spec:
       body: "package sample\n\nfunc parseName(s string) string {\n\tif s == \"\" {
         return \"\" }; return strings.TrimSpace(s)\n}\nfunc parseKey(s string) string
         {\n\tif s == \"\" { return \"\" }; return strings.TrimSpace(s)\n}\n"
+    expect:
+    - line: 3
   - name: valid-contract
     language: go
     kind: valid
@@ -69,6 +71,8 @@ spec:
             select: symbol
             where: size(object.name) > 0 && size(object.name) > 1
             message: Example
+    expect:
+    - line: 13
   - name: cel-shared-expression
     language: cel
     kind: valid
@@ -113,6 +117,8 @@ spec:
 
         def save(name: str) -> None:
             ...
+    expect:
+    - line: 1
   - name: python-shared-validation
     language: python
     kind: valid

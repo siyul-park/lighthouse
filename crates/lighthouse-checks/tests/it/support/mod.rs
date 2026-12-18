@@ -227,6 +227,29 @@ impl World {
         });
     }
 
+    /// `function` takes a `ty` as a parameter: its signature names it and,
+    /// as a provider that states references in signatures does, it holds a
+    /// `type` reference to it.
+    pub fn takes(&mut self, function: &Symbol, ty: &Symbol) {
+        let named = ty.id.qualified();
+        let summary = self
+            .summaries
+            .iter_mut()
+            .find(|s| s.symbol == function.id)
+            .unwrap();
+        summary.params += 1;
+        summary
+            .signature
+            .params
+            .push(lighthouse_model::ucm::TypeRef {
+                text: ty.name.clone(),
+                symbol: Some(named.to_owned()),
+                exported: None,
+            });
+        let line = self.line_of(function);
+        self.edge_at(ReferenceKind::Type, function, ty, line);
+    }
+
     pub fn edge(&mut self, kind: ReferenceKind, from: &Symbol, to: &Symbol) {
         self.references.push(Reference {
             kind,
@@ -301,6 +324,12 @@ impl World {
                 .map(|t| Target::Path(t.id.as_str().to_owned()))
                 .collect(),
         });
+    }
+
+    /// Gives the case of `test` the case style `style`.
+    pub fn test_style(&mut self, test: &Symbol, style: TestStyle) {
+        let case = self.tests.iter_mut().find(|t| t.symbol == test.id);
+        case.expect("a test case").style = style;
     }
 
     /// Declares module `path` with the name the language gives it.
@@ -614,6 +643,21 @@ impl World {
         engine.check(&[], &ids).unwrap()
     }
 
+    /// The subjects the `rules` suspect and leave to a model, over the world:
+    /// the run keeps every candidate and asks no model.
+    pub fn candidates(
+        &self,
+        catalog: &Catalog,
+        rules: &[(&Subject, &str)],
+    ) -> Vec<lighthouse_model::Diagnostic> {
+        let dir = tempfile::tempdir().unwrap();
+        let engine = self
+            .engine(catalog, rules, json!({}), &dir)
+            .with_models(lighthouse_engine::ModelOptions::candidates_only());
+        let ids: Vec<String> = rules.iter().map(|(_, rule)| (*rule).to_owned()).collect();
+        engine.check(&[], &ids).unwrap().reviews
+    }
+
     /// The run of the `rules` over the world written to `dir`, with the
     /// graph kept in `cache`: a run over a changed world after one over the
     /// world as it was is a warm run.
@@ -640,8 +684,15 @@ impl World {
         options: Value,
     ) -> Result<lighthouse_engine::Run, String> {
         let outcome = self.run_with_notices(catalog, rules, options);
-        if !outcome.notices.is_empty() {
-            return Err(format!("{:?}", outcome.notices));
+        // A rule with a model arm says that no model was asked; these tests
+        // ask none.
+        let notices: std::collections::BTreeSet<&String> = outcome
+            .notices
+            .iter()
+            .filter(|notice| !lighthouse_engine::is_unjudged_notice(notice))
+            .collect();
+        if !notices.is_empty() {
+            return Err(format!("{notices:?}"));
         }
         if !outcome.incomplete.is_empty() {
             return Err(format!(

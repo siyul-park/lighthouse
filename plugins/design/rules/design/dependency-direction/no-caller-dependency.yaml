@@ -46,6 +46,8 @@ spec:
         package infra
 
         func Read() string { return "" }
+    expect:
+    - line: 5
   - name: go-import-points-down
     language: go
     kind: valid
@@ -78,6 +80,8 @@ spec:
             if role == "admin":
                 return key.upper()
             return key
+    expect:
+    - line: 1
   - name: python-general-utility
     language: python
     kind: valid

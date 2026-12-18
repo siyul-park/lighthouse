@@ -4,7 +4,7 @@
 
 `design/consistent-terms` · symbol · warn · cel · go, python, rust, typescript
 
-*Consistent vocabulary makes cross-package APIs easier to discover. Same-named types are appropriate only when they represent the same concept.*
+*Consistent vocabulary makes cross-package APIs easier to discover. Same-named types are appropriate only when they represent the same concept. The check suspects homonyms only, a name several modules export; it cannot see two names for one concept, so the synonym half of the requirement is left to review.*
 
 One term SHOULD represent one concept across packages, and one concept SHOULD have one term; unrelated exported types SHOULD NOT share a name.
 

@@ -81,6 +81,11 @@ pub struct RuleTest {
     /// examples need and is not available, with how many examples that keeps
     /// from running; none of them is a failure.
     pub skipped: Vec<String>,
+    /// One line per example whose outcome needs a model's verdict: the check
+    /// selected the subject, which was asserted, and no model was asked.
+    /// Neither a failure nor a pass; `rule eval` measures these verdicts on
+    /// the same examples.
+    pub review: Vec<String>,
     /// One line per example in a language that lacks an attribute the rule
     /// reads: what reads it is not applicable there. Information; the
     /// example is run all the same.
@@ -355,6 +360,7 @@ pub(crate) fn test_catalog(
         runs: found.per_unit.len(),
         failures: found.failures,
         skipped,
+        review: found.review,
         not_applicable: found.not_applicable,
         conflicts: found.conflicts,
         incomplete: found.incomplete,

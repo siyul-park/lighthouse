@@ -35,6 +35,8 @@ spec:
       body: |
         package sample
         require.Eventually(t, func() bool { counter++; return counter > 1 }, time.Second, time.Millisecond)
+    expect:
+    - line: 2
   - name: valid-contract
     language: go
     kind: valid
@@ -68,6 +70,8 @@ spec:
             worker = Worker()
             worker.start()
             assert wait_for(lambda: worker.take_result() == "done")
+    expect:
+    - line: 15
   - name: python-poll-observes-the-status
     language: python
     kind: valid

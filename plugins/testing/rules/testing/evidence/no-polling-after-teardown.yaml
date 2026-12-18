@@ -33,7 +33,9 @@ spec:
     - path: sample_test.go
       body: |
         package sample
-        func TestWorker(t *testing.T) { worker.Start(); t.Cleanup(worker.Stop); require.Eventually(t, worker.Ready, time.Second, time.Millisecond) }
+        func TestWorker(t *testing.T) { worker.Start(); worker.Stop(); require.Eventually(t, worker.Ready, time.Second, time.Millisecond) }
+    expect:
+    - line: 2
   - name: valid-contract
     language: go
     kind: valid
@@ -60,6 +62,8 @@ spec:
             server.close()
             while not server.ready():
                 time.sleep(0.1)
+    expect:
+    - line: 6
   - name: python-waits-before-teardown
     language: python
     kind: valid

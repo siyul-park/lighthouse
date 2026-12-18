@@ -36,6 +36,8 @@ spec:
         package sample
 
         func NewClient(url string, timeout time.Duration, retries int, insecure bool, logger *log.Logger, cache bool) *Client { return nil }
+    expect:
+    - line: 3
   - name: valid-contract
     language: go
     kind: valid
@@ -62,6 +64,8 @@ spec:
             proxy: str | None = None,
         ) -> None:
             return None
+    expect:
+    - line: 1
   - name: python-options-object
     language: python
     kind: valid

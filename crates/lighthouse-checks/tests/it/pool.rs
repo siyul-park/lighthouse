@@ -14,8 +14,8 @@ use lighthouse_spec::{Catalog, Config};
 /// example, is the proof for all of them.
 const STRIDE: usize = 4;
 
-/// What running the examples of `rules` found: failures, conflicts and
-/// skipped examples, by rule.
+/// What running the examples of `rules` found: failures, conflicts, skipped
+/// examples and examples left to review, by rule.
 fn found(tester: &RuleTester<'_>, rules: &[&lighthouse_spec::Rule]) -> Vec<String> {
     rules
         .iter()
@@ -24,12 +24,8 @@ fn found(tester: &RuleTester<'_>, rules: &[&lighthouse_spec::Rule]) -> Vec<Strin
             let mut lines = vec![format!("== {}", rule.id())];
             lines.extend(tested.failures.iter().map(|f| format!("failure {f}")));
             lines.extend(tested.conflicts.iter().map(|c| format!("conflict {c}")));
-            lines.extend(
-                tester
-                    .skipped(rule)
-                    .into_iter()
-                    .map(|s| format!("skipped {s}")),
-            );
+            lines.extend(tested.skipped.iter().map(|s| format!("skipped {s}")));
+            lines.extend(tested.review.iter().map(|r| format!("review {r}")));
             lines
         })
         .collect()

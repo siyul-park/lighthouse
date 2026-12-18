@@ -7,7 +7,9 @@ metadata:
 spec:
   title: One concept has one term
   context: Consistent vocabulary makes cross-package APIs easier to discover. Same-named
-    types are appropriate only when they represent the same concept.
+    types are appropriate only when they represent the same concept. The check
+    suspects homonyms only, a name several modules export; it cannot see two names
+    for one concept, so the synonym half of the requirement is left to review.
   scope:
     subject: symbol
   languages:
@@ -55,6 +57,9 @@ spec:
         package second
 
         type Account struct{}
+    expect:
+    - line: 3
+    - line: 3
   - name: distinct-names-go
     language: go
     kind: valid
@@ -93,15 +98,22 @@ spec:
             pub struct Ledger;
         }
 
-  - name: rust-inconsistent-public-terms
+  - name: rust-homonym-public-types
     language: rust
     kind: invalid
     files:
     - path: src/lib.rs
       body: |-
-        pub struct Customer { pub id: u64 }
-        pub fn find_client(id: u64) -> Option<Customer> { None }
-        pub fn save_user(value: Customer) { let _ = value; }
+        pub mod first {
+            pub struct Account;
+        }
+
+        pub mod second {
+            pub struct Account;
+        }
+    expect:
+    - line: 2
+    - line: 6
   - name: rust-consistent-public-terms
     language: rust
     kind: valid
@@ -124,6 +136,9 @@ spec:
     - path: second/second.ts
       body: |-
         export class Account {}
+    expect:
+    - line: 1
+    - line: 1
   - name: distinct-names-typescript
     language: typescript
     kind: valid
@@ -148,6 +163,9 @@ spec:
       body: |-
         class Account:
             pass
+    expect:
+    - line: 1
+    - line: 1
   - name: python-distinct-names
     language: python
     kind: valid

@@ -38,6 +38,8 @@ spec:
         var shared int
         func TestFirst(t *testing.T) { shared++; if shared != 1 { t.Fatal() } }
         func TestSecond(t *testing.T) { if shared != 1 { t.Fatal() } }
+    expect:
+    - line: 4
   - name: valid-contract
     language: go
     kind: valid
@@ -74,6 +76,8 @@ spec:
 
         def test_second_add_returns_two() -> None:
             assert shared.add() == 2
+    expect:
+    - line: 10
   - name: python-each-test-builds-its-own-fixture
     language: python
     kind: valid

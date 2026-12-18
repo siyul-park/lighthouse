@@ -38,7 +38,8 @@ pub struct Example {
     /// per language and kind. Agent output prefers it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub canonical: bool,
-    /// Diagnostics an invalid example must produce.
+    /// Diagnostics an invalid example must produce, at least one; for a check
+    /// a model decides, the line of each subject it must fail.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub expect: Vec<Expect>,
     /// Rule options the example runs with.

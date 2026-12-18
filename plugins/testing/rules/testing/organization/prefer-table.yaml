@@ -35,6 +35,8 @@ spec:
         package sample
         func TestGetOne(t *testing.T) { if Get(1) != "one" { t.Fatal() } }
         func TestGetTwo(t *testing.T) { if Get(2) != "two" { t.Fatal() } }
+    expect:
+    - line: 2
   - name: valid-contract
     language: go
     kind: valid
@@ -63,6 +65,8 @@ spec:
 
         def test_get_two() -> None:
             assert get("ab") == 2
+    expect:
+    - line: 4
   - name: python-one-parametrized-test
     language: python
     kind: valid

@@ -71,7 +71,7 @@ impl RuleTester<'_> {
         )?;
         Ok(Engine::new(registry, config, self.catalog, dir)
             .map_err(|e| e.to_string())?
-            .with_models(ModelOptions::default()))
+            .with_models(ModelOptions::candidates_only()))
     }
 }
 
@@ -121,6 +121,10 @@ pub(super) fn cross(
     }
     let only: Vec<String> = others.iter().map(|d| d.id().to_owned()).collect();
     let run = engine.check(&[], &only).map_err(|e| e.to_string())?;
+    // A crossing that did not finish found no conflict it can vouch for.
+    if !run.incomplete.is_empty() {
+        return Err(format!("analysis incomplete: {:?}", run.incomplete));
+    }
     Ok(hits_in(&run, example, |_| true))
 }
 

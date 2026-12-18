@@ -287,7 +287,8 @@ own rules as `.lighthouse/rules/*.yaml` (a `Rule` with id `local/<name>`
 and a `cel` check), enabled through the `local` plugin of
 `lighthouse.toml`. `lighthouse rule test [ids]` runs every example of the
 bundled and local rules through the whole engine, in each language whose
-plugin the configuration lists.
+plugin the configuration lists, with no model asked: what a model would judge
+is counted in `review` ([rule-pipeline.md](rule-pipeline.md)).
 
 Language specifics stay out of the rules: provider attributes (symbols, owners,
 visibility, spans, comments) are the same everywhere, and per-language option

@@ -679,6 +679,7 @@ fn fixed_fixture() -> Catalog {
       language: go
       kind: invalid
       files: [{ path: a.go, source: testdata/bad.go }]
+      expect: [{ line: 1 }]
       fixed: [{ path: a.go, body: 'second()\\nfirst()' }]
       expect: [{ line: 1 }]
     - name: good

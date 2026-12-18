@@ -18,6 +18,7 @@ const CHECKED: &str = "  severity: warn
       language: text
       kind: invalid
       files: [{ path: a.txt, body: x }]
+      expect: [{ line: 1 }]
     - name: good
       language: text
       kind: valid
