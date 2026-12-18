@@ -441,8 +441,9 @@ so a host can rename it, and is required.
 | `import` | an import as written; its target is a module |
 
 A provider with the capability `calls` states every call written with a name, whoever
-declares what it calls, once per place: the call of what is known (or guessed by name, where the
-language does so), else one `unresolved` call. `external: true` says what the reference names is
+declares what it calls. A place states either the call of what is known, or its guesses by name
+(one `call` per candidate, where the language guesses), or one `unresolved` call, never an
+`unresolved` call beside the others; a count of calls counts distinct spans. `external: true` says what the reference names is
 declared outside the project, in one meaning for every language: the standard library, the
 builtins and the globals of the language and the dependencies are outside (`len`, `print`,
 `console.log`, `std::mem::swap`). A name that nothing denotes (a method called on a value whose
@@ -871,11 +872,12 @@ Rust with a notice.
   call is stated as written, a `call` held by the function: a method on a receiver whose type
   the project does not know is `unresolved` with the method name alone (`unwrap`), a macro is
   `unresolved` with its name and `!` (`panic!`, `std::panic!` when written so), and a path
-  that no declaration of the project answers is `unresolved` as written (`Option::unwrap`),
-  its first segment replaced by what a `use` binds it to; one that the resolver says leads into the
-  standard library or a crate outside the project (`std::mem::swap`, `tokio::time::sleep`) is
-  `syntactic` and `external`, and the name of a module, a type or a workspace crate of the
-  project never is. An associated function of a project type that nothing indexed answers (a
+  that no declaration of the project answers is `unresolved` as written when it starts at the project
+  (`a::missing`, a function a macro generates), its first segment replaced by what a `use` binds it
+  to; one that the resolver says leads into the standard library or a crate outside the project
+  (`std::mem::swap`, `tokio::time::sleep`) is `syntactic` and `external`, and so is one that
+  starts at a name no module of the project binds, the prelude types included (`Option::unwrap`,
+  `String::new`, `Vec::new`); the name of a module, a type or a workspace crate of the project never is. An associated function of a project type that nothing indexed answers (a
   derived one) is `unresolved`, named by its owner; `<T as Trait>::f()` is `unresolved` with `f`.
   A last segment that starts with a capital is the constructor of a type or a variant and no call
   (RFC 430: types and variants are UpperCamelCase, functions snake_case). The span is the
@@ -1014,12 +1016,15 @@ settle are `semantic`.
   unknown type, and `getattr(x, "name")`, is a `syntactic` reference to each project member that bears the name when at most
   eight do. Imports of anything outside the project, the standard library included, are `external`, named by their
   dotted path. A call that no declaration of the project answers is named like a TypeScript one: through an import
-  `<module>::<name>` and the names after it, aliases undone, the dotted module whole
-  (`pytest::mark::parametrize`, `os.path::join`), `syntactic` and `external`; a builtin is `syntactic` and
+  `<package>::<name>` and the names after it, aliases undone and one spelling for one call:
+  the package is the first segment of the dotted module, and the rest of the module, the imported
+  name and the attributes follow (`pytest::mark::parametrize`; `import os`, `import os.path`,
+  `from os import path` and `from os.path import join` all give `os::path::join`), since where
+  a module ends is not asked of installed code; `syntactic` and `external`; a builtin is `syntactic` and
   `external` as written (`print`); another global is `unresolved` as written; a method of a value is
   `unresolved` with its own name (`go`), also on a project module that does not declare it
   (`pkg.missing()`); a call of a local value is left out. A guess by name stands for the call of its
-  place, so such a place has no `unresolved` call beside it.
+  place: such a place has no `unresolved` call beside its guesses.
 - Flow follows the model's mapping: `if`/`elif`/`else`, conditional expressions (an `if`), `for`/`while` (`loop`),
   `match` (`switch`, `arms` excluding the wildcard or capture arm), `except` (`catch`), runs of `and`/`or`, a call of the
   enclosing function (`recursion`); nested functions and lambdas raise nesting; comprehensions emit nothing. No `jump`

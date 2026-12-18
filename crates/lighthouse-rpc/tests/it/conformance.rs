@@ -315,11 +315,10 @@ fn together(mut result: Value) -> Value {
     out
 }
 
-/// The places of `actual` that hold more than one call: a call is stated once
-/// per place, the known one or else one `unresolved`.
+/// The places of `actual` whose calls break the contract: a place states either
+/// its guesses (one `call` per candidate) or one `unresolved` call, never both.
 fn calls_twice_at_a_place(actual: &Value) -> Vec<String> {
-    let mut seen = std::collections::BTreeSet::new();
-    let mut twice = Vec::new();
+    let mut places: std::collections::BTreeMap<String, (usize, usize)> = Default::default();
     for fragment in actual["fragments"].as_array().into_iter().flatten() {
         for holder in fragment["references"].as_array().into_iter().flatten() {
             for reference in holder["references"].as_array().into_iter().flatten() {
@@ -330,13 +329,19 @@ fn calls_twice_at_a_place(actual: &Value) -> Vec<String> {
                     "{} {} {}",
                     fragment["file"]["path"], holder["from"], reference["span"]
                 );
-                if !seen.insert(place.clone()) {
-                    twice.push(format!("two calls at {place}"));
+                let counts = places.entry(place).or_default();
+                match reference["resolution"] == "unresolved" {
+                    true => counts.0 += 1,
+                    false => counts.1 += 1,
                 }
             }
         }
     }
-    twice
+    places
+        .into_iter()
+        .filter(|(_, (unresolved, others))| *unresolved > 1 || (*unresolved == 1 && *others > 0))
+        .map(|(place, _)| format!("a call and an unresolved one at {place}"))
+        .collect()
 }
 
 fn golden(lang: &Lang) {

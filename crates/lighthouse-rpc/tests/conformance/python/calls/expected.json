@@ -36,6 +36,44 @@
           "symbol": "calls::run#function",
           "tokens": 39,
           "top_level": 8
+        },
+        {
+          "flow": [],
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "statements": 1,
+          "symbol": "calls::Walker::step#method",
+          "tokens": 1,
+          "top_level": 1
+        },
+        {
+          "flow": [],
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "statements": 1,
+          "symbol": "calls::Runner::step#method",
+          "tokens": 1,
+          "top_level": 1
+        },
+        {
+          "flow": [],
+          "max_nesting": 0,
+          "params": 1,
+          "returns": 0,
+          "signature": {
+            "params": [
+              {
+                "text": "Any"
+              }
+            ],
+            "results": []
+          },
+          "statements": 1,
+          "symbol": "calls::move#function",
+          "tokens": 5,
+          "top_level": 1
         }
       ],
       "modules": [
@@ -182,7 +220,7 @@
                   "line": 15
                 }
               },
-              "to": "os.path::join"
+              "to": "os::path::join"
             },
             {
               "external": true,
@@ -230,6 +268,43 @@
                 }
               },
               "to": "go"
+            }
+          ]
+        },
+        {
+          "from": {
+            "symbol": "calls::move#function"
+          },
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 34
+                },
+                "start": {
+                  "col": 7,
+                  "line": 34
+                }
+              },
+              "to": "calls::Walker::step#method"
+            },
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 34
+                },
+                "start": {
+                  "col": 7,
+                  "line": 34
+                }
+              },
+              "to": "calls::Runner::step#method"
             }
           ]
         }
@@ -285,6 +360,143 @@
             "start": {
               "col": 1,
               "line": 11
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "extent": {
+            "end": {
+              "col": 13,
+              "line": 25
+            },
+            "start": {
+              "col": 1,
+              "line": 23
+            }
+          },
+          "file": "calls.py",
+          "id": "calls::Walker#type",
+          "kind": "type",
+          "name": "Walker",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 25
+            },
+            "start": {
+              "col": 1,
+              "line": 23
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "extent": {
+            "end": {
+              "col": 13,
+              "line": 25
+            },
+            "start": {
+              "col": 5,
+              "line": 24
+            }
+          },
+          "file": "calls.py",
+          "id": "calls::Walker::step#method",
+          "kind": "method",
+          "name": "step",
+          "owner": "calls::Walker#type",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 25
+            },
+            "start": {
+              "col": 5,
+              "line": 24
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "extent": {
+            "end": {
+              "col": 13,
+              "line": 30
+            },
+            "start": {
+              "col": 1,
+              "line": 28
+            }
+          },
+          "file": "calls.py",
+          "id": "calls::Runner#type",
+          "kind": "type",
+          "name": "Runner",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 30
+            },
+            "start": {
+              "col": 1,
+              "line": 28
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "extent": {
+            "end": {
+              "col": 13,
+              "line": 30
+            },
+            "start": {
+              "col": 5,
+              "line": 29
+            }
+          },
+          "file": "calls.py",
+          "id": "calls::Runner::step#method",
+          "kind": "method",
+          "name": "step",
+          "owner": "calls::Runner#type",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 30
+            },
+            "start": {
+              "col": 5,
+              "line": 29
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "extent": {
+            "end": {
+              "col": 13,
+              "line": 34
+            },
+            "start": {
+              "col": 1,
+              "line": 33
+            }
+          },
+          "file": "calls.py",
+          "id": "calls::move#function",
+          "kind": "function",
+          "name": "move",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 34
+            },
+            "start": {
+              "col": 1,
+              "line": 33
             }
           },
           "visibility": "public"

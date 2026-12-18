@@ -18,3 +18,17 @@ def run(x, n):
     x.go()
     g = len
     g(x)
+
+
+class Walker:
+    def step(self) -> None:
+        pass
+
+
+class Runner:
+    def step(self) -> None:
+        pass
+
+
+def move(x):
+    x.step()

@@ -140,6 +140,19 @@ class EdgeTests(unittest.TestCase):
         found = [(c[2], c[3]) for c in references(result, "m.py", "call")]
         self.assertEqual(found, [("missing", "unresolved")])
 
+    def test_a_call_outside_the_project_has_one_name_whatever_the_import_spelling(self):
+        spellings = {
+            "import os": "os.path.join(x)",
+            "from os import path": "path.join(x)",
+            "import os.path": "os.path.join(x)",
+            "import os.path as p": "p.join(x)",
+            "from os.path import join": "join(x)",
+        }
+        for statement, call in spellings.items():
+            with self.subTest(statement):
+                result = index({"m.py": f"{statement}\n\n\ndef f(x):\n    {call}\n"})
+                self.assertEqual([c[2] for c in references(result, "m.py", "call")], ["os::path::join"])
+
     def test_an_untyped_receiver_is_a_guess_and_every_method_is_stated_by_its_name(self):
         result = index(
             {
@@ -168,13 +181,13 @@ class EdgeTests(unittest.TestCase):
             found,
             [
                 ("numpy::array", "syntactic"),
-                ("os.path::join", "syntactic"),
+                ("os::path::join", "syntactic"),
                 ("pytest::mark::parametrize", "syntactic"),
                 ("print", "syntactic"),
             ],
         )
         external = {e["to"] for e in placed(fragment(result, "m.py")) if e.get("external") and e["kind"] == "call"}
-        self.assertEqual(external, {"numpy::array", "os.path::join", "pytest::mark::parametrize", "print"})
+        self.assertEqual(external, {"numpy::array", "os::path::join", "pytest::mark::parametrize", "print"})
 
     def test_a_local_that_shadows_a_module_name_is_not_an_edge(self):
         result = index({"m.py": "def g():\n    pass\n\n\ndef f():\n    g = 1\n    return g\n"})

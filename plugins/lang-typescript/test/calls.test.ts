@@ -60,6 +60,15 @@ describe("a call of what the project does not declare", () => {
     assert.deepEqual(calls, ["describe semantic true", "console::log semantic true"]);
   });
 
+  it("of a global node's types declare is external, whatever holds the declaration", () => {
+    const calls = callsOf({
+      "run.ts": '/// <reference path="node_modules/@types/node/index.d.ts" />\nprocess.exit(1);\n',
+      "node_modules/@types/node/index.d.ts": "declare const process: { exit(code?: number): never };\n",
+    });
+
+    assert.deepEqual(calls, ["process::exit semantic true"]);
+  });
+
   it("of a global nothing declares is stated as written", () => {
     assert.deepEqual(callsOf({ "run.ts": "process.exit(1);\n" }), ["process::exit unresolved false"]);
   });
