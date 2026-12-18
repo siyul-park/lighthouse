@@ -74,10 +74,42 @@ fn a_hidden_line_is_read_and_not_placed() {
 
     let fragment = fragment(&result);
     let hidden = edge(fragment, ReferenceKind::Import, "demo");
-    assert_eq!(hidden.span.start, hidden.span.end, "it stands at the fence");
+    assert_eq!(
+        (hidden.span.start.line, hidden.span.start.col),
+        (2, 3),
+        "it stands where the host holds the hidden line"
+    );
     assert_eq!(
         edge(fragment, ReferenceKind::Call, GREET).span.start.line,
         4
+    );
+}
+
+#[test]
+fn a_call_on_a_hidden_line_stands_at_its_host_bytes_and_is_no_gap() {
+    let dir = crate_with(LIB);
+
+    let result = fences(
+        dir.path(),
+        &[(
+            "# fn setup() { demo::greet(); }\n\npub fn run() { demo::greet(); }\n",
+            json!({}),
+        )],
+    );
+
+    let fragment = fragment(&result);
+    let mut calls: Vec<(u32, u32)> = fragment
+        .references
+        .iter()
+        .filter(|r| r.kind == ReferenceKind::Call && r.to == GREET)
+        .map(|r| (r.span.start.line, r.span.start.col))
+        .collect();
+    calls.sort();
+    assert_eq!(calls, [(2, 22), (4, 22)]);
+    assert!(
+        !result.notices.iter().any(|n| n.contains("left out")),
+        "{:?}",
+        result.notices
     );
 }
 

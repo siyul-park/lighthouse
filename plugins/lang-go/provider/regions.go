@@ -230,6 +230,7 @@ func (r *run) complete(snippets []*snippet) {
 func (r *run) regionResult(result answer, snippets []*snippet) answer {
 	merged := map[string]*sdk.Fragment{}
 	var untyped []string
+	lost := map[string]int{}
 	// A host file with no fence worth reading has a fragment all the same.
 	for _, s := range snippets {
 		mergeFragment(merged, emptyFragment(sdk.FileInfo{Path: s.host.Path}), s.host.Path)
@@ -252,7 +253,19 @@ func (r *run) regionResult(result answer, snippets []*snippet) answer {
 			continue
 		}
 		m := remap{text: s.text, lines: lineStarts(s.text.text), host: lineStarts([]byte(s.host.Text)), module: fragment.Modules[0].Path, shared: s.shared}
-		mergeFragment(merged, m.fragment(fragment, s.host.Path), s.host.Path)
+		shown, left := m.fragment(fragment, s.host.Path)
+		lost[s.host.Path] += left
+		mergeFragment(merged, shown, s.host.Path)
+	}
+	paths := make([]string, 0, len(lost))
+	for path, count := range lost {
+		if count > 0 {
+			paths = append(paths, path)
+		}
+	}
+	sort.Strings(paths)
+	for _, path := range paths {
+		result.Notices = append(result.Notices, fmt.Sprintf("%s: %d reference(s) on text the page does not show were left out", path, lost[path]))
 	}
 	if len(untyped) > 0 {
 		result.Notices = append(result.Notices, fmt.Sprintf(

@@ -34,7 +34,7 @@ const unmapped = -1
 // its own. A symbol the host does not show (the wrapper function) is dropped
 // with what is about it: what it declared or called is the module's, and a
 // call, a use or a declaration keeps its place only where the host shows it.
-func (m remap) fragment(f *sdk.Fragment, path string) *sdk.Fragment {
+func (m remap) fragment(f *sdk.Fragment, path string) (*sdk.Fragment, int) {
 	symbols, dropped := m.symbols(f.Symbols, path)
 	tests := make([]sdk.TestCase, 0, len(f.Tests))
 	for _, test := range f.Tests {
@@ -42,15 +42,16 @@ func (m remap) fragment(f *sdk.Fragment, path string) *sdk.Fragment {
 			tests = append(tests, test)
 		}
 	}
+	references, lost := m.references(f.References, dropped)
 	return &sdk.Fragment{
 		File:       sdk.FileInfo{Path: path},
 		Modules:    f.Modules,
 		Symbols:    symbols,
-		References: m.references(f.References, dropped),
+		References: references,
 		Functions:  m.functions(f.Functions, dropped),
 		Tests:      tests,
 		Comments:   m.comments(f.Comments, dropped),
-	}
+	}, lost
 }
 
 // comments are the comment groups the host shows, at their place. The text is
@@ -119,9 +120,11 @@ func (m remap) functions(all []sdk.FunctionSummary, dropped map[string]bool) []s
 	return shown
 }
 
-// references are those of the fence's file as the host shows them: those
-// that stand where the host shows nothing are dropped.
-func (m remap) references(all []sdk.Reference, dropped map[string]bool) []sdk.Reference {
+// references are those of the fence's file as the host shows them, and how
+// many were left out because they stand where the host shows nothing: the
+// caller says so in a notice.
+func (m remap) references(all []sdk.Reference, dropped map[string]bool) ([]sdk.Reference, int) {
+	lost := 0
 	shown := make([]sdk.Reference, 0, len(all))
 	for _, reference := range all {
 		if dropped[reference.To] || (m.shared && reference.Kind == referenceImport && reference.From.Symbol == "") {
@@ -138,12 +141,13 @@ func (m remap) references(all []sdk.Reference, dropped map[string]bool) []sdk.Re
 			// the start of the fence.
 			span = m.start()
 		default:
+			lost++
 			continue
 		}
 		reference.Span = span
 		shown = append(shown, reference)
 	}
-	return shown
+	return shown, lost
 }
 
 // start is the empty span at the first byte of the fence in the host file.

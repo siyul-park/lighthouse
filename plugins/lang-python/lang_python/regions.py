@@ -89,6 +89,8 @@ class Remap:
         self.module = module
         self.lines = _line_starts(snippet.text.text.encode("utf-8"))
         self.host_lines = _line_starts(snippet.host["text"].encode("utf-8"))
+        self.lost = 0
+        """How many references of the last fragment stood where the host shows nothing, and were left out."""
 
     def fragment(self, source: Fragment) -> Fragment:
         """The fragment as the host shows it, with the host path as its own."""
@@ -123,6 +125,7 @@ class Remap:
     def _references(self, references: list[Reference], dropped: set[str]) -> list[Reference]:
         """The references that stand where the host shows something; an import the fence lacks stands at its start."""
         shown: list[Reference] = []
+        self.lost = 0
         for reference in references:
             if reference["to"] in dropped:
                 continue
@@ -130,6 +133,7 @@ class Remap:
             if span is None and reference["kind"] == "import":
                 span = self._start()
             if span is None:
+                self.lost += 1
                 continue
             mapped: Reference = {**reference, "span": span}
             if reference["from"].get("symbol") in dropped:

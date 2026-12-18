@@ -48,6 +48,7 @@ class Analysis {
   private readonly subjects: ReadonlySet<string>;
   private shapes: Shapes | undefined;
   private untyped = 0;
+  private readonly lost = new Map<string, number>();
 
   constructor(private readonly request: Request) {
     const overlays = new Map(request.overlays);
@@ -148,11 +149,16 @@ class Analysis {
     for (const rel of this.shapes!.of(unit.file).imports) this.request.result.fenceImports.add(rel);
     const indexed = unit.index();
     const module = indexed.fragment.modules?.[0]?.path ?? "";
-    this.fenced.set(snippet, new Remap(snippet, module).fragment(indexed.fragment));
+    const remap = new Remap(snippet, module);
+    this.fenced.set(snippet, remap.fragment(indexed.fragment));
+    this.lost.set(snippet.host.path, (this.lost.get(snippet.host.path) ?? 0) + remap.lost);
   }
 
   private summarize(): void {
     const { notices } = this.request.result;
+    for (const [host, count] of [...this.lost].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+      if (count > 0) notices.push(`${host}: ${count} reference(s) on text the page does not show were left out`);
+    }
     if (this.untyped > 0) {
       notices.push(
         `${this.untyped} TypeScript/JavaScript fence(s) do not type-check (names the prose defines, or code that is not meant to compile); what resolves is reported`,

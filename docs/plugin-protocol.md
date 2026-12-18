@@ -440,8 +440,10 @@ references are kept for external packages, naming them by import path, because t
 dependency itself is the fact, and say `external: true` for them: the host does not look
 up an external target among the modules of the project, so an import of a package whose
 path equals a project module by accident stays a package. A reference
-that stands in a fence whose span the host cannot map back to the document is dropped,
-except an import, which stands at the start of the fence.
+in a fence stands where the host holds the written code: a Rust line the page hides (it starts
+with `#`) stands at its host bytes. A reference that stands in text the fence only wraps
+(the host holds none of it) is left out, except an import, which stands at the start of
+the fence; the plugin counts the references left out in one notice per host file.
 
 A type's relation to what it implements is not a reference: it is the `implements` of its
 symbol (see [Method sets](#method-sets)).

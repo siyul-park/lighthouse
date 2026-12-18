@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { Provider } from "../src/provider.ts";
+import { Remap, planSnippets } from "../src/regions.ts";
 import type { EmbeddedFile, Fragment, IndexResult, UnitRef } from "../src/sdk/wire.ts";
 
 const GREET = "src/index::greet#function";
@@ -69,6 +70,21 @@ function index(root: string, host: EmbeddedFile): IndexResult {
     context: { options: {} },
   });
 }
+
+describe("references a fence has where the host shows nothing", () => {
+  it("are counted, not placed", () => {
+    const host = markdown([{ body: "greet(1);\n" }]);
+    const [snippet] = planSnippets([host]);
+    assert.ok(snippet !== undefined);
+    snippet.text.host.fill([-1, -1]);
+    const call = { kind: "call", from: { module: "m" }, to: GREET, resolution: "semantic" } as const;
+    const where = { start: { line: 1, col: 1 }, end: { line: 1, col: 6 } };
+    const remap = new Remap(snippet, "m");
+    const mapped = remap.fragment({ file: { path: snippet.rel }, references: [{ ...call, span: where }] } as Fragment);
+    assert.equal(mapped.references?.length, 0);
+    assert.equal(remap.lost, 1);
+  });
+});
 
 describe("fences of a host file", () => {
   it("use the package around the file as a consumer would", () => {

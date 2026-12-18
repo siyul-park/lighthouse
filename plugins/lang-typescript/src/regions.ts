@@ -48,6 +48,8 @@ export interface Snippet {
 export class Remap {
   private readonly lines: number[];
   private readonly hostLines: number[];
+  /** How many references of the last fragment stood where the host shows nothing, and were left out. */
+  lost = 0;
 
   constructor(
     private readonly snippet: Snippet,
@@ -88,10 +90,14 @@ export class Remap {
   /** The references that stand where the host shows something; an import the fence lacks stands at its start. */
   private references(all: readonly Reference[], dropped: ReadonlySet<string>): Reference[] {
     const shown: Reference[] = [];
+    this.lost = 0;
     for (const reference of all) {
       if (dropped.has(reference.to)) continue;
       const span = this.span(reference.span) ?? (reference.kind === "import" ? this.start() : undefined);
-      if (span === undefined) continue;
+      if (span === undefined) {
+        this.lost++;
+        continue;
+      }
       const next: Reference = { ...reference, span };
       if ("symbol" in reference.from && dropped.has(reference.from.symbol)) next.from = { module: this.module };
       shown.push(next);

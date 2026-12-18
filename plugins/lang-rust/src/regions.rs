@@ -87,6 +87,7 @@ pub(crate) fn index(params: &IndexParams, files: &[&EmbeddedFile], options: &Opt
         })
         .collect();
     let mut unresolved = Vec::new();
+    let mut lost: BTreeMap<String, usize> = BTreeMap::new();
     for snippet in &snippets {
         let Some(file) = tree.file_of(&snippet.file) else {
             continue;
@@ -119,7 +120,8 @@ pub(crate) fn index(params: &IndexParams, files: &[&EmbeddedFile], options: &Opt
             source,
             lines: &lines,
         };
-        let fragment = remap.fragment(fragment, &snippet.host.path);
+        let (fragment, left_out) = remap.fragment(fragment, &snippet.host.path);
+        *lost.entry(snippet.host.path.clone()).or_insert(0) += left_out;
         let entry = by_host.entry(snippet.host.path.clone()).or_default();
         entry.file = fragment.file;
         entry.modules.extend(fragment.modules);
@@ -128,6 +130,11 @@ pub(crate) fn index(params: &IndexParams, files: &[&EmbeddedFile], options: &Opt
         entry.functions.extend(fragment.functions);
         entry.tests.extend(fragment.tests);
         entry.comments.extend(fragment.comments);
+    }
+    for (path, count) in lost.into_iter().filter(|(_, count)| *count > 0) {
+        result.notices.push(format!(
+            "{path}: {count} reference(s) on text the page does not show were left out"
+        ));
     }
     state_editions(&root, &snippets, &mut by_host, &mut result);
     if let Some(first) = unresolved.first() {

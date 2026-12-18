@@ -46,7 +46,11 @@ impl Remap<'_> {
     /// A symbol the host does not show is dropped, with what is about it; what
     /// it declared or called is the module's, and a call, a use or a
     /// declaration keeps its place only where the host shows it.
-    pub(super) fn fragment(&self, mut fragment: Fragment, path: &str) -> Fragment {
+    ///
+    /// A reference stands where the code is written, a hidden line included.
+    /// The second value counts those that stand where nothing is written
+    /// (only the wrapper has such text): the caller says so in a notice.
+    pub(super) fn fragment(&self, mut fragment: Fragment, path: &str) -> (Fragment, usize) {
         let module = fragment
             .modules
             .first()
@@ -91,17 +95,21 @@ impl Remap<'_> {
         fragment
             .tests
             .retain(|test| !dropped.contains(&test.symbol));
+        let mut lost = 0;
         fragment.references.retain_mut(|reference| {
             if matches!(&reference.from, Node::Symbol(id) if dropped.contains(id)) {
                 reference.from = Node::Module(module.clone());
             }
-            // An import the host does not show (a hidden line) stands at the
-            // start of the fence.
-            let span = self.span(reference.span).or_else(|| {
+            // An import the fence lacks is made up around it: it stands at
+            // the start of the fence.
+            let span = self.written(reference.span).or_else(|| {
                 (reference.kind == ReferenceKind::Import)
                     .then(|| self.start())
                     .flatten()
             });
+            if span.is_none() && !dropped.contains(&reference.to) {
+                lost += 1;
+            }
             span.map(|span| reference.span = span).is_some()
         });
         fragment
@@ -129,7 +137,18 @@ impl Remap<'_> {
             syntactic: false,
             attributes: Default::default(),
         };
-        fragment
+        (fragment, lost)
+    }
+
+    /// The host span of a span of the fence's file where the code is written,
+    /// a hidden line included; `None` for the wrapper alone.
+    fn written(&self, span: Span) -> Option<Span> {
+        let [from, to] = [span.start, span.end].map(|at| self.offset(at));
+        let [start, end] = self.text.written(from?, to?)?;
+        Some(Span {
+            start: self.lines.position(start),
+            end: self.lines.position(end),
+        })
     }
 }
 

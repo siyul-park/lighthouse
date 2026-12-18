@@ -41,6 +41,7 @@ func TestProviderIndexRegions(t *testing.T) {
 
 		require.Empty(t, result.Incomplete)
 		require.Equal(t, 1, g.Stats().Loads)
+		require.False(t, hasNotice(result, "left out"), "every reference of a fence the host shows is placed: %v", result.Notices)
 		call := referenceTo(t, result, "Hello")
 		require.Equal(t, "call", call.Kind)
 		require.Equal(t, sdk.Position{Line: 2, Col: 15}, call.Span.Start)

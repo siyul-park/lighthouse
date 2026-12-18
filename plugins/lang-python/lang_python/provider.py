@@ -108,6 +108,7 @@ class _Indexing:
         self.unresolved: dict[str, int] = {}
         self.guessed = 0
         self.notices: list[str] = []
+        self.left_out = 0
 
     def run(self) -> IndexResult:
         fenced = self._fences()
@@ -193,13 +194,21 @@ class _Indexing:
         merged: dict[str, Fragment] = {}
         for host in self.hosts:
             merged[host["path"]] = _empty_fragment(host["path"])
+        lost: dict[str, int] = {}
         for snippet in self.snippets:
             fragment = self._fence(snippet)
             if fragment is None:
                 continue
+            path = snippet.host["path"]
+            lost[path] = lost.get(path, 0) + self.left_out
             target = merged[snippet.host["path"]]
             for key in ("modules", "symbols", "references", "functions", "tests", "comments"):
                 target[key].extend(fragment.get(key, []))  # type: ignore[literal-required]
+        for path in sorted(lost):
+            if lost[path] > 0:
+                self.notices.append(
+                    "%s: %d reference(s) on text the page does not show were left out" % (path, lost[path])
+                )
         return merged
 
     def _fence(self, snippet: Snippet) -> Fragment | None:
@@ -216,7 +225,10 @@ class _Indexing:
         if indexed.guessed:
             self.guessed += 1
         module = indexed.fragment["modules"][0]["path"]
-        return Remap(snippet, module).fragment(indexed.fragment)
+        remap = Remap(snippet, module)
+        fragment = remap.fragment(indexed.fragment)
+        self.left_out = remap.lost
+        return fragment
 
 
 def _unknown_option(options: Any) -> str | None:
