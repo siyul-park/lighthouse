@@ -118,6 +118,7 @@ spec:
             func Total() int { return Sum([]int{1, 2}) }
       expect:
         - line: 16
+          path: example.go
     - name: bounds check stays
       language: go
       kind: invalid
@@ -138,6 +139,7 @@ spec:
             }
       expect:
         - line: 6
+          path: example.go
     - name: module in a subdirectory
       language: go
       kind: invalid
@@ -158,3 +160,4 @@ spec:
             }
       expect:
         - line: 6
+          path: sub/a.go

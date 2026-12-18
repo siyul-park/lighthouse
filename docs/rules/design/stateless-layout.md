@@ -12,14 +12,22 @@ Derived from: Lighthouse, docs/principles/design.md#types-and-apis
 
 ```go invalid
 package sample
+
+// Screen lays out the view and also remembers the last route.
 type Screen struct { width int; height int; lastRoute string }
+
+// Render draws the screen.
 func (s *Screen) Render() {}
 ```
 
 ```go valid
 package sample
+
+// Screen holds layout dimensions only.
 type Screen struct { width int; height int }
+
+// Render draws a screen of the given size.
 func Render(width, height int) {}
 ```
 
-Also: python
+Also: python, rust, typescript

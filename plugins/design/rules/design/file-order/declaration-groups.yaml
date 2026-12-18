@@ -408,6 +408,7 @@ spec:
             func NewModule(n int) *Module { return &Module{n: n} }
       expect:
         - line: 7
+          path: fact.go
           message: "NewModule is a constructor of Module: it goes in Module's block after its option builders, above Analyze (line 4)"
     - name: bare-new-constructor
       language: go
@@ -710,6 +711,7 @@ spec:
             type three struct{}
       expect:
         - line: 5
+          path: store_test.go
     - name: private-helper-after-every-type-block
       language: go
       kind: invalid

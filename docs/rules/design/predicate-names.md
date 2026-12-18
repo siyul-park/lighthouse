@@ -12,16 +12,22 @@ Derived from: Lighthouse, docs/principles/design.md#naming; Martin, Clean Code (
 
 ```go invalid
 package sample
-func Valid() bool { return true }
-func User() bool { return true }
-func AtEnd() bool { return true }
+
+// Validate checks the input.
+func Validate(input string) bool { return input != "" }
 ```
 
 ```go valid
 package sample
+
+// IsValid reports whether the input is valid.
 func IsValid() bool { return true }
+
+// HasUser reports whether a user is present.
 func HasUser() bool { return true }
+
+// AtEnd reports whether the position is at the end.
 func AtEnd() bool { return true }
 ```
 
-Also: rust, python
+Also: rust, python, typescript

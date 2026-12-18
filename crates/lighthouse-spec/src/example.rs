@@ -66,6 +66,10 @@ pub struct Example {
 #[serde(deny_unknown_fields)]
 pub struct Expect {
     pub line: u32,
+    /// The file of the example the line is in, when the example has more
+    /// than one file; absent, any file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
 }

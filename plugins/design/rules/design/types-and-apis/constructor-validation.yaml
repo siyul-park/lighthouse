@@ -33,10 +33,13 @@ spec:
       body: |
         package sample
 
-        type Store struct { path string }
+        // Store keeps data at a path.
+        type Store struct{ path string }
+
+        // NewStore returns a Store for path.
         func NewStore(path string) *Store { return &Store{path: path} }
     expect:
-    - line: 4
+    - line: 7
   - name: valid-contract
     language: go
     kind: valid
@@ -46,8 +49,18 @@ spec:
       body: |
         package sample
 
-        type Store struct { path string }
-        func NewStore(path string) (*Store, error) { if path == "" { return nil, errors.New("empty path") }; return &Store{path: path}, nil }
+        import "errors"
+
+        // Store keeps data at a path.
+        type Store struct{ path string }
+
+        // NewStore returns a Store for path, or an error when path is empty.
+        func NewStore(path string) (*Store, error) {
+        	if path == "" {
+        		return nil, errors.New("empty path")
+        	}
+        	return &Store{path: path}, nil
+        }
   - name: python-constructor-stores-unchecked
     language: python
     kind: invalid
@@ -55,11 +68,13 @@ spec:
     - path: accounts/money.py
       body: |-
         class Money:
+            """An amount of money in one currency."""
+
             def __init__(self, cents: int, currency: str):
                 self.cents = cents
                 self.currency = currency
     expect:
-    - line: 2
+    - line: 4
   - name: python-constructor-validates
     language: python
     kind: valid
@@ -68,6 +83,8 @@ spec:
     - path: accounts/money.py
       body: |-
         class Money:
+            """An amount of money in one currency."""
+
             def __init__(self, cents: int, currency: str):
                 if cents < 0:
                     raise ValueError("cents must not be negative")
@@ -75,3 +92,79 @@ spec:
                     raise ValueError("currency must be an ISO 4217 code")
                 self.cents = cents
                 self.currency = currency
+  - name: rust-constructor-stores-unchecked
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |
+        /// Data kept at a path.
+        pub struct Store {
+            path: String,
+        }
+
+        impl Store {
+            /// Returns a store for `path`.
+            pub fn new(path: String) -> Store {
+                Store { path }
+            }
+        }
+    expect:
+    - line: 8
+  - name: rust-constructor-validates
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |
+        /// Data kept at a path.
+        pub struct Store {
+            path: String,
+        }
+
+        /// Why a store could not be created.
+        #[derive(Debug)]
+        pub enum StoreError {
+            /// The path was empty.
+            EmptyPath,
+        }
+
+        impl Store {
+            /// Returns a store for `path`, or an error when it is empty.
+            pub fn new(path: String) -> Result<Store, StoreError> {
+                if path.is_empty() {
+                    return Err(StoreError::EmptyPath);
+                }
+                Ok(Store { path })
+            }
+        }
+  - name: typescript-constructor-stores-unchecked
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/store.ts
+      body: |
+        /** Data kept at a path. */
+        export class Store {
+          /** Creates a store. */
+          constructor(readonly path: string) {}
+        }
+    expect:
+    - line: 4
+  - name: typescript-constructor-validates
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/store.ts
+      body: |
+        /** Data kept at a path. */
+        export class Store {
+          /** Creates a store. */
+          constructor(readonly path: string) {
+            if (path === "") {
+              throw new Error("empty path");
+            }
+          }
+        }

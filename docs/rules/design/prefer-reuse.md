@@ -13,18 +13,30 @@ Derived from: Lighthouse, docs/principles/design.md#principles
 ```go invalid
 package sample
 
+// StoreFactory builds stores; only one implementation exists.
 type StoreFactory interface { New() *Store }
+
+// DefaultStoreFactory is the only StoreFactory.
 type DefaultStoreFactory struct{}
+
+// New builds a store.
 func (DefaultStoreFactory) New() *Store { return &Store{} }
+
+// Store is a store.
 type Store struct{}
+
+// Open opens a store.
 func Open() *Store { return DefaultStoreFactory{}.New() }
 ```
 
 ```go valid
 package sample
 
+// Store holds data.
 type Store struct{}
+
+// Open returns a store.
 func Open() *Store { return &Store{} }
 ```
 
-Also: python
+Also: python, rust, typescript

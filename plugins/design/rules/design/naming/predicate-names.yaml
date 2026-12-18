@@ -33,11 +33,11 @@ spec:
     - path: sample.go
       body: |
         package sample
-        func Valid() bool { return true }
-        func User() bool { return true }
-        func AtEnd() bool { return true }
+
+        // Validate checks the input.
+        func Validate(input string) bool { return input != "" }
     expect:
-    - line: 2
+    - line: 4
   - name: valid-contract
     language: go
     kind: valid
@@ -46,19 +46,25 @@ spec:
     - path: sample.go
       body: |
         package sample
-        func IsValid() bool { return true }
-        func HasUser() bool { return true }
-        func AtEnd() bool { return true }
 
+        // IsValid reports whether the input is valid.
+        func IsValid() bool { return true }
+
+        // HasUser reports whether a user is present.
+        func HasUser() bool { return true }
+
+        // AtEnd reports whether the position is at the end.
+        func AtEnd() bool { return true }
   - name: rust-action-named-predicate
     language: rust
     kind: invalid
     files:
     - path: src/lib.rs
       body: |-
+        /// Checks the input.
         pub fn validate(input: &str) -> bool { !input.is_empty() }
     expect:
-    - line: 1
+    - line: 2
   - name: rust-state-named-predicate
     language: rust
     kind: valid
@@ -66,6 +72,7 @@ spec:
     files:
     - path: src/lib.rs
       body: |-
+        /// Reports whether the input is valid.
         pub fn is_valid(input: &str) -> bool { !input.is_empty() }
   - name: python-boolean-without-predicate
     language: python
@@ -73,7 +80,8 @@ spec:
     files:
     - path: session/state.py
       body: |-
-        def expired(session: dict) -> bool:
+        def check_expiry(session: dict) -> bool:
+            """Report whether the session is expired."""
             return session["age"] > 3600
     expect:
     - line: 1
@@ -85,4 +93,28 @@ spec:
     - path: session/state.py
       body: |-
         def is_expired(session: dict) -> bool:
+            """Report whether the session is expired."""
             return session["age"] > 3600
+  - name: typescript-action-named-predicate
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/input.ts
+      body: |-
+        /** Checks the input. */
+        export function validate(input: string): boolean {
+          return input.length > 0;
+        }
+    expect:
+    - line: 2
+  - name: typescript-state-named-predicate
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/input.ts
+      body: |-
+        /** Reports whether the input is valid. */
+        export function isValid(input: string): boolean {
+          return input.length > 0;
+        }

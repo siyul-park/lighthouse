@@ -92,6 +92,7 @@ spec:
         func (Item) Scan() int { return 3 }
     expect:
     - line: 7
+      path: app/app.go
   - name: go-uses-its-own-package-too
     language: go
     kind: valid
@@ -213,6 +214,7 @@ spec:
         }
     expect:
     - line: 9
+      path: src/lib.rs
   - name: rust-uses-its-own-module-too
     language: rust
     kind: valid

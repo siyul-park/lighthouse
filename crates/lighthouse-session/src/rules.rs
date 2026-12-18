@@ -484,7 +484,7 @@ fn status(rule: &Rule, registry: &Registry) -> Implementation {
 
 fn selected<'c>(catalog: &'c Catalog, ids: &[String]) -> Result<Vec<&'c Rule>> {
     if ids.is_empty() {
-        return Ok(catalog.rules().filter(|d| d.automated()).collect());
+        return Ok(catalog.rules().filter(|d| d.has_check()).collect());
     }
     let named = ids;
     let ids = Selector::new(ids)?.expand(catalog.rules().map(Rule::id))?;
@@ -494,11 +494,11 @@ fn selected<'c>(catalog: &'c Catalog, ids: &[String]) -> Result<Vec<&'c Rule>> {
             let rule = catalog
                 .rule(id)
                 .ok_or_else(|| format!("unknown rule `{id}`"))?;
-            if !rule.automated() && named.contains(id) {
-                return Err(format!("`{id}` has no automated check to test").into());
+            if !rule.has_check() && named.contains(id) {
+                return Err(format!("`{id}` has no check to test").into());
             }
             Ok(rule)
         })
-        .filter(|found| found.as_ref().map_or(true, |d| d.automated()))
+        .filter(|found| found.as_ref().map_or(true, |d| d.has_check()))
         .collect()
 }

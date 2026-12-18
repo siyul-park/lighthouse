@@ -17,7 +17,7 @@ use lighthouse_checks::Composition;
 use lighthouse_model::{Format, Resource, documents, kind_of, resource};
 use lighthouse_plugin::{Registry, plugin_of};
 use lighthouse_rpc::PluginSpec;
-use lighthouse_spec::Catalog;
+use lighthouse_spec::{Catalog, Rule};
 use lighthouse_spec::{Config, ProjectSpec};
 use serde_json::Value;
 
@@ -146,13 +146,23 @@ impl Sets {
                     if named.insert(at.clone()) {
                         naming(session, &at, problems)?;
                     }
-                    let own = catalog
-                        .rules()
-                        .filter(|d| d.automated() && bundled.rule(d.id()).is_none())
-                        .map(|d| d.id().to_owned())
-                        .collect::<Vec<String>>();
-                    built(&session.comp, &catalog, &own, &place, problems);
-                    layered.push((catalog, own));
+                    let ids = |keep: fn(&Rule) -> bool| {
+                        catalog
+                            .rules()
+                            .filter(|d| keep(d) && bundled.rule(d.id()).is_none())
+                            .map(|d| d.id().to_owned())
+                            .collect::<Vec<String>>()
+                    };
+                    built(
+                        &session.comp,
+                        &catalog,
+                        &ids(|d| d.automated()),
+                        &place,
+                        problems,
+                    );
+                    // Every rule with a check shows its examples, a model's too.
+                    let tested = ids(|d| d.has_check());
+                    layered.push((catalog, tested));
                 }
                 Err(e) => problems.push(problem(&dir.display().to_string(), e)),
             }

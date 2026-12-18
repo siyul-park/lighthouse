@@ -24,51 +24,38 @@ spec:
     wasDerivedFrom:
     - 'Lighthouse, docs/principles/design.md#dependency-direction'
   examples:
-  - name: go-import-points-up
+  - name: go-interface-without-consumer
     language: go
     kind: invalid
     files:
-    - path: go.mod
-      body: |
-        module example.com/app
-
-        go 1.26
-    - path: domain/domain.go
-      body: |
-        package domain
-
-        import "example.com/app/infra"
-
-        func Load() string { return infra.Read() }
-    - path: infra/infra.go
+    - path: sample.go
       body: |
         package infra
 
-        func Read() string { return "" }
+        // Store reads values.
+        type Store interface{ Read() string }
+
+        // FileStore reads values from a file.
+        type FileStore struct{}
+
+        // Read returns the stored value.
+        func (FileStore) Read() string { return "" }
     expect:
-    - line: 5
-  - name: go-import-points-down
+    - line: 4
+  - name: go-interface-with-consumer
     language: go
     kind: valid
+    canonical: true
     files:
-    - path: go.mod
-      body: |
-        module example.com/app
-
-        go 1.26
-    - path: domain/domain.go
+    - path: sample.go
       body: |
         package domain
 
-        import "example.com/app/infra"
+        // Store reads values.
+        type Store interface{ Read() string }
 
-        func Load() string { return infra.Read() }
-    - path: infra/infra.go
-      body: |
-        package infra
-
-        func Read() string { return "" }
-    canonical: true
+        // Load reads through the store.
+        func Load(store Store) string { return store.Read() }
   - name: python-interface-without-consumer
     language: python
     kind: invalid
@@ -79,10 +66,14 @@ spec:
 
 
         class Store(Protocol):
+            """Reads values."""
+
             def read(self) -> str: ...
 
 
         class FileStore:
+            """Reads values from a file."""
+
             def read(self) -> str:
                 return ""
     expect:
@@ -98,13 +89,92 @@ spec:
 
 
         class Store(Protocol):
+            """Reads values."""
+
             def read(self) -> str: ...
 
 
         def load(store: Store) -> str:
+            """Read through the store."""
             return store.read()
     - path: infra/store.py
       body: |-
         class FileStore:
+            """Reads values from a file."""
+
             def read(self) -> str:
                 return ""
+  - name: rust-interface-without-consumer
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |
+        /// Reads values.
+        pub trait Store {
+            /// Returns the stored value.
+            fn read(&self) -> String;
+        }
+
+        /// Reads values from a file.
+        pub struct FileStore;
+
+        impl Store for FileStore {
+            fn read(&self) -> String {
+                String::new()
+            }
+        }
+    expect:
+    - line: 2
+  - name: rust-interface-with-consumer
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |
+        /// Reads values.
+        pub trait Store {
+            /// Returns the stored value.
+            fn read(&self) -> String;
+        }
+
+        /// Reads through the store.
+        pub fn load(store: &impl Store) -> String {
+            store.read()
+        }
+  - name: typescript-interface-without-consumer
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/infra.ts
+      body: |
+        /** Reads values. */
+        export interface Store {
+          read(): string;
+        }
+
+        /** Reads values from a file. */
+        export class FileStore implements Store {
+          read(): string {
+            return "";
+          }
+        }
+    expect:
+    - line: 2
+  - name: typescript-interface-with-consumer
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/domain.ts
+      body: |
+        /** Reads values. */
+        export interface Store {
+          read(): string;
+        }
+
+        /** Reads through the store. */
+        export function load(store: Store): string {
+          return store.read();
+        }

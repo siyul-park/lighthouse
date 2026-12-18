@@ -38,10 +38,28 @@ spec:
       body: |
         package api
 
-        type Application struct { DB *sql.DB; Logger *log.Logger; Clock Clock }
-        func FindUser(app *Application, id string) User { return app.DB.Find(id) }
+        import (
+        	"database/sql"
+        	"log"
+        )
+
+        // User is an account holder.
+        type User struct{ Name string }
+
+        // Application bundles every dependency of the program.
+        type Application struct {
+        	DB     *sql.DB
+        	Logger *log.Logger
+        }
+
+        // FindUser loads a user, though it only needs the database.
+        func FindUser(app *Application, id string) User {
+        	var user User
+        	_ = app.DB.QueryRow("select name from users where id = ?", id).Scan(&user.Name)
+        	return user
+        }
     expect:
-    - line: 4
+    - line: 18
   - name: valid-contract
     language: go
     kind: valid
@@ -51,7 +69,13 @@ spec:
       body: |
         package api
 
-        type UserReader interface { Find(string) User }
+        // User is an account holder.
+        type User struct{ Name string }
+
+        // UserReader finds users.
+        type UserReader interface{ Find(string) User }
+
+        // FindUser loads a user through the capability it needs.
         func FindUser(users UserReader, id string) User { return users.Find(id) }
   - name: python-whole-object-input
     language: python
@@ -64,6 +88,8 @@ spec:
 
         @dataclass
         class Order:
+            """A placed order."""
+
             id: str
             customer: str
             total: int
@@ -71,9 +97,10 @@ spec:
 
 
         def tax_due(order: Order) -> int:
+            """Return the tax owed on an order."""
             return order.total * order.rate // 100
     expect:
-    - line: 12
+    - line: 14
   - name: python-narrow-input
     language: python
     kind: valid
@@ -82,4 +109,67 @@ spec:
     - path: billing/tax.py
       body: |-
         def tax_due(total: int, rate: int) -> int:
+            """Return the tax owed on a total."""
             return total * rate // 100
+  - name: rust-whole-object-input
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |
+        /// A placed order.
+        pub struct Order {
+            pub id: String,
+            pub customer: String,
+            pub total: u64,
+            pub rate: u64,
+        }
+
+        /// Returns the tax owed on an order.
+        pub fn tax_due(order: &Order) -> u64 {
+            order.total * order.rate / 100
+        }
+    expect:
+    - line: 10
+  - name: rust-narrow-input
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |
+        /// Returns the tax owed on a total.
+        pub fn tax_due(total: u64, rate: u64) -> u64 {
+            total * rate / 100
+        }
+  - name: typescript-whole-object-input
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/tax.ts
+      body: |
+        /** A placed order. */
+        export interface Order {
+          id: string;
+          customer: string;
+          total: number;
+          rate: number;
+        }
+
+        /** Returns the tax owed on an order. */
+        export function taxDue(order: Order): number {
+          return Math.floor((order.total * order.rate) / 100);
+        }
+    expect:
+    - line: 10
+  - name: typescript-narrow-input
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/tax.ts
+      body: |
+        /** Returns the tax owed on a total. */
+        export function taxDue(total: number, rate: number): number {
+          return Math.floor((total * rate) / 100);
+        }

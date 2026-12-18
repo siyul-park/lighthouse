@@ -25,51 +25,39 @@ spec:
     wasDerivedFrom:
     - 'Lighthouse, docs/principles/design.md#dependency-direction'
   examples:
-  - name: go-import-points-up
+  - name: go-caller-policy-in-utility
     language: go
     kind: invalid
     files:
-    - path: go.mod
+    - path: sample.go
       body: |
-        module example.com/app
+        package cache
 
-        go 1.26
-    - path: domain/domain.go
-      body: |
-        package domain
-
-        import "example.com/app/infra"
-
-        func Load() string { return infra.Read() }
-    - path: infra/infra.go
-      body: |
-        package infra
-
-        func Read() string { return "" }
+        // Load returns the entry for key, with a rule only the admin screen needs.
+        func Load(key, role string) string {
+        	if role == "admin" {
+        		return "admin:" + key
+        	}
+        	return key
+        }
     expect:
-    - line: 5
-  - name: go-import-points-down
+    - line: 4
+  - name: go-general-utility
     language: go
     kind: valid
-    files:
-    - path: go.mod
-      body: |
-        module example.com/app
-
-        go 1.26
-    - path: domain/domain.go
-      body: |
-        package domain
-
-        import "example.com/app/infra"
-
-        func Load() string { return infra.Read() }
-    - path: infra/infra.go
-      body: |
-        package infra
-
-        func Read() string { return "" }
     canonical: true
+    files:
+    - path: sample.go
+      body: |
+        package cache
+
+        // Load returns the entry for key, shortened to at most n bytes.
+        func Load(key string, n int) string {
+        	if n > len(key) {
+        		n = len(key)
+        	}
+        	return key[:n]
+        }
   - name: python-caller-policy-in-utility
     language: python
     kind: invalid
@@ -77,6 +65,7 @@ spec:
     - path: infra/cache.py
       body: |-
         def load(key: str, role: str) -> str:
+            """Return the entry for key."""
             if role == "admin":
                 return key.upper()
             return key
@@ -90,4 +79,54 @@ spec:
     - path: infra/cache.py
       body: |-
         def load(key: str, ttl: int) -> str:
+            """Return the entry for key."""
             return key[:ttl]
+  - name: rust-caller-policy-in-utility
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |
+        /// Returns the entry for `key`, with a rule only the admin screen needs.
+        pub fn load(key: &str, role: &str) -> String {
+            if role == "admin" {
+                return key.to_uppercase();
+            }
+            key.to_string()
+        }
+    expect:
+    - line: 2
+  - name: rust-general-utility
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |
+        /// Returns the entry for `key`, shortened to at most `n` bytes.
+        pub fn load(key: &str, n: usize) -> String {
+            key[..n.min(key.len())].to_string()
+        }
+  - name: typescript-caller-policy-in-utility
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/cache.ts
+      body: |
+        /** Returns the entry for key, with a rule only the admin screen needs. */
+        export function load(key: string, role: string): string {
+          return role === "admin" ? key.toUpperCase() : key;
+        }
+    expect:
+    - line: 2
+  - name: typescript-general-utility
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/cache.ts
+      body: |
+        /** Returns the entry for key, shortened to at most n characters. */
+        export function load(key: string, n: number): string {
+          return key.slice(0, n);
+        }

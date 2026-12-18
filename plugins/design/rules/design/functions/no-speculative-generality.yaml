@@ -35,14 +35,21 @@ spec:
       body: |
         package sample
 
+        // Store opens the store.
         type Store struct{}
+
+        // StoreOptions configures modes nothing uses yet.
         type StoreOptions struct { FutureMode bool; RetryPolicy string }
+
+        // StoreExtension is an extension point nothing implements.
         type StoreExtension interface { BeforeOpen(); AfterOpen() }
+
+        // StoreV2 is an alias for a version that does not exist.
         type StoreV2 = Store
     expect:
-    - line: 4
-    - line: 5
-    - line: 6
+    - line: 7
+    - line: 10
+    - line: 13
   - name: speculative-valid
     language: go
     kind: valid
@@ -52,7 +59,10 @@ spec:
       body: |
         package sample
 
+        // Store opens the store.
         type Store struct{}
+
+        // Open opens the store.
         func (Store) Open() error { return nil }
   - name: python-unused-hook
     language: python
@@ -87,4 +97,77 @@ spec:
     - path: util/format.py
       body: |-
         def upper(text: str) -> str:
+            """Return the text in upper case."""
             return text.upper()
+  - name: rust-unused-hook
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// An extension point with a single implementation.
+        pub trait Formatter {
+            fn format(&self, text: &str) -> String;
+            fn format_all(&self, texts: &[&str]) -> Vec<String>;
+        }
+
+        /// The only formatter.
+        pub struct Upper;
+
+        impl Formatter for Upper {
+            fn format(&self, text: &str) -> String {
+                text.to_uppercase()
+            }
+
+            fn format_all(&self, texts: &[&str]) -> Vec<String> {
+                texts.iter().map(|t| self.format(t)).collect()
+            }
+        }
+    expect:
+    - line: 2
+  - name: rust-needed-abstraction
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// Returns the text in upper case.
+        pub fn upper(text: &str) -> String {
+            text.to_uppercase()
+        }
+  - name: typescript-unused-hook
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/format.ts
+      body: |-
+        /** An extension point with a single implementation. */
+        export interface Formatter {
+          format(text: string): string;
+          formatAll(texts: string[]): string[];
+        }
+
+        /** The only formatter. */
+        export class Upper implements Formatter {
+          format(text: string): string {
+            return text.toUpperCase();
+          }
+
+          formatAll(texts: string[]): string[] {
+            return texts.map((t) => this.format(t));
+          }
+        }
+    expect:
+    - line: 2
+  - name: typescript-needed-abstraction
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/format.ts
+      body: |-
+        /** Returns the text in upper case. */
+        export function upper(text: string): string {
+          return text.toUpperCase();
+        }

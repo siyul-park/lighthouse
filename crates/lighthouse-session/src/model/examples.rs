@@ -25,16 +25,30 @@ pub(super) fn labels(
         collect: true,
         ..models.clone()
     };
+    let version_files = session.version_files()?;
+    let level = rule
+        .severity
+        .ok_or_else(|| format!("{} has no severity", rule.id()))?;
     let mut all = Vec::new();
     for example in &rule.examples {
         let (registry, _) = session.registry()?;
-        let config = session.enabled_in(&registry);
+        let injecting: Vec<String> = session
+            .catalog
+            .projects()
+            .injecting(&example.language)
+            .map(str::to_owned)
+            .collect();
+        let config = session
+            .enabled_in(&registry)
+            .with_extends(&injecting)
+            .with_rule_params(checker, level, &example.params)
+            .with_attribute_params(&example.attributes);
         let run = ExampleRun {
             registry,
             config,
             catalog: &session.catalog,
             models: models.clone(),
-            version_files: Default::default(),
+            version_files: version_files.clone(),
             conflicts: None,
         }
         .run(checker, example)
@@ -66,8 +80,12 @@ fn of_example(rule: &str, checker: &str, example: &Example, run: &Run) -> Vec<Sa
                     let subject = hit
                         .as_ref()
                         .and_then(|hit| run.questions.get(&hit.fingerprint).cloned());
+                    let at = expect
+                        .path
+                        .as_ref()
+                        .map_or(String::new(), |path| format!("{path}:"));
                     label(
-                        format!("{prefix}:{}", expect.line),
+                        format!("{prefix}:{at}{}", expect.line),
                         Judgment::Fail,
                         outcome,
                         subject,

@@ -348,6 +348,7 @@ spec:
             }
       expect:
         - line: 11
+          path: store_test.go
     - name: fixture-after-test
       language: go
       kind: invalid
@@ -400,6 +401,7 @@ spec:
             const want = 1
       expect:
         - line: 15
+          path: store_test.go
     - name: helper-above-its-test
       language: go
       kind: invalid
@@ -450,6 +452,7 @@ spec:
             func TestGet(t *testing.T) { checkGet(t) }
       expect:
         - line: 9
+          path: store_test.go
     - name: fixtures-and-helpers-out-of-place-fixed-in-one-reorder
       language: go
       kind: invalid
@@ -530,8 +533,11 @@ spec:
             }
       expect:
         - line: 9
+          path: store_test.go
         - line: 18
+          path: store_test.go
         - line: 20
+          path: store_test.go
     - name: helper-and-fixtures-of-every-group-fixed-in-one-reorder
       language: go
       kind: invalid
@@ -614,10 +620,15 @@ spec:
             }
       expect:
         - line: 9
+          path: store_test.go
         - line: 18
+          path: store_test.go
         - line: 20
+          path: store_test.go
         - line: 22
+          path: store_test.go
         - line: 24
+          path: store_test.go
     - name: fixtures-tests-helpers
       language: go
       kind: valid
@@ -702,6 +713,7 @@ spec:
           const want = 1;
       expect:
       - line: 10
+        path: store.test.ts
     - name: fixtures-tests-helpers-typescript
       language: typescript
       kind: valid
@@ -826,6 +838,7 @@ spec:
           const want = base + 1;
       expect:
       - line: 8
+        path: store.test.ts
     - name: python-fixtures-keep-the-order-their-values-need
       language: python
       kind: invalid

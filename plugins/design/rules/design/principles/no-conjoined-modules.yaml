@@ -55,6 +55,7 @@ spec:
         pub fn work() -> i32 { super::secret() + 1 }
     expect:
     - line: 1
+      path: src/part.rs
   - name: conjoined-rust-valid
     language: rust
     kind: valid
@@ -141,3 +142,4 @@ spec:
             return _secret() + 1
     expect:
     - line: 1
+      path: src/sample/part.py

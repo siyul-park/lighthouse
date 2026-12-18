@@ -34,9 +34,19 @@ spec:
     - path: sample_test.go
       body: |
         package sample
-        func TestOutput(t *testing.T) { fmt.Println(run()) /* inspect output manually */ }
+
+        import (
+        	"fmt"
+        	"testing"
+        )
+
+        func run() int { return 2 }
+
+        func TestOutput(t *testing.T) {
+        	fmt.Println(run()) // inspect the output manually
+        }
     expect:
-    - line: 2
+    - line: 10
   - name: valid-contract
     language: go
     kind: valid
@@ -45,13 +55,22 @@ spec:
     - path: sample_test.go
       body: |
         package sample
-        func TestOutput(t *testing.T) { if got := run(); got != want { t.Fatalf("got %v want %v", got, want) } }
+
+        import "testing"
+
+        func run() int { return 2 }
+
+        func TestOutput(t *testing.T) {
+        	if got := run(); got != 2 {
+        		t.Fatalf("got %d, want 2", got)
+        	}
+        }
   - name: python-prints-without-asserting
     language: python
     kind: invalid
     files:
     - path: test_sample.py
-      body: |-
+      body: |
         from sample import get
 
 
@@ -65,9 +84,73 @@ spec:
     canonical: true
     files:
     - path: test_sample.py
-      body: |-
+      body: |
         from sample import get
 
 
         def test_get() -> None:
             assert get("ab") == 2
+  - name: rust-prints-without-asserting
+    language: rust
+    kind: invalid
+    files:
+    - path: tests/get.rs
+      body: |
+        fn get(text: &str) -> usize {
+            text.chars().count()
+        }
+
+        #[test]
+        fn get_counts_characters() {
+            println!("{}", get("ab"));
+        }
+    expect:
+    - line: 6
+  - name: rust-asserts-the-result
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: tests/get.rs
+      body: |
+        fn get(text: &str) -> usize {
+            text.chars().count()
+        }
+
+        #[test]
+        fn get_counts_characters() {
+            assert_eq!(get("ab"), 2);
+        }
+  - name: typescript-prints-without-asserting
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/get.test.ts
+      body: |
+        import { test } from "vitest";
+
+        function get(text: string): number {
+          return [...text].length;
+        }
+
+        test("get counts characters", () => {
+          console.log(get("ab"));
+        });
+    expect:
+    - line: 7
+  - name: typescript-asserts-the-result
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/get.test.ts
+      body: |
+        import { expect, test } from "vitest";
+
+        function get(text: string): number {
+          return [...text].length;
+        }
+
+        test("get counts characters", () => {
+          expect(get("ab")).toBe(2);
+        });

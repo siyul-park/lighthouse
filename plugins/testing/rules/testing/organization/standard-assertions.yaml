@@ -109,6 +109,7 @@ spec:
         }
     expect:
     - line: 10
+      path: store_test.go
   - name: no-assertion-library-in-use
     language: go
     kind: valid
@@ -179,6 +180,7 @@ spec:
         });
     expect:
     - line: 5
+      path: store.test.ts
   - name: no-assertion-library-in-use-typescript
     language: typescript
     kind: valid
@@ -226,6 +228,7 @@ spec:
                 get(None)
     expect:
     - line: 6
+      path: test_sample.py
   - name: python-assert-valid
     language: python
     kind: valid

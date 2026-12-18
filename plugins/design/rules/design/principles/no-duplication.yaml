@@ -35,22 +35,47 @@ spec:
     kind: invalid
     files:
     - path: sample.go
-      body: "package sample\n\nfunc parseName(s string) string {\n\tif s == \"\" {
-        return \"\" }; return strings.TrimSpace(s)\n}\nfunc parseKey(s string) string
-        {\n\tif s == \"\" { return \"\" }; return strings.TrimSpace(s)\n}\n"
+      body: |
+        package sample
+
+        import "strings"
+
+        func parseName(s string) string {
+        	if s == "" {
+        		return ""
+        	}
+        	return strings.TrimSpace(s)
+        }
+
+        func parseKey(s string) string {
+        	if s == "" {
+        		return ""
+        	}
+        	return strings.TrimSpace(s)
+        }
     expect:
-    - line: 3
+    - line: 5
   - name: valid-contract
     language: go
     kind: valid
     canonical: true
     files:
     - path: sample.go
-      body: "package sample\n\nfunc normalizeName(s string) string {\n\tif s == \"\"
-        { return \"\" }\n\treturn strings.TrimSpace(s)\n}\nfunc parseName(s string)
-        string { return normalizeName(s) }\nfunc parseKey(s string) string { return
-        normalizeName(s) }\n"
+      body: |
+        package sample
 
+        import "strings"
+
+        func normalizeName(s string) string {
+        	if s == "" {
+        		return ""
+        	}
+        	return strings.TrimSpace(s)
+        }
+
+        func parseName(s string) string { return normalizeName(s) }
+
+        func parseKey(s string) string { return normalizeName(s) }
   - name: cel-repeated-expression
     language: cel
     kind: invalid
@@ -104,18 +129,21 @@ spec:
     - path: api/users.py
       body: |-
         def create_user(name: str) -> None:
+            """Create a user."""
             if not name or len(name) > 64:
                 raise ValueError("bad name")
             save(name)
 
 
         def rename_user(name: str) -> None:
+            """Rename a user."""
             if not name or len(name) > 64:
                 raise ValueError("bad name")
             save(name)
 
 
         def save(name: str) -> None:
+            """Store a name."""
             ...
     expect:
     - line: 1
@@ -127,19 +155,130 @@ spec:
     - path: api/users.py
       body: |-
         def check_name(name: str) -> None:
+            """Reject a name that is empty or too long."""
             if not name or len(name) > 64:
                 raise ValueError("bad name")
 
 
         def create_user(name: str) -> None:
+            """Create a user."""
             check_name(name)
             save(name)
 
 
         def rename_user(name: str) -> None:
+            """Rename a user."""
             check_name(name)
             save(name)
 
 
         def save(name: str) -> None:
+            """Store a name."""
             ...
+  - name: rust-duplicated-validation
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |
+        /// Creates a user.
+        pub fn create_user(name: &str) -> Result<(), String> {
+            if name.is_empty() || name.len() > 64 {
+                return Err("bad name".to_string());
+            }
+            save(name)
+        }
+
+        /// Renames a user.
+        pub fn rename_user(name: &str) -> Result<(), String> {
+            if name.is_empty() || name.len() > 64 {
+                return Err("bad name".to_string());
+            }
+            save(name)
+        }
+
+        fn save(_name: &str) -> Result<(), String> {
+            Ok(())
+        }
+    expect:
+    - line: 2
+  - name: rust-shared-validation
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |
+        fn check_name(name: &str) -> Result<(), String> {
+            if name.is_empty() || name.len() > 64 {
+                return Err("bad name".to_string());
+            }
+            Ok(())
+        }
+
+        /// Creates a user.
+        pub fn create_user(name: &str) -> Result<(), String> {
+            check_name(name)?;
+            save(name)
+        }
+
+        /// Renames a user.
+        pub fn rename_user(name: &str) -> Result<(), String> {
+            check_name(name)?;
+            save(name)
+        }
+
+        fn save(_name: &str) -> Result<(), String> {
+            Ok(())
+        }
+  - name: typescript-duplicated-validation
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/users.ts
+      body: |
+        /** Creates a user. */
+        export function createUser(name: string): void {
+          if (name === "" || name.length > 64) {
+            throw new Error("bad name");
+          }
+          save(name);
+        }
+
+        /** Renames a user. */
+        export function renameUser(name: string): void {
+          if (name === "" || name.length > 64) {
+            throw new Error("bad name");
+          }
+          save(name);
+        }
+
+        function save(_name: string): void {}
+    expect:
+    - line: 2
+  - name: typescript-shared-validation
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/users.ts
+      body: |
+        function checkName(name: string): void {
+          if (name === "" || name.length > 64) {
+            throw new Error("bad name");
+          }
+        }
+
+        /** Creates a user. */
+        export function createUser(name: string): void {
+          checkName(name);
+          save(name);
+        }
+
+        /** Renames a user. */
+        export function renameUser(name: string): void {
+          checkName(name);
+          save(name);
+        }
+
+        function save(_name: string): void {}

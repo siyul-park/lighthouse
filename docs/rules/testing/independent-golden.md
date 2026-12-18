@@ -12,12 +12,31 @@ Derived from: Lighthouse, docs/principles/testing.md#evidence
 
 ```go invalid
 package sample
-func TestTotal(t *testing.T) { want := Total(100, 20); if got := Total(100, 20); got != want { t.Fatal() } }
+
+import "testing"
+
+func total(cents, rate int) int { return cents + cents*rate/100 }
+
+func TestTotal(t *testing.T) {
+	want := total(100, 20)
+	if got := total(100, 20); got != want {
+		t.Fatalf("got %d, want %d", got, want)
+	}
+}
 ```
 
 ```go valid
 package sample
-func TestBehavior(t *testing.T) { run(); if got := state(); got != "expected" { t.Fatalf("got %q", got) } }
+
+import "testing"
+
+func total(cents, rate int) int { return cents + cents*rate/100 }
+
+func TestTotal(t *testing.T) {
+	if got := total(100, 20); got != 120 {
+		t.Fatalf("got %d, want 120", got)
+	}
+}
 ```
 
-Also: python
+Also: python, rust, typescript

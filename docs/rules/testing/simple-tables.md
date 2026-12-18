@@ -12,12 +12,52 @@ Derived from: Lighthouse, docs/principles/testing.md#organization
 
 ```go invalid
 package sample
-func TestGet(t *testing.T) { cases := buildCasesFromConfig(); for _, tc := range cases { assertGet(t, tc) } }
+
+import "testing"
+
+type getCase struct {
+	input string
+	want  int
+}
+
+func buildCasesFromConfig() []getCase { return []getCase{{"a", 1}, {"b", 2}} }
+
+func assertGet(t *testing.T, c getCase) {
+	t.Helper()
+	if got := len(c.input); got != c.want {
+		t.Fatalf("got %d", got)
+	}
+}
+
+func TestGet(t *testing.T) {
+	cases := buildCasesFromConfig()
+	for _, c := range cases {
+		assertGet(t, c)
+	}
+}
 ```
 
 ```go valid
 package sample
-func TestGet(t *testing.T) { cases := []struct{ input string; want int }{{"a",1},{"b",2}}; for _, tc := range cases { t.Run(tc.input, func(t *testing.T) { if got := Get(tc.input); got != tc.want { t.Fatal() } }) } }
+
+import "testing"
+
+func TestGet(t *testing.T) {
+	cases := []struct {
+		input string
+		want  int
+	}{
+		{"a", 1},
+		{"bb", 2},
+	}
+	for _, tc := range cases {
+		t.Run(tc.input, func(t *testing.T) {
+			if got := len(tc.input); got != tc.want {
+				t.Fatalf("got %d", got)
+			}
+		})
+	}
+}
 ```
 
-Also: python
+Also: python, rust, typescript

@@ -99,6 +99,7 @@ spec:
         TestGet_Missing(t *testing.T) {\n\tif store.Get() != 1 {\n\t\tt.Fatal(\"missing\")\n\t}\n}"
     expect:
     - line: 3
+      path: store.go
   - name: duplicate-valid
     language: go
     kind: valid
@@ -162,6 +163,7 @@ spec:
         }
     expect:
     - line: 1
+      path: src/lib.rs
   - name: duplicate-rust-valid
     language: rust
     kind: valid
@@ -215,6 +217,7 @@ spec:
         });
     expect:
     - line: 1
+      path: store.ts
   - name: duplicate-typescript-valid
     language: typescript
     kind: valid
@@ -268,6 +271,7 @@ spec:
             assert get() == 1
     expect:
     - line: 1
+      path: store.py
   - name: python-owner-with-cases-valid
     language: python
     kind: valid

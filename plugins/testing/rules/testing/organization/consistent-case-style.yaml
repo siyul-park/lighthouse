@@ -75,7 +75,9 @@ spec:
         }
     expect:
     - line: 5
+      path: sample_test.go
     - line: 11
+      path: sample_test.go
   - name: valid-contract
     language: go
     kind: valid
@@ -142,7 +144,9 @@ spec:
         });
     expect:
     - line: 4
+      path: sample.test.ts
     - line: 10
+      path: sample.test.ts
   - name: table-typescript-valid
     language: typescript
     kind: valid
@@ -190,7 +194,9 @@ spec:
             assert get(text) == want
     expect:
     - line: 6
+      path: test_sample.py
     - line: 10
+      path: test_sample.py
   - name: python-table-valid
     language: python
     kind: valid

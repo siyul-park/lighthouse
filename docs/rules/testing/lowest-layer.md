@@ -10,14 +10,38 @@ The lowest test layer that can prove a contract SHOULD be used, while integratio
 
 Derived from: Lighthouse, docs/principles/testing.md#evidence
 
-```go invalid
-package sample
-func TestBehavior(t *testing.T) { run(); if got := state(); got != "unexpected" { t.Fatal() } }
+```go invalid api.go
+package age
+
+// Check answers whether age is an adult age.
+func Check(age int) map[string]bool { return map[string]bool{"adult": IsAdult(age)} }
 ```
 
-```go valid
-package sample
-func TestBehavior(t *testing.T) { run(); if got := state(); got != "expected" { t.Fatalf("got %q", got) } }
+```go invalid api_test.go
+package age
+
+import (
+	"reflect"
+	"testing"
+)
+
+func TestCheckAdult(t *testing.T) {
+	if got := Check(18); !reflect.DeepEqual(got, map[string]bool{"adult": true}) {
+		t.Fatalf("got %v", got)
+	}
+}
 ```
 
-Also: python
+```go valid rules_test.go
+package age
+
+import "testing"
+
+func TestIsAdultAtEighteen(t *testing.T) {
+	if !IsAdult(18) {
+		t.Fatal("18 is an adult age")
+	}
+}
+```
+
+Also: python, rust, typescript

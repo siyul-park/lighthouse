@@ -33,9 +33,15 @@ spec:
       body: |
         package sample
 
+        import (
+        	"io"
+        	"os"
+        )
+
+        // Read closes the file twice, on two goroutines.
         func Read(path string) ([]byte, error) { f, _ := os.Open(path); defer f.Close(); go func(){ defer f.Close() }(); return io.ReadAll(f) }
     expect:
-    - line: 3
+    - line: 9
   - name: valid-contract
     language: go
     kind: valid
@@ -45,6 +51,12 @@ spec:
       body: |
         package sample
 
+        import (
+        	"io"
+        	"os"
+        )
+
+        // Read reads the file and closes it once.
         func Read(path string) ([]byte, error) { f, err := os.Open(path); if err != nil { return nil, err }; defer f.Close(); return io.ReadAll(f) }
   - name: python-file-opened-and-leaked
     language: python
@@ -53,6 +65,7 @@ spec:
     - path: logs/writer.py
       body: |-
         def write_line(path: str, line: str) -> None:
+            """Append a line to the file."""
             f = open(path, "a")
             f.write(line + "\n")
     expect:
@@ -65,11 +78,73 @@ spec:
     - path: logs/writer.py
       body: |-
         class LogWriter:
+            """Owns the log file and closes it."""
+
             def __init__(self, path: str):
                 self._file = open(path, "a")
 
             def write_line(self, line: str) -> None:
+                """Append a line."""
                 self._file.write(line + "\n")
 
             def close(self) -> None:
+                """Release the file."""
                 self._file.close()
+  - name: rust-file-opened-and-leaked
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// Opens a file and never releases it.
+        pub fn touch(path: &str) -> std::io::Result<()> {
+            let file = std::fs::File::open(path)?;
+            std::mem::forget(file);
+            Ok(())
+        }
+    expect:
+    - line: 2
+  - name: rust-file-released-by-owner
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// Reads a file; the handle is released when it goes out of scope.
+        pub fn read(path: &str) -> std::io::Result<String> {
+            std::fs::read_to_string(path)
+        }
+  - name: typescript-file-opened-and-leaked
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/log.ts
+      body: |-
+        import { openSync, writeSync } from "node:fs";
+
+        /** Opens a file and never closes it. */
+        export function writeLine(path: string, line: string): void {
+          const fd = openSync(path, "a");
+          writeSync(fd, line + "\n");
+        }
+    expect:
+    - line: 4
+  - name: typescript-file-closed-by-owner
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/log.ts
+      body: |-
+        import { closeSync, openSync, writeSync } from "node:fs";
+
+        /** Opens a file and closes it on every exit path. */
+        export function writeLine(path: string, line: string): void {
+          const fd = openSync(path, "a");
+          try {
+            writeSync(fd, line + "\n");
+          } finally {
+            closeSync(fd);
+          }
+        }

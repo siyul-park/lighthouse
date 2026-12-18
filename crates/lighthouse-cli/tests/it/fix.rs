@@ -356,6 +356,7 @@ spec:
             func Use() int { return DoOld() }
       expect:
         - line: 3
+          path: a.go
       fixed:
         - path: a.go
           body: |-
@@ -582,6 +583,7 @@ spec:
             func Run() int { return 1 }
       expect:
         - line: 3
+          path: a.go
       fixed:
         - path: a.go
           body: |-

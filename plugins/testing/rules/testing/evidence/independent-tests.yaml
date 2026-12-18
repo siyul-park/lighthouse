@@ -35,11 +35,25 @@ spec:
     - path: sample_test.go
       body: |
         package sample
+
+        import "testing"
+
         var shared int
-        func TestFirst(t *testing.T) { shared++; if shared != 1 { t.Fatal() } }
-        func TestSecond(t *testing.T) { if shared != 1 { t.Fatal() } }
+
+        func TestFirst(t *testing.T) {
+        	shared++
+        	if shared != 1 {
+        		t.Fatalf("got %d", shared)
+        	}
+        }
+
+        func TestSecond(t *testing.T) {
+        	if shared != 1 {
+        		t.Fatalf("got %d", shared)
+        	}
+        }
     expect:
-    - line: 4
+    - line: 14
   - name: valid-contract
     language: go
     kind: valid
@@ -48,23 +62,43 @@ spec:
     - path: sample_test.go
       body: |
         package sample
-        func TestFirst(t *testing.T) { got := compute(); if got != 1 { t.Fatal() } }
-        func TestSecond(t *testing.T) { got := compute(); if got != 2 { t.Fatal() } }
+
+        import "testing"
+
+        func TestFirst(t *testing.T) {
+        	count := 0
+        	count++
+        	if count != 1 {
+        		t.Fatalf("got %d", count)
+        	}
+        }
+
+        func TestSecond(t *testing.T) {
+        	count := 0
+        	count += 2
+        	if count != 2 {
+        		t.Fatalf("got %d", count)
+        	}
+        }
   - name: python-tests-share-a-module-level-object
     language: python
     kind: invalid
     files:
     - path: tally.py
-      body: |-
+      body: |
         class Tally:
+            """Counts additions."""
+
             def __init__(self) -> None:
+                """Create a tally at zero."""
                 self.count = 0
 
             def add(self) -> int:
+                """Add one and return the count."""
                 self.count += 1
                 return self.count
     - path: test_tally.py
-      body: |-
+      body: |
         from tally import Tally
 
         shared = Tally()
@@ -77,23 +111,28 @@ spec:
         def test_second_add_returns_two() -> None:
             assert shared.add() == 2
     expect:
-    - line: 10
+    - path: test_tally.py
+      line: 10
   - name: python-each-test-builds-its-own-fixture
     language: python
     kind: valid
     canonical: true
     files:
     - path: tally.py
-      body: |-
+      body: |
         class Tally:
+            """Counts additions."""
+
             def __init__(self) -> None:
+                """Create a tally at zero."""
                 self.count = 0
 
             def add(self) -> int:
+                """Add one and return the count."""
                 self.count += 1
                 return self.count
     - path: test_tally.py
-      body: |-
+      body: |
         import pytest
 
         from tally import Tally
@@ -111,3 +150,87 @@ spec:
         def test_second_add_returns_two(tally: Tally) -> None:
             tally.add()
             assert tally.add() == 2
+  - name: rust-tests-share-a-static
+    language: rust
+    kind: invalid
+    files:
+    - path: tests/tally.rs
+      body: |
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        static SHARED: AtomicUsize = AtomicUsize::new(0);
+
+        #[test]
+        fn first_add_returns_one() {
+            assert_eq!(SHARED.fetch_add(1, Ordering::SeqCst) + 1, 1);
+        }
+
+        #[test]
+        fn second_add_returns_two() {
+            assert_eq!(SHARED.fetch_add(1, Ordering::SeqCst) + 1, 2);
+        }
+    expect:
+    - line: 11
+  - name: rust-each-test-builds-its-own-state
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: tests/tally.rs
+      body: |
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        #[test]
+        fn first_add_returns_one() {
+            let tally = AtomicUsize::new(0);
+            assert_eq!(tally.fetch_add(1, Ordering::SeqCst) + 1, 1);
+        }
+
+        #[test]
+        fn second_add_returns_two() {
+            let tally = AtomicUsize::new(0);
+            tally.fetch_add(1, Ordering::SeqCst);
+            assert_eq!(tally.fetch_add(1, Ordering::SeqCst) + 1, 2);
+        }
+  - name: typescript-tests-share-a-module-level-object
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/tally.test.ts
+      body: |
+        import { expect, test } from "vitest";
+
+        const shared = { count: 0 };
+
+        test("first add returns one", () => {
+          shared.count += 1;
+          expect(shared.count).toBe(1);
+        });
+
+        test("second add returns two", () => {
+          shared.count += 1;
+          expect(shared.count).toBe(2);
+        });
+    expect:
+    - line: 10
+  - name: typescript-each-test-builds-its-own-state
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/tally.test.ts
+      body: |
+        import { expect, test } from "vitest";
+
+        test("first add returns one", () => {
+          const tally = { count: 0 };
+          tally.count += 1;
+          expect(tally.count).toBe(1);
+        });
+
+        test("second add returns two", () => {
+          const tally = { count: 0 };
+          tally.count += 1;
+          tally.count += 1;
+          expect(tally.count).toBe(2);
+        });

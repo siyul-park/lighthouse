@@ -59,7 +59,9 @@ spec:
         type Account struct{}
     expect:
     - line: 3
+      path: first/first.go
     - line: 3
+      path: second/second.go
   - name: distinct-names-go
     language: go
     kind: valid
@@ -138,7 +140,9 @@ spec:
         export class Account {}
     expect:
     - line: 1
+      path: first/first.ts
     - line: 1
+      path: second/second.ts
   - name: distinct-names-typescript
     language: typescript
     kind: valid
@@ -165,7 +169,9 @@ spec:
             pass
     expect:
     - line: 1
+      path: first/first.py
     - line: 1
+      path: second/second.py
   - name: python-distinct-names
     language: python
     kind: valid

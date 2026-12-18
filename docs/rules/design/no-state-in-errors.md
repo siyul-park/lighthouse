@@ -12,14 +12,24 @@ Derived from: Lighthouse, docs/principles/design.md#errors
 
 ```go invalid
 package sample
+
+import "database/sql"
+
+// StoreError carries a secret and a live handle.
 type StoreError struct { Password string; DB *sql.DB; Err error }
+
+// Error implements error.
 func (e StoreError) Error() string { return e.Err.Error() }
 ```
 
 ```go valid
 package sample
+
+// StoreError names the failed operation and its cause.
 type StoreError struct { Op string; Err error }
+
+// Error implements error.
 func (e StoreError) Error() string { return e.Op + ": " + e.Err.Error() }
 ```
 
-Also: python
+Also: python, rust, typescript

@@ -13,13 +13,25 @@ Derived from: Lighthouse, docs/principles/design.md#types-and-apis; Martin, Clea
 ```go invalid
 package sample
 
+import (
+	"io"
+	"os"
+)
+
+// Read closes the file twice, on two goroutines.
 func Read(path string) ([]byte, error) { f, _ := os.Open(path); defer f.Close(); go func(){ defer f.Close() }(); return io.ReadAll(f) }
 ```
 
 ```go valid
 package sample
 
+import (
+	"io"
+	"os"
+)
+
+// Read reads the file and closes it once.
 func Read(path string) ([]byte, error) { f, err := os.Open(path); if err != nil { return nil, err }; defer f.Close(); return io.ReadAll(f) }
 ```
 
-Also: python
+Also: python, rust, typescript

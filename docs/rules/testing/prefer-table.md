@@ -12,13 +12,47 @@ Derived from: Lighthouse, docs/principles/testing.md#organization
 
 ```go invalid
 package sample
-func TestGetOne(t *testing.T) { if Get(1) != "one" { t.Fatal() } }
-func TestGetTwo(t *testing.T) { if Get(2) != "two" { t.Fatal() } }
+
+import "testing"
+
+func get(n int) string { return map[int]string{1: "one", 2: "two"}[n] }
+
+func TestGetOne(t *testing.T) {
+	if get(1) != "one" {
+		t.Fatal("want one")
+	}
+}
+
+func TestGetTwo(t *testing.T) {
+	if get(2) != "two" {
+		t.Fatal("want two")
+	}
+}
 ```
 
 ```go valid
 package sample
-func TestGet(t *testing.T) { tests := []struct{ input int; want string }{{1,"one"},{2,"two"}}; for _, tt := range tests { t.Run(tt.want, func(t *testing.T) { if got := Get(tt.input); got != tt.want { t.Fatal() } }) } }
+
+import "testing"
+
+func get(n int) string { return map[int]string{1: "one", 2: "two"}[n] }
+
+func TestGet(t *testing.T) {
+	tests := []struct {
+		input int
+		want  string
+	}{
+		{1, "one"},
+		{2, "two"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.want, func(t *testing.T) {
+			if got := get(tt.input); got != tt.want {
+				t.Fatalf("got %q", got)
+			}
+		})
+	}
+}
 ```
 
-Also: python
+Also: python, rust, typescript

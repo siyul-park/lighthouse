@@ -1056,3 +1056,107 @@ fn is_relative() {
         assert!(!lighthouse_spec::is_relative(other), "{other}");
     }
 }
+
+#[test]
+fn with_rule_params_sets_options_over_the_projects_and_enables_a_rule_it_lacks() {
+    let config = Config::parse_inline(
+        "[rules]\n\"p/a\" = { level = \"error\", params = { max = 1, min = 2 } }",
+    )
+    .unwrap()
+    .with_rule_params(
+        "p/a",
+        Severity::Warn,
+        &json!({"max": 5}).as_object().unwrap().clone(),
+    )
+    .with_rule_params(
+        "p/b",
+        Severity::Warn,
+        &json!({"max": 7}).as_object().unwrap().clone(),
+    );
+
+    let rules = config
+        .resolve(Path::new("x"), "text", &Projects::default())
+        .unwrap();
+
+    assert_eq!(rules["p/a"].level, Some(Severity::Error));
+    assert_eq!(rules["p/a"].params["max"], 5);
+    assert_eq!(rules["p/a"].params["min"], 2);
+    assert_eq!(rules["p/b"].level, Some(Severity::Warn));
+    assert_eq!(rules["p/b"].params["max"], 7);
+}
+
+#[test]
+fn with_attribute_params_sets_params_over_the_projects() {
+    let config = Config::parse_inline("[attributes.\"a/b\"]\nparams = { max = 1, min = 2 }")
+        .unwrap()
+        .with_attribute_params(
+            &[(
+                "a/b".to_owned(),
+                json!({"max": 5}).as_object().unwrap().clone(),
+            )]
+            .into(),
+        );
+
+    let params = config
+        .attribute_params(Path::new("x"), "text", &Projects::default())
+        .unwrap();
+
+    assert_eq!(params["a/b"]["max"], 5);
+    assert_eq!(params["a/b"]["min"], 2);
+}
+
+#[test]
+fn with_extends_adds_the_projects_the_configuration_does_not_extend_yet() {
+    let base = Rules::from([("p/a".to_owned(), rule(Some(Severity::Warn), &[]))]);
+    let projects = Projects::new([shared("p/base", &[], base)]).unwrap();
+    let config = Config::parse_inline("extends = [\"p/base\"]")
+        .unwrap()
+        .with_extends(&["p/base".to_owned()]);
+
+    assert_eq!(config.extends(), ["p/base"]);
+    let alone = Config::parse_inline("").unwrap();
+    assert!(
+        alone
+            .resolve(Path::new("x"), "text", &projects)
+            .unwrap()
+            .is_empty()
+    );
+    let extended = alone.with_extends(&["p/base".to_owned()]);
+    let rules = extended.resolve(Path::new("x"), "text", &projects).unwrap();
+    assert_eq!(rules["p/a"].level, Some(Severity::Warn));
+}
+
+#[test]
+fn with_rule_params_wins_over_an_override_of_the_project() {
+    let config = Config::parse_inline("[rules]\n\"p/a\" = \"warn\"\n[[overrides]]\nfiles = [\"*.txt\"]\nrules = { \"p/a\" = { level = \"warn\", params = { max = 1 } } }")
+        .unwrap()
+        .with_rule_params("p/a", Severity::Warn, &json!({"max": 5}).as_object().unwrap().clone());
+
+    let rules = config
+        .resolve(Path::new("a.txt"), "text", &Projects::default())
+        .unwrap();
+
+    assert_eq!(rules["p/a"].params["max"], 5);
+}
+
+#[test]
+fn with_rule_params_keeps_the_keys_of_an_object_option_it_does_not_set() {
+    let config = Config::parse_inline(
+        "[rules]\n\"p/a\" = { level = \"warn\", params = { max = { default = 5, test = -1 } } }",
+    )
+    .unwrap()
+    .with_rule_params(
+        "p/a",
+        Severity::Warn,
+        &json!({"max": {"default": 8}}).as_object().unwrap().clone(),
+    );
+
+    let rules = config
+        .resolve(Path::new("x"), "text", &Projects::default())
+        .unwrap();
+
+    assert_eq!(
+        rules["p/a"].params["max"],
+        json!({"default": 8, "test": -1})
+    );
+}

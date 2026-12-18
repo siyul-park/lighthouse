@@ -274,7 +274,9 @@ const HOLDING: &str = "  - name: flagged
         body: FIXME too
     expect:
       - line: 2
+        path: docs/notes.txt
       - line: 1
+        path: other.txt
 ";
 
 #[test]

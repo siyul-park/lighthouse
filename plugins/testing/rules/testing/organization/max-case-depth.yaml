@@ -55,6 +55,7 @@ spec:
         func TestGet(t *testing.T) { t.Run("a", func(t *testing.T) { for range 2 { t.Run("b", func(t *testing.T) {}) } }) }
     expect:
     - line: 3
+      path: sample_test.go
   - name: valid-contract
     language: go
     kind: valid
@@ -99,6 +100,7 @@ spec:
         });
     expect:
     - line: 4
+      path: store.test.ts
   - name: depth-typescript-valid
     language: typescript
     kind: valid
@@ -138,6 +140,7 @@ spec:
                     assert get() == 1
     expect:
     - line: 6
+      path: test_store.py
   - name: depth-python-valid
     language: python
     kind: valid

@@ -12,13 +12,55 @@ Derived from: Lighthouse, docs/principles/testing.md#organization; Martin, Clean
 
 ```go invalid
 package sample
-func TestStore(t *testing.T) { store.Open(); store.Close(); if store.Status() != "closed" { t.Fatal() } }
+
+import "testing"
+
+type store struct{ open bool }
+
+func (s *store) Open()        { s.open = true }
+func (s *store) Close()       { s.open = false }
+func (s *store) IsOpen() bool { return s.open }
+
+func TestStore(t *testing.T) {
+	var s store
+	s.Open()
+	if !s.IsOpen() {
+		t.Fatal("not open")
+	}
+	s.Close()
+	if s.IsOpen() {
+		t.Fatal("still open")
+	}
+}
 ```
 
 ```go valid
 package sample
-func TestStoreOpen(t *testing.T) { store.Open(); if !store.IsOpen() { t.Fatal() } }
-func TestStoreClose(t *testing.T) { store.Close(); if store.IsOpen() { t.Fatal() } }
+
+import "testing"
+
+type store struct{ open bool }
+
+func (s *store) Open()        { s.open = true }
+func (s *store) Close()       { s.open = false }
+func (s *store) IsOpen() bool { return s.open }
+
+func TestStoreOpen(t *testing.T) {
+	var s store
+	s.Open()
+	if !s.IsOpen() {
+		t.Fatal("not open")
+	}
+}
+
+func TestStoreClose(t *testing.T) {
+	var s store
+	s.Open()
+	s.Close()
+	if s.IsOpen() {
+		t.Fatal("still open")
+	}
+}
 ```
 
-Also: python
+Also: python, rust, typescript

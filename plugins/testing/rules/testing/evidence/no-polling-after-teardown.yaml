@@ -33,9 +33,29 @@ spec:
     - path: sample_test.go
       body: |
         package sample
-        func TestWorker(t *testing.T) { worker.Start(); worker.Stop(); require.Eventually(t, worker.Ready, time.Second, time.Millisecond) }
+
+        import (
+        	"testing"
+        	"time"
+        )
+
+        type worker struct{ running bool }
+
+        func (w *worker) Start()      { w.running = true }
+        func (w *worker) Stop()       { w.running = false }
+        func (w *worker) Ready() bool { return w.running }
+
+        func TestWorker(t *testing.T) {
+        	w := &worker{}
+        	w.Start()
+        	w.Stop()
+        	deadline := time.Now().Add(time.Second)
+        	for !w.Ready() && time.Now().Before(deadline) {
+        		time.Sleep(time.Millisecond)
+        	}
+        }
     expect:
-    - line: 2
+    - line: 14
   - name: valid-contract
     language: go
     kind: valid
@@ -44,13 +64,33 @@ spec:
     - path: sample_test.go
       body: |
         package sample
-        func TestWorker(t *testing.T) { t.Cleanup(worker.Stop); worker.Start(); require.Eventually(t, worker.Ready, time.Second, time.Millisecond) }
+
+        import (
+        	"testing"
+        	"time"
+        )
+
+        type worker struct{ running bool }
+
+        func (w *worker) Start()      { w.running = true }
+        func (w *worker) Stop()       { w.running = false }
+        func (w *worker) Ready() bool { return w.running }
+
+        func TestWorker(t *testing.T) {
+        	w := &worker{}
+        	t.Cleanup(w.Stop)
+        	w.Start()
+        	deadline := time.Now().Add(time.Second)
+        	for !w.Ready() && time.Now().Before(deadline) {
+        		time.Sleep(time.Millisecond)
+        	}
+        }
   - name: python-polls-after-server-closed
     language: python
     kind: invalid
     files:
     - path: test_server.py
-      body: |-
+      body: |
         import time
 
         from server import Server
@@ -70,7 +110,7 @@ spec:
     canonical: true
     files:
     - path: test_server.py
-      body: |-
+      body: |
         from server import Server
 
 
@@ -79,3 +119,139 @@ spec:
             server.start()
             assert server.wait_ready(timeout=5)
             server.close()
+  - name: rust-polls-after-worker-stopped
+    language: rust
+    kind: invalid
+    files:
+    - path: tests/worker.rs
+      body: |
+        use std::thread::sleep;
+        use std::time::Duration;
+
+        #[derive(Default)]
+        struct Worker {
+            running: bool,
+        }
+
+        impl Worker {
+            fn start(&mut self) {
+                self.running = true;
+            }
+
+            fn stop(&mut self) {
+                self.running = false;
+            }
+
+            fn ready(&self) -> bool {
+                self.running
+            }
+        }
+
+        #[test]
+        fn worker_becomes_ready() {
+            let mut worker = Worker::default();
+            worker.start();
+            worker.stop();
+            while !worker.ready() {
+                sleep(Duration::from_millis(1));
+            }
+        }
+    expect:
+    - line: 24
+  - name: rust-polls-before-teardown
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: tests/worker.rs
+      body: |
+        use std::thread::sleep;
+        use std::time::Duration;
+
+        #[derive(Default)]
+        struct Worker {
+            running: bool,
+        }
+
+        impl Worker {
+            fn start(&mut self) {
+                self.running = true;
+            }
+
+            fn stop(&mut self) {
+                self.running = false;
+            }
+
+            fn ready(&self) -> bool {
+                self.running
+            }
+        }
+
+        #[test]
+        fn worker_becomes_ready() {
+            let mut worker = Worker::default();
+            worker.start();
+            while !worker.ready() {
+                sleep(Duration::from_millis(1));
+            }
+            worker.stop();
+        }
+  - name: typescript-polls-after-worker-stopped
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/worker.test.ts
+      body: |
+        import { test, vi } from "vitest";
+
+        class Worker {
+          running = false;
+
+          start(): void {
+            this.running = true;
+          }
+
+          stop(): void {
+            this.running = false;
+          }
+        }
+
+        test("worker becomes ready", async () => {
+          const worker = new Worker();
+          worker.start();
+          worker.stop();
+          await vi.waitFor(() => {
+            if (!worker.running) throw new Error("not ready");
+          });
+        });
+    expect:
+    - line: 15
+  - name: typescript-polls-before-teardown
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/worker.test.ts
+      body: |
+        import { test, vi } from "vitest";
+
+        class Worker {
+          running = false;
+
+          start(): void {
+            this.running = true;
+          }
+
+          stop(): void {
+            this.running = false;
+          }
+        }
+
+        test("worker becomes ready", async () => {
+          const worker = new Worker();
+          worker.start();
+          await vi.waitFor(() => {
+            if (!worker.running) throw new Error("not ready");
+          });
+          worker.stop();
+        });

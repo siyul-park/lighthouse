@@ -12,12 +12,52 @@ Derived from: Lighthouse, docs/principles/testing.md#evidence
 
 ```go invalid
 package sample
-func TestWorker(t *testing.T) { worker.Start(); worker.Stop(); require.Eventually(t, worker.Ready, time.Second, time.Millisecond) }
+
+import (
+	"testing"
+	"time"
+)
+
+type worker struct{ running bool }
+
+func (w *worker) Start()      { w.running = true }
+func (w *worker) Stop()       { w.running = false }
+func (w *worker) Ready() bool { return w.running }
+
+func TestWorker(t *testing.T) {
+	w := &worker{}
+	w.Start()
+	w.Stop()
+	deadline := time.Now().Add(time.Second)
+	for !w.Ready() && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
+	}
+}
 ```
 
 ```go valid
 package sample
-func TestWorker(t *testing.T) { t.Cleanup(worker.Stop); worker.Start(); require.Eventually(t, worker.Ready, time.Second, time.Millisecond) }
+
+import (
+	"testing"
+	"time"
+)
+
+type worker struct{ running bool }
+
+func (w *worker) Start()      { w.running = true }
+func (w *worker) Stop()       { w.running = false }
+func (w *worker) Ready() bool { return w.running }
+
+func TestWorker(t *testing.T) {
+	w := &worker{}
+	t.Cleanup(w.Stop)
+	w.Start()
+	deadline := time.Now().Add(time.Second)
+	for !w.Ready() && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
+	}
+}
 ```
 
-Also: python
+Also: python, rust, typescript

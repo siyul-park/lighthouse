@@ -31,10 +31,16 @@ spec:
     - path: sample.go
       body: |
         package sample
+
+        import "database/sql"
+
+        // StoreError carries a secret and a live handle.
         type StoreError struct { Password string; DB *sql.DB; Err error }
+
+        // Error implements error.
         func (e StoreError) Error() string { return e.Err.Error() }
     expect:
-    - line: 2
+    - line: 6
   - name: valid-contract
     language: go
     kind: valid
@@ -43,7 +49,11 @@ spec:
     - path: sample.go
       body: |
         package sample
+
+        // StoreError names the failed operation and its cause.
         type StoreError struct { Op string; Err error }
+
+        // Error implements error.
         func (e StoreError) Error() string { return e.Op + ": " + e.Err.Error() }
   - name: python-error-carries-secret
     language: python
@@ -69,4 +79,58 @@ spec:
 
 
         def login(user: str, password: str) -> None:
+            """Log the user in."""
             raise LoginError(f"login failed for {user}")
+  - name: rust-error-carries-secret
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// A store failure that carries a secret.
+        pub struct StoreError {
+            pub password: String,
+            pub cause: String,
+        }
+    expect:
+    - line: 2
+  - name: rust-error-names-operation
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// A store failure that names the operation and its cause.
+        pub struct StoreError {
+            pub op: String,
+            pub cause: String,
+        }
+  - name: typescript-error-carries-secret
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/store.ts
+      body: |-
+        /** A store failure that carries a secret. */
+        export class StoreError extends Error {
+          constructor(readonly password: string, message: string) {
+            super(message);
+          }
+        }
+    expect:
+    - line: 2
+  - name: typescript-error-names-operation
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/store.ts
+      body: |-
+        /** A store failure that names the operation and its cause. */
+        export class StoreError extends Error {
+          /** Creates the error from the operation and its cause. */
+          constructor(readonly op: string, message: string) {
+            super(`${op}: ${message}`);
+          }
+        }

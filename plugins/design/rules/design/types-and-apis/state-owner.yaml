@@ -33,12 +33,18 @@ spec:
       body: |
         package sample
 
+        import "sync"
+
         var cache map[string]string
         var cacheMu sync.Mutex
+
+        // Set stores a value under the mutex.
         func Set(k, v string) { cacheMu.Lock(); cache[k] = v; cacheMu.Unlock() }
+
+        // Reset replaces the cache without the mutex.
         func Reset() { cache = map[string]string{} }
     expect:
-    - line: 3
+    - line: 5
   - name: valid-contract
     language: go
     kind: valid
@@ -48,7 +54,12 @@ spec:
       body: |
         package sample
 
+        import "sync"
+
+        // Cache owns its entries and their mutex.
         type Cache struct { mu sync.Mutex; entries map[string]string }
+
+        // Set stores a value under the mutex.
         func (c *Cache) Set(k, v string) { c.mu.Lock(); c.entries[k] = v; c.mu.Unlock() }
   - name: python-state-scattered-in-functions
     language: python
@@ -73,9 +84,85 @@ spec:
     - path: counter/counter.py
       body: |-
         class Counter:
+            """Owns its count."""
+
             def __init__(self) -> None:
                 self._count = 0
 
             def increment(self) -> int:
+                """Add one and return the count."""
                 self._count += 1
                 return self._count
+  - name: rust-state-scattered-in-functions
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |-
+        static mut COUNT: u32 = 0;
+
+        /// Adds one to the global count.
+        pub fn increment() -> u32 {
+            unsafe {
+                COUNT += 1;
+                COUNT
+            }
+        }
+    expect:
+    - line: 1
+  - name: rust-state-owned-by-instance
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// Owns its count.
+        pub struct Counter {
+            count: u32,
+        }
+
+        impl Counter {
+            /// Adds one and returns the count.
+            pub fn increment(&mut self) -> u32 {
+                self.count += 1;
+                self.count
+            }
+        }
+  - name: typescript-state-scattered-in-functions
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/counter.ts
+      body: |-
+        let count = 0;
+
+        /** Adds one to the module count. */
+        export function increment(): number {
+          count += 1;
+          return count;
+        }
+
+        /** Sets the module count back to zero, from wherever it is called. */
+        export function reset(): void {
+          count = 0;
+        }
+    expect:
+    - line: 1
+  - name: typescript-state-owned-by-instance
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/counter.ts
+      body: |-
+        /** Owns its count. */
+        export class Counter {
+          private count = 0;
+
+          /** Adds one and returns the count. */
+          increment(): number {
+            this.count += 1;
+            return this.count;
+          }
+        }

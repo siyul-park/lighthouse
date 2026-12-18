@@ -10,14 +10,44 @@ Architecture-specific contracts SHOULD have evidence that exercises the relevant
 
 Derived from: Lighthouse, docs/principles/testing.md#evidence
 
-```go invalid
-package sample
-func TestBehavior(t *testing.T) { run(); if got := state(); got != "unexpected" { t.Fatal() } }
+```go invalid fetch_test.go
+package fetch
+
+import (
+	"testing"
+	"time"
+)
+
+type okClient struct{}
+
+func (okClient) Get(string, time.Duration) (string, error) { return "ok", nil }
+
+func TestFetchReturnsTheBody(t *testing.T) {
+	if got, err := Fetch(okClient{}, "http://x"); err != nil || got != "ok" {
+		t.Fatalf("got %q, %v", got, err)
+	}
+}
 ```
 
-```go valid
-package sample
-func TestBehavior(t *testing.T) { run(); if got := state(); got != "expected" { t.Fatalf("got %q", got) } }
+```go valid fetch_test.go
+package fetch
+
+import (
+	"errors"
+	"os"
+	"testing"
+	"time"
+)
+
+type slowClient struct{}
+
+func (slowClient) Get(string, time.Duration) (string, error) { return "", os.ErrDeadlineExceeded }
+
+func TestFetchTurnsAClientTimeoutIntoErrTimeout(t *testing.T) {
+	if _, err := Fetch(slowClient{}, "http://x"); !errors.Is(err, ErrTimeout) {
+		t.Fatalf("got %v", err)
+	}
+}
 ```
 
-Also: python
+Also: python, rust, typescript

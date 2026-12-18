@@ -10,14 +10,39 @@ Tests SHOULD cover applicable success, failure, boundaries, ownership, lifecycle
 
 Derived from: Lighthouse, docs/principles/testing.md#evidence; Martin, Clean Code (2008), T1 Insufficient Tests; Martin, Clean Code (2008), T5 Test Boundary Conditions; Martin, Clean Code (2008), T1 Insufficient Tests; Martin, Clean Code (2008), T5 Test Boundary Conditions
 
-```go invalid
-package sample
-func TestBehavior(t *testing.T) { run(); if got := state(); got != "unexpected" { t.Fatal() } }
+```go invalid port_test.go
+package port
+
+import "testing"
+
+func TestParse(t *testing.T) {
+	got, err := Parse("80")
+	if err != nil || got != 80 {
+		t.Fatalf("got %d, %v", got, err)
+	}
+}
 ```
 
-```go valid
-package sample
-func TestBehavior(t *testing.T) { run(); if got := state(); got != "expected" { t.Fatalf("got %q", got) } }
+```go valid port_test.go
+package port
+
+import (
+	"errors"
+	"testing"
+)
+
+func TestParse(t *testing.T) {
+	got, err := Parse("80")
+	if err != nil || got != 80 {
+		t.Fatalf("got %d, %v", got, err)
+	}
+}
+
+func TestParseRejectsText(t *testing.T) {
+	if _, err := Parse("http"); !errors.Is(err, ErrNotNumber) {
+		t.Fatalf("got %v", err)
+	}
+}
 ```
 
-Also: python
+Also: python, rust, typescript

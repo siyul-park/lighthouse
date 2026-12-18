@@ -13,17 +13,28 @@ Derived from: Lighthouse, docs/principles/design.md#types-and-apis; Martin, Clea
 ```go invalid
 package sample
 
+import "sync"
+
 var cache map[string]string
 var cacheMu sync.Mutex
+
+// Set stores a value under the mutex.
 func Set(k, v string) { cacheMu.Lock(); cache[k] = v; cacheMu.Unlock() }
+
+// Reset replaces the cache without the mutex.
 func Reset() { cache = map[string]string{} }
 ```
 
 ```go valid
 package sample
 
+import "sync"
+
+// Cache owns its entries and their mutex.
 type Cache struct { mu sync.Mutex; entries map[string]string }
+
+// Set stores a value under the mutex.
 func (c *Cache) Set(k, v string) { c.mu.Lock(); c.entries[k] = v; c.mu.Unlock() }
 ```
 
-Also: python
+Also: python, rust, typescript

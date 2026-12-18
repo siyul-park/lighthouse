@@ -12,10 +12,34 @@ Derived from: Lighthouse, docs/principles/design.md#concurrency; Martin, Clean C
 
 ```go invalid
 package sample
+
+func doWork() {}
+
+// Start launches a goroutine that can never be stopped.
 func Start() { go func() { for { doWork() } }() }
 ```
 
 ```go valid
 package sample
-func Start(ctx context.Context) { go func() { for ctx.Err() == nil { doWork() } }() }
+
+import (
+	"context"
+	"sync"
+)
+
+func doWork() {}
+
+// Start launches a goroutine that stops with the context and returns
+// a function that waits until it has stopped.
+func Start(ctx context.Context) (wait func()) {
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for ctx.Err() == nil {
+			doWork()
+		}
+	}()
+	return wg.Wait
+}
 ```

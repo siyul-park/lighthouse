@@ -111,6 +111,7 @@ spec:
         func two() int { return 2 }
     expect:
     - line: 3
+      path: total.go
   - name: go-valid-owner-file
     language: go
     kind: valid
@@ -189,6 +190,7 @@ spec:
         fn two() -> u8 { 2 }
     expect:
     - line: 4
+      path: src/total.rs
   - name: rust-valid-owner-file
     language: rust
     kind: valid

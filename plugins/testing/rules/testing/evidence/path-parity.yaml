@@ -26,64 +26,212 @@ spec:
     wasDerivedFrom:
     - 'Lighthouse, docs/principles/testing.md#evidence'
   examples:
-  - name: invalid-contract
+  - name: go-one-of-two-stores-tested
     language: go
     kind: invalid
     files:
-    - path: sample_test.go
+    - path: store.go
       body: |
-        package sample
-        func TestBehavior(t *testing.T) { run(); if got := state(); got != "unexpected" { t.Fatal() } }
+        package store
+
+        import (
+        	"os"
+        	"path/filepath"
+        )
+
+        // Store keeps values by key.
+        type Store interface {
+        	// Get returns the value kept for key.
+        	Get(key string) (string, bool)
+        	// Put keeps value for key.
+        	Put(key, value string) error
+        }
+
+        // Memory is a Store held in a map.
+        type Memory struct{ items map[string]string }
+
+        // NewMemory returns an empty Memory.
+        func NewMemory() *Memory { return &Memory{items: map[string]string{}} }
+
+        // Get returns the value kept for key.
+        func (m *Memory) Get(key string) (string, bool) {
+        	v, ok := m.items[key]
+        	return v, ok
+        }
+
+        // Put keeps value for key.
+        func (m *Memory) Put(key, value string) error {
+        	m.items[key] = value
+        	return nil
+        }
+
+        // File is a Store kept in a directory.
+        type File struct{ dir string }
+
+        // NewFile returns a File that keeps its values in dir.
+        func NewFile(dir string) *File { return &File{dir: dir} }
+
+        // Get returns the value kept for key.
+        func (f *File) Get(key string) (string, bool) {
+        	b, err := os.ReadFile(filepath.Join(f.dir, key))
+        	return string(b), err == nil
+        }
+
+        // Put keeps value for key.
+        func (f *File) Put(key, value string) error {
+        	return os.WriteFile(filepath.Join(f.dir, key), []byte(value), 0o600)
+        }
+    - path: store_test.go
+      body: |
+        package store
+
+        import "testing"
+
+        func TestMemoryGetReturnsWhatWasPut(t *testing.T) {
+        	s := NewMemory()
+        	if err := s.Put("a", "1"); err != nil {
+        		t.Fatal(err)
+        	}
+        	if got, ok := s.Get("a"); !ok || got != "1" {
+        		t.Fatalf("got %q, %v", got, ok)
+        	}
+        }
     expect:
-    - line: 2
-  - name: valid-contract
+    - path: store_test.go
+      line: 5
+  - name: go-both-stores-share-the-tests
     language: go
     kind: valid
     canonical: true
     files:
-    - path: sample_test.go
+    - path: store.go
       body: |
-        package sample
-        func TestBehavior(t *testing.T) { run(); if got := state(); got != "expected" { t.Fatalf("got %q", got) } }
+        package store
+
+        import (
+        	"os"
+        	"path/filepath"
+        )
+
+        // Store keeps values by key.
+        type Store interface {
+        	// Get returns the value kept for key.
+        	Get(key string) (string, bool)
+        	// Put keeps value for key.
+        	Put(key, value string) error
+        }
+
+        // Memory is a Store held in a map.
+        type Memory struct{ items map[string]string }
+
+        // NewMemory returns an empty Memory.
+        func NewMemory() *Memory { return &Memory{items: map[string]string{}} }
+
+        // Get returns the value kept for key.
+        func (m *Memory) Get(key string) (string, bool) {
+        	v, ok := m.items[key]
+        	return v, ok
+        }
+
+        // Put keeps value for key.
+        func (m *Memory) Put(key, value string) error {
+        	m.items[key] = value
+        	return nil
+        }
+
+        // File is a Store kept in a directory.
+        type File struct{ dir string }
+
+        // NewFile returns a File that keeps its values in dir.
+        func NewFile(dir string) *File { return &File{dir: dir} }
+
+        // Get returns the value kept for key.
+        func (f *File) Get(key string) (string, bool) {
+        	b, err := os.ReadFile(filepath.Join(f.dir, key))
+        	return string(b), err == nil
+        }
+
+        // Put keeps value for key.
+        func (f *File) Put(key, value string) error {
+        	return os.WriteFile(filepath.Join(f.dir, key), []byte(value), 0o600)
+        }
+    - path: store_test.go
+      body: |
+        package store
+
+        import "testing"
+
+        func TestStoreGetReturnsWhatWasPut(t *testing.T) {
+        	stores := map[string]Store{
+        		"memory": NewMemory(),
+        		"file":   NewFile(t.TempDir()),
+        	}
+        	for name, s := range stores {
+        		t.Run(name, func(t *testing.T) {
+        			if err := s.Put("a", "1"); err != nil {
+        				t.Fatal(err)
+        			}
+        			if got, ok := s.Get("a"); !ok || got != "1" {
+        				t.Fatalf("got %q, %v", got, ok)
+        			}
+        		})
+        	}
+        }
   - name: python-one-of-two-stores-tested
     language: python
     kind: invalid
     files:
     - path: store.py
-      body: |-
+      body: |
         from pathlib import Path
         from typing import Protocol
 
 
         class Store(Protocol):
-            def get(self, key: str) -> str | None: ...
+            """A keyed value store."""
 
-            def put(self, key: str, value: str) -> None: ...
+            def get(self, key: str) -> str | None:
+                """Return the value kept for key, or None."""
+                ...
+
+            def put(self, key: str, value: str) -> None:
+                """Keep value for key."""
+                ...
 
 
         class MemoryStore:
+            """A store held in a dict."""
+
             def __init__(self) -> None:
+                """Create an empty store."""
                 self._items: dict[str, str] = {}
 
             def get(self, key: str) -> str | None:
+                """Return the value kept for key, or None."""
                 return self._items.get(key)
 
             def put(self, key: str, value: str) -> None:
+                """Keep value for key."""
                 self._items[key] = value
 
 
         class FileStore:
+            """A store kept in a directory."""
+
             def __init__(self, directory: Path) -> None:
+                """Create a store that keeps its values in directory."""
                 self._directory = directory
 
             def get(self, key: str) -> str | None:
+                """Return the value kept for key, or None."""
                 path = self._directory / key
                 return path.read_text() if path.exists() else None
 
             def put(self, key: str, value: str) -> None:
+                """Keep value for key."""
                 (self._directory / key).write_text(value)
     - path: test_store.py
-      body: |-
+      body: |
         from store import MemoryStore
 
 
@@ -92,47 +240,64 @@ spec:
             store.put("a", "1")
             assert store.get("a") == "1"
     expect:
-    - line: 4
+    - path: test_store.py
+      line: 4
   - name: python-both-stores-share-the-tests
     language: python
     kind: valid
     canonical: true
     files:
     - path: store.py
-      body: |-
+      body: |
         from pathlib import Path
         from typing import Protocol
 
 
         class Store(Protocol):
-            def get(self, key: str) -> str | None: ...
+            """A keyed value store."""
 
-            def put(self, key: str, value: str) -> None: ...
+            def get(self, key: str) -> str | None:
+                """Return the value kept for key, or None."""
+                ...
+
+            def put(self, key: str, value: str) -> None:
+                """Keep value for key."""
+                ...
 
 
         class MemoryStore:
+            """A store held in a dict."""
+
             def __init__(self) -> None:
+                """Create an empty store."""
                 self._items: dict[str, str] = {}
 
             def get(self, key: str) -> str | None:
+                """Return the value kept for key, or None."""
                 return self._items.get(key)
 
             def put(self, key: str, value: str) -> None:
+                """Keep value for key."""
                 self._items[key] = value
 
 
         class FileStore:
+            """A store kept in a directory."""
+
             def __init__(self, directory: Path) -> None:
+                """Create a store that keeps its values in directory."""
                 self._directory = directory
 
             def get(self, key: str) -> str | None:
+                """Return the value kept for key, or None."""
                 path = self._directory / key
                 return path.read_text() if path.exists() else None
 
             def put(self, key: str, value: str) -> None:
+                """Keep value for key."""
                 (self._directory / key).write_text(value)
     - path: test_store.py
-      body: |-
+      body: |
         from pathlib import Path
 
         import pytest
@@ -154,3 +319,279 @@ spec:
 
         def test_get_of_a_missing_key_is_none(store: Store) -> None:
             assert store.get("b") is None
+  - name: rust-one-of-two-stores-tested
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |
+        //! Keyed value stores.
+
+        use std::collections::HashMap;
+        use std::fs;
+        use std::path::PathBuf;
+
+        /// A keyed value store.
+        pub trait Store {
+            /// Returns the value kept for `key`.
+            fn get(&self, key: &str) -> Option<String>;
+
+            /// Keeps `value` for `key`.
+            fn put(&mut self, key: &str, value: &str);
+        }
+
+        /// A store held in a map.
+        #[derive(Default)]
+        pub struct Memory {
+            items: HashMap<String, String>,
+        }
+
+        impl Store for Memory {
+            fn get(&self, key: &str) -> Option<String> {
+                self.items.get(key).cloned()
+            }
+
+            fn put(&mut self, key: &str, value: &str) {
+                self.items.insert(key.to_string(), value.to_string());
+            }
+        }
+
+        /// A store kept in a directory.
+        pub struct File {
+            dir: PathBuf,
+        }
+
+        impl File {
+            /// Returns a store that keeps its values in `dir`.
+            pub fn new(dir: PathBuf) -> Self {
+                Self { dir }
+            }
+        }
+
+        impl Store for File {
+            fn get(&self, key: &str) -> Option<String> {
+                fs::read_to_string(self.dir.join(key)).ok()
+            }
+
+            fn put(&mut self, key: &str, value: &str) {
+                fs::write(self.dir.join(key), value).expect("write the value");
+            }
+        }
+    - path: tests/store.rs
+      body: |
+        use workspace::{Memory, Store};
+
+        #[test]
+        fn memory_returns_what_was_put() {
+            let mut store = Memory::default();
+            store.put("a", "1");
+            assert_eq!(store.get("a"), Some("1".to_string()));
+        }
+    expect:
+    - path: tests/store.rs
+      line: 4
+  - name: rust-both-stores-share-the-tests
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |
+        //! Keyed value stores.
+
+        use std::collections::HashMap;
+        use std::fs;
+        use std::path::PathBuf;
+
+        /// A keyed value store.
+        pub trait Store {
+            /// Returns the value kept for `key`.
+            fn get(&self, key: &str) -> Option<String>;
+
+            /// Keeps `value` for `key`.
+            fn put(&mut self, key: &str, value: &str);
+        }
+
+        /// A store held in a map.
+        #[derive(Default)]
+        pub struct Memory {
+            items: HashMap<String, String>,
+        }
+
+        impl Store for Memory {
+            fn get(&self, key: &str) -> Option<String> {
+                self.items.get(key).cloned()
+            }
+
+            fn put(&mut self, key: &str, value: &str) {
+                self.items.insert(key.to_string(), value.to_string());
+            }
+        }
+
+        /// A store kept in a directory.
+        pub struct File {
+            dir: PathBuf,
+        }
+
+        impl File {
+            /// Returns a store that keeps its values in `dir`.
+            pub fn new(dir: PathBuf) -> Self {
+                Self { dir }
+            }
+        }
+
+        impl Store for File {
+            fn get(&self, key: &str) -> Option<String> {
+                fs::read_to_string(self.dir.join(key)).ok()
+            }
+
+            fn put(&mut self, key: &str, value: &str) {
+                fs::write(self.dir.join(key), value).expect("write the value");
+            }
+        }
+    - path: tests/store.rs
+      body: |
+        use workspace::{File, Memory, Store};
+
+        fn returns_what_was_put(store: &mut impl Store) {
+            store.put("a", "1");
+            assert_eq!(store.get("a"), Some("1".to_string()));
+        }
+
+        #[test]
+        fn memory_returns_what_was_put() {
+            returns_what_was_put(&mut Memory::default());
+        }
+
+        #[test]
+        fn file_returns_what_was_put() {
+            returns_what_was_put(&mut File::new(std::env::temp_dir()));
+        }
+  - name: typescript-one-of-two-stores-tested
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/store.ts
+      body: |
+        import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+        import { join } from "node:path";
+
+        /** A keyed value store. */
+        export interface Store {
+          get(key: string): string | undefined;
+          put(key: string, value: string): void;
+        }
+
+        /** A store held in a map. */
+        export class MemoryStore implements Store {
+          private readonly items = new Map<string, string>();
+
+          get(key: string): string | undefined {
+            return this.items.get(key);
+          }
+
+          put(key: string, value: string): void {
+            this.items.set(key, value);
+          }
+        }
+
+        /** A store kept in a directory. */
+        export class FileStore implements Store {
+          /** Creates a store that keeps its values in `directory`. */
+          constructor(private readonly directory: string) {
+            mkdirSync(directory, { recursive: true });
+          }
+
+          get(key: string): string | undefined {
+            try {
+              return readFileSync(join(this.directory, key), "utf8");
+            } catch {
+              return undefined;
+            }
+          }
+
+          put(key: string, value: string): void {
+            writeFileSync(join(this.directory, key), value);
+          }
+        }
+    - path: src/store.test.ts
+      body: |
+        import { expect, test } from "vitest";
+
+        import { MemoryStore } from "./store";
+
+        test("memory store returns what was put", () => {
+          const store = new MemoryStore();
+          store.put("a", "1");
+          expect(store.get("a")).toBe("1");
+        });
+    expect:
+    - path: src/store.test.ts
+      line: 5
+  - name: typescript-both-stores-share-the-tests
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/store.ts
+      body: |
+        import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+        import { join } from "node:path";
+
+        /** A keyed value store. */
+        export interface Store {
+          get(key: string): string | undefined;
+          put(key: string, value: string): void;
+        }
+
+        /** A store held in a map. */
+        export class MemoryStore implements Store {
+          private readonly items = new Map<string, string>();
+
+          get(key: string): string | undefined {
+            return this.items.get(key);
+          }
+
+          put(key: string, value: string): void {
+            this.items.set(key, value);
+          }
+        }
+
+        /** A store kept in a directory. */
+        export class FileStore implements Store {
+          /** Creates a store that keeps its values in `directory`. */
+          constructor(private readonly directory: string) {
+            mkdirSync(directory, { recursive: true });
+          }
+
+          get(key: string): string | undefined {
+            try {
+              return readFileSync(join(this.directory, key), "utf8");
+            } catch {
+              return undefined;
+            }
+          }
+
+          put(key: string, value: string): void {
+            writeFileSync(join(this.directory, key), value);
+          }
+        }
+    - path: src/store.test.ts
+      body: |
+        import { mkdtempSync } from "node:fs";
+        import { tmpdir } from "node:os";
+        import { join } from "node:path";
+        import { expect, test } from "vitest";
+
+        import { FileStore, MemoryStore, type Store } from "./store";
+
+        const stores: [string, () => Store][] = [
+          ["memory", () => new MemoryStore()],
+          ["file", () => new FileStore(mkdtempSync(join(tmpdir(), "store-")))],
+        ];
+
+        test.each(stores)("%s store returns what was put", (_name, make) => {
+          const store = make();
+          store.put("a", "1");
+          expect(store.get("a")).toBe("1");
+        });

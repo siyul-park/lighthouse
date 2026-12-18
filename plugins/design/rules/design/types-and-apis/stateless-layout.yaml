@@ -31,10 +31,14 @@ spec:
     - path: sample.go
       body: |
         package sample
+
+        // Screen lays out the view and also remembers the last route.
         type Screen struct { width int; height int; lastRoute string }
+
+        // Render draws the screen.
         func (s *Screen) Render() {}
     expect:
-    - line: 2
+    - line: 4
   - name: valid-contract
     language: go
     kind: valid
@@ -43,7 +47,11 @@ spec:
     - path: sample.go
       body: |
         package sample
+
+        // Screen holds layout dimensions only.
         type Screen struct { width int; height int }
+
+        // Render draws a screen of the given size.
         func Render(width, height int) {}
   - name: python-view-owns-application-state
     language: python
@@ -52,11 +60,14 @@ spec:
     - path: shop/cart_view.py
       body: |-
         class CartView:
+            """A cart view that keeps its own state."""
+
             def __init__(self) -> None:
                 self.items: list[str] = []
                 self.last_route = "/cart"
 
             def render(self) -> str:
+                """Render the cart."""
                 return "\n".join(self.items)
     expect:
     - line: 1
@@ -71,4 +82,57 @@ spec:
 
 
         def render_cart(items: Sequence[str]) -> str:
+            """Render the items."""
             return "\n".join(items)
+  - name: rust-view-owns-application-state
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// A screen that lays out the view and also remembers the last route.
+        pub struct Screen {
+            pub width: u32,
+            pub height: u32,
+            pub last_route: String,
+        }
+    expect:
+    - line: 2
+  - name: rust-view-renders-its-model
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// A screen with layout dimensions only.
+        pub struct Screen {
+            pub width: u32,
+            pub height: u32,
+        }
+  - name: typescript-view-owns-application-state
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/screen.ts
+      body: |-
+        /** A screen that lays out the view and also remembers the last route. */
+        export class Screen {
+          width = 0;
+          height = 0;
+          lastRoute = "/";
+        }
+    expect:
+    - line: 2
+  - name: typescript-view-renders-its-model
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/screen.ts
+      body: |-
+        /** A screen with layout dimensions only. */
+        export interface Screen {
+          readonly width: number;
+          readonly height: number;
+        }

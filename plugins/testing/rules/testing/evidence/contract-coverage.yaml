@@ -30,57 +30,126 @@ spec:
     - Martin, Clean Code (2008), T1 Insufficient Tests
     - Martin, Clean Code (2008), T5 Test Boundary Conditions
   examples:
-  - name: invalid-contract
+  - name: go-failure-path-untested
     language: go
     kind: invalid
     files:
-    - path: sample_test.go
+    - path: port.go
       body: |
-        package sample
-        func TestBehavior(t *testing.T) { run(); if got := state(); got != "unexpected" { t.Fatal() } }
+        package port
+
+        import (
+        	"errors"
+        	"strconv"
+        )
+
+        // ErrNotNumber reports text that is not a decimal number.
+        var ErrNotNumber = errors.New("not a number")
+
+        // Parse returns the port written in text.
+        func Parse(text string) (int, error) {
+        	n, err := strconv.Atoi(text)
+        	if err != nil {
+        		return 0, ErrNotNumber
+        	}
+        	return n, nil
+        }
+    - path: port_test.go
+      body: |
+        package port
+
+        import "testing"
+
+        func TestParse(t *testing.T) {
+        	got, err := Parse("80")
+        	if err != nil || got != 80 {
+        		t.Fatalf("got %d, %v", got, err)
+        	}
+        }
     expect:
-    - line: 2
-  - name: valid-contract
+    - path: port_test.go
+      line: 5
+  - name: go-success-and-failure-tested
     language: go
     kind: valid
     canonical: true
     files:
-    - path: sample_test.go
+    - path: port.go
       body: |
-        package sample
-        func TestBehavior(t *testing.T) { run(); if got := state(); got != "expected" { t.Fatalf("got %q", got) } }
+        package port
+
+        import (
+        	"errors"
+        	"strconv"
+        )
+
+        // ErrNotNumber reports text that is not a decimal number.
+        var ErrNotNumber = errors.New("not a number")
+
+        // Parse returns the port written in text.
+        func Parse(text string) (int, error) {
+        	n, err := strconv.Atoi(text)
+        	if err != nil {
+        		return 0, ErrNotNumber
+        	}
+        	return n, nil
+        }
+    - path: port_test.go
+      body: |
+        package port
+
+        import (
+        	"errors"
+        	"testing"
+        )
+
+        func TestParse(t *testing.T) {
+        	got, err := Parse("80")
+        	if err != nil || got != 80 {
+        		t.Fatalf("got %d, %v", got, err)
+        	}
+        }
+
+        func TestParseRejectsText(t *testing.T) {
+        	if _, err := Parse("http"); !errors.Is(err, ErrNotNumber) {
+        		t.Fatalf("got %v", err)
+        	}
+        }
   - name: python-failure-path-untested
     language: python
     kind: invalid
     files:
     - path: parse.py
-      body: |-
+      body: |
         def parse_port(text: str) -> int:
+            """Return the port written in text; raise ValueError when it is not a number."""
             if not text.isdigit():
                 raise ValueError("not a number")
             return int(text)
     - path: test_parse.py
-      body: |-
+      body: |
         from parse import parse_port
 
 
         def test_parse_port() -> None:
             assert parse_port("80") == 80
     expect:
-    - line: 4
+    - path: test_parse.py
+      line: 4
   - name: python-success-and-failure-tested
     language: python
     kind: valid
     canonical: true
     files:
     - path: parse.py
-      body: |-
+      body: |
         def parse_port(text: str) -> int:
+            """Return the port written in text; raise ValueError when it is not a number."""
             if not text.isdigit():
                 raise ValueError("not a number")
             return int(text)
     - path: test_parse.py
-      body: |-
+      body: |
         import pytest
 
         from parse import parse_port
@@ -93,3 +162,108 @@ spec:
         def test_parse_port_rejects_text() -> None:
             with pytest.raises(ValueError):
                 parse_port("http")
+  - name: rust-failure-path-untested
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |
+        //! Port parsing.
+
+        use std::num::ParseIntError;
+
+        /// Returns the port written in `text`, or an error when it is not a number.
+        pub fn parse_port(text: &str) -> Result<u16, ParseIntError> {
+            text.parse()
+        }
+    - path: tests/parse_port.rs
+      body: |
+        use workspace::parse_port;
+
+        #[test]
+        fn parses_a_port() {
+            assert_eq!(parse_port("80"), Ok(80));
+        }
+    expect:
+    - path: tests/parse_port.rs
+      line: 4
+  - name: rust-success-and-failure-tested
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |
+        //! Port parsing.
+
+        use std::num::ParseIntError;
+
+        /// Returns the port written in `text`, or an error when it is not a number.
+        pub fn parse_port(text: &str) -> Result<u16, ParseIntError> {
+            text.parse()
+        }
+    - path: tests/parse_port.rs
+      body: |
+        use workspace::parse_port;
+
+        #[test]
+        fn parses_a_port() {
+            assert_eq!(parse_port("80"), Ok(80));
+        }
+
+        #[test]
+        fn rejects_text() {
+            assert!(parse_port("http").is_err());
+        }
+  - name: typescript-failure-path-untested
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/port.ts
+      body: |
+        /** Returns the port written in `text`; throws when it is not a number. */
+        export function parsePort(text: string): number {
+          if (!/^\d+$/.test(text)) {
+            throw new Error("not a number");
+          }
+          return Number(text);
+        }
+    - path: src/port.test.ts
+      body: |
+        import { expect, test } from "vitest";
+
+        import { parsePort } from "./port";
+
+        test("parses a port", () => {
+          expect(parsePort("80")).toBe(80);
+        });
+    expect:
+    - path: src/port.test.ts
+      line: 5
+  - name: typescript-success-and-failure-tested
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/port.ts
+      body: |
+        /** Returns the port written in `text`; throws when it is not a number. */
+        export function parsePort(text: string): number {
+          if (!/^\d+$/.test(text)) {
+            throw new Error("not a number");
+          }
+          return Number(text);
+        }
+    - path: src/port.test.ts
+      body: |
+        import { expect, test } from "vitest";
+
+        import { parsePort } from "./port";
+
+        test("parses a port", () => {
+          expect(parsePort("80")).toBe(80);
+        });
+
+        test("rejects text", () => {
+          expect(() => parsePort("http")).toThrow();
+        });

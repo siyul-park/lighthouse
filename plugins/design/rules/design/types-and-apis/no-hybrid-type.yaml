@@ -36,10 +36,13 @@ spec:
       body: |
         package sample
 
+        // User exposes its data and also owns persistence behavior.
         type User struct { ID string; Name string; validate func() error; cached *User }
+
+        // Save persists the user.
         func (u *User) Save() error { return u.validate() }
     expect:
-    - line: 3
+    - line: 4
   - name: valid-contract
     language: go
     kind: valid
@@ -49,8 +52,15 @@ spec:
       body: |
         package sample
 
+        import "database/sql"
+
+        // User is plain data.
         type User struct { ID string; Name string }
+
+        // UserStore owns persistence.
         type UserStore struct { db *sql.DB }
+
+        // Save persists the user.
         func (s UserStore) Save(u User) error { return nil }
   - name: python-data-and-service
     language: python
@@ -59,10 +69,13 @@ spec:
     - path: users/user.py
       body: |-
         class User:
+            """A user that also saves itself."""
+
             def __init__(self, name: str):
                 self.name = name
 
             def save(self) -> None:
+                """Save the user."""
                 open("users.db", "a").write(self.name)
     expect:
     - line: 1
@@ -78,6 +91,8 @@ spec:
 
         @dataclass(frozen=True)
         class User:
+            """User is plain data."""
+
             name: str
     - path: users/repo.py
       body: |-
@@ -85,4 +100,83 @@ spec:
 
 
         def save(user: User) -> None:
+            """Persist the user."""
             open("users.db", "a").write(user.name)
+  - name: rust-data-and-service
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// A user that exposes its data and also owns persistence behavior.
+        pub struct User {
+            pub name: String,
+            pub validate: fn(&str) -> bool,
+        }
+
+        impl User {
+            /// Persists the user.
+            pub fn save(&self) -> bool {
+                (self.validate)(&self.name)
+            }
+        }
+    expect:
+    - line: 2
+  - name: rust-data-separate-from-service
+    language: rust
+    kind: valid
+    canonical: true
+    files:
+    - path: src/lib.rs
+      body: |-
+        /// Plain user data.
+        pub struct User {
+            pub name: String,
+        }
+
+        /// Owns user persistence.
+        pub struct UserStore;
+
+        impl UserStore {
+            /// Persists the user.
+            pub fn save(&self, user: &User) -> bool {
+                !user.name.is_empty()
+            }
+        }
+  - name: typescript-data-and-service
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/user.ts
+      body: |-
+        /** A user that exposes its data and also owns persistence behavior. */
+        export class User {
+          name = "";
+          validate: () => boolean = () => true;
+
+          /** Persists the user. */
+          save(): boolean {
+            return this.validate();
+          }
+        }
+    expect:
+    - line: 2
+  - name: typescript-data-separate-from-service
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/user.ts
+      body: |-
+        /** Plain user data. */
+        export interface User {
+          readonly name: string;
+        }
+
+        /** Owns user persistence. */
+        export class UserStore {
+          /** Persists the user. */
+          save(user: User): boolean {
+            return user.name.length > 0;
+          }
+        }

@@ -662,6 +662,13 @@
             "string",
             "null"
           ]
+        },
+        "path": {
+          "description": "The file of the example the line is in, when the example has more\nthan one file; absent, any file.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [

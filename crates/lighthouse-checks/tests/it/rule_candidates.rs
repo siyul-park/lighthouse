@@ -129,7 +129,7 @@ fn a_rule_that_decides_fails_when_its_expected_line_is_only_a_candidate() {
 
 #[test]
 fn a_candidate_left_on_an_invalid_example_is_counted_for_review() {
-    let found = "    - name: found\n      language: text\n      kind: invalid\n      files:\n        - path: worse.txt\n          body: x\n        - path: bad.txt\n          body: x\n      expect:\n        - line: 1\n";
+    let found = "    - name: found\n      language: text\n      kind: invalid\n      files:\n        - path: worse.txt\n          body: x\n        - path: bad.txt\n          body: x\n      expect:\n        - line: 1\n          path: worse.txt\n";
     let tested = tested(&rule("object.path == 'worse.txt'", found));
 
     assert!(tested.failures.is_empty(), "{:?}", tested.failures);
@@ -208,5 +208,28 @@ fn a_crossing_that_cannot_finish_does_not_pass_the_example() {
             .any(|f| f.contains("analysis incomplete")),
         "{:?}",
         tested.failures
+    );
+}
+
+/// A `type: model` rule on files, whose `where` selects the files named `bad*`.
+fn model_rule(examples: &str) -> String {
+    rule("false", examples).replace(
+        "    type: cel\n    select: file\n    where: \"false\"\n    abstain: \"object.path.startsWith('bad')\"\n    message: bad file\n",
+        "    type: model\n    select: file\n    where: \"object.path.startsWith('bad')\"\n    prompt: Is it a bad file?\n",
+    )
+}
+
+#[test]
+fn a_type_model_rule_is_tested() {
+    let rule = model_rule(&format!("{SUSPECTED}{UNSELECTED}"));
+    let files = files(&rule);
+    let catalog = Catalog::from_files(files.clone(), &lighthouse_test_support::cel()).unwrap();
+    let registry = move || -> Registry { lighthouse_test_support::with_packs(files.clone()) };
+
+    let failures = crate::support::tester(registry, &catalog).check_all();
+
+    assert_eq!(
+        failures,
+        ["demo/x unselected: expected diagnostics at lines [1], got none"]
     );
 }
