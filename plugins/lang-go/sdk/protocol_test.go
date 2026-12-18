@@ -31,7 +31,6 @@ func TestFragmentHold(t *testing.T) {
 	f.Hold(sdk.Node{Module: "m"}, sdk.Reference{To: "c"})
 	f.Hold(run, sdk.Reference{To: "d"})
 
-	if len(f.References) != 3 || len(f.References[0].References) != 2 {
-		t.Fatalf("a run of one holder is one group, a holder returning later heads a new one: %+v", f.References)
-	}
+	require.Len(t, f.References, 3, "a holder returning later heads a new group")
+	require.Len(t, f.References[0].References, 2, "a run of one holder is one group")
 }
