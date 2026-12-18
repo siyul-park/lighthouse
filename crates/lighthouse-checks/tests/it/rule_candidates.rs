@@ -141,9 +141,10 @@ fn a_candidate_example_leaves_its_declared_conflicts_unverified() {
     // No model failed the subject, so the other rule's finding on it is
     // neither confirmed nor refused: the example is left to review.
     assert!(tested.failures.is_empty(), "{:?}", tested.failures);
-    assert_eq!(
-        reviewed(&tested, "suspected").len(),
-        1,
+    let review = reviewed(&tested, "suspected");
+    assert_eq!(review.len(), 1, "{:?}", tested.review);
+    assert!(
+        review[0].ends_with("; conflicts not verified"),
         "{:?}",
         tested.review
     );

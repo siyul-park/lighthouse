@@ -385,7 +385,7 @@ impl<'a> RuleTester<'a> {
         let candidates_meet =
             example.kind == ExampleKind::Invalid && model_only_in(&engine, rule, example);
         let met = matched(example, rule.id(), &outcome, candidates_meet);
-        let review = |fix_unchecked| review_line(rule.id(), &met.candidate_lines, fix_unchecked);
+        let review = |unchecked: &[&str]| review_line(rule.id(), &met.candidate_lines, unchecked);
         match example.kind {
             ExampleKind::Valid if met.findings.is_empty() => {
                 let hits = timed(&mut spent.crossing, || {
@@ -393,7 +393,7 @@ impl<'a> RuleTester<'a> {
                 });
                 Ok(Ran {
                     conflicts: judge(example, &hits?)?,
-                    review: review(false),
+                    review: review(&[]),
                 })
             }
             ExampleKind::Valid => Err(format!("expected no diagnostics, got {}", met.describe())),
@@ -415,7 +415,11 @@ impl<'a> RuleTester<'a> {
                 };
                 Ok(Ran {
                     conflicts,
-                    review: review(wants_fix && !met.met_by_candidate.is_empty()),
+                    review: review(&unchecked(
+                        example,
+                        wants_fix && !met.met_by_candidate.is_empty(),
+                        !met.met_by_candidate.is_empty(),
+                    )),
                 })
             }
         }
@@ -712,9 +716,23 @@ fn found(run: &Run) -> Vec<(u32, String)> {
         .collect()
 }
 
+/// What a line a model decides leaves unchecked: the fix, when the example
+/// wants one, and the conflicts the example declares.
+fn unchecked(example: &Example, fix: bool, decided_by_model: bool) -> Vec<&'static str> {
+    let mut notes = Vec::new();
+    if fix {
+        notes.push("fix not checked");
+    }
+    if decided_by_model && !example.conflicts.is_empty() {
+        notes.push("conflicts not verified");
+    }
+    notes
+}
+
 /// The review line of an example whose rule has candidates at `lines`: they
 /// were selected and asserted, and no model was asked.
-fn review_line(rule: &str, lines: &[u32], fix_unchecked: bool) -> Option<String> {
+/// Each of `unchecked` is told after them.
+fn review_line(rule: &str, lines: &[u32], unchecked: &[&str]) -> Option<String> {
     let at = |lines: &[u32]| {
         lines
             .iter()
@@ -732,8 +750,8 @@ fn review_line(rule: &str, lines: &[u32], fix_unchecked: bool) -> Option<String>
         ),
     };
     let _ = write!(line, " (`lighthouse rule eval {rule}`)");
-    if fix_unchecked {
-        line.push_str("; fix not checked");
+    for note in unchecked {
+        let _ = write!(line, "; {note}");
     }
     Some(line)
 }
