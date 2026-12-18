@@ -35,6 +35,9 @@ pub struct Validated {
     /// What could not be checked in full, or was checked and is settled: not
     /// a problem, but never left out.
     pub notices: Vec<String>,
+    /// One line per example the run of `--examples` left to a model's verdict:
+    /// neither a problem nor a pass, and never left out.
+    pub review: Vec<String>,
 }
 
 /// One thing wrong with one file.
@@ -100,7 +103,7 @@ impl Sets {
         session: &Session,
         registry: &Registry,
         examples: bool,
-        (problems, notices): (&mut Vec<Problem>, &mut Vec<String>),
+        (problems, notices, review): (&mut Vec<Problem>, &mut Vec<String>, &mut Vec<String>),
     ) -> Result<()> {
         let cel = session.comp.cel();
         let bundled: &Catalog = &session.base;
@@ -158,6 +161,7 @@ impl Sets {
             for (catalog, own) in layered.iter().filter(|(_, own)| !own.is_empty()) {
                 let (report, _) = test_catalog(session, catalog, own, None, None)?;
                 problems.extend(report.failures.iter().map(|f| problem("examples", f)));
+                review.extend(report.review.iter().cloned());
             }
         }
         Ok(())
@@ -333,7 +337,7 @@ pub fn validate_paths(session: &Session, paths: &[PathBuf], examples: bool) -> R
         session,
         &registry,
         examples,
-        (&mut found.problems, &mut found.notices),
+        (&mut found.problems, &mut found.notices, &mut found.review),
     )?;
     Ok(found)
 }

@@ -66,7 +66,8 @@ pub struct CheckArgs {
     #[arg(long)]
     pub no_cache: bool,
     /// Ask no model: a notice names the rules whose model check did not run,
-    /// and what they would judge is left to review.
+    /// and what they would judge is left to review. With `--all-models` the
+    /// subjects are listed for review instead, and no notice names the rules.
     #[arg(long)]
     pub no_models: bool,
     /// Ask models that cost about the whole project, not only the files the

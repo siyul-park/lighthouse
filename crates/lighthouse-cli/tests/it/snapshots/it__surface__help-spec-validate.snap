@@ -19,7 +19,7 @@ Options:
           [env: LIGHTHOUSE_CONFIG=]
 
       --examples
-          Also run the examples of the rules found, through the whole engine
+          Also run the examples of the rules found, through the whole engine. The examples a model decides are listed as `review:` lines and counted; they do not change the exit code
 
       --color <COLOR>
           Color of help and messages. `auto` honours NO_COLOR and CLICOLOR_FORCE

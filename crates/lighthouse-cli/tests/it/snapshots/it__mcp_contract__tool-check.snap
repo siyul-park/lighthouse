@@ -80,7 +80,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       },
       "noModels": {
         "default": false,
-        "description": "Ask no model: a notice names the rules whose model check did not run,\nand what they would judge is left to review.",
+        "description": "Ask no model: a notice names the rules whose model check did not run,\nand what they would judge is left to review. With `--all-models` the\nsubjects are listed for review instead, and no notice names the rules.",
         "type": "boolean"
       },
       "noStore": {

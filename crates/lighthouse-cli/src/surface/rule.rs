@@ -531,8 +531,14 @@ fn write(
     )?;
     let verb = if done.created { "created" } else { "updated" };
     Reply::data(format, &done, || {
+        let review: String = done
+            .test
+            .review
+            .iter()
+            .map(|line| format!("review: {line}\n"))
+            .collect();
         format!(
-            "{verb} {} at {}\n{}\n",
+            "{verb} {} at {}\n{}\n{review}",
             done.id,
             done.path.display(),
             done.note

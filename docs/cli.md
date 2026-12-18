@@ -96,7 +96,7 @@ Options:
           Run every rule instead of reusing the findings of earlier runs kept in `.lighthouse/cache`. The findings and the exit code are the same
 
       --no-models
-          Ask no model: a notice names the rules whose model check did not run, and what they would judge is left to review
+          Ask no model: a notice names the rules whose model check did not run, and what they would judge is left to review. With `--all-models` the subjects are listed for review instead, and no notice names the rules
 
       --all-models
           Ask models that cost about the whole project, not only the files the run reports; the subjects of a rule with no bound model are then listed for review
@@ -241,7 +241,7 @@ Options:
 ```text
 Add a project-local rule from a Rule document.
 
-The document is YAML or JSON, from a file or stdin (`-`). Nothing is written unless the candidate validates, compiles, every example passes the whole engine and it makes no order rules contradict that did not (the formal part of `rule check`, without the run of the project behind `likelyImpliedBy`; a contradiction a rule settles by superseding is not one): exit 1 and the witness, or with `--format json` the `RuleCheck` in place of `Authored`; the tool answers `isError` with the text. A rejection leaves the project untouched. There is no flag to write it anyway. A document without `spec.status` is written as `proposed`: it produces no findings until a person accepts it. Rules that may repeat it are named in the reply ("possible duplicate"), and the signals named in `provenance.wasDerivedFrom` as `signal:<id>` become recorded. The rule also needs the `local` plugin in lighthouse.toml to run in `check`.
+The document is YAML or JSON, from a file or stdin (`-`). Nothing is written unless the candidate validates, compiles, every example passes the whole engine or is listed for review (a model decides it: the reply lists it and the rule is written) and it makes no order rules contradict that did not (the formal part of `rule check`, without the run of the project behind `likelyImpliedBy`; a contradiction a rule settles by superseding is not one): exit 1 and the witness, or with `--format json` the `RuleCheck` in place of `Authored`; the tool answers `isError` with the text. A rejection leaves the project untouched. There is no flag to write it anyway. A document without `spec.status` is written as `proposed`: it produces no findings until a person accepts it. Rules that may repeat it are named in the reply ("possible duplicate"), and the signals named in `provenance.wasDerivedFrom` as `signal:<id>` become recorded. The rule also needs the `local` plugin in lighthouse.toml to run in `check`.
 
 Usage: lighthouse rule create [OPTIONS] <FILE|->
 
@@ -1114,7 +1114,7 @@ Arguments:
 
 Options:
       --examples
-          Also run the examples of the rules found, through the whole engine
+          Also run the examples of the rules found, through the whole engine. The examples a model decides are listed as `review:` lines and counted; they do not change the exit code
 
   -h, --help
           Print help (see a summary with '-h')

@@ -204,7 +204,8 @@ pub enum SpecCommand {
     Validate {
         paths: Vec<PathBuf>,
         /// Also run the examples of the rules found, through the whole
-        /// engine.
+        /// engine. The examples a model decides are listed as `review:`
+        /// lines and counted; they do not change the exit code.
         #[arg(long)]
         examples: bool,
     },

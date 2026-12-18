@@ -153,8 +153,9 @@ pub enum RuleCommand {
     ///
     /// The document is YAML or JSON, from a file or stdin (`-`). Nothing is
     /// written unless the candidate validates, compiles, every example
-    /// passes the whole engine and it makes no order rules contradict that
-    /// did not (the formal part of `rule check`, without the run of the
+    /// passes the whole engine or is listed for review (a model decides it:
+    /// the reply lists it and the rule is written) and it makes no order
+    /// rules contradict that did not (the formal part of `rule check`, without the run of the
     /// project behind `likelyImpliedBy`; a contradiction a rule settles by
     /// superseding is not one): exit 1 and the witness, or with `--format json`
     /// the `RuleCheck` in place of `Authored`; the tool answers `isError`
