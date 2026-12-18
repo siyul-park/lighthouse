@@ -65,11 +65,13 @@ pub struct CheckArgs {
     /// `.lighthouse/cache`. The findings and the exit code are the same.
     #[arg(long)]
     pub no_cache: bool,
-    /// Ask no model: what they would judge is left to review.
+    /// Ask no model: a notice names the rules whose model check did not run,
+    /// and what they would judge is left to review.
     #[arg(long)]
     pub no_models: bool,
     /// Ask models that cost about the whole project, not only the files the
-    /// run reports.
+    /// run reports; the subjects of a rule with no bound model are then listed
+    /// for review.
     #[arg(long)]
     pub all_models: bool,
     /// Record what models fail as judgments attributed to them, so that

@@ -96,10 +96,10 @@ Options:
           Run every rule instead of reusing the findings of earlier runs kept in `.lighthouse/cache`. The findings and the exit code are the same
 
       --no-models
-          Ask no model: what they would judge is left to review
+          Ask no model: a notice names the rules whose model check did not run, and what they would judge is left to review
 
       --all-models
-          Ask models that cost about the whole project, not only the files the run reports
+          Ask models that cost about the whole project, not only the files the run reports; the subjects of a rule with no bound model are then listed for review
 
       --record-model-labels
           Record what models fail as judgments attributed to them, so that training can reproduce them from `judgments.jsonl`
@@ -423,7 +423,7 @@ Options:
 ```text
 Run the examples of checked rules through the whole engine.
 
-The bundled catalog and the project's `.lighthouse/rules`. Examples run in each language whose plugin the config lists (or only in --language); a rule needs an example for every language run. Each example runs in a project of its own, so it does not depend on the project that runs it, but for the `versionFiles` that exist at the project root, which each example gets so that a version manager's shim finds its toolchain. One that cannot run here (a plugin that is not available, a command that is not installed) is reported as SKIP with the reason and counted in `skipped`; it is not a failure. Exits 1 when any example fails.
+The bundled catalog and the project's `.lighthouse/rules`. Examples run in each language whose plugin the config lists (or only in --language); a rule needs an example for every language run. Each example runs in a project of its own, so it does not depend on the project that runs it, but for the `versionFiles` that exist at the project root, which each example gets so that a version manager's shim finds its toolchain. One that cannot run here (a plugin that is not available, a command that is not installed) is reported as SKIP with the reason and counted in `skipped`; it is not a failure. No model is asked: the subject a model would judge is asserted as selected and counted in `review`, which is neither a pass nor a failure (`rule eval` measures those verdicts). Exits 1 when any example fails.
 
 Usage: lighthouse rule test [OPTIONS] [IDS]...
 

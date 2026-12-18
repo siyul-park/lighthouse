@@ -112,6 +112,7 @@ impl Engine {
             }
             run.timings.fingerprints = started.elapsed();
         }
+        run.notices.extend(models.unjudged(&selected));
         Self::conclude(&mut run, (&models, cache.as_ref()));
         run.incomplete.sort();
         run.incomplete.dedup();

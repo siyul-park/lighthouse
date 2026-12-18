@@ -304,6 +304,33 @@ impl<'a> RunModels<'a> {
         notes
     }
 
+    /// The notice for the rules of `rules` whose model check did not run: no
+    /// model is bound to them, or models are off. Their subjects are not
+    /// counted, for finding them takes the `abstain` of each, which a run that
+    /// asks no model does not evaluate.
+    pub(super) fn unjudged(&self, rules: &[&dyn lighthouse_plugin::Rule]) -> Option<String> {
+        let mut ids: Vec<&str> = rules
+            .iter()
+            .filter(|rule| rule.reviews())
+            .map(|rule| rule.manifest().id.as_str())
+            .filter(|id| !self.asks(id))
+            .collect();
+        if ids.is_empty() {
+            return None;
+        }
+        ids.sort_unstable();
+        let why = if self.off {
+            "models are off"
+        } else {
+            "no model is bound"
+        };
+        Some(format!(
+            "{why}: the model check of {} rule(s) did not run, their subjects are left to review ({})",
+            ids.len(),
+            ids.join(", ")
+        ))
+    }
+
     /// The layers that judge the rule, most specific binding first:
     /// the model a revision attached, the models the rule names, the
     /// project's. A reference that does not resolve, or whose model cannot

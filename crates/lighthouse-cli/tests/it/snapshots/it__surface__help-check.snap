@@ -57,10 +57,10 @@ Options:
           Run every rule instead of reusing the findings of earlier runs kept in `.lighthouse/cache`. The findings and the exit code are the same
 
       --no-models
-          Ask no model: what they would judge is left to review
+          Ask no model: a notice names the rules whose model check did not run, and what they would judge is left to review
 
       --all-models
-          Ask models that cost about the whole project, not only the files the run reports
+          Ask models that cost about the whole project, not only the files the run reports; the subjects of a rule with no bound model are then listed for review
 
       --record-model-labels
           Record what models fail as judgments attributed to them, so that training can reproduce them from `judgments.jsonl`

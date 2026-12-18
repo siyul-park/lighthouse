@@ -88,7 +88,7 @@ Do not memorize rule text; ask for it when a finding names a rule.
 - `lighthouse://config` is the effective configuration.
 - `review_history` shows every judgment recorded on a finding.
 
-## Active rules (56)
+## Active rules (55)
 
 A rule declares the severity of its findings: `error` is definitive, so it needs no review and only a directive in the code suppresses it; `warn` and `info` are review tasks, and a judgment can hide them whatever level the configuration reports them at. `fixable: safe|unsafe` marks a rule with a fixer and the safety of its fix.
 
@@ -105,7 +105,6 @@ A rule declares the severity of its findings: `error` is definitive, so it needs
 ### design
 
 - `design/single-responsibility` (info) Symbols have one responsibility
-- `design/meaningful-separation` (info) Modules represent meaningful boundaries
 - `design/no-conjoined-modules` (info) Modules do not share private implementation
 - `design/module-layout` (warn) A module groups code at one abstraction level
 - `design/layers` (error) Dependencies point down the layers

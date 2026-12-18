@@ -368,7 +368,8 @@ fn engine_checks_a_multi_file_go_package() {
     ]
     .map(|(file, line, rule)| (file.to_owned(), line, rule.to_owned()));
     assert_eq!(found, want);
-    assert!(outcome.notices.is_empty(), "{:?}", outcome.notices);
+    let notices = notices(&outcome);
+    assert!(notices.is_empty(), "{notices:?}");
     assert!(outcome.incomplete.is_empty(), "{:?}", outcome.incomplete);
     assert_eq!(outcome.exit_code(true, false), 1);
     assert_eq!(outcome.exit_code(false, false), 1);
@@ -439,14 +440,9 @@ fn engine_analyzes_the_build_context_and_notes_excluded_variants() {
     );
     let host = engine(&plugin, dir.path(), "").check(&[], &[]).unwrap();
     assert!(host.incomplete.is_empty(), "{:?}", host.incomplete);
-    assert_eq!(host.notices.len(), 1, "{:?}", host.notices);
-    assert!(
-        host.notices
-            .iter()
-            .next()
-            .unwrap()
-            .contains("excluded by build constraints")
-    );
+    let host_notices = notices(&host);
+    assert_eq!(host_notices.len(), 1, "{host_notices:?}");
+    assert!(host_notices[0].contains("excluded by build constraints"));
 
     let windows = engine(
         &plugin,
@@ -456,14 +452,16 @@ fn engine_analyzes_the_build_context_and_notes_excluded_variants() {
     .check(&[], &[])
     .unwrap();
     assert!(windows.incomplete.is_empty(), "{:?}", windows.incomplete);
-    assert!(
-        windows
-            .notices
-            .iter()
-            .next()
-            .unwrap()
-            .contains("p/os_linux.go")
-    );
+    assert!(notices(&windows)[0].contains("p/os_linux.go"));
+}
+
+/// The notices of a run but the one that no model was asked: these tests ask
+/// none.
+fn notices(run: &lighthouse_engine::Run) -> Vec<&String> {
+    run.notices
+        .iter()
+        .filter(|notice| !notice.starts_with("no model is bound:"))
+        .collect()
 }
 
 #[test]

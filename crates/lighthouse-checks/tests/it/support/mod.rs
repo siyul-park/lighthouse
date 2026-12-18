@@ -666,8 +666,15 @@ impl World {
         options: Value,
     ) -> Result<lighthouse_engine::Run, String> {
         let outcome = self.run_with_notices(catalog, rules, options);
-        if !outcome.notices.is_empty() {
-            return Err(format!("{:?}", outcome.notices));
+        // A rule with a model arm says that no model was asked; these tests
+        // ask none.
+        let notices: std::collections::BTreeSet<&String> = outcome
+            .notices
+            .iter()
+            .filter(|notice| !notice.starts_with("no model is bound:"))
+            .collect();
+        if !notices.is_empty() {
+            return Err(format!("{notices:?}"));
         }
         if !outcome.incomplete.is_empty() {
             return Err(format!(
