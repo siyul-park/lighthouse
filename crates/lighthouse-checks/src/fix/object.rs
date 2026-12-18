@@ -39,14 +39,14 @@ pub(super) enum Object {
     Comment,
     Event,
     Module,
-    Edge,
+    Reference,
 }
 
 impl Object {
     /// The node a fix of a check that selects `select` (with its own identity
     /// when `identity`) reads as `object`, or why it cannot: a directive and a
-    /// rule document are not found again from a finding, and a module or an
-    /// edge whose check names its own identity is not found by it.
+    /// rule document are not found again from a finding, and a module or a
+    /// reference whose check names its own identity is not found by it.
     pub(super) fn of(select: Option<Select>, identity: bool) -> Result<Self, String> {
         let select = select.ok_or("its check selects no subject to read as `object`")?;
         Ok(match select {
@@ -54,14 +54,14 @@ impl Object {
             Select::Symbol | Select::Function | Select::Test => Self::Symbol(select.name()),
             Select::Comment => Self::Comment,
             Select::Event => Self::Event,
-            Select::Module | Select::Edge if identity => {
+            Select::Module | Select::Reference if identity => {
                 return Err(format!(
                     "reading `object` of a {} whose check sets an `identity` is not supported yet",
                     select.name()
                 ));
             }
             Select::Module => Self::Module,
-            Select::Edge => Self::Edge,
+            Select::Reference => Self::Reference,
             Select::Directive | Select::Rule => {
                 return Err(format!(
                     "reading `object` of a {} is not supported yet",
@@ -84,7 +84,7 @@ impl Lookup<'_, '_> {
             Object::Comment => self.comment(),
             Object::Event => self.event(),
             Object::Module => self.module(),
-            Object::Edge => self.edge(),
+            Object::Reference => self.reference(),
         }
     }
 
@@ -162,18 +162,21 @@ impl Lookup<'_, '_> {
         (file == self.finding.file.to_string_lossy()).then_some(key)
     }
 
-    fn edge(&self) -> Result<Var, String> {
+    fn reference(&self) -> Result<Var, String> {
         let key = self
             .key()
-            .ok_or("an edge is found again only by the default identity of its check")?;
-        let mut found = self
-            .project
-            .all_references()
-            .filter(|edge| base::edge_key(edge) == key);
-        match (found.next(), found.next()) {
-            (Some(edge), None) => Ok(cel_var(&base::edge(self.project, edge))),
-            (None, _) => Err(format!("no edge is `{key}`")),
-            _ => Err(format!("several edges are `{key}`")),
+            .ok_or("a reference is found again only by the default identity of its check")?;
+        let file = &self.finding.file;
+        let references: Vec<_> = self.project.references_in(file).collect();
+        let ids = base::reference_ids(file, references.iter().copied());
+        match ids.iter().position(|id| id == key) {
+            Some(at) => Ok(cel_var(&base::reference(
+                self.project,
+                references[at],
+                file,
+                key,
+            ))),
+            None => Err(format!("no reference is `{key}`")),
         }
     }
 }

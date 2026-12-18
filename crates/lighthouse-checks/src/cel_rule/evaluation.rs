@@ -44,9 +44,10 @@ impl Evaluation<'_> {
             Select::Symbol | Select::Function | Select::Test | Select::Event => {
                 self.check_symbols(ctx, file)
             }
+            Select::Reference => self.check_references(ctx, file),
             Select::Comment => self.check_comments(ctx, file),
             Select::Directive => self.check_directives(file),
-            Select::File | Select::Edge | Select::Module | Select::Rule => Ok(Vec::new()),
+            Select::File | Select::Module | Select::Rule => Ok(Vec::new()),
         }
     }
 
@@ -162,6 +163,23 @@ impl Evaluation<'_> {
         Ok(found)
     }
 
+    /// The references that stand in `file` and are subjects of the rule's
+    /// scope.
+    fn check_references(&self, ctx: &Context, file: &File) -> Result<Vec<Diagnostic>, PluginError> {
+        let project = ctx.model;
+        let references: Vec<&Reference> = project.references_in(&file.path).collect();
+        let ids = base::reference_ids(&file.path, references.iter().copied());
+        let mut found = Vec::new();
+        for (reference, id) in references.into_iter().zip(&ids) {
+            let Some(place) = reference_anchor(ctx, file, reference) else {
+                continue;
+            };
+            let value = cel_var(&base::reference(project, reference, &file.path, id));
+            found.extend(self.judge_at(value, || Some(place), id, None)?);
+        }
+        Ok(found)
+    }
+
     /// The directives of `file`, one subject per rule each names, as the
     /// engine judged them.
     fn check_directives(&self, file: &File) -> Result<Vec<Diagnostic>, PluginError> {
@@ -195,7 +213,7 @@ impl Evaluation<'_> {
     pub(super) fn check_project(&self, ctx: &Context) -> Result<Vec<Diagnostic>, PluginError> {
         let project = ctx.model;
         // Where the modules are is read when a finding needs it: a rule
-        // about edges that finds none does not depend on it.
+        // about modules that finds none does not depend on it.
         let declared = LazyCell::new(|| modules::index(project));
         let mut found = Vec::new();
         match self.rule.select {
@@ -214,14 +232,6 @@ impl Evaluation<'_> {
                         symbol: None,
                     };
                     found.extend(self.judge(value, place, &module.path, Some(&module.path))?);
-                }
-            }
-            Select::Edge => {
-                for (at, edge) in project.all_references().enumerate() {
-                    let value = cel_var(&base::edge(project, edge));
-                    let key = base::edge_key(edge);
-                    let place = || edge_anchor(ctx, &declared, at, edge);
-                    found.extend(self.judge_at(value, place, &key, None)?);
                 }
             }
             Select::Rule => found.extend(self.check_rules(ctx.documents)?),

@@ -336,19 +336,27 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `tests`: the modules holding tests whose tested module (its test_of, else itself) is this module or holds it, ascending
 - `types`: the types of the module
 
-## edge
+## reference
 
 | field | type | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| `col` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `file` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `from` | native | `{"type":["object","null"]}` | all |  | docs/rules/attributes.md | 1 | host |
+| `id` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `kind` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `resolution` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `to` | native | `{"type":["object","null"]}` | all |  | docs/rules/attributes.md | 1 | host |
 
-- `from`: the node the edge starts at
-- `kind`: the kind of the edge
+- `col`: the column of the identifier that names the target
+- `file`: the path of the file the reference stands in
+- `from`: the declaration that holds the place: a symbol, or the module of the file at the top level
+- `id`: `<from>#<kind>#<qualified_name>#<n>`, `n` counting equal ones in the holder; a module holds by the path of its file
+- `kind`: the kind of the reference: `call`, `read`, `write`, `type` or `import`
+- `line`: the line of the identifier that names the target
 - `resolution`: how the target was resolved
-- `to`: the node the edge reaches
+- `to`: the node the reference names: a declaration of the project with its fields, else `{kind, name, module, qualified_name, external}`
 
 ## event
 

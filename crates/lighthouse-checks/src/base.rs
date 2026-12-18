@@ -15,7 +15,6 @@ use lighthouse_model::{
 use crate::{
     layout::{is_declaration, owner_key},
     modules::Declared,
-    native::subject_key,
     text,
 };
 use serde_json::{Value, json};
@@ -176,25 +175,51 @@ pub(crate) fn test(project: &dyn Model, s: &Symbol, case: &TestCase) -> Value {
     )
 }
 
-/// The key of `edge` among the edges of a project: where it starts and what
-/// it reaches.
-pub(crate) fn edge_key(edge: &Reference) -> String {
-    subject_key(&node_id(&edge.from), &target_id(&edge.to))
+/// The ids of `references`, the references of `file` in order: `<from>#<kind>#<qualified_name>#<n>`
+/// with `n` counting the equal ones the holder has, so an edit elsewhere moves
+/// none. A module holds by the path of its file.
+pub(crate) fn reference_ids<'a>(
+    file: &Path,
+    references: impl Iterator<Item = &'a Reference>,
+) -> Vec<String> {
+    let mut seen: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    references
+        .map(|r| {
+            let from = match &r.from {
+                Node::Module(_) => path(file),
+                Node::Symbol(id) => id.as_str().to_owned(),
+            };
+            let kind = serde_json::to_value(r.kind).unwrap_or(Value::Null);
+            let head = format!(
+                "{from}#{}#{}",
+                kind.as_str().unwrap_or_default(),
+                qualified_of(&r.to)
+            );
+            let n = seen.entry(head.clone()).or_insert(0);
+            *n += 1;
+            format!("{head}#{n}")
+        })
+        .collect()
 }
 
-pub(crate) fn edge(project: &dyn Model, e: &Reference) -> Value {
-    let to = match &e.to {
+/// A reference as the expressions see it, standing in `file` with the `id`.
+pub(crate) fn reference(project: &dyn Model, r: &Reference, file: &Path, id: &str) -> Value {
+    let to = match &r.to {
         Target::Resolved(n) => graph_node(project, n),
         Target::Path(p) => json!({
-            "kind": "unresolved", "id": p, "module": "", "name": p,
-            "qualified_name": p, "external": e.external,
+            "kind": "", "id": p, "module": "", "name": p,
+            "qualified_name": p, "external": r.external,
         }),
     };
     json!({
-        "kind": serde_json::to_value(e.kind).unwrap_or(Value::Null),
-        "resolution": serde_json::to_value(e.resolution).unwrap_or(Value::Null),
-        "from": graph_node(project, &e.from),
+        "kind": serde_json::to_value(r.kind).unwrap_or(Value::Null),
+        "resolution": serde_json::to_value(r.resolution).unwrap_or(Value::Null),
+        "from": graph_node(project, &r.from),
         "to": to,
+        "id": id,
+        "file": path(file),
+        "line": r.span.start.line,
+        "col": r.span.start.col,
     })
 }
 
@@ -314,20 +339,6 @@ fn shaped(project: &dyn Model, s: &Symbol, placed: bool, want: &dyn Fn(&str) -> 
     Value::Object(map)
 }
 
-fn node_id(node: &Node) -> String {
-    match node {
-        Node::Module(module) => module.clone(),
-        Node::Symbol(id) => id.as_str().to_owned(),
-    }
-}
-
-fn target_id(target: &Target) -> String {
-    match target {
-        Target::Resolved(node) => node_id(node),
-        Target::Path(path) => path.clone(),
-    }
-}
-
 /// `value` with the fields of the object `extra` added.
 fn extended(mut value: Value, extra: Value) -> Value {
     if let (Some(into), Value::Object(extra)) = (value.as_object_mut(), extra) {
@@ -345,6 +356,14 @@ fn role(role: SymbolRole) -> &'static str {
 
 fn path(p: &Path) -> String {
     p.to_string_lossy().into_owned()
+}
+
+fn qualified_of(target: &Target) -> &str {
+    match target {
+        Target::Resolved(Node::Module(m)) => m,
+        Target::Resolved(Node::Symbol(id)) => id.qualified(),
+        Target::Path(p) => p,
+    }
 }
 
 fn graph_node(project: &dyn Model, n: &Node) -> Value {

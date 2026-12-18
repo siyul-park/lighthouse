@@ -686,18 +686,18 @@ fn a_fix_reading_the_object_of_a_directive_is_refused_when_the_catalog_loads() {
 }
 
 #[test]
-fn a_fix_reading_the_object_of_an_edge_whose_check_sets_an_identity_is_refused() {
+fn a_fix_reading_the_object_of_a_reference_whose_check_sets_an_identity_is_refused() {
     let reads =
         "safety: unsafe\ntype: cel\nedits: \"[replace(request.finding.span, object.from)]\"";
     let identity = "    identity: { subject: 'object.from' }\n";
 
-    let refused = plugin_about("edge", "edge", reads, identity);
-    let allowed = plugin_about("edge", "edge", reads, "");
+    let refused = plugin_about("reference", "reference", reads, identity);
+    let allowed = plugin_about("reference", "reference", reads, "");
 
     let message = refused.err().expect("refused").to_string();
     assert_eq!(
         message,
-        "local/probe: fix: reading `object` of a edge whose check sets an `identity` is not supported yet"
+        "local/probe: fix: reading `object` of a reference whose check sets an `identity` is not supported yet"
     );
     assert!(allowed.is_ok());
 }

@@ -2,7 +2,7 @@
 
 # Dependencies point down the layers
 
-`design/layers` · edge · error · cel · go, python, rust, typescript
+`design/layers` · reference · error · cel · go, python, rust, typescript
 
 *The project’s declared layer contract is deterministic: dependencies point down, and peer modules in different globs of one layer stay independent. Explicitly justified exceptions are listed in the project options.*
 

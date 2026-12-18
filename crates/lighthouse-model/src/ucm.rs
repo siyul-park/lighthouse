@@ -1,6 +1,6 @@
 use std::{
     collections::BTreeMap,
-    ops::Deref,
+    ops::{Deref, Range},
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -803,6 +803,14 @@ impl Project {
     pub fn origin(&self, at: usize) -> Option<&Path> {
         self.inner.index.origin(at)
     }
+
+    /// The references that stand in `file`, in source order.
+    pub fn references_in<'a>(
+        &'a self,
+        file: &Path,
+    ) -> impl Iterator<Item = &'a Reference> + use<'a> {
+        in_file(&self.inner.all.references, &self.inner.index.runs, file)
+    }
 }
 
 impl Index {
@@ -852,4 +860,20 @@ pub fn text_of(value: &serde_json::Value) -> String {
     value
         .as_str()
         .map_or_else(|| value.to_string(), str::to_owned)
+}
+
+/// The items of `items` that the runs of `file` span: each run lasts until
+/// the next one starts.
+fn in_file<'a, T>(
+    items: &'a [T],
+    runs: &[Run],
+    file: &Path,
+) -> impl Iterator<Item = &'a T> + use<'a, T> {
+    let spans: Vec<Range<usize>> = runs
+        .iter()
+        .enumerate()
+        .filter(|(_, run)| run.1 == file)
+        .map(|(at, run)| run.0..runs.get(at + 1).map_or(items.len(), |next| next.0))
+        .collect();
+    spans.into_iter().flat_map(move |span| items[span].iter())
 }

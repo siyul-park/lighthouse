@@ -98,7 +98,7 @@ mod fixture {
         ("module", "module"),
         ("comment", "file"),
         ("directive", "file"),
-        ("edge", "edge"),
+        ("reference", "reference"),
         ("event", "file"),
         ("rule", "rule"),
     ];

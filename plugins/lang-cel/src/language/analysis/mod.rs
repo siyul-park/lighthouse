@@ -32,7 +32,7 @@ const CONTEXT_VARIABLES: [&str; 12] = [
     "request",
     "symbol",
     "func",
-    "edge",
+    "reference",
     "module",
     "node",
     "line",

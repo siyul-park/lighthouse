@@ -109,7 +109,7 @@
           "type": "string"
         },
         {
-          "const": "edge",
+          "const": "reference",
           "description": "Not supported yet.",
           "type": "string"
         },

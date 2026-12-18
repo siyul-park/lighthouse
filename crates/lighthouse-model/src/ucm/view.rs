@@ -572,6 +572,11 @@ impl<'v> Model for View<'v> {
         Box::new(self.listed_references().0.iter().copied())
     }
 
+    fn references_in(&self, file: &Path) -> Boxed<'_, Reference> {
+        let (references, runs) = self.listed_references();
+        Box::new(super::in_file(references, runs, file).copied())
+    }
+
     fn origin(&self, at: usize) -> Option<&Path> {
         let runs = &self.listed_references().1;
         let run = runs.partition_point(|(start, _)| *start <= at);

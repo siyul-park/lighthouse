@@ -69,6 +69,9 @@ pub trait Model {
     /// The file the reference at position `at` of `all_references` stands in.
     fn origin(&self, at: usize) -> Option<&Path>;
 
+    /// The references that stand in `file`, in source order.
+    fn references_in(&self, file: &Path) -> Boxed<'_, Reference>;
+
     /// The types that implement the interface `id`, in test files too.
     fn implementers(&self, id: &SymbolId) -> &[SymbolId];
 
@@ -204,6 +207,10 @@ pub trait Model {
 impl Model for Project {
     fn origin(&self, at: usize) -> Option<&Path> {
         self.inner.index.origin(at)
+    }
+
+    fn references_in(&self, file: &Path) -> Boxed<'_, Reference> {
+        Box::new(Project::references_in(self, file))
     }
 
     fn file(&self, path: &Path) -> Option<&File> {

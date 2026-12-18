@@ -74,10 +74,10 @@ fn functions_carry_their_summary_and_callers() {
 }
 
 #[test]
-fn edges_are_judged_once_over_the_project() {
+fn references_are_judged_once_by_the_file_they_stand_in() {
     let plugin = local(
-        "project",
-        "select: edge\nwhere: 'object.kind == \"call\" && object.from.module.startsWith(\"domain\") && object.to.module.startsWith(\"infra\")'\nmessage: '{{ object.from.name }} reaches {{ object.to.module }}'",
+        "reference",
+        "select: reference\nwhere: 'object.kind == \"call\" && object.from.module.startsWith(\"domain\") && object.to.module.startsWith(\"infra\")'\nmessage: '{{ object.from.name }} reaches {{ object.to.module }}'",
     )
     .unwrap();
     let mut w = World::default();
@@ -154,7 +154,7 @@ fn error() {
         ),
         (
             "symbol",
-            "select: edge\nwhere: 'true'\nmessage: x",
+            "select: module\nwhere: 'true'\nmessage: x",
             "cannot run over",
         ),
         (

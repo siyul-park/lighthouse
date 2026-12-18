@@ -747,8 +747,12 @@ fn the_builder_emits_exactly_the_natives_of_the_table_for_a_module_an_edge_an_ev
         keys(builder.module(module, &declared[module.path.as_str()])),
         table(S::Module)
     );
-    let edge = project.all_references().next().unwrap();
-    assert_eq!(keys(crate::base::edge(&project, edge)), table(S::Edge));
+    let reference = project.all_references().next().unwrap();
+    let file = std::path::Path::new("a.rs");
+    assert_eq!(
+        keys(crate::base::reference(&project, reference, file, "id")),
+        table(S::Reference)
+    );
     let function = project
         .symbols()
         .find(|s| {

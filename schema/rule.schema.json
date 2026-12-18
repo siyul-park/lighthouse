@@ -1297,7 +1297,7 @@
           "enum": [
             "symbol",
             "function",
-            "edge",
+            "reference",
             "module",
             "file",
             "test"
@@ -1391,8 +1391,8 @@
           "type": "string"
         },
         {
-          "const": "edge",
-          "description": "A relation between two symbols or modules, such as an import.",
+          "const": "reference",
+          "description": "A place where code names a declaration: a call, a read, a write, a\ntype or an import.",
           "type": "string"
         },
         {

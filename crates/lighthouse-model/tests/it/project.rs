@@ -336,6 +336,15 @@ fn an_import_at_several_places_is_one_reference_per_place_in_the_order_of_the_fi
             Some(Path::new("a/two.go"))
         ]
     );
+    let in_file = |path: &str| -> Vec<u32> {
+        project
+            .references_in(Path::new(path))
+            .map(|r| r.span.start.line)
+            .collect()
+    };
+    assert_eq!(in_file("a/one.go"), [5, 7]);
+    assert_eq!(in_file("a/two.go"), [3]);
+    assert!(in_file("a/none.go").is_empty());
 }
 
 #[test]

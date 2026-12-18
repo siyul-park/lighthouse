@@ -294,51 +294,24 @@ mod evaluation;
 #[cfg(test)]
 mod fidelity;
 
-/// Where the findings about the edge at position `at` are reported, when it
-/// starts at a subject of the rule's scope: at the site of the edge when
-/// the provider reports it, else at its symbol or the top of its file. A
-/// module edge is judged by the file it comes from, so a module that declares
-/// no symbol is judged too; an edge of no one file goes to the module's anchor.
-fn edge_anchor<'p>(
-    ctx: &Context<'p>,
-    declared: &BTreeMap<&str, Declared<'p>>,
-    at: usize,
-    edge: &Reference,
-) -> Option<Anchor> {
+/// Where the findings about `reference` of `file` are reported, when it
+/// starts at a subject of the rule's scope: at the identifier that names the
+/// target. A reference of a module is judged by the file it stands in.
+fn reference_anchor(ctx: &Context, file: &File, reference: &Reference) -> Option<Anchor> {
     let project = ctx.model;
-    match &edge.from {
-        Node::Symbol(id) => {
-            let symbol = project
-                .symbol(id)
-                .filter(|s| ctx.applies.admits_symbol(project, s))?;
-            Some(Anchor {
-                file: symbol.file.clone(),
-                span: edge.span,
-                symbol: None,
-            })
-        }
-        Node::Module(m) => {
-            let module = project.module(m);
-            if let Some(origin) = project.origin(at) {
-                let files: Vec<&File> = project.file(origin).into_iter().collect();
-                return module
-                    .is_none_or(|module| ctx.applies.admits_module(module, &files))
-                    .then(|| Anchor {
-                        file: origin.to_owned(),
-                        span: edge.span,
-                        symbol: None,
-                    });
-            }
-            let declared = declared.get(m.as_str())?;
-            module
-                .is_none_or(|module| admits_module(ctx, declared, module))
-                .then(|| Anchor {
-                    file: declared.anchor.file.clone(),
-                    span: edge.span,
-                    symbol: None,
-                })
-        }
-    }
+    let admitted = match &reference.from {
+        Node::Symbol(id) => project
+            .symbol(id)
+            .is_some_and(|s| ctx.applies.admits_symbol(project, s)),
+        Node::Module(m) => project
+            .module(m)
+            .is_none_or(|module| ctx.applies.admits_module(module, &[file])),
+    };
+    admitted.then(|| Anchor {
+        file: file.path.clone(),
+        span: reference.span,
+        symbol: None,
+    })
 }
 
 /// Whether a module is a subject of the rule, by the files that declare it.
