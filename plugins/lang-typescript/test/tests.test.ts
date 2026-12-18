@@ -63,4 +63,16 @@ describe("the case style of a test", () => {
     );
     assert.deepEqual(found, { outer: "scenario" });
   });
+
+  it("is not a table for a `describe` whose nested `describe.each` holds the rows", () => {
+    const found = styles(
+      [
+        "describe('outer', () => {",
+        "  it('plain', () => {});",
+        "  describe.each([[1], [2]])('inner %s', (n) => {});",
+        "});",
+      ].join("\n"),
+    );
+    assert.deepEqual(found, { outer: "scenario" });
+  });
 });

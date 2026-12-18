@@ -131,8 +131,9 @@ function holdsEachCase(call: TestCall): boolean {
   const visit = (node: ts.Node): void => {
     if (found) return;
     const nested = ts.isCallExpression(node) ? testCallOf(node) : undefined;
+    if (nested?.suite === true) return;
     if (nested?.each === true) found = true;
-    else if (nested?.suite !== true) ts.forEachChild(node, visit);
+    else ts.forEachChild(node, visit);
   };
   visit(call.callback.body);
   return found;
