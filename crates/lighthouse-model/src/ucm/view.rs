@@ -18,8 +18,8 @@ use typed_arena::Arena;
 use super::{
     Boxed, Comment, DECLARATIONS, Declarations, FUNCTIONS, File, FunctionSummary, INCOMING,
     Incoming, Listed, LoadNeed, MODULE_CASES, Model, Module, Node, PATHS, PLACES, Place,
-    REFERENCES_IN, RESOLVED, Reference, Resolved, Run, SITES, SYMBOLS, Site, Sites, Symbol,
-    SymbolId, Table, TestCase, Tie, When, key, kinds::DUPLICATED, load_needs,
+    REFERENCES_IN, RESOLVED, Reference, Resolved, Run, SITES, SYMBOLS, Sites, Symbol, SymbolId,
+    Table, TestCase, Tie, When, key, kinds::DUPLICATED, load_needs,
 };
 
 /// The model of the project as the graph holds it.
@@ -463,7 +463,7 @@ impl<'v> Model for View<'v> {
         Box::new(cases.iter())
     }
 
-    fn sites(&self, id: &SymbolId) -> &[Site] {
+    fn sites(&self, id: &SymbolId) -> &[(PathBuf, Reference)] {
         let sites = self.sited.get_or_init(|| {
             let sites = self.keep(self.graph.query(&SITES, &()));
             let sites = sites.unwrap_or_default();
@@ -573,8 +573,12 @@ impl<'v> Model for View<'v> {
     }
 
     fn references_in(&self, file: &Path) -> Boxed<'_, Reference> {
-        let (references, runs) = self.listed_references();
-        Box::new(super::in_file(references, runs, file).copied())
+        // Only the slice of the file is read: a rule over the references of a
+        // file does not depend on those of the others.
+        match self.listed(file) {
+            Some(listed) => Box::new(listed.references.iter()),
+            None => Box::new(std::iter::empty()),
+        }
     }
 
     fn origin(&self, at: usize) -> Option<&Path> {

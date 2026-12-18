@@ -46,6 +46,6 @@ fn neighbours<'a>(symbol: &'a Symbol, project: &'a Project) -> impl Iterator<Ite
             project
                 .sites(&symbol.id)
                 .iter()
-                .map(|site| site.file.clone()),
+                .map(|(file, _)| file.clone()),
         )
 }

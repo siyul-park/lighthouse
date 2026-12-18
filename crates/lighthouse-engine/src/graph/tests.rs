@@ -200,6 +200,14 @@ impl World {
             merged.all_references().collect::<Vec<_>>(),
             "{at}: references"
         );
+        for file in merged.files() {
+            assert_eq!(
+                view.references_in(&file.path).collect::<Vec<_>>(),
+                merged.references_in(&file.path).collect::<Vec<_>>(),
+                "{at}: references in {:?}",
+                file.path
+            );
+        }
         for from in 0..references.len() {
             assert_eq!(
                 view.origin(from),
@@ -395,5 +403,45 @@ fn what_reads_the_edges_and_the_places_of_the_project_runs_when_one_moves_only()
     assert!(
         ran.iter().any(|label| label.starts_with("reader(")),
         "an edge was added: {ran:?}"
+    );
+}
+
+/// What a rule over the references of one file reads: those of the file.
+static IN_FILE: Query<String, usize> = Query::new("in_file", read_in_file);
+
+fn read_in_file(graph: &Graph, path: &String) -> Result<usize, Error> {
+    let held = Held::default();
+    let view = View::new(graph, &held)?;
+    Ok(view.references_in(std::path::Path::new(path)).count())
+}
+
+#[test]
+fn what_reads_the_references_of_a_file_runs_when_that_file_changes_only() {
+    let mut world = World::new(vec![
+        spec("a", &["fa"]),
+        spec("b", &["fb"]),
+        spec("c", &["fc"]),
+    ]);
+    let pull = |world: &World| {
+        world.graph.take_executed();
+        let counts: Vec<usize> = ["p0.rs", "p1.rs", "p2.rs"]
+            .map(|path| *world.graph.query(&IN_FILE, &path.to_owned()).unwrap())
+            .into();
+        (counts, world.graph.take_executed())
+    };
+    pull(&world);
+
+    world.specs[2].imports.push("a".to_owned());
+    world.set();
+    let (counts, ran) = pull(&world);
+    assert_eq!(counts, [0, 0, 1]);
+    let reran = |file: &str| {
+        ran.iter()
+            .any(|label| label.starts_with("in_file(") && label.contains(file))
+    };
+    assert!(reran("p2.rs"), "the file that gained one: {ran:?}");
+    assert!(
+        !reran("p0.rs") && !reran("p1.rs"),
+        "a file whose references did not change: {ran:?}"
     );
 }

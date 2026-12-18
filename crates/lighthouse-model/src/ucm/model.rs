@@ -2,11 +2,11 @@
 //! [`Project`] answers from its indexes, and a model kept as queries of a
 //! graph answers from the parts it pulls, so that what is read is recorded.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::{
-    Comment, File, FunctionSummary, LoadNeed, LoadPoint, Module, Place, Project, Reference, Site,
-    Symbol, SymbolId, TestCase, load_order,
+    Comment, File, FunctionSummary, LoadNeed, LoadPoint, Module, Place, Project, Reference, Symbol,
+    SymbolId, TestCase, load_order,
 };
 use crate::{Diagnostic, Position};
 
@@ -58,7 +58,7 @@ pub trait Model {
 
     /// Every place that refers to `id`: calls, reads, writes, type uses and
     /// imports alike, in file order.
-    fn sites(&self, id: &SymbolId) -> &[Site];
+    fn sites(&self, id: &SymbolId) -> &[(PathBuf, Reference)];
 
     /// Comments of `path`, in source order.
     fn comments_in(&self, path: &Path) -> Boxed<'_, Comment>;
@@ -295,7 +295,7 @@ impl Model for Project {
         Box::new(tests[start..start + len].iter())
     }
 
-    fn sites(&self, id: &SymbolId) -> &[Site] {
+    fn sites(&self, id: &SymbolId) -> &[(PathBuf, Reference)] {
         entries(&self.inner.index.sites.0, id)
     }
 

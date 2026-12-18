@@ -3,12 +3,12 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    path::Path,
+    path::{Path, PathBuf},
 };
 
 use lighthouse_model::{
     LineIndex,
-    ucm::{Node, Resolution, Site, Symbol, SymbolId, SymbolKind, Target, Visibility},
+    ucm::{Node, Reference, Resolution, Symbol, SymbolId, SymbolKind, Target, Visibility},
 };
 
 use super::{Lowerer, TextEdit, has_word};
@@ -110,26 +110,26 @@ impl Lowerer<'_> {
         });
         let texts = sites
             .iter()
-            .map(|site| Ok((site.file.as_path(), self.sources.text(&site.file)?)))
+            .map(|(file, _)| Ok((file.as_path(), self.sources.text(file)?)))
             .collect::<Result<BTreeMap<_, _>, String>>()?;
         let indexes: BTreeMap<&Path, LineIndex> = texts
             .iter()
             .map(|(&file, text)| (file, LineIndex::new(text)))
             .collect();
-        for site in sites {
-            let text = &texts[site.file.as_path()];
-            let range = indexes[site.file.as_path()]
-                .range(site.span)
+        for (file, reference) in sites {
+            let text = &texts[file.as_path()];
+            let range = indexes[file.as_path()]
+                .range(reference.span)
                 .filter(|r| text[r.clone()] == symbol.name)
                 .ok_or_else(|| {
                     format!(
                         "a reference site in {} does not spell `{}`",
-                        site.file.display(),
+                        file.display(),
                         symbol.name
                     )
                 })?;
             edits.push(TextEdit {
-                file: site.file.clone(),
+                file: file.clone(),
                 range,
                 text: name.to_owned(),
                 rank: 0,
@@ -145,17 +145,22 @@ impl Lowerer<'_> {
     /// function around a site, or is declared at the top level of a module
     /// that holds a site. Conservative: the words are read as text, so one in
     /// a comment or a string counts.
-    fn captured(&self, symbol: &Symbol, sites: &[&Site], name: &str) -> Result<(), String> {
+    fn captured(
+        &self,
+        symbol: &Symbol,
+        sites: &[&(PathBuf, Reference)],
+        name: &str,
+    ) -> Result<(), String> {
         let mut modules = BTreeSet::new();
-        for site in sites {
-            let text = self.sources.text(&site.file)?;
+        for (file, reference) in sites {
+            let text = self.sources.text(file)?;
             let around = self
                 .project
-                .symbols_in(&site.file)
+                .symbols_in(file)
                 .filter(|s| matches!(s.kind, SymbolKind::Function | SymbolKind::Method))
                 .filter_map(|s| Some((s, self.project.place(&s.id)?.whole())))
                 .filter(|(_, extent)| {
-                    extent.start <= site.span.start && site.span.end <= extent.end
+                    extent.start <= reference.span.start && reference.span.end <= extent.end
                 })
                 .max_by_key(|(_, extent)| extent.start);
             if let Some((function, extent)) = around {
@@ -169,7 +174,7 @@ impl Lowerer<'_> {
             }
             modules.extend(
                 self.project
-                    .symbols_in(&site.file)
+                    .symbols_in(file)
                     .map(|s| s.id.module().to_owned()),
             );
         }

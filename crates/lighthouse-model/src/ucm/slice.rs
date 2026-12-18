@@ -12,7 +12,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Fragment, Node, Reference, ReferenceKind, Resolution, Site, SymbolId, Table, Target,
+    Fragment, Node, Reference, ReferenceKind, Resolution, SymbolId, Table, Target,
     merge::{order_sites, resolve_in, site_of},
     qualify,
 };
@@ -240,12 +240,12 @@ impl Reverse {
 /// Where the references refer to a symbol from, by the symbol: the one thing
 /// of the references that an edit moving a line changes.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Sites(pub BTreeMap<SymbolId, Vec<Site>>);
+pub struct Sites(pub BTreeMap<SymbolId, Vec<(PathBuf, Reference)>>);
 
 impl Sites {
     /// `resolved` are the slices in the order of their paths.
     pub fn new<'a>(table: &Table, resolved: impl IntoIterator<Item = &'a Resolved>) -> Self {
-        let mut sites: BTreeMap<SymbolId, Vec<Site>> = BTreeMap::new();
+        let mut sites: BTreeMap<SymbolId, Vec<(PathBuf, Reference)>> = BTreeMap::new();
         for resolved in resolved {
             let slice = &resolved.slice;
             for reference in &slice.fragment.references {

@@ -344,9 +344,9 @@ fn places<'p>(
     let mut found: BTreeMap<(bool, &Path, u32, String), Place<'p>> = BTreeMap::new();
     for anchor in anchors {
         let sites = project.sites(&anchor.id);
-        for site in sites {
+        for (site_file, site) in sites {
             let line = site.span.start.line;
-            if inside(&site.file, line) || is_project_secret(&site.file) {
+            if inside(site_file, line) || is_project_secret(site_file) {
                 continue;
             }
             let held = match &site.from {
@@ -354,9 +354,9 @@ fn places<'p>(
                 Node::Module(name) => name.clone(),
             };
             found.insert(
-                (site.file != file, site.file.as_path(), line, held),
+                (site_file != file, site_file.as_path(), line, held),
                 Place {
-                    file: &site.file,
+                    file: site_file,
                     line,
                     holder: Holder::Site(&site.from),
                 },

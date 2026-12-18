@@ -674,17 +674,6 @@ struct Index {
 /// Where in the references the run of one file starts, and the file.
 pub(crate) type Run = (usize, PathBuf);
 
-/// One place that refers to a symbol: what a rename edits and a find of uses
-/// lists. A reference without its target, which the symbol it is kept under says.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Site {
-    pub file: PathBuf,
-    pub from: Node,
-    pub kind: ReferenceKind,
-    pub resolution: Resolution,
-    pub span: Span,
-}
-
 impl Deref for Project {
     type Target = Fragment;
 

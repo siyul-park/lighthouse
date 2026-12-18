@@ -4,8 +4,8 @@
 use std::{cell::Cell, collections::BTreeMap, path::PathBuf};
 
 use super::{
-    Fragment, Node, Reference, ReferenceKind, Resolution, Run, Site, Symbol, SymbolId, SymbolKind,
-    Table, Target,
+    Fragment, Node, Reference, ReferenceKind, Resolution, Run, Symbol, SymbolId, SymbolKind, Table,
+    Target,
 };
 
 struct Resolver<'a> {
@@ -139,7 +139,7 @@ pub(super) fn site_of(
     reference: &Reference,
     file: Option<&PathBuf>,
     table: &Table,
-) -> Option<(SymbolId, Site)> {
+) -> Option<(SymbolId, (PathBuf, Reference))> {
     let Target::Resolved(Node::Symbol(to)) = &reference.to else {
         return None;
     };
@@ -147,22 +147,13 @@ pub(super) fn site_of(
         Node::Symbol(id) => table.symbols.get(id).map(|e| e.file.clone()),
         Node::Module(_) => None,
     })?;
-    Some((
-        to.clone(),
-        Site {
-            file,
-            from: reference.from.clone(),
-            kind: reference.kind,
-            resolution: reference.resolution,
-            span: reference.span,
-        },
-    ))
+    Some((to.clone(), (file, reference.clone())))
 }
 
 /// Puts the sites of one target in file and position order, without repeats.
-pub(super) fn order_sites(sites: &mut BTreeMap<SymbolId, Vec<Site>>) {
+pub(super) fn order_sites(sites: &mut BTreeMap<SymbolId, Vec<(PathBuf, Reference)>>) {
     for list in sites.values_mut() {
-        list.sort_by(|a, b| (&a.file, a.span.start).cmp(&(&b.file, b.span.start)));
+        list.sort_by(|a, b| (&a.0, a.1.span.start).cmp(&(&b.0, b.1.span.start)));
         list.dedup();
     }
 }
@@ -174,8 +165,8 @@ pub(super) fn sites_of(
     all: &Fragment,
     table: &Table,
     runs: &[Run],
-) -> BTreeMap<SymbolId, Vec<Site>> {
-    let mut sites: BTreeMap<SymbolId, Vec<Site>> = BTreeMap::new();
+) -> BTreeMap<SymbolId, Vec<(PathBuf, Reference)>> {
+    let mut sites: BTreeMap<SymbolId, Vec<(PathBuf, Reference)>> = BTreeMap::new();
     let mut ends = runs.iter().skip(1).map(|(start, _)| *start);
     let mut files = runs.iter().map(|(_, file)| file);
     let (mut file, mut end) = (files.next(), ends.next());
