@@ -13,9 +13,10 @@ import { isTable, nestingOf, testCallOf } from "../tests.ts";
 import { Types } from "../functions/signature.ts";
 import { type ReferenceSink, Uses } from "../references.ts";
 import type { Reach } from "../visibility.ts";
+import { hold } from "../sdk/server.ts";
 import type {
   Fragment,
-  Reference,
+  Holder,
   ReferenceKind,
   FunctionSummary,
   Node,
@@ -47,7 +48,7 @@ export class Unit implements ReferenceSink {
   private readonly lines: Lines;
   private readonly rel: string;
   private readonly test: boolean;
-  private readonly references: Reference[] = [];
+  private readonly references: Holder[] = [];
   private readonly seen = new Set<string>();
   private readonly targets = new Map<string, Set<string>>();
   private readonly implemented = new Map<string, string[]>();
@@ -79,9 +80,8 @@ export class Unit implements ReferenceSink {
     const key = `${kind}\0${owner}\0${to}\0${JSON.stringify(span)}\0${when ?? ""}`;
     if (this.seen.has(key)) return;
     this.seen.add(key);
-    this.references.push({
+    hold(this.references, from, {
       kind,
-      from,
       to,
       resolution,
       span,

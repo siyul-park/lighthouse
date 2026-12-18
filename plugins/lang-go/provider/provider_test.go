@@ -27,6 +27,12 @@ type answer struct {
 	Incomplete []sdk.Incomplete `json:"incomplete"`
 }
 
+// held is a reference with the holder its group states.
+type held struct {
+	sdk.Reference
+	From sdk.Node
+}
+
 // testModule is the go.mod of the projects the tests write.
 const testModule = "module example.com/m\n\ngo 1.22\n"
 
@@ -34,6 +40,17 @@ const (
 	schemaPath = "../../../protocol/schema/lighthouse-protocol-0.14.json"
 	casesGlob  = "../../../crates/lighthouse-rpc/tests/conformance/go/*"
 )
+
+// placed lists the references of a fragment one by one, each with its holder.
+func placed(f sdk.Fragment) []held {
+	var all []held
+	for _, holder := range f.References {
+		for _, reference := range holder.References {
+			all = append(all, held{Reference: reference, From: holder.From})
+		}
+	}
+	return all
+}
 
 func together(result sdk.IndexResult) answer {
 	got := answer{Units: result.Units, Notices: result.Notices, Incomplete: result.Incomplete}
@@ -198,7 +215,7 @@ func helper(t *testing.T)             {}
 		kinds := []string{}
 		imports := []string{}
 		for _, f := range result.Fragments {
-			for _, r := range f.References {
+			for _, r := range placed(f) {
 				if r.Kind == "import" {
 					imports = append(imports, fmt.Sprintf("%s external=%t", r.To, r.External))
 				} else if r.From.Symbol == ".::use#function" {
@@ -210,6 +227,35 @@ func helper(t *testing.T)             {}
 			"call .::run", "write .::count", "write .::count", "read .::count", "write .::T::n", "call errors::New", "call errors::Local", "type .::T",
 		}, kinds)
 		require.Equal(t, []string{"errors external=true", "errors external=false"}, imports, "the standard library is no directory of the project")
+	})
+
+	t.Run("the references of a declaration are one group, headed by it", func(t *testing.T) {
+		root := t.TempDir()
+		require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module example.com/p\n\ngo 1.22\n"), 0o644))
+		require.NoError(t, os.WriteFile(filepath.Join(root, "p.go"), []byte(
+			"package p\n\nfunc run() {}\n\nfunc use() {\n\trun()\n\trun()\n\tprintln()\n}\n"), 0o644))
+
+		result, err := indexOf(provider.New("lang-go", "test"), sdk.IndexParams{
+			Project:  sdk.ProjectRef{Root: root},
+			Language: "go",
+			Units:    oneUnit(goFiles(t, root)),
+			Files:    filesOf(goFiles(t, root)),
+		})
+
+		require.NoError(t, err)
+		for _, f := range result.Fragments {
+			for i, holder := range f.References {
+				require.NotEmpty(t, holder.References)
+				if i > 0 {
+					require.NotEqual(t, f.References[i-1].From, holder.From, "a run of one holder is one group")
+				}
+			}
+			for _, r := range placed(f) {
+				if r.From.Symbol == ".::use#function" && r.Kind == "call" {
+					require.Contains(t, []string{".::run", "println"}, r.To)
+				}
+			}
+		}
 	})
 
 	t.Run("a call of what the project does not declare is stated by name, external, and no use of the body", func(t *testing.T) {
@@ -230,7 +276,7 @@ func helper(t *testing.T)             {}
 		require.Empty(t, result.Incomplete)
 		calls := []string{}
 		for _, f := range result.Fragments {
-			for _, r := range f.References {
+			for _, r := range placed(f) {
 				if r.Kind == "call" && r.From.Symbol == ".::use#function" {
 					calls = append(calls, fmt.Sprintf("%s external=%t %s", r.To, r.External, r.Resolution))
 				}
@@ -262,7 +308,7 @@ func helper(t *testing.T)             {}
 		require.Empty(t, result.Incomplete)
 		uses := map[string]string{}
 		for _, f := range result.Fragments {
-			for _, e := range f.References {
+			for _, e := range placed(f) {
 				if e.From.Symbol != "" {
 					uses[e.From.Symbol+" "+e.Kind] = e.To
 				}

@@ -221,223 +221,229 @@
           "from": {
             "symbol": "src/owner::Owner::constructor#method"
           },
-          "kind": "write",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 43,
-              "line": 9
+          "references": [
+            {
+              "kind": "write",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 43,
+                  "line": 9
+                },
+                "start": {
+                  "col": 15,
+                  "line": 9
+                }
+              },
+              "to": "src/owner::Owner::dep#field",
+              "when": "load"
             },
-            "start": {
-              "col": 15,
-              "line": 9
+            {
+              "kind": "write",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 64,
+                  "line": 9
+                },
+                "start": {
+                  "col": 45,
+                  "line": 9
+                }
+              },
+              "to": "src/owner::Owner::name#field",
+              "when": "load"
             }
-          },
-          "to": "src/owner::Owner::dep#field",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "src/owner::Owner::constructor#method"
-          },
-          "kind": "write",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 64,
-              "line": 9
-            },
-            "start": {
-              "col": 45,
-              "line": 9
-            }
-          },
-          "to": "src/owner::Owner::name#field",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "src/owner::Owner::help#method"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 23,
-              "line": 14
-            },
-            "start": {
-              "col": 17,
-              "line": 14
-            }
-          },
-          "to": "src/owner::Owner::secret#field"
+          ]
         },
         {
           "from": {
             "symbol": "src/owner::Owner::help#method"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 38,
-              "line": 14
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 23,
+                  "line": 14
+                },
+                "start": {
+                  "col": 17,
+                  "line": 14
+                }
+              },
+              "to": "src/owner::Owner::secret#field"
             },
-            "start": {
-              "col": 31,
-              "line": 14
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 38,
+                  "line": 14
+                },
+                "start": {
+                  "col": 31,
+                  "line": 14
+                }
+              },
+              "to": "src/owner::Owner::%23hidden#field"
             }
-          },
-          "to": "src/owner::Owner::%23hidden#field"
+          ]
         },
         {
           "from": {
             "symbol": "src/owner::Owner::inherit#method"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 21,
-              "line": 18
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 21,
+                  "line": 18
+                },
+                "start": {
+                  "col": 17,
+                  "line": 18
+                }
+              },
+              "to": "src/owner::Owner::help#method"
             },
-            "start": {
-              "col": 17,
-              "line": 18
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 37,
+                  "line": 18
+                },
+                "start": {
+                  "col": 31,
+                  "line": 18
+                }
+              },
+              "to": "src/owner::Owner::shared#field"
             }
-          },
-          "to": "src/owner::Owner::help#method"
-        },
-        {
-          "from": {
-            "symbol": "src/owner::Owner::inherit#method"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 37,
-              "line": 18
-            },
-            "start": {
-              "col": 31,
-              "line": 18
-            }
-          },
-          "to": "src/owner::Owner::shared#field"
-        },
-        {
-          "from": {
-            "symbol": "src/owner::Owner::total#method"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 24,
-              "line": 22
-            },
-            "start": {
-              "col": 17,
-              "line": 22
-            }
-          },
-          "to": "src/owner::Owner::inherit#method"
+          ]
         },
         {
           "from": {
             "symbol": "src/owner::Owner::total#method"
           },
-          "kind": "write",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 26
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 24,
+                  "line": 22
+                },
+                "start": {
+                  "col": 17,
+                  "line": 22
+                }
+              },
+              "to": "src/owner::Owner::inherit#method"
             },
-            "start": {
-              "col": 10,
-              "line": 26
+            {
+              "kind": "write",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 26
+                },
+                "start": {
+                  "col": 10,
+                  "line": 26
+                }
+              },
+              "to": "src/owner::Owner::secret#field"
             }
-          },
-          "to": "src/owner::Owner::secret#field"
+          ]
         },
         {
           "from": {
             "symbol": "src/owner::reach#const"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 34,
-              "line": 34
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 34,
+                  "line": 34
+                },
+                "start": {
+                  "col": 26,
+                  "line": 34
+                }
+              },
+              "to": "src/owner::Internal#type",
+              "when": "load"
             },
-            "start": {
-              "col": 26,
-              "line": 34
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 43,
+                  "line": 34
+                },
+                "start": {
+                  "col": 37,
+                  "line": 34
+                }
+              },
+              "to": "src/owner::Internal::member#field",
+              "when": "load"
             }
-          },
-          "to": "src/owner::Internal#type",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "src/owner::reach#const"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 43,
-              "line": 34
-            },
-            "start": {
-              "col": 37,
-              "line": 34
-            }
-          },
-          "to": "src/owner::Internal::member#field",
-          "when": "load"
-        },
-        {
-          "from": {
-            "module": "src/owner"
-          },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 35
-            },
-            "start": {
-              "col": 10,
-              "line": 35
-            }
-          },
-          "to": "src/owner::Internal#type",
-          "when": "load"
+          ]
         },
         {
           "from": {
             "module": "src/owner"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 21,
-              "line": 38
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 35
+                },
+                "start": {
+                  "col": 10,
+                  "line": 35
+                }
+              },
+              "to": "src/owner::Internal#type",
+              "when": "load"
             },
-            "start": {
-              "col": 16,
-              "line": 38
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 21,
+                  "line": 38
+                },
+                "start": {
+                  "col": 16,
+                  "line": 38
+                }
+              },
+              "to": "src/owner::local#const",
+              "when": "load"
             }
-          },
-          "to": "src/owner::local#const",
-          "when": "load"
+          ]
         }
       ],
       "symbols": [

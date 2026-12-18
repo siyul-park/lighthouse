@@ -267,61 +267,66 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "module": "impl"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 13,
-              "line": 3
-            },
-            "start": {
-              "col": 8,
-              "line": 3
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 13,
+                  "line": 3
+                },
+                "start": {
+                  "col": 8,
+                  "line": 3
+                }
+              },
+              "to": "fmt"
             }
-          },
-          "to": "fmt"
+          ]
         },
         {
-          "external": true,
           "from": {
             "symbol": "impl::source::Read#method"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 63,
-              "line": 14
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 63,
+                  "line": 14
+                },
+                "start": {
+                  "col": 56,
+                  "line": 14
+                }
+              },
+              "to": "fmt::Println"
             },
-            "start": {
-              "col": 56,
-              "line": 14
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 67,
+                  "line": 14
+                },
+                "start": {
+                  "col": 64,
+                  "line": 14
+                }
+              },
+              "to": "len"
             }
-          },
-          "to": "fmt::Println"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "impl::source::Read#method"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 67,
-              "line": 14
-            },
-            "start": {
-              "col": 64,
-              "line": 14
-            }
-          },
-          "to": "len"
+          ]
         }
       ],
       "symbols": [

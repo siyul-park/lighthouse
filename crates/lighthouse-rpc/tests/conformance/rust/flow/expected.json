@@ -528,181 +528,200 @@
           "from": {
             "symbol": "flow::side_effects#function"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 36
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 36
+                },
+                "start": {
+                  "col": 14,
+                  "line": 36
+                }
+              },
+              "to": "flow::touch#function"
             },
-            "start": {
-              "col": 14,
-              "line": 36
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 37
+                },
+                "start": {
+                  "col": 14,
+                  "line": 37
+                }
+              },
+              "to": "flow::touch#function"
             }
-          },
-          "to": "flow::touch#function"
-        },
-        {
-          "from": {
-            "symbol": "flow::side_effects#function"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 37
-            },
-            "start": {
-              "col": 14,
-              "line": 37
-            }
-          },
-          "to": "flow::touch#function"
+          ]
         },
         {
           "from": {
             "symbol": "flow::statements_in_arms#function"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 46
-            },
-            "start": {
-              "col": 13,
-              "line": 46
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 46
+                },
+                "start": {
+                  "col": 13,
+                  "line": 46
+                }
+              },
+              "to": "flow::touch#function"
             }
-          },
-          "to": "flow::touch#function"
+          ]
         },
         {
           "from": {
             "symbol": "flow::closures#function"
           },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 15,
-              "line": 92
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 15,
+                  "line": 92
+                },
+                "start": {
+                  "col": 10,
+                  "line": 92
+                }
+              },
+              "to": "count"
             },
-            "start": {
-              "col": 10,
-              "line": 92
-            }
-          },
-          "to": "count"
-        },
-        {
-          "from": {
-            "symbol": "flow::closures#function"
-          },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 85
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 85
+                },
+                "start": {
+                  "col": 10,
+                  "line": 85
+                }
+              },
+              "to": "filter"
             },
-            "start": {
-              "col": 10,
-              "line": 85
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 84
+                },
+                "start": {
+                  "col": 7,
+                  "line": 84
+                }
+              },
+              "to": "iter"
             }
-          },
-          "to": "filter"
-        },
-        {
-          "from": {
-            "symbol": "flow::closures#function"
-          },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 11,
-              "line": 84
-            },
-            "start": {
-              "col": 7,
-              "line": 84
-            }
-          },
-          "to": "iter"
+          ]
         },
         {
           "from": {
             "symbol": "flow::question#function"
           },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 96
-            },
-            "start": {
-              "col": 15,
-              "line": 96
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 20,
+                  "line": 96
+                },
+                "start": {
+                  "col": 15,
+                  "line": 96
+                }
+              },
+              "to": "parse"
             }
-          },
-          "to": "parse"
+          ]
         },
         {
           "from": {
             "symbol": "flow::factorial#function"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 41,
-              "line": 105
-            },
-            "start": {
-              "col": 32,
-              "line": 105
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 41,
+                  "line": 105
+                },
+                "start": {
+                  "col": 32,
+                  "line": 105
+                }
+              },
+              "to": "flow::factorial#function"
             }
-          },
-          "to": "flow::factorial#function"
+          ]
         },
         {
           "from": {
             "symbol": "flow::Walker::walk#method"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 22,
-              "line": 113
-            },
-            "start": {
-              "col": 18,
-              "line": 113
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 22,
+                  "line": 113
+                },
+                "start": {
+                  "col": 18,
+                  "line": 113
+                }
+              },
+              "to": "flow::Walker::walk#method"
             }
-          },
-          "to": "flow::Walker::walk#method"
+          ]
         },
         {
           "from": {
             "symbol": "flow::outer#function"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 10,
-              "line": 122
-            },
-            "start": {
-              "col": 5,
-              "line": 122
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 10,
+                  "line": 122
+                },
+                "start": {
+                  "col": 5,
+                  "line": 122
+                }
+              },
+              "to": "flow::outer::inner#function"
             }
-          },
-          "to": "flow::outer::inner#function"
+          ]
         }
       ],
       "symbols": [

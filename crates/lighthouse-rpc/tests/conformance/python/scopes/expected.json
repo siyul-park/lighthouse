@@ -107,200 +107,195 @@
           "from": {
             "symbol": "scopes::outer#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 11
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 11
+                },
+                "start": {
+                  "col": 13,
+                  "line": 11
+                }
+              },
+              "to": "scopes::helper#function"
             },
-            "start": {
-              "col": 13,
-              "line": 11
-            }
-          },
-          "to": "scopes::helper#function"
-        },
-        {
-          "from": {
-            "symbol": "scopes::outer#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 22,
-              "line": 16
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 22,
+                  "line": 16
+                },
+                "start": {
+                  "col": 16,
+                  "line": 16
+                }
+              },
+              "to": "scopes::helper#function"
             },
-            "start": {
-              "col": 16,
-              "line": 16
-            }
-          },
-          "to": "scopes::helper#function"
-        },
-        {
-          "from": {
-            "symbol": "scopes::outer#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 22,
-              "line": 22
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 22,
+                  "line": 22
+                },
+                "start": {
+                  "col": 16,
+                  "line": 22
+                }
+              },
+              "to": "scopes::helper#function"
             },
-            "start": {
-              "col": 16,
-              "line": 22
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 31,
+                  "line": 23
+                },
+                "start": {
+                  "col": 25,
+                  "line": 23
+                }
+              },
+              "to": "scopes::helper#function"
             }
-          },
-          "to": "scopes::helper#function"
-        },
-        {
-          "from": {
-            "symbol": "scopes::outer#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 31,
-              "line": 23
-            },
-            "start": {
-              "col": 25,
-              "line": 23
-            }
-          },
-          "to": "scopes::helper#function"
+          ]
         },
         {
           "from": {
             "symbol": "scopes::bump#function"
           },
-          "kind": "write",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 12,
-              "line": 30
+          "references": [
+            {
+              "kind": "write",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 12,
+                  "line": 30
+                },
+                "start": {
+                  "col": 5,
+                  "line": 30
+                }
+              },
+              "to": "scopes::counter#var"
             },
-            "start": {
-              "col": 5,
-              "line": 30
-            }
-          },
-          "to": "scopes::counter#var"
-        },
-        {
-          "from": {
-            "symbol": "scopes::bump#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 22,
-              "line": 30
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 22,
+                  "line": 30
+                },
+                "start": {
+                  "col": 16,
+                  "line": 30
+                }
+              },
+              "to": "scopes::helper#function"
             },
-            "start": {
-              "col": 16,
-              "line": 30
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 31
+                },
+                "start": {
+                  "col": 12,
+                  "line": 31
+                }
+              },
+              "to": "scopes::counter#var"
             }
-          },
-          "to": "scopes::helper#function"
-        },
-        {
-          "from": {
-            "symbol": "scopes::bump#function"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 31
-            },
-            "start": {
-              "col": 12,
-              "line": 31
-            }
-          },
-          "to": "scopes::counter#var"
+          ]
         },
         {
           "from": {
             "symbol": "scopes::Holder::size#field"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 35
-            },
-            "start": {
-              "col": 12,
-              "line": 35
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 35
+                },
+                "start": {
+                  "col": 12,
+                  "line": 35
+                }
+              },
+              "to": "scopes::helper#function",
+              "when": "load"
             }
-          },
-          "to": "scopes::helper#function",
-          "when": "load"
+          ]
         },
         {
           "from": {
             "symbol": "scopes::Holder::method#method"
           },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 40,
-              "line": 38
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 40,
+                  "line": 38
+                },
+                "start": {
+                  "col": 35,
+                  "line": 38
+                }
+              },
+              "to": "range"
             },
-            "start": {
-              "col": 35,
-              "line": 38
-            }
-          },
-          "to": "range"
-        },
-        {
-          "from": {
-            "symbol": "scopes::Holder::method#method"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 50,
-              "line": 38
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 50,
+                  "line": 38
+                },
+                "start": {
+                  "col": 46,
+                  "line": 38
+                }
+              },
+              "to": "scopes::Holder::size#field"
             },
-            "start": {
-              "col": 46,
-              "line": 38
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 23,
+                  "line": 38
+                },
+                "start": {
+                  "col": 17,
+                  "line": 38
+                }
+              },
+              "to": "scopes::helper#function"
             }
-          },
-          "to": "scopes::Holder::size#field"
-        },
-        {
-          "from": {
-            "symbol": "scopes::Holder::method#method"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 23,
-              "line": 38
-            },
-            "start": {
-              "col": 17,
-              "line": 38
-            }
-          },
-          "to": "scopes::helper#function"
+          ]
         }
       ],
       "symbols": [

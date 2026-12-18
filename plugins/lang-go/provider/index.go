@@ -519,7 +519,7 @@ func emptyFragment(file sdk.FileInfo) *sdk.Fragment {
 		File:       file,
 		Modules:    []sdk.Module{},
 		Symbols:    []sdk.Symbol{},
-		References: []sdk.Reference{},
+		References: []sdk.Holder{},
 		Functions:  []sdk.FunctionSummary{},
 		Tests:      []sdk.TestCase{},
 		Comments:   []sdk.Comment{},

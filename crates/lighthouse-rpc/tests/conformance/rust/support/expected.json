@@ -58,73 +58,75 @@
           "from": {
             "symbol": "app::run#function"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 23,
-              "line": 2
-            },
-            "start": {
-              "col": 17,
-              "line": 2
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 23,
+                  "line": 2
+                },
+                "start": {
+                  "col": 17,
+                  "line": 2
+                }
+              },
+              "to": "shared::shared#function"
             }
-          },
-          "to": "shared::shared#function"
+          ]
         },
         {
           "from": {
             "symbol": "app/tests::adds#test"
           },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 9
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 9
+                },
+                "start": {
+                  "col": 9,
+                  "line": 9
+                }
+              },
+              "to": "assert_eq!"
             },
-            "start": {
-              "col": 9,
-              "line": 9
-            }
-          },
-          "to": "assert_eq!"
-        },
-        {
-          "from": {
-            "symbol": "app/tests::adds#test"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 30,
-              "line": 9
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 30,
+                  "line": 9
+                },
+                "start": {
+                  "col": 27,
+                  "line": 9
+                }
+              },
+              "to": "app::run#function"
             },
-            "start": {
-              "col": 27,
-              "line": 9
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 51,
+                  "line": 9
+                },
+                "start": {
+                  "col": 45,
+                  "line": 9
+                }
+              },
+              "to": "fixtures::sample#function"
             }
-          },
-          "to": "app::run#function"
-        },
-        {
-          "from": {
-            "symbol": "app/tests::adds#test"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 51,
-              "line": 9
-            },
-            "start": {
-              "col": 45,
-              "line": 9
-            }
-          },
-          "to": "fixtures::sample#function"
+          ]
         }
       ],
       "symbols": [
@@ -235,19 +237,23 @@
           "from": {
             "symbol": "fixtures::sample#function"
           },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 2
-            },
-            "start": {
-              "col": 13,
-              "line": 2
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 2
+                },
+                "start": {
+                  "col": 13,
+                  "line": 2
+                }
+              },
+              "to": "unwrap"
             }
-          },
-          "to": "unwrap"
+          ]
         }
       ],
       "symbols": [

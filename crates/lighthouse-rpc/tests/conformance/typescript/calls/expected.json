@@ -46,191 +46,175 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "module": "src/calls.test"
           },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 41,
-              "line": 1
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 41,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "vitest"
             },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "vitest"
-        },
-        {
-          "external": true,
-          "from": {
-            "module": "src/calls.test"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 35,
-              "line": 2
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 35,
+                  "line": 2
+                },
+                "start": {
+                  "col": 1,
+                  "line": 2
+                }
+              },
+              "to": "node:path"
             },
-            "start": {
-              "col": 1,
-              "line": 2
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 26,
+                  "line": 3
+                },
+                "start": {
+                  "col": 1,
+                  "line": 3
+                }
+              },
+              "to": "node:fs"
             }
-          },
-          "to": "node:path"
-        },
-        {
-          "external": true,
-          "from": {
-            "module": "src/calls.test"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 26,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
-          },
-          "to": "node:fs"
-        },
-        {
-          "from": {
-            "symbol": "src/calls.test::run#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 8,
-              "line": 8
-            },
-            "start": {
-              "col": 3,
-              "line": 8
-            }
-          },
-          "to": "src/calls.test::local#function"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "src/calls.test::run#function"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 12,
-              "line": 9
-            },
-            "start": {
-              "col": 8,
-              "line": 9
-            }
-          },
-          "to": "vitest::it::each"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "src/calls.test::run#function"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 8,
-              "line": 10
-            },
-            "start": {
-              "col": 6,
-              "line": 10
-            }
-          },
-          "to": "vitest::vi::fn"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "src/calls.test::run#function"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 12,
-              "line": 11
-            },
-            "start": {
-              "col": 8,
-              "line": 11
-            }
-          },
-          "to": "node:path::join"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "src/calls.test::run#function"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 12
-            },
-            "start": {
-              "col": 6,
-              "line": 12
-            }
-          },
-          "to": "node:fs::default::readFileSync"
+          ]
         },
         {
           "from": {
             "symbol": "src/calls.test::run#function"
           },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 13
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 8,
+                  "line": 8
+                },
+                "start": {
+                  "col": 3,
+                  "line": 8
+                }
+              },
+              "to": "src/calls.test::local#function"
             },
-            "start": {
-              "col": 11,
-              "line": 13
-            }
-          },
-          "to": "console::log"
-        },
-        {
-          "from": {
-            "symbol": "src/calls.test::run#function"
-          },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 13,
-              "line": 14
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 12,
+                  "line": 9
+                },
+                "start": {
+                  "col": 8,
+                  "line": 9
+                }
+              },
+              "to": "vitest::it::each"
             },
-            "start": {
-              "col": 10,
-              "line": 14
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 8,
+                  "line": 10
+                },
+                "start": {
+                  "col": 6,
+                  "line": 10
+                }
+              },
+              "to": "vitest::vi::fn"
+            },
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 12,
+                  "line": 11
+                },
+                "start": {
+                  "col": 8,
+                  "line": 11
+                }
+              },
+              "to": "node:path::join"
+            },
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 12
+                },
+                "start": {
+                  "col": 6,
+                  "line": 12
+                }
+              },
+              "to": "node:fs::default::readFileSync"
+            },
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 13
+                },
+                "start": {
+                  "col": 11,
+                  "line": 13
+                }
+              },
+              "to": "console::log"
+            },
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 13,
+                  "line": 14
+                },
+                "start": {
+                  "col": 10,
+                  "line": 14
+                }
+              },
+              "to": "map"
             }
-          },
-          "to": "map"
+          ]
         }
       ],
       "symbols": [

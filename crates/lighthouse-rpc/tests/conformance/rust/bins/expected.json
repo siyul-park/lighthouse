@@ -32,37 +32,45 @@
           "from": {
             "module": "bins[bin:tool]"
           },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 15,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 15,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "bins"
             }
-          },
-          "to": "bins"
+          ]
         },
         {
           "from": {
             "symbol": "bins[bin:tool]::main#function"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 8,
-              "line": 4
-            },
-            "start": {
-              "col": 5,
-              "line": 4
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 8,
+                  "line": 4
+                },
+                "start": {
+                  "col": 5,
+                  "line": 4
+                }
+              },
+              "to": "bins::api#function"
             }
-          },
-          "to": "bins::api#function"
+          ]
         }
       ],
       "symbols": [
@@ -127,19 +135,23 @@
           "from": {
             "symbol": "bins[bin:bins]/cli::run#function"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 22,
-              "line": 2
-            },
-            "start": {
-              "col": 19,
-              "line": 2
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 22,
+                  "line": 2
+                },
+                "start": {
+                  "col": 19,
+                  "line": 2
+                }
+              },
+              "to": "bins::api#function"
             }
-          },
-          "to": "bins::api#function"
+          ]
         }
       ],
       "symbols": [
@@ -286,55 +298,53 @@
           "from": {
             "symbol": "bins[bin:bins]::main#function"
           },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 12,
-              "line": 4
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 12,
+                  "line": 4
+                },
+                "start": {
+                  "col": 5,
+                  "line": 4
+                }
+              },
+              "to": "println!"
             },
-            "start": {
-              "col": 5,
-              "line": 4
-            }
-          },
-          "to": "println!"
-        },
-        {
-          "from": {
-            "symbol": "bins[bin:bins]::main#function"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 29,
-              "line": 4
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 29,
+                  "line": 4
+                },
+                "start": {
+                  "col": 26,
+                  "line": 4
+                }
+              },
+              "to": "bins::api#function"
             },
-            "start": {
-              "col": 26,
-              "line": 4
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 13,
+                  "line": 5
+                },
+                "start": {
+                  "col": 10,
+                  "line": 5
+                }
+              },
+              "to": "bins[bin:bins]/cli::run#function"
             }
-          },
-          "to": "bins::api#function"
-        },
-        {
-          "from": {
-            "symbol": "bins[bin:bins]::main#function"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 13,
-              "line": 5
-            },
-            "start": {
-              "col": 10,
-              "line": 5
-            }
-          },
-          "to": "bins[bin:bins]/cli::run#function"
+          ]
         }
       ],
       "symbols": [

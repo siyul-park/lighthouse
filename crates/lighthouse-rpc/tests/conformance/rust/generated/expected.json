@@ -111,19 +111,23 @@
           "from": {
             "module": "generated"
           },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 22,
-              "line": 4
-            },
-            "start": {
-              "col": 1,
-              "line": 4
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 22,
+                  "line": 4
+                },
+                "start": {
+                  "col": 1,
+                  "line": 4
+                }
+              },
+              "to": "generated/plain"
             }
-          },
-          "to": "generated/plain"
+          ]
         }
       ],
       "symbols": [],
@@ -183,19 +187,23 @@
           "from": {
             "symbol": "generated/plain::plain#function"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 22,
-              "line": 3
-            },
-            "start": {
-              "col": 17,
-              "line": 3
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 22,
+                  "line": 3
+                },
+                "start": {
+                  "col": 17,
+                  "line": 3
+                }
+              },
+              "to": "generated/gen::table#function"
             }
-          },
-          "to": "generated/gen::table#function"
+          ]
         }
       ],
       "symbols": [

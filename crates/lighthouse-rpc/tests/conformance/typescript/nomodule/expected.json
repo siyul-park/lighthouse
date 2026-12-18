@@ -35,37 +35,45 @@
           "from": {
             "module": "a"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 25,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 25,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "b"
             }
-          },
-          "to": "b"
+          ]
         },
         {
           "from": {
             "symbol": "a::a#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 11,
-              "line": 3
-            },
-            "start": {
-              "col": 10,
-              "line": 3
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 3
+                },
+                "start": {
+                  "col": 10,
+                  "line": 3
+                }
+              },
+              "to": "b::b#function"
             }
-          },
-          "to": "b::b#function"
+          ]
         }
       ],
       "symbols": [

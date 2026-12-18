@@ -861,8 +861,9 @@
         },
         "references": {
           "default": [],
+          "description": "The references of the file, grouped by the declaration that holds them.",
           "items": {
-            "$ref": "#/$defs/Reference"
+            "$ref": "#/$defs/Holder"
           },
           "type": "array"
         },
@@ -992,6 +993,25 @@
         "returns",
         "tokens",
         "flow"
+      ],
+      "type": "object"
+    },
+    "Holder": {
+      "description": "The references one declaration holds, in source order: a symbol, or the\nmodule of the file for the places at the top level. A declaration may head\nseveral groups; the host reads them in order.",
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/Node"
+        },
+        "references": {
+          "items": {
+            "$ref": "#/$defs/Reference"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "from",
+        "references"
       ],
       "type": "object"
     },
@@ -1554,10 +1574,6 @@
           "description": "The target is declared outside the project, and is not looked up in it.\nThe provider says so; the host does not infer it.",
           "type": "boolean"
         },
-        "from": {
-          "$ref": "#/$defs/Node",
-          "description": "The declaration that holds the place: a symbol, or the module of the\nfile when the place is at the top level."
-        },
         "kind": {
           "$ref": "#/$defs/ReferenceKind"
         },
@@ -1579,7 +1595,6 @@
       },
       "required": [
         "kind",
-        "from",
         "to",
         "resolution",
         "span"

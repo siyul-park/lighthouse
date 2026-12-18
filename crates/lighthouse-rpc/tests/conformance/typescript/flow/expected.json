@@ -204,55 +204,60 @@
           "from": {
             "symbol": "src/flow::shapes#function"
           },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 24,
-              "line": 37
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 24,
+                  "line": 37
+                },
+                "start": {
+                  "col": 19,
+                  "line": 37
+                }
+              },
+              "to": "JSON::parse"
             },
-            "start": {
-              "col": 19,
-              "line": 37
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 44
+                },
+                "start": {
+                  "col": 9,
+                  "line": 44
+                }
+              },
+              "to": "forEach"
             }
-          },
-          "to": "JSON::parse"
-        },
-        {
-          "from": {
-            "symbol": "src/flow::shapes#function"
-          },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 44
-            },
-            "start": {
-              "col": 9,
-              "line": 44
-            }
-          },
-          "to": "forEach"
+          ]
         },
         {
           "from": {
             "symbol": "src/flow::fact#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 31,
-              "line": 62
-            },
-            "start": {
-              "col": 27,
-              "line": 62
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 31,
+                  "line": 62
+                },
+                "start": {
+                  "col": 27,
+                  "line": 62
+                }
+              },
+              "to": "src/flow::fact#function"
             }
-          },
-          "to": "src/flow::fact#function"
+          ]
         }
       ],
       "symbols": [

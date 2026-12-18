@@ -270,19 +270,23 @@
           "from": {
             "symbol": ".::Plain#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 25,
-              "line": 4
-            },
-            "start": {
-              "col": 16,
-              "line": 4
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 25,
+                  "line": 4
+                },
+                "start": {
+                  "col": 16,
+                  "line": 4
+                }
+              },
+              "to": ".::Generated"
             }
-          },
-          "to": ".::Generated"
+          ]
         }
       ],
       "symbols": [

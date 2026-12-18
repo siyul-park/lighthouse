@@ -220,91 +220,111 @@
           "from": {
             "module": "visibility"
           },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 27,
-              "line": 35
-            },
-            "start": {
-              "col": 1,
-              "line": 35
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 27,
+                  "line": 35
+                },
+                "start": {
+                  "col": 1,
+                  "line": 35
+                }
+              },
+              "to": "visibility/inner"
             }
-          },
-          "to": "visibility/inner"
+          ]
         },
         {
           "from": {
             "symbol": "visibility::Open::get#method"
           },
-          "kind": "read",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 15,
-              "line": 45
-            },
-            "start": {
-              "col": 14,
-              "line": 45
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 15,
+                  "line": 45
+                },
+                "start": {
+                  "col": 14,
+                  "line": 45
+                }
+              },
+              "to": "visibility::Open::a#field"
             }
-          },
-          "to": "visibility::Open::a#field"
+          ]
         },
         {
           "from": {
             "symbol": "visibility::Open::soft#method"
           },
-          "kind": "read",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 15,
-              "line": 48
-            },
-            "start": {
-              "col": 14,
-              "line": 48
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 15,
+                  "line": 48
+                },
+                "start": {
+                  "col": 14,
+                  "line": 48
+                }
+              },
+              "to": "visibility::Open::b#field"
             }
-          },
-          "to": "visibility::Open::b#field"
+          ]
         },
         {
           "from": {
             "symbol": "visibility::Open::hide#method"
           },
-          "kind": "read",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 15,
-              "line": 51
-            },
-            "start": {
-              "col": 14,
-              "line": 51
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 15,
+                  "line": 51
+                },
+                "start": {
+                  "col": 14,
+                  "line": 51
+                }
+              },
+              "to": "visibility::Open::c#field"
             }
-          },
-          "to": "visibility::Open::c#field"
+          ]
         },
         {
           "from": {
             "symbol": "visibility/tests::t#test"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 15,
-              "line": 65
-            },
-            "start": {
-              "col": 9,
-              "line": 65
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 15,
+                  "line": 65
+                },
+                "start": {
+                  "col": 9,
+                  "line": 65
+                }
+              },
+              "to": "visibility/tests::helper#function"
             }
-          },
-          "to": "visibility/tests::helper#function"
+          ]
         }
       ],
       "symbols": [

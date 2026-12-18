@@ -91,132 +91,132 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "module": "asyncs"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 15,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 15,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "asyncio"
             }
-          },
-          "to": "asyncio"
+          ]
         },
         {
-          "external": true,
           "from": {
             "symbol": "asyncs::fetch#function"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 24,
-              "line": 5
-            },
-            "start": {
-              "col": 19,
-              "line": 5
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 24,
+                  "line": 5
+                },
+                "start": {
+                  "col": 19,
+                  "line": 5
+                }
+              },
+              "to": "asyncio::sleep"
             }
-          },
-          "to": "asyncio::sleep"
+          ]
         },
         {
           "from": {
             "symbol": "asyncs::gather#function"
           },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 45,
-              "line": 10
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 45,
+                  "line": 10
+                },
+                "start": {
+                  "col": 40,
+                  "line": 10
+                }
+              },
+              "to": "range"
             },
-            "start": {
-              "col": 40,
-              "line": 10
-            }
-          },
-          "to": "range"
-        },
-        {
-          "from": {
-            "symbol": "asyncs::gather#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 27,
-              "line": 10
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 27,
+                  "line": 10
+                },
+                "start": {
+                  "col": 22,
+                  "line": 10
+                }
+              },
+              "to": "asyncs::fetch#function"
             },
-            "start": {
-              "col": 22,
-              "line": 10
-            }
-          },
-          "to": "asyncs::fetch#function"
-        },
-        {
-          "from": {
-            "symbol": "asyncs::gather#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 29,
-              "line": 11
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 29,
+                  "line": 11
+                },
+                "start": {
+                  "col": 23,
+                  "line": 11
+                }
+              },
+              "to": "asyncs::stream#function"
             },
-            "start": {
-              "col": 23,
-              "line": 11
-            }
-          },
-          "to": "asyncs::stream#function"
-        },
-        {
-          "from": {
-            "symbol": "asyncs::gather#function"
-          },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 23,
-              "line": 12
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 23,
+                  "line": 12
+                },
+                "start": {
+                  "col": 17,
+                  "line": 12
+                }
+              },
+              "to": "append"
             },
-            "start": {
-              "col": 17,
-              "line": 12
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 20,
+                  "line": 13
+                },
+                "start": {
+                  "col": 16,
+                  "line": 13
+                }
+              },
+              "to": "asyncs::lock#function"
             }
-          },
-          "to": "append"
-        },
-        {
-          "from": {
-            "symbol": "asyncs::gather#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 13
-            },
-            "start": {
-              "col": 16,
-              "line": 13
-            }
-          },
-          "to": "asyncs::lock#function"
+          ]
         }
       ],
       "symbols": [

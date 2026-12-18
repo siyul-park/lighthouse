@@ -348,12 +348,16 @@ fn add(tree: &mut Tree, snippet: &Snippet, none: usize, result: &mut Found) {
 /// Whether the fence imports what the project holds no module for, the
 /// standard library excepted.
 fn imports_unknown(fragment: &Fragment, tree: &Tree) -> bool {
-    fragment.references.iter().any(|reference| {
-        reference.kind == ReferenceKind::Import
-            && !matches!(
-                reference.to.split(['/', ':']).next(),
-                Some("std" | "core" | "alloc")
-            )
-            && !tree.mods.iter().any(|module| module.path == reference.to)
-    })
+    fragment
+        .references
+        .iter()
+        .flat_map(|h| &h.references)
+        .any(|reference| {
+            reference.kind == ReferenceKind::Import
+                && !matches!(
+                    reference.to.split(['/', ':']).next(),
+                    Some("std" | "core" | "alloc")
+                )
+                && !tree.mods.iter().any(|module| module.path == reference.to)
+        })
 }

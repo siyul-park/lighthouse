@@ -496,9 +496,6 @@ type Reference struct {
 	// The target is declared outside the project, and is not looked up in it.
 	// The provider says so; the host does not infer it.
 	External bool `json:"external,omitempty"`
-	// The declaration that holds the place: a symbol, or the module of the
-	// file when the place is at the top level.
-	From Node `json:"from"`
 	// What a reference does with its target. One of "call", "read", "write", "type", "import".
 	Kind string `json:"kind"`
 	// How reliable a reference's target is. One of "semantic", "syntactic", "heuristic", "unresolved".
@@ -515,6 +512,15 @@ type Reference struct {
 	// `load` use of a name needs the name bound above it (languages that
 	// declare `ordered_declarations`). One of "call", "load".
 	When string `json:"when,omitempty"`
+}
+
+// Holder: The references one declaration holds, in source order: a symbol, or the
+// module of the file for the places at the top level. A declaration may head
+// several groups; the host reads them in order.
+type Holder struct {
+	// A reference endpoint: a whole module or one symbol.
+	From       Node        `json:"from"`
+	References []Reference `json:"references"`
 }
 
 // Symbol: A named declaration; `id` is unique across the project.
@@ -591,12 +597,13 @@ type Fragment struct {
 	// plugin that does not know comments omits the field.
 	Comments []Comment `json:"comments"`
 	// Identity and classification of an indexed file.
-	File       FileInfo          `json:"file"`
-	Functions  []FunctionSummary `json:"functions"`
-	Modules    []Module          `json:"modules"`
-	References []Reference       `json:"references"`
-	Symbols    []Symbol          `json:"symbols"`
-	Tests      []TestCase        `json:"tests"`
+	File      FileInfo          `json:"file"`
+	Functions []FunctionSummary `json:"functions"`
+	Modules   []Module          `json:"modules"`
+	// The references of the file, grouped by the declaration that holds them.
+	References []Holder   `json:"references"`
+	Symbols    []Symbol   `json:"symbols"`
+	Tests      []TestCase `json:"tests"`
 }
 
 // Mapping: Location metadata for one AST value. Missing fields are meaningful only for

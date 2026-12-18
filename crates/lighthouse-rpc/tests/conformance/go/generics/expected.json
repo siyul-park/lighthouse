@@ -315,259 +315,259 @@
           "from": {
             "symbol": ".::Stack::Push#method"
           },
-          "kind": "write",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 42,
-              "line": 14
+          "references": [
+            {
+              "kind": "write",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 42,
+                  "line": 14
+                },
+                "start": {
+                  "col": 37,
+                  "line": 14
+                }
+              },
+              "to": ".::Stack::items"
             },
-            "start": {
-              "col": 37,
-              "line": 14
-            }
-          },
-          "to": ".::Stack::items"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": ".::Stack::Push#method"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 51,
-              "line": 14
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 51,
+                  "line": 14
+                },
+                "start": {
+                  "col": 45,
+                  "line": 14
+                }
+              },
+              "to": "append"
             },
-            "start": {
-              "col": 45,
-              "line": 14
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 59,
+                  "line": 14
+                },
+                "start": {
+                  "col": 54,
+                  "line": 14
+                }
+              },
+              "to": ".::Stack::items"
             }
-          },
-          "to": "append"
-        },
-        {
-          "from": {
-            "symbol": ".::Stack::Push#method"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 59,
-              "line": 14
-            },
-            "start": {
-              "col": 54,
-              "line": 14
-            }
-          },
-          "to": ".::Stack::items"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": ".::Stack::Len#method"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 42,
-              "line": 17
-            },
-            "start": {
-              "col": 39,
-              "line": 17
-            }
-          },
-          "to": "len"
+          ]
         },
         {
           "from": {
             "symbol": ".::Stack::Len#method"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 50,
-              "line": 17
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 42,
+                  "line": 17
+                },
+                "start": {
+                  "col": 39,
+                  "line": 17
+                }
+              },
+              "to": "len"
             },
-            "start": {
-              "col": 45,
-              "line": 17
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 50,
+                  "line": 17
+                },
+                "start": {
+                  "col": 45,
+                  "line": 17
+                }
+              },
+              "to": ".::Stack::items"
             }
-          },
-          "to": ".::Stack::items"
+          ]
         },
         {
-          "external": true,
           "from": {
             "symbol": ".::Map#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 13,
-              "line": 21
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 13,
+                  "line": 21
+                },
+                "start": {
+                  "col": 9,
+                  "line": 21
+                }
+              },
+              "to": "make"
             },
-            "start": {
-              "col": 9,
-              "line": 21
-            }
-          },
-          "to": "make"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": ".::Map#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 25,
-              "line": 21
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 25,
+                  "line": 21
+                },
+                "start": {
+                  "col": 22,
+                  "line": 21
+                }
+              },
+              "to": "len"
             },
-            "start": {
-              "col": 22,
-              "line": 21
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 15,
+                  "line": 23
+                },
+                "start": {
+                  "col": 9,
+                  "line": 23
+                }
+              },
+              "to": "append"
             }
-          },
-          "to": "len"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": ".::Map#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 15,
-              "line": 23
-            },
-            "start": {
-              "col": 9,
-              "line": 23
-            }
-          },
-          "to": "append"
+          ]
         },
         {
           "from": {
             "symbol": ".::lengths#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 12,
-              "line": 38
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 12,
+                  "line": 38
+                },
+                "start": {
+                  "col": 9,
+                  "line": 38
+                }
+              },
+              "to": ".::Map"
             },
-            "start": {
-              "col": 9,
-              "line": 38
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 64,
+                  "line": 38
+                },
+                "start": {
+                  "col": 61,
+                  "line": 38
+                }
+              },
+              "to": "len"
             }
-          },
-          "to": ".::Map"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": ".::lengths#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 64,
-              "line": 38
-            },
-            "start": {
-              "col": 61,
-              "line": 38
-            }
-          },
-          "to": "len"
+          ]
         },
         {
           "from": {
             "symbol": ".::total#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 34,
-              "line": 41
-            },
-            "start": {
-              "col": 31,
-              "line": 41
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 34,
+                  "line": 41
+                },
+                "start": {
+                  "col": 31,
+                  "line": 41
+                }
+              },
+              "to": ".::Sum"
             }
-          },
-          "to": ".::Sum"
+          ]
         },
         {
           "from": {
             "symbol": ".::fill#function"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 13,
-              "line": 44
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 13,
+                  "line": 44
+                },
+                "start": {
+                  "col": 8,
+                  "line": 44
+                }
+              },
+              "to": ".::Stack"
             },
-            "start": {
-              "col": 8,
-              "line": 44
-            }
-          },
-          "to": ".::Stack"
-        },
-        {
-          "from": {
-            "symbol": ".::fill#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 8,
-              "line": 45
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 8,
+                  "line": 45
+                },
+                "start": {
+                  "col": 4,
+                  "line": 45
+                }
+              },
+              "to": ".::Stack::Push"
             },
-            "start": {
-              "col": 4,
-              "line": 45
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 46
+                },
+                "start": {
+                  "col": 11,
+                  "line": 46
+                }
+              },
+              "to": ".::Stack::Len"
             }
-          },
-          "to": ".::Stack::Push"
-        },
-        {
-          "from": {
-            "symbol": ".::fill#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 46
-            },
-            "start": {
-              "col": 11,
-              "line": 46
-            }
-          },
-          "to": ".::Stack::Len"
+          ]
         }
       ],
       "symbols": [

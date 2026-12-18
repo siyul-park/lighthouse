@@ -45,211 +45,192 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "module": "calls"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 15,
-              "line": 1
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 15,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "os.path"
             },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "os.path"
-        },
-        {
-          "external": true,
-          "from": {
-            "module": "calls"
-          },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 2
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 2
+                },
+                "start": {
+                  "col": 1,
+                  "line": 2
+                }
+              },
+              "to": "numpy"
             },
-            "start": {
-              "col": 1,
-              "line": 2
-            }
-          },
-          "to": "numpy"
-        },
-        {
-          "external": true,
-          "from": {
-            "module": "calls"
-          },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 3
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 3
+                },
+                "start": {
+                  "col": 1,
+                  "line": 3
+                }
+              },
+              "to": "pytest"
             },
-            "start": {
-              "col": 1,
-              "line": 3
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 33,
+                  "line": 4
+                },
+                "start": {
+                  "col": 1,
+                  "line": 4
+                }
+              },
+              "to": "pytest"
             }
-          },
-          "to": "pytest"
-        },
-        {
-          "external": true,
-          "from": {
-            "module": "calls"
-          },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 33,
-              "line": 4
-            },
-            "start": {
-              "col": 1,
-              "line": 4
-            }
-          },
-          "to": "pytest"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "calls::run#function"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 11
-            },
-            "start": {
-              "col": 8,
-              "line": 11
-            }
-          },
-          "to": "pytest::mark::parametrize",
-          "when": "load"
+          ]
         },
         {
           "from": {
             "symbol": "calls::run#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 10,
-              "line": 13
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 11
+                },
+                "start": {
+                  "col": 8,
+                  "line": 11
+                }
+              },
+              "to": "pytest::mark::parametrize",
+              "when": "load"
             },
-            "start": {
-              "col": 5,
-              "line": 13
-            }
-          },
-          "to": "calls::local#function"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "calls::run#function"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 13,
-              "line": 14
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 10,
+                  "line": 13
+                },
+                "start": {
+                  "col": 5,
+                  "line": 13
+                }
+              },
+              "to": "calls::local#function"
             },
-            "start": {
-              "col": 8,
-              "line": 14
-            }
-          },
-          "to": "numpy::array"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "calls::run#function"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 17,
-              "line": 15
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 13,
+                  "line": 14
+                },
+                "start": {
+                  "col": 8,
+                  "line": 14
+                }
+              },
+              "to": "numpy::array"
             },
-            "start": {
-              "col": 13,
-              "line": 15
-            }
-          },
-          "to": "os::path::join"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "calls::run#function"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 16
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 17,
+                  "line": 15
+                },
+                "start": {
+                  "col": 13,
+                  "line": 15
+                }
+              },
+              "to": "os::path::join"
             },
-            "start": {
-              "col": 12,
-              "line": 16
-            }
-          },
-          "to": "pytest::fail"
-        },
-        {
-          "from": {
-            "symbol": "calls::run#function"
-          },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 10,
-              "line": 17
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 16
+                },
+                "start": {
+                  "col": 12,
+                  "line": 16
+                }
+              },
+              "to": "pytest::fail"
             },
-            "start": {
-              "col": 5,
-              "line": 17
-            }
-          },
-          "to": "print"
-        },
-        {
-          "from": {
-            "symbol": "calls::run#function"
-          },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 9,
-              "line": 18
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 10,
+                  "line": 17
+                },
+                "start": {
+                  "col": 5,
+                  "line": 17
+                }
+              },
+              "to": "print"
             },
-            "start": {
-              "col": 7,
-              "line": 18
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 9,
+                  "line": 18
+                },
+                "start": {
+                  "col": 7,
+                  "line": 18
+                }
+              },
+              "to": "go"
             }
-          },
-          "to": "go"
+          ]
         }
       ],
       "symbols": [

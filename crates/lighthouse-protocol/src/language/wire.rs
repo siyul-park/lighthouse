@@ -596,8 +596,9 @@ pub struct Fragment {
     pub modules: Vec<Module>,
     #[serde(default)]
     pub symbols: Vec<Symbol>,
+    /// The references of the file, grouped by the declaration that holds them.
     #[serde(default)]
-    pub references: Vec<Reference>,
+    pub references: Vec<Holder>,
     #[serde(default)]
     pub functions: Vec<FunctionSummary>,
     #[serde(default)]
@@ -759,14 +760,34 @@ pub enum SymbolKind {
     Test,
 }
 
+/// The references one declaration holds, in source order: a symbol, or the
+/// module of the file for the places at the top level. A declaration may head
+/// several groups; the host reads them in order.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct Holder {
+    pub from: Node,
+    pub references: Vec<Reference>,
+}
+
+impl Fragment {
+    /// Adds a reference held by `from`, to the last group when that is the
+    /// holder's and to a new group otherwise.
+    pub fn hold(&mut self, from: Node, reference: Reference) {
+        match self.references.last_mut() {
+            Some(last) if last.from == from => last.references.push(reference),
+            _ => self.references.push(Holder {
+                from,
+                references: vec![reference],
+            }),
+        }
+    }
+}
+
 /// One place where code names a declaration: a call, a read, a write, a type
 /// use or an import. A name used at several places is one reference per place.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Reference {
     pub kind: ReferenceKind,
-    /// The declaration that holds the place: a symbol, or the module of the
-    /// file when the place is at the top level.
-    pub from: Node,
     /// A module path, a symbol id, or a kind-less symbol id
     /// (`module::owner::name`) that names exactly one symbol.
     pub to: String,

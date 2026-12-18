@@ -15,6 +15,14 @@ use lighthouse_protocol::{
 use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 
+/// The references of a fragment one by one, each with the holder its group states.
+pub(crate) fn placed(fragment: &Fragment) -> impl Iterator<Item = (&wire::Node, &wire::Reference)> {
+    fragment
+        .references
+        .iter()
+        .flat_map(|holder| holder.references.iter().map(move |r| (&holder.from, r)))
+}
+
 pub(crate) fn project(files: &[(&str, &str)]) -> TempDir {
     let dir = tempfile::tempdir().unwrap();
     for (path, text) in files {
@@ -250,7 +258,7 @@ fn files_without_a_manifest_form_one_synthetic_package() {
     assert!(result.incomplete.is_empty(), "{:?}", result.incomplete);
     let lib = &result.fragments[0];
     assert_eq!(lib.symbols[0].id, "workspace::run#function");
-    assert_eq!(lib.references.len(), 1, "{:?}", lib.references);
+    assert_eq!(placed(lib).count(), 1, "{:?}", lib.references);
 }
 
 #[test]
@@ -368,11 +376,38 @@ fn a_static_initializer_uses_what_it_names_and_enum_variants_are_variants() {
         variants,
         ["demo::Mode::Fast#variant", "demo::Mode::Slow#variant"]
     );
-    let uses_run = fragment.references.iter().any(|e| {
-        matches!(&e.from, wire::Node::Symbol(from) if from == "demo::HANDLERS#var")
+    let uses_run = placed(fragment).any(|(from, e)| {
+        matches!(from, wire::Node::Symbol(from) if from == "demo::HANDLERS#var")
             && e.to == "demo::run#function"
     });
     assert!(uses_run, "{:?}", fragment.references);
+}
+
+#[test]
+fn a_constructor_is_no_call_and_a_function_the_project_does_not_declare_is() {
+    // A last segment in UpperCamelCase names a type or a variant (RFC 430):
+    // `Some(1)`, `Point(1, 2)` and `Shape::Circle(1)` build values.
+    let source = "pub struct Point(pub u32, pub u32);\n\
+        pub enum Shape { Circle(u32) }\n\
+        pub fn run(mut a: u32, mut b: u32) {\n\
+        let _ = Some(1);\n\
+        let _ = Point(1, 2);\n\
+        let _ = Shape::Circle(1);\n\
+        std::mem::swap(&mut a, &mut b);\n\
+        }\n";
+    let dir = project(&[("Cargo.toml", MANIFEST), ("src/lib.rs", source)]);
+    let result = index(dir.path(), serde_json::json!({}));
+    assert!(result.incomplete.is_empty(), "{:?}", result.incomplete);
+
+    let calls: Vec<&str> = placed(&result.fragments[0])
+        .filter(|(from, r)| {
+            r.kind == wire::ReferenceKind::Call
+                && matches!(from, wire::Node::Symbol(from) if from == "demo::run#function")
+        })
+        .map(|(_, r)| r.to.as_str())
+        .collect();
+
+    assert_eq!(calls, ["std::mem::swap"]);
 }
 
 #[test]
@@ -390,11 +425,11 @@ fn a_use_is_a_call_a_read_a_write_or_a_type_and_an_import_of_a_crate_is_external
     let dir = project(&[("Cargo.toml", MANIFEST), ("src/lib.rs", source)]);
     let result = index(dir.path(), serde_json::json!({}));
     assert!(result.incomplete.is_empty(), "{:?}", result.incomplete);
-    let found: Vec<(wire::ReferenceKind, &str)> = result.fragments[0]
-        .references
-        .iter()
-        .filter(|r| matches!(&r.from, wire::Node::Symbol(from) if from == "demo::run#function"))
-        .map(|r| (r.kind, r.to.as_str()))
+    let found: Vec<(wire::ReferenceKind, &str)> = placed(&result.fragments[0])
+        .filter(
+            |(from, _)| matches!(from, wire::Node::Symbol(from) if from == "demo::run#function"),
+        )
+        .map(|(_, r)| (r.kind, r.to.as_str()))
         .collect();
     assert_eq!(
         found,
@@ -406,10 +441,8 @@ fn a_use_is_a_call_a_read_a_write_or_a_type_and_an_import_of_a_crate_is_external
             (wire::ReferenceKind::Read, "demo::Counter::n#field"),
         ]
     );
-    let import = result.fragments[0]
-        .references
-        .iter()
-        .find(|r| r.kind == wire::ReferenceKind::Import)
+    let (_, import) = placed(&result.fragments[0])
+        .find(|(_, r)| r.kind == wire::ReferenceKind::Import)
         .unwrap();
     assert!(import.external, "std is no module of the project");
 }

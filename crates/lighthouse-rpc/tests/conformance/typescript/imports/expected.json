@@ -57,219 +57,197 @@
           "from": {
             "module": "src/consumer"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 54,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 54,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "src/index"
             },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "src/index"
-        },
-        {
-          "from": {
-            "module": "src/consumer"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 32,
-              "line": 2
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 32,
+                  "line": 2
+                },
+                "start": {
+                  "col": 1,
+                  "line": 2
+                }
+              },
+              "to": "src/util"
             },
-            "start": {
-              "col": 1,
-              "line": 2
-            }
-          },
-          "to": "src/util"
-        },
-        {
-          "from": {
-            "module": "src/consumer"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 34,
-              "line": 3
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 34,
+                  "line": 3
+                },
+                "start": {
+                  "col": 1,
+                  "line": 3
+                }
+              },
+              "to": "src/util"
             },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
-          },
-          "to": "src/util"
-        },
-        {
-          "from": {
-            "module": "src/consumer"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 17,
-              "line": 4
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 17,
+                  "line": 4
+                },
+                "start": {
+                  "col": 1,
+                  "line": 4
+                }
+              },
+              "to": "src/side"
             },
-            "start": {
-              "col": 1,
-              "line": 4
-            }
-          },
-          "to": "src/side"
-        },
-        {
-          "external": true,
-          "from": {
-            "module": "src/consumer"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 40,
-              "line": 5
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 40,
+                  "line": 5
+                },
+                "start": {
+                  "col": 1,
+                  "line": 5
+                }
+              },
+              "to": "node:fs"
             },
-            "start": {
-              "col": 1,
-              "line": 5
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 65,
+                  "line": 7
+                },
+                "start": {
+                  "col": 49,
+                  "line": 7
+                }
+              },
+              "to": "src/util"
             }
-          },
-          "to": "node:fs"
-        },
-        {
-          "from": {
-            "module": "src/consumer"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 65,
-              "line": 7
-            },
-            "start": {
-              "col": 49,
-              "line": 7
-            }
-          },
-          "to": "src/util"
+          ]
         },
         {
           "from": {
             "symbol": "src/consumer::use#function"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 27,
-              "line": 9
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 27,
+                  "line": 9
+                },
+                "start": {
+                  "col": 25,
+                  "line": 9
+                }
+              },
+              "to": "src/util::Id#type"
             },
-            "start": {
-              "col": 25,
-              "line": 9
-            }
-          },
-          "to": "src/util::Id#type"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "src/consumer::use#function"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 15,
-              "line": 10
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 15,
+                  "line": 10
+                },
+                "start": {
+                  "col": 3,
+                  "line": 10
+                }
+              },
+              "to": "node:fs::readFileSync"
             },
-            "start": {
-              "col": 3,
-              "line": 10
-            }
-          },
-          "to": "node:fs::readFileSync"
-        },
-        {
-          "from": {
-            "symbol": "src/consumer::use#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 11,
-              "line": 11
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 11
+                },
+                "start": {
+                  "col": 10,
+                  "line": 11
+                }
+              },
+              "to": "src/util::slug#function"
             },
-            "start": {
-              "col": 10,
-              "line": 11
-            }
-          },
-          "to": "src/util::slug#function"
-        },
-        {
-          "from": {
-            "symbol": "src/consumer::use#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 21,
-              "line": 11
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 21,
+                  "line": 11
+                },
+                "start": {
+                  "col": 17,
+                  "line": 11
+                }
+              },
+              "to": "src/util::slug#function"
             },
-            "start": {
-              "col": 17,
-              "line": 11
-            }
-          },
-          "to": "src/util::slug#function"
-        },
-        {
-          "from": {
-            "symbol": "src/consumer::use#function"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 36,
-              "line": 11
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 36,
+                  "line": 11
+                },
+                "start": {
+                  "col": 29,
+                  "line": 11
+                }
+              },
+              "to": "src/util::VERSION#const"
             },
-            "start": {
-              "col": 29,
-              "line": 11
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 43,
+                  "line": 11
+                },
+                "start": {
+                  "col": 39,
+                  "line": 11
+                }
+              },
+              "to": "src/util::main#function"
             }
-          },
-          "to": "src/util::VERSION#const"
-        },
-        {
-          "from": {
-            "symbol": "src/consumer::use#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 43,
-              "line": 11
-            },
-            "start": {
-              "col": 39,
-              "line": 11
-            }
-          },
-          "to": "src/util::main#function"
+          ]
         }
       ],
       "symbols": [
@@ -346,73 +324,68 @@
           "from": {
             "module": "src/index"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 24,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 24,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "src/util"
             },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "src/util"
-        },
-        {
-          "from": {
-            "module": "src/index"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 34,
-              "line": 2
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 34,
+                  "line": 2
+                },
+                "start": {
+                  "col": 1,
+                  "line": 2
+                }
+              },
+              "to": "src/util"
             },
-            "start": {
-              "col": 1,
-              "line": 2
-            }
-          },
-          "to": "src/util"
-        },
-        {
-          "from": {
-            "module": "src/index"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 41,
-              "line": 3
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 41,
+                  "line": 3
+                },
+                "start": {
+                  "col": 1,
+                  "line": 3
+                }
+              },
+              "to": "src/util"
             },
-            "start": {
-              "col": 1,
-              "line": 3
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 34,
+                  "line": 4
+                },
+                "start": {
+                  "col": 1,
+                  "line": 4
+                }
+              },
+              "to": "src/util"
             }
-          },
-          "to": "src/util"
-        },
-        {
-          "from": {
-            "module": "src/index"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 34,
-              "line": 4
-            },
-            "start": {
-              "col": 1,
-              "line": 4
-            }
-          },
-          "to": "src/util"
+          ]
         }
       ],
       "symbols": [],
@@ -508,55 +481,60 @@
           "from": {
             "symbol": "src/util::slug#function"
           },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 4
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 4
+                },
+                "start": {
+                  "col": 15,
+                  "line": 4
+                }
+              },
+              "to": "trim"
             },
-            "start": {
-              "col": 15,
-              "line": 4
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 33,
+                  "line": 4
+                },
+                "start": {
+                  "col": 22,
+                  "line": 4
+                }
+              },
+              "to": "toLowerCase"
             }
-          },
-          "to": "trim"
-        },
-        {
-          "from": {
-            "symbol": "src/util::slug#function"
-          },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 33,
-              "line": 4
-            },
-            "start": {
-              "col": 22,
-              "line": 4
-            }
-          },
-          "to": "toLowerCase"
+          ]
         },
         {
           "from": {
             "symbol": "src/util::main#function"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 17,
-              "line": 8
-            },
-            "start": {
-              "col": 10,
-              "line": 8
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 17,
+                  "line": 8
+                },
+                "start": {
+                  "col": 10,
+                  "line": 8
+                }
+              },
+              "to": "src/util::VERSION#const"
             }
-          },
-          "to": "src/util::VERSION#const"
+          ]
         }
       ],
       "symbols": [

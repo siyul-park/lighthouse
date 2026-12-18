@@ -109,15 +109,17 @@ impl Extractor<'_> {
             .seen
             .insert((kind, node_key(&from), to.clone(), resolution, at))
         {
-            self.frag.references.push(Reference {
-                kind,
+            self.frag.hold(
                 from,
-                to,
-                resolution,
-                span,
-                when: Default::default(),
-                external,
-            });
+                Reference {
+                    kind,
+                    to,
+                    resolution,
+                    span,
+                    when: Default::default(),
+                    external,
+                },
+            );
         }
     }
 

@@ -24,6 +24,16 @@ const Extent = "extent"
 // Overlays names the capability of analyzing overlay text instead of the disk.
 const Overlays = "overlays"
 
+// Hold adds a reference held by from: to the last group when that is the
+// holder's, to a new group otherwise.
+func (f *Fragment) Hold(from Node, reference Reference) {
+	if n := len(f.References); n > 0 && f.References[n-1].From == from {
+		f.References[n-1].References = append(f.References[n-1].References, reference)
+		return
+	}
+	f.References = append(f.References, Holder{From: from, References: []Reference{reference}})
+}
+
 // Path is the directory the folder names; it fails for a URI that is not a
 // file URI of this machine.
 func (f WorkspaceFolder) Path() (string, error) {

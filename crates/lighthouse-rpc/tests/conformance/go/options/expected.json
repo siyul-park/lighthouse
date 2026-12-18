@@ -167,37 +167,45 @@
           "from": {
             "symbol": ".::WithName#function"
           },
-          "kind": "write",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 34,
-              "line": 11
-            },
-            "start": {
-              "col": 30,
-              "line": 11
+          "references": [
+            {
+              "kind": "write",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 34,
+                  "line": 11
+                },
+                "start": {
+                  "col": 30,
+                  "line": 11
+                }
+              },
+              "to": ".::Program::name"
             }
-          },
-          "to": ".::Program::name"
+          ]
         },
         {
           "from": {
             "symbol": ".::WithAlias#function"
           },
-          "kind": "write",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 34,
-              "line": 16
-            },
-            "start": {
-              "col": 30,
-              "line": 16
+          "references": [
+            {
+              "kind": "write",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 34,
+                  "line": 16
+                },
+                "start": {
+                  "col": 30,
+                  "line": 16
+                }
+              },
+              "to": ".::Program::name"
             }
-          },
-          "to": ".::Program::name"
+          ]
         }
       ],
       "symbols": [

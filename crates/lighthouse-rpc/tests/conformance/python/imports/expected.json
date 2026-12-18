@@ -50,55 +50,60 @@
           "from": {
             "module": "app/star"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 20,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "app/util"
             }
-          },
-          "to": "app/util"
+          ]
         },
         {
           "from": {
             "symbol": "app/star::use#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 5
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 5
+                },
+                "start": {
+                  "col": 12,
+                  "line": 5
+                }
+              },
+              "to": "app/util::double#function"
             },
-            "start": {
-              "col": 12,
-              "line": 5
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 30,
+                  "line": 5
+                },
+                "start": {
+                  "col": 24,
+                  "line": 5
+                }
+              },
+              "to": "app/util::triple#function"
             }
-          },
-          "to": "app/util::double#function"
-        },
-        {
-          "from": {
-            "symbol": "app/star::use#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 30,
-              "line": 5
-            },
-            "start": {
-              "col": 24,
-              "line": 5
-            }
-          },
-          "to": "app/util::triple#function"
+          ]
         }
       ],
       "symbols": [
@@ -148,55 +153,53 @@
           "from": {
             "module": "app/sub"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 3
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 3
+                },
+                "start": {
+                  "col": 12,
+                  "line": 3
+                }
+              },
+              "to": "app/sub/leaf::Leaf#type"
             },
-            "start": {
-              "col": 12,
-              "line": 3
-            }
-          },
-          "to": "app/sub/leaf::Leaf#type"
-        },
-        {
-          "from": {
-            "module": "app/sub"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 23,
-              "line": 1
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 23,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "app/sub/leaf"
             },
-            "start": {
-              "col": 1,
-              "line": 1
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 23,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "app/sub/leaf::Leaf#type"
             }
-          },
-          "to": "app/sub/leaf"
-        },
-        {
-          "from": {
-            "module": "app/sub"
-          },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 23,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "app/sub/leaf::Leaf#type"
+          ]
         }
       ],
       "symbols": [],
@@ -237,91 +240,90 @@
           "from": {
             "module": "app/sub/leaf"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 20,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "app"
             },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "app"
-        },
-        {
-          "from": {
-            "module": "app/sub/leaf"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 1
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 20,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "app/util"
             },
-            "start": {
-              "col": 1,
-              "line": 1
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 24,
+                  "line": 2
+                },
+                "start": {
+                  "col": 1,
+                  "line": 2
+                }
+              },
+              "to": "app/util"
             }
-          },
-          "to": "app/util"
-        },
-        {
-          "from": {
-            "module": "app/sub/leaf"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 24,
-              "line": 2
-            },
-            "start": {
-              "col": 1,
-              "line": 2
-            }
-          },
-          "to": "app/util"
-        },
-        {
-          "from": {
-            "symbol": "app/sub/leaf::Leaf::go#method"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 27,
-              "line": 7
-            },
-            "start": {
-              "col": 21,
-              "line": 7
-            }
-          },
-          "to": "app/util::double#function"
+          ]
         },
         {
           "from": {
             "symbol": "app/sub/leaf::Leaf::go#method"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 37,
-              "line": 7
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 27,
+                  "line": 7
+                },
+                "start": {
+                  "col": 21,
+                  "line": 7
+                }
+              },
+              "to": "app/util::double#function"
             },
-            "start": {
-              "col": 33,
-              "line": 7
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 37,
+                  "line": 7
+                },
+                "start": {
+                  "col": 33,
+                  "line": 7
+                }
+              },
+              "to": "app/util::quad#function"
             }
-          },
-          "to": "app/util::quad#function"
+          ]
         }
       ],
       "symbols": [
@@ -466,37 +468,38 @@
           "from": {
             "module": "app/util"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 3
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 20,
+                  "line": 3
+                },
+                "start": {
+                  "col": 12,
+                  "line": 3
+                }
+              },
+              "to": "app/util::double#function"
             },
-            "start": {
-              "col": 12,
-              "line": 3
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 30,
+                  "line": 3
+                },
+                "start": {
+                  "col": 22,
+                  "line": 3
+                }
+              },
+              "to": "app/util::triple#function"
             }
-          },
-          "to": "app/util::double#function"
-        },
-        {
-          "from": {
-            "module": "app/util"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 30,
-              "line": 3
-            },
-            "start": {
-              "col": 22,
-              "line": 3
-            }
-          },
-          "to": "app/util::triple#function"
+          ]
         }
       ],
       "symbols": [
@@ -616,296 +619,262 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "module": "main"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 10,
-              "line": 1
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 10,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "os"
             },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "os"
-        },
-        {
-          "external": true,
-          "from": {
-            "module": "main"
-          },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 13,
-              "line": 2
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 13,
+                  "line": 2
+                },
+                "start": {
+                  "col": 1,
+                  "line": 2
+                }
+              },
+              "to": "numpy"
             },
-            "start": {
-              "col": 1,
-              "line": 2
-            }
-          },
-          "to": "numpy"
-        },
-        {
-          "from": {
-            "module": "main"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 28,
-              "line": 3
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 28,
+                  "line": 3
+                },
+                "start": {
+                  "col": 1,
+                  "line": 3
+                }
+              },
+              "to": "app/sub/leaf"
             },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
-          },
-          "to": "app/sub/leaf"
-        },
-        {
-          "from": {
-            "module": "main"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 21,
-              "line": 4
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 21,
+                  "line": 4
+                },
+                "start": {
+                  "col": 1,
+                  "line": 4
+                }
+              },
+              "to": "app"
             },
-            "start": {
-              "col": 1,
-              "line": 4
-            }
-          },
-          "to": "app"
-        },
-        {
-          "from": {
-            "module": "main"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 21,
-              "line": 4
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 21,
+                  "line": 4
+                },
+                "start": {
+                  "col": 1,
+                  "line": 4
+                }
+              },
+              "to": "app/util"
             },
-            "start": {
-              "col": 1,
-              "line": 4
-            }
-          },
-          "to": "app/util"
-        },
-        {
-          "from": {
-            "module": "main"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 25,
-              "line": 5
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 25,
+                  "line": 5
+                },
+                "start": {
+                  "col": 1,
+                  "line": 5
+                }
+              },
+              "to": "app/sub"
             },
-            "start": {
-              "col": 1,
-              "line": 5
-            }
-          },
-          "to": "app/sub"
-        },
-        {
-          "from": {
-            "module": "main"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 37,
-              "line": 6
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 37,
+                  "line": 6
+                },
+                "start": {
+                  "col": 1,
+                  "line": 6
+                }
+              },
+              "to": "app/util"
             },
-            "start": {
-              "col": 1,
-              "line": 6
+            {
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 27,
+                  "line": 7
+                },
+                "start": {
+                  "col": 1,
+                  "line": 7
+                }
+              },
+              "to": "missing"
             }
-          },
-          "to": "app/util"
-        },
-        {
-          "from": {
-            "module": "main"
-          },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 27,
-              "line": 7
-            },
-            "start": {
-              "col": 1,
-              "line": 7
-            }
-          },
-          "to": "missing"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "main::main#function"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 11
-            },
-            "start": {
-              "col": 8,
-              "line": 11
-            }
-          },
-          "to": "os::getcwd"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "main::main#function"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 12
-            },
-            "start": {
-              "col": 11,
-              "line": 12
-            }
-          },
-          "to": "numpy::zeros"
+          ]
         },
         {
           "from": {
             "symbol": "main::main#function"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 13
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 11
+                },
+                "start": {
+                  "col": 8,
+                  "line": 11
+                }
+              },
+              "to": "os::getcwd"
             },
-            "start": {
-              "col": 10,
-              "line": 13
-            }
-          },
-          "to": "app/sub/leaf::Leaf#type"
-        },
-        {
-          "from": {
-            "symbol": "main::main#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 13
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 12
+                },
+                "start": {
+                  "col": 11,
+                  "line": 12
+                }
+              },
+              "to": "numpy::zeros"
             },
-            "start": {
-              "col": 17,
-              "line": 13
-            }
-          },
-          "to": "app/sub/leaf::Leaf::go#method"
-        },
-        {
-          "from": {
-            "symbol": "main::main#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 14
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 13
+                },
+                "start": {
+                  "col": 10,
+                  "line": 13
+                }
+              },
+              "to": "app/sub/leaf::Leaf#type"
             },
-            "start": {
-              "col": 10,
-              "line": 14
-            }
-          },
-          "to": "app/util::triple#function"
-        },
-        {
-          "from": {
-            "symbol": "main::main#function"
-          },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 9,
-              "line": 15
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 13
+                },
+                "start": {
+                  "col": 17,
+                  "line": 13
+                }
+              },
+              "to": "app/sub/leaf::Leaf::go#method"
             },
-            "start": {
-              "col": 5,
-              "line": 15
-            }
-          },
-          "to": "app/sub/leaf::Leaf#type"
-        },
-        {
-          "from": {
-            "symbol": "main::main#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 15
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 14
+                },
+                "start": {
+                  "col": 10,
+                  "line": 14
+                }
+              },
+              "to": "app/util::triple#function"
             },
-            "start": {
-              "col": 12,
-              "line": 15
-            }
-          },
-          "to": "app/sub/leaf::Leaf::go#method"
-        },
-        {
-          "from": {
-            "symbol": "main::main#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 17,
-              "line": 16
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 9,
+                  "line": 15
+                },
+                "start": {
+                  "col": 5,
+                  "line": 15
+                }
+              },
+              "to": "app/sub/leaf::Leaf#type"
             },
-            "start": {
-              "col": 12,
-              "line": 16
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 15
+                },
+                "start": {
+                  "col": 12,
+                  "line": 15
+                }
+              },
+              "to": "app/sub/leaf::Leaf::go#method"
+            },
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 17,
+                  "line": 16
+                },
+                "start": {
+                  "col": 12,
+                  "line": 16
+                }
+              },
+              "to": "app/util::double#function"
             }
-          },
-          "to": "app/util::double#function"
+          ]
         }
       ],
       "symbols": [

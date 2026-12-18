@@ -348,55 +348,60 @@
           "from": {
             "symbol": ".::Service::Run#method"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 15,
-              "line": 39
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 15,
+                  "line": 39
+                },
+                "start": {
+                  "col": 11,
+                  "line": 39
+                }
+              },
+              "to": ".::Service::size"
             },
-            "start": {
-              "col": 11,
-              "line": 39
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 23,
+                  "line": 39
+                },
+                "start": {
+                  "col": 18,
+                  "line": 39
+                }
+              },
+              "to": ".::Limit"
             }
-          },
-          "to": ".::Service::size"
-        },
-        {
-          "from": {
-            "symbol": ".::Service::Run#method"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 23,
-              "line": 39
-            },
-            "start": {
-              "col": 18,
-              "line": 39
-            }
-          },
-          "to": ".::Limit"
+          ]
         },
         {
           "from": {
             "symbol": ".::helper#function"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 33,
-              "line": 45
-            },
-            "start": {
-              "col": 28,
-              "line": 45
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 33,
+                  "line": 45
+                },
+                "start": {
+                  "col": 28,
+                  "line": 45
+                }
+              },
+              "to": ".::plain"
             }
-          },
-          "to": ".::plain"
+          ]
         }
       ],
       "symbols": [

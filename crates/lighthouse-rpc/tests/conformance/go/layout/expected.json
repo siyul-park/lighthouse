@@ -122,115 +122,118 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "module": "cmd/app"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 7,
-              "line": 4
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 7,
+                  "line": 4
+                },
+                "start": {
+                  "col": 2,
+                  "line": 4
+                }
+              },
+              "to": "fmt"
             },
-            "start": {
-              "col": 2,
-              "line": 4
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 44,
+                  "line": 6
+                },
+                "start": {
+                  "col": 2,
+                  "line": 6
+                }
+              },
+              "to": "internal/text"
             }
-          },
-          "to": "fmt"
-        },
-        {
-          "from": {
-            "module": "cmd/app"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 44,
-              "line": 6
-            },
-            "start": {
-              "col": 2,
-              "line": 6
-            }
-          },
-          "to": "internal/text"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "cmd/app::Greeting#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 43,
-              "line": 13
-            },
-            "start": {
-              "col": 37,
-              "line": 13
-            }
-          },
-          "to": "fmt::Sprint"
+          ]
         },
         {
           "from": {
             "symbol": "cmd/app::Greeting#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 57,
-              "line": 13
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 43,
+                  "line": 13
+                },
+                "start": {
+                  "col": 37,
+                  "line": 13
+                }
+              },
+              "to": "fmt::Sprint"
             },
-            "start": {
-              "col": 52,
-              "line": 13
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 57,
+                  "line": 13
+                },
+                "start": {
+                  "col": 52,
+                  "line": 13
+                }
+              },
+              "to": "internal/text::Count"
             }
-          },
-          "to": "internal/text::Count"
+          ]
         },
         {
-          "external": true,
           "from": {
             "symbol": "cmd/app::main#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 26,
-              "line": 15
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 26,
+                  "line": 15
+                },
+                "start": {
+                  "col": 19,
+                  "line": 15
+                }
+              },
+              "to": "fmt::Println"
             },
-            "start": {
-              "col": 19,
-              "line": 15
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 35,
+                  "line": 15
+                },
+                "start": {
+                  "col": 27,
+                  "line": 15
+                }
+              },
+              "to": "cmd/app::Greeting"
             }
-          },
-          "to": "fmt::Println"
-        },
-        {
-          "from": {
-            "symbol": "cmd/app::main#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 35,
-              "line": 15
-            },
-            "start": {
-              "col": 27,
-              "line": 15
-            }
-          },
-          "to": "cmd/app::Greeting"
+          ]
         }
       ],
       "symbols": [
@@ -414,23 +417,27 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "symbol": "internal/text::Count#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 38,
-              "line": 5
-            },
-            "start": {
-              "col": 35,
-              "line": 5
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 38,
+                  "line": 5
+                },
+                "start": {
+                  "col": 35,
+                  "line": 5
+                }
+              },
+              "to": "len"
             }
-          },
-          "to": "len"
+          ]
         }
       ],
       "symbols": [

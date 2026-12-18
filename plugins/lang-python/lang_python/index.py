@@ -15,12 +15,14 @@ from lang_python.project import Scope
 from lang_python.tests import role_of, test_case
 from lang_python.functions import Functions, Types
 from lang_python.references import Target, Uses
+from lang_python.sdk.server import hold
 from lang_python.visibility import Reach
 from lang_python.sdk.wire import (
     Fragment,
     FunctionSummary,
     Module,
     Node,
+    Holder,
     Reference,
     ReferenceKind,
     Resolution,
@@ -30,8 +32,8 @@ from lang_python.sdk.wire import (
 )
 
 
-def _reference_of(kind: ReferenceKind, source: Node, to: Target, span: Span, resolution: Resolution) -> Reference:
-    reference: Reference = {"kind": kind, "from": source, "to": to.id, "resolution": resolution, "span": span}
+def _reference_of(kind: ReferenceKind, to: Target, span: Span, resolution: Resolution) -> Reference:
+    reference: Reference = {"kind": kind, "to": to.id, "resolution": resolution, "span": span}
     if to.external:
         reference["external"] = True
     return reference
@@ -65,7 +67,7 @@ class Unit:
         self.fence = SNIPPETS_DIR in parsed.rel.split("/")
         self.resolver: Resolver = resolver_of(model, parsed)
         self.module_scope = parsed.scopes().module(parsed.tree)
-        self.references: list[Reference] = []
+        self.references: list[Holder] = []
         self.seen: set[str] = set()
         self.targets: dict[str, dict[str, None]] = {}
         self.implemented: dict[str, list[str]] = {}
@@ -74,7 +76,7 @@ class Unit:
 
     def reference(self, kind: ReferenceKind, source: Node, to: Target, span: Span, resolution: Resolution) -> None:
         """Records a reference once, however often it is stated; a use also says what its source touches."""
-        self._keep(_reference_of(kind, source, to, span, resolution))
+        self._keep(source, _reference_of(kind, to, span, resolution))
 
     def implement(self, source: Node, to: str) -> None:
         """Records that a declaration implements another: a class that names a contract as a base."""
@@ -86,20 +88,19 @@ class Unit:
 
     def load_reference(self, kind: ReferenceKind, source: Node, to: Target, span: Span, resolution: Resolution) -> None:
         """The same for a use that is evaluated as the module loads."""
-        reference = _reference_of(kind, source, to, span, resolution)
+        reference = _reference_of(kind, to, span, resolution)
         reference["when"] = "load"
-        self._keep(reference)
+        self._keep(source, reference)
 
-    def _keep(self, reference: Reference) -> None:
+    def _keep(self, source: Node, reference: Reference) -> None:
         key = json.dumps(
-            [reference["kind"], reference["from"], reference["to"], reference["span"], reference.get("when")],
+            [reference["kind"], source, reference["to"], reference["span"], reference.get("when")],
             sort_keys=True,
         )
         if key in self.seen:
             return
         self.seen.add(key)
-        self.references.append(reference)
-        source = reference["from"]
+        hold(self.references, source, reference)
         if reference["kind"] != "import" and "symbol" in source and not _outside(reference):
             self.targets.setdefault(source["symbol"], {})[reference["to"]] = None
 

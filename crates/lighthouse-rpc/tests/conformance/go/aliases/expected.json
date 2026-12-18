@@ -200,59 +200,64 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "symbol": ".::Store::Read#method"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 39,
-              "line": 16
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 39,
+                  "line": 16
+                },
+                "start": {
+                  "col": 36,
+                  "line": 16
+                }
+              },
+              "to": "len"
             },
-            "start": {
-              "col": 36,
-              "line": 16
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 46,
+                  "line": 16
+                },
+                "start": {
+                  "col": 42,
+                  "line": 16
+                }
+              },
+              "to": ".::Store::data"
             }
-          },
-          "to": "len"
-        },
-        {
-          "from": {
-            "symbol": ".::Store::Read#method"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 46,
-              "line": 16
-            },
-            "start": {
-              "col": 42,
-              "line": 16
-            }
-          },
-          "to": ".::Store::data"
+          ]
         },
         {
           "from": {
             "symbol": ".::count#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 39,
-              "line": 20
-            },
-            "start": {
-              "col": 35,
-              "line": 20
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 39,
+                  "line": 20
+                },
+                "start": {
+                  "col": 35,
+                  "line": 20
+                }
+              },
+              "to": ".::Store::Read"
             }
-          },
-          "to": ".::Store::Read"
+          ]
         }
       ],
       "symbols": [

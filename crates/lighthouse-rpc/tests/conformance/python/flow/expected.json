@@ -207,73 +207,82 @@
           "from": {
             "symbol": "flow::classify#function"
           },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 16
-            },
-            "start": {
-              "col": 17,
-              "line": 16
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 20,
+                  "line": 16
+                },
+                "start": {
+                  "col": 17,
+                  "line": 16
+                }
+              },
+              "to": "int"
             }
-          },
-          "to": "int"
+          ]
         },
         {
           "from": {
             "symbol": "flow::walk#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 29
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 20,
+                  "line": 29
+                },
+                "start": {
+                  "col": 16,
+                  "line": 29
+                }
+              },
+              "to": "flow::walk#function"
             },
-            "start": {
-              "col": 16,
-              "line": 29
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 38,
+                  "line": 29
+                },
+                "start": {
+                  "col": 34,
+                  "line": 29
+                }
+              },
+              "to": "flow::walk#function"
             }
-          },
-          "to": "flow::walk#function"
-        },
-        {
-          "from": {
-            "symbol": "flow::walk#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 38,
-              "line": 29
-            },
-            "start": {
-              "col": 34,
-              "line": 29
-            }
-          },
-          "to": "flow::walk#function"
+          ]
         },
         {
           "from": {
             "symbol": "flow::mixed#function"
           },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 47
-            },
-            "start": {
-              "col": 13,
-              "line": 47
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 47
+                },
+                "start": {
+                  "col": 13,
+                  "line": 47
+                }
+              },
+              "to": "print"
             }
-          },
-          "to": "print"
+          ]
         }
       ],
       "symbols": [

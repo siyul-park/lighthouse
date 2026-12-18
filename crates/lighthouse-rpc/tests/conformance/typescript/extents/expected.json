@@ -162,38 +162,46 @@
           "from": {
             "symbol": "src/index::Thing#type"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 8,
-              "line": 6
-            },
-            "start": {
-              "col": 2,
-              "line": 6
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 8,
+                  "line": 6
+                },
+                "start": {
+                  "col": 2,
+                  "line": 6
+                }
+              },
+              "to": "src/index::sealed#function",
+              "when": "load"
             }
-          },
-          "to": "src/index::sealed#function",
-          "when": "load"
+          ]
         },
         {
           "from": {
             "symbol": "src/index::Thing::method#method"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 22,
-              "line": 14
-            },
-            "start": {
-              "col": 17,
-              "line": 14
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 22,
+                  "line": 14
+                },
+                "start": {
+                  "col": 17,
+                  "line": 14
+                }
+              },
+              "to": "src/index::Thing::value#field"
             }
-          },
-          "to": "src/index::Thing::value#field"
+          ]
         }
       ],
       "symbols": [

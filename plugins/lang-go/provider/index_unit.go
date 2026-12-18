@@ -503,8 +503,8 @@ func (u *unit) referenceAs(kind string, from sdk.Node, to reference, resolution 
 		return
 	}
 	u.seen[key] = true
-	u.frag.References = append(u.frag.References, sdk.Reference{
-		Kind: kind, From: from, To: to.to, Resolution: resolution, Span: to.span, External: to.external,
+	u.frag.Hold(from, sdk.Reference{
+		Kind: kind, To: to.to, Resolution: resolution, Span: to.span, External: to.external,
 	})
 }
 

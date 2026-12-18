@@ -188,55 +188,60 @@
           "from": {
             "module": "tests/tests"
           },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "tests"
             }
-          },
-          "to": "tests"
+          ]
         },
         {
           "from": {
             "symbol": "tests/tests::adds_two_numbers#test"
           },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 5
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 5
+                },
+                "start": {
+                  "col": 5,
+                  "line": 5
+                }
+              },
+              "to": "assert_eq!"
             },
-            "start": {
-              "col": 5,
-              "line": 5
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 5
+                },
+                "start": {
+                  "col": 16,
+                  "line": 5
+                }
+              },
+              "to": "tests::add#function"
             }
-          },
-          "to": "assert_eq!"
-        },
-        {
-          "from": {
-            "symbol": "tests/tests::adds_two_numbers#test"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 5
-            },
-            "start": {
-              "col": 16,
-              "line": 5
-            }
-          },
-          "to": "tests::add#function"
+          ]
         }
       ],
       "symbols": [
@@ -311,37 +316,38 @@
           "from": {
             "symbol": "tests[test:it]::subtracts_two_numbers#test"
           },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 3
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 3
+                },
+                "start": {
+                  "col": 5,
+                  "line": 3
+                }
+              },
+              "to": "assert_eq!"
             },
-            "start": {
-              "col": 5,
-              "line": 3
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 26,
+                  "line": 3
+                },
+                "start": {
+                  "col": 23,
+                  "line": 3
+                }
+              },
+              "to": "tests::sub#function"
             }
-          },
-          "to": "assert_eq!"
-        },
-        {
-          "from": {
-            "symbol": "tests[test:it]::subtracts_two_numbers#test"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 26,
-              "line": 3
-            },
-            "start": {
-              "col": 23,
-              "line": 3
-            }
-          },
-          "to": "tests::sub#function"
+          ]
         }
       ],
       "symbols": [

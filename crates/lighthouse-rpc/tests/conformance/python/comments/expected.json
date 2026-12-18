@@ -108,20 +108,24 @@
           "from": {
             "symbol": "comments::b#function"
           },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 10,
-              "line": 13
-            },
-            "start": {
-              "col": 2,
-              "line": 13
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 10,
+                  "line": 13
+                },
+                "start": {
+                  "col": 2,
+                  "line": 13
+                }
+              },
+              "to": "property",
+              "when": "load"
             }
-          },
-          "to": "property",
-          "when": "load"
+          ]
         }
       ],
       "symbols": [

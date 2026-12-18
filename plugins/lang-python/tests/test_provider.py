@@ -3,7 +3,7 @@ import unittest
 
 from lang_python.provider import ALIASES, Provider, language
 
-from tests.support import references, fragment, index, request, symbols, write_project
+from tests.support import references, fragment, index, placed, request, symbols, write_project
 
 
 class ManifestTests(unittest.TestCase):
@@ -167,9 +167,7 @@ class EdgeTests(unittest.TestCase):
                 ("print", "unresolved"),
             ],
         )
-        external = {
-            e["to"] for e in fragment(result, "m.py")["references"] if e.get("external") and e["kind"] == "call"
-        }
+        external = {e["to"] for e in placed(fragment(result, "m.py")) if e.get("external") and e["kind"] == "call"}
         self.assertEqual(external, {"numpy::array", "os::path::join", "pytest::mark::parametrize"})
 
     def test_a_local_that_shadows_a_module_name_is_not_an_edge(self):
@@ -198,9 +196,7 @@ class EdgeTests(unittest.TestCase):
 
     def test_an_import_is_external_unless_the_project_holds_the_module(self):
         result = index({"errors/__init__.py": "", "m.py": "import os\nimport requests\nimport errors\n"})
-        found = {
-            r["to"]: r.get("external", False) for r in fragment(result, "m.py")["references"] if r["kind"] == "import"
-        }
+        found = {r["to"]: r.get("external", False) for r in placed(fragment(result, "m.py")) if r["kind"] == "import"}
         self.assertEqual(found, {"os": True, "requests": True, "errors": False})
 
     def test_src_layout_and_namespace_packages_resolve(self):
@@ -346,7 +342,7 @@ class FileTests(unittest.TestCase):
 
     def test_columns_count_utf8_bytes(self):
         result = index({"a.py": 'def f():\n    return "é" + g()\n\n\ndef g():\n    pass\n'})
-        site = next(e["span"] for e in fragment(result, "a.py")["references"] if e["kind"] == "call")
+        site = next(e["span"] for e in placed(fragment(result, "a.py")) if e["kind"] == "call")
         self.assertEqual(site["start"], {"line": 2, "col": 19})
 
 

@@ -187,257 +187,274 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "module": "models"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 11,
-              "line": 2
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 2
+                },
+                "start": {
+                  "col": 1,
+                  "line": 2
+                }
+              },
+              "to": "abc"
             },
-            "start": {
-              "col": 1,
-              "line": 2
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 12,
+                  "line": 3
+                },
+                "start": {
+                  "col": 1,
+                  "line": 3
+                }
+              },
+              "to": "enum"
+            },
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 4
+                },
+                "start": {
+                  "col": 1,
+                  "line": 4
+                }
+              },
+              "to": "typing"
+            },
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 41,
+                  "line": 5
+                },
+                "start": {
+                  "col": 1,
+                  "line": 5
+                }
+              },
+              "to": "dataclasses"
+            },
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 71,
+                  "line": 6
+                },
+                "start": {
+                  "col": 1,
+                  "line": 6
+                }
+              },
+              "to": "typing"
             }
-          },
-          "to": "abc"
+          ]
         },
         {
-          "external": true,
-          "from": {
-            "module": "models"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 12,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
-          },
-          "to": "enum"
-        },
-        {
-          "external": true,
-          "from": {
-            "module": "models"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 4
-            },
-            "start": {
-              "col": 1,
-              "line": 4
-            }
-          },
-          "to": "typing"
-        },
-        {
-          "external": true,
-          "from": {
-            "module": "models"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 41,
-              "line": 5
-            },
-            "start": {
-              "col": 1,
-              "line": 5
-            }
-          },
-          "to": "dataclasses"
-        },
-        {
-          "external": true,
-          "from": {
-            "module": "models"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 71,
-              "line": 6
-            },
-            "start": {
-              "col": 1,
-              "line": 6
-            }
-          },
-          "to": "typing"
-        },
-        {
-          "external": true,
           "from": {
             "symbol": "models::Point#type"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 11,
-              "line": 9
-            },
-            "start": {
-              "col": 2,
-              "line": 9
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 9
+                },
+                "start": {
+                  "col": 2,
+                  "line": 9
+                }
+              },
+              "to": "dataclasses::dataclass",
+              "when": "load"
             }
-          },
-          "to": "dataclasses::dataclass",
-          "when": "load"
+          ]
         },
         {
-          "external": true,
           "from": {
             "symbol": "models::Point::tags#field"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 23,
-              "line": 13
-            },
-            "start": {
-              "col": 18,
-              "line": 13
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 23,
+                  "line": 13
+                },
+                "start": {
+                  "col": 18,
+                  "line": 13
+                }
+              },
+              "to": "dataclasses::field",
+              "when": "load"
             }
-          },
-          "to": "dataclasses::field",
-          "when": "load"
+          ]
         },
         {
-          "external": true,
           "from": {
             "symbol": "models::Base::run#method"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 24,
-              "line": 40
-            },
-            "start": {
-              "col": 10,
-              "line": 40
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 24,
+                  "line": 40
+                },
+                "start": {
+                  "col": 10,
+                  "line": 40
+                }
+              },
+              "to": "abc::abstractmethod",
+              "when": "load"
             }
-          },
-          "to": "abc::abstractmethod",
-          "when": "load"
+          ]
         },
         {
           "from": {
             "symbol": "models::Square#type"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 47
-            },
-            "start": {
-              "col": 14,
-              "line": 47
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 47
+                },
+                "start": {
+                  "col": 14,
+                  "line": 47
+                }
+              },
+              "to": "models::Base#type",
+              "when": "load"
             }
-          },
-          "to": "models::Base#type",
-          "when": "load"
+          ]
         },
         {
           "from": {
             "symbol": "models::Circle#type"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 58
-            },
-            "start": {
-              "col": 14,
-              "line": 58
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 58
+                },
+                "start": {
+                  "col": 14,
+                  "line": 58
+                }
+              },
+              "to": "models::Shape#interface",
+              "when": "load"
             }
-          },
-          "to": "models::Shape#interface",
-          "when": "load"
+          ]
         },
         {
-          "external": true,
           "from": {
             "symbol": "models::Circle::other#method"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 21,
-              "line": 62
-            },
-            "start": {
-              "col": 13,
-              "line": 62
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 21,
+                  "line": 62
+                },
+                "start": {
+                  "col": 13,
+                  "line": 62
+                }
+              },
+              "to": "typing::override",
+              "when": "load"
             }
-          },
-          "to": "typing::override",
-          "when": "load"
+          ]
         },
         {
-          "external": true,
           "from": {
             "symbol": "models::parse#function"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 10,
-              "line": 67
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 10,
+                  "line": 67
+                },
+                "start": {
+                  "col": 2,
+                  "line": 67
+                }
+              },
+              "to": "typing::overload",
+              "when": "load"
             },
-            "start": {
-              "col": 2,
-              "line": 67
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 10,
+                  "line": 69
+                },
+                "start": {
+                  "col": 2,
+                  "line": 69
+                }
+              },
+              "to": "typing::overload",
+              "when": "load"
             }
-          },
-          "to": "typing::overload",
-          "when": "load"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "models::parse#function"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 10,
-              "line": 69
-            },
-            "start": {
-              "col": 2,
-              "line": 69
-            }
-          },
-          "to": "typing::overload",
-          "when": "load"
+          ]
         }
       ],
       "symbols": [

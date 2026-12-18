@@ -16,55 +16,53 @@
           "from": {
             "module": "src/pkg"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 21,
-              "line": 3
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 21,
+                  "line": 3
+                },
+                "start": {
+                  "col": 12,
+                  "line": 3
+                }
+              },
+              "to": "src/pkg/mod::compute#function"
             },
-            "start": {
-              "col": 12,
-              "line": 3
-            }
-          },
-          "to": "src/pkg/mod::compute#function"
-        },
-        {
-          "from": {
-            "module": "src/pkg"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 25,
-              "line": 1
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 25,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "src/pkg/mod"
             },
-            "start": {
-              "col": 1,
-              "line": 1
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 25,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "src/pkg/mod::compute#function"
             }
-          },
-          "to": "src/pkg/mod"
-        },
-        {
-          "from": {
-            "module": "src/pkg"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 25,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "src/pkg/mod::compute#function"
+          ]
         }
       ],
       "symbols": [],
@@ -164,37 +162,45 @@
           "from": {
             "module": "tests/test_mod"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 28,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 28,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "src/pkg/mod"
             }
-          },
-          "to": "src/pkg/mod"
+          ]
         },
         {
           "from": {
             "symbol": "tests/test_mod::test_compute#test"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 5
-            },
-            "start": {
-              "col": 12,
-              "line": 5
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 5
+                },
+                "start": {
+                  "col": 12,
+                  "line": 5
+                }
+              },
+              "to": "src/pkg/mod::compute#function"
             }
-          },
-          "to": "src/pkg/mod::compute#function"
+          ]
         }
       ],
       "symbols": [

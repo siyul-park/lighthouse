@@ -43,8 +43,11 @@ class UnitTests(unittest.TestCase):
         found.reference("call", source, Target("m::b#function"), span, "syntactic")
         found.reference("import", {"module": "m"}, Target("os", external=True), span, "semantic")
         self.assertEqual(
-            [(e["kind"], e["to"], e["resolution"]) for e in found.references],
-            [("call", "m::b#function", "semantic"), ("import", "os", "semantic")],
+            [(h["from"], [(e["kind"], e["to"], e["resolution"]) for e in h["references"]]) for h in found.references],
+            [
+                (source, [("call", "m::b#function", "semantic")]),
+                ({"module": "m"}, [("import", "os", "semantic")]),
+            ],
         )
         self.assertEqual(found.targets, {"m::a#function": {"m::b#function": None}})
 

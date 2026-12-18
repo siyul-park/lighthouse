@@ -457,12 +457,21 @@ Reference = TypedDict(
     "Reference",
     {
         "external": bool,
-        "from": Required[Node],
         "kind": Required[ReferenceKind],
         "resolution": Required[Resolution],
         "span": Required[Span],
         "to": Required[str],
         "when": When,
+    },
+    total=False,
+)
+
+
+Holder = TypedDict(
+    "Holder",
+    {
+        "from": Required[Node],
+        "references": Required[list[Reference]],
     },
     total=False,
 )
@@ -524,7 +533,7 @@ Fragment = TypedDict(
         "file": Required[FileInfo],
         "functions": list[FunctionSummary],
         "modules": list[Module],
-        "references": list[Reference],
+        "references": list[Holder],
         "symbols": list[Symbol],
         "tests": list[TestCase],
     },

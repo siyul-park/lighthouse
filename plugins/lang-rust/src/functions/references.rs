@@ -102,8 +102,10 @@ impl Walker<'_> {
     }
 
     /// A call of a path that no declaration of the project answers, stated as
-    /// written. A name that ends with a capital is the constructor of a type or
-    /// a variant, not a call of a function.
+    /// written. A name whose last segment starts with a capital is the
+    /// constructor of a type or a variant, not a call of a function: the Rust
+    /// API guidelines name types and variants in UpperCamelCase and functions in
+    /// snake_case (RFC 430), so `Some(x)` and `Point(1, 2)` build values.
     fn outside_call(&mut self, path: &syn::Path) {
         let Some(at) = last_ident(path) else {
             return;

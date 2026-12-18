@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { Provider } from "../src/provider.ts";
+import { placed } from "./placed.ts";
 
 const roots: string[] = [];
 
@@ -25,7 +26,7 @@ function loads(text: string): string[] {
     context: { options: {} },
   });
   const name = (id: string) => id.split("::").slice(1).join("::").replace(/#.*/, "");
-  return (result.units[0]!.fragments[0]!.references ?? [])
+  return placed(result.units[0]!.fragments[0]!)
     .filter((reference) => reference.when === "load" && reference.resolution !== "unresolved")
     .map(
       (reference) =>

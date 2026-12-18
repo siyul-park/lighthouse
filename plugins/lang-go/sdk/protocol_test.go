@@ -21,3 +21,17 @@ func TestWorkspaceFolderPath(t *testing.T) {
 		require.Error(t, err)
 	})
 }
+
+func TestFragmentHold(t *testing.T) {
+	run := sdk.Node{Symbol: "m::run#function"}
+	var f sdk.Fragment
+
+	f.Hold(run, sdk.Reference{To: "a"})
+	f.Hold(run, sdk.Reference{To: "b"})
+	f.Hold(sdk.Node{Module: "m"}, sdk.Reference{To: "c"})
+	f.Hold(run, sdk.Reference{To: "d"})
+
+	if len(f.References) != 3 || len(f.References[0].References) != 2 {
+		t.Fatalf("a run of one holder is one group, a holder returning later heads a new one: %+v", f.References)
+	}
+}

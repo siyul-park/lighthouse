@@ -57,7 +57,7 @@ func TestProviderIndexRegions(t *testing.T) {
 
 		require.Empty(t, result.Incomplete)
 		require.False(t, hasNotice(result, "do not type-check"), "%v", result.Notices)
-		require.Len(t, onlyFragment(t, result).References, 2*6, "per fence: three imports (fmt, the module, the package it lacked) and three calls")
+		require.Len(t, placed(onlyFragment(t, result)), 2*6, "per fence: three imports (fmt, the module, the package it lacked) and three calls")
 	})
 
 	t.Run("a name the prose defines is a syntactic reference to the bare name, and a notice", func(t *testing.T) {
@@ -68,7 +68,7 @@ func TestProviderIndexRegions(t *testing.T) {
 		require.Empty(t, result.Incomplete)
 		require.True(t, hasNotice(result, "do not type-check"), "%v", result.Notices)
 		var found []string
-		for _, reference := range onlyFragment(t, result).References {
+		for _, reference := range placed(onlyFragment(t, result)) {
 			if reference.Resolution == "syntactic" {
 				found = append(found, reference.Kind+" "+reference.To)
 				require.Equal(t, 2, reference.Span.Start.Line)
@@ -98,7 +98,7 @@ func TestProviderIndexRegions(t *testing.T) {
 		for _, symbol := range fragment.Symbols {
 			require.NotEqual(t, "main", symbol.Name)
 		}
-		for _, reference := range fragment.References {
+		for _, reference := range placed(fragment) {
 			require.GreaterOrEqual(t, reference.Span.Start.Line, 2)
 		}
 	})
@@ -218,7 +218,7 @@ func TestProviderIndexRegions(t *testing.T) {
 
 		require.Equal(t, 1, one.Stats().Loads)
 		require.Equal(t, 1, all.Stats().Loads)
-		require.Len(t, onlyFragment(t, result).References, 24*4, "two imports and two calls per fence")
+		require.Len(t, placed(onlyFragment(t, result)), 24*4, "two imports and two calls per fence")
 		t.Logf("1 fence %v, %d fences %v", single, len(many), batch)
 		require.Less(t, batch, 12*single)
 	})
@@ -290,16 +290,16 @@ func index(t *testing.T, root string, fences []fence, files []sdk.UnitRef) (answ
 	return result, g
 }
 
-func referenceTo(t *testing.T, result answer, name string) sdk.Reference {
+func referenceTo(t *testing.T, result answer, name string) held {
 	t.Helper()
 	fragment := onlyFragment(t, result)
-	for _, reference := range fragment.References {
+	for _, reference := range placed(fragment) {
 		if strings.Contains(reference.To, "::"+name) {
 			return reference
 		}
 	}
 	require.FailNow(t, "no reference to "+name, "%+v", fragment.References)
-	return sdk.Reference{}
+	return held{}
 }
 
 func onlyFragment(t *testing.T, result answer) sdk.Fragment {

@@ -421,11 +421,13 @@ The host treats failures as follows, always turning them into
 
 ### References
 
-`{ kind, from, to, resolution, span, when?, external? }`: one place where code names a
-declaration. A name used at several places is one reference per place; the host keeps
-them all, in the order of the files. `from` is `{ "module": path }` or `{ "symbol": id }`: the
-declaration that holds the place, or the module of the file when the place is at its top
-level. `to` is a string: a module path, a full symbol id, or a kind-less id
+`references` of a fragment is a list of `{ from, references }`: the references one declaration
+holds, in source order, so a holder is stated once for a run of them. `from` is
+`{ "module": path }` or `{ "symbol": id }`: the declaration that holds the place, or the module
+of the file when the place is at its top level. A declaration may head several groups; the host
+reads them in order. Each reference is `{ kind, to, resolution, span, when?, external? }`: one
+place where code names a declaration. A name used at several places is one reference per
+place; the host keeps them all, in the order of the files. `to` is a string: a module path, a full symbol id, or a kind-less id
 (`module::owner::name`) which the host resolves when it names exactly one symbol (for
 `call`, exactly one function or method). `span` is the identifier that names the target,
 so a host can rename it, and is required.

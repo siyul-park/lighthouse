@@ -34,93 +34,92 @@
           "from": {
             "module": "src/__tests__/sub"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 31,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 31,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "src/calc"
             }
-          },
-          "to": "src/calc"
+          ]
         },
         {
           "from": {
             "symbol": "src/__tests__/sub::sub#test"
           },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 9,
-              "line": 3
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 9,
+                  "line": 3
+                },
+                "start": {
+                  "col": 1,
+                  "line": 3
+                }
+              },
+              "to": "describe",
+              "when": "load"
             },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
-          },
-          "to": "describe",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "src/__tests__/sub::sub#test"
-          },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 5,
-              "line": 4
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 5,
+                  "line": 4
+                },
+                "start": {
+                  "col": 3,
+                  "line": 4
+                }
+              },
+              "to": "it",
+              "when": "load"
             },
-            "start": {
-              "col": 3,
-              "line": 4
-            }
-          },
-          "to": "it",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "src/__tests__/sub::sub#test"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 12,
-              "line": 5
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 12,
+                  "line": 5
+                },
+                "start": {
+                  "col": 9,
+                  "line": 5
+                }
+              },
+              "to": "src/calc::sub#function"
             },
-            "start": {
-              "col": 9,
-              "line": 5
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 41,
+                  "line": 5
+                },
+                "start": {
+                  "col": 36,
+                  "line": 5
+                }
+              },
+              "to": "Error"
             }
-          },
-          "to": "src/calc::sub#function"
-        },
-        {
-          "from": {
-            "symbol": "src/__tests__/sub::sub#test"
-          },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 41,
-              "line": 5
-            },
-            "start": {
-              "col": 36,
-              "line": 5
-            }
-          },
-          "to": "Error"
+          ]
         }
       ],
       "symbols": [
@@ -268,604 +267,564 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "module": "src/calc.test"
           },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 53,
-              "line": 1
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 53,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "vitest"
             },
-            "start": {
-              "col": 1,
-              "line": 1
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 36,
+                  "line": 2
+                },
+                "start": {
+                  "col": 1,
+                  "line": 2
+                }
+              },
+              "to": "src/calc"
             }
-          },
-          "to": "vitest"
-        },
-        {
-          "from": {
-            "module": "src/calc.test"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 36,
-              "line": 2
-            },
-            "start": {
-              "col": 1,
-              "line": 2
-            }
-          },
-          "to": "src/calc"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "src/calc.test::check#function"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 9,
-              "line": 12
-            },
-            "start": {
-              "col": 3,
-              "line": 12
-            }
-          },
-          "to": "vitest::expect"
+          ]
         },
         {
           "from": {
             "symbol": "src/calc.test::check#function"
           },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 32,
-              "line": 12
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 9,
+                  "line": 12
+                },
+                "start": {
+                  "col": 3,
+                  "line": 12
+                }
+              },
+              "to": "vitest::expect"
             },
-            "start": {
-              "col": 17,
-              "line": 12
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 32,
+                  "line": 12
+                },
+                "start": {
+                  "col": 17,
+                  "line": 12
+                }
+              },
+              "to": "toBeGreaterThan"
             }
-          },
-          "to": "toBeGreaterThan"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "src/calc.test::add#test"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 9,
-              "line": 17
-            },
-            "start": {
-              "col": 1,
-              "line": 17
-            }
-          },
-          "to": "vitest::describe",
-          "when": "load"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "src/calc.test::add#test"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 5,
-              "line": 18
-            },
-            "start": {
-              "col": 3,
-              "line": 18
-            }
-          },
-          "to": "vitest::it",
-          "when": "load"
+          ]
         },
         {
           "from": {
             "symbol": "src/calc.test::add#test"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 10,
-              "line": 19
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 9,
+                  "line": 17
+                },
+                "start": {
+                  "col": 1,
+                  "line": 17
+                }
+              },
+              "to": "vitest::describe",
+              "when": "load"
             },
-            "start": {
-              "col": 5,
-              "line": 19
-            }
-          },
-          "to": "src/calc.test::check#function"
-        },
-        {
-          "from": {
-            "symbol": "src/calc.test::add#test"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 19
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 5,
+                  "line": 18
+                },
+                "start": {
+                  "col": 3,
+                  "line": 18
+                }
+              },
+              "to": "vitest::it",
+              "when": "load"
             },
-            "start": {
-              "col": 11,
-              "line": 19
-            }
-          },
-          "to": "src/calc::add#function"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "src/calc.test::add#test"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 11,
-              "line": 22
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 10,
+                  "line": 19
+                },
+                "start": {
+                  "col": 5,
+                  "line": 19
+                }
+              },
+              "to": "src/calc.test::check#function"
             },
-            "start": {
-              "col": 3,
-              "line": 22
-            }
-          },
-          "to": "vitest::describe",
-          "when": "load"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "src/calc.test::add#test"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 7,
-              "line": 23
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 19
+                },
+                "start": {
+                  "col": 11,
+                  "line": 19
+                }
+              },
+              "to": "src/calc::add#function"
             },
-            "start": {
-              "col": 5,
-              "line": 23
-            }
-          },
-          "to": "vitest::it",
-          "when": "load"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "src/calc.test::add#test"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 13,
-              "line": 24
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 22
+                },
+                "start": {
+                  "col": 3,
+                  "line": 22
+                }
+              },
+              "to": "vitest::describe",
+              "when": "load"
             },
-            "start": {
-              "col": 7,
-              "line": 24
-            }
-          },
-          "to": "vitest::expect"
-        },
-        {
-          "from": {
-            "symbol": "src/calc.test::add#test"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 17,
-              "line": 24
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 7,
+                  "line": 23
+                },
+                "start": {
+                  "col": 5,
+                  "line": 23
+                }
+              },
+              "to": "vitest::it",
+              "when": "load"
             },
-            "start": {
-              "col": 14,
-              "line": 24
-            }
-          },
-          "to": "src/calc::add#function"
-        },
-        {
-          "from": {
-            "symbol": "src/calc.test::add#test"
-          },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 29,
-              "line": 24
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 13,
+                  "line": 24
+                },
+                "start": {
+                  "col": 7,
+                  "line": 24
+                }
+              },
+              "to": "vitest::expect"
             },
-            "start": {
-              "col": 25,
-              "line": 24
-            }
-          },
-          "to": "toBe"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "src/calc.test::Calc#test"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 5,
-              "line": 29
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 17,
+                  "line": 24
+                },
+                "start": {
+                  "col": 14,
+                  "line": 24
+                }
+              },
+              "to": "src/calc::add#function"
             },
-            "start": {
-              "col": 1,
-              "line": 29
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 29,
+                  "line": 24
+                },
+                "start": {
+                  "col": 25,
+                  "line": 24
+                }
+              },
+              "to": "toBe"
             }
-          },
-          "to": "vitest::test",
-          "when": "load"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "src/calc.test::Calc#test"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 9,
-              "line": 30
-            },
-            "start": {
-              "col": 3,
-              "line": 30
-            }
-          },
-          "to": "vitest::expect"
+          ]
         },
         {
           "from": {
             "symbol": "src/calc.test::Calc#test"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 30
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 5,
+                  "line": 29
+                },
+                "start": {
+                  "col": 1,
+                  "line": 29
+                }
+              },
+              "to": "vitest::test",
+              "when": "load"
             },
-            "start": {
-              "col": 14,
-              "line": 30
-            }
-          },
-          "to": "src/calc::Calc#type"
-        },
-        {
-          "from": {
-            "symbol": "src/calc.test::Calc#test"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 24,
-              "line": 30
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 9,
+                  "line": 30
+                },
+                "start": {
+                  "col": 3,
+                  "line": 30
+                }
+              },
+              "to": "vitest::expect"
             },
-            "start": {
-              "col": 21,
-              "line": 30
-            }
-          },
-          "to": "src/calc::Calc::mul#method"
-        },
-        {
-          "from": {
-            "symbol": "src/calc.test::Calc#test"
-          },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 36,
-              "line": 30
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 30
+                },
+                "start": {
+                  "col": 14,
+                  "line": 30
+                }
+              },
+              "to": "src/calc::Calc#type"
             },
-            "start": {
-              "col": 32,
-              "line": 30
-            }
-          },
-          "to": "toBe"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "src/calc.test::table#test"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 3,
-              "line": 33
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 24,
+                  "line": 30
+                },
+                "start": {
+                  "col": 21,
+                  "line": 30
+                }
+              },
+              "to": "src/calc::Calc::mul#method"
             },
-            "start": {
-              "col": 1,
-              "line": 33
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 36,
+                  "line": 30
+                },
+                "start": {
+                  "col": 32,
+                  "line": 30
+                }
+              },
+              "to": "toBe"
             }
-          },
-          "to": "vitest::it",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "src/calc.test::table#test"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 25,
-              "line": 34
-            },
-            "start": {
-              "col": 21,
-              "line": 34
-            }
-          },
-          "to": "src/calc.test::rows#const"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "src/calc.test::table#test"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 11,
-              "line": 35
-            },
-            "start": {
-              "col": 5,
-              "line": 35
-            }
-          },
-          "to": "vitest::expect"
+          ]
         },
         {
           "from": {
             "symbol": "src/calc.test::table#test"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 15,
-              "line": 35
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 3,
+                  "line": 33
+                },
+                "start": {
+                  "col": 1,
+                  "line": 33
+                }
+              },
+              "to": "vitest::it",
+              "when": "load"
             },
-            "start": {
-              "col": 12,
-              "line": 35
-            }
-          },
-          "to": "src/calc::add#function"
-        },
-        {
-          "from": {
-            "symbol": "src/calc.test::table#test"
-          },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 35,
-              "line": 35
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 25,
+                  "line": 34
+                },
+                "start": {
+                  "col": 21,
+                  "line": 34
+                }
+              },
+              "to": "src/calc.test::rows#const"
             },
-            "start": {
-              "col": 31,
-              "line": 35
-            }
-          },
-          "to": "toBe"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "src/calc.test::by hand#test"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 3,
-              "line": 39
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 35
+                },
+                "start": {
+                  "col": 5,
+                  "line": 35
+                }
+              },
+              "to": "vitest::expect"
             },
-            "start": {
-              "col": 1,
-              "line": 39
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 15,
+                  "line": 35
+                },
+                "start": {
+                  "col": 12,
+                  "line": 35
+                }
+              },
+              "to": "src/calc::add#function"
+            },
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 35,
+                  "line": 35
+                },
+                "start": {
+                  "col": 31,
+                  "line": 35
+                }
+              },
+              "to": "toBe"
             }
-          },
-          "to": "vitest::it",
-          "when": "load"
+          ]
         },
         {
           "from": {
             "symbol": "src/calc.test::by hand#test"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 10,
-              "line": 40
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 3,
+                  "line": 39
+                },
+                "start": {
+                  "col": 1,
+                  "line": 39
+                }
+              },
+              "to": "vitest::it",
+              "when": "load"
             },
-            "start": {
-              "col": 7,
-              "line": 40
-            }
-          },
-          "to": "src/calc::add#function"
-        },
-        {
-          "from": {
-            "symbol": "src/calc.test::by hand#test"
-          },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 41
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 10,
+                  "line": 40
+                },
+                "start": {
+                  "col": 7,
+                  "line": 40
+                }
+              },
+              "to": "src/calc::add#function"
             },
-            "start": {
-              "col": 15,
-              "line": 41
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 20,
+                  "line": 41
+                },
+                "start": {
+                  "col": 15,
+                  "line": 41
+                }
+              },
+              "to": "Error"
             }
-          },
-          "to": "Error"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "src/calc.test::each %i#test"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 8,
-              "line": 45
-            },
-            "start": {
-              "col": 4,
-              "line": 45
-            }
-          },
-          "to": "vitest::it::each",
-          "when": "load"
-        },
-        {
-          "external": true,
-          "from": {
-            "symbol": "src/calc.test::each %i#test"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 9,
-              "line": 46
-            },
-            "start": {
-              "col": 3,
-              "line": 46
-            }
-          },
-          "to": "vitest::expect"
+          ]
         },
         {
           "from": {
             "symbol": "src/calc.test::each %i#test"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 13,
-              "line": 46
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 8,
+                  "line": 45
+                },
+                "start": {
+                  "col": 4,
+                  "line": 45
+                }
+              },
+              "to": "vitest::it::each",
+              "when": "load"
             },
-            "start": {
-              "col": 10,
-              "line": 46
-            }
-          },
-          "to": "src/calc::add#function"
-        },
-        {
-          "from": {
-            "symbol": "src/calc.test::each %i#test"
-          },
-          "kind": "call",
-          "resolution": "unresolved",
-          "span": {
-            "end": {
-              "col": 25,
-              "line": 46
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 9,
+                  "line": 46
+                },
+                "start": {
+                  "col": 3,
+                  "line": 46
+                }
+              },
+              "to": "vitest::expect"
             },
-            "start": {
-              "col": 21,
-              "line": 46
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 13,
+                  "line": 46
+                },
+                "start": {
+                  "col": 10,
+                  "line": 46
+                }
+              },
+              "to": "src/calc::add#function"
+            },
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 25,
+                  "line": 46
+                },
+                "start": {
+                  "col": 21,
+                  "line": 46
+                }
+              },
+              "to": "toBe"
             }
-          },
-          "to": "toBe"
+          ]
         },
         {
           "from": {
             "module": "src/calc.test"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 49
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 49
+                },
+                "start": {
+                  "col": 15,
+                  "line": 49
+                }
+              },
+              "to": "src/calc.test::Row#type",
+              "when": "load"
             },
-            "start": {
-              "col": 15,
-              "line": 49
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 17,
+                  "line": 50
+                },
+                "start": {
+                  "col": 10,
+                  "line": 50
+                }
+              },
+              "to": "src/calc.test::FIXTURE#const",
+              "when": "load"
             }
-          },
-          "to": "src/calc.test::Row#type",
-          "when": "load"
-        },
-        {
-          "from": {
-            "module": "src/calc.test"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 17,
-              "line": 50
-            },
-            "start": {
-              "col": 10,
-              "line": 50
-            }
-          },
-          "to": "src/calc.test::FIXTURE#const",
-          "when": "load"
+          ]
         }
       ],
       "symbols": [

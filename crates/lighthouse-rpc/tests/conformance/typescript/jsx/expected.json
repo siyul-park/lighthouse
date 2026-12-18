@@ -68,37 +68,38 @@
           "from": {
             "symbol": "src/view::Page::render#method"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 13
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 13
+                },
+                "start": {
+                  "col": 10,
+                  "line": 13
+                }
+              },
+              "to": "src/view::Layout#const"
             },
-            "start": {
-              "col": 10,
-              "line": 13
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 14
+                },
+                "start": {
+                  "col": 10,
+                  "line": 14
+                }
+              },
+              "to": "src/view::Greeting#function"
             }
-          },
-          "to": "src/view::Layout#const"
-        },
-        {
-          "from": {
-            "symbol": "src/view::Page::render#method"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 14
-            },
-            "start": {
-              "col": 10,
-              "line": 14
-            }
-          },
-          "to": "src/view::Greeting#function"
+          ]
         }
       ],
       "symbols": [

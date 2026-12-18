@@ -59,7 +59,7 @@ pub(super) const SCRIPT: &str = r#"#!/bin/bash
               unit '"fragments":[]';;
             dupe) unit '"fragments":['"$fragment"','"$fragment"'],"incomplete":[{"reason":"x"},{"reason":"x"}]';;
         foreign) unit '"fragments":[{"file":{"path":"a.fake"},"symbols":[{"id":"m::x#function","kind":"function","visibility":"public","file":"b.fake","span":{"start":{"line":1,"col":1},"end":{"line":1,"col":2}},"name":"x"}]}]';;
-        stray) unit '"fragments":[{"file":{"path":"a.fake"},"modules":[{"path":"m"}],"references":[{"kind":"call","from":{"symbol":"m::y#function"},"to":"m::z","resolution":"semantic","span":{"start":{"line":1,"col":1},"end":{"line":1,"col":2}}}]}]';;
+        stray) unit '"fragments":[{"file":{"path":"a.fake"},"modules":[{"path":"m"}],"references":[{"from":{"symbol":"m::y#function"},"references":[{"kind":"call","to":"m::z","resolution":"semantic","span":{"start":{"line":1,"col":1},"end":{"line":1,"col":2}}}]}]}]';;
         deaf) sleep 300;;
             grandchild) sleep 300 & echo $! > "$log.pid"; sleep 300;;
             crash) echo "boom" >&2; echo "second line" >&2; exit 7;;

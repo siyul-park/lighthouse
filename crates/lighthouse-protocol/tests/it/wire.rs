@@ -1,14 +1,13 @@
 //! The shapes of the wire messages that carry optional fields.
 
 use lighthouse_protocol::{
-    Comments, Node, Position, Reference, ReferenceKind, Resolution, Span, When,
+    Comments, Fragment, Node, Position, Reference, ReferenceKind, Resolution, Span, When,
 };
 
 fn reference(when: When) -> Reference {
     let at = Position { line: 1, col: 1 };
     Reference {
         kind: ReferenceKind::Read,
-        from: Node::Module("m".to_owned()),
         to: "m::a#function".to_owned(),
         resolution: Resolution::Semantic,
         span: Span { start: at, end: at },
@@ -92,4 +91,31 @@ fn comment_of() {
         Some("<!-- lighthouse:disable x -- why -->")
     );
     assert_eq!(Comments::default().comment_of("lighthouse:disable x"), None);
+}
+
+#[test]
+fn a_fragment_states_the_holder_of_a_run_of_references_once() {
+    let mut fragment = Fragment::default();
+    let run = Node::Symbol("m::run#function".to_owned());
+    fragment.hold(run.clone(), reference(When::Call));
+    fragment.hold(run.clone(), reference(When::Call));
+    fragment.hold(Node::Module("m".to_owned()), reference(When::Call));
+    fragment.hold(run, reference(When::Call));
+
+    let holders: Vec<usize> = fragment
+        .references
+        .iter()
+        .map(|h| h.references.len())
+        .collect();
+    assert_eq!(
+        holders,
+        [2, 1, 1],
+        "a holder returning later heads a new group"
+    );
+    let wire = serde_json::to_value(&fragment.references[0]).unwrap();
+    assert_eq!(
+        wire["from"],
+        serde_json::json!({ "symbol": "m::run#function" })
+    );
+    assert!(wire["references"][0].get("from").is_none());
 }

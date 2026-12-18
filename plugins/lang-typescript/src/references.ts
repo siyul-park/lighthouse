@@ -431,7 +431,7 @@ export class Uses {
     return [[at.text, ...names].join("::"), "unresolved", false];
   }
 
-  /** What an imported name is called by the module that exports it: the module and the name it exports (`default` for a default import), none for a namespace. */
+  /** What an imported name is called by the module that exports it: the module and the name it exports (`default` for a default import: the name the checker gives a default export, `ts.InternalSymbolName.Default`), none for a namespace. */
   private importedAs(symbol: ts.Symbol): string[] | undefined {
     if ((symbol.flags & ts.SymbolFlags.Alias) === 0) return undefined;
     const declaration = symbol.declarations?.[0];
@@ -440,7 +440,7 @@ export class Uses {
     if (declaration === undefined || specifier === undefined || !ts.isStringLiteralLike(specifier)) return undefined;
     const module = specifier.text;
     if (ts.isImportSpecifier(declaration)) return [module, (declaration.propertyName ?? declaration.name).text];
-    if (ts.isImportClause(declaration)) return [module, "default"];
+    if (ts.isImportClause(declaration)) return [module, ts.InternalSymbolName.Default];
     return ts.isNamespaceImport(declaration) ? [module] : undefined;
   }
 

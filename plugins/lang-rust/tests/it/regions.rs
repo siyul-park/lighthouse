@@ -8,7 +8,7 @@ use lighthouse_protocol::{
 };
 use serde_json::{Value, json};
 
-use super::index::{Answer, exchange, project};
+use super::index::{Answer, exchange, placed, project};
 
 const MANIFEST: &str = "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n";
 const LIB: &str = "pub fn greet() {}\n";
@@ -46,7 +46,12 @@ fn the_wrapper_of_statements_is_no_symbol_and_no_place() {
     let fragment = fragment(&result);
     assert!(fragment.symbols.iter().all(|symbol| symbol.name != "main"));
     let call = reference(fragment, ReferenceKind::Call, GREET);
-    assert!(matches!(&call.from, Node::Module(module) if module == "README.md#1"));
+    let holder = fragment
+        .references
+        .iter()
+        .find(|holder| holder.references.iter().any(|r| std::ptr::eq(r, call)))
+        .unwrap();
+    assert!(matches!(&holder.from, Node::Module(module) if module == "README.md#1"));
     assert_eq!(Some(call.span.start.line), Some(3));
 }
 
@@ -101,11 +106,9 @@ fn a_call_on_a_hidden_line_stands_at_its_host_bytes_and_is_no_gap() {
     );
 
     let fragment = fragment(&result);
-    let mut calls: Vec<(u32, u32)> = fragment
-        .references
-        .iter()
-        .filter(|r| r.kind == ReferenceKind::Call && r.to == GREET)
-        .map(|r| (r.span.start.line, r.span.start.col))
+    let mut calls: Vec<(u32, u32)> = placed(fragment)
+        .filter(|(_, r)| r.kind == ReferenceKind::Call && r.to == GREET)
+        .map(|(_, r)| (r.span.start.line, r.span.start.col))
         .collect();
     calls.sort();
     assert_eq!(calls, [(2, 22), (4, 22)]);
@@ -279,9 +282,8 @@ fn reference<'a>(
     kind: ReferenceKind,
     to: &str,
 ) -> &'a lighthouse_protocol::Reference {
-    fragment
-        .references
-        .iter()
+    placed(fragment)
+        .map(|(_, reference)| reference)
         .find(|reference| reference.kind == kind && reference.to == to)
         .unwrap_or_else(|| panic!("no {kind:?} reference to {to}: {:?}", fragment.references))
 }

@@ -123,29 +123,36 @@ func (m remap) functions(all []sdk.FunctionSummary, dropped map[string]bool) []s
 // references are those of the fence's file as the host shows them, and how
 // many were left out because they stand where the host shows nothing: the
 // caller says so in a notice.
-func (m remap) references(all []sdk.Reference, dropped map[string]bool) ([]sdk.Reference, int) {
+func (m remap) references(all []sdk.Holder, dropped map[string]bool) ([]sdk.Holder, int) {
 	lost := 0
-	shown := make([]sdk.Reference, 0, len(all))
-	for _, reference := range all {
-		if dropped[reference.To] || (m.shared && reference.Kind == referenceImport && reference.From.Symbol == "") {
-			continue
+	shown := make([]sdk.Holder, 0, len(all))
+	for _, holder := range all {
+		from := holder.From
+		if dropped[from.Symbol] {
+			from = sdk.Node{Module: m.module}
 		}
-		if dropped[reference.From.Symbol] {
-			reference.From = sdk.Node{Module: m.module}
+		kept := make([]sdk.Reference, 0, len(holder.References))
+		for _, reference := range holder.References {
+			if dropped[reference.To] || (m.shared && reference.Kind == referenceImport && holder.From.Symbol == "") {
+				continue
+			}
+			span, ok := m.span(reference.Span)
+			switch {
+			case ok:
+			case reference.Kind == referenceImport:
+				// An import the fence lacks is made up around it: it stands at
+				// the start of the fence.
+				span = m.start()
+			default:
+				lost++
+				continue
+			}
+			reference.Span = span
+			kept = append(kept, reference)
 		}
-		span, ok := m.span(reference.Span)
-		switch {
-		case ok:
-		case reference.Kind == referenceImport:
-			// An import the fence lacks is made up around it: it stands at
-			// the start of the fence.
-			span = m.start()
-		default:
-			lost++
-			continue
+		if len(kept) > 0 {
+			shown = append(shown, sdk.Holder{From: from, References: kept})
 		}
-		reference.Span = span
-		shown = append(shown, reference)
 	}
 	return shown, lost
 }
