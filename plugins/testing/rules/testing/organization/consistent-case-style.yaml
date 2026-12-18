@@ -73,6 +73,9 @@ spec:
         		})
         	}
         }
+    expect:
+    - line: 5
+    - line: 11
   - name: valid-contract
     language: go
     kind: valid
@@ -133,6 +136,9 @@ spec:
         ])("measures %s", (input, want) => {
           expect(get(input)).toBe(want);
         });
+    expect:
+    - line: 4
+    - line: 8
   - name: table-typescript-valid
     language: typescript
     kind: valid
@@ -178,6 +184,9 @@ spec:
         @pytest.mark.parametrize(("text", "want"), [("a", 1), ("ab", 2)])
         def test_get_measures(text: str, want: int) -> None:
             assert get(text) == want
+    expect:
+    - line: 6
+    - line: 10
   - name: python-table-valid
     language: python
     kind: valid

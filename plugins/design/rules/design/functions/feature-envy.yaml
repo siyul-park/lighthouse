@@ -97,6 +97,8 @@ spec:
       body: "package sample\n\ntype Store struct {\n\titems []int\n\ttotal int\n\textra
         int\n}\n\nfunc (s *Store) Reset() { s.items = nil }\n\nfunc summary(s *Store)
         int {\n\tn := len(s.items)\n\tn += s.total\n\tn += s.extra\n\treturn n\n}"
+    expect:
+    - line: 11
     params:
       kinds:
       - type
@@ -180,6 +182,8 @@ spec:
             n += store.extra;
             n
         }
+    expect:
+    - line: 13
     params:
       kinds:
       - type

@@ -63,6 +63,8 @@ spec:
         }
 
         func TestGet(t *testing.T) { assertGetIsOne(t) }
+    expect:
+    - line: 12
   - name: valid-contract
     language: go
     kind: valid
@@ -129,6 +131,8 @@ spec:
             assertGetIsOne();
           });
         });
+    expect:
+    - line: 8
   - name: visible-typescript-valid
     language: typescript
     kind: valid
@@ -168,6 +172,8 @@ spec:
 
         def test_get_is_one() -> None:
             assert_get_is_one()
+    expect:
+    - line: 8
   - name: python-visible-target-valid
     language: python
     kind: valid

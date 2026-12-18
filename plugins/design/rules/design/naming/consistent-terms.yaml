@@ -55,6 +55,9 @@ spec:
         package second
 
         type Account struct{}
+    expect:
+    - line: 3
+    - line: 3
   - name: distinct-names-go
     language: go
     kind: valid
@@ -106,6 +109,9 @@ spec:
         pub mod second {
             pub struct Account;
         }
+    expect:
+    - line: 2
+    - line: 6
   - name: rust-consistent-public-terms
     language: rust
     kind: valid
@@ -128,6 +134,9 @@ spec:
     - path: second/second.ts
       body: |-
         export class Account {}
+    expect:
+    - line: 1
+    - line: 1
   - name: distinct-names-typescript
     language: typescript
     kind: valid
@@ -152,6 +161,9 @@ spec:
       body: |-
         class Account:
             pass
+    expect:
+    - line: 1
+    - line: 1
   - name: python-distinct-names
     language: python
     kind: valid
