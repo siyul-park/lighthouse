@@ -8,8 +8,8 @@ use std::{collections::BTreeMap, fs, path::PathBuf, sync::Mutex};
 use lighthouse_model::{
     Fingerprint, Severity,
     ucm::{
-        Edge, EdgeKind, File, Fragment, FunctionSummary, Node, Place, Project, Resolution,
-        Signature, Symbol, Target, TypeRef,
+        File, Fragment, FunctionSummary, Node, Place, Project, Reference, ReferenceKind,
+        Resolution, Signature, Symbol, Target, TypeRef,
     },
 };
 use lighthouse_plugin::{Capabilities, EditRequest, Edited, Error, FixRule, Model, ModelClient};
@@ -76,19 +76,20 @@ fn project_calling(result: &str, calls: bool) -> Project {
         attributes: Default::default(),
         ..Default::default()
     };
-    let calls_f = Edge {
-        kind: EdgeKind::Calls,
+    let calls_f = Reference {
+        kind: ReferenceKind::Call,
         from: Node::Symbol(g.id.clone()),
         to: Target::Resolved(Node::Symbol(f.id.clone())),
         resolution: Resolution::Semantic,
-        site: None,
+        span: lighthouse_model::Span::at(1, 1),
         when: Default::default(),
+        external: false,
     };
     Project::merge([Fragment {
         files: vec![file("a.go"), file("b.go"), file("c.go")],
         symbols: vec![f, g, h],
         places: vec![f_place, g_place, h_place],
-        edges: if calls { vec![calls_f] } else { Vec::new() },
+        references: if calls { vec![calls_f] } else { Vec::new() },
         functions: vec![f_summary, g_summary, h_summary],
         ..Fragment::default()
     }])
@@ -149,13 +150,14 @@ fn with_module_level_use(without_f: bool) -> Project {
         attributes: Default::default(),
         ..Default::default()
     };
-    let uses = Edge {
-        kind: EdgeKind::Imports,
+    let uses = Reference {
+        kind: ReferenceKind::Import,
         from: Node::Module("m".to_owned()),
         to: Target::Resolved(Node::Symbol(f.id.clone())),
         resolution: Resolution::Semantic,
-        site: Some(super::span((1, 1), (1, 9))),
+        span: super::span((1, 1), (1, 9)),
         when: Default::default(),
+        external: false,
     };
     let (symbols, functions) = if without_f {
         (Vec::new(), Vec::new())
@@ -171,7 +173,7 @@ fn with_module_level_use(without_f: bool) -> Project {
         },
         Fragment {
             files: vec![file("b.go")],
-            edges: vec![uses],
+            references: vec![uses],
             ..Fragment::default()
         },
     ])

@@ -17,7 +17,6 @@
           "text": "// Sink takes what is written to it."
         }
       ],
-      "edges": [],
       "file": {
         "path": "api/api.go"
       },
@@ -28,6 +27,7 @@
           "path": "api"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "Sink takes what is written to it.",
@@ -166,7 +166,6 @@
           "text": "// Flush flushes."
         }
       ],
-      "edges": [],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -237,6 +236,7 @@
           "path": "impl"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "File is a sink that never names the interface.",

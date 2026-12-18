@@ -1,7 +1,7 @@
 //! The natives of the call graph: what a function only forwards to, and the
 //! symbols that call one another in a circle.
 
-use lighthouse_model::ucm::EdgeKind;
+use lighthouse_model::ucm::ReferenceKind;
 
 use crate::{
     rules::{found, local},
@@ -23,7 +23,7 @@ fn a_wrapper_forwards_to_the_function_its_body_only_passes_its_work_to() {
     let target = w.func("m", "target", "m/a.ucm");
     let wrapper = w.func("m", "wrapper", "m/a.ucm");
     w.summarize(&wrapper, 1, &[]);
-    w.edge(EdgeKind::Calls, &wrapper, &target);
+    w.edge(ReferenceKind::Call, &wrapper, &target);
     w.forward(&wrapper, &target);
 
     assert_eq!(
@@ -42,9 +42,9 @@ fn two_functions_that_call_one_another_are_in_one_cycle_of_calls() {
     let a = w.func("m", "a", "m/a.ucm");
     let b = w.func("m", "b", "m/a.ucm");
     let c = w.func("m", "c", "m/a.ucm");
-    w.edge(EdgeKind::Calls, &a, &b);
-    w.edge(EdgeKind::Calls, &b, &a);
-    w.edge(EdgeKind::Calls, &c, &a);
+    w.edge(ReferenceKind::Call, &a, &b);
+    w.edge(ReferenceKind::Call, &b, &a);
+    w.edge(ReferenceKind::Call, &c, &a);
 
     assert_eq!(names(&w, "object.call_cycle.size() == 2"), ["a", "b"]);
     assert_eq!(
@@ -59,7 +59,7 @@ fn a_function_that_calls_itself_is_a_cycle_of_one() {
     let mut w = World::default();
     let own = w.func("m", "own", "m/a.ucm");
     w.func("m", "plain", "m/a.ucm");
-    w.edge(EdgeKind::Calls, &own, &own);
+    w.edge(ReferenceKind::Call, &own, &own);
 
     assert_eq!(names(&w, "object.call_cycle == [object.id]"), ["own"]);
     assert_eq!(names(&w, "object.call_cycle.size() == 0"), ["plain"]);

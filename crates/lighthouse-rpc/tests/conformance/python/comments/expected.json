@@ -57,7 +57,6 @@
           "text": "# attached to b"
         }
       ],
-      "edges": [],
       "file": {
         "path": "comments.py"
       },
@@ -104,6 +103,7 @@
           "path": "comments"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

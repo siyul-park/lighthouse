@@ -17,224 +17,6 @@
           "text": "// Is compares errors on purpose: it is the method errors.Is calls."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 11,
-              "line": 4
-            },
-            "start": {
-              "col": 2,
-              "line": 4
-            }
-          },
-          "to": "context"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 10,
-              "line": 5
-            },
-            "start": {
-              "col": 2,
-              "line": 5
-            }
-          },
-          "to": "errors"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 7,
-              "line": 6
-            },
-            "start": {
-              "col": 2,
-              "line": 6
-            }
-          },
-          "to": "fmt"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 6,
-              "line": 7
-            },
-            "start": {
-              "col": 2,
-              "line": 7
-            }
-          },
-          "to": "io"
-        },
-        {
-          "from": {
-            "symbol": ".::Custom::Is#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 68,
-              "line": 19
-            },
-            "start": {
-              "col": 57,
-              "line": 19
-            }
-          },
-          "to": ".::ErrNotFound"
-        },
-        {
-          "from": {
-            "symbol": ".::Compare#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 57,
-              "line": 38
-            },
-            "start": {
-              "col": 46,
-              "line": 38
-            }
-          },
-          "to": ".::ErrNotFound"
-        },
-        {
-          "from": {
-            "symbol": ".::Assert#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 26,
-              "line": 51
-            },
-            "start": {
-              "col": 20,
-              "line": 51
-            }
-          },
-          "to": ".::Custom"
-        },
-        {
-          "from": {
-            "symbol": ".::Assert#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 17,
-              "line": 52
-            },
-            "start": {
-              "col": 12,
-              "line": 52
-            }
-          },
-          "to": ".::Custom::Error"
-        },
-        {
-          "from": {
-            "symbol": ".::Kind#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 14,
-              "line": 59
-            },
-            "start": {
-              "col": 8,
-              "line": 59
-            }
-          },
-          "to": ".::Custom"
-        },
-        {
-          "from": {
-            "symbol": ".::Choose#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 18,
-              "line": 67
-            },
-            "start": {
-              "col": 7,
-              "line": 67
-            }
-          },
-          "to": ".::ErrNotFound"
-        },
-        {
-          "from": {
-            "symbol": ".::Closure#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 48,
-              "line": 74
-            },
-            "start": {
-              "col": 37,
-              "line": 74
-            }
-          },
-          "to": ".::ErrNotFound"
-        },
-        {
-          "from": {
-            "symbol": ".::ConstFormat#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 61,
-              "line": 79
-            },
-            "start": {
-              "col": 55,
-              "line": 79
-            }
-          },
-          "to": ".::format"
-        }
-      ],
       "file": {
         "attributes": {
           "blocks": [
@@ -1186,6 +968,228 @@
           "path": "."
         }
       ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "."
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 4
+            },
+            "start": {
+              "col": 2,
+              "line": 4
+            }
+          },
+          "to": "context"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "."
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 10,
+              "line": 5
+            },
+            "start": {
+              "col": 2,
+              "line": 5
+            }
+          },
+          "to": "errors"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "."
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 7,
+              "line": 6
+            },
+            "start": {
+              "col": 2,
+              "line": 6
+            }
+          },
+          "to": "fmt"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "."
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 6,
+              "line": 7
+            },
+            "start": {
+              "col": 2,
+              "line": 7
+            }
+          },
+          "to": "io"
+        },
+        {
+          "from": {
+            "symbol": ".::Custom::Is#method"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 68,
+              "line": 19
+            },
+            "start": {
+              "col": 57,
+              "line": 19
+            }
+          },
+          "to": ".::ErrNotFound"
+        },
+        {
+          "from": {
+            "symbol": ".::Compare#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 57,
+              "line": 38
+            },
+            "start": {
+              "col": 46,
+              "line": 38
+            }
+          },
+          "to": ".::ErrNotFound"
+        },
+        {
+          "from": {
+            "symbol": ".::Assert#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 26,
+              "line": 51
+            },
+            "start": {
+              "col": 20,
+              "line": 51
+            }
+          },
+          "to": ".::Custom"
+        },
+        {
+          "from": {
+            "symbol": ".::Assert#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 52
+            },
+            "start": {
+              "col": 12,
+              "line": 52
+            }
+          },
+          "to": ".::Custom::Error"
+        },
+        {
+          "from": {
+            "symbol": ".::Kind#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 59
+            },
+            "start": {
+              "col": 8,
+              "line": 59
+            }
+          },
+          "to": ".::Custom"
+        },
+        {
+          "from": {
+            "symbol": ".::Choose#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 67
+            },
+            "start": {
+              "col": 7,
+              "line": 67
+            }
+          },
+          "to": ".::ErrNotFound"
+        },
+        {
+          "from": {
+            "symbol": ".::Closure#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 48,
+              "line": 74
+            },
+            "start": {
+              "col": 37,
+              "line": 74
+            }
+          },
+          "to": ".::ErrNotFound"
+        },
+        {
+          "from": {
+            "symbol": ".::ConstFormat#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 61,
+              "line": 79
+            },
+            "start": {
+              "col": 55,
+              "line": 79
+            }
+          },
+          "to": ".::format"
+        }
+      ],
       "symbols": [
         {
           "extent": {
@@ -2041,170 +2045,6 @@
           "text": "// entry is only ever used as a value of an interface of another package."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 9,
-              "line": 4
-            },
-            "start": {
-              "col": 2,
-              "line": 4
-            }
-          },
-          "to": "io/fs"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 6,
-              "line": 5
-            },
-            "start": {
-              "col": 2,
-              "line": 5
-            }
-          },
-          "to": "os"
-        },
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 8,
-              "line": 6
-            },
-            "start": {
-              "col": 2,
-              "line": 6
-            }
-          },
-          "to": "time"
-        },
-        {
-          "from": {
-            "symbol": ".::Shielded::Close#method"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 54,
-              "line": 16
-            },
-            "start": {
-              "col": 49,
-              "line": 16
-            }
-          },
-          "to": ".::Base::Close"
-        },
-        {
-          "from": {
-            "symbol": ".::Shielded::Close#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 48,
-              "line": 16
-            },
-            "start": {
-              "col": 44,
-              "line": 16
-            }
-          },
-          "to": ".::Shielded::Base"
-        },
-        {
-          "from": {
-            "symbol": ".::Use#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 41,
-              "line": 27
-            },
-            "start": {
-              "col": 37,
-              "line": 27
-            }
-          },
-          "to": ".::namer::Name"
-        },
-        {
-          "from": {
-            "symbol": ".::Pass#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 32,
-              "line": 29
-            },
-            "start": {
-              "col": 29,
-              "line": 29
-            }
-          },
-          "to": ".::Use"
-        },
-        {
-          "from": {
-            "symbol": ".::Pass#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 39,
-              "line": 29
-            },
-            "start": {
-              "col": 33,
-              "line": 29
-            }
-          },
-          "to": ".::Holder"
-        },
-        {
-          "from": {
-            "symbol": ".::Stat#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 48
-            },
-            "start": {
-              "col": 10,
-              "line": 48
-            }
-          },
-          "to": ".::entry"
-        }
-      ],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -2659,6 +2499,173 @@
         {
           "name": "events",
           "path": "."
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "."
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 9,
+              "line": 4
+            },
+            "start": {
+              "col": 2,
+              "line": 4
+            }
+          },
+          "to": "io/fs"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "."
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 6,
+              "line": 5
+            },
+            "start": {
+              "col": 2,
+              "line": 5
+            }
+          },
+          "to": "os"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "."
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 8,
+              "line": 6
+            },
+            "start": {
+              "col": 2,
+              "line": 6
+            }
+          },
+          "to": "time"
+        },
+        {
+          "from": {
+            "symbol": ".::Shielded::Close#method"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 54,
+              "line": 16
+            },
+            "start": {
+              "col": 49,
+              "line": 16
+            }
+          },
+          "to": ".::Base::Close"
+        },
+        {
+          "from": {
+            "symbol": ".::Shielded::Close#method"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 48,
+              "line": 16
+            },
+            "start": {
+              "col": 44,
+              "line": 16
+            }
+          },
+          "to": ".::Shielded::Base"
+        },
+        {
+          "from": {
+            "symbol": ".::Use#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 41,
+              "line": 27
+            },
+            "start": {
+              "col": 37,
+              "line": 27
+            }
+          },
+          "to": ".::namer::Name"
+        },
+        {
+          "from": {
+            "symbol": ".::Pass#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 32,
+              "line": 29
+            },
+            "start": {
+              "col": 29,
+              "line": 29
+            }
+          },
+          "to": ".::Use"
+        },
+        {
+          "from": {
+            "symbol": ".::Pass#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 39,
+              "line": 29
+            },
+            "start": {
+              "col": 33,
+              "line": 29
+            }
+          },
+          "to": ".::Holder"
+        },
+        {
+          "from": {
+            "symbol": ".::Stat#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 48
+            },
+            "start": {
+              "col": 10,
+              "line": 48
+            }
+          },
+          "to": ".::entry"
         }
       ],
       "symbols": [

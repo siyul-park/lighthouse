@@ -84,7 +84,6 @@
           "text": "/** doc for last */"
         }
       ],
-      "edges": [],
       "file": {
         "path": "src/c.ts"
       },
@@ -113,6 +112,7 @@
           "path": "src/c"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

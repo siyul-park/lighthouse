@@ -29,7 +29,7 @@ variants! {
     }
     visibility: Visibility { Public, Private, Internal }
     role: SymbolRole { TestHelper, Fixture }
-    edge_kind: EdgeKind { Calls, References, Imports }
+    reference_kind: ReferenceKind { Call, Read, Write, Type, Import }
     resolution: Resolution { Semantic, Syntactic, Heuristic }
     flow_kind: FlowKind { If, ElseIf, Else, Switch, Loop, Catch, Jump, Logic, Recursion }
     event_kind: EventKind { Panic, Unwrap, ErrorCompare, ErrorAssert, ErrorfUnwrapped }
@@ -254,7 +254,7 @@ fn source_records(
 }
 
 /// Checks that a fragment describes only its own file: symbols are declared in
-/// it, and edges start at a module or symbol it declares (or at the owner of
+/// it, and references start at a module or symbol it declares (or at the owner of
 /// a symbol it declares, which may live in another file of the same module).
 fn belongs(f: &wire::Fragment) -> Result<(), String> {
     if let Some(s) = f.symbols.iter().find(|s| s.file != f.file.path) {
@@ -264,15 +264,15 @@ fn belongs(f: &wire::Fragment) -> Result<(), String> {
     starts.extend(f.symbols.iter().map(|s| s.id.as_str()));
     starts.extend(f.symbols.iter().filter_map(|s| s.owner.as_deref()));
     let modules: BTreeSet<&str> = f.modules.iter().map(|m| m.path.as_str()).collect();
-    for edge in &f.edges {
-        let ok = match &edge.from {
+    for reference in &f.references {
+        let ok = match &reference.from {
             wire::Node::Symbol(id) => starts.contains(id.as_str()),
             wire::Node::Module(path) => modules.contains(path.as_str()),
         };
         if !ok {
             return Err(format!(
-                "an edge starts at `{:?}`, which the file does not declare",
-                edge.from
+                "a reference starts at `{:?}`, which the file does not declare",
+                reference.from
             ));
         }
     }
@@ -311,7 +311,11 @@ fn fragment_of(f: wire::Fragment) -> Result<core::Fragment, String> {
         modules: f.modules.into_iter().map(module).collect(),
         symbols,
         places,
-        edges: f.edges.into_iter().map(edge).collect::<Result<_, _>>()?,
+        references: f
+            .references
+            .into_iter()
+            .map(reference)
+            .collect::<Result<_, _>>()?,
         functions: functions.into_iter().map(|(summary, _)| summary).collect(),
         tests: f.tests.into_iter().map(test).collect::<Result<_, _>>()?,
         comments: f
@@ -419,20 +423,21 @@ fn span(s: wire::Span) -> Span {
     }
 }
 
-fn edge(e: wire::Edge) -> Result<core::Edge, String> {
-    Ok(core::Edge {
-        kind: edge_kind(e.kind),
+fn reference(e: wire::Reference) -> Result<core::Reference, String> {
+    Ok(core::Reference {
+        kind: reference_kind(e.kind),
         from: match e.from {
             wire::Node::Module(path) => core::Node::Module(path),
             wire::Node::Symbol(raw) => core::Node::Symbol(id(raw)?),
         },
         to: core::Target::Path(e.to),
         resolution: resolution(e.resolution),
-        site: e.site.map(span),
+        span: span(e.span),
         when: match e.when {
             wire::When::Call => core::When::Call,
             wire::When::Load => core::When::Load,
         },
+        external: e.external,
     })
 }
 

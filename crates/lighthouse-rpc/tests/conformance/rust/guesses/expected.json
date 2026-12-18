@@ -73,116 +73,6 @@
           "text": "/// Two `pub` `register` methods: a call on an unknown receiver may exercise\n/// either, which is what an owner test looks for."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "symbol": "guesses::few#function"
-          },
-          "kind": "references",
-          "resolution": "heuristic",
-          "site": {
-            "end": {
-              "col": 11,
-              "line": 33
-            },
-            "start": {
-              "col": 7,
-              "line": 33
-            }
-          },
-          "to": "guesses::A::tick#method"
-        },
-        {
-          "from": {
-            "symbol": "guesses::few#function"
-          },
-          "kind": "references",
-          "resolution": "heuristic",
-          "site": {
-            "end": {
-              "col": 11,
-              "line": 33
-            },
-            "start": {
-              "col": 7,
-              "line": 33
-            }
-          },
-          "to": "guesses::B::tick#method"
-        },
-        {
-          "from": {
-            "symbol": "guesses::single#function"
-          },
-          "kind": "references",
-          "resolution": "heuristic",
-          "site": {
-            "end": {
-              "col": 11,
-              "line": 38
-            },
-            "start": {
-              "col": 7,
-              "line": 38
-            }
-          },
-          "to": "guesses::A::once#method"
-        },
-        {
-          "from": {
-            "symbol": "guesses::exact#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 11,
-              "line": 43
-            },
-            "start": {
-              "col": 7,
-              "line": 43
-            }
-          },
-          "to": "guesses::A::tick#method"
-        },
-        {
-          "from": {
-            "symbol": "guesses::exercise#function"
-          },
-          "kind": "references",
-          "resolution": "heuristic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 59
-            },
-            "start": {
-              "col": 7,
-              "line": 59
-            }
-          },
-          "to": "guesses::P::register#method"
-        },
-        {
-          "from": {
-            "symbol": "guesses::exercise#function"
-          },
-          "kind": "references",
-          "resolution": "heuristic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 59
-            },
-            "start": {
-              "col": 7,
-              "line": 59
-            }
-          },
-          "to": "guesses::Q::register#method"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -387,6 +277,116 @@
         {
           "name": "guesses",
           "path": "guesses"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "guesses::few#function"
+          },
+          "kind": "read",
+          "resolution": "heuristic",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 33
+            },
+            "start": {
+              "col": 7,
+              "line": 33
+            }
+          },
+          "to": "guesses::A::tick#method"
+        },
+        {
+          "from": {
+            "symbol": "guesses::few#function"
+          },
+          "kind": "read",
+          "resolution": "heuristic",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 33
+            },
+            "start": {
+              "col": 7,
+              "line": 33
+            }
+          },
+          "to": "guesses::B::tick#method"
+        },
+        {
+          "from": {
+            "symbol": "guesses::single#function"
+          },
+          "kind": "read",
+          "resolution": "heuristic",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 38
+            },
+            "start": {
+              "col": 7,
+              "line": 38
+            }
+          },
+          "to": "guesses::A::once#method"
+        },
+        {
+          "from": {
+            "symbol": "guesses::exact#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 43
+            },
+            "start": {
+              "col": 7,
+              "line": 43
+            }
+          },
+          "to": "guesses::A::tick#method"
+        },
+        {
+          "from": {
+            "symbol": "guesses::exercise#function"
+          },
+          "kind": "read",
+          "resolution": "heuristic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 59
+            },
+            "start": {
+              "col": 7,
+              "line": 59
+            }
+          },
+          "to": "guesses::P::register#method"
+        },
+        {
+          "from": {
+            "symbol": "guesses::exercise#function"
+          },
+          "kind": "read",
+          "resolution": "heuristic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 59
+            },
+            "start": {
+              "col": 7,
+              "line": 59
+            }
+          },
+          "to": "guesses::Q::register#method"
         }
       ],
       "symbols": [

@@ -32,9 +32,8 @@ impl Language {
         let mut manifest = LanguageManifest::new("cel", Vec::new());
         manifest.aliases = vec!["cel".to_owned()];
         manifest.capabilities = [
-            lighthouse_model::ucm::Capability::SemanticEdges,
+            lighthouse_model::ucm::Capability::SemanticReferences,
             lighthouse_model::ucm::Capability::Extent,
-            lighthouse_model::ucm::Capability::ReferenceSites,
             lighthouse_model::ucm::Capability::CompleteReferences,
             lighthouse_model::ucm::Capability::Overlays,
         ]
@@ -461,7 +460,7 @@ fn index_snippets(
         }
         match env.compile(&snippet.source.text) {
             Ok(program) => {
-                let (summary, edges) = analysis.run(
+                let (summary, references) = analysis.run(
                     &program,
                     &snippet.source,
                     &snippet.id,
@@ -470,7 +469,7 @@ fn index_snippets(
                 if snippet.summarized {
                     fragment.functions.push(summary);
                 }
-                fragment.edges.extend(edges);
+                fragment.references.extend(references);
             }
             Err(error) => {
                 let at = snippet.source.span(0, snippet.source.text.len()).start;

@@ -17,7 +17,6 @@
           "text": "// Greet greets."
         }
       ],
-      "edges": [],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -70,6 +69,7 @@
           "path": "."
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "Greet greets.",
@@ -104,242 +104,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 17,
-              "line": 3
-            },
-            "start": {
-              "col": 8,
-              "line": 3
-            }
-          },
-          "to": "testing"
-        },
-        {
-          "from": {
-            "symbol": ".::newFixture#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 48,
-              "line": 11
-            },
-            "start": {
-              "col": 44,
-              "line": 11
-            }
-          },
-          "to": ".::fixture::name"
-        },
-        {
-          "from": {
-            "symbol": ".::newFixture#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 43,
-              "line": 11
-            },
-            "start": {
-              "col": 36,
-              "line": 11
-            }
-          },
-          "to": ".::fixture"
-        },
-        {
-          "from": {
-            "symbol": ".::fixture::label#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 48,
-              "line": 13
-            },
-            "start": {
-              "col": 44,
-              "line": 13
-            }
-          },
-          "to": ".::fixture::name"
-        },
-        {
-          "from": {
-            "symbol": ".::TestGreet#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 37,
-              "line": 15
-            },
-            "start": {
-              "col": 32,
-              "line": 15
-            }
-          },
-          "to": ".::check"
-        },
-        {
-          "from": {
-            "symbol": ".::TestGreet#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 59,
-              "line": 15
-            },
-            "start": {
-              "col": 54,
-              "line": 15
-            }
-          },
-          "to": ".::fixture::label"
-        },
-        {
-          "from": {
-            "symbol": ".::TestGreet#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 51,
-              "line": 15
-            },
-            "start": {
-              "col": 41,
-              "line": 15
-            }
-          },
-          "to": ".::newFixture"
-        },
-        {
-          "from": {
-            "symbol": ".::BenchmarkGreet#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 44,
-              "line": 17
-            },
-            "start": {
-              "col": 37,
-              "line": 17
-            }
-          },
-          "to": ".::measure"
-        },
-        {
-          "from": {
-            "symbol": ".::check#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 55,
-              "line": 19
-            },
-            "start": {
-              "col": 41,
-              "line": 19
-            }
-          },
-          "to": ".::assertGreeting"
-        },
-        {
-          "from": {
-            "symbol": ".::check#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 64,
-              "line": 19
-            },
-            "start": {
-              "col": 59,
-              "line": 19
-            }
-          },
-          "to": ".::Greet"
-        },
-        {
-          "from": {
-            "symbol": ".::assertGreeting#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 16,
-              "line": 23
-            },
-            "start": {
-              "col": 12,
-              "line": 23
-            }
-          },
-          "to": ".::want"
-        },
-        {
-          "from": {
-            "symbol": ".::measure#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 39,
-              "line": 28
-            },
-            "start": {
-              "col": 34,
-              "line": 28
-            }
-          },
-          "to": ".::Greet"
-        },
-        {
-          "from": {
-            "symbol": ".::measure#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 45,
-              "line": 28
-            },
-            "start": {
-              "col": 40,
-              "line": 28
-            }
-          },
-          "to": ".::names"
-        }
-      ],
       "file": {
         "attributes": {
           "blocks": [
@@ -621,6 +385,243 @@
         {
           "name": "roles",
           "path": "."
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "."
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 3
+            },
+            "start": {
+              "col": 8,
+              "line": 3
+            }
+          },
+          "to": "testing"
+        },
+        {
+          "from": {
+            "symbol": ".::newFixture#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 48,
+              "line": 11
+            },
+            "start": {
+              "col": 44,
+              "line": 11
+            }
+          },
+          "to": ".::fixture::name"
+        },
+        {
+          "from": {
+            "symbol": ".::newFixture#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 43,
+              "line": 11
+            },
+            "start": {
+              "col": 36,
+              "line": 11
+            }
+          },
+          "to": ".::fixture"
+        },
+        {
+          "from": {
+            "symbol": ".::fixture::label#method"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 48,
+              "line": 13
+            },
+            "start": {
+              "col": 44,
+              "line": 13
+            }
+          },
+          "to": ".::fixture::name"
+        },
+        {
+          "from": {
+            "symbol": ".::TestGreet#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 37,
+              "line": 15
+            },
+            "start": {
+              "col": 32,
+              "line": 15
+            }
+          },
+          "to": ".::check"
+        },
+        {
+          "from": {
+            "symbol": ".::TestGreet#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 59,
+              "line": 15
+            },
+            "start": {
+              "col": 54,
+              "line": 15
+            }
+          },
+          "to": ".::fixture::label"
+        },
+        {
+          "from": {
+            "symbol": ".::TestGreet#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 51,
+              "line": 15
+            },
+            "start": {
+              "col": 41,
+              "line": 15
+            }
+          },
+          "to": ".::newFixture"
+        },
+        {
+          "from": {
+            "symbol": ".::BenchmarkGreet#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 44,
+              "line": 17
+            },
+            "start": {
+              "col": 37,
+              "line": 17
+            }
+          },
+          "to": ".::measure"
+        },
+        {
+          "from": {
+            "symbol": ".::check#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 55,
+              "line": 19
+            },
+            "start": {
+              "col": 41,
+              "line": 19
+            }
+          },
+          "to": ".::assertGreeting"
+        },
+        {
+          "from": {
+            "symbol": ".::check#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 64,
+              "line": 19
+            },
+            "start": {
+              "col": 59,
+              "line": 19
+            }
+          },
+          "to": ".::Greet"
+        },
+        {
+          "from": {
+            "symbol": ".::assertGreeting#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 23
+            },
+            "start": {
+              "col": 12,
+              "line": 23
+            }
+          },
+          "to": ".::want"
+        },
+        {
+          "from": {
+            "symbol": ".::measure#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 39,
+              "line": 28
+            },
+            "start": {
+              "col": 34,
+              "line": 28
+            }
+          },
+          "to": ".::Greet"
+        },
+        {
+          "from": {
+            "symbol": ".::measure#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 45,
+              "line": 28
+            },
+            "start": {
+              "col": 40,
+              "line": 28
+            }
+          },
+          "to": ".::names"
         }
       ],
       "symbols": [

@@ -2,26 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "symbol": "closed::Handle::id#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 16,
-              "line": 7
-            },
-            "start": {
-              "col": 14,
-              "line": 7
-            }
-          },
-          "to": "closed::Handle::id#field"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -52,6 +32,26 @@
         {
           "name": "closed",
           "path": "closed"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "closed::Handle::id#method"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 7
+            },
+            "start": {
+              "col": 14,
+              "line": 7
+            }
+          },
+          "to": "closed::Handle::id#field"
         }
       ],
       "symbols": [
@@ -146,44 +146,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "consumer"
-          },
-          "kind": "imports",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 20,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "shared"
-        },
-        {
-          "from": {
-            "symbol": "consumer::identify#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 14,
-              "line": 4
-            },
-            "start": {
-              "col": 12,
-              "line": 4
-            }
-          },
-          "to": "shared::Handle::id#method"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -222,6 +184,44 @@
           "path": "consumer"
         }
       ],
+      "references": [
+        {
+          "from": {
+            "module": "consumer"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 20,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "shared"
+        },
+        {
+          "from": {
+            "symbol": "consumer::identify#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 4
+            },
+            "start": {
+              "col": 12,
+              "line": 4
+            }
+          },
+          "to": "shared::Handle::id#method"
+        }
+      ],
       "symbols": [
         {
           "extent": {
@@ -255,26 +255,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "symbol": "open::Handle::id#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 16,
-              "line": 7
-            },
-            "start": {
-              "col": 14,
-              "line": 7
-            }
-          },
-          "to": "open::Handle::id#field"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -305,6 +285,26 @@
         {
           "name": "open",
           "path": "open"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "open::Handle::id#method"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 7
+            },
+            "start": {
+              "col": 14,
+              "line": 7
+            }
+          },
+          "to": "open::Handle::id#field"
         }
       ],
       "symbols": [
@@ -399,26 +399,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "symbol": "shared::Handle::id#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 16,
-              "line": 7
-            },
-            "start": {
-              "col": 14,
-              "line": 7
-            }
-          },
-          "to": "shared::Handle::id#field"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -449,6 +429,26 @@
         {
           "name": "shared",
           "path": "shared"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "shared::Handle::id#method"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 7
+            },
+            "start": {
+              "col": 14,
+              "line": 7
+            }
+          },
+          "to": "shared::Handle::id#field"
         }
       ],
       "symbols": [

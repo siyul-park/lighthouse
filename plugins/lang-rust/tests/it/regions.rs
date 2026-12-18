@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use lighthouse_protocol::{
-    EdgeKind, EmbeddedFile, EmbeddedRegion, Fragment, Node, TextMapSegment, UnitRef,
+    EmbeddedFile, EmbeddedRegion, Fragment, Node, ReferenceKind, TextMapSegment, UnitRef,
 };
 use serde_json::{Value, json};
 
@@ -24,14 +24,15 @@ fn a_fence_that_uses_the_crate_around_it_reaches_its_public_symbols() {
     let result = fences(dir.path(), &[(CALLER, json!({}))]);
 
     let fragment = fragment(&result);
-    let call = edge(fragment, EdgeKind::Calls, GREET);
-    assert_eq!(call.site.map(|site| site.start.line), Some(4));
-    assert_eq!(call.site.map(|site| site.start.col), Some(16));
+    let call = edge(fragment, ReferenceKind::Call, GREET);
+    assert_eq!(Some(call.span.start.line), Some(4));
+    assert_eq!(Some(call.span.start.col), Some(16));
     assert_eq!(
-        edge(fragment, EdgeKind::Imports, "demo")
-            .site
-            .map(|site| site.start.line),
-        Some(2)
+        edge(fragment, ReferenceKind::Import, "demo")
+            .span
+            .start
+            .line,
+        2
     );
     assert!(result.incomplete.is_empty(), "{:?}", result.incomplete);
 }
@@ -44,9 +45,9 @@ fn the_wrapper_of_statements_is_no_symbol_and_no_place() {
 
     let fragment = fragment(&result);
     assert!(fragment.symbols.iter().all(|symbol| symbol.name != "main"));
-    let call = edge(fragment, EdgeKind::Calls, GREET);
+    let call = edge(fragment, ReferenceKind::Call, GREET);
     assert!(matches!(&call.from, Node::Module(module) if module == "README.md#1"));
-    assert_eq!(call.site.map(|site| site.start.line), Some(3));
+    assert_eq!(Some(call.span.start.line), Some(3));
 }
 
 #[test]
@@ -72,12 +73,11 @@ fn a_hidden_line_is_read_and_not_placed() {
     let result = fences(dir.path(), &[(HIDDEN, json!({}))]);
 
     let fragment = fragment(&result);
-    assert_eq!(edge(fragment, EdgeKind::Imports, "demo").site, None);
+    let hidden = edge(fragment, ReferenceKind::Import, "demo");
+    assert_eq!(hidden.span.start, hidden.span.end, "it stands at the fence");
     assert_eq!(
-        edge(fragment, EdgeKind::Calls, GREET)
-            .site
-            .map(|site| site.start.line),
-        Some(4)
+        edge(fragment, ReferenceKind::Call, GREET).span.start.line,
+        4
     );
 }
 
@@ -147,8 +147,8 @@ fn a_fence_in_a_module_sees_its_crate_and_super() {
     );
 
     let fragment = fragment(&result);
-    let call = edge(fragment, EdgeKind::Calls, GREET);
-    assert_eq!(call.site.map(|site| site.start.line), Some(2));
+    let call = edge(fragment, ReferenceKind::Call, GREET);
+    assert_eq!(Some(call.span.start.line), Some(2));
     assert!(result.incomplete.is_empty(), "{:?}", result.incomplete);
 }
 
@@ -174,9 +174,9 @@ fn places_are_bytes_of_the_host_whatever_the_line_endings_and_letters() {
         &[("// \u{c548}\u{b155}\r\ndemo::greet();\r\n", json!({}))],
     );
 
-    let call = edge(fragment(&result), EdgeKind::Calls, GREET);
-    assert_eq!(call.site.map(|site| site.start.line), Some(3));
-    assert_eq!(call.site.map(|site| site.start.col), Some(7));
+    let call = edge(fragment(&result), ReferenceKind::Call, GREET);
+    assert_eq!(Some(call.span.start.line), Some(3));
+    assert_eq!(Some(call.span.start.col), Some(7));
 }
 
 fn crate_with(lib: &str) -> tempfile::TempDir {
@@ -239,12 +239,16 @@ fn fragment(result: &Answer) -> &Fragment {
     &result.fragments[0]
 }
 
-fn edge<'a>(fragment: &'a Fragment, kind: EdgeKind, to: &str) -> &'a lighthouse_protocol::Edge {
+fn edge<'a>(
+    fragment: &'a Fragment,
+    kind: ReferenceKind,
+    to: &str,
+) -> &'a lighthouse_protocol::Reference {
     fragment
-        .edges
+        .references
         .iter()
         .find(|edge| edge.kind == kind && edge.to == to)
-        .unwrap_or_else(|| panic!("no {kind:?} edge to {to}: {:?}", fragment.edges))
+        .unwrap_or_else(|| panic!("no {kind:?} edge to {to}: {:?}", fragment.references))
 }
 
 #[test]

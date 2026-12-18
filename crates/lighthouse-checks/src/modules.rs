@@ -8,7 +8,7 @@ use std::{
 
 use lighthouse_model::{
     Span,
-    ucm::{EdgeKind, Model, Node, Symbol, SymbolKind, Target},
+    ucm::{Model, Node, ReferenceKind, Symbol, SymbolKind, Target},
 };
 
 /// A module that declares a symbol.
@@ -74,7 +74,10 @@ pub(crate) fn index(project: &dyn Model) -> BTreeMap<&str, Declared<'_>> {
             module.lines += last - first + 1;
         }
     }
-    for edge in project.edges().filter(|e| e.kind == EdgeKind::Imports) {
+    for edge in project
+        .all_references()
+        .filter(|e| e.kind == ReferenceKind::Import)
+    {
         let (Node::Module(from), Target::Resolved(Node::Module(to))) = (&edge.from, &edge.to)
         else {
             continue;

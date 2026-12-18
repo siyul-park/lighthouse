@@ -9,14 +9,15 @@ pub(crate) mod signature;
 
 use std::collections::{HashMap, HashSet};
 
-use lighthouse_protocol::{EdgeKind, Flow, FlowKind, Resolution, Span, SymbolKind};
+use lighthouse_protocol::{Flow, FlowKind, ReferenceKind, Resolution, Span, SymbolKind};
 use syn::{
     BinOp, Block, Expr, ExprCall, ExprClosure, ExprIf, ExprMatch, ExprMethodCall, ExprPath,
     ExprStruct, Item, Local, Member, Pat, Stmt, UnOp,
     visit::{self, Visit},
 };
 
-use flow::is_logic;
+use edges::plain;
+use flow::{is_compound_assign, is_logic};
 
 use crate::{
     extent::{ident_span, span_of},
@@ -51,10 +52,10 @@ pub struct Measures {
 
 /// A use at one place: the identifier that names the target.
 pub struct Occurrence {
-    pub kind: EdgeKind,
+    pub kind: ReferenceKind,
     pub to: String,
     pub resolution: Resolution,
-    pub site: Span,
+    pub span: Span,
 }
 
 /// A call or reference found in a body.
@@ -97,7 +98,9 @@ struct Walker<'i> {
     uses: Vec<Use>,
     sites: Vec<Occurrence>,
     unread_macros: u32,
-    seen: HashSet<(EdgeKind, String, bool)>,
+    seen: HashSet<(bool, String, bool)>,
+    /// The next path or field names the target of an assignment.
+    assigned: bool,
     nested: Vec<syn::ItemFn>,
     tails: HashSet<*const ExprMatch>,
 }
@@ -142,6 +145,18 @@ impl<'ast> Visit<'ast> for Walker<'_> {
         }
     }
 
+    fn visit_expr_assign(&mut self, a: &'ast syn::ExprAssign) {
+        self.assignment(&a.left, &a.right);
+    }
+
+    fn visit_expr_binary(&mut self, b: &'ast syn::ExprBinary) {
+        if is_compound_assign(&b.op) {
+            self.assignment(&b.left, &b.right);
+        } else {
+            visit::visit_expr_binary(self, b);
+        }
+    }
+
     fn visit_type_path(&mut self, tp: &'ast syn::TypePath) {
         if tp.qself.is_none()
             && !tp.path.is_ident("Self")
@@ -149,7 +164,7 @@ impl<'ast> Visit<'ast> for Walker<'_> {
             && matches!(sym.kind, SymbolKind::Type | SymbolKind::Interface)
             && let Some(at) = last_ident(&tp.path)
         {
-            self.add(EdgeKind::References, sym.id.clone(), at);
+            self.add(ReferenceKind::Type, sym.id.clone(), at);
         }
         visit::visit_type_path(self, tp);
     }
@@ -263,7 +278,7 @@ impl<'i> Walker<'i> {
             && sym.kind != SymbolKind::Function
             && let Some(at) = last_ident(path)
         {
-            self.add(EdgeKind::References, sym.id.clone(), at);
+            self.add(plain(sym.kind), sym.id.clone(), at);
         }
     }
 
@@ -338,21 +353,24 @@ impl<'i> Walker<'i> {
         }
     }
 
-    fn add(&mut self, kind: EdgeKind, to: String, at: &syn::Ident) {
+    fn add(&mut self, kind: ReferenceKind, to: String, at: &syn::Ident) {
         self.record(kind, to, Resolution::Syntactic, at);
     }
 
     /// Records a use: once among the distinct uses, and every time with the
     /// identifier that names the target.
-    fn record(&mut self, kind: EdgeKind, to: String, resolution: Resolution, at: &syn::Ident) {
+    fn record(&mut self, kind: ReferenceKind, to: String, resolution: Resolution, at: &syn::Ident) {
         let guess = resolution == Resolution::Heuristic;
         self.sites.push(Occurrence {
             kind,
             to: to.clone(),
             resolution,
-            site: ident_span(self.file, at),
+            span: ident_span(self.file, at),
         });
-        if self.seen.insert((kind, to.clone(), guess)) {
+        if self
+            .seen
+            .insert((kind == ReferenceKind::Call, to.clone(), guess))
+        {
             self.uses.push(Use { to, resolution });
         }
     }
@@ -444,6 +462,7 @@ impl<'i> Walker<'i> {
             sites: Vec::new(),
             unread_macros: 0,
             seen: HashSet::new(),
+            assigned: false,
             nested: Vec::new(),
             tails: HashSet::new(),
         }

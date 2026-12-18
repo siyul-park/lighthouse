@@ -2,8 +2,8 @@ use lighthouse_model::ucm::Model;
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        Edge, EdgeKind, File, Fragment, Node, Project, Resolution, Symbol, SymbolId, SymbolKind,
-        Target, Visibility,
+        File, Fragment, Node, Project, Reference, ReferenceKind, Resolution, Symbol, SymbolId,
+        SymbolKind, Target, Visibility,
     },
 };
 
@@ -31,18 +31,19 @@ fn symbol(name: &str, file: &str) -> Symbol {
     }
 }
 
-fn call(from: &Symbol, to: &str, site: Option<Span>) -> Edge {
-    Edge {
-        kind: EdgeKind::Calls,
+fn call(from: &Symbol, to: &str, site: Option<Span>) -> Reference {
+    Reference {
+        kind: ReferenceKind::Call,
         from: Node::Symbol(from.id.clone()),
         to: Target::Path(format!("m::{to}")),
         resolution: Resolution::Semantic,
-        site,
+        span: site.unwrap_or_else(|| Span::at(1, 1)),
         when: Default::default(),
+        external: false,
     }
 }
 
-fn fragment(file: &str, symbols: Vec<Symbol>, edges: Vec<Edge>) -> Fragment {
+fn fragment(file: &str, symbols: Vec<Symbol>, references: Vec<Reference>) -> Fragment {
     Fragment {
         files: vec![File {
             path: file.into(),
@@ -53,13 +54,13 @@ fn fragment(file: &str, symbols: Vec<Symbol>, edges: Vec<Edge>) -> Fragment {
             ..Default::default()
         }],
         symbols,
-        edges,
+        references,
         ..Fragment::default()
     }
 }
 
 #[test]
-fn every_site_of_a_reference_is_kept_though_the_edge_is_one() {
+fn every_place_of_a_use_is_a_reference_and_a_site() {
     let (target, a, b) = (symbol("t", "t.x"), symbol("a", "a.x"), symbol("b", "b.x"));
     let project = Project::merge([
         fragment("t.x", vec![target.clone()], vec![]),
@@ -91,29 +92,29 @@ fn every_site_of_a_reference_is_kept_though_the_edge_is_one() {
         })
         .collect();
     assert_eq!(at, [("a.x", 3, 5), ("a.x", 7, 9), ("b.x", 2, 2)]);
-    assert!(sites.iter().all(|s| s.kind == EdgeKind::Calls));
+    assert!(sites.iter().all(|s| s.kind == ReferenceKind::Call));
     assert_eq!(
         project.callers(&target.id).len(),
         2,
         "callers are distinct symbols"
     );
-    let edges = project
-        .edges
+    let references = project
+        .references
         .iter()
-        .filter(|e| e.kind == EdgeKind::Calls && e.from == Node::Symbol(a.id.clone()))
+        .filter(|e| e.kind == ReferenceKind::Call && e.from == Node::Symbol(a.id.clone()))
         .count();
-    assert_eq!(edges, 1, "the same relation is one edge");
+    assert_eq!(references, 2, "one reference for each place");
 }
 
 #[test]
-fn edges_without_a_site_or_a_resolved_symbol_have_no_site() {
+fn a_reference_to_no_symbol_of_the_project_has_no_site() {
     let (target, a) = (symbol("t", "t.x"), symbol("a", "a.x"));
     let project = Project::merge([
         fragment("t.x", vec![target.clone()], vec![]),
         fragment(
             "a.x",
             vec![a.clone()],
-            vec![call(&a, "t", None), call(&a, "missing", Some(span(1, 1)))],
+            vec![call(&a, "missing", Some(span(1, 1)))],
         ),
     ]);
 

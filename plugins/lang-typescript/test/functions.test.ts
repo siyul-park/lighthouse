@@ -38,7 +38,7 @@ describe("the body of a module", () => {
     const [body] = bodies(fragment);
     assert.equal(body?.id, "run::<module>#function");
     assert.equal(body?.visibility, "private");
-    const calls = (fragment.edges ?? []).filter((edge) => edge.kind === "calls");
+    const calls = (fragment.references ?? []).filter((edge) => edge.kind === "call");
     assert.deepEqual(
       calls.map((edge) => [edge.from, edge.to]),
       [[{ symbol: "run::<module>#function" }, "run::helper#function"]],

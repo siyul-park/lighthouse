@@ -59,13 +59,7 @@ const GO: Lang = Lang {
     globs: &["**/*.go"],
     test_globs: &["**/*_test.go"],
     constructor_prefixes: &["New", "new", "MustNew", "mustNew"],
-    capabilities: &[
-        "semantic-edges",
-        "extent",
-        "reference-sites",
-        "overlays",
-        "source-ast",
-    ],
+    capabilities: &["semantic-references", "extent", "overlays", "source-ast"],
     comments: ("//", Some(["/*", "*/"]), Some("//")),
 };
 
@@ -79,7 +73,7 @@ const RUST: Lang = Lang {
     globs: &["**/*.rs"],
     test_globs: &["**/tests/**/*.rs", "**/tests.rs", "**/benches/**/*.rs"],
     constructor_prefixes: &["new"],
-    capabilities: &["extent", "reference-sites", "overlays", "source-ast"],
+    capabilities: &["extent", "overlays", "source-ast"],
     comments: ("//", Some(["/*", "*/"]), None),
 };
 
@@ -97,7 +91,7 @@ const TYPESCRIPT: Lang = Lang {
         "**/__tests__/**",
     ],
     constructor_prefixes: &["new", "create"],
-    capabilities: &["semantic-edges", "extent", "reference-sites", "overlays"],
+    capabilities: &["semantic-references", "extent", "overlays"],
     comments: ("//", Some(["/*", "*/"]), None),
 };
 
@@ -117,7 +111,7 @@ const PYTHON: Lang = Lang {
         "**/test/**",
     ],
     constructor_prefixes: &["new", "create", "from"],
-    capabilities: &["semantic-edges", "extent", "reference-sites", "overlays"],
+    capabilities: &["semantic-references", "extent", "overlays"],
     comments: ("#", None, None),
 };
 

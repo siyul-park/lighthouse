@@ -332,32 +332,6 @@ Comment = TypedDict(
 )
 
 
-Node = dict[str, Any] | dict[str, Any]
-
-
-EdgeKind = Literal["calls", "references", "imports"]
-
-
-Resolution = Literal["semantic", "syntactic", "heuristic"]
-
-
-When = Literal["call", "load"]
-
-
-Edge = TypedDict(
-    "Edge",
-    {
-        "from": Required[Node],
-        "kind": Required[EdgeKind],
-        "resolution": Required[Resolution],
-        "site": Span | None,
-        "to": Required[str],
-        "when": When,
-    },
-    total=False,
-)
-
-
 FileInfo = TypedDict(
     "FileInfo",
     {
@@ -467,6 +441,33 @@ Module = TypedDict(
 )
 
 
+Node = dict[str, Any] | dict[str, Any]
+
+
+ReferenceKind = Literal["call", "read", "write", "type", "import"]
+
+
+Resolution = Literal["semantic", "syntactic", "heuristic"]
+
+
+When = Literal["call", "load"]
+
+
+Reference = TypedDict(
+    "Reference",
+    {
+        "external": bool,
+        "from": Required[Node],
+        "kind": Required[ReferenceKind],
+        "resolution": Required[Resolution],
+        "span": Required[Span],
+        "to": Required[str],
+        "when": When,
+    },
+    total=False,
+)
+
+
 SymbolKind = Literal["function", "method", "type", "field", "variant", "const", "var", "interface", "test"]
 
 
@@ -520,10 +521,10 @@ Fragment = TypedDict(
     "Fragment",
     {
         "comments": list[Comment],
-        "edges": list[Edge],
         "file": Required[FileInfo],
         "functions": list[FunctionSummary],
         "modules": list[Module],
+        "references": list[Reference],
         "symbols": list[Symbol],
         "tests": list[TestCase],
     },

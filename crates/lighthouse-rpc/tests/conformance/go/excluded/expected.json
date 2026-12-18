@@ -2,7 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -52,6 +51,7 @@
           "path": "."
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -85,13 +85,13 @@
     },
     {
       "comments": [],
-      "edges": [],
       "file": {
         "path": "os_windows.go",
         "stem": "os"
       },
       "functions": [],
       "modules": [],
+      "references": [],
       "symbols": [],
       "tests": []
     }

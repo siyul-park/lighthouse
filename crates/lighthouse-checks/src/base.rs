@@ -7,7 +7,7 @@ use std::path::Path;
 use lighthouse_model::{
     Document, Position, Span,
     ucm::{
-        Edge, Model, Module, Node, Symbol, SymbolId, SymbolKind, SymbolRole, Target, TestCase,
+        Model, Module, Node, Reference, Symbol, SymbolId, SymbolKind, SymbolRole, Target, TestCase,
         Visibility,
     },
 };
@@ -178,11 +178,11 @@ pub(crate) fn test(project: &dyn Model, s: &Symbol, case: &TestCase) -> Value {
 
 /// The key of `edge` among the edges of a project: where it starts and what
 /// it reaches.
-pub(crate) fn edge_key(edge: &Edge) -> String {
+pub(crate) fn edge_key(edge: &Reference) -> String {
     subject_key(&node_id(&edge.from), &target_id(&edge.to))
 }
 
-pub(crate) fn edge(project: &dyn Model, e: &Edge) -> Value {
+pub(crate) fn edge(project: &dyn Model, e: &Reference) -> Value {
     let to = match &e.to {
         Target::Resolved(n) => graph_node(project, n),
         Target::Path(p) => json!({ "kind": "unresolved", "id": p, "module": "", "name": p }),

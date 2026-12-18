@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use super::{
-    Comment, Edge, File, FunctionSummary, LoadNeed, LoadPoint, Module, Place, Project, Site,
+    Comment, File, FunctionSummary, LoadNeed, LoadPoint, Module, Place, Project, Reference, Site,
     Symbol, SymbolId, TestCase, load_order,
 };
 use crate::{Diagnostic, Position};
@@ -33,17 +33,17 @@ pub trait Model {
     /// The summary of a function or method symbol; `None` for other kinds.
     fn function(&self, id: &SymbolId) -> Option<&FunctionSummary>;
 
-    /// Distinct symbols with a resolved, non-heuristic `calls` edge to `id`,
+    /// Distinct symbols with a resolved, non-heuristic `call` reference to `id`,
     /// excluding itself.
     fn callers(&self, id: &SymbolId) -> &[SymbolId];
 
-    /// Distinct symbols with a resolved `references` edge to `id`, excluding
-    /// itself: every use of `id` as a value rather than a call. Heuristic edges
-    /// are included: they say a symbol might be used.
+    /// Distinct symbols with a resolved `read`, `write` or `type` reference to
+    /// `id`, excluding itself: every use of `id` as a value rather than a call.
+    /// Heuristic references are included: they say a symbol might be used.
     fn references(&self, id: &SymbolId) -> &[SymbolId];
 
     /// Distinct symbols `id` calls or references through a resolved,
-    /// non-heuristic edge, excluding itself: every use `id` makes of another
+    /// non-heuristic reference, excluding itself: every use `id` makes of another
     /// symbol, whether as a call or as a value.
     fn uses(&self, id: &SymbolId) -> &[SymbolId];
 
@@ -56,26 +56,23 @@ pub trait Model {
     /// Test cases declared in `module`, ordered by id.
     fn tests_in(&self, module: &str) -> Boxed<'_, TestCase>;
 
-    /// Every place that refers to `id` through an edge that has a site: calls,
-    /// references and the other relations alike, in file order. Empty when the
-    /// provider reports no reference sites.
+    /// Every place that refers to `id`: calls, reads, writes, type uses and
+    /// imports alike, in file order.
     fn sites(&self, id: &SymbolId) -> &[Site];
 
     /// Comments of `path`, in source order.
     fn comments_in(&self, path: &Path) -> Boxed<'_, Comment>;
 
-    /// The edges that start at symbol `id`, in the project's edge order.
-    fn edges_from(&self, id: &SymbolId) -> Boxed<'_, Edge>;
+    /// The references that start at symbol `id`, in the project's order.
+    fn references_from(&self, id: &SymbolId) -> Boxed<'_, Reference>;
 
-    /// The file the edge at position `at` of `edges` comes from, when it starts
-    /// at a module and its fragment is about one file; an edge that starts at
-    /// a symbol comes from the file of the symbol.
+    /// The file the reference at position `at` of `all_references` stands in.
     fn origin(&self, at: usize) -> Option<&Path>;
 
     /// The types that implement the interface `id`, in test files too.
     fn implementers(&self, id: &SymbolId) -> &[SymbolId];
 
-    /// Distinct symbols `id` has a resolved, non-heuristic `calls` edge to,
+    /// Distinct symbols `id` has a resolved, non-heuristic `call` reference to,
     /// excluding itself.
     fn callees(&self, id: &SymbolId) -> &[SymbolId];
 
@@ -101,8 +98,8 @@ pub trait Model {
     /// them does not depend on the files of the rest of the project.
     fn files_in<'a>(&'a self, dir: &'a Path) -> Boxed<'a, File>;
 
-    /// Every edge, in the project's order.
-    fn edges(&self) -> Boxed<'_, Edge>;
+    /// Every reference, in the project's order.
+    fn all_references(&self) -> Boxed<'_, Reference>;
 
     /// Whether the symbol is test code: declared in a test file, or in a module
     /// that exists to test another (`test_of`), such as an inline `#[cfg(test)]`
@@ -206,11 +203,7 @@ pub trait Model {
 
 impl Model for Project {
     fn origin(&self, at: usize) -> Option<&Path> {
-        self.inner
-            .index
-            .origins
-            .get(&at)
-            .map(std::path::PathBuf::as_path)
+        self.inner.index.origin(at)
     }
 
     fn file(&self, path: &Path) -> Option<&File> {
@@ -306,15 +299,15 @@ impl Model for Project {
         Box::new(comments[start..end].iter())
     }
 
-    fn edges_from(&self, id: &SymbolId) -> Boxed<'_, Edge> {
+    fn references_from(&self, id: &SymbolId) -> Boxed<'_, Reference> {
         Box::new(
             self.inner
                 .index
-                .edges_from
+                .references_from
                 .get(id)
                 .into_iter()
                 .flatten()
-                .map(|at| &self.inner.all.edges[*at]),
+                .map(|at| &self.inner.all.references[*at]),
         )
     }
 
@@ -328,7 +321,7 @@ impl Model for Project {
 
     fn load_needs(&self, file: &Path) -> Vec<LoadNeed> {
         let loads = self.inner.index.loads.get(file).into_iter().flatten();
-        load_order::load_needs(self, file, loads.map(|at| &self.inner.all.edges[*at]))
+        load_order::load_needs(self, file, loads.map(|at| &self.inner.all.references[*at]))
     }
 
     fn symbols(&self) -> Boxed<'_, Symbol> {
@@ -357,8 +350,8 @@ impl Model for Project {
         )
     }
 
-    fn edges(&self) -> Boxed<'_, Edge> {
-        Box::new(self.inner.all.edges.iter())
+    fn all_references(&self) -> Boxed<'_, Reference> {
+        Box::new(self.inner.all.references.iter())
     }
 }
 

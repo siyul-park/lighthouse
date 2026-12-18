@@ -2,14 +2,23 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
+      "file": {
+        "path": "src/pkg/__init__.py"
+      },
+      "functions": [],
+      "modules": [
+        {
+          "path": "src/pkg"
+        }
+      ],
+      "references": [
         {
           "from": {
             "module": "src/pkg"
           },
-          "kind": "references",
+          "kind": "read",
           "resolution": "semantic",
-          "site": {
+          "span": {
             "end": {
               "col": 21,
               "line": 3
@@ -25,9 +34,9 @@
           "from": {
             "module": "src/pkg"
           },
-          "kind": "imports",
+          "kind": "import",
           "resolution": "semantic",
-          "site": {
+          "span": {
             "end": {
               "col": 25,
               "line": 1
@@ -43,9 +52,9 @@
           "from": {
             "module": "src/pkg"
           },
-          "kind": "references",
+          "kind": "read",
           "resolution": "semantic",
-          "site": {
+          "span": {
             "end": {
               "col": 25,
               "line": 1
@@ -58,21 +67,11 @@
           "to": "src/pkg/mod::compute#function"
         }
       ],
-      "file": {
-        "path": "src/pkg/__init__.py"
-      },
-      "functions": [],
-      "modules": [
-        {
-          "path": "src/pkg"
-        }
-      ],
       "symbols": [],
       "tests": []
     },
     {
       "comments": [],
-      "edges": [],
       "file": {
         "path": "src/pkg/mod.py"
       },
@@ -105,6 +104,7 @@
           "path": "src/pkg/mod"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -138,44 +138,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "tests/test_mod"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 28,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "src/pkg/mod"
-        },
-        {
-          "from": {
-            "symbol": "tests/test_mod::test_compute#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 5
-            },
-            "start": {
-              "col": 12,
-              "line": 5
-            }
-          },
-          "to": "src/pkg/mod::compute#function"
-        }
-      ],
       "file": {
         "path": "tests/test_mod.py"
       },
@@ -195,6 +157,44 @@
         {
           "path": "tests/test_mod",
           "test_of": "src/pkg/mod"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "module": "tests/test_mod"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 28,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "src/pkg/mod"
+        },
+        {
+          "from": {
+            "symbol": "tests/test_mod::test_compute#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 5
+            },
+            "start": {
+              "col": 12,
+              "line": 5
+            }
+          },
+          "to": "src/pkg/mod::compute#function"
         }
       ],
       "symbols": [

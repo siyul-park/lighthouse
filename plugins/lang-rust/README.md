@@ -28,7 +28,7 @@ The Rust language provider: reads sources with `syn`, resolves names through its
 | `tests` | `#[test]` and its framework variants, in unit and integration targets |
 | `comments` | doc and line comments (the host reads the `@generated` header) |
 
-Capabilities: `extent`, `reference-sites`, `overlays`, `source-ast`.
+Capabilities: `extent`, `overlays`, `source-ast`.
 
 ## Project model
 

@@ -2,44 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "symbol": "flow::walk#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 20,
-              "line": 29
-            },
-            "start": {
-              "col": 16,
-              "line": 29
-            }
-          },
-          "to": "flow::walk#function"
-        },
-        {
-          "from": {
-            "symbol": "flow::walk#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 38,
-              "line": 29
-            },
-            "start": {
-              "col": 34,
-              "line": 29
-            }
-          },
-          "to": "flow::walk#function"
-        }
-      ],
       "file": {
         "path": "flow.py"
       },
@@ -238,6 +200,44 @@
       "modules": [
         {
           "path": "flow"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "flow::walk#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 20,
+              "line": 29
+            },
+            "start": {
+              "col": 16,
+              "line": 29
+            }
+          },
+          "to": "flow::walk#function"
+        },
+        {
+          "from": {
+            "symbol": "flow::walk#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 38,
+              "line": 29
+            },
+            "start": {
+              "col": 34,
+              "line": 29
+            }
+          },
+          "to": "flow::walk#function"
         }
       ],
       "symbols": [

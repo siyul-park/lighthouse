@@ -2,7 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -16,6 +15,7 @@
           "path": "errors/broken"
         }
       ],
+      "references": [],
       "symbols": [],
       "tests": []
     },
@@ -36,7 +36,6 @@
           "text": "/// Fine: a file beside one that does not parse."
         }
       ],
-      "edges": [],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -61,6 +60,7 @@
           "path": "errors"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "Fine: a file beside one that does not parse.",

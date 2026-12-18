@@ -8,7 +8,7 @@ use lighthouse_model::ucm::Model;
 use std::path::Path;
 
 use fixture::*;
-use lighthouse_model::ucm::{Capability, EdgeKind, Node, Project, Resolution, Target};
+use lighthouse_model::ucm::{Capability, Node, Project, ReferenceKind, Resolution, Target};
 
 #[test]
 fn provider_claims_go_files_and_offers_semantic_edges() {
@@ -20,9 +20,8 @@ fn provider_claims_go_files_and_offers_semantic_edges() {
     assert_eq!(
         manifest.capabilities,
         [
-            Capability::SemanticEdges,
+            Capability::SemanticReferences,
             Capability::Extent,
-            Capability::ReferenceSites,
             Capability::Overlays,
             Capability::SourceAst,
             Capability::Comments
@@ -114,7 +113,7 @@ fn module_is_the_package_directory_and_imports_resolve_to_project_modules() {
     assert_eq!(fragment.modules[0].name.as_deref(), Some("store"));
     assert_eq!(fragment.modules[0].test_of, None);
     assert_eq!(
-        edges(&fragment, EdgeKind::Imports, "internal/store"),
+        edges(&fragment, ReferenceKind::Import, "internal/store"),
         ["fmt", "internal/util"]
     );
 }
@@ -127,7 +126,7 @@ fn imports_of_packages_that_failed_to_load_still_map_into_the_project() {
     };
     let indexed = f.index();
     assert_eq!(
-        edges(&f.fragment(&indexed, "p.go"), EdgeKind::Imports, "."),
+        edges(&f.fragment(&indexed, "p.go"), ReferenceKind::Import, "."),
         ["internal/missing"]
     );
     assert!(
@@ -146,16 +145,16 @@ fn calls_and_references_resolve_through_types_and_leave_out_targets_outside_the_
     let indexed = f.index();
     let fragment = f.fragment(&indexed, "internal/store/store.go");
     assert_eq!(
-        edges(&fragment, EdgeKind::Calls, "Store::Get"),
+        edges(&fragment, ReferenceKind::Call, "Store::Get"),
         ["internal/util::Zero", "internal/store::helper"]
     );
     assert_eq!(
-        edges(&fragment, EdgeKind::References, "Store::Get"),
+        edges(&fragment, ReferenceKind::Read, "Store::Get"),
         ["internal/store::Store::items"]
     );
     assert!(
         fragment
-            .edges
+            .references
             .iter()
             .all(|e| e.resolution == Resolution::Semantic)
     );
@@ -169,8 +168,8 @@ fn local_declarations_shadow_package_symbols() {
     };
     let indexed = f.index();
     let fragment = f.fragment(&indexed, "p.go");
-    assert!(edges(&fragment, EdgeKind::Calls, "::f#").is_empty());
-    assert_eq!(edges(&fragment, EdgeKind::Calls, "::g#"), [".::helper"]);
+    assert!(edges(&fragment, ReferenceKind::Call, "::f#").is_empty());
+    assert_eq!(edges(&fragment, ReferenceKind::Call, "::g#"), [".::helper"]);
 }
 
 #[test]
@@ -198,13 +197,14 @@ func New() *A { return &A{secret: 2} }
     let indexed = f.index();
     let fragment = f.fragment(&indexed, "p.go");
     assert_eq!(
-        edges(&fragment, EdgeKind::Calls, "A::Use"),
+        edges(&fragment, ReferenceKind::Call, "A::Use"),
         [".::B::run", ".::A::Use"]
     );
     assert_eq!(
-        edges(&fragment, EdgeKind::References, "::New#"),
-        [".::A::secret", ".::A"]
+        edges(&fragment, ReferenceKind::Read, "::New#"),
+        [".::A::secret"]
     );
+    assert_eq!(edges(&fragment, ReferenceKind::Type, "::New#"), [".::A"]);
 }
 
 #[test]
@@ -221,15 +221,18 @@ fn merge_resolves_same_package_targets_across_files() {
     };
     let project = Project::merge(f.index().fragments);
     let calls: Vec<_> = project
-        .edges
+        .references
         .iter()
-        .filter(|e| e.kind == EdgeKind::Calls)
+        .filter(|e| e.kind == ReferenceKind::Call)
         .map(|e| target(&e.to))
         .collect();
     assert_eq!(calls, ["pkg::A#function", "pkg::b#function"]);
     assert!(
-        project.edges.iter().any(|e| e.kind == EdgeKind::Imports
-            && e.to == Target::Resolved(Node::Module("pkg".to_owned())))
+        project
+            .references
+            .iter()
+            .any(|e| e.kind == ReferenceKind::Import
+                && e.to == Target::Resolved(Node::Module("pkg".to_owned())))
     );
     let b = project.symbols.iter().find(|s| s.name == "b").unwrap();
     assert_eq!(project.callers(&b.id).len(), 1);
@@ -382,7 +385,7 @@ func use() []int { return Map[string, int](nil, func(s string) int { return len(
         [(".::Shape#interface", true), (".::Namer#interface", false)],
         "single-method interfaces are skipped"
     );
-    assert_eq!(edges(&fragment, EdgeKind::Calls, "::use#"), [".::Map"]);
+    assert_eq!(edges(&fragment, ReferenceKind::Call, "::use#"), [".::Map"]);
 }
 
 #[test]

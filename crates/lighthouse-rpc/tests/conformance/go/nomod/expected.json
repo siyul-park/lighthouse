@@ -2,7 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [],
       "file": {
         "path": "other/b.go"
       },
@@ -24,6 +23,7 @@
           "path": "other"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -72,7 +72,6 @@
           "text": "// A is exported."
         }
       ],
-      "edges": [],
       "file": {
         "path": "pkg/a.go"
       },
@@ -94,6 +93,7 @@
           "path": "pkg"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "A is exported.",

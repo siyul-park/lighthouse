@@ -25,7 +25,7 @@ The Python language provider: parses each file with the `ast` of the interpreter
 | `tests` | `test_*` functions, `Test*` classes, `unittest.TestCase` methods; `parametrize` and loops over literal rows are tables; `nesting` counts the test classes around a test |
 | `comments` | every comment (the host reads the `@generated` and `DO NOT EDIT` headers) |
 
-Capabilities: `semantic-edges` (partial: annotations, imports and local inference only), `extent`, `reference-sites`, `overlays`.
+Capabilities: `semantic-references` (partial: annotations, imports and local inference only), `extent`, `overlays`.
 
 ## Project model
 

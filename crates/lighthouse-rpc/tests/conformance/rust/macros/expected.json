@@ -2,98 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "symbol": "macros::std_macros#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 22,
-              "line": 20
-            },
-            "start": {
-              "col": 16,
-              "line": 20
-            }
-          },
-          "to": "macros::helper#function"
-        },
-        {
-          "from": {
-            "symbol": "macros::std_macros#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 30,
-              "line": 21
-            },
-            "start": {
-              "col": 25,
-              "line": 21
-            }
-          },
-          "to": "macros::other#function"
-        },
-        {
-          "from": {
-            "symbol": "macros::std_macros#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 25,
-              "line": 22
-            },
-            "start": {
-              "col": 20,
-              "line": 22
-            }
-          },
-          "to": "macros::other#function"
-        },
-        {
-          "from": {
-            "symbol": "macros::user_macro#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 27
-            },
-            "start": {
-              "col": 13,
-              "line": 27
-            }
-          },
-          "to": "macros::helper#function"
-        },
-        {
-          "from": {
-            "symbol": "macros::entry#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 11,
-              "line": 43
-            },
-            "start": {
-              "col": 5,
-              "line": 43
-            }
-          },
-          "to": "macros::helper#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -227,6 +135,98 @@
         {
           "name": "macros",
           "path": "macros"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "macros::std_macros#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 22,
+              "line": 20
+            },
+            "start": {
+              "col": 16,
+              "line": 20
+            }
+          },
+          "to": "macros::helper#function"
+        },
+        {
+          "from": {
+            "symbol": "macros::std_macros#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 30,
+              "line": 21
+            },
+            "start": {
+              "col": 25,
+              "line": 21
+            }
+          },
+          "to": "macros::other#function"
+        },
+        {
+          "from": {
+            "symbol": "macros::std_macros#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 25,
+              "line": 22
+            },
+            "start": {
+              "col": 20,
+              "line": 22
+            }
+          },
+          "to": "macros::other#function"
+        },
+        {
+          "from": {
+            "symbol": "macros::user_macro#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 27
+            },
+            "start": {
+              "col": 13,
+              "line": 27
+            }
+          },
+          "to": "macros::helper#function"
+        },
+        {
+          "from": {
+            "symbol": "macros::entry#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 43
+            },
+            "start": {
+              "col": 5,
+              "line": 43
+            }
+          },
+          "to": "macros::helper#function"
         }
       ],
       "symbols": [

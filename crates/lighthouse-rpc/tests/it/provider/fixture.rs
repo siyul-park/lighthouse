@@ -4,7 +4,7 @@
 use std::{fs, path::Path, time::Duration};
 
 use lighthouse_model::ucm::{
-    EdgeKind, File, Flow, FlowKind, Fragment, FunctionSummary, Methods, Node, Target,
+    File, Flow, FlowKind, Fragment, FunctionSummary, Methods, Node, ReferenceKind, Target,
 };
 use lighthouse_plugin::{Indexed, LanguageProvider, Plugin, Source, Unit, Workspace};
 use lighthouse_rpc::RpcPlugin;
@@ -153,9 +153,9 @@ pub(super) fn target(to: &Target) -> String {
 }
 
 /// Targets of edges of `kind` leaving the symbol or module whose id contains `from`.
-pub(super) fn edges(fragment: &Fragment, kind: EdgeKind, from: &str) -> Vec<String> {
+pub(super) fn edges(fragment: &Fragment, kind: ReferenceKind, from: &str) -> Vec<String> {
     fragment
-        .edges
+        .references
         .iter()
         .filter(|e| e.kind == kind)
         .filter(|e| match &e.from {

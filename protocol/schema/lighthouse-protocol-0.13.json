@@ -309,55 +309,6 @@
       ],
       "type": "object"
     },
-    "Edge": {
-      "description": "A directed relation between two code-model nodes.",
-      "properties": {
-        "from": {
-          "$ref": "#/$defs/Node"
-        },
-        "kind": {
-          "$ref": "#/$defs/EdgeKind"
-        },
-        "resolution": {
-          "$ref": "#/$defs/Resolution"
-        },
-        "site": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Span"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Where the reference occurs: the span of the identifier that names the\ntarget (capability `reference-sites`). The same relation used at\nseveral places is one edge per place. Added in 0.1 before 1.0."
-        },
-        "to": {
-          "description": "A module path, a symbol id, or a kind-less symbol id\n(`module::owner::name`) that names exactly one symbol.",
-          "type": "string"
-        },
-        "when": {
-          "$ref": "#/$defs/When",
-          "description": "When the use is evaluated: `call` (the default) when the code that\nholds it runs, `load` when it runs as the module executes, as the\ninitializer of a variable or a class field, a decorator, a class base\nor a default argument (Python), or the top-level code of the file. A\n`load` use of a name needs the name bound above it (languages that\ndeclare `ordered_declarations`)."
-        }
-      },
-      "required": [
-        "kind",
-        "from",
-        "to",
-        "resolution"
-      ],
-      "type": "object"
-    },
-    "EdgeKind": {
-      "description": "The relation an edge states between its endpoints.",
-      "enum": [
-        "calls",
-        "references",
-        "imports"
-      ],
-      "type": "string"
-    },
     "EditParams": {
       "description": "Params of `lighthouse/edit`: the agent changes the files of `dir` as the\nprompt says.",
       "properties": {
@@ -901,13 +852,6 @@
           },
           "type": "array"
         },
-        "edges": {
-          "default": [],
-          "items": {
-            "$ref": "#/$defs/Edge"
-          },
-          "type": "array"
-        },
         "file": {
           "$ref": "#/$defs/FileInfo"
         },
@@ -922,6 +866,13 @@
           "default": [],
           "items": {
             "$ref": "#/$defs/Module"
+          },
+          "type": "array"
+        },
+        "references": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Reference"
           },
           "type": "array"
         },
@@ -1242,7 +1193,7 @@
         },
         "capabilities": {
           "default": [],
-          "description": "Known values: `semantic-edges`, `extent`, `reference-sites`,\n`complete-references`, `overlays` and `source-ast`.\nHosts ignore unknown values. `comments` is not one: it is derived from\n`comments` above, and a manifest that lists it is refused.",
+          "description": "Known values: `semantic-references`, `extent`,\n`complete-references`, `overlays` and `source-ast`.\nHosts ignore unknown values. `comments` is not one: it is derived from\n`comments` above, and a manifest that lists it is refused.",
           "items": {
             "type": "string"
           },
@@ -1287,7 +1238,7 @@
           "type": "array"
         },
         "ordered_declarations": {
-          "description": "The language evaluates a file's declarations in the order they are\nwritten (Python, JavaScript, TypeScript): a name must be bound above\nthe code that uses it as the module loads. The host then keeps the\nedges whose `when` is `load` in order when it moves declarations;\nlanguages with order-free package scope (Go, Rust) leave it unset.",
+          "description": "The language evaluates a file's declarations in the order they are\nwritten (Python, JavaScript, TypeScript): a name must be bound above\nthe code that uses it as the module loads. The host then keeps the\nreferences whose `when` is `load` in order when it moves declarations;\nlanguages with order-free package scope (Go, Rust) leave it unset.",
           "type": "boolean"
         },
         "priority": {
@@ -1467,7 +1418,7 @@
       "type": "object"
     },
     "Node": {
-      "description": "An edge endpoint: a whole module or one symbol.",
+      "description": "A reference endpoint: a whole module or one symbol.",
       "oneOf": [
         {
           "additionalProperties": false,
@@ -1606,8 +1557,77 @@
       ],
       "type": "object"
     },
+    "Reference": {
+      "description": "One place where code names a declaration: a call, a read, a write, a type\nuse or an import. A name used at several places is one reference per place.",
+      "properties": {
+        "external": {
+          "description": "The target is declared outside the project, and is not looked up in it.\nThe provider says so; the host does not infer it.",
+          "type": "boolean"
+        },
+        "from": {
+          "$ref": "#/$defs/Node",
+          "description": "The declaration that holds the place: a symbol, or the module of the\nfile when the place is at the top level."
+        },
+        "kind": {
+          "$ref": "#/$defs/ReferenceKind"
+        },
+        "resolution": {
+          "$ref": "#/$defs/Resolution"
+        },
+        "span": {
+          "$ref": "#/$defs/Span",
+          "description": "The span of the identifier that names the target."
+        },
+        "to": {
+          "description": "A module path, a symbol id, or a kind-less symbol id\n(`module::owner::name`) that names exactly one symbol.",
+          "type": "string"
+        },
+        "when": {
+          "$ref": "#/$defs/When",
+          "description": "When the use is evaluated: `call` (the default) when the code that\nholds it runs, `load` when it runs as the module executes, as the\ninitializer of a variable or a class field, a decorator, a class base\nor a default argument (Python), or the top-level code of the file. A\n`load` use of a name needs the name bound above it (languages that\ndeclare `ordered_declarations`)."
+        }
+      },
+      "required": [
+        "kind",
+        "from",
+        "to",
+        "resolution",
+        "span"
+      ],
+      "type": "object"
+    },
+    "ReferenceKind": {
+      "description": "What a reference does with its target.",
+      "oneOf": [
+        {
+          "const": "call",
+          "description": "The name is called, constructed or used as a decorator.",
+          "type": "string"
+        },
+        {
+          "const": "read",
+          "description": "Everything else that uses the value of the name.",
+          "type": "string"
+        },
+        {
+          "const": "write",
+          "description": "The name is assigned, incremented or deleted; a compound assignment is\none write.",
+          "type": "string"
+        },
+        {
+          "const": "type",
+          "description": "The name is in a type position, a conversion, a composite literal or a\nbase.",
+          "type": "string"
+        },
+        {
+          "const": "import",
+          "description": "An import as written; its target is a module.",
+          "type": "string"
+        }
+      ]
+    },
     "Resolution": {
-      "description": "How reliable an edge's target is.",
+      "description": "How reliable a reference's target is.",
       "oneOf": [
         {
           "const": "semantic",
@@ -1621,7 +1641,7 @@
         },
         {
           "const": "heuristic",
-          "description": "A guess: the edge says the source may use the target, never that it\ndoes. Analyzers that count calls or dependencies ignore such edges; a\nrule asking whether something might be used may honor them.",
+          "description": "A guess: the reference says the source may use the target, never that it\ndoes. Analyzers that count calls or dependencies ignore such references; a\nrule asking whether something might be used may honor them.",
           "type": "string"
         }
       ]
@@ -1960,7 +1980,7 @@
           "type": "string"
         },
         "targets": {
-          "description": "Symbols the test calls or references, as edge targets.",
+          "description": "Symbols the test calls or references, as reference targets.",
           "items": {
             "type": "string"
           },
@@ -2305,7 +2325,7 @@
       "type": "string"
     },
     "When": {
-      "description": "When an edge's use is evaluated.",
+      "description": "When the use a reference states is evaluated.",
       "oneOf": [
         {
           "const": "call",

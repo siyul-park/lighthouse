@@ -2,44 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "pkg"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 17,
-              "line": 3
-            },
-            "start": {
-              "col": 8,
-              "line": 3
-            }
-          },
-          "to": "testing"
-        },
-        {
-          "from": {
-            "symbol": "pkg::TestHelper#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 11,
-              "line": 6
-            },
-            "start": {
-              "col": 5,
-              "line": 6
-            }
-          },
-          "to": "pkg::helper"
-        }
-      ],
       "file": {
         "path": "pkg/inside_test.go"
       },
@@ -73,6 +35,45 @@
         {
           "name": "pkg",
           "path": "pkg"
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "pkg"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 3
+            },
+            "start": {
+              "col": 8,
+              "line": 3
+            }
+          },
+          "to": "testing"
+        },
+        {
+          "from": {
+            "symbol": "pkg::TestHelper#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 6
+            },
+            "start": {
+              "col": 5,
+              "line": 6
+            }
+          },
+          "to": "pkg::helper"
         }
       ],
       "symbols": [
@@ -130,26 +131,6 @@
             }
           },
           "text": "// Run does the work."
-        }
-      ],
-      "edges": [
-        {
-          "from": {
-            "symbol": "pkg::Run#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 31,
-              "line": 4
-            },
-            "start": {
-              "col": 25,
-              "line": 4
-            }
-          },
-          "to": "pkg::helper"
         }
       ],
       "file": {
@@ -234,6 +215,26 @@
           "path": "pkg"
         }
       ],
+      "references": [
+        {
+          "from": {
+            "symbol": "pkg::Run#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 31,
+              "line": 4
+            },
+            "start": {
+              "col": 25,
+              "line": 4
+            }
+          },
+          "to": "pkg::helper"
+        }
+      ],
       "symbols": [
         {
           "doc": "Run does the work.",
@@ -295,62 +296,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "pkg[test]"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 11,
-              "line": 4
-            },
-            "start": {
-              "col": 2,
-              "line": 4
-            }
-          },
-          "to": "testing"
-        },
-        {
-          "from": {
-            "module": "pkg[test]"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 25,
-              "line": 6
-            },
-            "start": {
-              "col": 2,
-              "line": 6
-            }
-          },
-          "to": "pkg"
-        },
-        {
-          "from": {
-            "symbol": "pkg[test]::TestRun#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 12,
-              "line": 10
-            },
-            "start": {
-              "col": 9,
-              "line": 10
-            }
-          },
-          "to": "pkg::Run"
-        }
-      ],
       "file": {
         "path": "pkg/pkg_test.go"
       },
@@ -385,6 +330,63 @@
           "name": "pkg_test",
           "path": "pkg[test]",
           "test_of": "pkg"
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "pkg[test]"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 4
+            },
+            "start": {
+              "col": 2,
+              "line": 4
+            }
+          },
+          "to": "testing"
+        },
+        {
+          "from": {
+            "module": "pkg[test]"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 25,
+              "line": 6
+            },
+            "start": {
+              "col": 2,
+              "line": 6
+            }
+          },
+          "to": "pkg"
+        },
+        {
+          "from": {
+            "symbol": "pkg[test]::TestRun#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 12,
+              "line": 10
+            },
+            "start": {
+              "col": 9,
+              "line": 10
+            }
+          },
+          "to": "pkg::Run"
         }
       ],
       "symbols": [

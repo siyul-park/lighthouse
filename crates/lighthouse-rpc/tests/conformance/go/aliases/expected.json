@@ -73,44 +73,6 @@
           "text": "// Read returns the value count; its receiver is spelled through the alias."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "symbol": ".::Store::Read#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 46,
-              "line": 16
-            },
-            "start": {
-              "col": 42,
-              "line": 16
-            }
-          },
-          "to": ".::Store::data"
-        },
-        {
-          "from": {
-            "symbol": ".::count#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 39,
-              "line": 20
-            },
-            "start": {
-              "col": 35,
-              "line": 20
-            }
-          },
-          "to": ".::Store::Read"
-        }
-      ],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -234,6 +196,44 @@
         {
           "name": "aliases",
           "path": "."
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": ".::Store::Read#method"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 46,
+              "line": 16
+            },
+            "start": {
+              "col": 42,
+              "line": 16
+            }
+          },
+          "to": ".::Store::data"
+        },
+        {
+          "from": {
+            "symbol": ".::count#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 39,
+              "line": 20
+            },
+            "start": {
+              "col": 35,
+              "line": 20
+            }
+          },
+          "to": ".::Store::Read"
         }
       ],
       "symbols": [

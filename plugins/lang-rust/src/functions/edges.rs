@@ -82,7 +82,7 @@ impl Walker<'_> {
         if let Expr::Path(p) = &*c.func {
             let hit = self.hit(&p.path, Ns::Value);
             if let Some((kind, id)) = self.call_target(&hit) {
-                let recursive = kind == EdgeKind::Calls && id == self.id;
+                let recursive = kind == ReferenceKind::Call && id == self.id;
                 if let Some(at) = last_ident(&p.path) {
                     self.add(kind, id, at);
                 }
@@ -99,17 +99,17 @@ impl Walker<'_> {
         }
     }
 
-    fn call_target(&self, hit: &Hit) -> Option<(EdgeKind, String)> {
+    fn call_target(&self, hit: &Hit) -> Option<(ReferenceKind, String)> {
         match hit {
             Hit::Item(sym) => match sym.kind {
-                SymbolKind::Function => Some((EdgeKind::Calls, sym.id.clone())),
+                SymbolKind::Function => Some((ReferenceKind::Call, sym.id.clone())),
                 SymbolKind::Type | SymbolKind::Variant | SymbolKind::Const | SymbolKind::Var => {
-                    Some((EdgeKind::References, sym.id.clone()))
+                    Some((plain(sym.kind), sym.id.clone()))
                 }
                 _ => None,
             },
-            Hit::Assoc(sym, name) => self.assoc_target(sym, name, EdgeKind::Calls),
-            Hit::Nested(id) => Some((EdgeKind::Calls, id.clone())),
+            Hit::Assoc(sym, name) => self.assoc_target(sym, name, ReferenceKind::Call),
+            Hit::Nested(id) => Some((ReferenceKind::Call, id.clone())),
             Hit::Local | Hit::Unknown => None,
         }
     }
@@ -118,13 +118,13 @@ impl Walker<'_> {
         &self,
         sym: &Sym,
         name: &str,
-        method_kind: EdgeKind,
-    ) -> Option<(EdgeKind, String)> {
+        method_kind: ReferenceKind,
+    ) -> Option<(ReferenceKind, String)> {
         if let Some(id) = self.idx.method(sym, name) {
             return Some((method_kind, id));
         }
         let id = self.idx.assoc_const(sym, name)?;
-        Some((EdgeKind::References, id))
+        Some((ReferenceKind::Read, id))
     }
 
     pub(super) fn method_call(&mut self, m: &ExprMethodCall) {
@@ -133,7 +133,7 @@ impl Walker<'_> {
             Some(recv) => {
                 if let Some(id) = self.idx.method(&recv, &name) {
                     let recursive = id == self.id;
-                    self.add(EdgeKind::Calls, id, &m.method);
+                    self.add(ReferenceKind::Call, id, &m.method);
                     if recursive {
                         self.event(FlowKind::Recursion);
                     }
@@ -182,30 +182,36 @@ impl Walker<'_> {
                 continue;
             }
             for id in ids {
-                self.record(EdgeKind::References, id, Resolution::Heuristic, at);
+                self.record(ReferenceKind::Read, id, Resolution::Heuristic, at);
             }
         }
     }
 
     pub(super) fn path_value(&mut self, p: &ExprPath) {
         if p.qself.is_none() {
+            let written = std::mem::take(&mut self.assigned);
             let hit = self.hit(&p.path, Ns::Value);
             if let Some((kind, id)) = self.value_target(&hit)
                 && let Some(at) = last_ident(&p.path)
             {
+                let kind = if written && kind == ReferenceKind::Read {
+                    ReferenceKind::Write
+                } else {
+                    kind
+                };
                 self.add(kind, id, at);
             }
         }
         visit::visit_expr_path(self, p);
     }
 
-    fn value_target(&self, hit: &Hit) -> Option<(EdgeKind, String)> {
+    fn value_target(&self, hit: &Hit) -> Option<(ReferenceKind, String)> {
         match hit {
             Hit::Item(sym) if sym.kind != SymbolKind::Test => {
-                Some((EdgeKind::References, sym.id.clone()))
+                Some((plain(sym.kind), sym.id.clone()))
             }
-            Hit::Assoc(sym, name) => self.assoc_target(sym, name, EdgeKind::References),
-            Hit::Nested(id) => Some((EdgeKind::References, id.clone())),
+            Hit::Assoc(sym, name) => self.assoc_target(sym, name, ReferenceKind::Read),
+            Hit::Nested(id) => Some((ReferenceKind::Read, id.clone())),
             _ => None,
         }
     }
@@ -214,7 +220,7 @@ impl Walker<'_> {
         match self.hit(&s.path, Ns::Type) {
             Hit::Item(sym) if sym.kind == SymbolKind::Type => {
                 if let Some(at) = last_ident(&s.path) {
-                    self.add(EdgeKind::References, sym.id.clone(), at);
+                    self.add(ReferenceKind::Type, sym.id.clone(), at);
                 }
                 for field in &s.fields {
                     let Member::Named(name) = &field.member else {
@@ -222,13 +228,13 @@ impl Walker<'_> {
                     };
                     if let Some(found) = self.idx.field(&sym, &name.to_string()) {
                         let id = found.id.clone();
-                        self.add(EdgeKind::References, id, name);
+                        self.add(ReferenceKind::Read, id, name);
                     }
                 }
             }
             Hit::Item(sym) if sym.kind == SymbolKind::Variant => {
                 if let Some(at) = last_ident(&s.path) {
-                    self.add(EdgeKind::References, sym.id.clone(), at);
+                    self.add(ReferenceKind::Type, sym.id.clone(), at);
                 }
             }
             _ => {}
@@ -237,11 +243,17 @@ impl Walker<'_> {
     }
 
     pub(super) fn field_access(&mut self, f: &syn::ExprField) {
+        let written = std::mem::take(&mut self.assigned);
         if let (Some(owner), Member::Named(name)) = (self.expr_hint(&f.base), &f.member)
             && let Some(found) = self.idx.field(&owner, &name.to_string())
         {
             let id = found.id.clone();
-            self.add(EdgeKind::References, id, name);
+            let kind = if written {
+                ReferenceKind::Write
+            } else {
+                ReferenceKind::Read
+            };
+            self.add(kind, id, name);
         }
         visit::visit_expr_field(self, f);
     }
@@ -279,7 +291,7 @@ impl Walker<'_> {
                 };
                 let hit = self.hit(&p.path, Ns::Value);
                 match self.call_target(&hit)? {
-                    (EdgeKind::Calls, id) => Some(id),
+                    (ReferenceKind::Call, id) => Some(id),
                     _ => None,
                 }
             }
@@ -318,4 +330,26 @@ fn same_names<'e>(names: &[String], args: impl Iterator<Item = &'e Expr>, skip: 
             .iter()
             .zip(names)
             .all(|(a, n)| matches!(a, Expr::Path(p) if p.path.is_ident(n)))
+}
+
+/// The kind of a use of a declaration that is neither a call nor an assignment:
+/// a type is used as a type, anything else is read.
+pub(super) fn plain(kind: SymbolKind) -> ReferenceKind {
+    if matches!(kind, SymbolKind::Type | SymbolKind::Interface) {
+        ReferenceKind::Type
+    } else {
+        ReferenceKind::Read
+    }
+}
+
+impl Walker<'_> {
+    /// `left = right` or `left += right`: a path or field on the left is
+    /// written, whatever the left holds inside is read as usual.
+    pub(super) fn assignment(&mut self, left: &Expr, right: &Expr) {
+        let target = peel(left);
+        self.assigned = matches!(target, Expr::Path(_) | Expr::Field(_));
+        self.visit_expr(target);
+        self.assigned = false;
+        self.visit_expr(right);
+    }
 }

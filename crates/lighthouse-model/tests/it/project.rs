@@ -7,9 +7,9 @@ use std::{
 use lighthouse_model::{
     Document, Position, Span, TestScope,
     ucm::{
-        Applicability, Comment, Edge, EdgeKind, File, Fragment, FunctionSummary, Module, Node,
-        Project, Region, Resolution, Symbol, SymbolId, SymbolKind, Target, TestCase, TestStyle,
-        Visibility,
+        Applicability, Comment, File, Fragment, FunctionSummary, Module, Node, Project, Reference,
+        ReferenceKind, Region, Resolution, Symbol, SymbolId, SymbolKind, Target, TestCase,
+        TestStyle, Visibility,
     },
 };
 
@@ -30,14 +30,15 @@ fn symbol(module: &str, name: &str) -> Symbol {
     }
 }
 
-fn call(from: &Symbol, to: &str) -> Edge {
-    Edge {
-        kind: EdgeKind::Calls,
+fn call(from: &Symbol, to: &str) -> Reference {
+    Reference {
+        kind: ReferenceKind::Call,
         from: Node::Symbol(from.id.clone()),
         to: Target::Path(to.to_owned()),
         resolution: Resolution::Syntactic,
-        site: None,
+        span: Span::at(1, 1),
         when: Default::default(),
+        external: false,
     }
 }
 
@@ -117,7 +118,7 @@ fn merge_resolves_cross_fragment_targets_and_keeps_unknown_paths() {
     let b = symbol("b", "g");
     let first = Fragment {
         symbols: vec![a.clone()],
-        edges: vec![call(&a, b.id.as_str()), call(&a, "external::h#function")],
+        references: vec![call(&a, b.id.as_str()), call(&a, "external::h#function")],
         ..Fragment::default()
     };
     let second = Fragment {
@@ -126,9 +127,12 @@ fn merge_resolves_cross_fragment_targets_and_keeps_unknown_paths() {
     };
     let project = Project::merge([second.clone(), first, second]);
     assert_eq!(project.symbols.len(), 2);
-    assert_eq!(project.edges[0].to, Target::Resolved(Node::Symbol(b.id)));
     assert_eq!(
-        project.edges[1].to,
+        project.references[0].to,
+        Target::Resolved(Node::Symbol(b.id))
+    );
+    assert_eq!(
+        project.references[1].to,
         Target::Path("external::h#function".to_owned())
     );
 }
@@ -161,25 +165,29 @@ fn kind_less_paths_resolve_only_when_they_name_one_symbol() {
     method.id = SymbolId::new("p", &["T"], "x", SymbolKind::Method);
     let fragment = Fragment {
         symbols: vec![f.clone(), field.clone(), method],
-        edges: vec![call(&f, "p::f"), call(&f, "p::T::x"), call(&f, "p::none")],
+        references: vec![call(&f, "p::f"), call(&f, "p::T::x"), call(&f, "p::none")],
         ..Fragment::default()
     };
     let project = Project::merge([fragment]);
-    assert_eq!(project.edges[0].to, Target::Resolved(Node::Symbol(f.id)));
-    assert_eq!(project.edges[1].to, Target::Path("p::T::x".to_owned()));
-    assert_eq!(project.edges[2].to, Target::Path("p::none".to_owned()));
+    assert_eq!(
+        project.references[0].to,
+        Target::Resolved(Node::Symbol(f.id))
+    );
+    assert_eq!(project.references[1].to, Target::Path("p::T::x".to_owned()));
+    assert_eq!(project.references[2].to, Target::Path("p::none".to_owned()));
 }
 
 #[test]
-fn module_paths_and_duplicate_edges_are_handled() {
+fn module_paths_resolve_and_a_repeated_import_is_a_reference_each() {
     let a = symbol("a", "f");
-    let import = Edge {
-        kind: EdgeKind::Imports,
+    let import = Reference {
+        kind: ReferenceKind::Import,
         from: Node::Module("a".to_owned()),
         to: Target::Path("b".to_owned()),
         resolution: Resolution::Syntactic,
-        site: None,
+        span: Span::at(1, 1),
         when: Default::default(),
+        external: false,
     };
     let fragment = |module: &str| Fragment {
         modules: vec![Module {
@@ -189,7 +197,7 @@ fn module_paths_and_duplicate_edges_are_handled() {
             language: None,
             example: false,
         }],
-        edges: vec![import.clone()],
+        references: vec![import.clone()],
         ..Fragment::default()
     };
     let project = Project::merge([
@@ -200,24 +208,55 @@ fn module_paths_and_duplicate_edges_are_handled() {
             ..Fragment::default()
         },
     ]);
-    assert_eq!(project.edges.len(), 1);
+    assert_eq!(project.references.len(), 2);
+    for reference in &project.references {
+        assert_eq!(reference.to, Target::Resolved(Node::Module("b".to_owned())));
+    }
+}
+
+#[test]
+fn an_external_import_is_not_looked_up_among_the_modules_of_the_project() {
+    let import = |external: bool| Reference {
+        kind: ReferenceKind::Import,
+        from: Node::Module("app".to_owned()),
+        to: Target::Path("errors".to_owned()),
+        resolution: Resolution::Semantic,
+        span: Span::at(1, 1),
+        when: Default::default(),
+        external,
+    };
+    let module = |path: &str| Module {
+        path: path.to_owned(),
+        name: None,
+        test_of: None,
+        language: None,
+        example: false,
+    };
+    let project = Project::merge([Fragment {
+        modules: vec![module("app"), module("errors")],
+        references: vec![import(true), import(false)],
+        ..Fragment::default()
+    }]);
+
+    assert_eq!(project.references[0].to, Target::Path("errors".to_owned()));
     assert_eq!(
-        project.edges[0].to,
-        Target::Resolved(Node::Module("b".to_owned()))
+        project.references[1].to,
+        Target::Resolved(Node::Module("errors".to_owned()))
     );
 }
 
 #[test]
-fn a_module_edge_remembers_the_file_of_the_first_fragment_that_has_it() {
-    let import = |to: &str| Edge {
-        kind: EdgeKind::Imports,
+fn a_reference_remembers_the_file_of_the_fragment_that_has_it() {
+    let import = |to: &str| Reference {
+        kind: ReferenceKind::Import,
         from: Node::Module("a".to_owned()),
         to: Target::Path(to.to_owned()),
         resolution: Resolution::Syntactic,
-        site: None,
+        span: Span::at(1, 1),
         when: Default::default(),
+        external: false,
     };
-    let fragment = |path: &str, edges: Vec<Edge>| Fragment {
+    let fragment = |path: &str, references: Vec<Reference>| Fragment {
         files: vec![File {
             path: path.into(),
             lang: "go".to_owned(),
@@ -226,18 +265,18 @@ fn a_module_edge_remembers_the_file_of_the_first_fragment_that_has_it() {
             attributes: Default::default(),
             ..Default::default()
         }],
-        edges,
+        references,
         ..Fragment::default()
     };
     let project = Project::merge([
         fragment("a/one.go", vec![import("b")]),
         fragment("a/two.go", vec![import("b"), import("c")]),
         Fragment {
-            edges: vec![import("d")],
+            references: vec![import("d")],
             ..Fragment::default()
         },
     ]);
-    let origins: Vec<Option<&Path>> = (0..project.edges.len())
+    let origins: Vec<Option<&Path>> = (0..project.references.len())
         .map(|at| project.origin(at))
         .collect();
     assert_eq!(
@@ -246,24 +285,26 @@ fn a_module_edge_remembers_the_file_of_the_first_fragment_that_has_it() {
             None,
             Some(Path::new("a/one.go")),
             Some(Path::new("a/two.go")),
+            Some(Path::new("a/two.go")),
         ]
     );
 }
 
 #[test]
-fn an_import_at_several_sites_is_one_edge_with_the_site_of_the_first_file_in_path_order() {
-    let import = |line: u32| Edge {
-        kind: EdgeKind::Imports,
+fn an_import_at_several_places_is_one_reference_per_place_in_the_order_of_the_files() {
+    let import = |line: u32| Reference {
+        kind: ReferenceKind::Import,
         from: Node::Module("a".to_owned()),
         to: Target::Path("b".to_owned()),
         resolution: Resolution::Syntactic,
-        site: Some(Span {
+        span: Span {
             start: Position { line, col: 1 },
             end: Position { line, col: 9 },
-        }),
+        },
         when: Default::default(),
+        external: false,
     };
-    let fragment = |path: &str, edges: Vec<Edge>| Fragment {
+    let fragment = |path: &str, references: Vec<Reference>| Fragment {
         files: vec![File {
             path: path.into(),
             lang: "go".to_owned(),
@@ -272,7 +313,7 @@ fn an_import_at_several_sites_is_one_edge_with_the_site_of_the_first_file_in_pat
             attributes: Default::default(),
             ..Default::default()
         }],
-        edges,
+        references,
         ..Fragment::default()
     };
     // The providers answered out of path order.
@@ -280,9 +321,21 @@ fn an_import_at_several_sites_is_one_edge_with_the_site_of_the_first_file_in_pat
         fragment("a/two.go", vec![import(3)]),
         fragment("a/one.go", vec![import(5), import(7)]),
     ]);
-    assert_eq!(project.edges.len(), 1);
-    assert_eq!(project.edges[0].site.map(|s| s.start.line), Some(5));
-    assert_eq!(project.origin(0), Some(Path::new("a/one.go")));
+    let lines: Vec<u32> = project
+        .references
+        .iter()
+        .map(|r| r.span.start.line)
+        .collect();
+    assert_eq!(lines, [5, 7, 3]);
+    let origins: Vec<_> = (0..3).map(|at| project.origin(at)).collect();
+    assert_eq!(
+        origins,
+        [
+            Some(Path::new("a/one.go")),
+            Some(Path::new("a/one.go")),
+            Some(Path::new("a/two.go"))
+        ]
+    );
 }
 
 #[test]
@@ -308,7 +361,7 @@ fn project_indexes_answer_by_file_symbol_and_call_graph() {
             example: false,
         }],
         symbols: vec![a.clone(), b.clone(), c.clone()],
-        edges: vec![
+        references: vec![
             call(&a, b.id.as_str()),
             call(&a, b.id.as_str()),
             call(&b, c.id.as_str()),
@@ -398,7 +451,7 @@ fn fixture(lang: &str, extension: &str) -> Fragment {
             language: None,
             example: false,
         }],
-        edges: vec![call(&main, "fixtures/x::run")],
+        references: vec![call(&main, "fixtures/x::run")],
         symbols: vec![run, main],
         ..Fragment::default()
     }
@@ -430,7 +483,7 @@ fn a_module_path_one_language_declares_keeps_its_id() {
     let mut other = fixture("python", "py");
     other.modules[0].path = "fixtures/y".to_owned();
     other.symbols.clear();
-    other.edges.clear();
+    other.references.clear();
 
     let project = Project::merge([fixture("typescript", "js"), other]);
 
@@ -446,30 +499,31 @@ fn ambiguous_call_targets_prefer_callables_and_other_kinds_stay_unresolved_with_
     let method = kinded("p", "T", "x", SymbolKind::Method, "p/a.go");
     let var = kinded("p", "T", "y", SymbolKind::Var, "p/a.go");
     let konst = kinded("p", "T", "y", SymbolKind::Const, "p/a.go");
-    let edge = |kind, to: &str| Edge {
+    let edge = |kind, to: &str| Reference {
         kind,
         from: Node::Symbol(caller.id.clone()),
         to: Target::Path(to.to_owned()),
         resolution: Resolution::Syntactic,
-        site: None,
+        span: Span::at(1, 1),
         when: Default::default(),
+        external: false,
     };
     let project = Project::merge([Fragment {
         symbols: vec![caller.clone(), field, method.clone(), var, konst],
-        edges: vec![
-            edge(EdgeKind::Calls, "p::T::x"),
-            edge(EdgeKind::References, "p::T::x"),
-            edge(EdgeKind::Calls, "p::T::y"),
+        references: vec![
+            edge(ReferenceKind::Call, "p::T::x"),
+            edge(ReferenceKind::Read, "p::T::x"),
+            edge(ReferenceKind::Call, "p::T::y"),
         ],
         ..Fragment::default()
     }]);
-    let to: Vec<_> = project.edges.iter().map(|e| e.to.clone()).collect();
+    let to: Vec<_> = project.references.iter().map(|e| e.to.clone()).collect();
     assert_eq!(to[0], Target::Resolved(Node::Symbol(method.id)));
     assert_eq!(to[1], Target::Path("p::T::x".to_owned()));
     assert_eq!(to[2], Target::Path("p::T::y".to_owned()));
     assert_eq!(
         project.notices(),
-        ["2 edge target(s) matched several symbols and stayed unresolved"]
+        ["2 reference target(s) matched several symbols and stayed unresolved"]
     );
 }
 
@@ -478,20 +532,21 @@ fn references_index_lists_value_uses_not_calls() {
     let a = symbol("m", "a");
     let b = symbol("m", "b");
     let c = symbol("m", "c");
-    let edge = |kind, from: &Symbol, to: &Symbol| Edge {
+    let edge = |kind, from: &Symbol, to: &Symbol| Reference {
         kind,
         from: Node::Symbol(from.id.clone()),
         to: Target::Path(to.id.as_str().to_owned()),
         resolution: Resolution::Syntactic,
-        site: None,
+        span: Span::at(1, 1),
         when: Default::default(),
+        external: false,
     };
     let project = Project::merge([Fragment {
         symbols: vec![a.clone(), b.clone(), c.clone()],
-        edges: vec![
-            edge(EdgeKind::Calls, &a, &c),
-            edge(EdgeKind::References, &b, &c),
-            edge(EdgeKind::References, &c, &c),
+        references: vec![
+            edge(ReferenceKind::Call, &a, &c),
+            edge(ReferenceKind::Read, &b, &c),
+            edge(ReferenceKind::Read, &c, &c),
         ],
         ..Fragment::default()
     }]);
@@ -520,17 +575,18 @@ fn symbol_ids_built_elsewhere_must_follow_the_format() {
 fn heuristic_edges_are_possible_uses_not_calls() {
     let a = symbol("a", "f");
     let b = symbol("a", "g");
-    let guess = |kind| Edge {
+    let guess = |kind| Reference {
         kind,
         from: Node::Symbol(a.id.clone()),
         to: Target::Path(b.id.as_str().to_owned()),
         resolution: Resolution::Heuristic,
-        site: None,
+        span: Span::at(1, 1),
         when: Default::default(),
+        external: false,
     };
     let project = Project::merge([Fragment {
         symbols: vec![a.clone(), b.clone()],
-        edges: vec![guess(EdgeKind::Calls), guess(EdgeKind::References)],
+        references: vec![guess(ReferenceKind::Call), guess(ReferenceKind::Read)],
         ..Fragment::default()
     }]);
     assert!(project.callers(&b.id).is_empty());
@@ -604,7 +660,7 @@ fn indexes_answer_uses_members_and_tests_by_module() {
     };
     let project = Project::merge([Fragment {
         symbols: vec![ty.clone(), method.clone(), user.clone(), test.clone()],
-        edges: vec![
+        references: vec![
             call(&user, method.id.as_str()),
             call(&user, user.id.as_str()),
         ],
@@ -649,17 +705,17 @@ fn project_edges_from_lists_the_edges_that_start_at_a_symbol() {
     let project = Project::merge([Fragment {
         files: vec![file_of(&a), file_of(&b)],
         symbols: vec![a.clone(), b.clone()],
-        edges: vec![call(&a, "m::b#function"), call(&b, "m::a#function")],
+        references: vec![call(&a, "m::b#function"), call(&b, "m::a#function")],
         ..Fragment::default()
     }]);
 
-    let from_a: Vec<_> = project.edges_from(&a.id).collect();
+    let from_a: Vec<_> = project.references_from(&a.id).collect();
 
     assert_eq!(from_a.len(), 1);
     assert_eq!(from_a[0].from, Node::Symbol(a.id.clone()));
     assert_eq!(
         project
-            .edges_from(&SymbolId::new("m", &[], "none", SymbolKind::Function))
+            .references_from(&SymbolId::new("m", &[], "none", SymbolKind::Function))
             .count(),
         0
     );
@@ -793,27 +849,29 @@ fn code_in_a_host_file_of_examples_is_example_code_in_any_module() {
     let g = symbol("pkg", "g");
     let mut shown = symbol("pkg", "shown");
     shown.file = PathBuf::from("README.md");
-    let fence_call = Edge {
-        kind: EdgeKind::Calls,
+    let fence_call = Reference {
+        kind: ReferenceKind::Call,
         from: Node::Symbol(shown.id.clone()),
         to: Target::Path(f.id.as_str().to_owned()),
         resolution: Resolution::Semantic,
-        site: None,
+        span: Span::at(1, 1),
         when: Default::default(),
+        external: false,
     };
-    let own_call = Edge {
-        kind: EdgeKind::Calls,
+    let own_call = Reference {
+        kind: ReferenceKind::Call,
         from: Node::Symbol(g.id.clone()),
         to: Target::Path(f.id.as_str().to_owned()),
         resolution: Resolution::Semantic,
-        site: None,
+        span: Span::at(1, 1),
         when: Default::default(),
+        external: false,
     };
     let project = Project::merge([
         host(&[("regions", "go:example")]),
         Fragment {
             symbols: vec![f.clone(), g.clone(), shown.clone()],
-            edges: vec![fence_call, own_call],
+            references: vec![fence_call, own_call],
             files: vec![file_of(&f)],
             ..Fragment::default()
         },
@@ -830,21 +888,22 @@ fn a_syntactic_edge_to_a_bare_name_reaches_the_one_symbol_of_the_project_so_name
     let twin_a = symbol("a", "Twin");
     let twin_b = symbol("b", "Twin");
     let user = symbol("pkg", "user");
-    let to = |name: &str| Edge {
-        kind: EdgeKind::Calls,
+    let to = |name: &str| Reference {
+        kind: ReferenceKind::Call,
         from: Node::Symbol(user.id.clone()),
         to: Target::Path(name.to_owned()),
         resolution: Resolution::Syntactic,
-        site: None,
+        span: Span::at(1, 1),
         when: Default::default(),
+        external: false,
     };
     let project = Project::merge([Fragment {
         symbols: vec![f.clone(), twin_a, twin_b, user.clone()],
-        edges: vec![to("Parse"), to("Twin"), to("Missing")],
+        references: vec![to("Parse"), to("Twin"), to("Missing")],
         ..Fragment::default()
     }]);
 
-    let targets: Vec<&Target> = project.edges.iter().map(|edge| &edge.to).collect();
+    let targets: Vec<&Target> = project.references.iter().map(|edge| &edge.to).collect();
     assert!(targets.contains(&&Target::Resolved(Node::Symbol(f.id))));
     assert!(targets.contains(&&Target::Path("Twin".to_owned())));
     assert!(targets.contains(&&Target::Path("Missing".to_owned())));
@@ -941,4 +1000,15 @@ fn a_file_attribute_is_text_on_a_command_line() {
         lighthouse_model::ucm::text_of(&serde_json::json!([1])),
         "[1]"
     );
+}
+
+#[test]
+fn a_read_a_write_and_a_type_are_uses_but_a_call_and_an_import_are_not() {
+    let uses: Vec<&str> = ReferenceKind::ALL
+        .iter()
+        .filter(|kind| kind.is_use())
+        .map(|kind| kind.as_str())
+        .collect();
+
+    assert_eq!(uses, ["read", "write", "type"]);
 }

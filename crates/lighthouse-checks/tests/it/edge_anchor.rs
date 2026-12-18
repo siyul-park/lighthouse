@@ -6,10 +6,10 @@ use crate::{
     support::World,
 };
 use lighthouse_checks::Checks;
-use lighthouse_model::ucm::{EdgeKind, SymbolKind};
+use lighthouse_model::ucm::{ReferenceKind, SymbolKind};
 use serde_json::json;
 
-const IMPORTS_INFRA: &str = "select: edge\nwhere: 'object.kind == \"imports\" && object.to.module == \"infra\"'\nmessage: 'imports infra'";
+const IMPORTS_INFRA: &str = "select: edge\nwhere: 'object.kind == \"import\" && object.to.module == \"infra\"'\nmessage: 'imports infra'";
 
 /// A project with a module `infra` that declares a function.
 fn world() -> World {
@@ -38,25 +38,16 @@ fn an_import_of_a_module_without_symbols_is_judged_at_its_site() {
 }
 
 #[test]
-fn an_import_without_a_site_is_reported_at_the_top_of_its_file() {
-    let mut w = world();
-    w.module("root", None, None);
-    w.import_in("root/lib.ucm", "root", "infra", None);
-    let found = found(&imports_infra("project"), &w);
-    assert_eq!(found, [("root/lib.ucm".to_owned(), 1)]);
-}
-
-#[test]
 fn an_edge_of_a_symbol_is_reported_at_its_site() {
     let plugin = local(
         "project",
-        "select: edge\nwhere: 'object.kind == \"calls\"'\nmessage: 'calls'",
+        "select: edge\nwhere: 'object.kind == \"call\"'\nmessage: 'calls'",
     )
     .unwrap();
     let mut w = world();
     let run = w.func("domain", "Run", "domain/a.ucm");
     let save = w.func("infra", "Other", "infra/a.ucm");
-    w.edge_at(EdgeKind::Calls, &run, &save, 12);
+    w.edge_at(ReferenceKind::Call, &run, &save, 12);
     assert_eq!(found(&plugin, &w), [("domain/a.ucm".to_owned(), 12)]);
 }
 

@@ -2,207 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "refs"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 17,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "functools"
-        },
-        {
-          "from": {
-            "symbol": "refs::dynamic#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 18
-            },
-            "start": {
-              "col": 11,
-              "line": 18
-            }
-          },
-          "to": "refs::Engine::stop#method"
-        },
-        {
-          "from": {
-            "symbol": "refs::dynamic#function"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 27,
-              "line": 19
-            },
-            "start": {
-              "col": 20,
-              "line": 19
-            }
-          },
-          "to": "refs::Engine::start#method"
-        },
-        {
-          "from": {
-            "symbol": "refs::dynamic#function"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 27,
-              "line": 19
-            },
-            "start": {
-              "col": 20,
-              "line": 19
-            }
-          },
-          "to": "refs::Boat::start#method"
-        },
-        {
-          "from": {
-            "symbol": "refs::typed#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 25,
-              "line": 23
-            },
-            "start": {
-              "col": 19,
-              "line": 23
-            }
-          },
-          "to": "refs::Engine#type",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "refs::typed#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 17,
-              "line": 24
-            },
-            "start": {
-              "col": 12,
-              "line": 24
-            }
-          },
-          "to": "refs::Engine::start#method"
-        },
-        {
-          "from": {
-            "symbol": "refs::inferred#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 20,
-              "line": 29
-            },
-            "start": {
-              "col": 14,
-              "line": 29
-            }
-          },
-          "to": "refs::Engine#type"
-        },
-        {
-          "from": {
-            "symbol": "refs::inferred#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 16,
-              "line": 30
-            },
-            "start": {
-              "col": 12,
-              "line": 30
-            }
-          },
-          "to": "refs::Engine::stop#method"
-        },
-        {
-          "from": {
-            "symbol": "refs::cached#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 18,
-              "line": 36
-            },
-            "start": {
-              "col": 12,
-              "line": 36
-            }
-          },
-          "to": "refs::Engine#type"
-        },
-        {
-          "from": {
-            "symbol": "refs::cached#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 26,
-              "line": 36
-            },
-            "start": {
-              "col": 21,
-              "line": 36
-            }
-          },
-          "to": "refs::Engine::start#method"
-        },
-        {
-          "from": {
-            "symbol": "refs::value#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 18,
-              "line": 40
-            },
-            "start": {
-              "col": 12,
-              "line": 40
-            }
-          },
-          "to": "refs::Engine#type"
-        }
-      ],
       "file": {
         "path": "refs.py"
       },
@@ -364,6 +163,208 @@
       "modules": [
         {
           "path": "refs"
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "refs"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "functools"
+        },
+        {
+          "from": {
+            "symbol": "refs::dynamic#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 18
+            },
+            "start": {
+              "col": 11,
+              "line": 18
+            }
+          },
+          "to": "refs::Engine::stop#method"
+        },
+        {
+          "from": {
+            "symbol": "refs::dynamic#function"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 27,
+              "line": 19
+            },
+            "start": {
+              "col": 20,
+              "line": 19
+            }
+          },
+          "to": "refs::Engine::start#method"
+        },
+        {
+          "from": {
+            "symbol": "refs::dynamic#function"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 27,
+              "line": 19
+            },
+            "start": {
+              "col": 20,
+              "line": 19
+            }
+          },
+          "to": "refs::Boat::start#method"
+        },
+        {
+          "from": {
+            "symbol": "refs::typed#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 25,
+              "line": 23
+            },
+            "start": {
+              "col": 19,
+              "line": 23
+            }
+          },
+          "to": "refs::Engine#type",
+          "when": "load"
+        },
+        {
+          "from": {
+            "symbol": "refs::typed#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 24
+            },
+            "start": {
+              "col": 12,
+              "line": 24
+            }
+          },
+          "to": "refs::Engine::start#method"
+        },
+        {
+          "from": {
+            "symbol": "refs::inferred#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 20,
+              "line": 29
+            },
+            "start": {
+              "col": 14,
+              "line": 29
+            }
+          },
+          "to": "refs::Engine#type"
+        },
+        {
+          "from": {
+            "symbol": "refs::inferred#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 30
+            },
+            "start": {
+              "col": 12,
+              "line": 30
+            }
+          },
+          "to": "refs::Engine::stop#method"
+        },
+        {
+          "from": {
+            "symbol": "refs::cached#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 36
+            },
+            "start": {
+              "col": 12,
+              "line": 36
+            }
+          },
+          "to": "refs::Engine#type"
+        },
+        {
+          "from": {
+            "symbol": "refs::cached#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 26,
+              "line": 36
+            },
+            "start": {
+              "col": 21,
+              "line": 36
+            }
+          },
+          "to": "refs::Engine::start#method"
+        },
+        {
+          "from": {
+            "symbol": "refs::value#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 40
+            },
+            "start": {
+              "col": 12,
+              "line": 40
+            }
+          },
+          "to": "refs::Engine#type"
         }
       ],
       "symbols": [

@@ -43,13 +43,13 @@ func (m remap) fragment(f *sdk.Fragment, path string) *sdk.Fragment {
 		}
 	}
 	return &sdk.Fragment{
-		File:      sdk.FileInfo{Path: path},
-		Modules:   f.Modules,
-		Symbols:   symbols,
-		Edges:     m.edges(f.Edges, dropped),
-		Functions: m.functions(f.Functions, dropped),
-		Tests:     tests,
-		Comments:  m.comments(f.Comments, dropped),
+		File:       sdk.FileInfo{Path: path},
+		Modules:    f.Modules,
+		Symbols:    symbols,
+		References: m.references(f.References, dropped),
+		Functions:  m.functions(f.Functions, dropped),
+		Tests:      tests,
+		Comments:   m.comments(f.Comments, dropped),
 	}
 }
 
@@ -119,25 +119,44 @@ func (m remap) functions(all []sdk.FunctionSummary, dropped map[string]bool) []s
 	return shown
 }
 
-func (m remap) edges(all []sdk.Edge, dropped map[string]bool) []sdk.Edge {
-	shown := make([]sdk.Edge, 0, len(all))
-	for _, edge := range all {
-		if dropped[edge.To] || (m.shared && edge.Kind == edgeImports && edge.From.Symbol == "") {
+// references are those of the fence's file as the host shows them: those
+// that stand where the host shows nothing are dropped.
+func (m remap) references(all []sdk.Reference, dropped map[string]bool) []sdk.Reference {
+	shown := make([]sdk.Reference, 0, len(all))
+	for _, reference := range all {
+		if dropped[reference.To] || (m.shared && reference.Kind == referenceImport && reference.From.Symbol == "") {
 			continue
 		}
-		if dropped[edge.From.Symbol] {
-			edge.From = sdk.Node{Module: m.module}
+		if dropped[reference.From.Symbol] {
+			reference.From = sdk.Node{Module: m.module}
 		}
-		if edge.Site != nil {
-			site, ok := m.span(*edge.Site)
-			edge.Site = nil
-			if ok {
-				edge.Site = &site
-			}
+		span, ok := m.span(reference.Span)
+		switch {
+		case ok:
+		case reference.Kind == referenceImport:
+			// An import the fence lacks is made up around it: it stands at
+			// the start of the fence.
+			span = m.start()
+		default:
+			continue
 		}
-		shown = append(shown, edge)
+		reference.Span = span
+		shown = append(shown, reference)
 	}
 	return shown
+}
+
+// start is the empty span at the first byte of the fence in the host file.
+func (m remap) start() sdk.Span {
+	at := 0
+	for _, host := range m.text.host {
+		if host[0] != unmapped {
+			at = host[0]
+			break
+		}
+	}
+	p := positionAt(m.host, at)
+	return sdk.Span{Start: p, End: p}
 }
 
 // span is the host span of a span of the fence's file; it is false where the

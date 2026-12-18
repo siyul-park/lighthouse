@@ -53,7 +53,7 @@ def symbols(result: dict[str, Any], path: str) -> dict[str, dict[str, Any]]:
 
 def edges(result: dict[str, Any], path: str, kind: str | None = None) -> list[tuple[str, str, str, str]]:
     found = []
-    for e in fragment(result, path)["edges"]:
+    for e in fragment(result, path)["references"]:
         if kind is not None and e["kind"] != kind:
             continue
         source = e["from"].get("symbol") or e["from"]["module"]

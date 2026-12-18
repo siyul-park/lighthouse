@@ -2,98 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "visibility"
-          },
-          "kind": "imports",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 27,
-              "line": 35
-            },
-            "start": {
-              "col": 1,
-              "line": 35
-            }
-          },
-          "to": "visibility/inner"
-        },
-        {
-          "from": {
-            "symbol": "visibility::Open::get#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 45
-            },
-            "start": {
-              "col": 14,
-              "line": 45
-            }
-          },
-          "to": "visibility::Open::a#field"
-        },
-        {
-          "from": {
-            "symbol": "visibility::Open::soft#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 48
-            },
-            "start": {
-              "col": 14,
-              "line": 48
-            }
-          },
-          "to": "visibility::Open::b#field"
-        },
-        {
-          "from": {
-            "symbol": "visibility::Open::hide#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 51
-            },
-            "start": {
-              "col": 14,
-              "line": 51
-            }
-          },
-          "to": "visibility::Open::c#field"
-        },
-        {
-          "from": {
-            "symbol": "visibility/tests::t#test"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 65
-            },
-            "start": {
-              "col": 9,
-              "line": 65
-            }
-          },
-          "to": "visibility/tests::helper#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -305,6 +213,98 @@
           "name": "tests",
           "path": "visibility/tests",
           "test_of": "visibility"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "module": "visibility"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 27,
+              "line": 35
+            },
+            "start": {
+              "col": 1,
+              "line": 35
+            }
+          },
+          "to": "visibility/inner"
+        },
+        {
+          "from": {
+            "symbol": "visibility::Open::get#method"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 45
+            },
+            "start": {
+              "col": 14,
+              "line": 45
+            }
+          },
+          "to": "visibility::Open::a#field"
+        },
+        {
+          "from": {
+            "symbol": "visibility::Open::soft#method"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 48
+            },
+            "start": {
+              "col": 14,
+              "line": 48
+            }
+          },
+          "to": "visibility::Open::b#field"
+        },
+        {
+          "from": {
+            "symbol": "visibility::Open::hide#method"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 51
+            },
+            "start": {
+              "col": 14,
+              "line": 51
+            }
+          },
+          "to": "visibility::Open::c#field"
+        },
+        {
+          "from": {
+            "symbol": "visibility/tests::t#test"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 65
+            },
+            "start": {
+              "col": 9,
+              "line": 65
+            }
+          },
+          "to": "visibility/tests::helper#function"
         }
       ],
       "symbols": [

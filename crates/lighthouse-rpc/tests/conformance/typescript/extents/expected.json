@@ -111,45 +111,6 @@
           "text": "// red"
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "symbol": "src/index::Thing#type"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 8,
-              "line": 6
-            },
-            "start": {
-              "col": 2,
-              "line": 6
-            }
-          },
-          "to": "src/index::sealed#function",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "src/index::Thing::method#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 22,
-              "line": 14
-            },
-            "start": {
-              "col": 17,
-              "line": 14
-            }
-          },
-          "to": "src/index::Thing::value#field"
-        }
-      ],
       "file": {
         "path": "src/index.ts"
       },
@@ -194,6 +155,45 @@
       "modules": [
         {
           "path": "src/index"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "src/index::Thing#type"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 8,
+              "line": 6
+            },
+            "start": {
+              "col": 2,
+              "line": 6
+            }
+          },
+          "to": "src/index::sealed#function",
+          "when": "load"
+        },
+        {
+          "from": {
+            "symbol": "src/index::Thing::method#method"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 22,
+              "line": 14
+            },
+            "start": {
+              "col": 17,
+              "line": 14
+            }
+          },
+          "to": "src/index::Thing::value#field"
         }
       ],
       "symbols": [

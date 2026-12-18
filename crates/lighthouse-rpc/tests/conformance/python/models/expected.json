@@ -2,136 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "models"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 11,
-              "line": 2
-            },
-            "start": {
-              "col": 1,
-              "line": 2
-            }
-          },
-          "to": "abc"
-        },
-        {
-          "from": {
-            "module": "models"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 12,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
-          },
-          "to": "enum"
-        },
-        {
-          "from": {
-            "module": "models"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 14,
-              "line": 4
-            },
-            "start": {
-              "col": 1,
-              "line": 4
-            }
-          },
-          "to": "typing"
-        },
-        {
-          "from": {
-            "module": "models"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 41,
-              "line": 5
-            },
-            "start": {
-              "col": 1,
-              "line": 5
-            }
-          },
-          "to": "dataclasses"
-        },
-        {
-          "from": {
-            "module": "models"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 71,
-              "line": 6
-            },
-            "start": {
-              "col": 1,
-              "line": 6
-            }
-          },
-          "to": "typing"
-        },
-        {
-          "from": {
-            "symbol": "models::Square#type"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 18,
-              "line": 47
-            },
-            "start": {
-              "col": 14,
-              "line": 47
-            }
-          },
-          "to": "models::Base#type",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "models::Circle#type"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 58
-            },
-            "start": {
-              "col": 14,
-              "line": 58
-            }
-          },
-          "to": "models::Shape#interface",
-          "when": "load"
-        }
-      ],
       "file": {
         "path": "models.py"
       },
@@ -313,6 +183,141 @@
       "modules": [
         {
           "path": "models"
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "models"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 2
+            },
+            "start": {
+              "col": 1,
+              "line": 2
+            }
+          },
+          "to": "abc"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "models"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 12,
+              "line": 3
+            },
+            "start": {
+              "col": 1,
+              "line": 3
+            }
+          },
+          "to": "enum"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "models"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 4
+            },
+            "start": {
+              "col": 1,
+              "line": 4
+            }
+          },
+          "to": "typing"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "models"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 41,
+              "line": 5
+            },
+            "start": {
+              "col": 1,
+              "line": 5
+            }
+          },
+          "to": "dataclasses"
+        },
+        {
+          "external": true,
+          "from": {
+            "module": "models"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 71,
+              "line": 6
+            },
+            "start": {
+              "col": 1,
+              "line": 6
+            }
+          },
+          "to": "typing"
+        },
+        {
+          "from": {
+            "symbol": "models::Square#type"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 47
+            },
+            "start": {
+              "col": 14,
+              "line": 47
+            }
+          },
+          "to": "models::Base#type",
+          "when": "load"
+        },
+        {
+          "from": {
+            "symbol": "models::Circle#type"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 58
+            },
+            "start": {
+              "col": 14,
+              "line": 58
+            }
+          },
+          "to": "models::Shape#interface",
+          "when": "load"
         }
       ],
       "symbols": [

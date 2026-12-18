@@ -476,7 +476,7 @@ func mergeFragment(merged map[string]*sdk.Fragment, f *sdk.Fragment, host string
 	}
 	into.Modules = append(into.Modules, f.Modules...)
 	into.Symbols = append(into.Symbols, f.Symbols...)
-	into.Edges = append(into.Edges, f.Edges...)
+	into.References = append(into.References, f.References...)
 	into.Functions = append(into.Functions, f.Functions...)
 	into.Tests = append(into.Tests, f.Tests...)
 	into.Comments = append(into.Comments, f.Comments...)

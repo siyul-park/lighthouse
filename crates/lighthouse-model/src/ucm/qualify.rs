@@ -34,9 +34,9 @@ impl Swap<'_> {
         for place in &mut part.places {
             self.id(&mut place.symbol);
         }
-        for edge in &mut part.edges {
-            self.node(&mut edge.from);
-            self.target(&mut edge.to);
+        for reference in &mut part.references {
+            self.node(&mut reference.from);
+            self.target(&mut reference.to);
         }
         for function in &mut part.functions {
             self.id(&mut function.symbol);

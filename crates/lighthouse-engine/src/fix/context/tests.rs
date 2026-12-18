@@ -8,8 +8,8 @@ use std::path::PathBuf;
 use lighthouse_model::{
     Diagnostic, Fingerprint, Position, Severity, Span,
     ucm::{
-        Edge, EdgeKind, File, Fragment, Module, Node, Place, Project, Resolution, Symbol, SymbolId,
-        SymbolKind, Target, Visibility,
+        File, Fragment, Module, Node, Place, Project, Reference, ReferenceKind, Resolution, Symbol,
+        SymbolId, SymbolKind, Target, Visibility,
     },
 };
 use lighthouse_plugin::FixRule;
@@ -125,14 +125,15 @@ fn file(path: &str, language: &str) -> File {
     }
 }
 
-fn calls(from: &Symbol, to: &Symbol, line: u32) -> Edge {
-    Edge {
-        kind: EdgeKind::Calls,
+fn calls(from: &Symbol, to: &Symbol, line: u32) -> Reference {
+    Reference {
+        kind: ReferenceKind::Call,
         from: Node::Symbol(from.id.clone()),
         to: Target::Resolved(Node::Symbol(to.id.clone())),
         resolution: Resolution::Semantic,
-        site: Some(span(line, line)),
+        span: span(line, line),
         when: Default::default(),
+        external: false,
     }
 }
 
@@ -149,17 +150,19 @@ impl Fixture {
     /// calls it.
     fn project(&self, reversed: bool, more: usize, secret: bool) -> Project {
         let (own, caller) = self.symbols();
-        let import = |name: String| Edge {
-            kind: EdgeKind::Imports,
+        let import = |name: String| Reference {
+            kind: ReferenceKind::Import,
             from: Node::Module("m".to_owned()),
             to: Target::Path(name),
             resolution: Resolution::Semantic,
-            site: None,
+            span: Span::at(1, 1),
             when: Default::default(),
+            external: false,
         };
-        let mut edges = vec![calls(&own[0], &own[1], self.inside.0)];
-        edges.push(import(self.inside.1.to_owned()));
-        edges.extend((0..more).map(|n| import(format!("example.com/a/very/long/package/{n}"))));
+        let mut references = vec![calls(&own[0], &own[1], self.inside.0)];
+        references.push(import(self.inside.1.to_owned()));
+        references
+            .extend((0..more).map(|n| import(format!("example.com/a/very/long/package/{n}"))));
         let mut fragments = vec![
             Fragment {
                 files: vec![file(self.own.0, self.language)],
@@ -170,14 +173,14 @@ impl Fixture {
                     language: None,
                     example: false,
                 }],
-                edges,
+                references,
                 symbols: own.clone(),
                 places: self.own_symbols.map(place).to_vec(),
                 ..Fragment::default()
             },
             Fragment {
                 files: vec![file(self.other.0, self.language)],
-                edges: vec![calls(&caller, &own[0], self.caller.3)],
+                references: vec![calls(&caller, &own[0], self.caller.3)],
                 symbols: vec![caller],
                 places: vec![place((self.caller.0, self.caller.1, self.caller.2, None))],
                 ..Fragment::default()
@@ -187,7 +190,7 @@ impl Fixture {
             let leak = symbol(".env", ("leak", 1, 1, None));
             fragments.push(Fragment {
                 files: vec![file(".env", self.language)],
-                edges: vec![
+                references: vec![
                     calls(&leak, &own[0], 1),
                     calls(&own[0], &leak, self.inside.0),
                 ],
@@ -422,7 +425,7 @@ fn a_used_symbol_of_another_file_makes_that_file_briefed_only_while_it_fits() {
                 language: None,
                 example: false,
             }],
-            edges: vec![calls(&greet, &helper, fixture.inside.0)],
+            references: vec![calls(&greet, &helper, fixture.inside.0)],
             symbols: vec![greet],
             places: vec![place(fixture.own_symbols[0])],
             ..Fragment::default()

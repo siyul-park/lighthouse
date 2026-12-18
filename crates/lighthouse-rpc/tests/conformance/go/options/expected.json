@@ -73,44 +73,6 @@
           "text": "// Apply is not an option: it takes two arguments."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "symbol": ".::WithName#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 34,
-              "line": 11
-            },
-            "start": {
-              "col": 30,
-              "line": 11
-            }
-          },
-          "to": ".::Program::name"
-        },
-        {
-          "from": {
-            "symbol": ".::WithAlias#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 34,
-              "line": 16
-            },
-            "start": {
-              "col": 30,
-              "line": 16
-            }
-          },
-          "to": ".::Program::name"
-        }
-      ],
       "file": {
         "path": "options.go"
       },
@@ -198,6 +160,44 @@
         {
           "name": "options",
           "path": "."
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": ".::WithName#function"
+          },
+          "kind": "write",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 34,
+              "line": 11
+            },
+            "start": {
+              "col": 30,
+              "line": 11
+            }
+          },
+          "to": ".::Program::name"
+        },
+        {
+          "from": {
+            "symbol": ".::WithAlias#function"
+          },
+          "kind": "write",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 34,
+              "line": 16
+            },
+            "start": {
+              "col": 30,
+              "line": 16
+            }
+          },
+          "to": ".::Program::name"
         }
       ],
       "symbols": [

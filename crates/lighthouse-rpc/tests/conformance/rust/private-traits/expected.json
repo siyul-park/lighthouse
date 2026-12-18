@@ -2,7 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -55,6 +54,7 @@
           "path": "private_traits"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

@@ -25,7 +25,7 @@ The TypeScript and JavaScript language provider: loads one TypeScript 6.0.3 prog
 | `tests` | `describe`, `it`, `test` and `suite` calls of the test frameworks (`node:test`, Jest, Vitest, Mocha, ...), with table (`each`) or scenario style |
 | `comments` | every comment (the host reads the `@generated` header) |
 
-Capabilities: `semantic-edges`, `extent`, `reference-sites`, `overlays`.
+Capabilities: `semantic-references`, `extent`, `overlays`.
 
 ## Project model
 

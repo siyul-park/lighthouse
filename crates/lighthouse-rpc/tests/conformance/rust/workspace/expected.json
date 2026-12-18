@@ -2,80 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "app[bin:app]"
-          },
-          "kind": "imports",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 21,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "core_lib"
-        },
-        {
-          "from": {
-            "symbol": "app[bin:app]::main#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 30,
-              "line": 4
-            },
-            "start": {
-              "col": 26,
-              "line": 4
-            }
-          },
-          "to": "core_lib::make#function"
-        },
-        {
-          "from": {
-            "symbol": "app[bin:app]::main#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 5
-            },
-            "start": {
-              "col": 11,
-              "line": 5
-            }
-          },
-          "to": "core_lib::Thing::size#method"
-        },
-        {
-          "from": {
-            "symbol": "app[bin:app]::main#function"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 24,
-              "line": 6
-            },
-            "start": {
-              "col": 19,
-              "line": 6
-            }
-          },
-          "to": "core_lib::Thing#type"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -98,6 +24,80 @@
         {
           "name": "app[bin:app]",
           "path": "app[bin:app]"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "module": "app[bin:app]"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 21,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "core_lib"
+        },
+        {
+          "from": {
+            "symbol": "app[bin:app]::main#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 30,
+              "line": 4
+            },
+            "start": {
+              "col": 26,
+              "line": 4
+            }
+          },
+          "to": "core_lib::make#function"
+        },
+        {
+          "from": {
+            "symbol": "app[bin:app]::main#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 5
+            },
+            "start": {
+              "col": 11,
+              "line": 5
+            }
+          },
+          "to": "core_lib::Thing::size#method"
+        },
+        {
+          "from": {
+            "symbol": "app[bin:app]::main#function"
+          },
+          "kind": "type",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 24,
+              "line": 6
+            },
+            "start": {
+              "col": 19,
+              "line": 6
+            }
+          },
+          "to": "core_lib::Thing#type"
         }
       ],
       "symbols": [
@@ -162,26 +162,6 @@
           "text": "/// Makes a thing."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "symbol": "core_lib::make#function"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 10,
-              "line": 12
-            },
-            "start": {
-              "col": 5,
-              "line": 12
-            }
-          },
-          "to": "core_lib::Thing#type"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -233,6 +213,26 @@
         {
           "name": "core_lib",
           "path": "core_lib"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "core_lib::make#function"
+          },
+          "kind": "type",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 10,
+              "line": 12
+            },
+            "start": {
+              "col": 5,
+              "line": 12
+            }
+          },
+          "to": "core_lib::Thing#type"
         }
       ],
       "symbols": [

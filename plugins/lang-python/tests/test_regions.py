@@ -81,9 +81,9 @@ class RegionTests(unittest.TestCase):
         self.assertEqual([m["path"] for m in merged["modules"]], ["docs/.lighthouse-snippets/guide.md.1/snippet"])
         self.assertEqual(merged["symbols"][0]["file"], "docs/guide.md")
         self.assertEqual(merged["symbols"][0]["span"]["start"], {"line": 7, "col": 1})
-        call = next(e for e in merged["edges"] if e["kind"] == "calls")
+        call = next(e for e in merged["references"] if e["kind"] == "call")
         self.assertEqual(call["to"], "pkg/core::compute#function")
-        self.assertEqual(call["site"]["start"], {"line": 8, "col": 12})
+        self.assertEqual(call["span"]["start"], {"line": 8, "col": 12})
         self.assertEqual(result["notices"], [])
 
     def test_a_fence_that_is_not_python_is_a_notice(self):
@@ -98,7 +98,7 @@ class RegionTests(unittest.TestCase):
         code = "def demo():\n    return compute(1)\n"
         text = "```python\n" + code + "```\n"
         result = index(LIB, regions=[host("README.md", text, code)])
-        found = edges(result, "README.md", "calls")
+        found = edges(result, "README.md", "call")
         self.assertEqual([e[2:] for e in found], [("pkg/core::compute#function", "syntactic")])
         self.assertTrue(any("matched by name" in n for n in result["notices"]))
 

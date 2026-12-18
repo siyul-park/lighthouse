@@ -2,116 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "symbol": "flow::side_effects#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 36
-            },
-            "start": {
-              "col": 14,
-              "line": 36
-            }
-          },
-          "to": "flow::touch#function"
-        },
-        {
-          "from": {
-            "symbol": "flow::side_effects#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 37
-            },
-            "start": {
-              "col": 14,
-              "line": 37
-            }
-          },
-          "to": "flow::touch#function"
-        },
-        {
-          "from": {
-            "symbol": "flow::statements_in_arms#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 18,
-              "line": 46
-            },
-            "start": {
-              "col": 13,
-              "line": 46
-            }
-          },
-          "to": "flow::touch#function"
-        },
-        {
-          "from": {
-            "symbol": "flow::factorial#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 41,
-              "line": 105
-            },
-            "start": {
-              "col": 32,
-              "line": 105
-            }
-          },
-          "to": "flow::factorial#function"
-        },
-        {
-          "from": {
-            "symbol": "flow::Walker::walk#method"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 22,
-              "line": 113
-            },
-            "start": {
-              "col": 18,
-              "line": 113
-            }
-          },
-          "to": "flow::Walker::walk#method"
-        },
-        {
-          "from": {
-            "symbol": "flow::outer#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 10,
-              "line": 122
-            },
-            "start": {
-              "col": 5,
-              "line": 122
-            }
-          },
-          "to": "flow::outer::inner#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -631,6 +521,116 @@
         {
           "name": "flow",
           "path": "flow"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "flow::side_effects#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 36
+            },
+            "start": {
+              "col": 14,
+              "line": 36
+            }
+          },
+          "to": "flow::touch#function"
+        },
+        {
+          "from": {
+            "symbol": "flow::side_effects#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 37
+            },
+            "start": {
+              "col": 14,
+              "line": 37
+            }
+          },
+          "to": "flow::touch#function"
+        },
+        {
+          "from": {
+            "symbol": "flow::statements_in_arms#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 46
+            },
+            "start": {
+              "col": 13,
+              "line": 46
+            }
+          },
+          "to": "flow::touch#function"
+        },
+        {
+          "from": {
+            "symbol": "flow::factorial#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 41,
+              "line": 105
+            },
+            "start": {
+              "col": 32,
+              "line": 105
+            }
+          },
+          "to": "flow::factorial#function"
+        },
+        {
+          "from": {
+            "symbol": "flow::Walker::walk#method"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 22,
+              "line": 113
+            },
+            "start": {
+              "col": 18,
+              "line": 113
+            }
+          },
+          "to": "flow::Walker::walk#method"
+        },
+        {
+          "from": {
+            "symbol": "flow::outer#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 10,
+              "line": 122
+            },
+            "start": {
+              "col": 5,
+              "line": 122
+            }
+          },
+          "to": "flow::outer::inner#function"
         }
       ],
       "symbols": [

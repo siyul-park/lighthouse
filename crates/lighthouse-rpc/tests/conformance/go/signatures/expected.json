@@ -31,44 +31,6 @@
           "text": "// Pair is returned by Split only."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "symbol": ".::Build#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 47,
-              "line": 18
-            },
-            "start": {
-              "col": 45,
-              "line": 18
-            }
-          },
-          "to": ".::Request::ID"
-        },
-        {
-          "from": {
-            "symbol": ".::Split#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 41,
-              "line": 20
-            },
-            "start": {
-              "col": 37,
-              "line": 20
-            }
-          },
-          "to": ".::Pair"
-        }
-      ],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -163,6 +125,44 @@
         {
           "name": "signatures",
           "path": "."
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": ".::Build#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 47,
+              "line": 18
+            },
+            "start": {
+              "col": 45,
+              "line": 18
+            }
+          },
+          "to": ".::Request::ID"
+        },
+        {
+          "from": {
+            "symbol": ".::Split#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 41,
+              "line": 20
+            },
+            "start": {
+              "col": 37,
+              "line": 20
+            }
+          },
+          "to": ".::Pair"
         }
       ],
       "symbols": [

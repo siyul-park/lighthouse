@@ -2,44 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "symbol": "src/u::日本語#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 93,
-              "line": 1
-            },
-            "start": {
-              "col": 86,
-              "line": 1
-            }
-          },
-          "to": "src/u::grüße#const"
-        },
-        {
-          "from": {
-            "symbol": "src/u::after#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 51,
-              "line": 3
-            },
-            "start": {
-              "col": 42,
-              "line": 3
-            }
-          },
-          "to": "src/u::日本語#function"
-        }
-      ],
       "file": {
         "path": "src/u.ts"
       },
@@ -85,6 +47,44 @@
       "modules": [
         {
           "path": "src/u"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "src/u::日本語#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 93,
+              "line": 1
+            },
+            "start": {
+              "col": 86,
+              "line": 1
+            }
+          },
+          "to": "src/u::grüße#const"
+        },
+        {
+          "from": {
+            "symbol": "src/u::after#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 51,
+              "line": 3
+            },
+            "start": {
+              "col": 42,
+              "line": 3
+            }
+          },
+          "to": "src/u::日本語#function"
         }
       ],
       "symbols": [

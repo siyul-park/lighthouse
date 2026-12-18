@@ -1,5 +1,6 @@
 import unittest
 
+from lang_python.edges import Target
 from lang_python.functions import Types
 from lang_python.index import Unit
 from lang_python.visibility import Reach
@@ -36,13 +37,14 @@ class UnitTests(unittest.TestCase):
     def test_unit_edge(self):
         found = unit()
         source = {"symbol": "m::a#function"}
-        found.edge("calls", source, "m::b#function", None, "semantic")
-        found.edge("calls", source, "m::b#function", None, "semantic")
-        found.edge("calls", source, "m::b#function", None, "syntactic")
-        found.edge("imports", {"module": "m"}, "os", None, "semantic")
+        span = {"start": {"line": 1, "col": 1}, "end": {"line": 1, "col": 2}}
+        found.reference("call", source, Target("m::b#function"), span, "semantic")
+        found.reference("call", source, Target("m::b#function"), span, "semantic")
+        found.reference("call", source, Target("m::b#function"), span, "syntactic")
+        found.reference("import", {"module": "m"}, Target("os", external=True), span, "semantic")
         self.assertEqual(
-            [(e["kind"], e["to"], e["resolution"]) for e in found.edges],
-            [("calls", "m::b#function", "semantic"), ("imports", "os", "semantic")],
+            [(e["kind"], e["to"], e["resolution"]) for e in found.references],
+            [("call", "m::b#function", "semantic"), ("import", "os", "semantic")],
         )
         self.assertEqual(found.targets, {"m::a#function": {"m::b#function": None}})
 

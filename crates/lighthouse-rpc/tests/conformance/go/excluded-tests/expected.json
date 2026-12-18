@@ -31,7 +31,6 @@
           "text": "// Bar is part of the example."
         }
       ],
-      "edges": [],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -113,6 +112,7 @@
           "path": "."
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "Foo is part of the example.",
@@ -175,7 +175,6 @@
     },
     {
       "comments": [],
-      "edges": [],
       "file": {
         "path": "foo_arm64_test.go",
         "stem": "foo_test",
@@ -188,6 +187,7 @@
           "path": "."
         }
       ],
+      "references": [],
       "symbols": [
         {
           "file": "foo_arm64_test.go",
@@ -234,44 +234,6 @@
           "text": "//go:build !arm64"
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 17,
-              "line": 5
-            },
-            "start": {
-              "col": 8,
-              "line": 5
-            }
-          },
-          "to": "testing"
-        },
-        {
-          "from": {
-            "symbol": ".::TestFoo#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 8,
-              "line": 8
-            },
-            "start": {
-              "col": 5,
-              "line": 8
-            }
-          },
-          "to": ".::Foo"
-        }
-      ],
       "file": {
         "path": "foo_other_test.go"
       },
@@ -305,6 +267,45 @@
         {
           "name": "foo",
           "path": "."
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "."
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 5
+            },
+            "start": {
+              "col": 8,
+              "line": 5
+            }
+          },
+          "to": "testing"
+        },
+        {
+          "from": {
+            "symbol": ".::TestFoo#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 8,
+              "line": 8
+            },
+            "start": {
+              "col": 5,
+              "line": 8
+            }
+          },
+          "to": ".::Foo"
         }
       ],
       "symbols": [

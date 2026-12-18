@@ -59,6 +59,12 @@ impl Text {
         Some([from[0], last[1].max(from[0])])
     }
 
+    /// The host byte where the first byte of the text that the host shows
+    /// starts.
+    pub(super) fn first_shown(&self) -> Option<usize> {
+        self.host.iter().flatten().next().map(|range| range[0])
+    }
+
     fn line(&mut self, line: &str, host: &[[usize; 2]]) {
         let body = line.trim_end_matches(['\r', '\n']);
         let indent = body.len() - body.trim_start().len();

@@ -2,19 +2,18 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [],
       "file": {
         "path": "os_linux.go",
         "stem": "os"
       },
       "functions": [],
       "modules": [],
+      "references": [],
       "symbols": [],
       "tests": []
     },
     {
       "comments": [],
-      "edges": [],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -64,6 +63,7 @@
           "path": "."
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

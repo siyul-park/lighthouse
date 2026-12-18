@@ -168,7 +168,7 @@ impl Lookup<'_, '_> {
             .ok_or("an edge is found again only by the default identity of its check")?;
         let mut found = self
             .project
-            .edges()
+            .all_references()
             .filter(|edge| base::edge_key(edge) == key);
         match (found.next(), found.next()) {
             (Some(edge), None) => Ok(cel_var(&base::edge(self.project, edge))),

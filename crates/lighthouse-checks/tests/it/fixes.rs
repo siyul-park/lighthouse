@@ -501,7 +501,7 @@ fn reorder_proposes_no_edit_when_nothing_would_move() {
 
 #[test]
 fn the_fixer_carries_the_capabilities_the_fix_requires() {
-    let fix = "safety: safe\nrequires: [extent, reference-sites]\ntype: cel\nedits: '[remove(request.finding.symbol)]'";
+    let fix = "safety: safe\nrequires: [extent, complete-references]\ntype: cel\nedits: '[remove(request.finding.symbol)]'";
 
     let fixer = local(fix);
 
@@ -509,7 +509,7 @@ fn the_fixer_carries_the_capabilities_the_fix_requires() {
         fixer.manifest().requires,
         [
             lighthouse_model::ucm::Capability::Extent,
-            lighthouse_model::ucm::Capability::ReferenceSites
+            lighthouse_model::ucm::Capability::CompleteReferences
         ]
     );
     assert_eq!(fixer.manifest().id, "local/probe");

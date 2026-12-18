@@ -1,26 +1,30 @@
 //! The shapes of the wire messages that carry optional fields.
 
-use lighthouse_protocol::{Comments, Edge, EdgeKind, Node, Resolution, When};
+use lighthouse_protocol::{
+    Comments, Node, Position, Reference, ReferenceKind, Resolution, Span, When,
+};
 
-fn edge(when: When) -> Edge {
-    Edge {
-        kind: EdgeKind::References,
+fn reference(when: When) -> Reference {
+    let at = Position { line: 1, col: 1 };
+    Reference {
+        kind: ReferenceKind::Read,
         from: Node::Module("m".to_owned()),
         to: "m::a#function".to_owned(),
         resolution: Resolution::Semantic,
-        site: None,
+        span: Span { start: at, end: at },
         when,
+        external: false,
     }
 }
 
 #[test]
-fn when_is_left_out_of_an_edge_unless_the_use_is_evaluated_at_load() {
-    let call = serde_json::to_value(edge(When::Call)).unwrap();
-    let load = serde_json::to_value(edge(When::Load)).unwrap();
+fn when_is_left_out_of_a_reference_unless_the_use_is_evaluated_at_load() {
+    let call = serde_json::to_value(reference(When::Call)).unwrap();
+    let load = serde_json::to_value(reference(When::Load)).unwrap();
 
     assert!(call.get("when").is_none());
     assert_eq!(load["when"], "load");
-    let read: Edge = serde_json::from_value(call).unwrap();
+    let read: Reference = serde_json::from_value(call).unwrap();
     assert_eq!(read.when, When::Call);
 }
 

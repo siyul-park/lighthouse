@@ -31,7 +31,6 @@
           "text": "/// Subtracts one number from another."
         }
       ],
-      "edges": [],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -96,6 +95,7 @@
           "path": "tests"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "Adds two numbers.",
@@ -158,44 +158,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "tests/tests"
-          },
-          "kind": "imports",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 16,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "tests"
-        },
-        {
-          "from": {
-            "symbol": "tests/tests::adds_two_numbers#test"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 5
-            },
-            "start": {
-              "col": 16,
-              "line": 5
-            }
-          },
-          "to": "tests::add#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -219,6 +181,44 @@
           "name": "tests",
           "path": "tests/tests",
           "test_of": "tests"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "module": "tests/tests"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "tests"
+        },
+        {
+          "from": {
+            "symbol": "tests/tests::adds_two_numbers#test"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 5
+            },
+            "start": {
+              "col": 16,
+              "line": 5
+            }
+          },
+          "to": "tests::add#function"
         }
       ],
       "symbols": [
@@ -263,26 +263,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "symbol": "tests[test:it]::subtracts_two_numbers#test"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 26,
-              "line": 3
-            },
-            "start": {
-              "col": 23,
-              "line": 3
-            }
-          },
-          "to": "tests::sub#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -306,6 +286,26 @@
           "name": "tests[test:it]",
           "path": "tests[test:it]",
           "test_of": "tests"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "tests[test:it]::subtracts_two_numbers#test"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 26,
+              "line": 3
+            },
+            "start": {
+              "col": 23,
+              "line": 3
+            }
+          },
+          "to": "tests::sub#function"
         }
       ],
       "symbols": [

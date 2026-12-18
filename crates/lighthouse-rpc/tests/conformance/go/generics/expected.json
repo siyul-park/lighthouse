@@ -87,152 +87,6 @@
           "text": "// Sum adds numbers."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "symbol": ".::Stack::Push#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 42,
-              "line": 14
-            },
-            "start": {
-              "col": 37,
-              "line": 14
-            }
-          },
-          "to": ".::Stack::items"
-        },
-        {
-          "from": {
-            "symbol": ".::Stack::Push#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 59,
-              "line": 14
-            },
-            "start": {
-              "col": 54,
-              "line": 14
-            }
-          },
-          "to": ".::Stack::items"
-        },
-        {
-          "from": {
-            "symbol": ".::Stack::Len#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 50,
-              "line": 17
-            },
-            "start": {
-              "col": 45,
-              "line": 17
-            }
-          },
-          "to": ".::Stack::items"
-        },
-        {
-          "from": {
-            "symbol": ".::lengths#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 12,
-              "line": 38
-            },
-            "start": {
-              "col": 9,
-              "line": 38
-            }
-          },
-          "to": ".::Map"
-        },
-        {
-          "from": {
-            "symbol": ".::total#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 34,
-              "line": 41
-            },
-            "start": {
-              "col": 31,
-              "line": 41
-            }
-          },
-          "to": ".::Sum"
-        },
-        {
-          "from": {
-            "symbol": ".::fill#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 13,
-              "line": 44
-            },
-            "start": {
-              "col": 8,
-              "line": 44
-            }
-          },
-          "to": ".::Stack"
-        },
-        {
-          "from": {
-            "symbol": ".::fill#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 8,
-              "line": 45
-            },
-            "start": {
-              "col": 4,
-              "line": 45
-            }
-          },
-          "to": ".::Stack::Push"
-        },
-        {
-          "from": {
-            "symbol": ".::fill#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 14,
-              "line": 46
-            },
-            "start": {
-              "col": 11,
-              "line": 46
-            }
-          },
-          "to": ".::Stack::Len"
-        }
-      ],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -454,6 +308,152 @@
         {
           "name": "generics",
           "path": "."
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": ".::Stack::Push#method"
+          },
+          "kind": "write",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 42,
+              "line": 14
+            },
+            "start": {
+              "col": 37,
+              "line": 14
+            }
+          },
+          "to": ".::Stack::items"
+        },
+        {
+          "from": {
+            "symbol": ".::Stack::Push#method"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 59,
+              "line": 14
+            },
+            "start": {
+              "col": 54,
+              "line": 14
+            }
+          },
+          "to": ".::Stack::items"
+        },
+        {
+          "from": {
+            "symbol": ".::Stack::Len#method"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 50,
+              "line": 17
+            },
+            "start": {
+              "col": 45,
+              "line": 17
+            }
+          },
+          "to": ".::Stack::items"
+        },
+        {
+          "from": {
+            "symbol": ".::lengths#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 12,
+              "line": 38
+            },
+            "start": {
+              "col": 9,
+              "line": 38
+            }
+          },
+          "to": ".::Map"
+        },
+        {
+          "from": {
+            "symbol": ".::total#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 34,
+              "line": 41
+            },
+            "start": {
+              "col": 31,
+              "line": 41
+            }
+          },
+          "to": ".::Sum"
+        },
+        {
+          "from": {
+            "symbol": ".::fill#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 44
+            },
+            "start": {
+              "col": 8,
+              "line": 44
+            }
+          },
+          "to": ".::Stack"
+        },
+        {
+          "from": {
+            "symbol": ".::fill#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 8,
+              "line": 45
+            },
+            "start": {
+              "col": 4,
+              "line": 45
+            }
+          },
+          "to": ".::Stack::Push"
+        },
+        {
+          "from": {
+            "symbol": ".::fill#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 46
+            },
+            "start": {
+              "col": 11,
+              "line": 46
+            }
+          },
+          "to": ".::Stack::Len"
         }
       ],
       "symbols": [

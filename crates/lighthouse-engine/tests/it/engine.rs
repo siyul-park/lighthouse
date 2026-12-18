@@ -195,7 +195,7 @@ impl Plugin for FakePlugin {
                     "fake/semantic",
                     RunScope::File,
                     &[],
-                    &[Capability::SemanticEdges],
+                    &[Capability::SemanticReferences],
                 ),
             }),
         ]
@@ -389,7 +389,7 @@ fn missing_capability_skips_with_notice() {
     assert!(
         out.notices
             .iter()
-            .any(|n| n.contains("fake/semantic") && n.contains("semantic-edges"))
+            .any(|n| n.contains("fake/semantic") && n.contains("semantic-references"))
     );
 }
 

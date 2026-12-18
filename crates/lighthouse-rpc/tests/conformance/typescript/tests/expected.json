@@ -2,44 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "src/__tests__/sub"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 31,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "src/calc"
-        },
-        {
-          "from": {
-            "symbol": "src/__tests__/sub::sub#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 12,
-              "line": 5
-            },
-            "start": {
-              "col": 9,
-              "line": 5
-            }
-          },
-          "to": "src/calc::sub#function"
-        }
-      ],
       "file": {
         "path": "src/__tests__/sub.ts"
       },
@@ -65,6 +27,44 @@
         {
           "path": "src/__tests__/sub",
           "test_of": "src"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "module": "src/__tests__/sub"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 31,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "src/calc"
+        },
+        {
+          "from": {
+            "symbol": "src/__tests__/sub::sub#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 12,
+              "line": 5
+            },
+            "start": {
+              "col": 9,
+              "line": 5
+            }
+          },
+          "to": "src/calc::sub#function"
         }
       ],
       "symbols": [
@@ -109,244 +109,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "src/calc.test"
-          },
-          "kind": "imports",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 53,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "vitest"
-        },
-        {
-          "from": {
-            "module": "src/calc.test"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 36,
-              "line": 2
-            },
-            "start": {
-              "col": 1,
-              "line": 2
-            }
-          },
-          "to": "src/calc"
-        },
-        {
-          "from": {
-            "symbol": "src/calc.test::add#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 10,
-              "line": 19
-            },
-            "start": {
-              "col": 5,
-              "line": 19
-            }
-          },
-          "to": "src/calc.test::check#function"
-        },
-        {
-          "from": {
-            "symbol": "src/calc.test::add#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 14,
-              "line": 19
-            },
-            "start": {
-              "col": 11,
-              "line": 19
-            }
-          },
-          "to": "src/calc::add#function"
-        },
-        {
-          "from": {
-            "symbol": "src/calc.test::add#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 17,
-              "line": 24
-            },
-            "start": {
-              "col": 14,
-              "line": 24
-            }
-          },
-          "to": "src/calc::add#function"
-        },
-        {
-          "from": {
-            "symbol": "src/calc.test::Calc#test"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 18,
-              "line": 30
-            },
-            "start": {
-              "col": 14,
-              "line": 30
-            }
-          },
-          "to": "src/calc::Calc#type"
-        },
-        {
-          "from": {
-            "symbol": "src/calc.test::Calc#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 24,
-              "line": 30
-            },
-            "start": {
-              "col": 21,
-              "line": 30
-            }
-          },
-          "to": "src/calc::Calc::mul#method"
-        },
-        {
-          "from": {
-            "symbol": "src/calc.test::table#test"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 25,
-              "line": 34
-            },
-            "start": {
-              "col": 21,
-              "line": 34
-            }
-          },
-          "to": "src/calc.test::rows#const"
-        },
-        {
-          "from": {
-            "symbol": "src/calc.test::table#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 35
-            },
-            "start": {
-              "col": 12,
-              "line": 35
-            }
-          },
-          "to": "src/calc::add#function"
-        },
-        {
-          "from": {
-            "symbol": "src/calc.test::by hand#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 10,
-              "line": 40
-            },
-            "start": {
-              "col": 7,
-              "line": 40
-            }
-          },
-          "to": "src/calc::add#function"
-        },
-        {
-          "from": {
-            "symbol": "src/calc.test::each %i#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 13,
-              "line": 46
-            },
-            "start": {
-              "col": 10,
-              "line": 46
-            }
-          },
-          "to": "src/calc::add#function"
-        },
-        {
-          "from": {
-            "module": "src/calc.test"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 18,
-              "line": 49
-            },
-            "start": {
-              "col": 15,
-              "line": 49
-            }
-          },
-          "to": "src/calc.test::Row#type",
-          "when": "load"
-        },
-        {
-          "from": {
-            "module": "src/calc.test"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 17,
-              "line": 50
-            },
-            "start": {
-              "col": 10,
-              "line": 50
-            }
-          },
-          "to": "src/calc.test::FIXTURE#const",
-          "when": "load"
-        }
-      ],
       "file": {
         "path": "src/calc.test.ts"
       },
@@ -446,6 +208,245 @@
         {
           "path": "src/calc.test",
           "test_of": "src/calc"
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "src/calc.test"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 53,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "vitest"
+        },
+        {
+          "from": {
+            "module": "src/calc.test"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 36,
+              "line": 2
+            },
+            "start": {
+              "col": 1,
+              "line": 2
+            }
+          },
+          "to": "src/calc"
+        },
+        {
+          "from": {
+            "symbol": "src/calc.test::add#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 10,
+              "line": 19
+            },
+            "start": {
+              "col": 5,
+              "line": 19
+            }
+          },
+          "to": "src/calc.test::check#function"
+        },
+        {
+          "from": {
+            "symbol": "src/calc.test::add#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 19
+            },
+            "start": {
+              "col": 11,
+              "line": 19
+            }
+          },
+          "to": "src/calc::add#function"
+        },
+        {
+          "from": {
+            "symbol": "src/calc.test::add#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 24
+            },
+            "start": {
+              "col": 14,
+              "line": 24
+            }
+          },
+          "to": "src/calc::add#function"
+        },
+        {
+          "from": {
+            "symbol": "src/calc.test::Calc#test"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 30
+            },
+            "start": {
+              "col": 14,
+              "line": 30
+            }
+          },
+          "to": "src/calc::Calc#type"
+        },
+        {
+          "from": {
+            "symbol": "src/calc.test::Calc#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 24,
+              "line": 30
+            },
+            "start": {
+              "col": 21,
+              "line": 30
+            }
+          },
+          "to": "src/calc::Calc::mul#method"
+        },
+        {
+          "from": {
+            "symbol": "src/calc.test::table#test"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 25,
+              "line": 34
+            },
+            "start": {
+              "col": 21,
+              "line": 34
+            }
+          },
+          "to": "src/calc.test::rows#const"
+        },
+        {
+          "from": {
+            "symbol": "src/calc.test::table#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 35
+            },
+            "start": {
+              "col": 12,
+              "line": 35
+            }
+          },
+          "to": "src/calc::add#function"
+        },
+        {
+          "from": {
+            "symbol": "src/calc.test::by hand#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 10,
+              "line": 40
+            },
+            "start": {
+              "col": 7,
+              "line": 40
+            }
+          },
+          "to": "src/calc::add#function"
+        },
+        {
+          "from": {
+            "symbol": "src/calc.test::each %i#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 46
+            },
+            "start": {
+              "col": 10,
+              "line": 46
+            }
+          },
+          "to": "src/calc::add#function"
+        },
+        {
+          "from": {
+            "module": "src/calc.test"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 49
+            },
+            "start": {
+              "col": 15,
+              "line": 49
+            }
+          },
+          "to": "src/calc.test::Row#type",
+          "when": "load"
+        },
+        {
+          "from": {
+            "module": "src/calc.test"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 50
+            },
+            "start": {
+              "col": 10,
+              "line": 50
+            }
+          },
+          "to": "src/calc.test::FIXTURE#const",
+          "when": "load"
         }
       ],
       "symbols": [
@@ -776,7 +777,6 @@
     },
     {
       "comments": [],
-      "edges": [],
       "file": {
         "path": "src/calc.ts"
       },
@@ -862,6 +862,7 @@
           "path": "src/calc"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

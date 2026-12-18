@@ -33,12 +33,12 @@ class Sink:
     def implement(self, source, to):
         self.implemented.append((source.get("symbol") or source["module"], to))
 
-    def edge(self, kind, source, to, site, resolution):
-        self.edges.append((kind, source.get("symbol") or source["module"], to, resolution))
+    def reference(self, kind, source, to, span, resolution):
+        self.edges.append((kind, source.get("symbol") or source["module"], to.id, resolution))
 
-    def load_edge(self, kind, source, to, site, resolution):
-        self.edge(kind, source, to, site, resolution)
-        self.loads.append((kind, source.get("symbol") or source["module"], to))
+    def load_reference(self, kind, source, to, span, resolution):
+        self.reference(kind, source, to, span, resolution)
+        self.loads.append((kind, source.get("symbol") or source["module"], to.id))
 
 
 def uses(rel: str = "lib/app.py", fence: bool = False):
@@ -52,23 +52,23 @@ def uses(rel: str = "lib/app.py", fence: bool = False):
 class UsesTests(unittest.TestCase):
     def test_uses_run(self):
         edges, _ = uses()
-        self.assertIn(("imports", "lib/app", "lib/base", "semantic"), edges)
-        self.assertIn(("imports", "lib/app", "os", "semantic"), edges)
-        self.assertIn(("calls", "lib/app::Child::run#method", "lib/util::helper#function", "semantic"), edges)
-        self.assertIn(("references", "lib/app::Child::run#method", "lib/util::CONST#const", "semantic"), edges)
-        self.assertIn(("calls", "lib/app::use#function", "lib/app::Child::run#method", "semantic"), edges)
-        self.assertIn(("references", "lib/app::Child#type", "lib/base::Base#type", "semantic"), edges)
+        self.assertIn(("import", "lib/app", "lib/base", "semantic"), edges)
+        self.assertIn(("import", "lib/app", "os", "semantic"), edges)
+        self.assertIn(("call", "lib/app::Child::run#method", "lib/util::helper#function", "semantic"), edges)
+        self.assertIn(("read", "lib/app::Child::run#method", "lib/util::CONST#const", "semantic"), edges)
+        self.assertIn(("call", "lib/app::use#function", "lib/app::Child::run#method", "semantic"), edges)
+        self.assertIn(("type", "lib/app::Child#type", "lib/base::Base#type", "semantic"), edges)
 
     def test_uses_run_guesses_members_of_untyped_receivers_by_name(self):
         edges, walker = uses()
-        guessed = [e for e in edges if e[1] == "lib/app::use#function" and e[3] == "syntactic" and e[0] == "calls"]
+        guessed = [e for e in edges if e[1] == "lib/app::use#function" and e[3] == "syntactic" and e[0] == "call"]
         self.assertEqual(sorted({e[2] for e in guessed}), ["lib/app::Child::run#method", "lib/base::Base::run#method"])
         self.assertTrue(walker.guessed)
 
     def test_uses_run_counts_relative_imports_that_resolve_nowhere(self):
         edges, walker = uses()
         self.assertEqual(walker.unresolved_imports, 1)
-        self.assertIn(("imports", "lib/app", "lib/missing", "syntactic"), edges)
+        self.assertIn(("import", "lib/app", "lib/missing", "syntactic"), edges)
 
     def test_uses_run_states_implements_for_contracts(self):
         model = model_of(
@@ -77,13 +77,13 @@ class UsesTests(unittest.TestCase):
         sink = Sink()
         Uses(model, model.file("m.py"), sink).run()
         self.assertIn(("m::Impl#type", "m::Base#type"), sink.implemented)
-        self.assertIn(("references", "m::Impl#type", "m::Base#type", "semantic"), sink.edges)
+        self.assertIn(("type", "m::Impl#type", "m::Base#type", "semantic"), sink.edges)
 
     def test_uses_run_reports_a_modules_exports_as_references(self):
         model = model_of({"m.py": "__all__ = ['f']\n\n\ndef f(): ...\n"})
         sink = Sink()
         Uses(model, model.file("m.py"), sink).run()
-        self.assertIn(("references", "m", "m::f#function", "semantic"), sink.edges)
+        self.assertIn(("read", "m", "m::f#function", "semantic"), sink.edges)
 
     def test_getattr_with_a_literal_prefix_uses_the_members_of_the_receivers_class(self):
         source = (
@@ -99,7 +99,7 @@ class UsesTests(unittest.TestCase):
         model = model_of({"m.py": source})
         sink = Sink()
         Uses(model, model.file("m.py"), sink).run()
-        used = {to for kind, frm, to, res in sink.edges if kind == "references" and res == "syntactic"}
+        used = {to for kind, frm, to, res in sink.edges if kind == "read" and res == "syntactic"}
         self.assertEqual(used, {"m::Validator::_check_name#method", "m::Validator::_check_size#method"})
 
     def test_what_runs_as_the_module_loads_is_marked_load(self):

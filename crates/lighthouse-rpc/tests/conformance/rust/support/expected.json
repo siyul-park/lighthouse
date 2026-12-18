@@ -2,62 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "symbol": "app::run#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 23,
-              "line": 2
-            },
-            "start": {
-              "col": 17,
-              "line": 2
-            }
-          },
-          "to": "shared::shared#function"
-        },
-        {
-          "from": {
-            "symbol": "app/tests::adds#test"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 30,
-              "line": 9
-            },
-            "start": {
-              "col": 27,
-              "line": 9
-            }
-          },
-          "to": "app::run#function"
-        },
-        {
-          "from": {
-            "symbol": "app/tests::adds#test"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 51,
-              "line": 9
-            },
-            "start": {
-              "col": 45,
-              "line": 9
-            }
-          },
-          "to": "fixtures::sample#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -107,6 +51,62 @@
           "name": "tests",
           "path": "app/tests",
           "test_of": "app"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "app::run#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 23,
+              "line": 2
+            },
+            "start": {
+              "col": 17,
+              "line": 2
+            }
+          },
+          "to": "shared::shared#function"
+        },
+        {
+          "from": {
+            "symbol": "app/tests::adds#test"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 30,
+              "line": 9
+            },
+            "start": {
+              "col": 27,
+              "line": 9
+            }
+          },
+          "to": "app::run#function"
+        },
+        {
+          "from": {
+            "symbol": "app/tests::adds#test"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 51,
+              "line": 9
+            },
+            "start": {
+              "col": 45,
+              "line": 9
+            }
+          },
+          "to": "fixtures::sample#function"
         }
       ],
       "symbols": [
@@ -179,7 +179,6 @@
     },
     {
       "comments": [],
-      "edges": [],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -229,6 +228,7 @@
           "test_of": "fixtures"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -262,7 +262,6 @@
     },
     {
       "comments": [],
-      "edges": [],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -295,6 +294,7 @@
           "path": "shared"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

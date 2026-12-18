@@ -17,7 +17,7 @@ use std::{
 };
 
 use lighthouse_protocol::{
-    EdgeKind, EmbeddedFile, EmbeddedRegion, FileInfo, Fragment, Incomplete, IndexParams,
+    EmbeddedFile, EmbeddedRegion, FileInfo, Fragment, Incomplete, IndexParams, ReferenceKind,
 };
 
 use crate::{
@@ -124,7 +124,7 @@ pub(crate) fn index(params: &IndexParams, files: &[&EmbeddedFile], options: &Opt
         entry.file = fragment.file;
         entry.modules.extend(fragment.modules);
         entry.symbols.extend(fragment.symbols);
-        entry.edges.extend(fragment.edges);
+        entry.references.extend(fragment.references);
         entry.functions.extend(fragment.functions);
         entry.tests.extend(fragment.tests);
         entry.comments.extend(fragment.comments);
@@ -341,8 +341,8 @@ fn add(tree: &mut Tree, snippet: &Snippet, none: usize, result: &mut Found) {
 /// Whether the fence imports what the project holds no module for, the
 /// standard library excepted.
 fn imports_unknown(fragment: &Fragment, tree: &Tree) -> bool {
-    fragment.edges.iter().any(|edge| {
-        edge.kind == EdgeKind::Imports
+    fragment.references.iter().any(|edge| {
+        edge.kind == ReferenceKind::Import
             && !matches!(
                 edge.to.split(['/', ':']).next(),
                 Some("std" | "core" | "alloc")

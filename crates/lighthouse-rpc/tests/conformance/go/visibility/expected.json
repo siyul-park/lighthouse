@@ -45,44 +45,6 @@
           "text": "// Show is a method anyone may call."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "symbol": ".::Exported#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 41,
-              "line": 12
-            },
-            "start": {
-              "col": 34,
-              "line": 12
-            }
-          },
-          "to": ".::private"
-        },
-        {
-          "from": {
-            "symbol": ".::Public::Show#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 48,
-              "line": 17
-            },
-            "start": {
-              "col": 42,
-              "line": 17
-            }
-          },
-          "to": ".::Public::secret"
-        }
-      ],
       "file": {
         "attributes": {
           "blocks": [
@@ -227,6 +189,44 @@
         {
           "name": "visibility",
           "path": "."
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": ".::Exported#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 41,
+              "line": 12
+            },
+            "start": {
+              "col": 34,
+              "line": 12
+            }
+          },
+          "to": ".::private"
+        },
+        {
+          "from": {
+            "symbol": ".::Public::Show#method"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 48,
+              "line": 17
+            },
+            "start": {
+              "col": 42,
+              "line": 17
+            }
+          },
+          "to": ".::Public::secret"
         }
       ],
       "symbols": [

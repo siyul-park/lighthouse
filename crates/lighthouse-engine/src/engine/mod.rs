@@ -111,7 +111,7 @@ pub struct Run {
     pub diagnostics: Vec<Diagnostic>,
     /// Facts the user should know that leave the analysis complete: rules
     /// skipped for a missing provider capability, build-variant duplicates,
-    /// ambiguous edge targets, provider messages.
+    /// ambiguous reference targets, provider messages.
     pub notices: BTreeSet<String>,
     /// Parts of the analysis scope that were not analyzed, sorted. Covers the
     /// whole project whatever paths were requested: paths only filter what is

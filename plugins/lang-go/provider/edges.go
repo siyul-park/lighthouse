@@ -132,7 +132,7 @@ func (u *unit) configures(d *ast.FuncDecl) string {
 
 // unresolved states what the fence of a document uses by name where the type
 // checker knows nothing of the name: prose defines names, and a fence that
-// uses them is a fragment. Each is a `syntactic` edge to the bare name, which
+// uses them is a fragment. Each is a `syntactic` reference to the bare name, which
 // the project settles when one symbol of the project is called so.
 func (u *unit) unresolved() {
 	from := sdk.Node{Module: u.module}
@@ -174,14 +174,13 @@ func (u *unit) unresolved() {
 	})
 }
 
-// unresolvedUse emits the edge of one use of a name.
+// unresolvedUse emits the reference of one use of a name.
 func (u *unit) unresolvedUse(from sdk.Node, id *ast.Ident, call bool) {
-	kind := edgeReferences
+	kind := referenceRead
 	if call {
-		kind = edgeCalls
+		kind = referenceCall
 	}
-	site := span(u.fset, id.Pos(), id.End())
-	u.edgeAs(kind, from, id.Name, &site, resolutionSyntactic)
+	u.referenceAs(kind, from, reference{to: id.Name, span: span(u.fset, id.Pos(), id.End())}, resolutionSyntactic)
 }
 
 // satisfiesAny reports whether the type, or a type of the package that

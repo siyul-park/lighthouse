@@ -31,188 +31,6 @@
           "text": "/// Surface of the shape."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "symbol": "traits::Shape::describe#method"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 32,
-              "line": 7
-            },
-            "start": {
-              "col": 28,
-              "line": 7
-            }
-          },
-          "to": "traits::Shape::area#method"
-        },
-        {
-          "from": {
-            "symbol": "traits::Circle::Shape::area#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 21,
-              "line": 21
-            },
-            "start": {
-              "col": 20,
-              "line": 21
-            }
-          },
-          "to": "traits::Circle::r#field"
-        },
-        {
-          "from": {
-            "symbol": "traits::Circle::Shape::area#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 30,
-              "line": 21
-            },
-            "start": {
-              "col": 29,
-              "line": 21
-            }
-          },
-          "to": "traits::Circle::r#field"
-        },
-        {
-          "from": {
-            "symbol": "traits::show#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 26
-            },
-            "start": {
-              "col": 11,
-              "line": 26
-            }
-          },
-          "to": "traits::Shape::describe#method"
-        },
-        {
-          "from": {
-            "symbol": "traits::show_impl#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 30
-            },
-            "start": {
-              "col": 11,
-              "line": 30
-            }
-          },
-          "to": "traits::Shape::area#method"
-        },
-        {
-          "from": {
-            "symbol": "traits::show_generic#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 34
-            },
-            "start": {
-              "col": 11,
-              "line": 34
-            }
-          },
-          "to": "traits::Shape::area#method"
-        },
-        {
-          "from": {
-            "symbol": "traits::show_where#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 41
-            },
-            "start": {
-              "col": 11,
-              "line": 41
-            }
-          },
-          "to": "traits::Shape::area#method"
-        },
-        {
-          "from": {
-            "symbol": "traits::show_path#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 16,
-              "line": 45
-            },
-            "start": {
-              "col": 12,
-              "line": 45
-            }
-          },
-          "to": "traits::Shape::area#method"
-        },
-        {
-          "from": {
-            "symbol": "traits::Holder::area#method"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 24,
-              "line": 54
-            },
-            "start": {
-              "col": 20,
-              "line": 54
-            }
-          },
-          "to": "traits::Shape::area#method"
-        },
-        {
-          "from": {
-            "symbol": "traits::Holder::area#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 54
-            },
-            "start": {
-              "col": 14,
-              "line": 54
-            }
-          },
-          "to": "traits::Holder::inner#field"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -401,6 +219,188 @@
         {
           "name": "traits",
           "path": "traits"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "traits::Shape::describe#method"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 32,
+              "line": 7
+            },
+            "start": {
+              "col": 28,
+              "line": 7
+            }
+          },
+          "to": "traits::Shape::area#method"
+        },
+        {
+          "from": {
+            "symbol": "traits::Circle::Shape::area#method"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 21,
+              "line": 21
+            },
+            "start": {
+              "col": 20,
+              "line": 21
+            }
+          },
+          "to": "traits::Circle::r#field"
+        },
+        {
+          "from": {
+            "symbol": "traits::Circle::Shape::area#method"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 30,
+              "line": 21
+            },
+            "start": {
+              "col": 29,
+              "line": 21
+            }
+          },
+          "to": "traits::Circle::r#field"
+        },
+        {
+          "from": {
+            "symbol": "traits::show#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 26
+            },
+            "start": {
+              "col": 11,
+              "line": 26
+            }
+          },
+          "to": "traits::Shape::describe#method"
+        },
+        {
+          "from": {
+            "symbol": "traits::show_impl#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 30
+            },
+            "start": {
+              "col": 11,
+              "line": 30
+            }
+          },
+          "to": "traits::Shape::area#method"
+        },
+        {
+          "from": {
+            "symbol": "traits::show_generic#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 34
+            },
+            "start": {
+              "col": 11,
+              "line": 34
+            }
+          },
+          "to": "traits::Shape::area#method"
+        },
+        {
+          "from": {
+            "symbol": "traits::show_where#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 41
+            },
+            "start": {
+              "col": 11,
+              "line": 41
+            }
+          },
+          "to": "traits::Shape::area#method"
+        },
+        {
+          "from": {
+            "symbol": "traits::show_path#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 16,
+              "line": 45
+            },
+            "start": {
+              "col": 12,
+              "line": 45
+            }
+          },
+          "to": "traits::Shape::area#method"
+        },
+        {
+          "from": {
+            "symbol": "traits::Holder::area#method"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 24,
+              "line": 54
+            },
+            "start": {
+              "col": 20,
+              "line": 54
+            }
+          },
+          "to": "traits::Shape::area#method"
+        },
+        {
+          "from": {
+            "symbol": "traits::Holder::area#method"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 54
+            },
+            "start": {
+              "col": 14,
+              "line": 54
+            }
+          },
+          "to": "traits::Holder::inner#field"
         }
       ],
       "symbols": [

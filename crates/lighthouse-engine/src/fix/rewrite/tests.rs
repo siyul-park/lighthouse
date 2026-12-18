@@ -11,8 +11,8 @@ use std::{
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        Edge, EdgeKind, File, Fragment, Node, Place, Project, Resolution, Symbol, SymbolId,
-        SymbolKind, Target, Visibility,
+        File, Fragment, Node, Place, Project, Reference, ReferenceKind, Resolution, Symbol,
+        SymbolId, SymbolKind, Target, Visibility,
     },
 };
 use lighthouse_process::Policy;
@@ -301,21 +301,22 @@ fn declared(name: &str, file: &str) -> (Symbol, Place) {
     (symbol, place)
 }
 
-fn call(from: &Symbol, to: &Symbol) -> Edge {
-    Edge {
-        kind: EdgeKind::Calls,
+fn call(from: &Symbol, to: &Symbol) -> Reference {
+    Reference {
+        kind: ReferenceKind::Call,
         from: Node::Symbol(from.id.clone()),
         to: Target::Resolved(Node::Symbol(to.id.clone())),
         resolution: Resolution::Semantic,
-        site: Some(span((1, 20), (1, 30))),
+        span: span((1, 20), (1, 30)),
         when: Default::default(),
+        external: false,
     }
 }
 
 fn world_run() -> Outcome {
     let files = ["a.go", "b.go", "c.go", "d.go", "e.go"];
     let [f, g, h, x, k] = files.map(|file| declared(&file.replace(".go", ""), file));
-    let edges = vec![call(&g.0, &f.0), call(&h.0, &f.0), call(&k.0, &g.0)];
+    let references = vec![call(&g.0, &f.0), call(&h.0, &f.0), call(&k.0, &g.0)];
     let (symbols, places) = [f, g, h, x, k].into_iter().unzip();
     Outcome {
         project: Project::merge([Fragment {
@@ -332,7 +333,7 @@ fn world_run() -> Outcome {
                 .collect(),
             symbols,
             places,
-            edges,
+            references,
             ..Fragment::default()
         }]),
         ..Outcome::default()

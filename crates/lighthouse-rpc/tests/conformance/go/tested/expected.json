@@ -17,7 +17,6 @@
           "text": "// Open opens."
         }
       ],
-      "edges": [],
       "file": {
         "path": "api/api.go"
       },
@@ -39,6 +38,7 @@
           "path": "api"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "Open opens.",
@@ -88,7 +88,6 @@
           "text": "// sink is an interface only a test of the package declares."
         }
       ],
-      "edges": [],
       "file": {
         "path": "api/api_test.go"
       },
@@ -99,6 +98,7 @@
           "path": "api"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "sink is an interface only a test of the package declares.",
@@ -238,7 +238,6 @@
           "text": "// Flush flushes."
         }
       ],
-      "edges": [],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -309,6 +308,7 @@
           "path": "impl"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "File is a sink that never names the interface.",

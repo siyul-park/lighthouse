@@ -2,82 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "body"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 11,
-              "line": 2
-            },
-            "start": {
-              "col": 1,
-              "line": 2
-            }
-          },
-          "to": "sys"
-        },
-        {
-          "from": {
-            "symbol": "body::main#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 17,
-              "line": 12
-            },
-            "start": {
-              "col": 12,
-              "line": 12
-            }
-          },
-          "to": "body::setup#function"
-        },
-        {
-          "from": {
-            "symbol": "body::<module>#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 6,
-              "line": 15
-            },
-            "start": {
-              "col": 1,
-              "line": 15
-            }
-          },
-          "to": "body::setup#function",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "body::<module>#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 18,
-              "line": 18
-            },
-            "start": {
-              "col": 14,
-              "line": 18
-            }
-          },
-          "to": "body::main#function",
-          "when": "load"
-        }
-      ],
       "file": {
         "path": "body.py"
       },
@@ -123,6 +47,83 @@
       "modules": [
         {
           "path": "body"
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "body"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 2
+            },
+            "start": {
+              "col": 1,
+              "line": 2
+            }
+          },
+          "to": "sys"
+        },
+        {
+          "from": {
+            "symbol": "body::main#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 12
+            },
+            "start": {
+              "col": 12,
+              "line": 12
+            }
+          },
+          "to": "body::setup#function"
+        },
+        {
+          "from": {
+            "symbol": "body::<module>#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 6,
+              "line": 15
+            },
+            "start": {
+              "col": 1,
+              "line": 15
+            }
+          },
+          "to": "body::setup#function",
+          "when": "load"
+        },
+        {
+          "from": {
+            "symbol": "body::<module>#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 18
+            },
+            "start": {
+              "col": 14,
+              "line": 18
+            }
+          },
+          "to": "body::main#function",
+          "when": "load"
         }
       ],
       "symbols": [
@@ -229,26 +230,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "quiet"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 10,
-              "line": 2
-            },
-            "start": {
-              "col": 1,
-              "line": 2
-            }
-          },
-          "to": "os"
-        }
-      ],
       "file": {
         "path": "quiet.py"
       },
@@ -275,6 +256,27 @@
       "modules": [
         {
           "path": "quiet"
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "quiet"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 10,
+              "line": 2
+            },
+            "start": {
+              "col": 1,
+              "line": 2
+            }
+          },
+          "to": "os"
         }
       ],
       "symbols": [

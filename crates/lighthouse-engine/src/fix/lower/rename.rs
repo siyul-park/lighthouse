@@ -78,20 +78,14 @@ impl Lowerer<'_> {
             .symbol(id)
             .ok_or_else(|| format!("`{}` is not in the project", id.as_str()))?;
         self.rename_allowed(symbol, name)?;
-        let blocked = self.project.edges().find(|e| {
+        let blocked = self.project.all_references().find(|e| {
             e.to == Target::Resolved(Node::Symbol(id.clone()))
-                && (e.resolution != Resolution::Semantic || e.site.is_none())
+                && e.resolution != Resolution::Semantic
         });
-        if let Some(edge) = blocked {
+        if let Some(reference) = blocked {
             return Err(format!(
-                "a {:?} edge to `{}` is {}, so its references cannot all be found",
-                edge.kind,
-                symbol.name,
-                if edge.resolution == Resolution::Semantic {
-                    "without a site"
-                } else {
-                    "not semantic"
-                }
+                "a {:?} reference to `{}` is not semantic, so its references cannot all be found",
+                reference.kind, symbol.name
             ));
         }
         // Where the lines start in each file with a site, found once.

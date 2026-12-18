@@ -2,37 +2,17 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [],
       "file": {
         "path": "src/types.d.ts"
       },
       "functions": [],
       "modules": [],
+      "references": [],
       "symbols": [],
       "tests": []
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "src/use"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 44,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "src/types"
-        }
-      ],
       "file": {
         "path": "src/use.ts"
       },
@@ -59,6 +39,26 @@
       "modules": [
         {
           "path": "src/use"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "module": "src/use"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 44,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "src/types"
         }
       ],
       "symbols": [

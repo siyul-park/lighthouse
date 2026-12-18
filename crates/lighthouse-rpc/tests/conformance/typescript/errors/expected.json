@@ -2,7 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [],
       "file": {
         "path": "src/broken.ts"
       },
@@ -12,6 +11,7 @@
           "path": "src/broken"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -45,7 +45,6 @@
     },
     {
       "comments": [],
-      "edges": [],
       "file": {
         "path": "src/ok.ts"
       },
@@ -55,6 +54,7 @@
           "path": "src/ok"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

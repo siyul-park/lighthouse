@@ -4,8 +4,8 @@ use lighthouse_model::ucm::Model;
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        Edge, EdgeKind, File, Fragment, LoadNeed, LoadPoint, Node, Place, Project, Resolution,
-        Symbol, SymbolId, SymbolKind, Target, Visibility, When,
+        File, Fragment, LoadNeed, LoadPoint, Node, Place, Project, Reference, ReferenceKind,
+        Resolution, Symbol, SymbolId, SymbolKind, Target, Visibility, When,
     },
 };
 
@@ -40,18 +40,25 @@ fn symbol(owners: &[&str], name: &str, line: u32, extent: bool) -> (Symbol, Plac
     (symbol, place)
 }
 
-fn edge(from: Option<SymbolId>, to: SymbolId, kind: EdgeKind, when: When, line: u32) -> Edge {
-    Edge {
+fn edge(
+    from: Option<SymbolId>,
+    to: SymbolId,
+    kind: ReferenceKind,
+    when: When,
+    line: u32,
+) -> Reference {
+    Reference {
         kind,
         from: from.map_or_else(|| Node::Module("m".to_owned()), Node::Symbol),
         to: Target::Resolved(Node::Symbol(to)),
         resolution: Resolution::Semantic,
-        site: Some(at(line)),
+        span: at(line),
         when,
+        external: false,
     }
 }
 
-fn project(ordered: bool, symbols: Vec<(Symbol, Place)>, edges: Vec<Edge>) -> Project {
+fn project(ordered: bool, symbols: Vec<(Symbol, Place)>, references: Vec<Reference>) -> Project {
     let (symbols, places) = symbols.into_iter().unzip();
     let mut file = File {
         path: FILE.into(),
@@ -68,7 +75,7 @@ fn project(ordered: bool, symbols: Vec<(Symbol, Place)>, edges: Vec<Edge>) -> Pr
         files: vec![file],
         symbols,
         places,
-        edges,
+        references,
         ..Fragment::default()
     }])
 }
@@ -95,7 +102,7 @@ fn a_load_use_is_a_need_between_two_declarations() {
         vec![edge(
             Some(id(&[], "b")),
             id(&[], "a"),
-            EdgeKind::References,
+            ReferenceKind::Read,
             When::Load,
             3,
         )],
@@ -113,7 +120,7 @@ fn a_use_that_runs_when_called_is_no_need() {
         vec![edge(
             Some(id(&[], "b")),
             id(&[], "a"),
-            EdgeKind::References,
+            ReferenceKind::Read,
             When::Call,
             3,
         )],
@@ -130,7 +137,7 @@ fn a_file_of_a_language_without_order_has_no_needs() {
         vec![edge(
             Some(id(&[], "b")),
             id(&[], "a"),
-            EdgeKind::References,
+            ReferenceKind::Read,
             When::Load,
             3,
         )],
@@ -147,7 +154,7 @@ fn a_binding_below_the_code_that_needs_it_is_broken() {
         vec![edge(
             Some(id(&[], "a")),
             id(&[], "b"),
-            EdgeKind::References,
+            ReferenceKind::Read,
             When::Load,
             1,
         )],
@@ -172,14 +179,14 @@ fn calling_a_function_at_load_needs_what_its_body_uses() {
             edge(
                 Some(id(&[], "v")),
                 id(&[], "f"),
-                EdgeKind::Calls,
+                ReferenceKind::Call,
                 When::Load,
                 5,
             ),
             edge(
                 Some(id(&[], "f")),
                 id(&[], "k"),
-                EdgeKind::References,
+                ReferenceKind::Read,
                 When::Call,
                 4,
             ),
@@ -209,14 +216,14 @@ fn a_member_of_a_class_needs_its_sibling_and_the_class_what_is_outside() {
             edge(
                 Some(id(&["A"], "y")),
                 id(&["A"], "x"),
-                EdgeKind::References,
+                ReferenceKind::Read,
                 When::Load,
                 4,
             ),
             edge(
                 Some(id(&["A"], "x")),
                 id(&[], "k"),
-                EdgeKind::References,
+                ReferenceKind::Read,
                 When::Load,
                 3,
             ),
@@ -238,8 +245,8 @@ fn top_level_code_needs_a_binding_where_the_project_keeps_its_use() {
         true,
         vec![symbol(&[], "a", 1, true)],
         vec![
-            edge(None, id(&[], "a"), EdgeKind::Calls, When::Load, 7),
-            edge(None, id(&[], "a"), EdgeKind::Calls, When::Load, 9),
+            edge(None, id(&[], "a"), ReferenceKind::Call, When::Load, 7),
+            edge(None, id(&[], "a"), ReferenceKind::Call, When::Load, 9),
         ],
     );
 
@@ -257,7 +264,7 @@ fn the_body_of_a_module_has_no_extent_and_counts_where_it_uses() {
         vec![edge(
             Some(id(&[], "<module>")),
             id(&[], "a"),
-            EdgeKind::Calls,
+            ReferenceKind::Call,
             When::Load,
             8,
         )],
@@ -317,7 +324,7 @@ fn load_needs() {
     let edges = vec![edge(
         Some(id(&[], "b")),
         id(&[], "a"),
-        EdgeKind::References,
+        ReferenceKind::Read,
         When::Load,
         3,
     )];
@@ -325,8 +332,9 @@ fn load_needs() {
     let ordered = project(true, symbols.clone(), edges.clone());
     let free = project(false, symbols, edges);
 
-    let found = lighthouse_model::ucm::load_needs(&ordered, FILE.as_ref(), ordered.edges());
-    let unordered = lighthouse_model::ucm::load_needs(&free, FILE.as_ref(), free.edges());
+    let found =
+        lighthouse_model::ucm::load_needs(&ordered, FILE.as_ref(), ordered.all_references());
+    let unordered = lighthouse_model::ucm::load_needs(&free, FILE.as_ref(), free.all_references());
 
     assert_eq!(found, ordered.load_needs(FILE.as_ref()));
     assert_eq!(found.len(), 1);

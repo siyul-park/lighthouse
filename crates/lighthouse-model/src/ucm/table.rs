@@ -1,4 +1,4 @@
-//! The symbol table: what resolving an edge target and linking the edges ask
+//! The symbol table: what resolving a reference target and linking the references ask
 //! of the project as a whole, and nothing else. It holds no span and no body,
 //! so an edit that only changes what a declaration contains leaves it equal.
 

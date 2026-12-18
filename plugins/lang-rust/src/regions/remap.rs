@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use lighthouse_protocol::{FileInfo, Fragment, Node, Position, Span};
+use lighthouse_protocol::{FileInfo, Fragment, Node, Position, ReferenceKind, Span};
 
 use super::text::Text;
 use crate::project::SourceFile;
@@ -26,6 +26,12 @@ impl Remap<'_> {
             start: self.lines.position(start),
             end: self.lines.position(end),
         })
+    }
+
+    /// The empty span at the first byte of the fence that the host shows.
+    fn start(&self) -> Option<Span> {
+        let at = self.lines.position(self.text.first_shown()?);
+        Some(Span { start: at, end: at })
     }
 
     fn offset(&self, at: Position) -> Option<usize> {
@@ -85,13 +91,22 @@ impl Remap<'_> {
         fragment
             .tests
             .retain(|test| !dropped.contains(&test.symbol));
-        for edge in &mut fragment.edges {
-            if matches!(&edge.from, Node::Symbol(id) if dropped.contains(id)) {
-                edge.from = Node::Module(module.clone());
+        fragment.references.retain_mut(|reference| {
+            if matches!(&reference.from, Node::Symbol(id) if dropped.contains(id)) {
+                reference.from = Node::Module(module.clone());
             }
-            edge.site = edge.site.and_then(|site| self.span(site));
-        }
-        fragment.edges.retain(|edge| !dropped.contains(&edge.to));
+            // An import the host does not show (a hidden line) stands at the
+            // start of the fence.
+            let span = self.span(reference.span).or_else(|| {
+                (reference.kind == ReferenceKind::Import)
+                    .then(|| self.start())
+                    .flatten()
+            });
+            span.map(|span| reference.span = span).is_some()
+        });
+        fragment
+            .references
+            .retain(|reference| !dropped.contains(&reference.to));
         // The comments the host shows, at their place; the text is the
         // fence's, without the indentation of a list item.
         fragment.comments.retain_mut(|comment| {

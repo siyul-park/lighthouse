@@ -1,19 +1,19 @@
 //! The model of a project as parts that a query graph keeps one by one: a
 //! file's slice, the slice with its targets resolved, the reverse maps of all
-//! the edges, and what a file sees of them. `Project::assemble` puts them
+//! the references, and what a file sees of them. `Project::assemble` puts them
 //! together, to the same result as `Project::merge` of the fragments.
 
 use std::{
-    collections::{BTreeMap, BTreeSet, HashSet},
-    path::{Path, PathBuf},
+    collections::{BTreeMap, BTreeSet},
+    path::PathBuf,
     sync::Arc,
 };
 
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Edge, EdgeKind, Fragment, Node, Resolution, Site, SymbolId, Table, Target,
-    merge::{EdgeRun, order_sites, resolve_in, site_of},
+    Fragment, Node, Reference, ReferenceKind, Resolution, Site, SymbolId, Table, Target,
+    merge::{order_sites, resolve_in, site_of},
     qualify,
 };
 
@@ -21,7 +21,7 @@ use super::{
 /// would qualify them.
 pub use qualify::{collisions, declared};
 
-/// A slice with its edge, test and forwarding targets resolved against the
+/// A slice with its reference, test and forwarding targets resolved against the
 /// table, and how many targets stayed ambiguous.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Resolved {
@@ -51,42 +51,22 @@ impl Resolved {
         found
     }
 
-    /// The edges of the slice and what its symbols implement, as one file
-    /// states them: what a read of the relations of the project takes of it.
+    /// The references of the slice and what its symbols implement, as one
+    /// file states them: what a read of the relations of the project takes
+    /// of it.
     pub fn listed(&self) -> Listed {
         Listed {
-            edges: self.edges(),
+            references: self.slice.fragment.references.clone(),
             implemented: self.implemented(),
         }
     }
-
-    /// The edges of the slice in the order they stand, each with the file the
-    /// fragment about it is about when it starts at a module.
-    fn edges(&self) -> Vec<(Edge, Option<PathBuf>)> {
-        let slice = &self.slice;
-        let mut files = slice
-            .runs
-            .iter()
-            .flat_map(|(len, file)| std::iter::repeat_n(file.as_ref(), *len));
-        slice
-            .fragment
-            .edges
-            .iter()
-            .map(|edge| {
-                let file = files.next().flatten();
-                let origin = file.filter(|_| matches!(edge.from, Node::Module(_)));
-                (edge.clone(), origin.cloned())
-            })
-            .collect()
-    }
 }
 
-/// What one file says of the relations of the project: its edges in the order
-/// they stand, each with the file the fragment about it is about when it
-/// starts at a module, and the symbols its symbols implement.
+/// What one file says of the relations of the project: its references in the
+/// order they stand, and the symbols its symbols implement.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Listed {
-    pub edges: Vec<(Edge, Option<PathBuf>)>,
+    pub references: Vec<Reference>,
     pub implemented: Vec<(SymbolId, SymbolId)>,
 }
 
@@ -96,8 +76,6 @@ pub struct Listed {
 pub struct Slice {
     pub path: PathBuf,
     pub fragment: Fragment,
-    /// How many of the edges came from which fragment.
-    pub runs: Vec<EdgeRun>,
 }
 
 impl Slice {
@@ -110,17 +88,12 @@ impl Slice {
         };
         for mut part in parts {
             qualify::qualify_part(&mut part, collisions);
-            let file = match part.files.as_slice() {
-                [only] => Some(only.path.clone()),
-                _ => None,
-            };
-            slice.runs.push((part.edges.len(), file));
             let all = &mut slice.fragment;
             all.files.extend(part.files);
             all.modules.extend(part.modules);
             all.symbols.extend(part.symbols);
             all.places.extend(part.places);
-            all.edges.extend(part.edges);
+            all.references.extend(part.references);
             all.functions.extend(part.functions);
             all.tests.extend(part.tests);
             all.comments.extend(part.comments);
@@ -129,42 +102,25 @@ impl Slice {
     }
 }
 
-/// What every edge of the project adds up to, apart from where they are: the
-/// reverse maps, and the edges a later file repeats, which the project does
-/// not keep.
+/// What every reference of the project adds up to, apart from where they are:
+/// the reverse maps.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Edges {
-    /// By file, the positions among the edges of its slice of those that
-    /// repeat an earlier relation.
-    pub dropped: BTreeMap<PathBuf, Vec<u32>>,
+pub struct Relations {
     pub reverse: Arc<Reverse>,
 }
 
-impl Edges {
-    /// `listed` are the edges of the files, [`Resolved::listed`], in the order
-    /// of their paths.
-    pub fn new<'a>(
-        table: &Table,
-        listed: impl IntoIterator<Item = (&'a Path, &'a Listed)>,
-    ) -> Self {
-        let mut seen = HashSet::new();
-        let mut dropped: BTreeMap<PathBuf, Vec<u32>> = BTreeMap::new();
-        let mut kept: Vec<&Edge> = Vec::new();
+impl Relations {
+    /// `listed` are the references of the files, [`Resolved::listed`], in the
+    /// order of their paths.
+    pub fn new<'a>(table: &Table, listed: impl IntoIterator<Item = &'a Listed>) -> Self {
+        let mut references: Vec<&Reference> = Vec::new();
         let mut implemented = Vec::new();
-        for (path, listed) in listed {
+        for listed in listed {
             implemented.extend(listed.implemented.iter());
-            for (at, (edge, _)) in listed.edges.iter().enumerate() {
-                let key = (edge.kind, &edge.from, &edge.to, edge.resolution, edge.when);
-                if seen.insert(key) {
-                    kept.push(edge);
-                } else {
-                    dropped.entry(path.to_owned()).or_default().push(at as u32);
-                }
-            }
+            references.extend(listed.references.iter());
         }
         Self {
-            dropped,
-            reverse: Arc::new(Reverse::link(table, kept.into_iter(), implemented)),
+            reverse: Arc::new(Reverse::link(table, references.into_iter(), implemented)),
         }
     }
 }
@@ -181,20 +137,20 @@ pub struct Reverse {
 }
 
 impl Reverse {
-    /// Links the edges, in the project's order: the calls, uses and
+    /// Links the references, in the project's order: the calls, uses and
     /// references between resolved symbols of project code; the implementers
     /// of interfaces, from what the symbols implement; and the members of
     /// every owner.
     pub(super) fn link<'a>(
         table: &Table,
-        edges: impl Iterator<Item = &'a Edge>,
+        references: impl Iterator<Item = &'a Reference>,
         implemented: impl IntoIterator<Item = &'a (SymbolId, SymbolId)>,
     ) -> Self {
         let mut reverse = Self::default();
         let mut calls = BTreeSet::new();
-        let mut references = BTreeSet::new();
+        let mut references_of = BTreeSet::new();
         let mut uses = BTreeSet::new();
-        // An example uses nothing: its edges stay as sites of use, and are
+        // An example uses nothing: its references stay as sites of use, and are
         // not callers, references or implementers of what they name.
         let in_example = |from: &SymbolId| {
             let in_example_file = table
@@ -215,26 +171,32 @@ impl Reverse {
                 .or_default()
                 .push(from.clone());
         }
-        for edge in edges {
-            let Node::Symbol(from) = &edge.from else {
+        for reference in references {
+            let Node::Symbol(from) = &reference.from else {
                 continue;
             };
             if in_example(from) {
                 continue;
             }
-            let Target::Resolved(Node::Symbol(to)) = &edge.to else {
+            let Target::Resolved(Node::Symbol(to)) = &reference.to else {
                 continue;
             };
-            let precise = edge.resolution != Resolution::Heuristic;
-            if from != to && precise && matches!(edge.kind, EdgeKind::Calls | EdgeKind::References)
-            {
+            let precise = reference.resolution != Resolution::Heuristic;
+            let call = reference.kind == ReferenceKind::Call;
+            let uses_it = call || reference.kind.is_use();
+            if from != to && precise && uses_it {
                 uses.insert((from, to));
             }
-            match edge.kind {
-                EdgeKind::Calls if from != to && precise => calls.insert((from, to)),
-                EdgeKind::References if from != to => references.insert((from, to)),
-                _ => false,
-            };
+            if from == to || !uses_it {
+                continue;
+            }
+            if call {
+                if precise {
+                    calls.insert((from, to));
+                }
+            } else {
+                references_of.insert((from, to));
+            }
         }
         for (from, to) in calls {
             reverse
@@ -255,7 +217,7 @@ impl Reverse {
                 .or_default()
                 .push(to.clone());
         }
-        for (from, to) in references {
+        for (from, to) in references_of {
             reverse
                 .references
                 .entry(to.clone())
@@ -275,8 +237,8 @@ impl Reverse {
     }
 }
 
-/// Where the edges refer to a symbol from, by the symbol: the one thing of the
-/// edges that an edit moving a line changes.
+/// Where the references refer to a symbol from, by the symbol: the one thing
+/// of the references that an edit moving a line changes.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Sites(pub BTreeMap<SymbolId, Vec<Site>>);
 
@@ -286,12 +248,8 @@ impl Sites {
         let mut sites: BTreeMap<SymbolId, Vec<Site>> = BTreeMap::new();
         for resolved in resolved {
             let slice = &resolved.slice;
-            let mut files = slice
-                .runs
-                .iter()
-                .flat_map(|(len, file)| std::iter::repeat_n(file.as_ref(), *len));
-            for edge in &slice.fragment.edges {
-                if let Some((to, site)) = site_of(edge, files.next().flatten(), table) {
+            for reference in &slice.fragment.references {
+                if let Some((to, site)) = site_of(reference, Some(&slice.path), table) {
                     sites.entry(to).or_default().push(site);
                 }
             }

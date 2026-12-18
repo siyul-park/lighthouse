@@ -20,7 +20,7 @@ The bundled CEL plugin: the CEL functions Lighthouse implements beyond the `cel`
 | `edges` | `calls` and `references` with sites |
 | `functions` | size and shape of an expression |
 
-Capabilities: `semantic-edges`, `extent`, `reference-sites`, `complete-references`, `overlays`.
+Capabilities: `semantic-references`, `extent`, `complete-references`, `overlays`.
 
 ## Project model
 

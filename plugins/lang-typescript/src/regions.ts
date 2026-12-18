@@ -6,7 +6,7 @@ import type {
   Comment,
   EmbeddedFile,
   EmbeddedRegion,
-  Edge,
+  Reference,
   Fragment,
   FunctionSummary,
   Span,
@@ -78,26 +78,33 @@ export class Remap {
       file: { path: this.snippet.host.path },
       modules: source.modules ?? [],
       symbols,
-      edges: this.edges(source.edges ?? [], dropped),
+      references: this.references(source.references ?? [], dropped),
       functions: (source.functions ?? []).filter((f: FunctionSummary) => !dropped.has(f.symbol)),
       tests: (source.tests ?? []).filter((t: TestCase) => !dropped.has(t.symbol)),
       comments: this.comments(source.comments ?? [], dropped),
     };
   }
 
-  private edges(all: readonly Edge[], dropped: ReadonlySet<string>): Edge[] {
-    const shown: Edge[] = [];
-    for (const edge of all) {
-      if (dropped.has(edge.to)) continue;
-      const next: Edge = { ...edge };
-      if ("symbol" in edge.from && dropped.has(edge.from.symbol)) next.from = { module: this.module };
-      if (edge.site != null) {
-        const site = this.span(edge.site);
-        next.site = site;
-      }
+  /** The references that stand where the host shows something; an import the fence lacks stands at its start. */
+  private references(all: readonly Reference[], dropped: ReadonlySet<string>): Reference[] {
+    const shown: Reference[] = [];
+    for (const reference of all) {
+      if (dropped.has(reference.to)) continue;
+      const span = this.span(reference.span) ?? (reference.kind === "import" ? this.start() : undefined);
+      if (span === undefined) continue;
+      const next: Reference = { ...reference, span };
+      if ("symbol" in reference.from && dropped.has(reference.from.symbol)) next.from = { module: this.module };
       shown.push(next);
     }
     return shown;
+  }
+
+  /** The empty span at the first byte of the fence that the host shows. */
+  private start(): Span | undefined {
+    const first = this.snippet.text.host.find((range) => range[0] !== -1);
+    if (first === undefined) return undefined;
+    const at = positionAtByte(this.hostLines, first[0]);
+    return { start: at, end: at };
   }
 
   private comments(all: readonly Comment[], dropped: ReadonlySet<string>): Comment[] {

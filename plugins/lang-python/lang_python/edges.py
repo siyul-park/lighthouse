@@ -1,9 +1,9 @@
-"""The edges a file states: what each declaration calls, references, imports and implements."""
+"""The references a file states: what each declaration calls, reads, writes, types, imports and implements."""
 
 import ast
 import builtins
 import contextlib
-from typing import Any, Callable, Iterator, Protocol
+from typing import Any, Callable, Iterator, Literal, NamedTuple, Protocol
 
 from lang_python.symbols import FUNCTION_NODES, Decl, bound_names
 from lang_python.project import Model, ParsedFile
@@ -19,7 +19,7 @@ from lang_python.project import (
     static_all,
 )
 from lang_python.project import COMPREHENSIONS, Scope
-from lang_python.sdk.wire import EdgeKind, Node, Resolution, Span, When
+from lang_python.sdk.wire import Node, ReferenceKind, Resolution, Span, When
 
 MAX_CANDIDATES = 8
 CALLABLE = ("function", "method", "test")
@@ -48,18 +48,36 @@ def _defers_annotations(tree: ast.Module) -> bool:
     )
 
 
-class _EdgeSink(Protocol):
-    def edge(self, kind: EdgeKind, source: Node, to: str, site: Span | None, resolution: Resolution) -> None: ...
+Use = Literal["call", "read", "write"]
+"""How a name is used where it stands: called, read, or assigned."""
+
+
+class Target(NamedTuple):
+    """What a reference names: a module path or a symbol id, and whether it is declared outside the project."""
+
+    id: str
+    external: bool = False
+
+
+def _use_of(decl: Decl) -> ReferenceKind:
+    """How a declaration that is not called is used: a class is used as a type, anything else is read."""
+    return "type" if decl.kind in TYPES else "read"
+
+
+class _ReferenceSink(Protocol):
+    def reference(self, kind: ReferenceKind, source: Node, to: Target, span: Span, resolution: Resolution) -> None: ...
 
     def implement(self, source: Node, to: str) -> None: ...
 
-    def load_edge(self, kind: EdgeKind, source: Node, to: str, site: Span | None, resolution: Resolution) -> None: ...
+    def load_reference(
+        self, kind: ReferenceKind, source: Node, to: Target, span: Span, resolution: Resolution
+    ) -> None: ...
 
 
 class Uses:
-    """Walks a file once and states what each declaration calls, references, imports and implements."""
+    """Walks a file once and states what each declaration calls, reads, writes, types, imports and implements."""
 
-    def __init__(self, model: Model, parsed: ParsedFile, sink: _EdgeSink, fence: bool = False):
+    def __init__(self, model: Model, parsed: ParsedFile, sink: _ReferenceSink, fence: bool = False):
         self.model = model
         self.parsed = parsed
         self.decls = parsed.decls
@@ -86,7 +104,7 @@ class Uses:
         )
 
     def run(self) -> None:
-        """Walks the whole module once and reports every edge to the sink."""
+        """Walks the whole module once and reports every reference to the sink."""
         tree = self.parsed.tree
         scope = self.parsed.scopes().module(tree)
         body = self.decls.module_body
@@ -122,11 +140,11 @@ class Uses:
         finally:
             self.when = saved
 
-    def _edge(self, kind: EdgeKind, source: Node, to: str, site: Span | None, resolution: Resolution) -> None:
+    def _reference(self, kind: ReferenceKind, source: Node, to: str, span: Span, resolution: Resolution) -> None:
         if self.when == "load":
-            self.sink.load_edge(kind, source, to, site, resolution)
+            self.sink.load_reference(kind, source, Target(to), span, resolution)
         else:
-            self.sink.edge(kind, source, to, site, resolution)
+            self.sink.reference(kind, source, Target(to), span, resolution)
 
     def _children(self, node: ast.AST, scope: Scope, owner: Node) -> None:
         for child in ast.iter_child_nodes(node):
@@ -241,7 +259,7 @@ class Uses:
             self._walk_names(inner, scope, owner)
             if self._is_contract(value.decl):
                 self.sink.implement(owner, value.decl.id)
-            self._edge("references", owner, value.decl.id, self._name_span(inner), "semantic")
+            self._reference("type", owner, value.decl.id, self._name_span(inner), "semantic")
             if isinstance(base, ast.Subscript):
                 self._visit(base.slice, scope, owner)
             return
@@ -270,27 +288,28 @@ class Uses:
                 continue
             value = self.resolver.module_attribute(ModuleVal(node.module or "", loc), alias.name)
             if isinstance(value, ModuleVal) and value.loc is not None:
-                self.sink.edge("imports", self.module, value.loc.module, site, "semantic")
+                self.sink.reference("import", self.module, Target(value.loc.module), site, "semantic")
             elif isinstance(value, DeclVal) and self.parsed.rel.endswith("__init__.py"):
-                self.sink.edge("references", self.module, value.decl.id, site, "semantic")
+                self.sink.reference(_use_of(value.decl), self.module, Target(value.decl.id), site, "semantic")
 
     def _import_edge(self, level: int, module: str | None, site: Span) -> ModuleLoc | None:
-        """An `imports` edge to the module an import names; the project module it resolves to, if any."""
+        """An `import` reference to the module an import names; the project module it resolves to, if any."""
         rel = self.parsed.rel
         if level == 0 and module is not None:
             loc = self.model.project.find(module, rel)
             if loc is not None:
-                self.sink.edge("imports", self.module, loc.module, site, "semantic")
+                self.sink.reference("import", self.module, Target(loc.module), site, "semantic")
                 return loc
             resolution: Resolution = "semantic" if module.split(".")[0] in STDLIB else "syntactic"
-            self.sink.edge("imports", self.module, module, site, resolution)
+            self.sink.reference("import", self.module, Target(module, external=True), site, resolution)
             return None
         loc = self.model.project.find_relative(rel, level, module)
         if loc is not None:
-            self.sink.edge("imports", self.module, loc.module, site, "semantic")
+            self.sink.reference("import", self.module, Target(loc.module), site, "semantic")
             return loc
         self.unresolved_imports += 1
-        self.sink.edge("imports", self.module, self.model.project.relative_path(rel, level, module), site, "syntactic")
+        target = self.model.project.relative_path(rel, level, module)
+        self.sink.reference("import", self.module, Target(target), site, "syntactic")
         return None
 
     def _exports(self, tree: ast.Module) -> None:
@@ -298,7 +317,9 @@ class Uses:
         for constant in static_all(tree) or []:
             value = self.resolver.module_value(constant.value)
             if isinstance(value, DeclVal):
-                self.sink.edge("references", self.module, value.decl.id, span_of(constant), "semantic")
+                self.sink.reference(
+                    _use_of(value.decl), self.module, Target(value.decl.id), span_of(constant), "semantic"
+                )
 
     # names
 
@@ -321,7 +342,7 @@ class Uses:
         if name not in GUESS_CALLS or len(node.args) < 2 or self._is_bound(name, scope):
             return
         for literal in constants(node.args[1]):
-            self._by_name(literal.value, span_of(literal), owner, call=False, members=True)
+            self._by_name(literal.value, span_of(literal), owner, "read", members=True)
         self._guess_prefixed(node, scope, owner)
 
     def _guess_prefixed(self, node: ast.Call, scope: Scope, owner: Node) -> None:
@@ -334,7 +355,7 @@ class Uses:
             return
         site = span_of(node.args[1])
         for decl in self._members_starting(cls, prefix):
-            self._to_decl(decl, site, owner, False, "syntactic")
+            self._to_decl(decl, site, owner, "read", "syntactic")
 
     def _members_starting(self, cls: Decl, prefix: str) -> list[Decl]:
         """The members of a class and of the project classes it derives from whose names start with `prefix`."""
@@ -353,9 +374,9 @@ class Uses:
     def _use_name(self, node: ast.Name, scope: Scope, owner: Node, call: bool) -> None:
         value = self.resolver.lookup(node.id, scope)
         if isinstance(value, DeclVal):
-            self._to_decl(value.decl, span_of(node), owner, call, "semantic")
+            self._to_decl(value.decl, span_of(node), owner, "call" if call else "read", "semantic")
         elif value is None and self.fence and self._undefined(node.id, scope):
-            self._by_name(node.id, span_of(node), owner, call, members=False)
+            self._by_name(node.id, span_of(node), owner, "call" if call else "read", members=False)
 
     def _undefined(self, name: str, scope: Scope) -> bool:
         """Whether a bare name is bound by nothing in the file and is no builtin: in a fence, the prose's."""
@@ -367,6 +388,7 @@ class Uses:
     def _attribute(self, node: ast.Attribute, scope: Scope, owner: Node, call: bool) -> None:
         self._visit(node.value, scope, owner)
         site = self._attr_span(node)
+        how: Use = "call" if call else "read" if isinstance(node.ctx, ast.Load) else "write"
         if self._is_super(node.value, scope):
             self._super_member(node, scope, owner, call, site)
             return
@@ -375,13 +397,13 @@ class Uses:
             return
         found = None if base is None else self.resolver.attribute(base, node.attr)
         if isinstance(found, DeclVal):
-            self._to_decl(found.decl, site, owner, call, "semantic")
+            self._to_decl(found.decl, site, owner, how, "semantic")
         elif isinstance(found, ModuleVal):
             return
         elif isinstance(base, ModuleVal):
             return
         else:
-            self._by_name(node.attr, site, owner, call, members=True)
+            self._by_name(node.attr, site, owner, how, members=True)
 
     def _is_super(self, expr: ast.expr, scope: Scope) -> bool:
         return (
@@ -399,7 +421,7 @@ class Uses:
         for base in self.resolver.ancestors(cls):
             found = self.resolver.member(base, node.attr)
             if found is not None:
-                self._to_decl(found, site, owner, call, "semantic")
+                self._to_decl(found, site, owner, "call" if call else "read", "semantic")
                 return
 
     def _enclosing_class(self, scope: Scope) -> Decl | None:
@@ -412,7 +434,7 @@ class Uses:
             current = parent
         return None
 
-    def _by_name(self, name: str, site: Span, owner: Node, call: bool, members: bool) -> None:
+    def _by_name(self, name: str, site: Span, owner: Node, how: Use, members: bool) -> None:
         """A use of a name the file cannot resolve: each project declaration that bears it, when few do."""
         candidates = [d for d in self.model.named(name) if (d.owner is not None) == members and d.name != "<module>"]
         if members:
@@ -422,19 +444,22 @@ class Uses:
         self.guessed = True
         for decl in candidates:
             if decl.id != owner.get("symbol"):
-                self._to_decl(decl, site, owner, call, "syntactic")
+                self._to_decl(decl, site, owner, how, "syntactic")
 
-    def _to_decl(self, decl: Decl, site: Span, owner: Node, call: bool, resolution: Resolution) -> None:
+    def _to_decl(self, decl: Decl, site: Span, owner: Node, how: Use, resolution: Resolution) -> None:
         source = owner.get("symbol")
+        call = how == "call"
         if call and decl.kind in TYPES:
             constructor = self.resolver.member(decl, "__init__")
             if constructor is not None:
-                self._edge("calls", owner, constructor.id, site, resolution)
+                self._reference("call", owner, constructor.id, site, resolution)
                 return
-        kind: EdgeKind = "calls" if call and decl.kind in CALLABLE else "references"
-        if kind == "references" and source == decl.id:
+        if call and decl.kind in CALLABLE:
+            self._reference("call", owner, decl.id, site, resolution)
             return
-        self._edge(kind, owner, decl.id, site, resolution)
+        if source == decl.id:
+            return
+        self._reference("write" if how == "write" else _use_of(decl), owner, decl.id, site, resolution)
 
     # annotations
 

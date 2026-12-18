@@ -35,19 +35,26 @@ type unit struct {
 	main     bool
 	internal bool
 	test     bool
-	edges    map[edgeKey]bool
+	seen     map[referenceKey]bool
 	cmap     ast.CommentMap
 	blocks   []declBlock
 	inlined  []inlineBody
 }
 
-// edgeKey identifies an emitted edge: the same relation at another site is
-// another edge.
-type edgeKey struct {
+// referenceKey identifies an emitted reference: the same relation at another
+// place is another reference.
+type referenceKey struct {
 	kind, to string
 	from     sdk.Node
-	site     sdk.Span
-	sited    bool
+	span     sdk.Span
+}
+
+// reference is the target of a use and the identifier that names it; external
+// says the target is declared outside the project.
+type reference struct {
+	to       string
+	span     sdk.Span
+	external bool
 }
 
 func newUnit(rel string, file *ast.File, pkg *packages.Package, src []byte, res *resolver) *unit {
@@ -64,7 +71,7 @@ func newUnit(rel string, file *ast.File, pkg *packages.Package, src []byte, res 
 		main:     file.Name.Name == "main",
 		internal: hasComponent(dir, "internal"),
 		test:     strings.HasSuffix(rel, "_test.go"),
-		edges:    map[edgeKey]bool{},
+		seen:     map[referenceKey]bool{},
 		cmap:     ast.NewCommentMap(pkg.Fset, file, file.Comments),
 	}
 	if u.test && strings.HasSuffix(file.Name.Name, "_test") {
@@ -75,7 +82,7 @@ func newUnit(rel string, file *ast.File, pkg *packages.Package, src []byte, res 
 	return u
 }
 
-// fragment collects the symbols, edges, function summaries and test cases of
+// fragment collects the symbols, references, function summaries and test cases of
 // the file, plus its comment groups.
 func (u *unit) fragment() *sdk.Fragment {
 	u.imports()
@@ -98,7 +105,7 @@ func (u *unit) fragment() *sdk.Fragment {
 	return u.frag
 }
 
-// imports emits an edge for every import spec, with the span of the spec as
+// imports emits a reference for every import spec, with the span of the spec as
 // written: the optional name and the path.
 func (u *unit) imports() {
 	from := sdk.Node{Module: u.module}
@@ -107,12 +114,15 @@ func (u *unit) imports() {
 		if err != nil || path == "C" {
 			continue
 		}
-		to := u.res.importPath(path)
+		pkgPath := path
 		if imported, ok := u.pkg.Imports[path]; ok {
-			to = u.res.importPath(imported.PkgPath)
+			pkgPath = imported.PkgPath
 		}
-		site := span(u.fset, spec.Pos(), spec.End())
-		u.edgeAt(edgeImports, from, to, &site)
+		u.referenceAt(referenceImport, from, reference{
+			to:       u.res.importPath(pkgPath),
+			span:     span(u.fset, spec.Pos(), spec.End()),
+			external: u.res.outside(pkgPath),
+		})
 	}
 }
 
@@ -187,7 +197,7 @@ func (u *unit) summarize(d *ast.FuncDecl, id string, isTestCase bool) {
 		return
 	}
 	usages, occurrences := u.usages(d)
-	u.siteEdges(id, occurrences)
+	u.siteReferences(id, occurrences)
 	f := newFlow(d, u.info())
 	ast.Walk(f, d.Body)
 	params, returns := signature(d.Type)
@@ -226,18 +236,19 @@ func (u *unit) usages(d *ast.FuncDecl) ([]usage, []occurrence) {
 		res:     u.res,
 		info:    u.info(),
 		handled: map[ast.Node]bool{},
+		written: map[ast.Node]bool{},
 		seen:    map[usage]bool{},
 	}
 	ast.Walk(w, d.Body)
 	return w.list, w.all
 }
 
-// siteEdges emits an edge for every place a function uses something, each
+// siteReferences emits a reference for every place a function uses something, each
 // with the span of the identifier that names the target.
-func (u *unit) siteEdges(from string, occurrences []occurrence) {
+func (u *unit) siteReferences(from string, occurrences []occurrence) {
 	for _, use := range occurrences {
-		site := span(u.fset, use.at.Pos(), use.at.End())
-		u.edgeAt(use.kind, sdk.Node{Symbol: from}, use.to, &site)
+		span := span(u.fset, use.at.Pos(), use.at.End())
+		u.referenceAt(use.kind, sdk.Node{Symbol: from}, reference{to: use.to, span: span})
 	}
 }
 
@@ -334,12 +345,13 @@ func (u *unit) initializer(from string, values []ast.Expr) {
 		res:     u.res,
 		info:    u.info(),
 		handled: map[ast.Node]bool{},
+		written: map[ast.Node]bool{},
 		seen:    map[usage]bool{},
 	}
 	for _, value := range values {
 		ast.Walk(w, value)
 	}
-	u.siteEdges(from, w.all)
+	u.siteReferences(from, w.all)
 }
 
 func (u *unit) typeSpec(s *ast.TypeSpec, d *ast.GenDecl) {
@@ -479,23 +491,20 @@ func (u *unit) declarationRole(kind, owner string) string {
 	}
 }
 
-// edgeAt emits an edge once per distinct relation and site.
-func (u *unit) edgeAt(kind string, from sdk.Node, to string, site *sdk.Span) {
-	u.edgeAs(kind, from, to, site, resolutionSemantic)
+// referenceAt emits a reference once per distinct relation and place.
+func (u *unit) referenceAt(kind string, from sdk.Node, to reference) {
+	u.referenceAs(kind, from, to, resolutionSemantic)
 }
 
-// edgeAs emits an edge whose target is as reliable as resolution says.
-func (u *unit) edgeAs(kind string, from sdk.Node, to string, site *sdk.Span, resolution string) {
-	key := edgeKey{kind: kind, from: from, to: to}
-	if site != nil {
-		key.site, key.sited = *site, true
-	}
-	if u.edges[key] {
+// referenceAs emits a reference whose target is as reliable as resolution says.
+func (u *unit) referenceAs(kind string, from sdk.Node, to reference, resolution string) {
+	key := referenceKey{kind: kind, from: from, to: to.to, span: to.span}
+	if u.seen[key] {
 		return
 	}
-	u.edges[key] = true
-	u.frag.Edges = append(u.frag.Edges, sdk.Edge{
-		Kind: kind, From: from, To: to, Resolution: resolution, Site: site,
+	u.seen[key] = true
+	u.frag.References = append(u.frag.References, sdk.Reference{
+		Kind: kind, From: from, To: to.to, Resolution: resolution, Span: to.span, External: to.external,
 	})
 }
 

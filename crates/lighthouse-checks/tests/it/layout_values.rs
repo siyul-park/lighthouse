@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use crate::support::{Subject, World};
 use lighthouse_checks::Checks;
-use lighthouse_model::ucm::{EdgeKind, SymbolKind};
+use lighthouse_model::ucm::{ReferenceKind, SymbolKind};
 use lighthouse_spec::Catalog;
 use serde_json::json;
 
@@ -101,7 +101,7 @@ fn world() -> World {
         (&late, &early),
         (&late, &helper),
     ] {
-        w.edge(EdgeKind::Calls, from, to);
+        w.edge(ReferenceKind::Call, from, to);
     }
     w
 }

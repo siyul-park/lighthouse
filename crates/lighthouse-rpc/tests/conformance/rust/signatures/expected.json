@@ -2,134 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "signatures"
-          },
-          "kind": "imports",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 31,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "std"
-        },
-        {
-          "from": {
-            "symbol": "signatures::build#function"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 9,
-              "line": 19
-            },
-            "start": {
-              "col": 7,
-              "line": 19
-            }
-          },
-          "to": "signatures::Request::id#field"
-        },
-        {
-          "from": {
-            "symbol": "signatures::split#function"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 13,
-              "line": 23
-            },
-            "start": {
-              "col": 9,
-              "line": 23
-            }
-          },
-          "to": "signatures::Pair#type"
-        },
-        {
-          "from": {
-            "symbol": "signatures::split#function"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 17,
-              "line": 23
-            },
-            "start": {
-              "col": 16,
-              "line": 23
-            }
-          },
-          "to": "signatures::Pair::a#field"
-        },
-        {
-          "from": {
-            "symbol": "signatures::split#function"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 23,
-              "line": 23
-            },
-            "start": {
-              "col": 22,
-              "line": 23
-            }
-          },
-          "to": "signatures::Pair::b#field"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Server::new#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 30
-            },
-            "start": {
-              "col": 9,
-              "line": 30
-            }
-          },
-          "to": "signatures::Server#type"
-        },
-        {
-          "from": {
-            "symbol": "signatures::Server::Default::default#method"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 36
-            },
-            "start": {
-              "col": 9,
-              "line": 36
-            }
-          },
-          "to": "signatures::Server#type"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -230,6 +102,135 @@
         {
           "name": "signatures",
           "path": "signatures"
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "signatures"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 31,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "std"
+        },
+        {
+          "from": {
+            "symbol": "signatures::build#function"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 9,
+              "line": 19
+            },
+            "start": {
+              "col": 7,
+              "line": 19
+            }
+          },
+          "to": "signatures::Request::id#field"
+        },
+        {
+          "from": {
+            "symbol": "signatures::split#function"
+          },
+          "kind": "type",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 23
+            },
+            "start": {
+              "col": 9,
+              "line": 23
+            }
+          },
+          "to": "signatures::Pair#type"
+        },
+        {
+          "from": {
+            "symbol": "signatures::split#function"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 23
+            },
+            "start": {
+              "col": 16,
+              "line": 23
+            }
+          },
+          "to": "signatures::Pair::a#field"
+        },
+        {
+          "from": {
+            "symbol": "signatures::split#function"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 23,
+              "line": 23
+            },
+            "start": {
+              "col": 22,
+              "line": 23
+            }
+          },
+          "to": "signatures::Pair::b#field"
+        },
+        {
+          "from": {
+            "symbol": "signatures::Server::new#method"
+          },
+          "kind": "type",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 30
+            },
+            "start": {
+              "col": 9,
+              "line": 30
+            }
+          },
+          "to": "signatures::Server#type"
+        },
+        {
+          "from": {
+            "symbol": "signatures::Server::Default::default#method"
+          },
+          "kind": "type",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 36
+            },
+            "start": {
+              "col": 9,
+              "line": 36
+            }
+          },
+          "to": "signatures::Server#type"
         }
       ],
       "symbols": [

@@ -93,18 +93,18 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "directive.snippet": "// lighthouse:disable-next-line local/event -- shown",
   "directive.used": false,
   "edge.from": {
-    "id": "m",
-    "kind": "module",
+    "id": "m::Run#function",
+    "kind": "symbol",
     "module": "m",
-    "name": "m"
+    "name": "Run"
   },
-  "edge.kind": "imports",
+  "edge.kind": "call",
   "edge.resolution": "syntactic",
   "edge.to": {
-    "id": "fmt",
-    "kind": "unresolved",
-    "module": "",
-    "name": "fmt"
+    "id": "m::helper#function",
+    "kind": "symbol",
+    "module": "m",
+    "name": "helper"
   },
   "event.col": 1,
   "event.detail": "boom",
@@ -291,7 +291,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     {
       "exempt": false,
       "line": 1,
-      "width": 3244
+      "width": 3509
     }
   ],
   "file.lines": 1,

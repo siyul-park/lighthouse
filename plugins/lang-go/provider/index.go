@@ -516,13 +516,13 @@ func emptyResult() sdk.IndexResult {
 
 func emptyFragment(file sdk.FileInfo) *sdk.Fragment {
 	return &sdk.Fragment{
-		File:      file,
-		Modules:   []sdk.Module{},
-		Symbols:   []sdk.Symbol{},
-		Edges:     []sdk.Edge{},
-		Functions: []sdk.FunctionSummary{},
-		Tests:     []sdk.TestCase{},
-		Comments:  []sdk.Comment{},
+		File:       file,
+		Modules:    []sdk.Module{},
+		Symbols:    []sdk.Symbol{},
+		References: []sdk.Reference{},
+		Functions:  []sdk.FunctionSummary{},
+		Tests:      []sdk.TestCase{},
+		Comments:   []sdk.Comment{},
 	}
 }
 

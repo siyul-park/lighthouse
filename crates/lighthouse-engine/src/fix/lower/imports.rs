@@ -7,7 +7,7 @@ use std::{ops::Range, path::Path};
 
 use lighthouse_model::{
     LineIndex,
-    ucm::{EdgeKind, Node},
+    ucm::{Node, ReferenceKind},
 };
 
 use super::Lowerer;
@@ -56,11 +56,13 @@ impl Lowerer<'_> {
             .filter_map(|s| index.range(self.project.place(&s.id)?.extent?))
             .collect();
         self.project
-            .edges()
+            .all_references()
             .enumerate()
-            .filter(|(at, e)| e.kind == EdgeKind::Imports && self.project.origin(*at) == Some(file))
+            .filter(|(at, e)| {
+                e.kind == ReferenceKind::Import && self.project.origin(*at) == Some(file)
+            })
             .filter_map(|(_, e)| match &e.from {
-                Node::Module(module) => Some((index.range(e.site?)?, module.clone())),
+                Node::Module(module) => Some((index.range(e.span)?, module.clone())),
                 Node::Symbol(_) => None,
             })
             .filter(|(site, _)| {

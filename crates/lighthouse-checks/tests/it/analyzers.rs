@@ -4,8 +4,8 @@ use lighthouse_checks::metrics::{MEASURES, Measures, Metrics};
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        Edge, EdgeKind, File, Flow, FlowKind, Fragment, FunctionSummary, Node, Place, Project,
-        Resolution, Symbol, SymbolId, SymbolKind, Target, Visibility,
+        File, Flow, FlowKind, Fragment, FunctionSummary, Node, Place, Project, Reference,
+        ReferenceKind, Resolution, Symbol, SymbolId, SymbolKind, Target, Visibility,
     },
 };
 use lighthouse_plugin::{Analyses, AnalyzerContext, Plugin};
@@ -59,14 +59,15 @@ fn file(path: &str, test: bool) -> File {
     }
 }
 
-fn call(from: &Symbol, to: &Symbol) -> Edge {
-    Edge {
-        kind: EdgeKind::Calls,
+fn call(from: &Symbol, to: &Symbol) -> Reference {
+    Reference {
+        kind: ReferenceKind::Call,
         from: Node::Symbol(from.id.clone()),
         to: Target::Path(to.id.as_str().to_owned()),
         resolution: Resolution::Syntactic,
-        site: None,
+        span: Span::at(1, 1),
         when: Default::default(),
+        external: false,
     }
 }
 
@@ -279,7 +280,7 @@ fn fan_counts_same_module_functions_and_ignores_tests_types_and_self() {
             file("m/b.go", false),
             file("n/n.go", false),
         ],
-        edges: vec![
+        references: vec![
             call(&up1, &hub),
             call(&up2, &hub),
             call(&in_test, &hub),

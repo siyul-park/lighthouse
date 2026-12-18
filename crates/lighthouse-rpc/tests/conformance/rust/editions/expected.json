@@ -2,7 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -27,6 +26,7 @@
           "path": "explicit"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -60,7 +60,6 @@
     },
     {
       "comments": [],
-      "edges": [],
       "file": {
         "attributes": {
           "edition": "2021"
@@ -85,6 +84,7 @@
           "path": "inherits"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -118,7 +118,6 @@
     },
     {
       "comments": [],
-      "edges": [],
       "file": {
         "attributes": {
           "edition": "2015"
@@ -143,6 +142,7 @@
           "path": "unset"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

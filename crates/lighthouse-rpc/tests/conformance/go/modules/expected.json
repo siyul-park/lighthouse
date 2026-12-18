@@ -2,7 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [],
       "file": {
         "path": "root.go"
       },
@@ -24,6 +23,7 @@
           "path": "."
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -57,7 +57,6 @@
     },
     {
       "comments": [],
-      "edges": [],
       "file": {
         "path": "tools/tool.go"
       },
@@ -79,6 +78,7 @@
           "path": "tools"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

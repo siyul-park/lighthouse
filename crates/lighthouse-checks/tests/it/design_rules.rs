@@ -1,7 +1,7 @@
 use crate::support::World;
 use crate::support::at;
 use lighthouse_model::ucm::{
-    EdgeKind, Event, EventKind, Flow, FlowKind, Node, Symbol, SymbolId, SymbolKind, Target,
+    Event, EventKind, Flow, FlowKind, Node, ReferenceKind, Symbol, SymbolId, SymbolKind, Target,
     Visibility,
 };
 use serde_json::{Value, json};
@@ -101,8 +101,8 @@ fn wrapped() -> (World, Symbol, Symbol, Symbol) {
     let read = w.func("m", "read", "m/a.ucm");
     w.private(&load);
     w.private(&read);
-    w.edge(EdgeKind::Calls, &get, &load);
-    w.edge(EdgeKind::Calls, &load, &read);
+    w.edge(ReferenceKind::Call, &get, &load);
+    w.edge(ReferenceKind::Call, &load, &read);
     w.forward(&load, &read);
     (w, get, load, read)
 }
@@ -117,12 +117,12 @@ fn single_use_wrapper_flags_a_private_forwarder_with_one_caller() {
 #[test]
 fn single_use_wrapper_ignores_value_uses_and_second_callers() {
     let (mut w, get, load, _) = wrapped();
-    w.edge(EdgeKind::References, &get, &load);
+    w.edge(ReferenceKind::Read, &get, &load);
     assert!(w.check(WRAP, json!({})).is_empty(), "function value use");
 
     let (mut w, _, load, _) = wrapped();
     let test = w.func("m", "TestLoad", "m/a_test.ucm");
-    w.edge(EdgeKind::Calls, &test, &load);
+    w.edge(ReferenceKind::Call, &test, &load);
     assert!(w.check(WRAP, json!({})).is_empty(), "called from a test");
 }
 
@@ -130,7 +130,7 @@ fn single_use_wrapper_ignores_value_uses_and_second_callers() {
 fn single_use_wrapper_ignores_interface_methods_docs_and_shared_targets() {
     let (mut w, _, _, read) = wrapped();
     let shared = w.func("m", "other", "m/a.ucm");
-    w.edge(EdgeKind::Calls, &shared, &read);
+    w.edge(ReferenceKind::Call, &shared, &read);
     assert!(
         w.check(WRAP, json!({})).is_empty(),
         "target has two callers"
@@ -159,7 +159,7 @@ fn single_use_wrapper_ignores_interface_methods_docs_and_shared_targets() {
 #[test]
 fn single_use_wrapper_ignores_cycles_and_public_wrappers() {
     let (mut w, _, load, read) = wrapped();
-    w.edge(EdgeKind::Calls, &read, &load);
+    w.edge(ReferenceKind::Call, &read, &load);
     assert!(w.check(WRAP, json!({})).is_empty(), "target leads back");
 
     let (mut w, _, load, _) = wrapped();
@@ -407,10 +407,10 @@ fn hub_world() -> (World, Symbol) {
     let right = w.func("m", "right", "m/a.ucm");
     let a = w.func("m", "a", "m/a.ucm");
     let b = w.func("m", "b", "m/a.ucm");
-    w.edge(EdgeKind::Calls, &hub, &left);
-    w.edge(EdgeKind::Calls, &hub, &right);
-    w.edge(EdgeKind::Calls, &a, &hub);
-    w.edge(EdgeKind::Calls, &b, &hub);
+    w.edge(ReferenceKind::Call, &hub, &left);
+    w.edge(ReferenceKind::Call, &hub, &right);
+    w.edge(ReferenceKind::Call, &a, &hub);
+    w.edge(ReferenceKind::Call, &b, &hub);
     (w, hub)
 }
 
@@ -429,7 +429,7 @@ fn coupling_flags_an_intra_package_hub() {
 fn coupling_counts_neither_other_packages_nor_tests() {
     let (mut w, hub) = hub_world();
     for name in ["a", "b"] {
-        w.edges
+        w.references
             .retain(|e| e.to != Target::Path(hub.id.as_str().to_owned()) || !matches!(&e.from, Node::Symbol(id) if id.as_str().contains(&format!("::{name}#"))));
     }
     let far1 = w.func("other", "far1", "other/a.ucm");
@@ -437,7 +437,7 @@ fn coupling_counts_neither_other_packages_nor_tests() {
     let test1 = w.func("m", "TestA", "m/a_test.ucm");
     let test2 = w.func("m", "TestB", "m/a_test.ucm");
     for caller in [&far1, &far2, &test1, &test2] {
-        w.edge(EdgeKind::Calls, caller, &hub);
+        w.edge(ReferenceKind::Call, caller, &hub);
     }
     assert!(w.check(COUPLE, hub_options()).is_empty());
 }
@@ -448,7 +448,7 @@ fn coupling_flags_a_coordinator_with_many_callees() {
     let run = w.func("m", "run", "m/a.ucm");
     for name in ["one", "two", "three"] {
         let step = w.func("m", name, "m/a.ucm");
-        w.edge(EdgeKind::Calls, &run, &step);
+        w.edge(ReferenceKind::Call, &run, &step);
     }
     let options = hub(json!({
         "fan_in": 100,
@@ -563,10 +563,10 @@ fn requested() -> (
 fn a_reference_from_a_caller_or_a_test_keeps_the_struct_single_use() {
     let (mut w, request, build) = requested();
     let caller = w.func("m", "main_loop", "m/a.ucm");
-    w.edge(EdgeKind::Calls, &caller, &build);
-    w.edge(EdgeKind::References, &caller, &request);
+    w.edge(ReferenceKind::Call, &caller, &build);
+    w.edge(ReferenceKind::Read, &caller, &request);
     let test = w.func("m", "TestRequest", "m/a_test.ucm");
-    w.edge(EdgeKind::References, &test, &request);
+    w.edge(ReferenceKind::Read, &test, &request);
     assert_eq!(w.names(&w.check(PARAMS, json!({}))), ["build"]);
 }
 
@@ -574,13 +574,13 @@ fn a_reference_from_a_caller_or_a_test_keeps_the_struct_single_use() {
 fn a_reference_from_anywhere_else_makes_the_struct_shared() {
     let (mut w, request, _) = requested();
     let other = w.func("m", "elsewhere", "m/a.ucm");
-    w.edge(EdgeKind::References, &other, &request);
+    w.edge(ReferenceKind::Read, &other, &request);
     assert!(w.check(PARAMS, json!({})).is_empty());
 
     let (mut w, request, _) = requested();
     let field = w.symbols.iter().find(|s| s.name == "b").unwrap().clone();
     let other = w.func("m", "elsewhere", "m/a.ucm");
-    w.edge(EdgeKind::References, &other, &field);
+    w.edge(ReferenceKind::Read, &other, &field);
     assert!(w.check(PARAMS, json!({})).is_empty(), "a field counts too");
     let _ = request;
 }

@@ -2,44 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "reexports"
-          },
-          "kind": "imports",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 18,
-              "line": 22
-            },
-            "start": {
-              "col": 1,
-              "line": 22
-            }
-          },
-          "to": "reexports/inner"
-        },
-        {
-          "from": {
-            "module": "reexports"
-          },
-          "kind": "imports",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 18,
-              "line": 23
-            },
-            "start": {
-              "col": 1,
-              "line": 23
-            }
-          },
-          "to": "reexports/named"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -128,6 +90,44 @@
         {
           "name": "named",
           "path": "reexports/named"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "module": "reexports"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 22
+            },
+            "start": {
+              "col": 1,
+              "line": 22
+            }
+          },
+          "to": "reexports/inner"
+        },
+        {
+          "from": {
+            "module": "reexports"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 23
+            },
+            "start": {
+              "col": 1,
+              "line": 23
+            }
+          },
+          "to": "reexports/named"
         }
       ],
       "symbols": [

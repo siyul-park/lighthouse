@@ -181,62 +181,6 @@
           "text": "// Pair holds two values."
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "symbol": ".::Service::Run#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 39
-            },
-            "start": {
-              "col": 11,
-              "line": 39
-            }
-          },
-          "to": ".::Service::size"
-        },
-        {
-          "from": {
-            "symbol": ".::Service::Run#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 23,
-              "line": 39
-            },
-            "start": {
-              "col": 18,
-              "line": 39
-            }
-          },
-          "to": ".::Limit"
-        },
-        {
-          "from": {
-            "symbol": ".::helper#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 33,
-              "line": 45
-            },
-            "start": {
-              "col": 28,
-              "line": 45
-            }
-          },
-          "to": ".::plain"
-        }
-      ],
       "file": {
         "attributes": {
           "blocks": [
@@ -397,6 +341,62 @@
         {
           "name": "extents",
           "path": "."
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": ".::Service::Run#method"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 39
+            },
+            "start": {
+              "col": 11,
+              "line": 39
+            }
+          },
+          "to": ".::Service::size"
+        },
+        {
+          "from": {
+            "symbol": ".::Service::Run#method"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 23,
+              "line": 39
+            },
+            "start": {
+              "col": 18,
+              "line": 39
+            }
+          },
+          "to": ".::Limit"
+        },
+        {
+          "from": {
+            "symbol": ".::helper#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 33,
+              "line": 45
+            },
+            "start": {
+              "col": 28,
+              "line": 45
+            }
+          },
+          "to": ".::plain"
         }
       ],
       "symbols": [

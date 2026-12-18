@@ -7,8 +7,8 @@ use lighthouse_graph::{Error, Graph, Options, Query};
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        Edge, EdgeKind, File, Fragment, FunctionSummary, Held, Model, Module, NOTICES, Node,
-        PROJECT, Place, Project, Resolution, Symbol, SymbolId, SymbolKind, Target, View,
+        File, Fragment, FunctionSummary, Held, Model, Module, NOTICES, Node, PROJECT, Place,
+        Project, Reference, ReferenceKind, Resolution, Symbol, SymbolId, SymbolKind, Target, View,
         Visibility, stated_files,
     },
 };
@@ -73,22 +73,24 @@ impl Spec {
         let places: Vec<Place> = (0..self.functions.len())
             .map(|n| Place::new(id(&self.functions[n]), at(n as u32 + 1 + self.shift)))
             .collect();
-        let call = |from: &str, to: &str| Edge {
-            kind: EdgeKind::Calls,
+        let call = |from: &str, to: &str| Reference {
+            kind: ReferenceKind::Call,
             from: Node::Symbol(id(from)),
             to: Target::Path(to.to_owned()),
             resolution: Resolution::Syntactic,
-            site: Some(at(40 + self.shift)),
+            span: at(40 + self.shift),
             when: Default::default(),
+            external: false,
         };
-        let mut edges: Vec<Edge> = self.calls.iter().map(|(f, t)| call(f, t)).collect();
-        edges.extend(self.imports.iter().map(|to| Edge {
-            kind: EdgeKind::Imports,
+        let mut references: Vec<Reference> = self.calls.iter().map(|(f, t)| call(f, t)).collect();
+        references.extend(self.imports.iter().map(|to| Reference {
+            kind: ReferenceKind::Import,
             from: Node::Module(self.module.clone()),
             to: Target::Path(to.clone()),
             resolution: Resolution::Syntactic,
-            site: Some(at(1 + self.shift)),
+            span: at(1 + self.shift),
             when: Default::default(),
+            external: false,
         }));
         Fragment {
             files: vec![File {
@@ -113,7 +115,7 @@ impl Spec {
                 .collect(),
             symbols,
             places,
-            edges,
+            references,
             ..Fragment::default()
         }
     }
@@ -192,9 +194,13 @@ impl World {
                 file.path
             );
         }
-        let edges: Vec<_> = view.edges().collect();
-        assert_eq!(edges, merged.edges().collect::<Vec<_>>(), "{at}: edges");
-        for from in 0..edges.len() {
+        let references: Vec<_> = view.all_references().collect();
+        assert_eq!(
+            references,
+            merged.all_references().collect::<Vec<_>>(),
+            "{at}: references"
+        );
+        for from in 0..references.len() {
             assert_eq!(
                 view.origin(from),
                 merged.origin(from),
@@ -343,7 +349,7 @@ fn a_body_edit_runs_no_resolution_and_the_symbol_table_stays_equal() {
     );
 }
 
-/// What a rule over the whole project reads of the model: the edges and
+/// What a rule over the whole project reads of the model: the references and
 /// where the symbols are.
 static READER: Query<(), (usize, usize)> = Query::new("reader", read);
 
@@ -354,7 +360,7 @@ fn read(graph: &Graph, _: &()) -> Result<(usize, usize), Error> {
         .symbols()
         .filter(|s| view.place(&s.id).is_some())
         .count();
-    Ok((view.edges().count(), placed))
+    Ok((view.all_references().count(), placed))
 }
 
 #[test]

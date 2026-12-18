@@ -102,7 +102,7 @@ type LanguageManifest struct {
 	// Matched without regard to case; no two languages of a project have one
 	// alike.
 	Aliases []string `json:"aliases,omitempty"`
-	// Known values: `semantic-edges`, `extent`, `reference-sites`,
+	// Known values: `semantic-references`, `extent`,
 	// `complete-references`, `overlays` and `source-ast`.
 	// Hosts ignore unknown values. `comments` is not one: it is derived from
 	// `comments` above, and a manifest that lists it is refused.
@@ -127,7 +127,7 @@ type LanguageManifest struct {
 	// The language evaluates a file's declarations in the order they are
 	// written (Python, JavaScript, TypeScript): a name must be bound above
 	// the code that uses it as the module loads. The host then keeps the
-	// edges whose `when` is `load` in order when it moves declarations;
+	// references whose `when` is `load` in order when it moves declarations;
 	// languages with order-free package scope (Go, Rust) leave it unset.
 	OrderedDeclarations bool `json:"ordered_declarations,omitempty"`
 	// Among providers matching a file, the higher priority wins.
@@ -350,36 +350,6 @@ type Comment struct {
 	Text string `json:"text"`
 }
 
-// Node: An edge endpoint: a whole module or one symbol.
-type Node struct {
-	Module string `json:"module,omitempty"`
-	Symbol string `json:"symbol,omitempty"`
-}
-
-// Edge: A directed relation between two code-model nodes.
-type Edge struct {
-	// An edge endpoint: a whole module or one symbol.
-	From Node `json:"from"`
-	// The relation an edge states between its endpoints. One of "calls", "references", "imports".
-	Kind string `json:"kind"`
-	// How reliable an edge's target is. One of "semantic", "syntactic", "heuristic".
-	Resolution string `json:"resolution"`
-	// Where the reference occurs: the span of the identifier that names the
-	// target (capability `reference-sites`). The same relation used at
-	// several places is one edge per place. Added in 0.1 before 1.0.
-	Site *Span `json:"site,omitempty"`
-	// A module path, a symbol id, or a kind-less symbol id
-	// (`module::owner::name`) that names exactly one symbol.
-	To string `json:"to"`
-	// When the use is evaluated: `call` (the default) when the code that
-	// holds it runs, `load` when it runs as the module executes, as the
-	// initializer of a variable or a class field, a decorator, a class base
-	// or a default argument (Python), or the top-level code of the file. A
-	// `load` use of a name needs the name bound above it (languages that
-	// declare `ordered_declarations`). One of "call", "load".
-	When string `json:"when,omitempty"`
-}
-
 // FileInfo: Identity and classification of an indexed file.
 type FileInfo struct {
 	// What the provider says of the file besides that, by name, as the
@@ -514,6 +484,39 @@ type Module struct {
 	TestOf string `json:"test_of,omitempty"`
 }
 
+// Node: A reference endpoint: a whole module or one symbol.
+type Node struct {
+	Module string `json:"module,omitempty"`
+	Symbol string `json:"symbol,omitempty"`
+}
+
+// Reference: One place where code names a declaration: a call, a read, a write, a type
+// use or an import. A name used at several places is one reference per place.
+type Reference struct {
+	// The target is declared outside the project, and is not looked up in it.
+	// The provider says so; the host does not infer it.
+	External bool `json:"external,omitempty"`
+	// The declaration that holds the place: a symbol, or the module of the
+	// file when the place is at the top level.
+	From Node `json:"from"`
+	// What a reference does with its target. One of "call", "read", "write", "type", "import".
+	Kind string `json:"kind"`
+	// How reliable a reference's target is. One of "semantic", "syntactic", "heuristic".
+	Resolution string `json:"resolution"`
+	// The span of the identifier that names the target.
+	Span Span `json:"span"`
+	// A module path, a symbol id, or a kind-less symbol id
+	// (`module::owner::name`) that names exactly one symbol.
+	To string `json:"to"`
+	// When the use is evaluated: `call` (the default) when the code that
+	// holds it runs, `load` when it runs as the module executes, as the
+	// initializer of a variable or a class field, a decorator, a class base
+	// or a default argument (Python), or the top-level code of the file. A
+	// `load` use of a name needs the name bound above it (languages that
+	// declare `ordered_declarations`). One of "call", "load".
+	When string `json:"when,omitempty"`
+}
+
 // Symbol: A named declaration; `id` is unique across the project.
 type Symbol struct {
 	Doc string `json:"doc,omitempty"`
@@ -578,7 +581,7 @@ type TestCase struct {
 	// How a test enumerates its cases: one body over a data table, or separate scenarios. One of "table", "scenario".
 	Style  string `json:"style"`
 	Symbol string `json:"symbol"`
-	// Symbols the test calls or references, as edge targets.
+	// Symbols the test calls or references, as reference targets.
 	Targets []string `json:"targets"`
 }
 
@@ -587,13 +590,13 @@ type Fragment struct {
 	// Comments of the file in source order. Added in 0.1 before 1.0; a
 	// plugin that does not know comments omits the field.
 	Comments []Comment `json:"comments"`
-	Edges    []Edge    `json:"edges"`
 	// Identity and classification of an indexed file.
-	File      FileInfo          `json:"file"`
-	Functions []FunctionSummary `json:"functions"`
-	Modules   []Module          `json:"modules"`
-	Symbols   []Symbol          `json:"symbols"`
-	Tests     []TestCase        `json:"tests"`
+	File       FileInfo          `json:"file"`
+	Functions  []FunctionSummary `json:"functions"`
+	Modules    []Module          `json:"modules"`
+	References []Reference       `json:"references"`
+	Symbols    []Symbol          `json:"symbols"`
+	Tests      []TestCase        `json:"tests"`
 }
 
 // Mapping: Location metadata for one AST value. Missing fields are meaningful only for

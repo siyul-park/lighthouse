@@ -1,11 +1,11 @@
-//! The fragment of one source file: its modules, symbols, edges, function
+//! The fragment of one source file: its modules, symbols, references, function
 //! summaries and test cases.
 
 use std::collections::HashSet;
 
 use lighthouse_protocol::{
-    Edge, EdgeKind, FileInfo, Fragment, FunctionSummary, Module, Node, Position, Resolution, Span,
-    Symbol, SymbolKind, TestCase, Visibility,
+    FileInfo, Fragment, FunctionSummary, Module, Node, Position, Reference, ReferenceKind,
+    Resolution, Span, Symbol, SymbolKind, TestCase, Visibility,
 };
 use quote::ToTokens;
 use syn::{Attribute, Block, Item};
@@ -29,7 +29,7 @@ struct Extractor<'a> {
     idx: &'a Index<'a>,
     src: &'a SourceFile,
     frag: Fragment,
-    seen: HashSet<SeenEdge>,
+    seen: HashSet<SeenReference>,
     stats: MacroStats,
 }
 
@@ -59,59 +59,64 @@ impl Extractor<'_> {
         let idx = self.idx;
         let from = idx.module_path(m).to_owned();
         for entry in &idx.names[m].uses {
-            if let Some(to) = self.import_target(m, &entry.path)
+            if let Some((to, external)) = self.import_target(m, &entry.path)
                 && to != from
             {
-                self.edge_as(
-                    EdgeKind::Imports,
+                self.reference(
+                    ReferenceKind::Import,
                     Node::Module(from.clone()),
-                    to,
+                    (to, external),
                     Resolution::Syntactic,
-                    Some(entry.span),
+                    entry.span,
                 );
             }
         }
     }
 
-    /// The module an import depends on, or the external crate it names.
-    fn import_target(&self, m: ModId, path: &[String]) -> Option<String> {
+    /// The module an import depends on, or the external crate it names, and
+    /// whether it is external.
+    fn import_target(&self, m: ModId, path: &[String]) -> Option<(String, bool)> {
         let first = path.first()?;
         let found = self
             .idx
             .resolve_path(m, path, Ns::Type, &[])
             .or_else(|| self.idx.resolve_path(m, path, Ns::Value, &[]));
         match found {
-            Some(Res::Module(target)) => Some(self.idx.module_path(target).to_owned()),
+            Some(Res::Module(target)) => Some((self.idx.module_path(target).to_owned(), false)),
             Some(Res::Item(sym) | Res::Assoc(sym, _)) => {
-                Some(self.idx.module_path(sym.module).to_owned())
+                Some((self.idx.module_path(sym.module).to_owned(), false))
             }
-            Some(Res::External) => Some(first.clone()),
-            None if !matches!(first.as_str(), "crate" | "self" | "super") => Some(first.clone()),
+            Some(Res::External) => Some((first.clone(), true)),
+            None if !matches!(first.as_str(), "crate" | "self" | "super") => {
+                Some((first.clone(), true))
+            }
             None => None,
         }
     }
 
-    /// Reports an edge once per relation and site.
-    fn edge_as(
+    /// Reports a reference once per relation and place; `to` is the target and
+    /// whether it is declared outside the project.
+    fn reference(
         &mut self,
-        kind: EdgeKind,
+        kind: ReferenceKind,
         from: Node,
-        to: String,
+        (to, external): (String, bool),
         resolution: Resolution,
-        site: Option<Span>,
+        span: Span,
     ) {
-        let at = site.map(|s| (s.start.line, s.start.col, s.end.line, s.end.col));
+        let at = (span.start.line, span.start.col, span.end.line, span.end.col);
         if self
             .seen
             .insert((kind, node_key(&from), to.clone(), resolution, at))
         {
-            self.frag.edges.push(Edge {
+            self.frag.references.push(Reference {
                 kind,
                 from,
                 to,
                 resolution,
-                site,
+                span,
                 when: Default::default(),
+                external,
             });
         }
     }
@@ -235,12 +240,12 @@ impl Extractor<'_> {
         let measures = functions::analyze(self.idx, self.src, home, sig, block);
         self.stats.unread += measures.unread_macros;
         for u in &measures.sites {
-            self.edge_as(
+            self.reference(
                 u.kind,
                 Node::Symbol(id.to_owned()),
-                u.to.clone(),
+                (u.to.clone(), false),
                 u.resolution,
-                Some(u.site),
+                u.span,
             );
         }
         let top_level = block
@@ -316,7 +321,7 @@ impl Extractor<'_> {
         self.summarize(&id, &inner, &f.sig, &f.block, (None, Role::default()));
     }
 
-    /// Records what the initializer of a const or static uses, as edges of the
+    /// Records what the initializer of a const or static uses, as references of the
     /// item: a function named in a table of handlers is used there.
     fn initializer(&mut self, m: ModId, ident: &syn::Ident, kind: SymbolKind, init: &syn::Expr) {
         let module = self.idx.module_path(m).to_owned();
@@ -336,12 +341,12 @@ impl Extractor<'_> {
         };
         let measures = functions::analyze(self.idx, self.src, &home, &sig, &block);
         for u in &measures.sites {
-            self.edge_as(
+            self.reference(
                 u.kind,
                 Node::Symbol(id.clone()),
-                u.to.clone(),
+                (u.to.clone(), false),
                 u.resolution,
-                Some(u.site),
+                u.span,
             );
         }
     }
@@ -579,13 +584,13 @@ impl Extractor<'_> {
     }
 }
 
-/// An edge already reported: relation, resolution and site.
-type SeenEdge = (
-    EdgeKind,
+/// A reference already reported: kind, holder, target, resolution and place.
+type SeenReference = (
+    ReferenceKind,
     String,
     String,
     Resolution,
-    Option<(u32, u32, u32, u32)>,
+    (u32, u32, u32, u32),
 );
 
 /// What macros kept from the analysis in one file.

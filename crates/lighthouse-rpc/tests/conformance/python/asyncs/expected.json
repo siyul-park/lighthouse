@@ -2,80 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "asyncs"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "asyncio"
-        },
-        {
-          "from": {
-            "symbol": "asyncs::gather#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 27,
-              "line": 10
-            },
-            "start": {
-              "col": 22,
-              "line": 10
-            }
-          },
-          "to": "asyncs::fetch#function"
-        },
-        {
-          "from": {
-            "symbol": "asyncs::gather#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 29,
-              "line": 11
-            },
-            "start": {
-              "col": 23,
-              "line": 11
-            }
-          },
-          "to": "asyncs::stream#function"
-        },
-        {
-          "from": {
-            "symbol": "asyncs::gather#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 20,
-              "line": 13
-            },
-            "start": {
-              "col": 16,
-              "line": 13
-            }
-          },
-          "to": "asyncs::lock#function"
-        }
-      ],
       "file": {
         "path": "asyncs.py"
       },
@@ -161,6 +87,81 @@
       "modules": [
         {
           "path": "asyncs"
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "asyncs"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "asyncio"
+        },
+        {
+          "from": {
+            "symbol": "asyncs::gather#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 27,
+              "line": 10
+            },
+            "start": {
+              "col": 22,
+              "line": 10
+            }
+          },
+          "to": "asyncs::fetch#function"
+        },
+        {
+          "from": {
+            "symbol": "asyncs::gather#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 29,
+              "line": 11
+            },
+            "start": {
+              "col": 23,
+              "line": 11
+            }
+          },
+          "to": "asyncs::stream#function"
+        },
+        {
+          "from": {
+            "symbol": "asyncs::gather#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 20,
+              "line": 13
+            },
+            "start": {
+              "col": 16,
+              "line": 13
+            }
+          },
+          "to": "asyncs::lock#function"
         }
       ],
       "symbols": [

@@ -14,8 +14,8 @@ use lighthouse_model::ucm::{Comment, Host};
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        Edge, EdgeKind, File, Fragment, FunctionSummary, Model, Module, Node, Place, Project,
-        Resolution, Symbol, SymbolId, SymbolKind, TestCase, TestStyle, Visibility,
+        File, Fragment, FunctionSummary, Model, Module, Node, Place, Project, Reference,
+        ReferenceKind, Resolution, Symbol, SymbolId, SymbolKind, TestCase, TestStyle, Visibility,
     },
 };
 use lighthouse_spec::{Content, OVERLAY};
@@ -130,22 +130,24 @@ impl Spec {
                 "test_a",
             ));
         }
-        let call = |from: &str, to: &str| Edge {
-            kind: EdgeKind::Calls,
+        let call = |from: &str, to: &str| Reference {
+            kind: ReferenceKind::Call,
             from: Node::Symbol(id(from, SymbolKind::Function)),
             to: lighthouse_model::ucm::Target::Path(to.to_owned()),
             resolution: Resolution::Syntactic,
-            site: Some(at(50 + self.shift)),
+            span: at(50 + self.shift),
             when: Default::default(),
+            external: false,
         };
-        let mut edges: Vec<Edge> = self.calls.iter().map(|(f, t)| call(f, t)).collect();
-        edges.extend(self.imports.iter().map(|to| Edge {
-            kind: EdgeKind::Imports,
+        let mut references: Vec<Reference> = self.calls.iter().map(|(f, t)| call(f, t)).collect();
+        references.extend(self.imports.iter().map(|to| Reference {
+            kind: ReferenceKind::Import,
             from: Node::Module(self.module.clone()),
             to: lighthouse_model::ucm::Target::Path(to.clone()),
             resolution: Resolution::Syntactic,
-            site: Some(at(1)),
+            span: at(1),
             when: Default::default(),
+            external: false,
         }));
         Fragment {
             files: vec![File {
@@ -173,7 +175,7 @@ impl Spec {
                 })
                 .collect(),
             tests,
-            edges,
+            references,
             ..Fragment::default()
         }
     }
@@ -745,7 +747,7 @@ fn the_builder_emits_exactly_the_natives_of_the_table_for_a_module_an_edge_an_ev
         keys(builder.module(module, &declared[module.path.as_str()])),
         table(S::Module)
     );
-    let edge = project.edges().next().unwrap();
+    let edge = project.all_references().next().unwrap();
     assert_eq!(keys(crate::base::edge(&project, edge)), table(S::Edge));
     let function = project
         .symbols()

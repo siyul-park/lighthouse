@@ -57,7 +57,6 @@
           "text": "/* block /* nested */ comment */"
         }
       ],
-      "edges": [],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -90,6 +89,7 @@
           "path": "comments"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "Runs the thing.",

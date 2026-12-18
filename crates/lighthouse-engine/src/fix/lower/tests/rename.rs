@@ -2,17 +2,18 @@
 
 use super::*;
 
-fn reference(from: &str, to: &str, site: Option<Span>, resolution: Resolution) -> Edge {
+fn reference(from: &str, to: &str, span: Span, resolution: Resolution) -> Reference {
     let Node::Symbol(from) = id(from) else {
         unreachable!()
     };
-    Edge {
-        kind: EdgeKind::Calls,
+    Reference {
+        kind: ReferenceKind::Call,
         from: Node::Symbol(from),
         to: Target::Path(format!("m::{to}")),
         resolution,
-        site,
+        span,
         when: Default::default(),
+        external: false,
     }
 }
 
@@ -30,21 +31,11 @@ fn rename(to: &str) -> EditOp {
 
 #[test]
 fn rename_edits_the_declaration_and_every_site() {
-    let edges = vec![
-        reference(
-            "user",
-            "old",
-            Some(span((3, 13), (3, 16))),
-            Resolution::Semantic,
-        ),
-        reference(
-            "user",
-            "old",
-            Some(span((3, 20), (3, 23))),
-            Resolution::Semantic,
-        ),
+    let references = vec![
+        reference("user", "old", span((3, 13), (3, 16)), Resolution::Semantic),
+        reference("user", "old", span((3, 20), (3, 23)), Resolution::Semantic),
     ];
-    let case = case(RENAME, &[("old", 1, 1), ("user", 3, 3)], edges);
+    let case = case(RENAME, &[("old", 1, 1), ("user", 3, 3)], references);
 
     let renamed = case.run(&[rename("fresh")]).unwrap();
 
@@ -52,24 +43,14 @@ fn rename_edits_the_declaration_and_every_site() {
 }
 
 #[test]
-fn rename_is_refused_when_a_reference_has_no_site() {
-    let edges = vec![reference("user", "old", None, Resolution::Semantic)];
-    let case = case(RENAME, &[("old", 1, 1), ("user", 3, 3)], edges);
-
-    let why = case.run(&[rename("fresh")]).unwrap_err();
-
-    assert!(why.contains("without a site"), "{why}");
-}
-
-#[test]
 fn rename_is_refused_when_a_reference_is_not_semantic() {
-    let edges = vec![reference(
+    let references = vec![reference(
         "user",
         "old",
-        Some(span((3, 13), (3, 16))),
+        span((3, 13), (3, 16)),
         Resolution::Syntactic,
     )];
-    let case = case(RENAME, &[("old", 1, 1), ("user", 3, 3)], edges);
+    let case = case(RENAME, &[("old", 1, 1), ("user", 3, 3)], references);
 
     let why = case.run(&[rename("fresh")]).unwrap_err();
 
@@ -125,18 +106,18 @@ fn rename_needs_complete_references_a_private_symbol_and_a_free_name() {
 /// A (line, column) pair.
 type Point = (u32, u32);
 
-fn site_edges(sites: &[(Point, Point)]) -> Vec<Edge> {
+fn site_edges(sites: &[(Point, Point)]) -> Vec<Reference> {
     sites
         .iter()
-        .map(|(from, to)| reference("user", "old", Some(span(*from, *to)), Resolution::Semantic))
+        .map(|(from, to)| reference("user", "old", span(*from, *to), Resolution::Semantic))
         .collect()
 }
 
 #[test]
 fn rename_is_refused_when_a_caller_has_a_local_of_the_new_name() {
     let text = "fn old() {}\n\nfn user() { let fresh = 1; old(); old() }\n";
-    let edges = site_edges(&[((3, 28), (3, 31)), ((3, 35), (3, 38))]);
-    let case = case(text, &[("old", 1, 1), ("user", 3, 3)], edges);
+    let references = site_edges(&[((3, 28), (3, 31)), ((3, 35), (3, 38))]);
+    let case = case(text, &[("old", 1, 1), ("user", 3, 3)], references);
 
     let why = case.run(&[rename("fresh")]).unwrap_err();
 
@@ -147,11 +128,11 @@ fn rename_is_refused_when_a_caller_has_a_local_of_the_new_name() {
 #[test]
 fn rename_is_refused_when_the_new_name_is_declared_where_a_site_is() {
     let text = "fn old() {}\n\nfn fresh() {}\n\nfn user() { old() }\n";
-    let edges = site_edges(&[((5, 13), (5, 16))]);
+    let references = site_edges(&[((5, 13), (5, 16))]);
     let case = case(
         text,
         &[("old", 1, 1), ("fresh", 3, 3), ("user", 5, 5)],
-        edges,
+        references,
     );
 
     let why = case.run(&[rename("fresh")]).unwrap_err();

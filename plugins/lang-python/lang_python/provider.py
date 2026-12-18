@@ -33,7 +33,7 @@ ALIASES = ["python", "py", "py3", "python3", "rusthon"]
 SOURCE_GLOB = "**/*.{py,pyi}"
 TEST_GLOBS = ["**/test_*.py", "**/*_test.py", "**/conftest.py", "**/tests/**", "**/test/**"]
 CONSTRUCTOR_PREFIXES = ["new", "create", "from"]
-CAPABILITIES = ["semantic-edges", "extent", "reference-sites", "overlays"]
+CAPABILITIES = ["semantic-references", "extent", "overlays"]
 
 
 def language() -> LanguageManifest:
@@ -60,7 +60,7 @@ def _empty_fragment(rel: str) -> Fragment:
         "file": {"path": rel},
         "modules": [],
         "symbols": [],
-        "edges": [],
+        "references": [],
         "functions": [],
         "tests": [],
         "comments": [],
@@ -125,7 +125,7 @@ class _Indexing:
         fragments.extend(fenced[host["path"]] for host in hosts)
         fragments.sort(key=lambda f: f["file"]["path"])
         notices = [
-            "%s: %d relative import(s) resolve to no file; their edges are syntactic" % (path, count)
+            "%s: %d relative import(s) resolve to no file; their references are syntactic" % (path, count)
             for path, count in sorted(self.unresolved.items())
             if path in {f["path"] for f in files}
         ]
@@ -198,7 +198,7 @@ class _Indexing:
             if fragment is None:
                 continue
             target = merged[snippet.host["path"]]
-            for key in ("modules", "symbols", "edges", "functions", "tests", "comments"):
+            for key in ("modules", "symbols", "references", "functions", "tests", "comments"):
                 target[key].extend(fragment.get(key, []))  # type: ignore[literal-required]
         return merged
 

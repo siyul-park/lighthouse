@@ -129,3 +129,11 @@ fn line_index_over() {
     );
     assert_eq!(index.line_start(4), 3);
 }
+
+#[test]
+fn a_span_at_a_position_is_empty() {
+    let span = lighthouse_model::Span::at(3, 7);
+
+    assert_eq!(span.start, at(3, 7));
+    assert_eq!(span.end, span.start);
+}

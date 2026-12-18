@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use crate::support::{Subject, World};
 use lighthouse_checks::Checks;
-use lighthouse_model::ucm::{EdgeKind, SymbolKind};
+use lighthouse_model::ucm::{ReferenceKind, SymbolKind};
 use lighthouse_spec::Catalog;
 use serde_json::{Value, json};
 
@@ -94,7 +94,7 @@ fn justified_helpers_asks_about_a_private_function_with_one_production_caller() 
     for name in ["helper", "shared"] {
         let f = w.func("m", name, "m/a.ucm");
         w.private(&f);
-        w.edge(EdgeKind::Calls, &run, &f);
+        w.edge(ReferenceKind::Call, &run, &f);
     }
     let shared = w
         .symbols
@@ -102,7 +102,7 @@ fn justified_helpers_asks_about_a_private_function_with_one_production_caller() 
         .find(|s| s.name == "shared")
         .unwrap()
         .clone();
-    w.edge(EdgeKind::Calls, &other, &shared);
+    w.edge(ReferenceKind::Call, &other, &shared);
     assert_eq!(
         selected(&w, "design/no-redundant-symbol", "symbol"),
         ["helper"]

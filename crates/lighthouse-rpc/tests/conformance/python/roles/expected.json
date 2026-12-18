@@ -2,98 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "test_roles"
-          },
-          "kind": "imports",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 14,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "pytest"
-        },
-        {
-          "from": {
-            "symbol": "test_roles::make_sample#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 18,
-              "line": 16
-            },
-            "start": {
-              "col": 12,
-              "line": 16
-            }
-          },
-          "to": "test_roles::Sample#type"
-        },
-        {
-          "from": {
-            "symbol": "test_roles::sample#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 23,
-              "line": 21
-            },
-            "start": {
-              "col": 12,
-              "line": 21
-            }
-          },
-          "to": "test_roles::make_sample#function"
-        },
-        {
-          "from": {
-            "symbol": "test_roles::test_it#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 20,
-              "line": 25
-            },
-            "start": {
-              "col": 5,
-              "line": 25
-            }
-          },
-          "to": "test_roles::assert_positive#function"
-        },
-        {
-          "from": {
-            "symbol": "test_roles::test_it#test"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 33,
-              "line": 25
-            },
-            "start": {
-              "col": 28,
-              "line": 25
-            }
-          },
-          "to": "test_roles::Sample::value#field"
-        }
-      ],
       "file": {
         "path": "test_roles.py"
       },
@@ -177,6 +85,99 @@
         {
           "path": "test_roles",
           "test_of": "."
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "test_roles"
+          },
+          "kind": "import",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "pytest"
+        },
+        {
+          "from": {
+            "symbol": "test_roles::make_sample#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 16
+            },
+            "start": {
+              "col": 12,
+              "line": 16
+            }
+          },
+          "to": "test_roles::Sample#type"
+        },
+        {
+          "from": {
+            "symbol": "test_roles::sample#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 23,
+              "line": 21
+            },
+            "start": {
+              "col": 12,
+              "line": 21
+            }
+          },
+          "to": "test_roles::make_sample#function"
+        },
+        {
+          "from": {
+            "symbol": "test_roles::test_it#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 20,
+              "line": 25
+            },
+            "start": {
+              "col": 5,
+              "line": 25
+            }
+          },
+          "to": "test_roles::assert_positive#function"
+        },
+        {
+          "from": {
+            "symbol": "test_roles::test_it#test"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 33,
+              "line": 25
+            },
+            "start": {
+              "col": 28,
+              "line": 25
+            }
+          },
+          "to": "test_roles::Sample::value#field"
         }
       ],
       "symbols": [

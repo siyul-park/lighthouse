@@ -2,26 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "listed"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 20,
-              "line": 1
-            },
-            "start": {
-              "col": 12,
-              "line": 1
-            }
-          },
-          "to": "listed::chosen#function"
-        }
-      ],
       "file": {
         "path": "listed.py"
       },
@@ -66,6 +46,26 @@
       "modules": [
         {
           "path": "listed"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "module": "listed"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 20,
+              "line": 1
+            },
+            "start": {
+              "col": 12,
+              "line": 1
+            }
+          },
+          "to": "listed::chosen#function"
         }
       ],
       "symbols": [
@@ -128,14 +128,23 @@
     },
     {
       "comments": [],
-      "edges": [
+      "file": {
+        "path": "pkg/__init__.py"
+      },
+      "functions": [],
+      "modules": [
+        {
+          "path": "pkg"
+        }
+      ],
+      "references": [
         {
           "from": {
             "module": "pkg"
           },
-          "kind": "references",
+          "kind": "read",
           "resolution": "semantic",
-          "site": {
+          "span": {
             "end": {
               "col": 21,
               "line": 3
@@ -151,9 +160,9 @@
           "from": {
             "module": "pkg"
           },
-          "kind": "references",
+          "kind": "read",
           "resolution": "semantic",
-          "site": {
+          "span": {
             "end": {
               "col": 32,
               "line": 3
@@ -169,9 +178,9 @@
           "from": {
             "module": "pkg"
           },
-          "kind": "imports",
+          "kind": "import",
           "resolution": "semantic",
-          "site": {
+          "span": {
             "end": {
               "col": 35,
               "line": 1
@@ -187,9 +196,9 @@
           "from": {
             "module": "pkg"
           },
-          "kind": "references",
+          "kind": "read",
           "resolution": "semantic",
-          "site": {
+          "span": {
             "end": {
               "col": 35,
               "line": 1
@@ -205,9 +214,9 @@
           "from": {
             "module": "pkg"
           },
-          "kind": "references",
+          "kind": "read",
           "resolution": "semantic",
-          "site": {
+          "span": {
             "end": {
               "col": 35,
               "line": 1
@@ -220,21 +229,11 @@
           "to": "pkg/impl::exposed#function"
         }
       ],
-      "file": {
-        "path": "pkg/__init__.py"
-      },
-      "functions": [],
-      "modules": [
-        {
-          "path": "pkg"
-        }
-      ],
       "symbols": [],
       "tests": []
     },
     {
       "comments": [],
-      "edges": [],
       "file": {
         "path": "pkg/_internal.py"
       },
@@ -263,6 +262,7 @@
           "path": "pkg/_internal"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -296,7 +296,6 @@
     },
     {
       "comments": [],
-      "edges": [],
       "file": {
         "path": "pkg/impl.py"
       },
@@ -416,6 +415,7 @@
           "path": "pkg/impl"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

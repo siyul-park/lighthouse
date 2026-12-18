@@ -9,7 +9,7 @@ use crate::support::{Subject, World};
 use lighthouse_checks::Checks;
 use lighthouse_model::{
     RunScope,
-    ucm::{EdgeKind, SymbolKind},
+    ucm::{ReferenceKind, SymbolKind},
 };
 use lighthouse_spec::{Catalog, CheckKind};
 use serde_json::{Map, Value, json};
@@ -35,11 +35,11 @@ fn crowded() -> World {
     w.private(&field);
     let other = w.symbol("n", "Other", SymbolKind::Type, "n/c.ucm");
     let user = w.func("n", "UseWidget", "n/c.ucm");
-    w.edge(EdgeKind::Calls, &run, &helper);
-    w.edge(EdgeKind::Calls, &method, &helper);
-    w.edge(EdgeKind::Calls, &user, &run);
-    w.edge(EdgeKind::References, &run, &limit);
-    w.edge(EdgeKind::References, &user, &other);
+    w.edge(ReferenceKind::Call, &run, &helper);
+    w.edge(ReferenceKind::Call, &method, &helper);
+    w.edge(ReferenceKind::Call, &user, &run);
+    w.edge(ReferenceKind::Read, &run, &limit);
+    w.edge(ReferenceKind::Read, &user, &other);
     w.comment("m/a.ucm", 2, "TODO: split this");
     w.comment("m/a.ucm", 9, "returns the widget");
     w.comment("m/b.ucm", 11, "----- banner -----");
@@ -58,7 +58,7 @@ fn varied() -> Vec<World> {
     let a = called.func("m", "A", "m/a.ucm");
     let b = called.func("m", "b", "m/a.ucm");
     called.private(&b);
-    called.edge(EdgeKind::Calls, &a, &b);
+    called.edge(ReferenceKind::Call, &a, &b);
     let mut types = World::default();
     types.symbol("m", "One", SymbolKind::Type, "m/a.ucm");
     let two = types.symbol("m", "two", SymbolKind::Type, "m/a.ucm");

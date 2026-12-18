@@ -2,12 +2,12 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [],
       "file": {
         "path": "fast.go"
       },
       "functions": [],
       "modules": [],
+      "references": [],
       "symbols": [],
       "tests": []
     },
@@ -26,26 +26,6 @@
             }
           },
           "text": "// Mode names the build flavor."
-        }
-      ],
-      "edges": [
-        {
-          "from": {
-            "symbol": ".::Mode#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 35,
-              "line": 4
-            },
-            "start": {
-              "col": 29,
-              "line": 4
-            }
-          },
-          "to": ".::flavor"
         }
       ],
       "file": {
@@ -96,6 +76,26 @@
           "path": "."
         }
       ],
+      "references": [
+        {
+          "from": {
+            "symbol": ".::Mode#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 35,
+              "line": 4
+            },
+            "start": {
+              "col": 29,
+              "line": 4
+            }
+          },
+          "to": ".::flavor"
+        }
+      ],
       "symbols": [
         {
           "doc": "Mode names the build flavor.",
@@ -144,7 +144,6 @@
           "text": "//go:build !fast"
         }
       ],
-      "edges": [],
       "file": {
         "attributes": {
           "blocks": [
@@ -173,6 +172,7 @@
           "path": "."
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {

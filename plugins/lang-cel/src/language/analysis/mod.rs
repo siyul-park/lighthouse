@@ -1,4 +1,4 @@
-//! The references and calls of one CEL expression, as edges of the code model
+//! The references and calls of one CEL expression, as references of the code model
 //! from the symbol that holds the expression, and the summary of its size.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -7,8 +7,8 @@ use cel::common::ast::{CallExpr, ComprehensionExpr, EntryExpr, Expr, IdedEntryEx
 use lighthouse_model::{
     Span,
     ucm::{
-        Edge, EdgeKind, FunctionSummary, Node, Place, Resolution, Symbol, SymbolId, SymbolKind,
-        Target,
+        FunctionSummary, Node, Place, Reference, ReferenceKind, Resolution, Symbol, SymbolId,
+        SymbolKind, Target,
     },
 };
 use lighthouse_plugin::CelLibraryManifest;
@@ -102,7 +102,7 @@ impl<'a> Analysis<'a> {
         mapped: &MappedText,
         from: &SymbolId,
         (doc_id, scope): (&str, &str),
-    ) -> (FunctionSummary, Vec<Edge>) {
+    ) -> (FunctionSummary, Vec<Reference>) {
         let scope = self.effective(scope);
         let mut summary = Metrics::of(program.expression()).summary(
             from.clone(),
@@ -117,9 +117,9 @@ impl<'a> Analysis<'a> {
             doc_id,
             scope,
         };
-        let mut edges = Vec::new();
-        self.walk(&at, program.expression(), &HashSet::new(), &mut edges);
-        (summary, edges)
+        let mut references = Vec::new();
+        self.walk(&at, program.expression(), &HashSet::new(), &mut references);
+        (summary, references)
     }
 
     /// The block whose variables an expression in `scope` reads: its own, and
@@ -182,20 +182,20 @@ impl<'a> Analysis<'a> {
         at: &Expression,
         expr: &IdedExpr,
         bound: &HashSet<String>,
-        edges: &mut Vec<Edge>,
+        references: &mut Vec<Reference>,
     ) {
         match &expr.expr {
-            Expr::Ident(name) => self.walk_ident(at, expr, name, bound, edges),
-            Expr::Call(call) => self.walk_call(at, expr, call, bound, edges),
-            Expr::Comprehension(comp) => self.walk_comprehension(at, comp, bound, edges),
-            Expr::Select(_) => self.walk_select(at, expr, bound, edges),
+            Expr::Ident(name) => self.walk_ident(at, expr, name, bound, references),
+            Expr::Call(call) => self.walk_call(at, expr, call, bound, references),
+            Expr::Comprehension(comp) => self.walk_comprehension(at, comp, bound, references),
+            Expr::Select(_) => self.walk_select(at, expr, bound, references),
             Expr::List(list) => {
                 for item in &list.elements {
-                    self.walk(at, item, bound, edges);
+                    self.walk(at, item, bound, references);
                 }
             }
-            Expr::Map(map) => self.walk_entries(at, &map.entries, bound, edges),
-            Expr::Struct(object) => self.walk_entries(at, &object.entries, bound, edges),
+            Expr::Map(map) => self.walk_entries(at, &map.entries, bound, references),
+            Expr::Struct(object) => self.walk_entries(at, &object.entries, bound, references),
             Expr::Literal(_) | Expr::Unspecified => {}
         }
     }
@@ -206,7 +206,7 @@ impl<'a> Analysis<'a> {
         expr: &IdedExpr,
         name: &str,
         bound: &HashSet<String>,
-        edges: &mut Vec<Edge>,
+        references: &mut Vec<Reference>,
     ) {
         if name.starts_with('@') || bound.contains(name) {
             return;
@@ -216,8 +216,8 @@ impl<'a> Analysis<'a> {
             None if CONTEXT_VARIABLES.contains(&name) => return,
             None => (unresolved(name, SymbolKind::Var), Resolution::Heuristic),
         };
-        edges.push(edge(
-            EdgeKind::References,
+        references.push(reference(
+            ReferenceKind::Read,
             at.from,
             &id,
             expr_span(at.program, expr, at.mapped),
@@ -231,13 +231,13 @@ impl<'a> Analysis<'a> {
         expr: &IdedExpr,
         call: &CallExpr,
         bound: &HashSet<String>,
-        edges: &mut Vec<Edge>,
+        references: &mut Vec<Reference>,
     ) {
         let resolved = self.resolve_call(call);
         let namespaced = resolved.as_ref().is_some_and(|found| found.namespaced);
         if let Some(found) = resolved {
-            edges.push(edge(
-                EdgeKind::Calls,
+            references.push(reference(
+                ReferenceKind::Call,
                 at.from,
                 &found.id,
                 call_span(at.program, expr, call, at.mapped),
@@ -247,10 +247,10 @@ impl<'a> Analysis<'a> {
         if let Some(target) = &call.target
             && !namespaced
         {
-            self.walk(at, target, bound, edges);
+            self.walk(at, target, bound, references);
         }
         for arg in &call.args {
-            self.walk(at, arg, bound, edges);
+            self.walk(at, arg, bound, references);
         }
     }
 
@@ -289,19 +289,19 @@ impl<'a> Analysis<'a> {
         at: &Expression,
         comp: &ComprehensionExpr,
         bound: &HashSet<String>,
-        edges: &mut Vec<Edge>,
+        references: &mut Vec<Reference>,
     ) {
-        self.walk(at, &comp.iter_range, bound, edges);
-        self.walk(at, &comp.accu_init, bound, edges);
+        self.walk(at, &comp.iter_range, bound, references);
+        self.walk(at, &comp.accu_init, bound, references);
         let mut nested = bound.clone();
         nested.insert(comp.iter_var.clone());
         if let Some(var) = &comp.iter_var2 {
             nested.insert(var.clone());
         }
         nested.insert(comp.accu_var.clone());
-        self.walk(at, &comp.loop_cond, &nested, edges);
-        self.walk(at, &comp.loop_step, &nested, edges);
-        self.walk(at, &comp.result, &nested, edges);
+        self.walk(at, &comp.loop_cond, &nested, references);
+        self.walk(at, &comp.loop_step, &nested, references);
+        self.walk(at, &comp.result, &nested, references);
     }
 
     fn walk_select(
@@ -309,14 +309,14 @@ impl<'a> Analysis<'a> {
         at: &Expression,
         expr: &IdedExpr,
         bound: &HashSet<String>,
-        edges: &mut Vec<Edge>,
+        references: &mut Vec<Reference>,
     ) {
         let Expr::Select(select) = &expr.expr else {
             return;
         };
         if let Some(id) = self.declared_read(expr, bound, (at.doc_id, &at.scope)) {
-            edges.push(edge(
-                EdgeKind::References,
+            references.push(reference(
+                ReferenceKind::Read,
                 at.from,
                 &id,
                 field_span(at.program, expr, &select.field, at.mapped),
@@ -324,13 +324,13 @@ impl<'a> Analysis<'a> {
             ));
             return;
         }
-        self.walk(at, &select.operand, bound, edges);
+        self.walk(at, &select.operand, bound, references);
         let id = SymbolId::new("cel/fields", &[], &select.field, SymbolKind::Field);
         self.external
             .entry(id.clone())
             .or_insert_with(|| external_symbol(id.clone(), SymbolKind::Field, &select.field, None));
-        edges.push(edge(
-            EdgeKind::References,
+        references.push(reference(
+            ReferenceKind::Read,
             at.from,
             &id,
             field_span(at.program, expr, &select.field, at.mapped),
@@ -357,14 +357,14 @@ impl<'a> Analysis<'a> {
         at: &Expression,
         entries: &[IdedEntryExpr],
         bound: &HashSet<String>,
-        edges: &mut Vec<Edge>,
+        references: &mut Vec<Reference>,
     ) {
         for entry in entries {
             match &entry.expr {
-                EntryExpr::StructField(field) => self.walk(at, &field.value, bound, edges),
+                EntryExpr::StructField(field) => self.walk(at, &field.value, bound, references),
                 EntryExpr::MapEntry(entry) => {
-                    self.walk(at, &entry.key, bound, edges);
-                    self.walk(at, &entry.value, bound, edges);
+                    self.walk(at, &entry.key, bound, references);
+                    self.walk(at, &entry.value, bound, references);
                 }
             }
         }
@@ -376,20 +376,21 @@ fn unresolved(name: &str, kind: SymbolKind) -> SymbolId {
     SymbolId::new("cel/unresolved", &[], name, kind)
 }
 
-fn edge(
-    kind: EdgeKind,
+fn reference(
+    kind: ReferenceKind,
     from: &SymbolId,
     to: &SymbolId,
     site: Span,
     resolution: Resolution,
-) -> Edge {
-    Edge {
+) -> Reference {
+    Reference {
         kind,
         from: Node::Symbol(from.clone()),
         to: Target::Path(to.as_str().to_owned()),
         resolution,
-        site: Some(site),
+        span: site,
         when: Default::default(),
+        external: false,
     }
 }
 

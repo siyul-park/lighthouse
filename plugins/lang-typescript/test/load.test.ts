@@ -25,7 +25,7 @@ function loads(text: string): string[] {
     context: { options: {} },
   });
   const name = (id: string) => id.split("::").slice(1).join("::").replace(/#.*/, "");
-  return (result.units[0]!.fragments[0]!.edges ?? [])
+  return (result.units[0]!.fragments[0]!.references ?? [])
     .filter((edge) => edge.when === "load")
     .map((edge) => `${"symbol" in edge.from ? name(edge.from.symbol) : "<module>"} -> ${name(edge.to)}`)
     .sort();

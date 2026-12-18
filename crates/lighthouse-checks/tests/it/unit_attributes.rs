@@ -2,7 +2,7 @@
 //! single-use helpers) and the `parent` of a module (what it shares with the
 //! module that holds it), read by cel checks over synthetic projects.
 
-use lighthouse_model::ucm::{EdgeKind, Flow, FlowKind, Symbol};
+use lighthouse_model::ucm::{Flow, FlowKind, ReferenceKind, Symbol};
 use serde_json::json;
 
 use crate::{func_attributes::flagged, support::World};
@@ -25,7 +25,7 @@ fn helper(w: &mut World, name: &str, statements: u32, ifs: usize) -> Symbol {
 }
 
 fn calls(w: &mut World, from: &Symbol, to: &Symbol) {
-    w.edge(EdgeKind::Calls, from, to);
+    w.edge(ReferenceKind::Call, from, to);
 }
 
 #[test]
@@ -99,7 +99,7 @@ fn a_helper_used_as_a_value_is_not_folded() {
     let f = helper(&mut w, "f", 1, 0);
     let h = helper(&mut w, "h", 5, 0);
     calls(&mut w, &f, &h);
-    w.edge(EdgeKind::References, &f, &h);
+    w.edge(ReferenceKind::Read, &f, &h);
     assert!(functions(&w, "object.unit.helpers.size() > 0").is_empty());
 }
 
@@ -171,7 +171,7 @@ fn a_helper_of_tests_only_has_no_production_caller() {
 /// A function of module `module` that calls `callee`.
 fn caller(w: &mut World, module: &str, file: &str, name: &str, callee: &Symbol) -> Symbol {
     let symbol = w.func(module, name, file);
-    w.edge(EdgeKind::Calls, &symbol, callee);
+    w.edge(ReferenceKind::Call, &symbol, callee);
     symbol
 }
 

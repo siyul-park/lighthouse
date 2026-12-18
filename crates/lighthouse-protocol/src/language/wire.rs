@@ -178,7 +178,7 @@ pub struct LanguageManifest {
     /// the comments of a language that declares one and writes them in it.
     #[serde(default, skip_serializing_if = "Comments::is_empty")]
     pub comments: Comments,
-    /// Known values: `semantic-edges`, `extent`, `reference-sites`,
+    /// Known values: `semantic-references`, `extent`,
     /// `complete-references`, `overlays` and `source-ast`.
     /// Hosts ignore unknown values. `comments` is not one: it is derived from
     /// `comments` above, and a manifest that lists it is refused.
@@ -187,7 +187,7 @@ pub struct LanguageManifest {
     /// The language evaluates a file's declarations in the order they are
     /// written (Python, JavaScript, TypeScript): a name must be bound above
     /// the code that uses it as the module loads. The host then keeps the
-    /// edges whose `when` is `load` in order when it moves declarations;
+    /// references whose `when` is `load` in order when it moves declarations;
     /// languages with order-free package scope (Go, Rust) leave it unset.
     #[serde(default, skip_serializing_if = "is_false")]
     pub ordered_declarations: bool,
@@ -597,7 +597,7 @@ pub struct Fragment {
     #[serde(default)]
     pub symbols: Vec<Symbol>,
     #[serde(default)]
-    pub edges: Vec<Edge>,
+    pub references: Vec<Reference>,
     #[serde(default)]
     pub functions: Vec<FunctionSummary>,
     #[serde(default)]
@@ -759,20 +759,20 @@ pub enum SymbolKind {
     Test,
 }
 
-/// A directed relation between two code-model nodes.
+/// One place where code names a declaration: a call, a read, a write, a type
+/// use or an import. A name used at several places is one reference per place.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct Edge {
-    pub kind: EdgeKind,
+pub struct Reference {
+    pub kind: ReferenceKind,
+    /// The declaration that holds the place: a symbol, or the module of the
+    /// file when the place is at the top level.
     pub from: Node,
     /// A module path, a symbol id, or a kind-less symbol id
     /// (`module::owner::name`) that names exactly one symbol.
     pub to: String,
     pub resolution: Resolution,
-    /// Where the reference occurs: the span of the identifier that names the
-    /// target (capability `reference-sites`). The same relation used at
-    /// several places is one edge per place. Added in 0.1 before 1.0.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub site: Option<Span>,
+    /// The span of the identifier that names the target.
+    pub span: Span,
     /// When the use is evaluated: `call` (the default) when the code that
     /// holds it runs, `load` when it runs as the module executes, as the
     /// initializer of a variable or a class field, a decorator, a class base
@@ -781,9 +781,13 @@ pub struct Edge {
     /// declare `ordered_declarations`).
     #[serde(default, skip_serializing_if = "When::is_call")]
     pub when: When,
+    /// The target is declared outside the project, and is not looked up in it.
+    /// The provider says so; the host does not infer it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub external: bool,
 }
 
-/// When an edge's use is evaluated.
+/// When the use a reference states is evaluated.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum When {
@@ -801,7 +805,7 @@ impl When {
     }
 }
 
-/// How reliable an edge's target is.
+/// How reliable a reference's target is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum Resolution {
@@ -809,22 +813,31 @@ pub enum Resolution {
     Semantic,
     /// The target comes from names alone.
     Syntactic,
-    /// A guess: the edge says the source may use the target, never that it
-    /// does. Analyzers that count calls or dependencies ignore such edges; a
+    /// A guess: the reference says the source may use the target, never that it
+    /// does. Analyzers that count calls or dependencies ignore such references; a
     /// rule asking whether something might be used may honor them.
     Heuristic,
 }
 
-/// The relation an edge states between its endpoints.
+/// What a reference does with its target.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
-pub enum EdgeKind {
-    Calls,
-    References,
-    Imports,
+pub enum ReferenceKind {
+    /// The name is called, constructed or used as a decorator.
+    Call,
+    /// Everything else that uses the value of the name.
+    Read,
+    /// The name is assigned, incremented or deleted; a compound assignment is
+    /// one write.
+    Write,
+    /// The name is in a type position, a conversion, a composite literal or a
+    /// base.
+    Type,
+    /// An import as written; its target is a module.
+    Import,
 }
 
-/// An edge endpoint: a whole module or one symbol.
+/// A reference endpoint: a whole module or one symbol.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum Node {
@@ -1001,7 +1014,7 @@ pub struct TestCase {
     /// Depth of nested sub-tests.
     pub nesting: u32,
     pub style: TestStyle,
-    /// Symbols the test calls or references, as edge targets.
+    /// Symbols the test calls or references, as reference targets.
     pub targets: Vec<String>,
 }
 

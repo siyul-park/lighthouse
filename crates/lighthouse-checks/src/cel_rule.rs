@@ -10,7 +10,7 @@ use std::{
 use cel::Program;
 use lighthouse_model::{
     Diagnostic, Position, Span,
-    ucm::{Edge, File, Node, Symbol, SymbolId},
+    ucm::{File, Node, Reference, Symbol, SymbolId},
 };
 use lighthouse_plugin::{Context, Error as PluginError, Queries, Reads, RuleManifest};
 use lighthouse_spec::{AttributeRef, CelCheck, Env, Rule, Select};
@@ -303,7 +303,7 @@ fn edge_anchor<'p>(
     ctx: &Context<'p>,
     declared: &BTreeMap<&str, Declared<'p>>,
     at: usize,
-    edge: &Edge,
+    edge: &Reference,
 ) -> Option<Anchor> {
     let project = ctx.model;
     match &edge.from {
@@ -313,9 +313,7 @@ fn edge_anchor<'p>(
                 .filter(|s| ctx.applies.admits_symbol(project, s))?;
             Some(Anchor {
                 file: symbol.file.clone(),
-                span: edge
-                    .site
-                    .unwrap_or_else(|| crate::base::span_of(project, &symbol.id)),
+                span: edge.span,
                 symbol: None,
             })
         }
@@ -327,7 +325,7 @@ fn edge_anchor<'p>(
                     .is_none_or(|module| ctx.applies.admits_module(module, &files))
                     .then(|| Anchor {
                         file: origin.to_owned(),
-                        span: edge.site.unwrap_or_else(top_of_file),
+                        span: edge.span,
                         symbol: None,
                     });
             }
@@ -336,7 +334,7 @@ fn edge_anchor<'p>(
                 .is_none_or(|module| admits_module(ctx, declared, module))
                 .then(|| Anchor {
                     file: declared.anchor.file.clone(),
-                    span: edge.site.unwrap_or(declared.anchor_span),
+                    span: edge.span,
                     symbol: None,
                 })
         }

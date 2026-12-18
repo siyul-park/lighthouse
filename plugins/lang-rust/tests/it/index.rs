@@ -250,7 +250,7 @@ fn files_without_a_manifest_form_one_synthetic_package() {
     assert!(result.incomplete.is_empty(), "{:?}", result.incomplete);
     let lib = &result.fragments[0];
     assert_eq!(lib.symbols[0].id, "workspace::run#function");
-    assert_eq!(lib.edges.len(), 1, "{:?}", lib.edges);
+    assert_eq!(lib.references.len(), 1, "{:?}", lib.references);
 }
 
 #[test]
@@ -368,11 +368,50 @@ fn a_static_initializer_uses_what_it_names_and_enum_variants_are_variants() {
         variants,
         ["demo::Mode::Fast#variant", "demo::Mode::Slow#variant"]
     );
-    let uses_run = fragment.edges.iter().any(|e| {
+    let uses_run = fragment.references.iter().any(|e| {
         matches!(&e.from, wire::Node::Symbol(from) if from == "demo::HANDLERS#var")
             && e.to == "demo::run#function"
     });
-    assert!(uses_run, "{:?}", fragment.edges);
+    assert!(uses_run, "{:?}", fragment.references);
+}
+
+#[test]
+fn a_use_is_a_call_a_read_a_write_or_a_type_and_an_import_of_a_crate_is_external() {
+    let source = "use std::fmt;\n\
+        pub struct Counter { pub n: u32 }\n\
+        pub static mut TOTAL: u32 = 0;\n\
+        fn bump() {}\n\
+        pub fn run(c: &mut Counter) {\n\
+        \x20   bump();\n\
+        \x20   c.n += 1;\n\
+        \x20   let _ = c.n;\n\
+        \x20   let _ = Counter { n: 0 };\n\
+        }\n";
+    let dir = project(&[("Cargo.toml", MANIFEST), ("src/lib.rs", source)]);
+    let result = index(dir.path(), serde_json::json!({}));
+    assert!(result.incomplete.is_empty(), "{:?}", result.incomplete);
+    let found: Vec<(wire::ReferenceKind, &str)> = result.fragments[0]
+        .references
+        .iter()
+        .filter(|r| matches!(&r.from, wire::Node::Symbol(from) if from == "demo::run#function"))
+        .map(|r| (r.kind, r.to.as_str()))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            (wire::ReferenceKind::Call, "demo::bump#function"),
+            (wire::ReferenceKind::Write, "demo::Counter::n#field"),
+            (wire::ReferenceKind::Read, "demo::Counter::n#field"),
+            (wire::ReferenceKind::Type, "demo::Counter#type"),
+            (wire::ReferenceKind::Read, "demo::Counter::n#field"),
+        ]
+    );
+    let import = result.fragments[0]
+        .references
+        .iter()
+        .find(|r| r.kind == wire::ReferenceKind::Import)
+        .unwrap();
+    assert!(import.external, "std is no module of the project");
 }
 
 /// The `edition` attribute of each file of `result`, by path.

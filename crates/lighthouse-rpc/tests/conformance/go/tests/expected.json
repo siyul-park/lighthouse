@@ -31,7 +31,6 @@
           "text": "// Double doubles."
         }
       ],
-      "edges": [],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -124,6 +123,7 @@
           "path": "."
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "Add adds.",
@@ -186,134 +186,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "."
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 17,
-              "line": 3
-            },
-            "start": {
-              "col": 8,
-              "line": 3
-            }
-          },
-          "to": "testing"
-        },
-        {
-          "from": {
-            "symbol": ".::TestAddTable#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 10,
-              "line": 9
-            },
-            "start": {
-              "col": 7,
-              "line": 9
-            }
-          },
-          "to": ".::Add"
-        },
-        {
-          "from": {
-            "symbol": ".::TestNested#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 49,
-              "line": 18
-            },
-            "start": {
-              "col": 43,
-              "line": 18
-            }
-          },
-          "to": ".::Double"
-        },
-        {
-          "from": {
-            "symbol": ".::TestPlain#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 38,
-              "line": 22
-            },
-            "start": {
-              "col": 32,
-              "line": 22
-            }
-          },
-          "to": ".::helper"
-        },
-        {
-          "from": {
-            "symbol": ".::helper#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 36,
-              "line": 26
-            },
-            "start": {
-              "col": 33,
-              "line": 26
-            }
-          },
-          "to": ".::Add"
-        },
-        {
-          "from": {
-            "symbol": ".::BenchmarkAdd#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 6,
-              "line": 30
-            },
-            "start": {
-              "col": 3,
-              "line": 30
-            }
-          },
-          "to": ".::Add"
-        },
-        {
-          "from": {
-            "symbol": ".::ExampleDouble#test"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 34,
-              "line": 34
-            },
-            "start": {
-              "col": 28,
-              "line": 34
-            }
-          },
-          "to": ".::Double"
-        }
-      ],
       "file": {
         "attributes": {
           "inline_bodies": [
@@ -498,6 +370,135 @@
         {
           "name": "testcases",
           "path": "."
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "."
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 3
+            },
+            "start": {
+              "col": 8,
+              "line": 3
+            }
+          },
+          "to": "testing"
+        },
+        {
+          "from": {
+            "symbol": ".::TestAddTable#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 10,
+              "line": 9
+            },
+            "start": {
+              "col": 7,
+              "line": 9
+            }
+          },
+          "to": ".::Add"
+        },
+        {
+          "from": {
+            "symbol": ".::TestNested#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 49,
+              "line": 18
+            },
+            "start": {
+              "col": 43,
+              "line": 18
+            }
+          },
+          "to": ".::Double"
+        },
+        {
+          "from": {
+            "symbol": ".::TestPlain#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 38,
+              "line": 22
+            },
+            "start": {
+              "col": 32,
+              "line": 22
+            }
+          },
+          "to": ".::helper"
+        },
+        {
+          "from": {
+            "symbol": ".::helper#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 36,
+              "line": 26
+            },
+            "start": {
+              "col": 33,
+              "line": 26
+            }
+          },
+          "to": ".::Add"
+        },
+        {
+          "from": {
+            "symbol": ".::BenchmarkAdd#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 6,
+              "line": 30
+            },
+            "start": {
+              "col": 3,
+              "line": 30
+            }
+          },
+          "to": ".::Add"
+        },
+        {
+          "from": {
+            "symbol": ".::ExampleDouble#test"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 34,
+              "line": 34
+            },
+            "start": {
+              "col": 28,
+              "line": 34
+            }
+          },
+          "to": ".::Double"
         }
       ],
       "symbols": [

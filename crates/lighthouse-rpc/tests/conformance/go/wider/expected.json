@@ -17,7 +17,6 @@
           "text": "// Sink takes what is written to it."
         }
       ],
-      "edges": [],
       "file": {
         "path": "api/api.go"
       },
@@ -28,6 +27,7 @@
           "path": "api"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "doc": "Sink takes what is written to it.",
@@ -136,26 +136,6 @@
             }
           },
           "text": "// Close closes."
-        }
-      ],
-      "edges": [
-        {
-          "from": {
-            "module": "impl"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 13,
-              "line": 3
-            },
-            "start": {
-              "col": 8,
-              "line": 3
-            }
-          },
-          "to": "fmt"
         }
       ],
       "file": {
@@ -283,6 +263,27 @@
         {
           "name": "impl",
           "path": "impl"
+        }
+      ],
+      "references": [
+        {
+          "external": true,
+          "from": {
+            "module": "impl"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 3
+            },
+            "start": {
+              "col": 8,
+              "line": 3
+            }
+          },
+          "to": "fmt"
         }
       ],
       "symbols": [

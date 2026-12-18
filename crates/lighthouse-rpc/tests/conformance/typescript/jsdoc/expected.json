@@ -72,81 +72,6 @@
           "text": "/** @returns {number} */"
         }
       ],
-      "edges": [
-        {
-          "from": {
-            "symbol": "src/shapes::Grid::cells#field"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 21
-            },
-            "start": {
-              "col": 10,
-              "line": 21
-            }
-          },
-          "to": "src/shapes::Grid::cells#field"
-        },
-        {
-          "from": {
-            "symbol": "src/shapes::Grid::size#field"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 14,
-              "line": 22
-            },
-            "start": {
-              "col": 10,
-              "line": 22
-            }
-          },
-          "to": "src/shapes::Grid::size#field"
-        },
-        {
-          "from": {
-            "symbol": "src/shapes::Grid::count#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 22,
-              "line": 27
-            },
-            "start": {
-              "col": 17,
-              "line": 27
-            }
-          },
-          "to": "src/shapes::Grid::cells#field"
-        },
-        {
-          "from": {
-            "symbol": "src/shapes::origin#const"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 27,
-              "line": 31
-            },
-            "start": {
-              "col": 23,
-              "line": 31
-            }
-          },
-          "to": "src/shapes::move#function",
-          "when": "load"
-        }
-      ],
       "file": {
         "path": "src/shapes.js"
       },
@@ -217,6 +142,81 @@
       "modules": [
         {
           "path": "src/shapes"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "src/shapes::Grid::cells#field"
+          },
+          "kind": "write",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 21
+            },
+            "start": {
+              "col": 10,
+              "line": 21
+            }
+          },
+          "to": "src/shapes::Grid::cells#field"
+        },
+        {
+          "from": {
+            "symbol": "src/shapes::Grid::size#field"
+          },
+          "kind": "write",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 22
+            },
+            "start": {
+              "col": 10,
+              "line": 22
+            }
+          },
+          "to": "src/shapes::Grid::size#field"
+        },
+        {
+          "from": {
+            "symbol": "src/shapes::Grid::count#method"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 22,
+              "line": 27
+            },
+            "start": {
+              "col": 17,
+              "line": 27
+            }
+          },
+          "to": "src/shapes::Grid::cells#field"
+        },
+        {
+          "from": {
+            "symbol": "src/shapes::origin#const"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 27,
+              "line": 31
+            },
+            "start": {
+              "col": 23,
+              "line": 31
+            }
+          },
+          "to": "src/shapes::move#function",
+          "when": "load"
         }
       ],
       "symbols": [
@@ -428,98 +428,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "src/use"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 42,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "src/shapes"
-        },
-        {
-          "from": {
-            "symbol": "src/use::run#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 24,
-              "line": 4
-            },
-            "start": {
-              "col": 20,
-              "line": 4
-            }
-          },
-          "to": "src/shapes::Grid::constructor#method"
-        },
-        {
-          "from": {
-            "symbol": "src/use::run#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 14,
-              "line": 5
-            },
-            "start": {
-              "col": 10,
-              "line": 5
-            }
-          },
-          "to": "src/shapes::move#function"
-        },
-        {
-          "from": {
-            "symbol": "src/use::run#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 25,
-              "line": 5
-            },
-            "start": {
-              "col": 20,
-              "line": 5
-            }
-          },
-          "to": "src/shapes::Grid::cells#field"
-        },
-        {
-          "from": {
-            "symbol": "src/use::run#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 40,
-              "line": 5
-            },
-            "start": {
-              "col": 35,
-              "line": 5
-            }
-          },
-          "to": "src/shapes::Grid::count#method"
-        }
-      ],
       "file": {
         "path": "src/use.js"
       },
@@ -546,6 +454,98 @@
       "modules": [
         {
           "path": "src/use"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "module": "src/use"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 42,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "src/shapes"
+        },
+        {
+          "from": {
+            "symbol": "src/use::run#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 24,
+              "line": 4
+            },
+            "start": {
+              "col": 20,
+              "line": 4
+            }
+          },
+          "to": "src/shapes::Grid::constructor#method"
+        },
+        {
+          "from": {
+            "symbol": "src/use::run#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 14,
+              "line": 5
+            },
+            "start": {
+              "col": 10,
+              "line": 5
+            }
+          },
+          "to": "src/shapes::move#function"
+        },
+        {
+          "from": {
+            "symbol": "src/use::run#function"
+          },
+          "kind": "read",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 25,
+              "line": 5
+            },
+            "start": {
+              "col": 20,
+              "line": 5
+            }
+          },
+          "to": "src/shapes::Grid::cells#field"
+        },
+        {
+          "from": {
+            "symbol": "src/use::run#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 40,
+              "line": 5
+            },
+            "start": {
+              "col": 35,
+              "line": 5
+            }
+          },
+          "to": "src/shapes::Grid::count#method"
         }
       ],
       "symbols": [

@@ -2,44 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "symbol": "events::named#function"
-          },
-          "kind": "references",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 11,
-              "line": 13
-            },
-            "start": {
-              "col": 7,
-              "line": 13
-            }
-          },
-          "to": "events::Builder::name#field"
-        },
-        {
-          "from": {
-            "symbol": "events::inner#function"
-          },
-          "kind": "calls",
-          "resolution": "syntactic",
-          "site": {
-            "end": {
-              "col": 17,
-              "line": 39
-            },
-            "start": {
-              "col": 11,
-              "line": 39
-            }
-          },
-          "to": "events::inner::helper#function"
-        }
-      ],
       "file": {
         "attributes": {
           "edition": "2024"
@@ -398,6 +360,44 @@
         {
           "name": "events",
           "path": "events"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "events::named#function"
+          },
+          "kind": "read",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 11,
+              "line": 13
+            },
+            "start": {
+              "col": 7,
+              "line": 13
+            }
+          },
+          "to": "events::Builder::name#field"
+        },
+        {
+          "from": {
+            "symbol": "events::inner#function"
+          },
+          "kind": "call",
+          "resolution": "syntactic",
+          "span": {
+            "end": {
+              "col": 17,
+              "line": 39
+            },
+            "start": {
+              "col": 11,
+              "line": 39
+            }
+          },
+          "to": "events::inner::helper#function"
         }
       ],
       "symbols": [

@@ -17,7 +17,7 @@ use std::{
 
 use lighthouse_model::{
     Diagnostic, Span, slashed,
-    ucm::{EdgeKind, Node, Project, Symbol, Target},
+    ucm::{Node, Project, ReferenceKind, Symbol, Target},
 };
 use lighthouse_process::is_project_secret;
 use lighthouse_spec::FixScope;
@@ -311,10 +311,12 @@ fn used(
 /// What `file` imports, one name each, in order.
 fn imports_of(project: &Project, file: &Path) -> Vec<String> {
     let names: BTreeSet<&str> = project
-        .edges
+        .references
         .iter()
         .enumerate()
-        .filter(|(at, edge)| edge.kind == EdgeKind::Imports && project.origin(*at) == Some(file))
+        .filter(|(at, edge)| {
+            edge.kind == ReferenceKind::Import && project.origin(*at) == Some(file)
+        })
         .map(|(_, edge)| match &edge.to {
             Target::Resolved(Node::Module(name)) | Target::Path(name) => name.as_str(),
             Target::Resolved(Node::Symbol(id)) => id.as_str(),

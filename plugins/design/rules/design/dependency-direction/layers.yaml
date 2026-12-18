@@ -82,17 +82,17 @@ spec:
         : object.to.module != '' ? object.to.module : object.to.name
     - name: from
       expression: >-
-        object.kind == 'imports'
+        object.kind == 'import'
         ? (lists.range(size(params.layers)).filter(i, params.layers[i].exists(g, glob.matches(object.from.module, g))) + [-1])[0]
         : -1
     - name: to
       expression: >-
-        object.kind == 'imports'
+        object.kind == 'import'
         ? (lists.range(size(params.layers)).filter(i, params.layers[i].exists(g, glob.matches(variables.target, g))) + [-1])[0]
         : -1
     - name: contract
       expression: |-
-        object.kind != 'imports' || variables.target == '' ? ''
+        object.kind != 'import' || variables.target == '' ? ''
         : params.ignore.exists(i, glob.matches(object.from.module, i.from)
             && glob.matches(variables.target, i.to)) ? ''
         : params.forbidden.exists(f, glob.matches(object.from.module, f.from)

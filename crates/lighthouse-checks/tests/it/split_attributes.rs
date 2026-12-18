@@ -2,7 +2,7 @@
 //! the file it lives in is a file of that type's own concern.
 
 use lighthouse_checks::probe;
-use lighthouse_model::ucm::{Applicability, EdgeKind, Project, Symbol, SymbolKind};
+use lighthouse_model::ucm::{Applicability, Project, ReferenceKind, Symbol, SymbolKind};
 use lighthouse_plugin::{Context, Notices, Workspace};
 use serde_json::{Value, json};
 
@@ -51,9 +51,9 @@ fn concern() -> (World, Symbol, Symbol) {
     let store = w.symbol("m", "Store", SymbolKind::Type, HOME);
     let a = w.member(&store, "a", SymbolKind::Method, FAR);
     let b = w.member(&store, "b", SymbolKind::Method, FAR);
-    w.edge(EdgeKind::Calls, &a, &b);
+    w.edge(ReferenceKind::Call, &a, &b);
     let user = w.func("m", "use_a", OTHER);
-    w.edge(EdgeKind::Calls, &user, &a);
+    w.edge(ReferenceKind::Call, &user, &a);
     (w, a, b)
 }
 
@@ -103,7 +103,7 @@ fn a_private_helper_that_only_the_methods_reach_counts_for_the_methods() {
     let (mut w, a, _) = concern();
     let helper = w.func("m", "helper", FAR);
     w.private(&helper);
-    w.edge(EdgeKind::Calls, &a, &helper);
+    w.edge(ReferenceKind::Call, &a, &helper);
     w.func("m", "stray", FAR);
     assert_eq!(native(&w.project(), "a")["share"], json!(0.75));
 }
@@ -114,8 +114,8 @@ fn a_private_helper_another_function_of_the_file_uses_does_not_count() {
     let helper = w.func("m", "helper", FAR);
     w.private(&helper);
     let stray = w.func("m", "stray", FAR);
-    w.edge(EdgeKind::Calls, &a, &helper);
-    w.edge(EdgeKind::Calls, &stray, &helper);
+    w.edge(ReferenceKind::Call, &a, &helper);
+    w.edge(ReferenceKind::Call, &stray, &helper);
     assert_eq!(native(&w.project(), "a")["share"], json!(0.5));
 }
 
@@ -124,9 +124,9 @@ fn a_helper_used_outside_its_file_is_no_local_helper() {
     let (mut w, a, _) = concern();
     let helper = w.func("m", "helper", FAR);
     w.private(&helper);
-    w.edge(EdgeKind::Calls, &a, &helper);
+    w.edge(ReferenceKind::Call, &a, &helper);
     let user = w.func("m", "use_helper", OTHER);
-    w.edge(EdgeKind::Calls, &user, &helper);
+    w.edge(ReferenceKind::Call, &user, &helper);
     let value = native(&w.project(), "a");
     assert_eq!(value["share"], json!(2.0 / 3.0));
 }

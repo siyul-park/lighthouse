@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use lighthouse_model::ucm::{EdgeKind, Model, Node, Symbol, SymbolId, SymbolKind, Target};
+use lighthouse_model::ucm::{Model, Node, ReferenceKind, Symbol, SymbolId, SymbolKind, Target};
 
 use crate::layout;
 
@@ -73,7 +73,10 @@ pub(super) struct Imports {
 impl Imports {
     pub(super) fn of(project: &dyn Model) -> Self {
         let mut edges: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-        for edge in project.edges().filter(|e| e.kind == EdgeKind::Imports) {
+        for edge in project
+            .all_references()
+            .filter(|e| e.kind == ReferenceKind::Import)
+        {
             let from = match &edge.from {
                 Node::Module(path) => path.clone(),
                 Node::Symbol(id) => id.module().to_owned(),

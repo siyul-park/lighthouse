@@ -5,7 +5,8 @@ use std::fs;
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        Edge, EdgeKind, File, Fragment, Place, Project, Resolution, SymbolKind, Target, Visibility,
+        File, Fragment, Place, Project, Reference, ReferenceKind, Resolution, SymbolKind, Target,
+        Visibility,
     },
 };
 
@@ -73,7 +74,7 @@ struct Case {
     project: Project,
 }
 
-fn case(text: &str, symbols: &[(&str, u32, u32)], edges: Vec<Edge>) -> Case {
+fn case(text: &str, symbols: &[(&str, u32, u32)], references: Vec<Reference>) -> Case {
     let dir = tempfile::tempdir().unwrap();
     fs::write(dir.path().join(FILE), text).unwrap();
     let declared: Vec<(Symbol, Place)> = symbols
@@ -91,7 +92,7 @@ fn case(text: &str, symbols: &[(&str, u32, u32)], edges: Vec<Edge>) -> Case {
         }],
         symbols: declared.iter().map(|(symbol, _)| symbol.clone()).collect(),
         places: declared.into_iter().map(|(_, place)| place).collect(),
-        edges,
+        references,
         ..Fragment::default()
     }]);
     Case { dir, project }

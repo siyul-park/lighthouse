@@ -41,10 +41,9 @@ func TestProviderIndexRegions(t *testing.T) {
 
 		require.Empty(t, result.Incomplete)
 		require.Equal(t, 1, g.Stats().Loads)
-		call := edgeTo(t, result, "Hello")
-		require.Equal(t, "calls", call.Kind)
-		require.NotNil(t, call.Site)
-		require.Equal(t, sdk.Position{Line: 2, Col: 15}, call.Site.Start)
+		call := referenceTo(t, result, "Hello")
+		require.Equal(t, "call", call.Kind)
+		require.Equal(t, sdk.Position{Line: 2, Col: 15}, call.Span.Start)
 	})
 
 	t.Run("fences that use different packages get the imports each lacks", func(t *testing.T) {
@@ -57,7 +56,7 @@ func TestProviderIndexRegions(t *testing.T) {
 
 		require.Empty(t, result.Incomplete)
 		require.False(t, hasNotice(result, "do not type-check"), "%v", result.Notices)
-		require.Len(t, onlyFragment(t, result).Edges, 2*4, "per fence: three imports (fmt, the module, the package it lacked) and a call")
+		require.Len(t, onlyFragment(t, result).References, 2*4, "per fence: three imports (fmt, the module, the package it lacked) and a call")
 	})
 
 	t.Run("a name the prose defines is a syntactic edge to the bare name, and a notice", func(t *testing.T) {
@@ -68,14 +67,13 @@ func TestProviderIndexRegions(t *testing.T) {
 		require.Empty(t, result.Incomplete)
 		require.True(t, hasNotice(result, "do not type-check"), "%v", result.Notices)
 		var found []string
-		for _, edge := range onlyFragment(t, result).Edges {
+		for _, edge := range onlyFragment(t, result).References {
 			if edge.Resolution == "syntactic" {
 				found = append(found, edge.Kind+" "+edge.To)
-				require.NotNil(t, edge.Site)
-				require.Equal(t, 2, edge.Site.Start.Line)
+				require.Equal(t, 2, edge.Span.Start.Line)
 			}
 		}
-		require.ElementsMatch(t, []string{"calls Parse", "references text", "references Hello"}, found)
+		require.ElementsMatch(t, []string{"call Parse", "read text", "read Hello"}, found)
 	})
 
 	t.Run("the comments of a fence are the host's, at their place", func(t *testing.T) {
@@ -99,10 +97,8 @@ func TestProviderIndexRegions(t *testing.T) {
 		for _, symbol := range fragment.Symbols {
 			require.NotEqual(t, "main", symbol.Name)
 		}
-		for _, edge := range fragment.Edges {
-			if edge.Site != nil {
-				require.GreaterOrEqual(t, edge.Site.Start.Line, 2)
-			}
+		for _, edge := range fragment.References {
+			require.GreaterOrEqual(t, edge.Span.Start.Line, 2)
 		}
 	})
 
@@ -156,8 +152,8 @@ func TestProviderIndexRegions(t *testing.T) {
 		result, _ := indexFences(t, root, []fence{{body: "func extra() { helper() }\n", context: `{"package":"."}`}})
 
 		require.Empty(t, result.Incomplete)
-		call := edgeTo(t, result, "helper")
-		require.Equal(t, sdk.Position{Line: 2, Col: 16}, call.Site.Start)
+		call := referenceTo(t, result, "helper")
+		require.Equal(t, sdk.Position{Line: 2, Col: 16}, call.Span.Start)
 		fragment := onlyFragment(t, result)
 		require.Len(t, fragment.Modules, 1)
 		require.Equal(t, ".", fragment.Modules[0].Path, "the module of the package, not one of the fence")
@@ -201,8 +197,8 @@ func TestProviderIndexRegions(t *testing.T) {
 
 		result, _ := indexFences(t, root, []fence{{body: "// 안녕\r\nfmt.Println(m.Hello())\r\n"}})
 
-		call := edgeTo(t, result, "Hello")
-		require.Equal(t, sdk.Position{Line: 3, Col: 15}, call.Site.Start)
+		call := referenceTo(t, result, "Hello")
+		require.Equal(t, sdk.Position{Line: 3, Col: 15}, call.Span.Start)
 	})
 
 	t.Run("N fences cost one load", func(t *testing.T) {
@@ -221,7 +217,7 @@ func TestProviderIndexRegions(t *testing.T) {
 
 		require.Equal(t, 1, one.Stats().Loads)
 		require.Equal(t, 1, all.Stats().Loads)
-		require.Len(t, onlyFragment(t, result).Edges, 24*3, "two imports and one call per fence")
+		require.Len(t, onlyFragment(t, result).References, 24*3, "two imports and one call per fence")
 		t.Logf("1 fence %v, %d fences %v", single, len(many), batch)
 		require.Less(t, batch, 12*single)
 	})
@@ -293,16 +289,16 @@ func index(t *testing.T, root string, fences []fence, files []sdk.UnitRef) (answ
 	return result, g
 }
 
-func edgeTo(t *testing.T, result answer, name string) sdk.Edge {
+func referenceTo(t *testing.T, result answer, name string) sdk.Reference {
 	t.Helper()
 	fragment := onlyFragment(t, result)
-	for _, edge := range fragment.Edges {
+	for _, edge := range fragment.References {
 		if strings.Contains(edge.To, "::"+name) {
 			return edge
 		}
 	}
-	require.FailNow(t, "no edge to "+name, "%+v", fragment.Edges)
-	return sdk.Edge{}
+	require.FailNow(t, "no edge to "+name, "%+v", fragment.References)
+	return sdk.Reference{}
 }
 
 func onlyFragment(t *testing.T, result answer) sdk.Fragment {

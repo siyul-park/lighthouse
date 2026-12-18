@@ -78,11 +78,11 @@ describe("fences of a host file", () => {
     const result = index(root, host);
 
     const fragment = fragmentOf(result);
-    const call = fragment.edges!.find((edge) => edge.kind === "calls" && edge.to === GREET);
-    assert.deepEqual(call?.site?.start, { line: 6, col: 1 });
-    const imported = fragment.edges!.find((edge) => edge.kind === "imports");
+    const call = fragment.references!.find((edge) => edge.kind === "call" && edge.to === GREET);
+    assert.deepEqual(call?.span?.start, { line: 6, col: 1 });
+    const imported = fragment.references!.find((edge) => edge.kind === "import");
     assert.equal(imported?.to, "src/index");
-    assert.deepEqual(imported?.site?.start, { line: 4, col: 1 });
+    assert.deepEqual(imported?.span?.start, { line: 4, col: 1 });
     assert.equal(fragment.file.path, "README.md");
     assert.deepEqual(
       result.units.flatMap((unit) => unit.incomplete ?? []),
@@ -124,7 +124,7 @@ describe("fences of a host file", () => {
 
     const result = index(root, markdown([{ body: 'greet("x");\nundefinedThing();\n' }]));
 
-    const edge = fragmentOf(result).edges!.find((candidate) => candidate.to === "greet");
+    const edge = fragmentOf(result).references!.find((candidate) => candidate.to === "greet");
     assert.equal(edge?.resolution, "syntactic");
     assert.ok(
       result.units.flatMap((unit) => unit.notices ?? []).some((notice) => notice.includes("do not type-check")),
@@ -160,7 +160,7 @@ describe("fences of a host file", () => {
 
     const fragment = fragmentOf(result);
     assert.equal(fragment.modules![0]!.path, ".lighthouse-snippets/README.md.1/snippet");
-    assert.ok(fragment.edges!.some((edge) => edge.kind === "calls" && edge.to === GREET));
+    assert.ok(fragment.references!.some((edge) => edge.kind === "call" && edge.to === GREET));
   });
 
   it("map through the indentation of a list item", () => {

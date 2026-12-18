@@ -2,7 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [],
       "file": {
         "path": "lib/src/text.ts"
       },
@@ -35,6 +34,7 @@
           "path": "lib/src/text"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -68,7 +68,6 @@
     },
     {
       "comments": [],
-      "edges": [],
       "file": {
         "path": "orphan/loose.ts"
       },
@@ -101,6 +100,7 @@
           "path": "orphan/loose"
         }
       ],
+      "references": [],
       "symbols": [
         {
           "extent": {
@@ -134,44 +134,6 @@
     },
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "module": "web/src/page"
-          },
-          "kind": "imports",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 35,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "lib/src/text"
-        },
-        {
-          "from": {
-            "symbol": "web/src/page::title#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 15,
-              "line": 4
-            },
-            "start": {
-              "col": 10,
-              "line": 4
-            }
-          },
-          "to": "lib/src/text::shout#function"
-        }
-      ],
       "file": {
         "path": "web/src/page.ts"
       },
@@ -203,6 +165,44 @@
       "modules": [
         {
           "path": "web/src/page"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "module": "web/src/page"
+          },
+          "kind": "import",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 35,
+              "line": 1
+            },
+            "start": {
+              "col": 1,
+              "line": 1
+            }
+          },
+          "to": "lib/src/text"
+        },
+        {
+          "from": {
+            "symbol": "web/src/page::title#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 15,
+              "line": 4
+            },
+            "start": {
+              "col": 10,
+              "line": 4
+            }
+          },
+          "to": "lib/src/text::shout#function"
         }
       ],
       "symbols": [

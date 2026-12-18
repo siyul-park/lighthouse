@@ -15,14 +15,14 @@ pub use language::{
     frame::{ErrorObject, FrameError, Id, Message, read_message, write_message},
     server::{Handler, ServeError, serve},
     wire::{
-        Call, Comment, Comments, Context, Conventions, Edge, EdgeKind, EmbeddedFile,
-        EmbeddedRegion, Event, EventKind, FileInfo, FileRef, Flow, FlowKind, Fragment,
-        FunctionSummary, Implementation, Incomplete, IndexParams, IndexResult, InitializeParams,
-        InitializeResult, LanguageManifest, Mapping, Methods, Module, Node, Overlay, PhaseTime,
-        Position, ProjectRef, Resolution, ServerCapabilities, Signature, Source, Span, Symbol,
-        SymbolKind, SymbolRole, TestCase, TestNaming, TestStyle, TextMapSegment, TypeRef, UnitRef,
-        UnitResult, Units, UnitsBy, Visibility, When, WorkspaceFolder, pointer_child,
-        pointer_tokens, pointer_value,
+        Call, Comment, Comments, Context, Conventions, EmbeddedFile, EmbeddedRegion, Event,
+        EventKind, FileInfo, FileRef, Flow, FlowKind, Fragment, FunctionSummary, Implementation,
+        Incomplete, IndexParams, IndexResult, InitializeParams, InitializeResult, LanguageManifest,
+        Mapping, Methods, Module, Node, Overlay, PhaseTime, Position, ProjectRef, Reference,
+        ReferenceKind, Resolution, ServerCapabilities, Signature, Source, Span, Symbol, SymbolKind,
+        SymbolRole, TestCase, TestNaming, TestStyle, TextMapSegment, TypeRef, UnitRef, UnitResult,
+        Units, UnitsBy, Visibility, When, WorkspaceFolder, pointer_child, pointer_tokens,
+        pointer_value,
     },
 };
 pub use model::{

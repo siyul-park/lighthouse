@@ -217,7 +217,7 @@ impl Evaluation<'_> {
                 }
             }
             Select::Edge => {
-                for (at, edge) in project.edges().enumerate() {
+                for (at, edge) in project.all_references().enumerate() {
                     let value = cel_var(&base::edge(project, edge));
                     let key = base::edge_key(edge);
                     let place = || edge_anchor(ctx, &declared, at, edge);

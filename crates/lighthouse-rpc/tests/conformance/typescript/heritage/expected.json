@@ -2,208 +2,6 @@
   "fragments": [
     {
       "comments": [],
-      "edges": [
-        {
-          "from": {
-            "symbol": "src/h::Base#type"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 45,
-              "line": 5
-            },
-            "start": {
-              "col": 39,
-              "line": 5
-            }
-          },
-          "to": "src/h::Animal#interface",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "src/h::Base::describe#method"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 22,
-              "line": 9
-            },
-            "start": {
-              "col": 17,
-              "line": 9
-            }
-          },
-          "to": "src/h::Base::speak#method"
-        },
-        {
-          "from": {
-            "symbol": "src/h::Dog#type"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 30,
-              "line": 13
-            },
-            "start": {
-              "col": 26,
-              "line": 13
-            }
-          },
-          "to": "src/h::Base#type",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "src/h::Dog::describe#method"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 26,
-              "line": 19
-            },
-            "start": {
-              "col": 18,
-              "line": 19
-            }
-          },
-          "to": "src/h::Base::describe#method"
-        },
-        {
-          "from": {
-            "symbol": "src/h::Dog::forward#method"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 21,
-              "line": 23
-            },
-            "start": {
-              "col": 17,
-              "line": 23
-            }
-          },
-          "to": "src/h::Dog::wrap#method"
-        },
-        {
-          "from": {
-            "symbol": "src/h::Dog::make#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 21,
-              "line": 30
-            },
-            "start": {
-              "col": 18,
-              "line": 30
-            }
-          },
-          "to": "src/h::Dog#type"
-        },
-        {
-          "from": {
-            "symbol": "src/h::Dog::make#method"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 19,
-              "line": 31
-            },
-            "start": {
-              "col": 16,
-              "line": 31
-            }
-          },
-          "to": "src/h::Dog#type"
-        },
-        {
-          "from": {
-            "symbol": "src/h::build#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 29,
-              "line": 35
-            },
-            "start": {
-              "col": 26,
-              "line": 35
-            }
-          },
-          "to": "src/h::Dog#type"
-        },
-        {
-          "from": {
-            "symbol": "src/h::build#function"
-          },
-          "kind": "references",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 13,
-              "line": 36
-            },
-            "start": {
-              "col": 10,
-              "line": 36
-            }
-          },
-          "to": "src/h::Dog#type"
-        },
-        {
-          "from": {
-            "symbol": "src/h::build#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 18,
-              "line": 36
-            },
-            "start": {
-              "col": 14,
-              "line": 36
-            }
-          },
-          "to": "src/h::Dog::make#method"
-        },
-        {
-          "from": {
-            "symbol": "src/h::forwarded#function"
-          },
-          "kind": "calls",
-          "resolution": "semantic",
-          "site": {
-            "end": {
-              "col": 13,
-              "line": 40
-            },
-            "start": {
-              "col": 10,
-              "line": 40
-            }
-          },
-          "to": "src/h::add#function"
-        }
-      ],
       "file": {
         "path": "src/h.ts"
       },
@@ -407,6 +205,208 @@
       "modules": [
         {
           "path": "src/h"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "symbol": "src/h::Base#type"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 45,
+              "line": 5
+            },
+            "start": {
+              "col": 39,
+              "line": 5
+            }
+          },
+          "to": "src/h::Animal#interface",
+          "when": "load"
+        },
+        {
+          "from": {
+            "symbol": "src/h::Base::describe#method"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 22,
+              "line": 9
+            },
+            "start": {
+              "col": 17,
+              "line": 9
+            }
+          },
+          "to": "src/h::Base::speak#method"
+        },
+        {
+          "from": {
+            "symbol": "src/h::Dog#type"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 30,
+              "line": 13
+            },
+            "start": {
+              "col": 26,
+              "line": 13
+            }
+          },
+          "to": "src/h::Base#type",
+          "when": "load"
+        },
+        {
+          "from": {
+            "symbol": "src/h::Dog::describe#method"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 26,
+              "line": 19
+            },
+            "start": {
+              "col": 18,
+              "line": 19
+            }
+          },
+          "to": "src/h::Base::describe#method"
+        },
+        {
+          "from": {
+            "symbol": "src/h::Dog::forward#method"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 21,
+              "line": 23
+            },
+            "start": {
+              "col": 17,
+              "line": 23
+            }
+          },
+          "to": "src/h::Dog::wrap#method"
+        },
+        {
+          "from": {
+            "symbol": "src/h::Dog::make#method"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 21,
+              "line": 30
+            },
+            "start": {
+              "col": 18,
+              "line": 30
+            }
+          },
+          "to": "src/h::Dog#type"
+        },
+        {
+          "from": {
+            "symbol": "src/h::Dog::make#method"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 19,
+              "line": 31
+            },
+            "start": {
+              "col": 16,
+              "line": 31
+            }
+          },
+          "to": "src/h::Dog#type"
+        },
+        {
+          "from": {
+            "symbol": "src/h::build#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 29,
+              "line": 35
+            },
+            "start": {
+              "col": 26,
+              "line": 35
+            }
+          },
+          "to": "src/h::Dog#type"
+        },
+        {
+          "from": {
+            "symbol": "src/h::build#function"
+          },
+          "kind": "type",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 36
+            },
+            "start": {
+              "col": 10,
+              "line": 36
+            }
+          },
+          "to": "src/h::Dog#type"
+        },
+        {
+          "from": {
+            "symbol": "src/h::build#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 18,
+              "line": 36
+            },
+            "start": {
+              "col": 14,
+              "line": 36
+            }
+          },
+          "to": "src/h::Dog::make#method"
+        },
+        {
+          "from": {
+            "symbol": "src/h::forwarded#function"
+          },
+          "kind": "call",
+          "resolution": "semantic",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 40
+            },
+            "start": {
+              "col": 10,
+              "line": 40
+            }
+          },
+          "to": "src/h::add#function"
         }
       ],
       "symbols": [
