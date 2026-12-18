@@ -276,17 +276,10 @@ fn a_reference_remembers_the_file_of_the_fragment_that_has_it() {
             ..Fragment::default()
         },
     ]);
-    let origins: Vec<Option<&Path>> = (0..project.references.len())
-        .map(|at| project.origin(at))
-        .collect();
+    let in_file = |path: &str| project.references_in(Path::new(path)).count();
     assert_eq!(
-        origins,
-        [
-            None,
-            Some(Path::new("a/one.go")),
-            Some(Path::new("a/two.go")),
-            Some(Path::new("a/two.go")),
-        ]
+        (in_file("a/one.go"), in_file("a/two.go"), in_file("none.go")),
+        (1, 2, 0)
     );
 }
 
@@ -327,15 +320,6 @@ fn an_import_at_several_places_is_one_reference_per_place_in_the_order_of_the_fi
         .map(|r| r.span.start.line)
         .collect();
     assert_eq!(lines, [5, 7, 3]);
-    let origins: Vec<_> = (0..3).map(|at| project.origin(at)).collect();
-    assert_eq!(
-        origins,
-        [
-            Some(Path::new("a/one.go")),
-            Some(Path::new("a/one.go")),
-            Some(Path::new("a/two.go"))
-        ]
-    );
     let in_file = |path: &str| -> Vec<u32> {
         project
             .references_in(Path::new(path))

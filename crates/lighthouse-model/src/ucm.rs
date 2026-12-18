@@ -788,11 +788,6 @@ impl Project {
         &self.inner.notices
     }
 
-    /// The file the reference at position `at` of `references` stands in.
-    pub fn origin(&self, at: usize) -> Option<&Path> {
-        self.inner.index.origin(at)
-    }
-
     /// The references that stand in `file`, in source order.
     pub fn references_in<'a>(
         &'a self,
@@ -803,12 +798,6 @@ impl Project {
 }
 
 impl Index {
-    /// The file the reference at position `at` stands in.
-    fn origin(&self, at: usize) -> Option<&Path> {
-        let run = self.runs.partition_point(|(start, _)| *start <= at);
-        run.checked_sub(1).map(|run| self.runs[run].1.as_path())
-    }
-
     /// The positions of the symbols, functions and references of `all`.
     fn new(all: &Fragment) -> Self {
         let mut index = Self::default();

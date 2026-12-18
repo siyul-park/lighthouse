@@ -66,9 +66,6 @@ pub trait Model {
     /// The references that start at symbol `id`, in the project's order.
     fn references_from(&self, id: &SymbolId) -> Boxed<'_, Reference>;
 
-    /// The file the reference at position `at` of `all_references` stands in.
-    fn origin(&self, at: usize) -> Option<&Path>;
-
     /// The references that stand in `file`, in source order.
     fn references_in(&self, file: &Path) -> Boxed<'_, Reference>;
 
@@ -205,10 +202,6 @@ pub trait Model {
 }
 
 impl Model for Project {
-    fn origin(&self, at: usize) -> Option<&Path> {
-        self.inner.index.origin(at)
-    }
-
     fn references_in(&self, file: &Path) -> Boxed<'_, Reference> {
         Box::new(Project::references_in(self, file))
     }

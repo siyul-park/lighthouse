@@ -18,8 +18,8 @@ use typed_arena::Arena;
 use super::{
     Boxed, Comment, DECLARATIONS, Declarations, FUNCTIONS, File, FunctionSummary, INCOMING,
     Incoming, Listed, LoadNeed, MODULE_CASES, Model, Module, Node, PATHS, PLACES, Place,
-    REFERENCES_IN, RESOLVED, Reference, Resolved, Run, SITES, SYMBOLS, Sites, Symbol, SymbolId,
-    Table, TestCase, Tie, When, key, kinds::DUPLICATED, load_needs,
+    REFERENCES_IN, RESOLVED, Reference, Resolved, SITES, SYMBOLS, Sites, Symbol, SymbolId, Table,
+    TestCase, Tie, When, key, kinds::DUPLICATED, load_needs,
 };
 
 /// The model of the project as the graph holds it.
@@ -62,7 +62,7 @@ struct Everything<'v> {
     symbols: OnceCell<Vec<&'v Symbol>>,
     functions: OnceCell<Vec<&'v FunctionSummary>>,
     files: OnceCell<Vec<&'v File>>,
-    references: OnceCell<(Vec<&'v Reference>, Vec<Run>)>,
+    references: OnceCell<Vec<&'v Reference>>,
 }
 
 /// What the views of one query pull, kept until the query is done.
@@ -133,21 +133,16 @@ impl<'v> View<'v> {
         })
     }
 
-    /// The references of every file's slice, and where the run of each file
-    /// starts.
-    fn listed_references(&self) -> &(Vec<&'v Reference>, Vec<Run>) {
+    /// The references of every file's slice, in the order of the files.
+    fn listed_references(&self) -> &[&'v Reference] {
         self.everything.references.get_or_init(|| {
-            let (mut all, mut runs) = (Vec::new(), Vec::new());
+            let mut all = Vec::new();
             for path in self.references_paths() {
-                let Some(listed) = self.listed(Path::new(&path)) else {
-                    continue;
-                };
-                if !listed.references.is_empty() {
-                    runs.push((all.len(), PathBuf::from(&path)));
+                if let Some(listed) = self.listed(Path::new(&path)) {
+                    all.extend(listed.references.iter());
                 }
-                all.extend(listed.references.iter());
             }
-            (all, runs)
+            all
         })
     }
 
@@ -569,7 +564,7 @@ impl<'v> Model for View<'v> {
     }
 
     fn all_references(&self) -> Boxed<'_, Reference> {
-        Box::new(self.listed_references().0.iter().copied())
+        Box::new(self.listed_references().iter().copied())
     }
 
     fn references_in(&self, file: &Path) -> Boxed<'_, Reference> {
@@ -579,11 +574,5 @@ impl<'v> Model for View<'v> {
             Some(listed) => Box::new(listed.references.iter()),
             None => Box::new(std::iter::empty()),
         }
-    }
-
-    fn origin(&self, at: usize) -> Option<&Path> {
-        let runs = &self.listed_references().1;
-        let run = runs.partition_point(|(start, _)| *start <= at);
-        run.checked_sub(1).map(|run| runs[run].1.as_path())
     }
 }

@@ -50,14 +50,8 @@ struct Item {
 struct Place<'p> {
     file: &'p Path,
     line: u32,
-    holder: Holder<'p>,
-}
-
-/// What holds a place: the declaration around a reference site, or the
-/// symbol that stands for the place where the language reports no sites.
-enum Holder<'p> {
-    Symbol(&'p Symbol),
-    Site(&'p Node),
+    /// The declaration around the reference.
+    holder: &'p Node,
 }
 
 /// The lines of the files of the world, read once each; none for a file the
@@ -311,13 +305,9 @@ fn used(
 /// What `file` imports, one name each, in order.
 fn imports_of(project: &Project, file: &Path) -> Vec<String> {
     let names: BTreeSet<&str> = project
-        .references
-        .iter()
-        .enumerate()
-        .filter(|(at, edge)| {
-            edge.kind == ReferenceKind::Import && project.origin(*at) == Some(file)
-        })
-        .map(|(_, edge)| match &edge.to {
+        .references_in(file)
+        .filter(|reference| reference.kind == ReferenceKind::Import)
+        .map(|reference| match &reference.to {
             Target::Resolved(Node::Module(name)) | Target::Path(name) => name.as_str(),
             Target::Resolved(Node::Symbol(id)) => id.as_str(),
         })
@@ -326,9 +316,8 @@ fn imports_of(project: &Project, file: &Path) -> Vec<String> {
 }
 
 /// The places that refer to the `anchors`, outside the `spans` of the code
-/// given, nearest the file first. Where the language reports no reference
-/// sites, the symbols that call or refer to them stand for the places. None
-/// is built into text here: that is done only while the budget lasts.
+/// given, nearest the file first. None is built into text here: that is done
+/// only while the budget lasts.
 fn places<'p>(
     project: &'p Project,
     anchors: &[&Symbol],
@@ -358,39 +347,9 @@ fn places<'p>(
                 Place {
                     file: site_file,
                     line,
-                    holder: Holder::Site(&site.from),
+                    holder: &site.from,
                 },
             );
-        }
-        if sites.is_empty() {
-            for id in project
-                .callers(&anchor.id)
-                .iter()
-                .chain(project.references(&anchor.id))
-            {
-                let Some(symbol) = project.symbol(id) else {
-                    continue;
-                };
-                if is_project_secret(&symbol.file) {
-                    continue;
-                }
-                let line = project
-                    .place(&symbol.id)
-                    .map_or(1, |place| place.span.start.line);
-                found.insert(
-                    (
-                        symbol.file != file,
-                        symbol.file.as_path(),
-                        line,
-                        id.as_str().to_owned(),
-                    ),
-                    Place {
-                        file: &symbol.file,
-                        line,
-                        holder: Holder::Symbol(symbol),
-                    },
-                );
-            }
         }
     }
     found.into_values().collect()
@@ -400,9 +359,8 @@ fn places<'p>(
 /// around it.
 fn shown_in(place: &Place<'_>, project: &Project) -> Vec<String> {
     let holder = match place.holder {
-        Holder::Symbol(symbol) => Some(symbol),
-        Holder::Site(Node::Symbol(id)) => project.symbol(id),
-        Holder::Site(Node::Module(_)) => None,
+        Node::Symbol(id) => project.symbol(id),
+        Node::Module(_) => None,
     };
     std::iter::once(slashed(place.file))
         .chain(holder.map(|symbol| slashed(&symbol.file)))
@@ -413,15 +371,14 @@ fn shown_in(place: &Place<'_>, project: &Project) -> Vec<String> {
 fn rendered(place: &Place<'_>, project: &Project, texts: &mut Texts<'_, '_>) -> String {
     let at = format!("{}:{}", slashed(place.file), place.line);
     match place.holder {
-        Holder::Symbol(symbol) => format!("{at}  {}", declared(project, symbol, texts)),
-        Holder::Site(Node::Symbol(id)) => {
+        Node::Symbol(id) => {
             let said = texts.line(place.file, place.line);
             let holder = project
                 .symbol(id)
                 .map_or_else(String::new, |s| declared(project, s, texts));
             format!("{at}  {said}  in {holder}")
         }
-        Holder::Site(Node::Module(name)) => {
+        Node::Module(name) => {
             let said = texts.line(place.file, place.line);
             format!("{at}  {said}  in module {name}")
         }

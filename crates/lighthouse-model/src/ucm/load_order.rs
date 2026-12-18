@@ -91,7 +91,11 @@ pub fn load_needs<'a>(
 /// The positions in `references` of the load references of each file.
 pub(super) fn index(all: &Fragment, index: &Index) -> BTreeMap<PathBuf, Vec<usize>> {
     let mut loads: BTreeMap<PathBuf, Vec<usize>> = BTreeMap::new();
+    let mut run = 0;
     for (at, reference) in all.references.iter().enumerate() {
+        while index.runs.get(run + 1).is_some_and(|next| next.0 <= at) {
+            run += 1;
+        }
         if reference.when != When::Load {
             continue;
         }
@@ -100,7 +104,12 @@ pub(super) fn index(all: &Fragment, index: &Index) -> BTreeMap<PathBuf, Vec<usiz
                 .symbols
                 .get(id)
                 .map(|&s| all.symbols[s].file.as_path()),
-            Node::Module(_) => index.origin(at),
+            // A module holds the top level of the file whose run it stands in.
+            Node::Module(_) => index
+                .runs
+                .get(run)
+                .filter(|(start, _)| *start <= at)
+                .map(|(_, file)| file.as_path()),
         };
         if let Some(file) = file {
             loads.entry(file.to_owned()).or_default().push(at);

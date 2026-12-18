@@ -56,12 +56,9 @@ impl Lowerer<'_> {
             .filter_map(|s| index.range(self.project.place(&s.id)?.extent?))
             .collect();
         self.project
-            .all_references()
-            .enumerate()
-            .filter(|(at, e)| {
-                e.kind == ReferenceKind::Import && self.project.origin(*at) == Some(file)
-            })
-            .filter_map(|(_, e)| match &e.from {
+            .references_in(file)
+            .filter(|e| e.kind == ReferenceKind::Import)
+            .filter_map(|e| match &e.from {
                 Node::Module(module) => Some((index.range(e.span)?, module.clone())),
                 Node::Symbol(_) => None,
             })

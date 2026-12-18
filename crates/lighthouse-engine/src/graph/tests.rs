@@ -208,13 +208,6 @@ impl World {
                 file.path
             );
         }
-        for from in 0..references.len() {
-            assert_eq!(
-                view.origin(from),
-                merged.origin(from),
-                "{at}: origin {from}"
-            );
-        }
         assert_eq!(
             *self.graph.query(&NOTICES, &()).unwrap(),
             merged.notices(),
