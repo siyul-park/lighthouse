@@ -143,12 +143,13 @@ class Uses:
             self.when = saved
 
     def _reference(
-        self, kind: ReferenceKind, source: Node, to: str, span: Span, resolution: Resolution, external: bool = False
+        self, kind: ReferenceKind, source: Node, to: str | Target, span: Span, resolution: Resolution
     ) -> None:
+        target = to if isinstance(to, Target) else Target(to)
         if self.when == "load":
-            self.sink.load_reference(kind, source, Target(to, external), span, resolution)
+            self.sink.load_reference(kind, source, target, span, resolution)
         else:
-            self.sink.reference(kind, source, Target(to, external), span, resolution)
+            self.sink.reference(kind, source, target, span, resolution)
 
     def _children(self, node: ast.AST, scope: Scope, owner: Node) -> None:
         for child in ast.iter_child_nodes(node):
@@ -437,7 +438,7 @@ class Uses:
             return
         imported = self.resolver.imported(head.id, scope)
         if imported is not None:
-            self._reference("call", owner, "::".join([*imported, *names]), site, "syntactic", external=True)
+            self._reference("call", owner, Target("::".join([*imported, *names]), external=True), site, "syntactic")
             return
         symbol = scope.symbol(head.id)
         if symbol is not None and (symbol.is_local() or symbol.is_parameter() or symbol.is_free()):
