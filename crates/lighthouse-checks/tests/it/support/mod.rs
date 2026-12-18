@@ -688,7 +688,7 @@ impl World {
         let notices: std::collections::BTreeSet<&String> = outcome
             .notices
             .iter()
-            .filter(|notice| !notice.starts_with("no model is bound:"))
+            .filter(|notice| !lighthouse_engine::is_unjudged_notice(notice))
             .collect();
         if !notices.is_empty() {
             return Err(format!("{notices:?}"));

@@ -62,6 +62,7 @@ pub use conflicts::{
 };
 pub use environment::{Environment, Place};
 use models::RunModels;
+pub use models::is_unjudged_notice;
 pub(crate) use phases::in_pool;
 pub(crate) use route::{Member, Refusal, Route, Usage};
 pub(crate) use scopes::Scopes;

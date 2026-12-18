@@ -460,7 +460,7 @@ fn engine_analyzes_the_build_context_and_notes_excluded_variants() {
 fn notices(run: &lighthouse_engine::Run) -> Vec<&String> {
     run.notices
         .iter()
-        .filter(|notice| !notice.starts_with("no model is bound:"))
+        .filter(|notice| !lighthouse_engine::is_unjudged_notice(notice))
         .collect()
 }
 
