@@ -124,14 +124,15 @@ export function isTable(call: TestCall, file: ts.SourceFile): boolean {
   return table;
 }
 
-/** Whether a suite declares an `.each` case: its cases are a table. */
+/** Whether a suite declares an `.each` case of its own, not one of a nested suite: its cases are a table. */
 function holdsEachCase(call: TestCall): boolean {
   if (!call.suite || call.callback?.body === undefined) return false;
   let found = false;
   const visit = (node: ts.Node): void => {
     if (found) return;
-    if (ts.isCallExpression(node) && testCallOf(node)?.each === true) found = true;
-    else ts.forEachChild(node, visit);
+    const nested = ts.isCallExpression(node) ? testCallOf(node) : undefined;
+    if (nested?.each === true) found = true;
+    else if (nested?.suite !== true) ts.forEachChild(node, visit);
   };
   visit(call.callback.body);
   return found;
