@@ -1056,3 +1056,51 @@ fn is_relative() {
         assert!(!lighthouse_spec::is_relative(other), "{other}");
     }
 }
+
+#[test]
+fn with_rule_params_sets_options_over_the_projects_and_enables_a_rule_it_lacks() {
+    let config = Config::parse_inline(
+        "[rules]\n\"p/a\" = { level = \"error\", params = { max = 1, min = 2 } }",
+    )
+    .unwrap()
+    .with_rule_params(
+        "p/a",
+        Severity::Warn,
+        &json!({"max": 5}).as_object().unwrap().clone(),
+    )
+    .with_rule_params(
+        "p/b",
+        Severity::Warn,
+        &json!({"max": 7}).as_object().unwrap().clone(),
+    );
+
+    let rules = config
+        .resolve(Path::new("x"), "text", &Projects::default())
+        .unwrap();
+
+    assert_eq!(rules["p/a"].level, Some(Severity::Error));
+    assert_eq!(rules["p/a"].params["max"], 5);
+    assert_eq!(rules["p/a"].params["min"], 2);
+    assert_eq!(rules["p/b"].level, Some(Severity::Warn));
+    assert_eq!(rules["p/b"].params["max"], 7);
+}
+
+#[test]
+fn with_attribute_params_sets_params_over_the_projects() {
+    let config = Config::parse_inline("[attributes.\"a/b\"]\nparams = { max = 1, min = 2 }")
+        .unwrap()
+        .with_attribute_params(
+            &[(
+                "a/b".to_owned(),
+                json!({"max": 5}).as_object().unwrap().clone(),
+            )]
+            .into(),
+        );
+
+    let params = config
+        .attribute_params(Path::new("x"), "text", &Projects::default())
+        .unwrap();
+
+    assert_eq!(params["a/b"]["max"], 5);
+    assert_eq!(params["a/b"]["min"], 2);
+}

@@ -769,31 +769,13 @@ fn rules_config(
     attributes: &AttributeParams,
 ) -> Result<Config, String> {
     let mut table = toml::Table::new();
-    let mut set = |id: &str, level: String, options: toml::Table| {
-        let rule = table
-            .entry(id.to_owned())
-            .or_insert_with(|| toml::Table::new().into())
-            .as_table_mut()
-            .expect("a rule is a table");
-        rule.insert("level".to_owned(), level.into());
-        if !options.is_empty() {
-            let own = rule
-                .entry("params".to_owned())
-                .or_insert_with(|| toml::Table::new().into())
-                .as_table_mut()
-                .expect("params are a table");
-            own.extend(options);
-        }
-    };
-    for (rule, example) in rules {
+    for (rule, _) in rules {
         let level = rule
             .severity
             .ok_or_else(|| "a rule without severity has no level".to_owned())?;
-        let mut own = toml::Table::new();
-        for (key, value) in example.iter().flat_map(|options| options.iter()) {
-            own.insert(key.clone(), toml_value(value)?);
-        }
-        set(rule.id(), level.to_string(), own);
+        let mut setting = toml::Table::new();
+        setting.insert("level".to_owned(), level.to_string().into());
+        table.insert(rule.id().to_owned(), setting.into());
     }
     let plugins: Vec<toml::Value> = registry
         .manifests()
@@ -803,30 +785,19 @@ fn rules_config(
     let mut root = toml::Table::new();
     root.insert("plugins".to_owned(), plugins.into());
     root.insert("rules".to_owned(), table.into());
-    if !attributes.is_empty() {
-        let mut set = toml::Table::new();
-        for (id, params) in attributes {
-            let mut setting = toml::Table::new();
-            let values = params
-                .iter()
-                .map(|(key, value)| Ok((key.clone(), toml_value(value)?)))
-                .collect::<Result<toml::Table, String>>()?;
-            setting.insert("params".to_owned(), values.into());
-            set.insert(id.clone(), setting.into());
-        }
-        root.insert("attributes".to_owned(), set.into());
-    }
     if !extends.is_empty() {
         root.insert(
             "extends".to_owned(),
             toml::Value::try_from(extends).map_err(|e| e.to_string())?,
         );
     }
-    Config::parse_inline(&root.to_string()).map_err(|e| e.to_string())
-}
-
-fn toml_value(value: &Value) -> Result<toml::Value, String> {
-    toml::Value::try_from(value).map_err(|e| e.to_string())
+    let mut config = Config::parse_inline(&root.to_string()).map_err(|e| e.to_string())?;
+    for (rule, options) in rules {
+        if let (Some(options), Some(level)) = (options, rule.severity) {
+            config = config.with_rule_params(rule.id(), level, options);
+        }
+    }
+    Ok(config.with_attribute_params(attributes))
 }
 
 /// Whether `rule` needs no example in `language`: its check there names the

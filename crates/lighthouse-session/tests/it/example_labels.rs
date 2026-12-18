@@ -130,3 +130,54 @@ fn example_labels_of_a_candidate_are_read_by_its_own_id() {
     assert_eq!(side.check, "local/naming-ban-v2");
     assert_eq!(rate(side.metrics.recall), (1, 1));
 }
+
+/// A rule whose `where` is `where_`, with the `ban` param (default
+/// `bad_one.txt`), and the examples it shows.
+fn selecting(where_: &str, examples: &str) -> String {
+    rule("local/naming-ban", "7d1c2a40-8b3e-4f6a-a2d5-9e0f1b2c3d4e", examples).replace(
+        "    where: object.path == \"bad_one.txt\"\n",
+        &format!("    where: {where_}\n"),
+    ).replace(
+        "  severity: warn\n",
+        "  severity: warn\n  params:\n    properties:\n      ban:\n        type: string\n        default: bad_one.txt\n        description: The banned file.\n    additionalProperties: false\n",
+    )
+}
+
+fn project_of(toml: &str, rule: &str) -> tempfile::TempDir {
+    isolate();
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "lighthouse.toml",
+        &lighthouse_test_support::project(toml),
+    );
+    write(dir.path(), ".lighthouse/rules/ban.yaml", rule);
+    dir
+}
+
+#[test]
+fn example_labels_run_with_the_params_the_example_sets() {
+    let own = "    - name: other\n      language: text\n      kind: invalid\n      params: { ban: other.txt }\n      files: [{ path: other.txt, body: \"x\\n\" }]\n      expect: [{ line: 1 }]\n";
+    let dir = project_of(
+        "[rules]\n\"local/naming-ban\" = \"warn\"\n",
+        &selecting("object.path == params.ban", own),
+    );
+
+    let report = eval(dir.path(), None);
+
+    assert_eq!(rate(report.current.metrics.recall), (1, 1));
+}
+
+#[test]
+fn example_labels_run_with_the_version_files_of_the_project() {
+    let own = "    - name: versioned\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: \"x\\n\" }]\n      expect: [{ line: 1 }]\n";
+    let dir = project_of(
+        "versionFiles = [\".nvmrc\"]\n[rules]\n\"local/naming-ban\" = \"warn\"\n",
+        &selecting("object.path == '.nvmrc'", own),
+    );
+    write(dir.path(), ".nvmrc", "22\n");
+
+    let report = eval(dir.path(), None);
+
+    assert_eq!(rate(report.current.metrics.recall), (1, 1));
+}
