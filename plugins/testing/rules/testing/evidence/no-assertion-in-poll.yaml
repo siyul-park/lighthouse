@@ -40,12 +40,12 @@ spec:
         items:
           type: string
         default: []
-        description: Qualified names (`<module>::<name>`, the module as the project names it) of the functions that
-          call their function argument until it holds. A project adds its own helper
-          here, such as `poll::Eventually` for the function `Eventually` of the module `poll`. `EventuallyWithT` is not
-          a default, since testify documents assertions in its callback as the intended
-          use. A project module with the path of a standard package is not told apart
-          from it, so a project that adds helpers names them by their module path.
+        description: >-
+          Qualified names (`<module>::<name>`) of the functions that call their function
+          argument until it holds, the module as the project names it: a module of test files
+          ends in `[test]`. A project adds its own helper here, such as `interp[test]::poll`.
+          `EventuallyWithT` is not a default, since testify documents assertions in its callback
+          as the intended use.
       assertions:
         type: array
         items:
