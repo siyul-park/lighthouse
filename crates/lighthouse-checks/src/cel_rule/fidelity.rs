@@ -231,7 +231,8 @@ fn place(cq: &Cq, options: &Value, satisfy: bool, shapes: &mut [Shape; 3]) {
         let node = locate(&atom.list, &lists, shapes);
         node.members.get_or_insert_with(Default::default);
         if satisfy {
-            node.count = Some(1);
+            // Each binder of a list is a member of its own.
+            node.count = Some(node.count.map_or(1, |n| n + 1));
         }
     }
     for (paths, count) in [(&cq.empties, 0), (&cq.filled, 1)] {
