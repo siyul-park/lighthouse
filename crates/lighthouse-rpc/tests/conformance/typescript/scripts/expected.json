@@ -243,8 +243,7 @@
           },
           "visibility": "internal"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -305,8 +304,7 @@
           },
           "visibility": "internal"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -384,8 +382,7 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -625,8 +622,7 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -797,14 +793,6 @@
             }
           },
           "visibility": "private"
-        }
-      ],
-      "tests": [
-        {
-          "nesting": 1,
-          "style": "scenario",
-          "symbol": "run.test::run#test",
-          "targets": []
         }
       ]
     }

@@ -179,7 +179,7 @@ func (u *unit) function(d *ast.FuncDecl) {
 		if u.test && kind == kindFunction {
 			u.frag.Symbols[len(u.frag.Symbols)-1].Role = u.functionRole(d)
 		}
-		u.summarize(d, id, kind == kindTest && isTestEntry(name, "Test"))
+		u.summarize(d, id)
 		return
 	}
 	owner := u.receiverType(d)
@@ -188,16 +188,15 @@ func (u *unit) function(d *ast.FuncDecl) {
 	}
 	id := symbolID(kindMethod, u.module, owner, name)
 	u.symbol(sdk.Symbol{ID: id, Kind: kindMethod, Name: name, Owner: symbolID(kindType, u.module, owner), Doc: doc}, d.Pos(), d.End(), u.extent(d))
-	u.summarize(d, id, false)
+	u.summarize(d, id)
 }
 
-// summarize records the function summary, the body's call and reference
-// references and, for test entry points, the test case.
-func (u *unit) summarize(d *ast.FuncDecl, id string, isTestCase bool) {
+// summarize records the function summary and the references of the body.
+func (u *unit) summarize(d *ast.FuncDecl, id string) {
 	if d.Body == nil {
 		return
 	}
-	usages, occurrences := u.usages(d)
+	occurrences := u.usages(d)
 	u.siteReferences(id, occurrences)
 	f := newFlow(d, u.info())
 	ast.Walk(f, d.Body)
@@ -225,23 +224,18 @@ func (u *unit) summarize(d *ast.FuncDecl, id string, isTestCase bool) {
 		Configures:       u.configures(d),
 		ManualAssertions: manual,
 	})
-	if isTestCase {
-		u.frag.Tests = append(u.frag.Tests, testCaseOf(d, id, usages, u.info()))
-	}
 }
 
-// usages are the distinct uses of a body in order of first use, and every
-// place a use occurs.
-func (u *unit) usages(d *ast.FuncDecl) ([]usage, []occurrence) {
+// usages are the places a body uses something.
+func (u *unit) usages(d *ast.FuncDecl) []occurrence {
 	w := &uses{
 		res:     u.res,
 		info:    u.info(),
 		handled: map[ast.Node]bool{},
 		written: map[ast.Node]bool{},
-		seen:    map[usage]bool{},
 	}
 	ast.Walk(w, d.Body)
-	return w.list, w.all
+	return w.all
 }
 
 // siteReferences emits a reference for every place a function uses something, each
@@ -367,7 +361,6 @@ func (u *unit) initializer(from string, values []ast.Expr) {
 		info:    u.info(),
 		handled: map[ast.Node]bool{},
 		written: map[ast.Node]bool{},
-		seen:    map[usage]bool{},
 	}
 	for _, value := range values {
 		ast.Walk(w, value)

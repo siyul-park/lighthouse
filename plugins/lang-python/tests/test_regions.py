@@ -63,7 +63,6 @@ class RegionTests(unittest.TestCase):
             ],
             "references": [],
             "functions": [],
-            "tests": [],
             "comments": [],
         }  # fmt: skip
         mapped = Remap(snippet, "m").fragment(source)

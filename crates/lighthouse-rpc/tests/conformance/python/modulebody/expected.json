@@ -254,8 +254,7 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -367,8 +366,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

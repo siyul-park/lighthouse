@@ -522,8 +522,7 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

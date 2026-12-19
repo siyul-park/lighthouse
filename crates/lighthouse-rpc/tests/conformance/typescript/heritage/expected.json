@@ -829,8 +829,7 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

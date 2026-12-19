@@ -15,7 +15,7 @@ use lighthouse_model::{
     Position, Span,
     ucm::{
         File, Fragment, FunctionSummary, Model, Module, Node, Place, Project, Reference,
-        ReferenceKind, Resolution, Symbol, SymbolId, SymbolKind, TestCase, TestStyle, Visibility,
+        ReferenceKind, Resolution, Symbol, SymbolId, SymbolKind, Visibility,
     },
 };
 use lighthouse_spec::{Content, OVERLAY};
@@ -112,16 +112,9 @@ impl Spec {
                 )
             });
         }
-        let mut tests = Vec::new();
         if self.tested {
             let test = id("test_a", SymbolKind::Test);
             functions.push(summary(test.clone()));
-            tests.push(TestCase {
-                symbol: test.clone(),
-                nesting: 0,
-                style: TestStyle::Scenario,
-                targets: Vec::new(),
-            });
             push(Symbol::new(
                 test,
                 SymbolKind::Test,
@@ -176,7 +169,6 @@ impl Spec {
                     ..f
                 })
                 .collect(),
-            tests,
             references,
             ..Fragment::default()
         }

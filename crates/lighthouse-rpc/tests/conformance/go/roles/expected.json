@@ -99,8 +99,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -1005,18 +1004,6 @@
             }
           },
           "visibility": "private"
-        }
-      ],
-      "tests": [
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": ".::TestGreet#test",
-          "targets": [
-            ".::check",
-            ".::fixture::label",
-            ".::newFixture"
-          ]
         }
       ]
     }

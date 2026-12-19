@@ -435,14 +435,6 @@ pub(super) const HOST: &[HostNative] = &[
     .revised(2),
     row(
         AttributeSubject::Symbol,
-        "style_mix",
-        r#"{"type":"boolean"}"#,
-        "whether the declaration mixes test styles",
-        DEFINED,
-    )
-    .revised(2),
-    row(
-        AttributeSubject::Symbol,
         "call_cycle",
         r#"{"type":"array","items":{"type":"string"}}"#,
         "the ids of the symbols in its strongly connected component of the project call graph, ascending, when there are two or more or it calls itself; empty otherwise",
@@ -498,41 +490,13 @@ pub(super) const HOST: &[HostNative] = &[
         DEFINED,
     ),
     row(
-        AttributeSubject::Function,
+        AttributeSubject::Symbol,
         "calls",
         r#"{"type":"array","items":{"type":"object"}}"#,
-        "the calls the function holds, in source order, one for each place: a reference as `select: reference` reads it, `from` left out. The calls of a closure written inside it are its own",
+        "the calls the symbol holds (a function or a test), in source order, one for each place: a reference as `select: reference` reads it, `from` left out. The calls of a closure written inside it are its own; empty for any other kind",
         DEFINED,
     )
     .gated(Capability::Calls),
-    row(
-        AttributeSubject::Test,
-        "nesting",
-        r#"{"type":"integer"}"#,
-        "the nesting depth of the test case",
-        DEFINED,
-    ),
-    row(
-        AttributeSubject::Test,
-        "style",
-        r#"{"type":"string"}"#,
-        "`table` or `scenario`",
-        DEFINED,
-    ),
-    row(
-        AttributeSubject::Test,
-        "target_count",
-        r#"{"type":"integer"}"#,
-        "the number of targets the test names",
-        DEFINED,
-    ),
-    row(
-        AttributeSubject::Test,
-        "targets",
-        r#"{"type":"array","items":{"type":"string"}}"#,
-        "the targets the test names",
-        DEFINED,
-    ),
     row(
         AttributeSubject::Symbol,
         "owned",

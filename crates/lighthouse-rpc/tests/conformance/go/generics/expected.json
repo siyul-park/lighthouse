@@ -910,8 +910,7 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

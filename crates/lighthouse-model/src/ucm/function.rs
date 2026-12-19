@@ -86,11 +86,3 @@ pub enum EventKind {
     ErrorAssert,
     ErrorfUnwrapped,
 }
-
-/// How a test enumerates its cases: one body over a data table, or separate scenarios.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum TestStyle {
-    Table,
-    Scenario,
-}

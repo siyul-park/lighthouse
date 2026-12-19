@@ -442,32 +442,6 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": [
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": "layout/tests::adds#test",
-          "targets": [
-            "layout::add#function"
-          ]
-        },
-        {
-          "nesting": 0,
-          "style": "table",
-          "symbol": "layout/tests::adds_many#test",
-          "targets": [
-            "layout::add#function"
-          ]
-        },
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": "layout/tests::sums_privately#test",
-          "targets": [
-            "layout::private_sum#function"
-          ]
-        }
       ]
     },
     {
@@ -579,16 +553,6 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": [
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": "layout/more::from_a_file_module#test",
-          "targets": [
-            "layout::add#function"
-          ]
-        }
       ]
     },
     {
@@ -655,8 +619,7 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -1429,60 +1392,6 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": [
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": "layout[test:integration]::through_the_public_api#test",
-          "targets": [
-            "layout::add#function",
-            "layout[test:integration]/common::two#function"
-          ]
-        },
-        {
-          "nesting": 0,
-          "style": "table",
-          "symbol": "layout[test:integration]::table_of_structs#test",
-          "targets": [
-            "layout[test:integration]::Case#type",
-            "layout[test:integration]::Case::a#field",
-            "layout[test:integration]::Case::b#field",
-            "layout::add#function"
-          ]
-        },
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": "layout[test:integration]::async_case#test",
-          "targets": [
-            "layout::add#function"
-          ]
-        },
-        {
-          "nesting": 0,
-          "style": "table",
-          "symbol": "layout[test:integration]::cases_by_attribute#test",
-          "targets": [
-            "layout::add#function"
-          ]
-        },
-        {
-          "nesting": 0,
-          "style": "table",
-          "symbol": "layout[test:integration]::test_case_by_path#test",
-          "targets": [
-            "layout::add#function"
-          ]
-        },
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": "layout[test:integration]::one_case_is_a_scenario#test",
-          "targets": [
-            "layout::add#function"
-          ]
-        }
       ]
     },
     {
@@ -1564,16 +1473,6 @@
             }
           },
           "visibility": "private"
-        }
-      ],
-      "tests": [
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": "layout[test:other]::shares_the_helper#test",
-          "targets": [
-            "layout[test:integration]/common::two#function"
-          ]
         }
       ]
     }

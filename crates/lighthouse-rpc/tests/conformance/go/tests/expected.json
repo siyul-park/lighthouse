@@ -181,8 +181,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -869,32 +868,6 @@
             }
           },
           "visibility": "public"
-        }
-      ],
-      "tests": [
-        {
-          "nesting": 1,
-          "style": "table",
-          "symbol": ".::TestAddTable#test",
-          "targets": [
-            ".::Add"
-          ]
-        },
-        {
-          "nesting": 2,
-          "style": "scenario",
-          "symbol": ".::TestNested#test",
-          "targets": [
-            ".::Double"
-          ]
-        },
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": ".::TestPlain#test",
-          "targets": [
-            ".::helper"
-          ]
         }
       ]
     }

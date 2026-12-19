@@ -170,8 +170,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -205,16 +204,6 @@
             }
           },
           "visibility": "public"
-        }
-      ],
-      "tests": [
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": ".::TestFoo#test",
-          "targets": [
-            ".::Foo"
-          ]
         }
       ]
     },
@@ -364,16 +353,6 @@
             }
           },
           "visibility": "public"
-        }
-      ],
-      "tests": [
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": ".::TestFoo#test",
-          "targets": [
-            ".::Foo"
-          ]
         }
       ]
     }

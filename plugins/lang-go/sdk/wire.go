@@ -594,17 +594,6 @@ type Symbol struct {
 	Visibility string `json:"visibility"`
 }
 
-// TestCase: A test symbol and the symbols it exercises.
-type TestCase struct {
-	// Depth of nested sub-tests.
-	Nesting int `json:"nesting"`
-	// How a test enumerates its cases: one body over a data table, or separate scenarios. One of "table", "scenario".
-	Style  string `json:"style"`
-	Symbol string `json:"symbol"`
-	// Symbols the test calls or references, as reference targets.
-	Targets []string `json:"targets"`
-}
-
 // Fragment: Code-model contribution of one file.
 type Fragment struct {
 	// Comments of the file in source order. Added in 0.1 before 1.0; a
@@ -615,9 +604,8 @@ type Fragment struct {
 	Functions []FunctionSummary `json:"functions"`
 	Modules   []Module          `json:"modules"`
 	// The references of the file, grouped by the declaration that holds them.
-	References []Holder   `json:"references"`
-	Symbols    []Symbol   `json:"symbols"`
-	Tests      []TestCase `json:"tests"`
+	References []Holder `json:"references"`
+	Symbols    []Symbol `json:"symbols"`
 }
 
 // Mapping: Location metadata for one AST value. Missing fields are meaningful only for

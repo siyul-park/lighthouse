@@ -23,7 +23,6 @@ struct Shape {
     kind: &'static str,
     owner: Option<SymbolId>,
     visibility: u8,
-    test: bool,
 }
 
 /// The files whose edits in `kept` are all of fixes that only move
@@ -41,7 +40,7 @@ pub(super) fn moved_files(kept: &[Proposal]) -> BTreeSet<&PathBuf> {
         .collect()
 }
 
-/// The files among `files` whose symbols or test cases are not the same in
+/// The files among `files` whose symbols are not the same in
 /// `before` and `after`, with the first change.
 pub(super) fn displaced(
     files: &BTreeSet<&PathBuf>,
@@ -117,7 +116,7 @@ fn first_change(before: &Project, after: &Project, file: &Path) -> Option<String
             (after, now.owner.as_ref()),
         ),
         Some(_) => format!(
-            "the move would change `{}`: its visibility or test case",
+            "the move would change `{}`: its visibility",
             gone_shape.name
         ),
         None => format!("the move would drop `{}`", gone_shape.name),
@@ -137,7 +136,6 @@ fn shapes(project: &Project, file: &Path) -> Vec<Shape> {
                 Visibility::Private => 1,
                 Visibility::Internal => 2,
             },
-            test: project.test(&s.id).is_some(),
         })
         .collect();
     found.sort();

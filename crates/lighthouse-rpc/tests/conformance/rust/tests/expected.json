@@ -153,8 +153,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -280,16 +279,6 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": [
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": "tests/tests::adds_two_numbers#test",
-          "targets": [
-            "tests::add#function"
-          ]
-        }
       ]
     },
     {
@@ -393,16 +382,6 @@
             }
           },
           "visibility": "private"
-        }
-      ],
-      "tests": [
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": "tests[test:it]::subtracts_two_numbers#test",
-          "targets": [
-            "tests::sub#function"
-          ]
         }
       ]
     }

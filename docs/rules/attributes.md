@@ -58,6 +58,9 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `call_cycle` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | Tarjan 1972, Depth-first search and linear graph algorithms; LLVM CallGraphSCCPass (mutual recursion as a call-graph SCC) | 1 | host |
 | `callees` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `callers` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
+| `calls` | native | `{"items":{"type":"object"},"type":"array"}` | all | calls | docs/rules/attributes.md | 1 | host |
+| `case_depth` | cel |  | python, rust, typescript |  |  |  | testing/case-depth |
+| `cases` | cel |  | all |  |  |  | testing/cases |
 | `col` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `configures` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `constructor_named` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -110,7 +113,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `role` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `span` | native | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `split` | native | `{"additionalProperties":false,"properties":{"home":{"type":"string"},"home_methods":{"type":"integer"},"methods":{"type":"integer"},"share":{"type":"number"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `style_mix` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `test` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `test_role` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `tests` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -124,6 +126,9 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `call_cycle`: the ids of the symbols in its strongly connected component of the project call graph, ascending, when there are two or more or it calls itself; empty otherwise
 - `callees`: the symbols this one calls
 - `callers`: the symbols that call this one
+- `calls`: the calls the symbol holds (a function or a test), in source order, one for each place: a reference as `select: reference` reads it, `from` left out. The calls of a closure written inside it are its own; empty for any other kind
+- `case_depth`: The levels of cases below a test, or the test classes around it (pytest).
+- `cases`: The calls in a test that declare a case (a Go subtest, a `describe` or `it`): the id of each, the id of the case that holds it, how many cases enclose it, and its style: `scenario` when its name is constant, `table` when the name comes from data (Meszaros, Parameterized Test). A name written as a call that names a function of the project, or a TypeScript default that a re-export through a project file renames, is the name the project gives it.
 - `col`: the first column of the declaration
 - `configures`: what the declaration configures, when it is a setter or option
 - `constructor_named`: whether the name reads as a constructor
@@ -176,7 +181,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `role`: the role the declaration plays among its siblings
 - `span`: the file and the start and end of the declaration
 - `split`: how the methods of the type split across files
-- `style_mix`: whether the declaration mixes test styles
 - `test`: whether the declaration is part of a test
 - `test_role`: `test-helper`, `fixture`, or empty
 - `tests`: the tests that exercise the declaration
@@ -197,7 +201,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | field | type | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `branches` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `calls` | native | `{"items":{"type":"object"},"type":"array"}` | all | calls | docs/rules/attributes.md | 1 | host |
 | `forwards_to` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | Fowler, Refactoring, Middle Man and Inline Function; the forwards_to of the provider's function summary (ucm/function.rs) | 1 | host |
 | `manual_assertions` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `max_nesting` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -206,27 +209,12 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `top_level` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 
 - `branches`: the number of branches of the control flow
-- `calls`: the calls the function holds, in source order, one for each place: a reference as `select: reference` reads it, `from` left out. The calls of a closure written inside it are its own
 - `forwards_to`: the symbol the body only forwards its work to (one call whose result it returns, or one read for a variable), as the provider resolves it; null when there is none
 - `manual_assertions`: the assertions written by hand in a test body
 - `max_nesting`: the deepest nesting of the body
 - `statements`: the number of statements
 - `tokens`: the number of tokens of the body
 - `top_level`: the statements at the top level of the body
-
-## test
-
-| field | type | value schema | languages | capability | citation | version | defined by |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `nesting` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `style` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `target_count` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `targets` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-
-- `nesting`: the nesting depth of the test case
-- `style`: `table` or `scenario`
-- `target_count`: the number of targets the test names
-- `targets`: the targets the test names
 
 ## comment
 

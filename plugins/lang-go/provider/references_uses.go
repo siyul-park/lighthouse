@@ -14,8 +14,6 @@ type uses struct {
 	handled map[ast.Node]bool
 	// written are the identifiers an assignment, an increment or a range sets.
 	written map[ast.Node]bool
-	seen    map[usage]bool
-	list    []usage
 	all     []occurrence
 	// current is the call whose callee is being recorded.
 	current *ast.CallExpr
@@ -231,10 +229,6 @@ func (w *uses) add(kind, to string, at ast.Node) {
 		use.args = w.arguments()
 	}
 	w.all = append(w.all, use)
-	if !w.seen[u] {
-		w.seen[u] = true
-		w.list = append(w.list, u)
-	}
 }
 
 // arguments are those of the call being recorded, with the ones of the calls that call it.

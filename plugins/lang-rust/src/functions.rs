@@ -35,7 +35,6 @@ const MAX_GUESSED_PUBLIC_CANDIDATES: usize = 8;
 
 /// What the walk of one body found.
 pub struct Measures {
-    pub uses: Vec<Use>,
     /// Every place a use occurs, in walk order.
     pub sites: Vec<Occurrence>,
     /// Macro invocations in the body whose arguments are not expressions.
@@ -59,12 +58,6 @@ pub struct Occurrence {
     pub external: bool,
     /// The arguments of a call.
     pub arguments: Vec<Argument>,
-}
-
-/// A call or reference found in a body.
-pub struct Use {
-    pub to: String,
-    pub resolution: Resolution,
 }
 
 /// Where a function lives: the module of its id, its owner path parts and the
@@ -98,10 +91,8 @@ struct Walker<'i> {
     deepest: u32,
     count: u32,
     flow: Vec<Flow>,
-    uses: Vec<Use>,
     sites: Vec<Occurrence>,
     unread_macros: u32,
-    seen: HashSet<(bool, String, bool)>,
     /// The next path or field names the target of an assignment.
     assigned: bool,
     nested: Vec<syn::ItemFn>,
@@ -365,24 +356,16 @@ impl<'i> Walker<'i> {
         self.record(kind, to, Resolution::Syntactic, at);
     }
 
-    /// Records a use: once among the distinct uses, and every time with the
-    /// identifier that names the target.
+    /// Records a use with the identifier that names the target.
     fn record(&mut self, kind: ReferenceKind, to: String, resolution: Resolution, at: &syn::Ident) {
-        let guess = resolution == Resolution::Heuristic;
         self.sites.push(Occurrence {
             kind,
-            to: to.clone(),
+            to,
             resolution,
             span: ident_span(self.file, at),
             external: false,
             arguments: self.arguments_of(kind),
         });
-        if self
-            .seen
-            .insert((kind == ReferenceKind::Call, to.clone(), guess))
-        {
-            self.uses.push(Use { to, resolution });
-        }
     }
 
     /// The arguments a use states: those of the call being recorded, for a call.
@@ -395,7 +378,7 @@ impl<'i> Walker<'i> {
     }
 
     /// Records a call whose target no declaration of the project answers: a
-    /// place of the body, and none of its distinct uses.
+    /// place of the body.
     fn record_outside(
         &mut self,
         to: String,
@@ -496,10 +479,8 @@ impl<'i> Walker<'i> {
             deepest: 0,
             count: 0,
             flow: Vec::new(),
-            uses: Vec::new(),
             sites: Vec::new(),
             unread_macros: 0,
-            seen: HashSet::new(),
             assigned: false,
             nested: Vec::new(),
             tails: HashSet::new(),
@@ -529,7 +510,6 @@ pub fn analyze(
     walker.visit_block(block);
     let forwards_to = walker.forwards(sig, block);
     Measures {
-        uses: walker.uses,
         sites: walker.sites,
         unread_macros: walker.unread_macros,
         flow: walker.flow,

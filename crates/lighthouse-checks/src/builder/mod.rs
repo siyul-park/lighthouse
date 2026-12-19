@@ -45,7 +45,6 @@ pub(crate) mod parent;
 pub(crate) mod placement;
 mod role;
 pub(crate) mod split;
-mod style;
 #[cfg(test)]
 mod tests;
 mod unit;
@@ -342,8 +341,11 @@ impl<'a> Builder<'a> {
     /// A test with every attribute its check asks for; `None` for a symbol that
     /// is no test.
     pub(crate) fn test(&self, symbol: &Symbol) -> Option<Value> {
-        let case = self.project.test(&symbol.id)?;
-        let mut value = base::test(self.project, symbol, case);
+        if symbol.kind != SymbolKind::Test {
+            return None;
+        }
+        let mut value = base::function(self.project, symbol)
+            .unwrap_or_else(|| base::symbol(self.project, symbol));
         self.enrich(&mut value, symbol, Summary::of(self.project, symbol));
         Some(value)
     }
@@ -479,7 +481,7 @@ impl<'a> Builder<'a> {
         if needs.field("tests") {
             map.insert("tests".to_owned(), self.tests(symbol));
         }
-        if needs.field("calls") && summary.get().is_some() {
+        if needs.field("calls") {
             map.insert("calls".to_owned(), self.calls(symbol));
         }
         if needs.field("span") {
@@ -531,9 +533,6 @@ impl<'a> Builder<'a> {
         }
         if needs.field("split") {
             map.insert("split".to_owned(), self.split(symbol));
-        }
-        if needs.field("style_mix") {
-            map.insert("style_mix".to_owned(), json!(self.style_mix(symbol)));
         }
         if needs.field("homonyms") {
             map.insert("homonyms".to_owned(), self.homonyms(symbol));
@@ -742,7 +741,7 @@ impl<'a> Builder<'a> {
                 .credited_tests(symbol)
                 .into_iter()
                 .filter_map(|(case, kind)| {
-                    let test = self.project.symbol(&case.symbol)?;
+                    let test = self.project.symbol(case)?;
                     let mut value = self.node(test);
                     value["match"] = json!(kind.as_str());
                     value["syntactic"] = json!(

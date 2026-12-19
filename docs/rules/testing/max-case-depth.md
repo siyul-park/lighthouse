@@ -4,7 +4,7 @@
 
 `testing/max-case-depth` · test · warn · cel · go, python, typescript
 
-*Deeply nested subtests make the execution tree difficult to read and failures harder to locate. `test.nesting` counts the case levels below the test itself (a loop that runs a case for each row counts as one), so the two allowed levels are nesting 1.*
+*Deeply nested subtests make the execution tree difficult to read and failures harder to locate. `test.case_depth` counts the case levels below the test itself (a loop that runs a case for each row counts as one), so the two allowed levels are case depth 1.*
 
 Nested test cases SHOULD be limited to two levels: a test function and its direct cases.
 

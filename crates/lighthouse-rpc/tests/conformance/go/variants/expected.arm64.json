@@ -96,8 +96,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -108,8 +107,7 @@
       "functions": [],
       "modules": [],
       "references": [],
-      "symbols": [],
-      "tests": []
+      "symbols": []
     },
     {
       "comments": [],
@@ -244,16 +242,6 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": [
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": ".::TestEnter#test",
-          "targets": [
-            ".::Enter"
-          ]
-        }
       ]
     },
     {
@@ -351,8 +339,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

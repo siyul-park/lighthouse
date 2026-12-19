@@ -601,8 +601,6 @@ pub struct Fragment {
     pub references: Vec<Holder>,
     #[serde(default)]
     pub functions: Vec<FunctionSummary>,
-    #[serde(default)]
-    pub tests: Vec<TestCase>,
     /// Comments of the file in source order. Added in 0.1 before 1.0; a
     /// plugin that does not know comments omits the field.
     #[serde(default)]
@@ -1042,25 +1040,6 @@ pub enum EventKind {
     /// Go: `fmt.Errorf` given an `error` argument whose format has no `%w`
     /// (the detail is the verb used).
     ErrorfUnwrapped,
-}
-
-/// A test symbol and the symbols it exercises.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct TestCase {
-    pub symbol: String,
-    /// Depth of nested sub-tests.
-    pub nesting: u32,
-    pub style: TestStyle,
-    /// Symbols the test calls or references, as reference targets.
-    pub targets: Vec<String>,
-}
-
-/// How a test enumerates its cases: one body over a data table, or separate scenarios.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub enum TestStyle {
-    Table,
-    Scenario,
 }
 
 /// A comment of the file. Adjacent line comments are one comment.

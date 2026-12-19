@@ -393,8 +393,7 @@
           },
           "visibility": "internal"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -583,8 +582,7 @@
           },
           "visibility": "internal"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

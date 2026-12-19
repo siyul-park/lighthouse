@@ -1771,8 +1771,7 @@
           },
           "visibility": "internal"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

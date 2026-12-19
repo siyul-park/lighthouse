@@ -88,8 +88,7 @@
           },
           "visibility": "internal"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -130,8 +129,7 @@
           ]
         }
       ],
-      "symbols": [],
-      "tests": []
+      "symbols": []
     },
     {
       "comments": [
@@ -240,8 +238,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

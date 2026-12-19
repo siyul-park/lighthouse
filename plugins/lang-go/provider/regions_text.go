@@ -36,12 +36,6 @@ const unmapped = -1
 // call, a use or a declaration keeps its place only where the host shows it.
 func (m remap) fragment(f *sdk.Fragment, path string) (*sdk.Fragment, int) {
 	symbols, dropped := m.symbols(f.Symbols, path)
-	tests := make([]sdk.TestCase, 0, len(f.Tests))
-	for _, test := range f.Tests {
-		if !dropped[test.Symbol] {
-			tests = append(tests, test)
-		}
-	}
 	references, lost := m.references(f.References, dropped)
 	return &sdk.Fragment{
 		File:       sdk.FileInfo{Path: path},
@@ -49,7 +43,6 @@ func (m remap) fragment(f *sdk.Fragment, path string) (*sdk.Fragment, int) {
 		Symbols:    symbols,
 		References: references,
 		Functions:  m.functions(f.Functions, dropped),
-		Tests:      tests,
 		Comments:   m.comments(f.Comments, dropped),
 	}, lost
 }

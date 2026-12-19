@@ -174,13 +174,9 @@ func helper(t *testing.T)             {}
 
 		require.NoError(t, err)
 		kinds := map[string]string{}
-		cases := []string{}
 		for _, f := range result.Fragments {
 			for _, s := range f.Symbols {
 				kinds[s.Name] = s.Kind
-			}
-			for _, c := range f.Tests {
-				cases = append(cases, c.Symbol)
 			}
 		}
 		want := map[string]string{
@@ -191,7 +187,6 @@ func helper(t *testing.T)             {}
 		for name, kind := range want {
 			require.Equal(t, kind, kinds[name], name)
 		}
-		require.Len(t, cases, 3, "only Test, TestAdd and Test_add are test cases")
 	})
 
 	t.Run("a use is a call, a read, a write or a type, and an import says whether it is external", func(t *testing.T) {

@@ -22,11 +22,22 @@ spec:
   check:
     type: cel
     select: test
+    variables:
+    - name: table
+      expression: >-
+        object.cases.exists(c, c.style == 'table')
+        || object.calls.exists(c, c.to.qualified_name == 'pytest::mark::parametrize')
+    - name: owner
+      expression: "object.owner != null ? object.owner.id : ''"
     where: 'false'
-    abstain: object.style_mix
+    abstain: >-
+      request.file.symbols.exists(t, t.test && t.id != object.id
+        && (t.owner != null ? t.owner.id : '') == variables.owner
+        && (t.cases.exists(c, c.style == 'table')
+            || t.calls.exists(c, c.to.qualified_name == 'pytest::mark::parametrize')) != variables.table)
     message: "{{ object.name + ' uses a different case style than a test beside it; review whether they cover the same behavior' }}"
     evidence:
-      style: object.style
+      table: variables.table
     identity:
       subject: object.id
   provenance:

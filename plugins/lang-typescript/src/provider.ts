@@ -121,7 +121,6 @@ class Indexing {
         merged.symbols!.push(...(fragment.symbols ?? []));
         merged.references!.push(...(fragment.references ?? []));
         merged.functions!.push(...(fragment.functions ?? []));
-        merged.tests!.push(...(fragment.tests ?? []));
         merged.comments!.push(...(fragment.comments ?? []));
       }
       return merged;
@@ -161,7 +160,7 @@ class Indexing {
 }
 
 export function emptyFragment(rel: string): Fragment {
-  return { file: { path: rel }, modules: [], symbols: [], references: [], functions: [], tests: [], comments: [] };
+  return { file: { path: rel }, modules: [], symbols: [], references: [], functions: [], comments: [] };
 }
 
 /** The reason the provider's options are refused, if they are: it has none yet, so any key is unknown. */

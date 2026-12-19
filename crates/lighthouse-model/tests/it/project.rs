@@ -8,8 +8,7 @@ use lighthouse_model::{
     Document, Position, Span, TestScope,
     ucm::{
         Applicability, Comment, File, Fragment, FunctionSummary, Module, Node, Project, Reference,
-        ReferenceKind, Region, Resolution, Symbol, SymbolId, SymbolKind, Target, TestCase,
-        TestStyle, Visibility,
+        ReferenceKind, Region, Resolution, Symbol, SymbolId, SymbolKind, Target, Visibility,
     },
 };
 
@@ -653,19 +652,12 @@ fn indexes_answer_uses_members_and_tests_by_module() {
         name: "TestT".to_owned(),
         ..symbol("m", "TestT")
     };
-    let case = TestCase {
-        symbol: test.id.clone(),
-        nesting: 0,
-        style: TestStyle::Scenario,
-        targets: vec![Target::Path(ty.id.as_str().to_owned())],
-    };
     let project = Project::merge([Fragment {
         symbols: vec![ty.clone(), method.clone(), user.clone(), test.clone()],
         references: vec![
             call(&user, method.id.as_str()),
             call(&user, user.id.as_str()),
         ],
-        tests: vec![case.clone()],
         ..Fragment::default()
     }]);
     assert_eq!(project.members(&ty.id), std::slice::from_ref(&method.id));
@@ -674,7 +666,6 @@ fn indexes_answer_uses_members_and_tests_by_module() {
         std::slice::from_ref(&method.id),
         "no self use"
     );
-    assert_eq!(project.test(&test.id).map(|t| t.nesting), Some(0));
     assert_eq!(project.tests_in("m[test]").count(), 1);
     assert!(
         project.tests_in("m").next().is_none(),

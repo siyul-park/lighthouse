@@ -10,8 +10,7 @@ use lighthouse_model::{
     Position, Span,
     ucm::{
         Capability, Comment, File, Flow, Fragment, FunctionSummary, Module, Node, Place, Reference,
-        ReferenceKind, Resolution, Symbol, SymbolId, SymbolKind, Target, TestCase, TestStyle,
-        Visibility,
+        ReferenceKind, Resolution, Symbol, SymbolId, SymbolKind, Target, Visibility,
     },
 };
 use lighthouse_plugin::{
@@ -113,7 +112,6 @@ pub struct World {
     pub references: Vec<Reference>,
     pub summaries: Vec<FunctionSummary>,
     pub comments: Vec<Comment>,
-    pub tests: Vec<TestCase>,
     pub modules: Vec<Module>,
     /// `(importer, imported)` module paths, as import edges of the model.
     pub imports: Vec<(String, String)>,
@@ -314,23 +312,11 @@ impl World {
         });
     }
 
-    /// A test case whose targets are `targets`.
+    /// A test that uses `targets`.
     pub fn test_case(&mut self, test: &Symbol, targets: &[&Symbol]) {
-        self.tests.push(TestCase {
-            symbol: test.id.clone(),
-            nesting: 0,
-            style: TestStyle::Scenario,
-            targets: targets
-                .iter()
-                .map(|t| Target::Path(t.id.as_str().to_owned()))
-                .collect(),
-        });
-    }
-
-    /// Gives the case of `test` the case style `style`.
-    pub fn test_style(&mut self, test: &Symbol, style: TestStyle) {
-        let case = self.tests.iter_mut().find(|t| t.symbol == test.id);
-        case.expect("a test case").style = style;
+        for target in targets {
+            self.edge(ReferenceKind::Call, test, target);
+        }
     }
 
     /// Declares module `path` with the name the language gives it.
@@ -522,12 +508,6 @@ impl World {
                                     arguments: Vec::new(),
                                 }),
                         )
-                        .collect(),
-                    tests: self
-                        .tests
-                        .iter()
-                        .filter(|t| ids.contains(&&t.symbol))
-                        .cloned()
                         .collect(),
                     comments: self
                         .comments

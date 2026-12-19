@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 use lighthouse_protocol::{
     Argument, FileInfo, Fragment, FunctionSummary, Module, Node, Position, Reference,
-    ReferenceKind, Resolution, Span, Symbol, SymbolKind, TestCase, Visibility,
+    ReferenceKind, Resolution, Span, Symbol, SymbolKind, Visibility,
 };
 use quote::ToTokens;
 use syn::{Attribute, Block, Item};
@@ -20,7 +20,6 @@ use crate::{
     },
     project::{SourceFile, vis},
     syntax::{built_type, constructs, count_tokens, doc_of, signature_counts},
-    tests,
 };
 
 mod types;
@@ -193,13 +192,7 @@ impl Extractor<'_> {
             parts: vec![name],
             cx,
         };
-        self.summarize(
-            &id,
-            &home,
-            &f.sig,
-            &f.block,
-            (test.then_some(f.attrs.as_slice()), role),
-        );
+        self.summarize(&id, &home, &f.sig, &f.block, role);
     }
 
     /// Records a declared symbol.
@@ -232,15 +225,14 @@ impl Extractor<'_> {
         }
     }
 
-    /// Records the summary, the references and, for tests, the test case of one
-    /// function; functions declared in its body follow as symbols of their own.
+    /// Records the summary and the references of one function; functions declared in its body follow as symbols of their own.
     fn summarize(
         &mut self,
         id: &str,
         home: &Home,
         sig: &syn::Signature,
         block: &Block,
-        (test, role): (Option<&[Attribute]>, Role),
+        role: Role,
     ) {
         let measures = functions::analyze(self.idx, self.src, home, sig, block);
         self.stats.unread += measures.unread_macros;
@@ -279,19 +271,6 @@ impl Extractor<'_> {
             configures: None,
             pending: None,
         });
-        if let Some(attrs) = test {
-            self.frag.tests.push(TestCase {
-                symbol: id.to_owned(),
-                nesting: 0,
-                style: tests::style(attrs, block),
-                targets: measures
-                    .uses
-                    .iter()
-                    .filter(|u| u.resolution != Resolution::Heuristic)
-                    .map(|u| u.to.clone())
-                    .collect(),
-            });
-        }
         for nested in &measures.nested {
             self.nested_fn(id, home, nested);
         }
@@ -324,7 +303,7 @@ impl Extractor<'_> {
                 generics: generics_of(&f.sig.generics, None),
             },
         };
-        self.summarize(&id, &inner, &f.sig, &f.block, (None, Role::default()));
+        self.summarize(&id, &inner, &f.sig, &f.block, Role::default());
     }
 
     /// Records what the initializer of a const or static uses, as references of the
@@ -435,7 +414,7 @@ impl Extractor<'_> {
                     generics: generics_of(&f.sig.generics, Some(&outer)),
                 },
             };
-            self.summarize(&method_id, &home, &f.sig, block, (None, Role::default()));
+            self.summarize(&method_id, &home, &f.sig, block, Role::default());
         }
     }
 
@@ -543,7 +522,7 @@ impl Extractor<'_> {
                 .as_ref()
                 .is_some_and(|o| constructs(&f.sig, &o.name)),
         };
-        self.summarize(&id, &home, &f.sig, &f.block, (None, role));
+        self.summarize(&id, &home, &f.sig, &f.block, role);
     }
 
     /// The method of the project trait that an impl method implements.

@@ -522,21 +522,6 @@ Symbol = TypedDict(
 )
 
 
-TestStyle = Literal["table", "scenario"]
-
-
-TestCase = TypedDict(
-    "TestCase",
-    {
-        "nesting": Required[int],
-        "style": Required[TestStyle],
-        "symbol": Required[str],
-        "targets": Required[list[str]],
-    },
-    total=False,
-)
-
-
 Fragment = TypedDict(
     "Fragment",
     {
@@ -546,7 +531,6 @@ Fragment = TypedDict(
         "modules": list[Module],
         "references": list[Holder],
         "symbols": list[Symbol],
-        "tests": list[TestCase],
     },
     total=False,
 )

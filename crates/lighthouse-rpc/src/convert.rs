@@ -33,7 +33,6 @@ variants! {
     resolution: Resolution { Semantic, Syntactic, Heuristic, Unresolved }
     flow_kind: FlowKind { If, ElseIf, Else, Switch, Loop, Catch, Jump, Logic, Recursion }
     event_kind: EventKind { ErrorCompare, ErrorAssert, ErrorfUnwrapped }
-    test_style: TestStyle { Table, Scenario }
 }
 
 /// The core manifest of a language a plugin declared in `initialize`.
@@ -320,7 +319,6 @@ fn fragment_of(f: wire::Fragment) -> Result<core::Fragment, String> {
             .flatten()
             .collect(),
         functions: functions.into_iter().map(|(summary, _)| summary).collect(),
-        tests: f.tests.into_iter().map(test).collect::<Result<_, _>>()?,
         comments: f
             .comments
             .into_iter()
@@ -512,15 +510,6 @@ fn event(e: wire::Event) -> core::Event {
         span: span(e.span),
         detail: e.detail,
     }
-}
-
-fn test(t: wire::TestCase) -> Result<core::TestCase, String> {
-    Ok(core::TestCase {
-        symbol: id(t.symbol)?,
-        nesting: t.nesting,
-        style: test_style(t.style),
-        targets: t.targets.into_iter().map(core::Target::Path).collect(),
-    })
 }
 
 fn comment(file: &std::path::Path, c: wire::Comment) -> Result<core::Comment, String> {

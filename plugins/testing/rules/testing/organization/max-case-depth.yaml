@@ -7,9 +7,9 @@ metadata:
 spec:
   title: Test cases have at most two levels
   context: Deeply nested subtests make the execution tree difficult to read and failures
-    harder to locate. `test.nesting` counts the case levels below the test itself (a
+    harder to locate. `test.case_depth` counts the case levels below the test itself (a
     loop that runs a case for each row counts as one), so the two allowed levels are
-    nesting 1.
+    case depth 1.
   scope:
     subject: test
     tests: only
@@ -24,10 +24,10 @@ spec:
   check:
     type: cel
     select: test
-    where: object.nesting > 1
-    message: "{{ object.name + ' has ' + string(object.nesting + 1) + ' case levels (max 2)' }}"
+    where: object.case_depth > 1
+    message: "{{ object.name + ' has ' + string(object.case_depth + 1) + ' case levels (max 2)' }}"
     evidence:
-      nesting: object.nesting
+      case_depth: object.case_depth
     identity:
       subject: object.id
   provenance:

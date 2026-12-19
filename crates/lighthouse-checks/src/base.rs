@@ -7,7 +7,7 @@ use std::path::Path;
 use lighthouse_model::{
     Document, Position, Span,
     ucm::{
-        Model, Module, Node, Reference, Symbol, SymbolId, SymbolKind, SymbolRole, Target, TestCase,
+        Model, Module, Node, Reference, Symbol, SymbolId, SymbolKind, SymbolRole, Target,
         Visibility,
     },
 };
@@ -150,29 +150,6 @@ pub(crate) fn function(project: &dyn Model, s: &Symbol) -> Option<Value> {
         "manual_assertions": summary.manual_assertions,
         }),
     ))
-}
-
-pub(crate) fn test(project: &dyn Model, s: &Symbol, case: &TestCase) -> Value {
-    let targets: Vec<String> = case
-        .targets
-        .iter()
-        .map(|t| match t {
-            Target::Resolved(Node::Symbol(id)) => id.as_str().to_owned(),
-            Target::Resolved(Node::Module(m)) | Target::Path(m) => m.clone(),
-        })
-        .collect();
-    extended(
-        symbol(project, s),
-        json!({
-        "nesting": case.nesting,
-        "style": match case.style {
-            lighthouse_model::ucm::TestStyle::Table => "table",
-            lighthouse_model::ucm::TestStyle::Scenario => "scenario",
-        },
-        "target_count": targets.len(),
-        "targets": targets,
-        }),
-    )
 }
 
 /// The ids of `references`, the references of `file` in order: `<from>#<kind>#<qualified_name>#<n>`

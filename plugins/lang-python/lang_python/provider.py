@@ -62,7 +62,6 @@ def _empty_fragment(rel: str) -> Fragment:
         "symbols": [],
         "references": [],
         "functions": [],
-        "tests": [],
         "comments": [],
     }
 
@@ -202,7 +201,7 @@ class _Indexing:
             path = snippet.host["path"]
             lost[path] = lost.get(path, 0) + self.left_out
             target = merged[snippet.host["path"]]
-            for key in ("modules", "symbols", "references", "functions", "tests", "comments"):
+            for key in ("modules", "symbols", "references", "functions", "comments"):
                 target[key].extend(fragment.get(key, []))  # type: ignore[literal-required]
         for path in sorted(lost):
             if lost[path] > 0:

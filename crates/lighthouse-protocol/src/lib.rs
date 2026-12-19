@@ -20,9 +20,8 @@ pub use language::{
         Implementation, Incomplete, IndexParams, IndexResult, InitializeParams, InitializeResult,
         LanguageManifest, Mapping, Methods, Module, Node, Overlay, PhaseTime, Position, ProjectRef,
         Reference, ReferenceKind, Resolution, ServerCapabilities, Signature, Source, Span, Symbol,
-        SymbolKind, SymbolRole, TestCase, TestNaming, TestStyle, TextMapSegment, TypeRef, UnitRef,
-        UnitResult, Units, UnitsBy, Visibility, When, WorkspaceFolder, pointer_child,
-        pointer_tokens, pointer_value,
+        SymbolKind, SymbolRole, TestNaming, TextMapSegment, TypeRef, UnitRef, UnitResult, Units,
+        UnitsBy, Visibility, When, WorkspaceFolder, pointer_child, pointer_tokens, pointer_value,
     },
 };
 pub use model::{

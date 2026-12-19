@@ -610,9 +610,10 @@ none.
 
 ### Tests
 
-`tests` holds one entry per test case: `symbol` (a `test` symbol), `nesting` (depth of nested
-sub-tests), `style` (`table` when the test loops over cases written in the test, else `scenario`)
-and `targets` (the targets of the references the test makes, in order of first use).
+A test is a symbol of kind `test`; nothing else states it. The cases of a test, their depth and
+their style are derived by the host from the calls the test holds (`function.calls`, the
+attributes `testing/cases` and `testing/case-depth`). A provider holds the calls of a test
+body, closures included, by the test symbol.
 
 ## Discovery
 
@@ -899,10 +900,7 @@ Rust with a notice.
   labeled `break`/`continue` as `jump`, runs of `&&`/`||` as `logic`, a call of the
   enclosing function as `recursion`; `?` emits nothing; closures and `async`
   blocks raise nesting. Every `match` arm counts as a statement, like a Go case.
-- Tests: a `table` test loops over a literal array or `vec!` of tuples or
-  structs (directly or through a `let`), or carries several `rstest` `#[case]` or
-  `test_case` attributes; others are `scenario`; `nesting` is always 0. `targets`
-  are the calls and references of the body in order of first use.
+- Tests: functions with a test attribute are `test` symbols.
 - Macros are never expanded. The arguments of macro invocations are read as
   expressions when they parse as such (`assert_eq!`, `println!`, `vec!`,
   `matches!` and user macros taking expressions), so the calls inside are seen;
@@ -971,9 +969,8 @@ and the `api` of the project files it imports, so that a body edit analyzes one 
   enclosing function as `recursion`; closures raise nesting. No `events`.
 - Tests: top-level `describe`/`it`/`test`/`suite`/`context`/`specify` calls
   (with `.each`, `.skip`, `.only`) in test files or in files that import a known
-  runner; the symbol name is the title; `nesting` is the depth of nested calls;
-  a test is a `table` for `.each` or a loop over a literal array of rows, else
-  `scenario`. `conventions.test_naming` is declared with no prefix.
+  runner; the symbol name is the title; the calls inside a test, nested `describe` and `it`
+  among them, are held by it. `conventions.test_naming` is declared with no prefix.
 - Syntax errors are an `incomplete` entry per file (`line:col: message (and N more)`)
   and the file still has a fragment; type errors are not gaps.
 - Fences: a TypeScript or JavaScript region is a module of its own under
@@ -1038,8 +1035,7 @@ settle are `semantic`.
   enclosing function (`recursion`); nested functions and lambdas raise nesting; comprehensions emit nothing. No `jump`
   and no `events`. `tokens` counts a string with replacement fields as one token, whatever the interpreter version.
 - Tests: pytest `test_*` functions of test files and `test_*` methods of `Test*` classes without `__init__`;
-  `unittest.TestCase` methods starting with `test`. The symbol is kind `test`; a test is a `table` for
-  `parametrize` or a loop over a literal list of rows; `nesting` is the number of test classes around the test.
+  `unittest.TestCase` methods starting with `test`. The symbol is kind `test`.
   `conventions.test_naming` is `test_` in snake case.
 - Types: `signature` and `type_ref` come from annotations (`Any` where there is none); `returns` counts a returned or
   yielded value of an unannotated function. `implementation` marks a method that overrides one of a project base class,

@@ -119,7 +119,6 @@ class Remap:
             "symbols": symbols,
             "references": self._references(source.get("references", []), dropped),
             "functions": [f for f in source.get("functions", []) if f["symbol"] not in dropped],
-            "tests": [t for t in source.get("tests", []) if t["symbol"] not in dropped],
             "comments": self._comments(source.get("comments", []), dropped),
         }
 

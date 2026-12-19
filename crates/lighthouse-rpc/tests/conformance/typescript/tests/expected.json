@@ -198,16 +198,6 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": [
-        {
-          "nesting": 1,
-          "style": "scenario",
-          "symbol": "src/__tests__/sub::sub#test",
-          "targets": [
-            "src/calc::sub#function"
-          ]
-        }
       ]
     },
     {
@@ -1347,51 +1337,6 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": [
-        {
-          "nesting": 2,
-          "style": "scenario",
-          "symbol": "src/calc.test::add#test",
-          "targets": [
-            "src/calc.test::check#function",
-            "src/calc::add#function"
-          ]
-        },
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": "src/calc.test::Calc#test",
-          "targets": [
-            "src/calc::Calc#type",
-            "src/calc::Calc::mul#method"
-          ]
-        },
-        {
-          "nesting": 0,
-          "style": "table",
-          "symbol": "src/calc.test::table#test",
-          "targets": [
-            "src/calc.test::rows#const",
-            "src/calc::add#function"
-          ]
-        },
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": "src/calc.test::by hand#test",
-          "targets": [
-            "src/calc::add#function"
-          ]
-        },
-        {
-          "nesting": 0,
-          "style": "table",
-          "symbol": "src/calc.test::each %i#test",
-          "targets": [
-            "src/calc::add#function"
-          ]
-        }
       ]
     },
     {
@@ -1592,8 +1537,7 @@
           },
           "visibility": "internal"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],
