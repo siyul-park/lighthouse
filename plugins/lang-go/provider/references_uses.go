@@ -21,11 +21,6 @@ type uses struct {
 	joined map[*ast.CallExpr][]ast.Expr
 }
 
-type usage struct {
-	kind string
-	to   string
-}
-
 // occurrence is a use at one place: the identifier that names the target.
 // external says the target is declared outside the project; such a call is a
 // reference of its place and none of the distinct uses of the body.
@@ -35,6 +30,11 @@ type occurrence struct {
 	external bool
 	// args are the arguments of a call reference.
 	args []ast.Expr
+}
+
+type usage struct {
+	kind string
+	to   string
 }
 
 func (w *uses) Visit(n ast.Node) ast.Visitor {
