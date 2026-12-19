@@ -110,6 +110,9 @@ impl<'a> FileCalls<'a> {
             for key in ["file", "line", "col", "resolution"] {
                 map.remove(key);
             }
+            if let Some(to) = map.get_mut("to").and_then(Value::as_object_mut) {
+                to.retain(|key, _| matches!(key.as_str(), "id" | "name" | "qualified_name"));
+            }
         }
         value
     }

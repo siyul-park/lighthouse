@@ -493,7 +493,7 @@ pub(super) const HOST: &[HostNative] = &[
         AttributeSubject::Symbol,
         "calls",
         r#"{"type":"array","items":{"type":"object"}}"#,
-        "the calls the symbol holds (a function or a test), in source order, one for each place, each with the `id`, `kind`, `to`, `arguments` and `enclosing` of a reference (the place and the resolution are those of `select: reference`). The calls of a closure written inside it are its own; empty for any other kind",
+        "the calls the symbol holds (a function or a test), in source order, one for each place, each with the `id`, `kind`, `arguments` and `enclosing` of a reference and the `id`, `name` and `qualified_name` of its `to` (the place, the resolution and the rest of `to` are those of `select: reference`). The calls of a closure written inside it are its own; empty for any other kind",
         DEFINED,
     )
     .gated(Capability::Calls),
