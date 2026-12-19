@@ -391,6 +391,7 @@ fn reference(
         span: site,
         when: Default::default(),
         external: false,
+        arguments: Vec::new(),
     }
 }
 

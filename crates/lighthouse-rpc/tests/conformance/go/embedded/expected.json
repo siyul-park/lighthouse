@@ -358,6 +358,11 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -1044,8 +1049,7 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

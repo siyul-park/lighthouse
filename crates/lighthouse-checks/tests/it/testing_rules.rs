@@ -2,7 +2,7 @@
 
 use crate::support::{Subject, World};
 use lighthouse_checks::Checks;
-use lighthouse_model::ucm::{ReferenceKind, Resolution, Symbol, SymbolKind, TestStyle, Visibility};
+use lighthouse_model::ucm::{ReferenceKind, Resolution, Symbol, SymbolKind, Visibility};
 use serde_json::{Value, json};
 
 const EXTERNAL: &str = "testing/public-boundary";
@@ -345,75 +345,4 @@ fn file_layout_judges_each_test_by_the_naming_of_its_own_language() {
         let files: Vec<&str> = found.iter().map(|(file, _)| file.as_str()).collect();
         assert_eq!(files, ["g/a_test.ucm", "p/a_pytest.pyu"], "run {run}");
     }
-}
-
-const STYLE: &str = "testing/consistent-case-style";
-
-/// The tests `testing/consistent-case-style` suspects, by name, in a world
-/// of `tests`: a test, the name of its owner (a class or a `describe`) and its
-/// case style.
-fn mixed(tests: &[(&str, Option<&str>, TestStyle)]) -> Vec<String> {
-    let mut w = World::default();
-    w.module("m", Some("m"), None);
-    w.module("m[test]", Some("m_test"), Some("m"));
-    let mut owners: Vec<Symbol> = Vec::new();
-    for (name, owner, style) in tests {
-        let test = match owner {
-            None => w.symbol("m[test]", name, SymbolKind::Test, "m/a_test.ucm"),
-            Some(owner) => {
-                let owner = match owners.iter().find(|o| o.name == *owner) {
-                    Some(found) => found.clone(),
-                    None => {
-                        let made = w.symbol("m[test]", owner, SymbolKind::Type, "m/a_test.ucm");
-                        owners.push(made.clone());
-                        made
-                    }
-                };
-                w.member(&owner, name, SymbolKind::Test, "m/a_test.ucm")
-            }
-        };
-        w.test_case(&test, &[]);
-        w.test_style(&test, *style);
-    }
-    let testing = Checks::new(
-        &lighthouse_test_support::composition(),
-        "testing",
-        lighthouse_test_support::bundled(),
-    )
-    .unwrap();
-    let subject = Subject {
-        plugin: &testing,
-        id: "testing",
-    };
-    let mut names: Vec<String> = w
-        .candidates(lighthouse_test_support::bundled(), &[(&subject, STYLE)])
-        .iter()
-        .filter_map(|d| d.message.split(' ').next().map(str::to_owned))
-        .collect();
-    names.sort();
-    names
-}
-
-#[test]
-fn style_mix_suspects_tests_of_both_styles_at_one_level() {
-    use TestStyle::{Scenario, Table};
-    let suspected = mixed(&[("plain", None, Scenario), ("cases", None, Table)]);
-    assert_eq!(suspected, ["cases", "plain"]);
-    let in_a_class = mixed(&[
-        ("plain", Some("Group"), Scenario),
-        ("cases", Some("Group"), Table),
-    ]);
-    assert_eq!(in_a_class, ["cases", "plain"]);
-}
-
-#[test]
-fn style_mix_does_not_mix_the_tests_of_different_owners() {
-    use TestStyle::{Scenario, Table};
-    let apart = mixed(&[
-        ("plain", Some("First"), Scenario),
-        ("cases", Some("Second"), Table),
-    ]);
-    assert!(apart.is_empty(), "{apart:?}");
-    let beside_a_class = mixed(&[("plain", None, Scenario), ("cases", Some("Group"), Table)]);
-    assert!(beside_a_class.is_empty(), "{beside_a_class:?}");
 }

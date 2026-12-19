@@ -27,7 +27,7 @@ use serde::{Deserialize, Serialize};
 use super::{
     Declarations, File, Fragment, FunctionSummary, Held, Implemented, Incoming, Listed, Markers,
     Methods, Model, Place, Project, Region, Relations, Resolved, Settled, Sites, Slice, Symbol,
-    SymbolId, Table, TestCase, View, ambiguity, collisions, declared, merge::duplicate_notice,
+    SymbolId, SymbolKind, Table, View, ambiguity, collisions, declared, merge::duplicate_notice,
     methods,
 };
 
@@ -93,14 +93,13 @@ pub static RELATIONS: Query<(), Relations> = Query::new("relations", relations);
 pub static SITES: Query<(), Sites> = Query::new("sites", sites);
 /// What the rest of the project says of the symbols of one file.
 pub static INCOMING: Query<String, Incoming> = Query::new("incoming", incoming);
-/// The tests of every module, by module path, one per symbol; held in memory
-/// only.
-pub static CASES: Query<(), BTreeMap<String, Vec<TestCase>>> =
-    Query::new("cases", cases).transient();
-/// The tests of one module: a projection of `cases`, so that an edit that
+/// The test symbols of every module, by module path; held in memory only.
+pub static TESTS: Query<(), BTreeMap<String, Vec<SymbolId>>> =
+    Query::new("tests", tests).transient();
+/// The tests of one module: a projection of `tests`, so that an edit that
 /// leaves them as they were leaves what read them green; held in memory only.
-pub static MODULE_CASES: Query<String, Vec<TestCase>> =
-    Query::new("module_cases", module_cases).transient();
+pub static MODULE_TESTS: Query<String, Vec<SymbolId>> =
+    Query::new("module_tests", module_tests).transient();
 /// What putting the files together drops or leaves undecided, for the user
 /// to see: the ids declared in several files and the targets that stayed
 /// ambiguous.
@@ -203,9 +202,6 @@ impl Stamping<'_> {
         for module in &mut fragment.modules {
             module.language = Some(language.to_owned());
             module.example = example;
-        }
-        if example {
-            fragment.tests.clear();
         }
         for file in &mut fragment.files {
             file.regions = self.host.regions();
@@ -320,8 +316,8 @@ pub fn register(graph: &Graph) -> Result<(), Error> {
     RELATIONS.register(graph)?;
     SITES.register(graph)?;
     INCOMING.register(graph)?;
-    CASES.register(graph)?;
-    MODULE_CASES.register(graph)?;
+    TESTS.register(graph)?;
+    MODULE_TESTS.register(graph)?;
     NOTICES.register(graph)?;
     AMBIGUOUS.register(graph)?;
     STATED.register(graph)?;
@@ -503,27 +499,35 @@ fn stated(graph: &Graph, path: &String) -> Result<Option<(File, bool)>, Error> {
     }
 }
 
-fn cases(graph: &Graph, _: &()) -> Result<BTreeMap<String, Vec<TestCase>>, Error> {
+fn tests(graph: &Graph, _: &()) -> Result<BTreeMap<String, Vec<SymbolId>>, Error> {
     let resolved = each(graph, |graph, path| graph.query(&RESOLVED, path))?;
-    let mut all: Vec<&TestCase> = resolved
-        .iter()
-        .flat_map(|resolved| &resolved.slice.fragment.tests)
+    let fragments = || resolved.iter().map(|resolved| &resolved.slice.fragment);
+    // What example code declares is documentation, no test to own.
+    let examples: BTreeSet<&str> = fragments()
+        .flat_map(|f| &f.modules)
+        .filter(|m| m.example)
+        .map(|m| m.path.as_str())
         .collect();
-    all.sort_by(|a, b| a.symbol.cmp(&b.symbol));
-    all.dedup_by(|a, b| a.symbol == b.symbol);
-    let mut by_module: BTreeMap<String, Vec<TestCase>> = BTreeMap::new();
-    for case in all {
+    let mut all: Vec<&SymbolId> = fragments()
+        .flat_map(|f| &f.symbols)
+        .filter(|s| s.kind == SymbolKind::Test && !examples.contains(s.id.module()))
+        .map(|s| &s.id)
+        .collect();
+    all.sort();
+    all.dedup();
+    let mut by_module: BTreeMap<String, Vec<SymbolId>> = BTreeMap::new();
+    for id in all {
         by_module
-            .entry(case.symbol.module().to_owned())
+            .entry(id.module().to_owned())
             .or_default()
-            .push(case.clone());
+            .push(id.clone());
     }
     Ok(by_module)
 }
 
-fn module_cases(graph: &Graph, module: &String) -> Result<Vec<TestCase>, Error> {
-    let cases = graph.query(&CASES, &())?;
-    Ok(cases.get(module).cloned().unwrap_or_default())
+fn module_tests(graph: &Graph, module: &String) -> Result<Vec<SymbolId>, Error> {
+    let tests = graph.query(&TESTS, &())?;
+    Ok(tests.get(module).cloned().unwrap_or_default())
 }
 
 /// A query of every path of the project, fanned out.
@@ -547,6 +551,5 @@ fn has_content(fragment: &Fragment) -> bool {
         || !fragment.places.is_empty()
         || !fragment.references.is_empty()
         || !fragment.functions.is_empty()
-        || !fragment.tests.is_empty()
         || !fragment.comments.is_empty()
 }

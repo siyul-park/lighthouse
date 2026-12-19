@@ -1,0 +1,112 @@
+---
+apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: design/no-reassigned-globals
+  uid: 4c37d062-173e-4ffa-a9c2-29f861cf20fb
+spec:
+  title: Package variables are not reassigned
+  context: A package variable that a function assigns is shared mutable state with no
+    owner. Every caller depends on the order of the assignments, and tests cannot run
+    in parallel. A value that owns the state makes the writer and its lifetime explicit.
+    Assignment in init, in a function named init..., in the initializer of the variable and in a sync.Once is the package's setup.
+  scope:
+    subject: symbol
+    tests: exclude
+    examples: exclude
+  languages:
+    go: {}
+  requirement: A package variable SHOULD NOT be assigned after the package is initialized.
+  severity: info
+  check:
+    type: cel
+    select: reference
+    where: >-
+      object.kind == 'write' && object.to.id.endsWith('#var') && !object.to.external
+      && object.from.kind in ['function', 'method'] && !object.from.name.startsWith('init')
+      && !object.enclosing.exists(c, c.to.qualified_name.startsWith('sync::Once'))
+    message: "{{ object.from.name + ' assigns the package variable ' + object.to.name + '; keep the state in a value that owns it' }}"
+    evidence:
+      variable: object.to.id
+    identity:
+      subject: object.id
+  provenance:
+    wasDerivedFrom:
+    - 'golangci-lint reassign: https://github.com/curioswitch/go-reassign'
+    - 'gochecknoglobals: https://github.com/leighmcculloch/gochecknoglobals'
+    - Martin, Clean Code (2008), ch. 11 Globals, singletons
+  examples:
+  - name: go-assigned-in-a-function
+    language: go
+    kind: invalid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        var level = 1
+
+        // SetLevel is part of the example.
+        func SetLevel(n int) {
+            level = n
+        }
+
+        // Level is part of the example.
+        func Level() int { return level }
+    expect:
+    - line: 7
+  - name: go-assigned-in-init
+    language: go
+    kind: valid
+    canonical: true
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        var level int
+
+        func init() {
+            level = 1
+        }
+
+        // Level is part of the example.
+        func Level() int { return level }
+  - name: go-local-variable
+    language: go
+    kind: valid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        // Sum is part of the example.
+        func Sum(items []int) int {
+            total := 0
+            for _, n := range items {
+                total += n
+            }
+            return total
+        }
+  - name: go-lazy-initialization
+    language: go
+    kind: valid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        import "sync"
+
+        var (
+            once  sync.Once
+            level int
+        )
+
+        // Level is part of the example.
+        func Level() int {
+            once.Do(func() {
+                level = 1
+            })
+            return level
+        }

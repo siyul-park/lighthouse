@@ -21,6 +21,7 @@ fn ordered(uses: &[(&str, &str, ReferenceKind, When)]) -> Case {
             span: span((1, 1), (1, 2)),
             when: *when,
             external: false,
+            arguments: Vec::new(),
         })
         .collect();
     let mut case = case(LOADED, &[("a", 1, 1), ("b", 3, 3), ("c", 5, 5)], edges);
@@ -104,6 +105,7 @@ fn a_language_without_ordered_declarations_moves_freely() {
         span: Span::at(1, 1),
         when: When::Load,
         external: false,
+        arguments: Vec::new(),
     }];
     let case = case(LOADED, &[("a", 1, 1), ("b", 3, 3), ("c", 5, 5)], edges);
 

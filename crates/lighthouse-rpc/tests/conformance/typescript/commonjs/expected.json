@@ -121,6 +121,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -143,6 +146,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -188,6 +194,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -203,6 +212,9 @@
               "to": "lib::helper#function"
             },
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -381,8 +393,7 @@
           },
           "visibility": "internal"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -474,6 +485,11 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -489,6 +505,11 @@
               "to": "lib::twice#function"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -561,8 +582,7 @@
           },
           "visibility": "internal"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

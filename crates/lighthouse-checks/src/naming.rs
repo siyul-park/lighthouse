@@ -6,7 +6,7 @@ use std::{
     sync::{Arc, Mutex, PoisonError},
 };
 
-use lighthouse_model::ucm::{Model, Module, Symbol, SymbolId, SymbolKind, TestCase};
+use lighthouse_model::ucm::{Model, Module, Symbol, SymbolId, SymbolKind};
 use lighthouse_plugin::TestNaming;
 use serde::{Deserialize, Serialize};
 
@@ -84,7 +84,7 @@ impl<'p> Tests<'p> {
     /// test in an ancestor module may be credited to symbols in descendant modules, so the integration tests
     /// of a crate root count for every module of the crate, including the
     /// private ones whose public items the root re-exports.
-    pub(crate) fn credited_tests(&self, symbol: &Symbol) -> Vec<(&'p TestCase, Match)> {
+    pub(crate) fn credited_tests(&self, symbol: &Symbol) -> Vec<(&'p SymbolId, Match)> {
         let module = symbol.id.module();
         if !self.naming.ancestors {
             return self.mapped(symbol, testing_modules(self.project, module));
@@ -98,7 +98,7 @@ impl<'p> Tests<'p> {
         self.mapped(symbol, modules)
     }
 
-    fn mapped(&self, symbol: &Symbol, modules: Vec<String>) -> Vec<(&'p TestCase, Match)> {
+    fn mapped(&self, symbol: &Symbol, modules: Vec<String>) -> Vec<(&'p SymbolId, Match)> {
         let naming = &self.naming;
         let Some(key) = key(naming, self.project, symbol) else {
             return Vec::new();
@@ -107,12 +107,12 @@ impl<'p> Tests<'p> {
         let from = index
             .names
             .partition_point(|(rest, ..)| rest.as_str() < key.as_str());
-        let mut found: Vec<(usize, &'p TestCase, Match)> = index.names[from..]
+        let mut found: Vec<(usize, &'p SymbolId, Match)> = index.names[from..]
             .iter()
             .take_while(|(rest, ..)| rest.starts_with(key.as_str()))
             .filter_map(|(rest, order, id)| {
                 let kind = maps(naming, self.project, rest, &key, symbol)?;
-                Some((*order, self.project.test(id)?, kind))
+                Some((*order, self.project.symbol(id).map(|s| &s.id)?, kind))
             })
             .collect();
         found.sort_by_key(|(order, ..)| *order);
@@ -144,9 +144,9 @@ pub fn credited(model: &dyn Model, prefix: &str, modules: &[String]) -> Credited
     let mut names = Vec::new();
     for module in modules {
         for test in model.tests_in(module) {
-            let rest = test_name(&test.symbol).and_then(|name| name.strip_prefix(prefix));
+            let rest = test_name(test).and_then(|name| name.strip_prefix(prefix));
             if let Some(rest) = rest {
-                names.push((rest.to_owned(), names.len(), test.symbol.clone()));
+                names.push((rest.to_owned(), names.len(), test.clone()));
             }
         }
     }

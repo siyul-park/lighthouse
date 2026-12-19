@@ -1,0 +1,276 @@
+---
+apiVersion: lighthouse/v1alpha1
+kind: Rule
+metadata:
+  name: testing/no-assertion-in-poll
+  uid: 1c2055ab-236b-4a79-8109-0b93aa20b3d5
+spec:
+  title: A polling condition does not assert
+  context: A condition runs until it holds. An assertion inside it fails the test on
+    the first transient observation.
+  scope:
+    subject: test
+    tests: only
+    examples: exclude
+  languages:
+    go:
+      params:
+        pollers:
+        - github.com/stretchr/testify/require::Eventually
+        - github.com/stretchr/testify/require::Never
+        - github.com/stretchr/testify/assert::Eventually
+        - github.com/stretchr/testify/assert::Never
+        assertions:
+        - '^github\.com/stretchr/testify/(assert|require)::'
+        - '^testing::(T|B|F|TB)::(Error|Errorf|Fatal|Fatalf|Fail|FailNow)$'
+    typescript:
+      params:
+        pollers:
+        - vitest::vi::waitUntil
+        - vitest::expect::poll
+        assertions:
+        - '^vitest::(expect|assert)(::|$)'
+  requirement: The condition passed to a polling function MUST NOT call an assertion;
+    the test asserts after the condition holds.
+  severity: warn
+  params:
+    properties:
+      pollers:
+        type: array
+        items:
+          type: string
+        default: []
+        description: >-
+          Qualified names (`<module>::<name>`) of the functions that call their function
+          argument until it holds, the module as the project names it: a module of test files
+          ends in `[test]`. A project adds its own helper here, such as `interp[test]::poll`.
+          `EventuallyWithT` is not a default, since testify documents assertions in its callback
+          as the intended use.
+      assertions:
+        type: array
+        items:
+          type: string
+        default: []
+        description: Regular expressions on the qualified names of assertion calls.
+    additionalProperties: false
+  check:
+    type: cel
+    select: reference
+    variables:
+    - name: asserts
+      expression: >-
+        object.kind == 'call'
+        && params.assertions.exists(p, regex.matches(object.to.qualified_name, p))
+    - name: polls
+      expression: >-
+        variables.asserts
+          ? object.enclosing.filter(c, c.to.qualified_name in params.pollers) : []
+    where: object.kind == 'call' && size(variables.polls) > 0
+    message: "{{ object.to.name + ' asserts inside the condition of ' + variables.polls[0].to.name + '; return the condition and assert after it holds' }}"
+    evidence:
+      assertion: object.to.qualified_name
+      poller: variables.polls[0].to.qualified_name
+    identity:
+      subject: object.id
+  provenance:
+    wasDerivedFrom:
+    - 'Lighthouse, docs/principles/testing.md#evidence'
+    - testify, assert.Eventually and require.Eventually (a condition polled until it returns true)
+    - ESLint testing-library, no-wait-for-side-effects and no-wait-for-multiple-assertions
+  examples:
+  - name: go-assertion-in-the-condition
+    language: go
+    kind: invalid
+    params:
+      pollers:
+      - poll::Eventually
+    files:
+    - path: go.mod
+      body: |
+        module example.com/sample
+
+        go 1.23
+    - path: poll/poll.go
+      body: |
+        package poll
+
+        import "testing"
+
+        // Eventually calls cond until it returns true.
+        func Eventually(t *testing.T, cond func() bool) {
+        	t.Helper()
+        	for !cond() {
+        	}
+        }
+    - path: sample.go
+      body: |
+        package sample
+
+        // Run returns the answer.
+        func Run() (int, error) { return 1, nil }
+    - path: sample_test.go
+      body: |
+        package sample
+
+        import (
+        	"testing"
+
+        	"example.com/sample/poll"
+        )
+
+        func TestRun(t *testing.T) {
+        	poll.Eventually(t, func() bool {
+        		got, err := Run()
+        		if err != nil {
+        			t.Fatal(err)
+        		}
+        		return got == 1
+        	})
+        }
+    expect:
+    - line: 13
+      path: sample_test.go
+  - name: go-assertion-after-the-poll
+    language: go
+    kind: valid
+    canonical: true
+    params:
+      pollers:
+      - poll::Eventually
+    files:
+    - path: go.mod
+      body: |
+        module example.com/sample
+
+        go 1.23
+    - path: poll/poll.go
+      body: |
+        package poll
+
+        import "testing"
+
+        // Eventually calls cond until it returns true.
+        func Eventually(t *testing.T, cond func() bool) {
+        	t.Helper()
+        	for !cond() {
+        	}
+        }
+    - path: sample.go
+      body: |
+        package sample
+
+        // Run returns the answer.
+        func Run() (int, error) { return 1, nil }
+    - path: sample_test.go
+      body: |
+        package sample
+
+        import (
+        	"testing"
+
+        	"example.com/sample/poll"
+        )
+
+        func TestRun(t *testing.T) {
+        	var got int
+        	var err error
+        	poll.Eventually(t, func() bool {
+        		got, err = Run()
+        		return err == nil
+        	})
+        	if got != 1 {
+        		t.Fatal(got)
+        	}
+        }
+  - name: go-condition-the-rule-is-not-told-about
+    language: go
+    kind: valid
+    params:
+      pollers:
+      - poll::Eventually
+    files:
+    - path: go.mod
+      body: |
+        module example.com/sample
+
+        go 1.23
+    - path: poll/poll.go
+      body: |
+        package poll
+
+        import "testing"
+
+        // EventuallyWithT calls cond with a collector until it does not fail.
+        func EventuallyWithT(t *testing.T, cond func(t *testing.T)) {
+        	t.Helper()
+        	cond(t)
+        }
+    - path: sample.go
+      body: |
+        package sample
+
+        // Run returns the answer.
+        func Run() (int, error) { return 1, nil }
+    - path: sample_test.go
+      body: |
+        package sample
+
+        import (
+        	"testing"
+
+        	"example.com/sample/poll"
+        )
+
+        func TestRun(t *testing.T) {
+        	poll.EventuallyWithT(t, func(t *testing.T) {
+        		got, err := Run()
+        		if err != nil || got != 1 {
+        			t.Fatal(got, err)
+        		}
+        	})
+        }
+  - name: typescript-assertion-in-the-poll
+    language: typescript
+    kind: invalid
+    files:
+    - path: src/sample.ts
+      body: |-
+        /** Part of the example. */
+        export function get(): number {
+          return 1;
+        }
+    - path: src/sample.test.ts
+      body: |-
+        import { expect, it } from "vitest";
+        import { get } from "./sample";
+
+        it("reads the value", async () => {
+          await expect
+            .poll(() => {
+              expect(get()).toBeGreaterThan(0);
+              return get();
+            })
+            .toBe(1);
+        });
+    expect:
+    - line: 7
+      path: src/sample.test.ts
+  - name: typescript-assertion-after-the-poll
+    language: typescript
+    kind: valid
+    canonical: true
+    files:
+    - path: src/sample.ts
+      body: |-
+        /** Part of the example. */
+        export function get(): number {
+          return 1;
+        }
+    - path: src/sample.test.ts
+      body: |-
+        import { expect, it } from "vitest";
+        import { get } from "./sample";
+
+        it("reads the value", async () => {
+          await expect.poll(() => get()).toBe(1);
+        });

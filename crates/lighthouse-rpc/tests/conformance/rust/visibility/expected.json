@@ -1163,16 +1163,6 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": [
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": "visibility/tests::t#test",
-          "targets": [
-            "visibility/tests::helper#function"
-          ]
-        }
       ]
     }
   ],

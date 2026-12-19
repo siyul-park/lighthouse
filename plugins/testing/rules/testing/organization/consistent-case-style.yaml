@@ -14,7 +14,25 @@ spec:
     examples: exclude
   languages:
     go: {}
-    python: {}
+    python:
+      check:
+        type: cel
+        select: test
+        variables:
+        - name: table
+          expression: object.cases.exists(c, c.style == 'table')
+        - name: owner
+          expression: "object.owner != null ? object.owner.id : ''"
+        where: 'false'
+        abstain: >-
+          request.file.symbols.exists(t, t.test && t.id != object.id
+            && (t.owner != null ? t.owner.id : '') == variables.owner
+            && t.cases.exists(c, c.style == 'table') != variables.table)
+        message: "{{ object.name + ' uses a different case style than a test beside it; review whether they cover the same behavior' }}"
+        evidence:
+          table: variables.table
+        identity:
+          subject: object.id
     typescript: {}
   requirement: A test level SHOULD use either data-driven table cases or individually
     named scenario cases, not a mixture for the same behavior.
@@ -22,62 +40,32 @@ spec:
   check:
     type: cel
     select: test
-    where: 'false'
-    abstain: object.style_mix
-    message: "{{ object.name + ' uses a different case style than a test beside it; review whether they cover the same behavior' }}"
+    variables:
+    - name: mixed
+      expression: >-
+        object.cases.filter(a, a.style == 'table'
+          && object.cases.exists(b, b.style == 'scenario' && b.parent == a.parent))
+    - name: table
+      expression: object.cases.exists(c, c.style == 'table')
+    - name: owner
+      expression: "object.owner != null ? object.owner.id : ''"
+    where: size(variables.mixed) > 0
+    abstain: >-
+      request.file.symbols.exists(t, t.test && t.id != object.id
+        && (t.owner != null ? t.owner.id : '') == variables.owner
+        && t.cases.exists(c, c.style == 'table') != variables.table)
+    message: >-
+      {{ size(variables.mixed) > 0
+         ? object.name + ' mixes table and scenario cases at one level; use one style'
+         : object.name + ' uses a different case style than a test beside it; review whether they cover the same behavior' }}
     evidence:
-      style: object.style
+      tables: size(variables.mixed)
     identity:
       subject: object.id
   provenance:
     wasDerivedFrom:
     - 'Lighthouse, docs/principles/testing.md#organization'
   examples:
-  - name: invalid-contract
-    language: go
-    kind: invalid
-    files:
-    - path: go.mod
-      body: |
-        module sample
-
-        go 1.23
-    - path: sample.go
-      body: |
-        package sample
-
-        func Get(s string) int { return len(s) }
-    - path: sample_test.go
-      body: |
-        package sample
-
-        import "testing"
-
-        func TestGetEmpty(t *testing.T) {
-        	if Get("") != 0 {
-        		t.Fatal("empty")
-        	}
-        }
-
-        func TestGetCases(t *testing.T) {
-        	cases := []struct {
-        		name  string
-        		input string
-        		want  int
-        	}{{"one", "a", 1}, {"two", "ab", 2}}
-        	for _, tc := range cases {
-        		t.Run(tc.name, func(t *testing.T) {
-        			if got := Get(tc.input); got != tc.want {
-        				t.Fatalf("got %d want %d", got, tc.want)
-        			}
-        		})
-        	}
-        }
-    expect:
-    - line: 5
-      path: sample_test.go
-    - line: 11
-      path: sample_test.go
   - name: valid-contract
     language: go
     kind: valid
@@ -114,12 +102,54 @@ spec:
         		})
         	}
         }
-  - name: mixed-typescript-invalid
+  - name: go-mixed-in-one-test
+    language: go
+    kind: invalid
+    files:
+    - path: go.mod
+      body: |
+        module sample
+
+        go 1.23
+    - path: sample.go
+      body: |
+        package sample
+
+        // Get is part of the example.
+        func Get(n int) int { return n }
+    - path: sample_test.go
+      body: |
+        package sample
+
+        import "testing"
+
+        func TestGet(t *testing.T) {
+        	t.Run("returns one", func(t *testing.T) {
+        		if Get(1) != 1 {
+        			t.Fatal("one")
+        		}
+        	})
+        	for _, c := range []struct {
+        		name string
+        		in   int
+        	}{{"zero", 0}, {"two", 2}} {
+        		t.Run(c.name, func(t *testing.T) {
+        			if Get(c.in) != c.in {
+        				t.Fatal(c.name)
+        			}
+        		})
+        	}
+        }
+    expect:
+    - line: 5
+      path: sample_test.go
+  - name: typescript-mixed-in-one-describe
     language: typescript
     kind: invalid
     files:
     - path: sample.ts
       body: |-
+        /** Part of the example. */
         export function get(input: string): number {
           return input.length;
         }
@@ -132,9 +162,6 @@ spec:
           it("handles empty", () => {
             expect(get("")).toBe(0);
           });
-        });
-
-        describe("get cases", () => {
           it.each([
             ["a", 1],
             ["ab", 2],
@@ -144,8 +171,6 @@ spec:
         });
     expect:
     - line: 4
-      path: sample.test.ts
-    - line: 10
       path: sample.test.ts
   - name: table-typescript-valid
     language: typescript

@@ -243,8 +243,7 @@
           },
           "visibility": "internal"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -305,8 +304,7 @@
           },
           "visibility": "internal"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -384,8 +382,7 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -485,6 +482,10 @@
           },
           "references": [
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -508,6 +509,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -525,6 +529,9 @@
               "when": "load"
             },
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -615,8 +622,7 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -671,6 +677,23 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "function": {
+                    "end": {
+                      "col": 2,
+                      "line": 9
+                    },
+                    "start": {
+                      "col": 17,
+                      "line": 5
+                    }
+                  }
+                }
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {
@@ -687,6 +710,23 @@
               "when": "load"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "function": {
+                    "end": {
+                      "col": 4,
+                      "line": 8
+                    },
+                    "start": {
+                      "col": 15,
+                      "line": 6
+                    }
+                  }
+                }
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {
@@ -703,6 +743,11 @@
               "when": "load"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -748,14 +793,6 @@
             }
           },
           "visibility": "private"
-        }
-      ],
-      "tests": [
-        {
-          "nesting": 1,
-          "style": "scenario",
-          "symbol": "run.test::run#test",
-          "targets": []
         }
       ]
     }

@@ -205,6 +205,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -519,8 +522,7 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

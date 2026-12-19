@@ -118,8 +118,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [
@@ -295,6 +294,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -311,6 +313,9 @@
               "to": "fmt::Println"
             },
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -505,8 +510,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

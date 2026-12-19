@@ -73,8 +73,7 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [
@@ -194,8 +193,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -205,8 +203,7 @@
       "functions": [],
       "modules": [],
       "references": [],
-      "symbols": [],
-      "tests": []
+      "symbols": []
     }
   ],
   "incomplete": [],

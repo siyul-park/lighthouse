@@ -332,6 +332,10 @@
               "to": ".::Stack::items"
             },
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -370,6 +374,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -408,6 +415,13 @@
           },
           "references": [
             {
+              "arguments": [
+                {},
+                {
+                  "constant": true
+                },
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -424,6 +438,9 @@
               "to": "make"
             },
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -440,6 +457,10 @@
               "to": "len"
             },
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -463,6 +484,21 @@
           },
           "references": [
             {
+              "arguments": [
+                {},
+                {
+                  "function": {
+                    "end": {
+                      "col": 69,
+                      "line": 38
+                    },
+                    "start": {
+                      "col": 33,
+                      "line": 38
+                    }
+                  }
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -478,6 +514,9 @@
               "to": ".::Map"
             },
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -501,6 +540,14 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -538,6 +585,11 @@
               "to": ".::Stack"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -858,8 +910,7 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

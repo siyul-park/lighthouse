@@ -32,7 +32,7 @@ pub(super) const SCRIPT: &str = r#"#!/bin/bash
       comments_listed) languages='[{"id":"fake","globs":["**/*.fake"],"capabilities":["comments"],"comments":{"line_comment":"//"}}]';;
       comments_empty) languages='[{"id":"fake","globs":["**/*.fake"],"comments":{"line_comment":""}}]';;
     esac
-    initialize() { send '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"'"${2:-0.14}"'","serverInfo":{"name":"'"${1:-fake}"'","version":"1.2"},"capabilities":{"languages":'"$languages"'}}}'; }
+    initialize() { send '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"'"${2:-0.15}"'","serverInfo":{"name":"'"${1:-fake}"'","version":"1.2"},"capabilities":{"languages":'"$languages"'}}}'; }
     fragment='{"file":{"path":"a.fake"},"modules":[{"path":"m"}],"symbols":[],"references":[],"functions":[],"tests":[]}'
     unit() { send '{"jsonrpc":"2.0","id":'"$id"',"result":{"units":[{"id":"u","body":"b","api":"a",'"$1"'}]}}'; }
     recv

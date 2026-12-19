@@ -225,6 +225,9 @@
               "to": "src/box::Box#type"
             },
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -685,8 +688,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -834,6 +836,9 @@
               "to": "src/box::Named#interface"
             },
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -849,6 +854,9 @@
               "to": "src/box::first#function"
             },
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -864,6 +872,9 @@
               "to": "src/box::identity#function"
             },
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -879,6 +890,20 @@
               "to": "src/box::Box::constructor#method"
             },
             {
+              "arguments": [
+                {
+                  "function": {
+                    "end": {
+                      "col": 49,
+                      "line": 6
+                    },
+                    "start": {
+                      "col": 41,
+                      "line": 6
+                    }
+                  }
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -924,8 +949,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

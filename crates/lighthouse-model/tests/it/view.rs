@@ -6,8 +6,8 @@ use lighthouse_graph::{Error, Graph, Options, Query};
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        File, Fragment, Held, Host, Model, Place, Symbol, SymbolId, SymbolKind, TestCase,
-        TestStyle, View, Visibility, register,
+        File, Fragment, Held, Host, Model, Place, Symbol, SymbolId, SymbolKind, View, Visibility,
+        register,
     },
 };
 
@@ -38,15 +38,6 @@ fn fragment(module: &str, name: &str, test: bool) -> Fragment {
         }],
         symbols: vec![symbol],
         places: vec![Place::new(id.clone(), Span { start: at, end: at })],
-        tests: test
-            .then(|| TestCase {
-                symbol: id,
-                nesting: 0,
-                style: TestStyle::Table,
-                targets: Vec::new(),
-            })
-            .into_iter()
-            .collect(),
         ..Fragment::default()
     }
 }

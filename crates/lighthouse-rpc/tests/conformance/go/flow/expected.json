@@ -616,6 +616,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -720,6 +723,10 @@
           },
           "references": [
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -742,6 +749,10 @@
           },
           "references": [
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -764,6 +775,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -1373,8 +1387,7 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

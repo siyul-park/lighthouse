@@ -8,8 +8,7 @@ use lighthouse_model::{
     Document, Position, Span, TestScope,
     ucm::{
         Applicability, Comment, File, Fragment, FunctionSummary, Module, Node, Project, Reference,
-        ReferenceKind, Region, Resolution, Symbol, SymbolId, SymbolKind, Target, TestCase,
-        TestStyle, Visibility,
+        ReferenceKind, Region, Resolution, Symbol, SymbolId, SymbolKind, Target, Visibility,
     },
 };
 
@@ -39,6 +38,7 @@ fn call(from: &Symbol, to: &str) -> Reference {
         span: Span::at(1, 1),
         when: Default::default(),
         external: false,
+        arguments: Vec::new(),
     }
 }
 
@@ -188,6 +188,7 @@ fn module_paths_resolve_and_a_repeated_import_is_a_reference_each() {
         span: Span::at(1, 1),
         when: Default::default(),
         external: false,
+        arguments: Vec::new(),
     };
     let fragment = |module: &str| Fragment {
         modules: vec![Module {
@@ -224,6 +225,7 @@ fn an_external_import_is_not_looked_up_among_the_modules_of_the_project() {
         span: Span::at(1, 1),
         when: Default::default(),
         external,
+        arguments: Vec::new(),
     };
     let module = |path: &str| Module {
         path: path.to_owned(),
@@ -255,6 +257,7 @@ fn a_reference_remembers_the_file_of_the_fragment_that_has_it() {
         span: Span::at(1, 1),
         when: Default::default(),
         external: false,
+        arguments: Vec::new(),
     };
     let fragment = |path: &str, references: Vec<Reference>| Fragment {
         files: vec![File {
@@ -296,6 +299,7 @@ fn an_import_at_several_places_is_one_reference_per_place_in_the_order_of_the_fi
         },
         when: Default::default(),
         external: false,
+        arguments: Vec::new(),
     };
     let fragment = |path: &str, references: Vec<Reference>| Fragment {
         files: vec![File {
@@ -500,6 +504,7 @@ fn ambiguous_call_targets_prefer_callables_and_other_kinds_stay_unresolved_with_
         span: Span::at(1, 1),
         when: Default::default(),
         external: false,
+        arguments: Vec::new(),
     };
     let project = Project::merge([Fragment {
         symbols: vec![caller.clone(), field, method.clone(), var, konst],
@@ -533,6 +538,7 @@ fn references_index_lists_value_uses_not_calls() {
         span: Span::at(1, 1),
         when: Default::default(),
         external: false,
+        arguments: Vec::new(),
     };
     let project = Project::merge([Fragment {
         symbols: vec![a.clone(), b.clone(), c.clone()],
@@ -576,6 +582,7 @@ fn heuristic_edges_are_possible_uses_not_calls() {
         span: Span::at(1, 1),
         when: Default::default(),
         external: false,
+        arguments: Vec::new(),
     };
     let project = Project::merge([Fragment {
         symbols: vec![a.clone(), b.clone()],
@@ -645,19 +652,12 @@ fn indexes_answer_uses_members_and_tests_by_module() {
         name: "TestT".to_owned(),
         ..symbol("m", "TestT")
     };
-    let case = TestCase {
-        symbol: test.id.clone(),
-        nesting: 0,
-        style: TestStyle::Scenario,
-        targets: vec![Target::Path(ty.id.as_str().to_owned())],
-    };
     let project = Project::merge([Fragment {
         symbols: vec![ty.clone(), method.clone(), user.clone(), test.clone()],
         references: vec![
             call(&user, method.id.as_str()),
             call(&user, user.id.as_str()),
         ],
-        tests: vec![case.clone()],
         ..Fragment::default()
     }]);
     assert_eq!(project.members(&ty.id), std::slice::from_ref(&method.id));
@@ -666,7 +666,6 @@ fn indexes_answer_uses_members_and_tests_by_module() {
         std::slice::from_ref(&method.id),
         "no self use"
     );
-    assert_eq!(project.test(&test.id).map(|t| t.nesting), Some(0));
     assert_eq!(project.tests_in("m[test]").count(), 1);
     assert!(
         project.tests_in("m").next().is_none(),
@@ -850,6 +849,7 @@ fn code_in_a_host_file_of_examples_is_example_code_in_any_module() {
         span: Span::at(1, 1),
         when: Default::default(),
         external: false,
+        arguments: Vec::new(),
     };
     let own_call = Reference {
         kind: ReferenceKind::Call,
@@ -859,6 +859,7 @@ fn code_in_a_host_file_of_examples_is_example_code_in_any_module() {
         span: Span::at(1, 1),
         when: Default::default(),
         external: false,
+        arguments: Vec::new(),
     };
     let project = Project::merge([
         host(&[("regions", "go:example")]),
@@ -889,6 +890,7 @@ fn a_syntactic_edge_to_a_bare_name_reaches_the_one_symbol_of_the_project_so_name
         span: Span::at(1, 1),
         when: Default::default(),
         external: false,
+        arguments: Vec::new(),
     };
     let project = Project::merge([Fragment {
         symbols: vec![f.clone(), twin_a, twin_b, user.clone()],

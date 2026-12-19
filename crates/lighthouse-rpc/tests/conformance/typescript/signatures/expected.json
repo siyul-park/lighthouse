@@ -362,6 +362,9 @@
               "to": "src/sig::Service#type"
             },
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -414,6 +417,9 @@
               "to": "src/sig::Service#type"
             },
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -436,6 +442,11 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -922,8 +933,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

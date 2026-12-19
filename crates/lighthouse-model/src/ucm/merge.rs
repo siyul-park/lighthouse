@@ -88,16 +88,6 @@ pub(super) fn resolve_in(all: &mut Fragment, table: &Table) -> usize {
             )
         })
         .collect();
-    let targets: Vec<Vec<Target>> = all
-        .tests
-        .iter()
-        .map(|t| {
-            t.targets
-                .iter()
-                .map(|x| resolver.resolve(x, false, false))
-                .collect()
-        })
-        .collect();
     let implemented: Vec<Vec<Target>> = all
         .symbols
         .iter()
@@ -120,9 +110,6 @@ pub(super) fn resolve_in(all: &mut Fragment, table: &Table) -> usize {
     let ambiguous = resolver.ambiguous.get();
     for (reference, to) in all.references.iter_mut().zip(resolved) {
         reference.to = to;
-    }
-    for (test, targets) in all.tests.iter_mut().zip(targets) {
-        test.targets = targets;
     }
     for (symbol, implements) in all.symbols.iter_mut().zip(implemented) {
         symbol.implements = implements;
@@ -214,7 +201,6 @@ pub(super) fn sorted_union(
         all.places.extend(part.places);
         all.references.extend(part.references);
         all.functions.extend(part.functions);
-        all.tests.extend(part.tests);
         all.comments.extend(part.comments);
     }
     let notices = settle(&mut all).into_iter().collect();
@@ -249,8 +235,6 @@ pub(super) fn settle(all: &mut Fragment) -> Option<String> {
     all.places.dedup_by(|a, b| a.symbol == b.symbol);
     all.functions.sort_by(|a, b| a.symbol.cmp(&b.symbol));
     all.functions.dedup_by(|a, b| a.symbol == b.symbol);
-    all.tests.sort_by(|a, b| a.symbol.cmp(&b.symbol));
-    all.tests.dedup_by(|a, b| a.symbol == b.symbol);
     all.comments
         .sort_by(|a, b| (&a.file, a.span.start).cmp(&(&b.file, b.span.start)));
     all.comments.dedup();

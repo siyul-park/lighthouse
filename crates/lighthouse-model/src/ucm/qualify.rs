@@ -44,10 +44,6 @@ impl Swap<'_> {
                 self.target(forwards);
             }
         }
-        for test in &mut part.tests {
-            self.id(&mut test.symbol);
-            test.targets.iter_mut().for_each(|t| self.target(t));
-        }
         for symbol in part
             .comments
             .iter_mut()

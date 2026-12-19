@@ -8,8 +8,7 @@
       "functions": [],
       "modules": [],
       "references": [],
-      "symbols": [],
-      "tests": []
+      "symbols": []
     },
     {
       "comments": [
@@ -129,8 +128,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [
@@ -205,8 +203,7 @@
           },
           "visibility": "private"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

@@ -62,11 +62,11 @@ pub fn owned(model: &dyn Model, ws: &Workspace) -> BTreeMap<SymbolId, Vec<Symbol
             .entry(language.to_owned())
             .or_insert_with(|| Tests::alone(ws.test_naming(language), model));
         for (case, _) in naming.credited_tests(symbol) {
-            if !reaches(model, &case.symbol, symbol) {
+            if !reaches(model, case, symbol) {
                 continue;
             }
             index
-                .entry(case.symbol.clone())
+                .entry(case.clone())
                 .or_default()
                 .push(symbol.id.clone());
         }

@@ -40,9 +40,6 @@ const (
 
 	roleTestHelper = "test-helper"
 	roleFixture    = "fixture"
-
-	styleTable    = "table"
-	styleScenario = "scenario"
 )
 
 var (

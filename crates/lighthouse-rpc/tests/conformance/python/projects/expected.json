@@ -65,8 +65,7 @@
           ]
         }
       ],
-      "symbols": [],
-      "tests": []
+      "symbols": []
     },
     {
       "comments": [],
@@ -131,8 +130,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -186,6 +184,11 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -230,16 +233,6 @@
             }
           },
           "visibility": "private"
-        }
-      ],
-      "tests": [
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": "tests/test_mod::test_compute#test",
-          "targets": [
-            "src/pkg/mod::compute#function"
-          ]
         }
       ]
     }

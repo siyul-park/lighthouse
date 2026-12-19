@@ -35,6 +35,7 @@ fn fragment(module: &str, name: &str, callee: Option<&str>) -> Fragment {
         span: Span::at(1, 1),
         when: Default::default(),
         external: false,
+        arguments: Vec::new(),
     });
     let references: Vec<Reference> = edges.collect();
     Fragment {

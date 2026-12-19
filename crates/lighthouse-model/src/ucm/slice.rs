@@ -95,7 +95,6 @@ impl Slice {
             all.places.extend(part.places);
             all.references.extend(part.references);
             all.functions.extend(part.functions);
-            all.tests.extend(part.tests);
             all.comments.extend(part.comments);
         }
         slice

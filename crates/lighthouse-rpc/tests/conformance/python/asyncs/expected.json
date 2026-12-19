@@ -119,6 +119,11 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -142,6 +147,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -158,6 +166,9 @@
               "to": "range"
             },
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -188,6 +199,9 @@
               "to": "asyncs::stream#function"
             },
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {
@@ -329,8 +343,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

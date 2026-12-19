@@ -92,9 +92,6 @@ impl Remap<'_> {
             });
             true
         });
-        fragment
-            .tests
-            .retain(|test| !dropped.contains(&test.symbol));
         let mut lost = 0;
         for holder in &mut fragment.references {
             if matches!(&holder.from, Node::Symbol(id) if dropped.contains(id)) {

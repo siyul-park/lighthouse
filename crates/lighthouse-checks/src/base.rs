@@ -7,7 +7,7 @@ use std::path::Path;
 use lighthouse_model::{
     Document, Position, Span,
     ucm::{
-        Model, Module, Node, Reference, Symbol, SymbolId, SymbolKind, SymbolRole, Target, TestCase,
+        Model, Module, Node, Reference, Symbol, SymbolId, SymbolKind, SymbolRole, Target,
         Visibility,
     },
 };
@@ -152,29 +152,6 @@ pub(crate) fn function(project: &dyn Model, s: &Symbol) -> Option<Value> {
     ))
 }
 
-pub(crate) fn test(project: &dyn Model, s: &Symbol, case: &TestCase) -> Value {
-    let targets: Vec<String> = case
-        .targets
-        .iter()
-        .map(|t| match t {
-            Target::Resolved(Node::Symbol(id)) => id.as_str().to_owned(),
-            Target::Resolved(Node::Module(m)) | Target::Path(m) => m.clone(),
-        })
-        .collect();
-    extended(
-        symbol(project, s),
-        json!({
-        "nesting": case.nesting,
-        "style": match case.style {
-            lighthouse_model::ucm::TestStyle::Table => "table",
-            lighthouse_model::ucm::TestStyle::Scenario => "scenario",
-        },
-        "target_count": targets.len(),
-        "targets": targets,
-        }),
-    )
-}
-
 /// The ids of `references`, the references of `file` in order: `<from>#<kind>#<qualified_name>#<n>`
 /// with `n` counting the equal ones the holder has, so an edit elsewhere moves
 /// none. A module holds by the path of its file.
@@ -199,6 +176,14 @@ pub(crate) fn reference_ids<'a>(
 
 /// A reference as the expressions see it, standing in `file` with the `id`.
 pub(crate) fn reference(project: &dyn Model, r: &Reference, file: &Path, id: &str) -> Value {
+    let mut value = call(project, r, file, id);
+    value["from"] = graph_node(project, &r.from);
+    value
+}
+
+/// A reference as the calls a symbol holds are read: all of `reference` but
+/// the `from`, which is the symbol that holds it.
+pub(crate) fn call(project: &dyn Model, r: &Reference, file: &Path, id: &str) -> Value {
     let to = match &r.to {
         Target::Resolved(n) => graph_node(project, n),
         Target::Path(p) => {
@@ -217,7 +202,6 @@ pub(crate) fn reference(project: &dyn Model, r: &Reference, file: &Path, id: &st
     json!({
         "kind": r.kind.as_str(),
         "resolution": serde_json::to_value(r.resolution).unwrap_or(Value::Null),
-        "from": graph_node(project, &r.from),
         "to": to,
         "id": id,
         "file": path(file),

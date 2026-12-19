@@ -1,7 +1,7 @@
 import ast
 import unittest
 
-from lang_python.tests import body_statements, is_test_file, manual_assertions, role_of, test_case
+from lang_python.tests import body_statements, is_test_file, manual_assertions, role_of
 from tests.support import model_of
 
 SOURCE = """\
@@ -103,17 +103,6 @@ class TestCaseTests(unittest.TestCase):
         self.assertIsNone(role_of(found["TestOuter"], True))
         self.assertIsNone(role_of(found["test_one"], True))
         self.assertIsNone(role_of(found["check"], False))
-
-    def test_test_case(self):
-        found, tree = decls()
-        outer = test_case(found["test_one"], tree, {})
-        self.assertEqual((outer["style"], outer["nesting"]), ("scenario", 1))
-        self.assertEqual(test_case(found["test_two"], tree, {})["nesting"], 2)
-        self.assertEqual(test_case(found["test_three"], tree, {})["nesting"], 1)
-        self.assertEqual(test_case(found["test_plain"], tree, {})["nesting"], 0)
-        self.assertEqual(test_case(found["test_param"], tree, {})["style"], "table")
-        self.assertEqual(test_case(found["test_rows"], tree, {"m::f#function": None})["targets"], ["m::f#function"])
-        self.assertEqual(test_case(found["test_rows"], tree, {})["style"], "table")
 
 
 if __name__ == "__main__":

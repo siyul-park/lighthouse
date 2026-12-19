@@ -32,6 +32,7 @@ use crate::{
 
 mod api;
 pub(crate) mod call_cycle;
+mod calls;
 pub(crate) mod cohesion;
 pub(crate) mod effective;
 mod file_fields;
@@ -44,7 +45,6 @@ pub(crate) mod parent;
 pub(crate) mod placement;
 mod role;
 pub(crate) mod split;
-mod style;
 #[cfg(test)]
 mod tests;
 mod unit;
@@ -90,6 +90,8 @@ pub(crate) struct Builder<'a> {
     related: RefCell<BTreeMap<(SymbolId, usize), Value>>,
     /// What each file needs of its own declarations as it loads, found once.
     loads: RefCell<BTreeMap<PathBuf, Rc<Vec<LoadNeed>>>>,
+    /// The distinct calls of each file read, once.
+    calls: RefCell<BTreeMap<PathBuf, Rc<calls::FileCalls<'a>>>>,
     /// How many related nodes were built: one per node and hop, which a test
     /// holds.
     #[cfg(test)]
@@ -163,6 +165,7 @@ impl<'a> Builder<'a> {
             directives: None,
             declared: RefCell::default(),
             related: RefCell::default(),
+            calls: RefCell::default(),
             loads: RefCell::default(),
             #[cfg(test)]
             related_builds: std::cell::Cell::default(),
@@ -300,6 +303,12 @@ impl<'a> Builder<'a> {
     /// expressions read of it. A module holds as `base::reference` has it.
     pub(crate) fn reference(&self, reference: &Reference, file: &Path, id: &str) -> Value {
         let mut value = base::reference(self.project, reference, file, id);
+        if self.needs.field("arguments") {
+            value["arguments"] = calls::arguments(&reference.arguments);
+        }
+        if self.needs.field("enclosing") {
+            value["enclosing"] = self.enclosing(file, reference.span);
+        }
         if let Node::Symbol(from) = &reference.from
             && let Some(symbol) = self.project.symbol(from)
         {
@@ -332,8 +341,11 @@ impl<'a> Builder<'a> {
     /// A test with every attribute its check asks for; `None` for a symbol that
     /// is no test.
     pub(crate) fn test(&self, symbol: &Symbol) -> Option<Value> {
-        let case = self.project.test(&symbol.id)?;
-        let mut value = base::test(self.project, symbol, case);
+        if symbol.kind != SymbolKind::Test {
+            return None;
+        }
+        let mut value = base::function(self.project, symbol)
+            .unwrap_or_else(|| base::symbol(self.project, symbol));
         self.enrich(&mut value, symbol, Summary::of(self.project, symbol));
         Some(value)
     }
@@ -469,6 +481,9 @@ impl<'a> Builder<'a> {
         if needs.field("tests") {
             map.insert("tests".to_owned(), self.tests(symbol));
         }
+        if needs.field("calls") {
+            map.insert("calls".to_owned(), self.calls(symbol));
+        }
         if needs.field("span") {
             map.insert(
                 "span".to_owned(),
@@ -518,9 +533,6 @@ impl<'a> Builder<'a> {
         }
         if needs.field("split") {
             map.insert("split".to_owned(), self.split(symbol));
-        }
-        if needs.field("style_mix") {
-            map.insert("style_mix".to_owned(), json!(self.style_mix(symbol)));
         }
         if needs.field("homonyms") {
             map.insert("homonyms".to_owned(), self.homonyms(symbol));
@@ -729,7 +741,7 @@ impl<'a> Builder<'a> {
                 .credited_tests(symbol)
                 .into_iter()
                 .filter_map(|(case, kind)| {
-                    let test = self.project.symbol(&case.symbol)?;
+                    let test = self.project.symbol(case)?;
                     let mut value = self.node(test);
                     value["match"] = json!(kind.as_str());
                     value["syntactic"] = json!(

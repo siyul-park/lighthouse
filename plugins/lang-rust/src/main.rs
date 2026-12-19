@@ -14,7 +14,6 @@ mod provider;
 mod regions;
 mod symbols;
 mod syntax;
-mod tests;
 mod visibility;
 
 use std::{

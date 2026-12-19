@@ -321,8 +321,7 @@
           },
           "visibility": "internal"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

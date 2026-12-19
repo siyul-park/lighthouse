@@ -14,6 +14,7 @@ fn reference(from: &str, to: &str, span: Span, resolution: Resolution) -> Refere
         span,
         when: Default::default(),
         external: false,
+        arguments: Vec::new(),
     }
 }
 

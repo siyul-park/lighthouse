@@ -269,15 +269,10 @@ class TestCaseTests(unittest.TestCase):
         )
         result = index({"test_x.py": source})
         found = symbols(result, "test_x.py")
-        tests = {t["symbol"]: t["style"] for t in fragment(result, "test_x.py")["tests"]}
+        tests = sorted(i for i, s in found.items() if s["kind"] == "test")
         self.assertEqual(
             tests,
-            {
-                "test_x::test_a#test": "scenario",
-                "test_x::test_b#test": "table",
-                "test_x::TestC::test_c#test": "table",
-                "test_x::U::test_u#test": "scenario",
-            },
+            ["test_x::TestC::test_c#test", "test_x::U::test_u#test", "test_x::test_a#test", "test_x::test_b#test"],
         )
         self.assertEqual(found["test_x::U::helper#method"]["kind"], "method")
         self.assertEqual(fragment(result, "test_x.py")["modules"][0]["test_of"], ".")
@@ -304,20 +299,20 @@ class TestCaseTests(unittest.TestCase):
             },
         )
 
-    def test_nested_test_classes_are_case_levels(self):
+    def test_a_test_in_nested_test_classes_is_a_test_symbol_of_its_owners(self):
         source = (
             "def test_a():\n    assert 1\n\n\nclass TestOuter:\n    def test_b(self):\n        assert 1\n\n"
             "    class TestMiddle:\n        class TestInner:\n            def test_c(self):\n                assert 1\n"
         )
         result = index({"test_x.py": source})
-        nesting = {t["symbol"]: t["nesting"] for t in fragment(result, "test_x.py")["tests"]}
+        tests = sorted(i for i, s in symbols(result, "test_x.py").items() if s["kind"] == "test")
         self.assertEqual(
-            nesting,
-            {
-                "test_x::test_a#test": 0,
-                "test_x::TestOuter::test_b#test": 1,
-                "test_x::TestOuter::TestMiddle::TestInner::test_c#test": 3,
-            },
+            tests,
+            [
+                "test_x::TestOuter::TestMiddle::TestInner::test_c#test",
+                "test_x::TestOuter::test_b#test",
+                "test_x::test_a#test",
+            ],
         )
 
     def test_a_non_test_file_declares_pytest_names_as_functions(self):

@@ -647,8 +647,10 @@ fn core_authoring_selects_the_regions_the_repository_had_before_it_shared_them()
         shared,
         before.injections().len()
     );
-    // What it adds is the `where` of the two model checks of the repository.
-    assert_eq!(is.len(), was.len() + 2);
+    // What it adds is the `where` of the two model checks of the repository and
+    // the seven expressions of the python block of `testing/consistent-case-style`,
+    // the one per-language check the old entries did not select.
+    assert_eq!(is.len(), was.len() + 9);
     assert!(
         was.iter().all(|region| is.contains(region)),
         "a region the repository had is lost"

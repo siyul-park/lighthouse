@@ -12,7 +12,6 @@ import type {
   FunctionSummary,
   Span,
   Symbol as Sym,
-  TestCase,
 } from "./sdk/wire.ts";
 
 /** The extension a fence's language is analysed under, by the first word of its info string (Linguist's names). */
@@ -83,7 +82,6 @@ export class Remap {
       symbols,
       references: this.references(source.references ?? [], dropped),
       functions: (source.functions ?? []).filter((f: FunctionSummary) => !dropped.has(f.symbol)),
-      tests: (source.tests ?? []).filter((t: TestCase) => !dropped.has(t.symbol)),
       comments: this.comments(source.comments ?? [], dropped),
     };
   }

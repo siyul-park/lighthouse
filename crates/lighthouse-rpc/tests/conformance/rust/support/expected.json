@@ -97,6 +97,11 @@
               "to": "assert_eq!"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {
@@ -183,17 +188,6 @@
             }
           },
           "visibility": "private"
-        }
-      ],
-      "tests": [
-        {
-          "nesting": 0,
-          "style": "scenario",
-          "symbol": "app/tests::adds#test",
-          "targets": [
-            "app::run#function",
-            "fixtures::sample#function"
-          ]
         }
       ]
     },
@@ -284,8 +278,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     },
     {
       "comments": [],
@@ -350,8 +343,7 @@
           },
           "visibility": "public"
         }
-      ],
-      "tests": []
+      ]
     }
   ],
   "incomplete": [],

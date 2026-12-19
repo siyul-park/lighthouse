@@ -134,6 +134,7 @@ fn calls(from: &Symbol, to: &Symbol, line: u32) -> Reference {
         span: span(line, line),
         when: Default::default(),
         external: false,
+        arguments: Vec::new(),
     }
 }
 
@@ -158,6 +159,7 @@ impl Fixture {
             span: Span::at(1, 1),
             when: Default::default(),
             external: false,
+            arguments: Vec::new(),
         };
         let mut references = vec![calls(&own[0], &own[1], self.inside.0)];
         references.push(import(self.inside.1.to_owned()));

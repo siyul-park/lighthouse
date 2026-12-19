@@ -1,6 +1,6 @@
 use lighthouse_model::{
     Position, Span,
-    ucm::{File, Fragment, Module, Place, Symbol, SymbolId, SymbolKind, TestCase, TestStyle},
+    ucm::{File, Fragment, Module, Place, Symbol, SymbolId, SymbolKind},
 };
 
 use super::*;
@@ -25,17 +25,13 @@ fn symbol(owners: &[&str], name: &str, kind: SymbolKind) -> Symbol {
     symbol
 }
 
-fn project(symbols: Vec<Symbol>, tests: &[&str]) -> Project {
-    let tests = tests
-        .iter()
-        .filter_map(|name| symbols.iter().find(|s| s.name == *name))
-        .map(|s| TestCase {
-            symbol: s.id.clone(),
-            nesting: 0,
-            style: TestStyle::Scenario,
-            targets: Vec::new(),
-        })
-        .collect();
+fn project(mut symbols: Vec<Symbol>, tests: &[&str]) -> Project {
+    for symbol in symbols
+        .iter_mut()
+        .filter(|s| tests.contains(&s.name.as_str()))
+    {
+        symbol.kind = SymbolKind::Test;
+    }
     let places = symbols
         .iter()
         .map(|s| Place::new(s.id.clone(), span()))
@@ -58,7 +54,6 @@ fn project(symbols: Vec<Symbol>, tests: &[&str]) -> Project {
         }],
         symbols,
         places,
-        tests,
         ..Default::default()
     }])
 }
@@ -111,15 +106,6 @@ fn a_file_with_the_same_symbols_and_tests_is_not_displaced() {
             &project(symbols(), &["test_run"])
         ),
         None
-    );
-}
-
-#[test]
-fn a_test_that_stops_being_a_test_case_is_a_change() {
-    let symbols = || vec![class(), symbol(&["Suite"], "test_run", SymbolKind::Test)];
-    assert_eq!(
-        changes(&project(symbols(), &["test_run"]), &project(symbols(), &[])).as_deref(),
-        Some("the move would change `test_run`: its visibility or test case")
     );
 }
 
