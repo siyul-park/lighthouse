@@ -10,7 +10,7 @@ spec:
     `scenario` when its name is constant, `table` when the name comes from data (Meszaros,
     Parameterized Test). A name written as a call that names a function of the project, or a
     TypeScript default that a re-export through a project file renames, is the name the
-    project gives it.
+    project gives it. In Python a case is a `pytest.mark.parametrize` decorator, always a table.
   value:
     type: cel
     variables:
@@ -26,3 +26,10 @@ spec:
           'parent': size(holders) > 0 ? holders[0].id : '',
           'depth': size(holders),
           'style': size(c.arguments) > 0 && c.arguments[0].constant ? 'scenario' : 'table'}))
+  languages:
+    python:
+      value:
+        type: cel
+        expression: >-
+          object.calls.filter(c, c.to.qualified_name == 'pytest::mark::parametrize').map(c,
+            {'id': c.id, 'parent': '', 'depth': 0, 'style': 'table'})

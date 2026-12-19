@@ -60,7 +60,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `callers` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
 | `calls` | native | `{"items":{"type":"object"},"type":"array"}` | all | calls | docs/rules/attributes.md | 1 | host |
 | `case_depth` | cel |  | python, rust, typescript |  |  |  | testing/case-depth |
-| `cases` | cel |  | all |  |  |  | testing/cases |
+| `cases` | cel |  | python |  |  |  | testing/cases |
 | `col` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `configures` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `constructor_named` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -128,7 +128,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `callers`: the symbols that call this one
 - `calls`: the calls the symbol holds (a function or a test), in source order, one for each place, each with the `id`, `kind`, `to`, `arguments` and `enclosing` of a reference (the place and the resolution are those of `select: reference`). The calls of a closure written inside it are its own; empty for any other kind
 - `case_depth`: The levels of cases below a test, or the test classes around it (pytest).
-- `cases`: The calls in a test that declare a case (a Go subtest, a `describe` or `it`): the id of each, the id of the case that holds it, how many cases enclose it, and its style: `scenario` when its name is constant, `table` when the name comes from data (Meszaros, Parameterized Test). A name written as a call that names a function of the project, or a TypeScript default that a re-export through a project file renames, is the name the project gives it.
+- `cases`: The calls in a test that declare a case (a Go subtest, a `describe` or `it`): the id of each, the id of the case that holds it, how many cases enclose it, and its style: `scenario` when its name is constant, `table` when the name comes from data (Meszaros, Parameterized Test). A name written as a call that names a function of the project, or a TypeScript default that a re-export through a project file renames, is the name the project gives it. In Python a case is a `pytest.mark.parametrize` decorator, always a table.
 - `col`: the first column of the declaration
 - `configures`: what the declaration configures, when it is a setter or option
 - `constructor_named`: whether the name reads as a constructor
