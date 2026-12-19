@@ -390,6 +390,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {

@@ -52,9 +52,10 @@ type referenceKey struct {
 // reference is the target of a use and the identifier that names it; external
 // says the target is declared outside the project.
 type reference struct {
-	to       string
-	span     sdk.Span
-	external bool
+	to        string
+	span      sdk.Span
+	external  bool
+	arguments []sdk.Argument
 }
 
 func newUnit(rel string, file *ast.File, pkg *packages.Package, src []byte, res *resolver) *unit {
@@ -248,8 +249,28 @@ func (u *unit) usages(d *ast.FuncDecl) ([]usage, []occurrence) {
 func (u *unit) siteReferences(from string, occurrences []occurrence) {
 	for _, use := range occurrences {
 		span := span(u.fset, use.at.Pos(), use.at.End())
-		u.referenceAt(use.kind, sdk.Node{Symbol: from}, reference{to: use.to, span: span, external: use.external})
+		u.referenceAt(use.kind, sdk.Node{Symbol: from}, reference{to: use.to, span: span, external: use.external, arguments: u.arguments(use.args)})
 	}
+}
+
+// arguments states the arguments of a call: whether each is a constant
+// (named constants too, as go/types evaluates them) and the span of a function
+// literal.
+func (u *unit) arguments(args []ast.Expr) []sdk.Argument {
+	if len(args) == 0 {
+		return nil
+	}
+	out := make([]sdk.Argument, len(args))
+	for i, arg := range args {
+		if tv, ok := u.info().Types[arg]; ok && tv.Value != nil {
+			out[i].Constant = true
+		}
+		if lit, ok := ast.Unparen(arg).(*ast.FuncLit); ok {
+			s := span(u.fset, lit.Pos(), lit.End())
+			out[i].Function = &s
+		}
+	}
+	return out
 }
 
 // tokens counts the leaf tokens of a body, comments and the semicolons the
@@ -504,7 +525,7 @@ func (u *unit) referenceAs(kind string, from sdk.Node, to reference, resolution 
 	}
 	u.seen[key] = true
 	u.frag.Hold(from, sdk.Reference{
-		Kind: kind, To: to.to, Resolution: resolution, Span: to.span, External: to.external,
+		Kind: kind, To: to.to, Resolution: resolution, Span: to.span, External: to.external, Arguments: to.arguments,
 	})
 }
 

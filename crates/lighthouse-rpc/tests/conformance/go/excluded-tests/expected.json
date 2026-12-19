@@ -314,6 +314,11 @@
               "to": ".::Foo"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",

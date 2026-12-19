@@ -472,6 +472,12 @@
               "to": "signatures::Config#type"
             },
             {
+              "arguments": [
+                {},
+                {},
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -563,6 +569,9 @@
               "to": "signatures::Service#type"
             },
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -639,6 +648,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -698,6 +710,10 @@
           },
           "references": [
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -720,6 +736,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {

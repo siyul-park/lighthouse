@@ -55,6 +55,7 @@ fn edge(
         span: at(line),
         when,
         external: false,
+        arguments: Vec::new(),
     }
 }
 

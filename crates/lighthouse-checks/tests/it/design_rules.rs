@@ -612,6 +612,7 @@ fn calls_outside(w: &mut World, function: &Symbol, name: &str, line: u32) {
         span: at(line),
         when: Default::default(),
         external: true,
+        arguments: Vec::new(),
     });
 }
 

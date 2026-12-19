@@ -107,6 +107,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -123,6 +126,9 @@
               "to": "Number"
             },
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -169,6 +175,11 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -184,6 +195,11 @@
               "to": "src/over::parse#function"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {

@@ -189,6 +189,11 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {

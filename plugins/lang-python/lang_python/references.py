@@ -19,7 +19,7 @@ from lang_python.project import (
     static_all,
 )
 from lang_python.project import COMPREHENSIONS, Scope
-from lang_python.sdk.wire import Node, ReferenceKind, Resolution, Span, When
+from lang_python.sdk.wire import Argument, Node, ReferenceKind, Resolution, Span, When
 
 MAX_CANDIDATES = 8
 CALLABLE = ("function", "method", "test")
@@ -36,6 +36,13 @@ def _literal_prefix(expr: ast.expr) -> str:
         left = expr.left
         return left.value if isinstance(left, ast.Constant) and isinstance(left.value, str) else ""
     return ""
+
+
+def _is_literal(node: ast.expr) -> bool:
+    """A value the source states: a constant, or a number with its sign."""
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
+        node = node.operand
+    return isinstance(node, ast.Constant)
 
 
 def _defers_annotations(tree: ast.Module) -> bool:
@@ -57,6 +64,8 @@ class Target(NamedTuple):
 
     id: str
     external: bool = False
+    # The arguments of a call.
+    arguments: tuple[Argument, ...] = ()
 
 
 def _use_of(decl: Decl) -> ReferenceKind:
@@ -92,6 +101,10 @@ class Uses:
         # When the code being read runs: as the module loads at its top level, in a class body and in the
         # decorators, bases and default arguments of a definition; only when called inside a function body.
         self.when: When = "load"
+        # The arguments of the call whose callee is being stated.
+        self.arguments: list[Argument] = []
+        # The arguments of the calls that call the one being read: `f(a)(b)` names `f`, and `b` is among its arguments.
+        self.joined: list[Argument] = []
         # Annotations are not evaluated as the module loads when `from __future__ import annotations` is on.
         self.deferred_annotations = _defers_annotations(parsed.tree)
         self._handlers: tuple[tuple[type | tuple[type, ...], Callable[[Any, Scope, Node], None]], ...] = (
@@ -146,6 +159,8 @@ class Uses:
         self, kind: ReferenceKind, source: Node, to: str | Target, span: Span, resolution: Resolution
     ) -> None:
         target = to if isinstance(to, Target) else Target(to)
+        if kind == "call" and self.arguments:
+            target = target._replace(arguments=tuple(self.arguments))
         if self.when == "load":
             self.sink.load_reference(kind, source, target, span, resolution)
         else:
@@ -331,6 +346,12 @@ class Uses:
 
     def _call(self, node: ast.Call, scope: Scope, owner: Node) -> None:
         func = node.func
+        stated = [*self._arguments(node), *self.joined]
+        self.joined = []
+        if isinstance(func, ast.Call):
+            self.joined = stated
+        else:
+            self.arguments = stated
         if isinstance(func, ast.Name):
             self._use_name(func, scope, owner, call=True)
             self._guess_member(node, func.id, scope, owner)
@@ -338,10 +359,24 @@ class Uses:
             self._attribute(func, scope, owner, call=True)
         else:
             self._visit(func, scope, owner)
+        self.arguments = []
         for argument in node.args:
             self._visit(argument, scope, owner)
         for keyword in node.keywords:
             self._visit(keyword.value, scope, owner)
+
+    def _arguments(self, node: ast.Call) -> list[Argument]:
+        """The arguments of a call: whether each is a literal, and the span of a lambda."""
+        stated: list[Argument] = []
+        for argument in [*node.args, *(keyword.value for keyword in node.keywords)]:
+            value = argument.value if isinstance(argument, ast.Starred) else argument
+            item: Argument = {}
+            if _is_literal(value):
+                item["constant"] = True
+            if isinstance(value, ast.Lambda):
+                item["function"] = span_of(value)
+            stated.append(item)
+        return stated
 
     def _guess_member(self, node: ast.Call, name: str, scope: Scope, owner: Node) -> None:
         """`getattr(x, "name")` uses a member named `name` of something unknown."""

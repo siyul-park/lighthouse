@@ -165,6 +165,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -181,6 +184,11 @@
               "to": "fmt::Sprint"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -203,6 +211,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -422,6 +433,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",

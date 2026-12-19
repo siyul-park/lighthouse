@@ -553,6 +553,18 @@ pub struct Reference {
     /// The target is declared outside the project; it is never looked up in it.
     #[serde(default)]
     pub external: bool,
+    /// The arguments of a call, in order; none for any other kind.
+    #[serde(default)]
+    pub arguments: Vec<Argument>,
+}
+
+/// One argument of a call reference.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct Argument {
+    /// The value is a compile-time constant or a literal.
+    pub constant: bool,
+    /// The span of the argument when it is a function literal.
+    pub function: Option<Span>,
 }
 
 /// What a [`Reference`] does with its target.

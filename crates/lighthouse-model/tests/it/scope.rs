@@ -333,6 +333,7 @@ fn with_example() -> (Project, Symbol, Symbol) {
             },
             when: Default::default(),
             external: false,
+            arguments: Vec::new(),
         }],
         ..Fragment::default()
     }]);

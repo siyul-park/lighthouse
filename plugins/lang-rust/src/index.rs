@@ -4,8 +4,8 @@
 use std::collections::HashSet;
 
 use lighthouse_protocol::{
-    FileInfo, Fragment, FunctionSummary, Module, Node, Position, Reference, ReferenceKind,
-    Resolution, Span, Symbol, SymbolKind, TestCase, Visibility,
+    Argument, FileInfo, Fragment, FunctionSummary, Module, Node, Position, Reference,
+    ReferenceKind, Resolution, Span, Symbol, SymbolKind, TestCase, Visibility,
 };
 use quote::ToTokens;
 use syn::{Attribute, Block, Item};
@@ -68,6 +68,7 @@ impl Extractor<'_> {
                     (to, external),
                     Resolution::Syntactic,
                     entry.span,
+                    Vec::new(),
                 );
             }
         }
@@ -103,6 +104,7 @@ impl Extractor<'_> {
         (to, external): (String, bool),
         resolution: Resolution,
         span: Span,
+        arguments: Vec<Argument>,
     ) {
         let at = (span.start.line, span.start.col, span.end.line, span.end.col);
         if self
@@ -118,6 +120,7 @@ impl Extractor<'_> {
                     span,
                     when: Default::default(),
                     external,
+                    arguments,
                 },
             );
         }
@@ -248,6 +251,7 @@ impl Extractor<'_> {
                 (u.to.clone(), u.external),
                 u.resolution,
                 u.span,
+                u.arguments.clone(),
             );
         }
         let top_level = block
@@ -349,6 +353,7 @@ impl Extractor<'_> {
                 (u.to.clone(), u.external),
                 u.resolution,
                 u.span,
+                u.arguments.clone(),
             );
         }
     }

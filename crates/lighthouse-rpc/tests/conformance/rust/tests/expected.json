@@ -227,6 +227,14 @@
               "to": "assert_eq!"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {
@@ -333,6 +341,14 @@
               "to": "assert_eq!"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {

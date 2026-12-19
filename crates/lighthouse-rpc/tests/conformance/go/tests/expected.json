@@ -402,6 +402,23 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "function": {
+                    "end": {
+                      "col": 4,
+                      "line": 12
+                    },
+                    "start": {
+                      "col": 17,
+                      "line": 8
+                    }
+                  }
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -418,6 +435,10 @@
               "to": "testing::T::Run"
             },
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -433,6 +454,11 @@
               "to": ".::Add"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -456,6 +482,23 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "function": {
+                    "end": {
+                      "col": 3,
+                      "line": 19
+                    },
+                    "start": {
+                      "col": 17,
+                      "line": 17
+                    }
+                  }
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -472,6 +515,23 @@
               "to": "testing::T::Run"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "function": {
+                    "end": {
+                      "col": 54,
+                      "line": 18
+                    },
+                    "start": {
+                      "col": 18,
+                      "line": 18
+                    }
+                  }
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -488,6 +548,11 @@
               "to": "testing::T::Run"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -510,6 +575,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -532,6 +600,14 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -554,6 +630,10 @@
           },
           "references": [
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -576,6 +656,11 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {

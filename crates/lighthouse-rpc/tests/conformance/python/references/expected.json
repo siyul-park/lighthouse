@@ -220,6 +220,12 @@
               "to": "refs::Engine::stop#method"
             },
             {
+              "arguments": [
+                {},
+                {
+                  "constant": true
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -266,6 +272,9 @@
               "to": "refs::Boat::start#method"
             },
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {

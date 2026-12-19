@@ -806,6 +806,24 @@ pub struct Reference {
     /// The provider says so; the host does not infer it.
     #[serde(default, skip_serializing_if = "is_false")]
     pub external: bool,
+    /// The arguments of a call, in order; none for any other kind and for a
+    /// call written without arguments. The capability `calls` states them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub arguments: Vec<Argument>,
+}
+
+/// One argument of a call.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct Argument {
+    /// The value is a compile-time constant or a literal. Go states named
+    /// constants too (`go/types`); the other languages state literals only.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub constant: bool,
+    /// The span of the argument when it is a function literal (a closure, an
+    /// arrow function, a lambda): the host derives which calls enclose a place
+    /// from these spans.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub function: Option<Span>,
 }
 
 /// When the use a reference states is evaluated.

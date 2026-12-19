@@ -617,6 +617,10 @@
           },
           "references": [
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -661,6 +665,14 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -683,6 +695,12 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -700,6 +718,11 @@
               "when": "load"
             },
             {
+              "arguments": [
+                {},
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -737,6 +760,10 @@
               "to": "test_calc::ROWS#const"
             },
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -759,6 +786,14 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -774,6 +809,11 @@
               "to": "calc::add#function"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -834,6 +874,14 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -856,6 +904,14 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -1496,6 +1552,10 @@
           },
           "references": [
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {
@@ -1511,6 +1571,14 @@
               "to": "assertEqual"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -1548,6 +1616,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {
@@ -1563,6 +1634,12 @@
               "to": "subTest"
             },
             {
+              "arguments": [
+                {},
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {
@@ -1578,6 +1655,10 @@
               "to": "assertEqual"
             },
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -1798,6 +1879,14 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {

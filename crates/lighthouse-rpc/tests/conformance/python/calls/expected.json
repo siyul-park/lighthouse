@@ -159,6 +159,12 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -191,6 +197,9 @@
               "to": "calls::local#function"
             },
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -207,6 +216,9 @@
               "to": "numpy::array"
             },
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -223,6 +235,11 @@
               "to": "os::path::join"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -239,6 +256,9 @@
               "to": "pytest::fail"
             },
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",

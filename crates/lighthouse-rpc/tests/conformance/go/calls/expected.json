@@ -17,10 +17,10 @@
           "text": "// Guard embeds a type of the standard library, whose methods it promotes."
         },
         {
-          "attached_to": ".::Run#function",
+          "attached_to": ".::label#const",
           "span": {
             "end": {
-              "col": 80,
+              "col": 67,
               "line": 16
             },
             "start": {
@@ -28,10 +28,42 @@
               "line": 16
             }
           },
+          "text": "// label is a named constant: Go states it as a constant argument."
+        },
+        {
+          "attached_to": ".::Run#function",
+          "span": {
+            "end": {
+              "col": 80,
+              "line": 19
+            },
+            "start": {
+              "col": 1,
+              "line": 19
+            }
+          },
           "text": "// Run calls what the project declares, what it does not, and a function value."
         }
       ],
       "file": {
+        "attributes": {
+          "blocks": [
+            {
+              "keyword": "const",
+              "line": 17,
+              "specs": [
+                {
+                  "keys": [],
+                  "line": 17,
+                  "names": [
+                    "label"
+                  ],
+                  "public": false
+                }
+              ]
+            }
+          ]
+        },
         "path": "calls.go"
       },
       "functions": [
@@ -69,10 +101,10 @@
             ],
             "results": []
           },
-          "statements": 7,
+          "statements": 8,
           "symbol": ".::Run#function",
-          "tokens": 56,
-          "top_level": 6
+          "tokens": 64,
+          "top_level": 7
         }
       ],
       "modules": [
@@ -181,75 +213,105 @@
               "span": {
                 "end": {
                   "col": 8,
-                  "line": 18
+                  "line": 21
                 },
                 "start": {
                   "col": 4,
-                  "line": 18
+                  "line": 21
                 }
               },
               "to": "sync::Mutex::Lock"
             },
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
               "span": {
                 "end": {
                   "col": 15,
-                  "line": 19
+                  "line": 22
                 },
                 "start": {
                   "col": 4,
-                  "line": 19
+                  "line": 22
                 }
               },
               "to": "strings::Builder::WriteString"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
               "span": {
                 "end": {
                   "col": 26,
-                  "line": 19
+                  "line": 22
                 },
                 "start": {
                   "col": 20,
-                  "line": 19
+                  "line": 22
                 }
               },
               "to": "fmt::Sprint"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
               "span": {
                 "end": {
                   "col": 30,
-                  "line": 19
+                  "line": 22
                 },
                 "start": {
                   "col": 27,
-                  "line": 19
+                  "line": 22
                 }
               },
               "to": "len"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "function": {
+                    "end": {
+                      "col": 43,
+                      "line": 23
+                    },
+                    "start": {
+                      "col": 13,
+                      "line": 23
+                    }
+                  }
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
               "span": {
                 "end": {
                   "col": 7,
-                  "line": 20
+                  "line": 23
                 },
                 "start": {
                   "col": 4,
-                  "line": 20
+                  "line": 23
                 }
               },
               "to": "testing::T::Run"
@@ -260,43 +322,90 @@
               "span": {
                 "end": {
                   "col": 39,
-                  "line": 20
+                  "line": 23
                 },
                 "start": {
                   "col": 34,
-                  "line": 20
+                  "line": 23
                 }
               },
               "to": ".::local"
             },
             {
-              "external": true,
-              "kind": "call",
-              "resolution": "semantic",
-              "span": {
-                "end": {
-                  "col": 16,
-                  "line": 22
+              "arguments": [
+                {
+                  "constant": true
                 },
-                "start": {
-                  "col": 13,
-                  "line": 22
-                }
-              },
-              "to": "errors::New"
-            },
-            {
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
               "span": {
                 "end": {
                   "col": 7,
-                  "line": 23
+                  "line": 24
+                },
+                "start": {
+                  "col": 4,
+                  "line": 24
+                }
+              },
+              "to": "testing::T::Run"
+            },
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 13,
+                  "line": 24
+                },
+                "start": {
+                  "col": 8,
+                  "line": 24
+                }
+              },
+              "to": ".::label"
+            },
+            {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 26
+                },
+                "start": {
+                  "col": 13,
+                  "line": 26
+                }
+              },
+              "to": "errors::New"
+            },
+            {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 7,
+                  "line": 27
                 },
                 "start": {
                   "col": 2,
-                  "line": 23
+                  "line": 27
                 }
               },
               "to": "panic"
@@ -398,15 +507,43 @@
           "visibility": "private"
         },
         {
-          "doc": "Run calls what the project declares, what it does not, and a function value.",
+          "doc": "label is a named constant: Go states it as a constant argument.",
           "extent": {
             "end": {
-              "col": 2,
-              "line": 24
+              "col": 21,
+              "line": 17
             },
             "start": {
               "col": 1,
               "line": 16
+            }
+          },
+          "file": "calls.go",
+          "id": ".::label#const",
+          "kind": "const",
+          "name": "label",
+          "span": {
+            "end": {
+              "col": 21,
+              "line": 17
+            },
+            "start": {
+              "col": 7,
+              "line": 17
+            }
+          },
+          "visibility": "private"
+        },
+        {
+          "doc": "Run calls what the project declares, what it does not, and a function value.",
+          "extent": {
+            "end": {
+              "col": 2,
+              "line": 28
+            },
+            "start": {
+              "col": 1,
+              "line": 19
             }
           },
           "file": "calls.go",
@@ -416,11 +553,11 @@
           "span": {
             "end": {
               "col": 2,
-              "line": 24
+              "line": 28
             },
             "start": {
               "col": 1,
-              "line": 17
+              "line": 20
             }
           },
           "visibility": "public"

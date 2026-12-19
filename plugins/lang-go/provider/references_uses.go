@@ -17,6 +17,10 @@ type uses struct {
 	seen    map[usage]bool
 	list    []usage
 	all     []occurrence
+	// current is the call whose callee is being recorded.
+	current *ast.CallExpr
+	// joined are the arguments of the calls that call a call: f(a)(b) names f, and b is among its arguments.
+	joined map[*ast.CallExpr][]ast.Expr
 }
 
 type usage struct {
@@ -31,6 +35,8 @@ type occurrence struct {
 	usage
 	at       ast.Node
 	external bool
+	// args are the arguments of a call reference.
+	args []ast.Expr
 }
 
 func (w *uses) Visit(n ast.Node) ast.Visitor {
@@ -71,6 +77,14 @@ func (w *uses) Visit(n ast.Node) ast.Visitor {
 // call records the callee of a call, or of a conversion, and marks it so the
 // walk does not count it a second time as a plain reference.
 func (w *uses) call(n *ast.CallExpr) {
+	w.current = n
+	defer func() { w.current = nil }()
+	if inner, ok := ast.Unparen(callee(n.Fun)).(*ast.CallExpr); ok {
+		if w.joined == nil {
+			w.joined = map[*ast.CallExpr][]ast.Expr{}
+		}
+		w.joined[inner] = append(append([]ast.Expr{}, n.Args...), w.joined[n]...)
+	}
 	switch f := callee(n.Fun).(type) {
 	case *ast.Ident:
 		w.handled[f] = true
@@ -174,7 +188,7 @@ func (w *uses) outside(kind string, fn *types.Func, on types.Type, at ast.Node) 
 // project.
 func (w *uses) outsideName(kind, to string, at ast.Node) {
 	if kind == referenceCall {
-		w.all = append(w.all, occurrence{usage: usage{kind, to}, at: at, external: true})
+		w.all = append(w.all, occurrence{usage: usage{kind, to}, at: at, external: true, args: w.arguments()})
 	}
 }
 
@@ -212,11 +226,23 @@ func (w *uses) assigned(e ast.Expr) {
 // occurrence.
 func (w *uses) add(kind, to string, at ast.Node) {
 	u := usage{kind, to}
-	w.all = append(w.all, occurrence{usage: u, at: at})
+	use := occurrence{usage: u, at: at}
+	if kind == referenceCall {
+		use.args = w.arguments()
+	}
+	w.all = append(w.all, use)
 	if !w.seen[u] {
 		w.seen[u] = true
 		w.list = append(w.list, u)
 	}
+}
+
+// arguments are those of the call being recorded, with the ones of the calls that call it.
+func (w *uses) arguments() []ast.Expr {
+	if w.current == nil {
+		return nil
+	}
+	return append(append([]ast.Expr{}, w.current.Args...), w.joined[w.current]...)
 }
 
 // callee strips parentheses and explicit type arguments from a call's function.

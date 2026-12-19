@@ -197,6 +197,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | field | type | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `branches` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `calls` | native | `{"items":{"type":"object"},"type":"array"}` | all | calls | docs/rules/attributes.md | 1 | host |
 | `forwards_to` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | Fowler, Refactoring, Middle Man and Inline Function; the forwards_to of the provider's function summary (ucm/function.rs) | 1 | host |
 | `manual_assertions` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `max_nesting` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -205,6 +206,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `top_level` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
 
 - `branches`: the number of branches of the control flow
+- `calls`: the calls the function holds, in source order, one for each place: a reference as `select: reference` reads it, `from` left out. The calls of a closure written inside it are its own
 - `forwards_to`: the symbol the body only forwards its work to (one call whose result it returns, or one read for a variable), as the provider resolves it; null when there is none
 - `manual_assertions`: the assertions written by hand in a test body
 - `max_nesting`: the deepest nesting of the body
@@ -340,7 +342,9 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 | field | type | value schema | languages | capability | citation | version | defined by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| `arguments` | native | `{"items":{"additionalProperties":false,"properties":{"constant":{"type":"boolean"},"function":{"type":"boolean"}},"type":"object"},"type":"array"}` | all | calls | docs/rules/attributes.md | 1 | host |
 | `col` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| `enclosing` | native | `{"items":{"type":"object"},"type":"array"}` | all | calls | docs/rules/attributes.md | 1 | host |
 | `file` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `from` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"properties":{"external":{"type":"boolean"},"id":{"type":"string"},"kind":{"const":"module"},"module":{"type":"string"},"name":{"type":"string"},"qualified_name":{"type":"string"}},"type":"object"}]}` | all |  | docs/rules/attributes.md | 2 | host |
 | `id` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
@@ -349,7 +353,9 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `resolution` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
 | `to` | native | `{"type":["object","null"]}` | all |  | docs/rules/attributes.md | 2 | host |
 
+- `arguments`: the arguments of a call, in order: whether each is a compile-time constant or a literal (Go states named constants too), and whether it is a function literal; those of the calls that call it join a curried call (`f(a)(b)`); empty for any other kind
 - `col`: the column of the identifier that names the target
+- `enclosing`: the calls whose function-literal argument contains the place, innermost first, each as a call of `calls`; one for each place a call is written
 - `file`: the path of the file the reference stands in
 - `from`: the declaration that holds the place, a symbol with the fields the check reads of one; at the top level of a file the module, `{kind: module, id, module, name, qualified_name, external}`, never null
 - `id`: `<from>#<kind>#<qualified_name>#<n>`, `n` counting equal ones in the holder; a module holds by the path of its file

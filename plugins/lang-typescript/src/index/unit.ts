@@ -15,6 +15,7 @@ import { type ReferenceSink, Uses } from "../references.ts";
 import type { Reach } from "../visibility.ts";
 import { hold } from "../sdk/server.ts";
 import type {
+  Argument,
   Fragment,
   Holder,
   ReferenceKind,
@@ -75,6 +76,7 @@ export class Unit implements ReferenceSink {
     resolution: Resolution,
     when?: When,
     external?: boolean,
+    args?: Argument[],
   ): void {
     const owner = "symbol" in from ? from.symbol : from.module;
     const key = `${kind}\0${owner}\0${to}\0${JSON.stringify(span)}\0${when ?? ""}`;
@@ -87,6 +89,7 @@ export class Unit implements ReferenceSink {
       span,
       ...(when === "load" ? { when } : {}),
       ...(external === true ? { external } : {}),
+      ...(args !== undefined && args.length > 0 ? { arguments: args } : {}),
     });
     if (kind === "import" && resolution === "syntactic" && !to.startsWith("node:")) this.unresolved++;
     if (kind !== "import" && external !== true && resolution !== "unresolved") {

@@ -199,6 +199,14 @@
               "to": "assert_eq!"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {
@@ -236,6 +244,10 @@
               "to": "assert_eq!"
             },
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {
@@ -273,6 +285,9 @@
               "to": "assert_eq!"
             },
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {
@@ -511,6 +526,14 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {
@@ -799,6 +822,14 @@
               "to": "assert_eq!"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {
@@ -956,6 +987,10 @@
               "to": "assert_eq!"
             },
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {
@@ -978,6 +1013,14 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {
@@ -1000,6 +1043,12 @@
           },
           "references": [
             {
+              "arguments": [
+                {},
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {
@@ -1022,6 +1071,10 @@
           },
           "references": [
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {
@@ -1044,6 +1097,12 @@
           },
           "references": [
             {
+              "arguments": [
+                {},
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {
@@ -1066,6 +1125,14 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {

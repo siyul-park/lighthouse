@@ -498,6 +498,14 @@ pub(super) const HOST: &[HostNative] = &[
         DEFINED,
     ),
     row(
+        AttributeSubject::Function,
+        "calls",
+        r#"{"type":"array","items":{"type":"object"}}"#,
+        "the calls the function holds, in source order, one for each place: a reference as `select: reference` reads it, `from` left out. The calls of a closure written inside it are its own",
+        DEFINED,
+    )
+    .gated(Capability::Calls),
+    row(
         AttributeSubject::Test,
         "nesting",
         r#"{"type":"integer"}"#,
@@ -751,6 +759,22 @@ pub(super) const HOST: &[HostNative] = &[
         "`<from>#<kind>#<qualified_name>#<n>`, `n` counting equal ones in the holder; a module holds by the path of its file",
         DEFINED,
     ),
+    row(
+        AttributeSubject::Reference,
+        "arguments",
+        r#"{"type":"array","items":{"type":"object","properties":{"constant":{"type":"boolean"},"function":{"type":"boolean"}},"additionalProperties":false}}"#,
+        "the arguments of a call, in order: whether each is a compile-time constant or a literal (Go states named constants too), and whether it is a function literal; those of the calls that call it join a curried call (`f(a)(b)`); empty for any other kind",
+        DEFINED,
+    )
+    .gated(Capability::Calls),
+    row(
+        AttributeSubject::Reference,
+        "enclosing",
+        r#"{"type":"array","items":{"type":"object"}}"#,
+        "the calls whose function-literal argument contains the place, innermost first, each as a call of `calls`; one for each place a call is written",
+        DEFINED,
+    )
+    .gated(Capability::Calls),
     row(
         AttributeSubject::Reference,
         "file",
@@ -1127,9 +1151,17 @@ pub(super) struct HostNative {
     schema: &'static str,
     version: u32,
     citation: &'static str,
+    /// What the provider must be able to do for the value to exist.
+    capability: Option<Capability>,
 }
 
 impl HostNative {
+    /// The row, for providers that declare `capability`.
+    const fn gated(mut self, capability: Capability) -> Self {
+        self.capability = Some(capability);
+        self
+    }
+
     /// The row at `version`: its schema changed.
     const fn revised(mut self, version: u32) -> Self {
         self.version = version;
@@ -1148,8 +1180,9 @@ pub(super) fn natives() -> Vec<Native> {
             version: row.version,
             // A directive is read from a comment, which only a language that
             // declares its comment syntax has.
-            capability: (row.subject == AttributeSubject::Directive)
-                .then_some(Capability::Comments),
+            capability: row.capability.or_else(|| {
+                (row.subject == AttributeSubject::Directive).then_some(Capability::Comments)
+            }),
             languages: Languages::All,
             citation: row.citation.to_owned(),
             by: Observer::Host,
@@ -1171,5 +1204,6 @@ const fn row(
         schema,
         version: 1,
         citation,
+        capability: None,
     }
 }

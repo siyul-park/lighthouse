@@ -13,6 +13,7 @@ fn reference(when: When) -> Reference {
         span: Span { start: at, end: at },
         when,
         external: false,
+        arguments: Vec::new(),
     }
 }
 

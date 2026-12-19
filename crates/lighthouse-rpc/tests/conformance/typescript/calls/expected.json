@@ -121,6 +121,24 @@
               "to": "src/calls.test::local#function"
             },
             {
+              "arguments": [
+                {},
+                {
+                  "constant": true
+                },
+                {
+                  "function": {
+                    "end": {
+                      "col": 40,
+                      "line": 9
+                    },
+                    "start": {
+                      "col": 32,
+                      "line": 9
+                    }
+                  }
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -153,6 +171,12 @@
               "to": "vitest::vi::fn"
             },
             {
+              "arguments": [
+                {},
+                {
+                  "constant": true
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -169,6 +193,9 @@
               "to": "node:path::join"
             },
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -185,6 +212,9 @@
               "to": "node:fs::readFileSync"
             },
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -201,6 +231,20 @@
               "to": "console::log"
             },
             {
+              "arguments": [
+                {
+                  "function": {
+                    "end": {
+                      "col": 26,
+                      "line": 14
+                    },
+                    "start": {
+                      "col": 14,
+                      "line": 14
+                    }
+                  }
+                }
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {

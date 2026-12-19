@@ -450,6 +450,14 @@ fn reference(from: &core::Node, e: wire::Reference) -> core::Reference {
             wire::When::Load => core::When::Load,
         },
         external: e.external,
+        arguments: e
+            .arguments
+            .into_iter()
+            .map(|a| core::Argument {
+                constant: a.constant,
+                function: a.function.map(span),
+            })
+            .collect(),
     }
 }
 

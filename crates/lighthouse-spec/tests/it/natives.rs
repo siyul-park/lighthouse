@@ -179,8 +179,79 @@ fn a_rule_needs_what_its_provider_must_do_for_the_natives_it_reads_to_exist() {
         )
     };
 
-    assert_eq!(needs("lines"), (true, true, true));
+    assert_eq!(needs("lines"), (true, true, false));
     assert_eq!(needs("path"), (false, false, false));
+}
+
+#[test]
+fn fix_capabilities_follow_what_the_fix_reads_and_the_check_ones_what_the_check_reads() {
+    use lighthouse_model::ucm::{Capability, Requirement};
+    use lighthouse_spec::Catalog;
+    use lighthouse_test_support::catalog::rule_with;
+
+    let rule = |check: &str, edit: &str| {
+        format!(
+            "  check:
+    type: cel
+    select: file
+    where: '{check}'
+    message: m
+  fix:
+    safety: safe
+    type: cel
+    edits: \"[replace(request.finding.span, string({edit}))]\"
+  examples:
+    - name: bad
+      language: go
+      kind: invalid
+      files: [{{ path: a.go, body: 'package a' }}]
+      expect: [{{ line: 1 }}]
+      fixed: [{{ path: a.go, body: 'b' }}]
+    - name: good
+      language: go
+      kind: valid
+      files: [{{ path: a.go, body: 'package b' }}]
+"
+        )
+    };
+    let env = lighthouse_test_support::cel();
+    let natives = env
+        .natives()
+        .iter()
+        .cloned()
+        .map(|mut n| {
+            if n.subject == AttributeSubject::File && n.field == "lines" {
+                n.capability = Some(Capability::Extent);
+            }
+            n
+        })
+        .collect();
+    let env = env.with_natives(natives);
+    let needs = |check: &str, edit: &str| {
+        let catalog = Catalog::from_files(rule_with(&rule(check, edit)), &env).unwrap();
+        let rule = catalog.rule("p/a").unwrap();
+        (
+            rule.check_requirements(None, None)
+                .contains(&Requirement::Capability(Capability::Extent)),
+            rule.fix_requirements(None, None)
+                .contains(&Requirement::Capability(Capability::Extent)),
+        )
+    };
+
+    let catalog =
+        Catalog::from_files(rule_with(&rule("true", "request.file.lines")), &env).unwrap();
+    let uses = catalog.rule("p/a").unwrap().attribute_use();
+    assert_eq!(uses.fix_capabilities(), [Capability::Extent]);
+    assert!(uses.capabilities().is_empty());
+    assert_eq!(needs("true", "request.file.lines"), (false, true));
+    assert_eq!(
+        needs("object.lines > 1", "request.file.path"),
+        (true, false)
+    );
+    assert_eq!(
+        needs("object.lines > 1", "request.file.lines"),
+        (true, true)
+    );
 }
 
 #[test]

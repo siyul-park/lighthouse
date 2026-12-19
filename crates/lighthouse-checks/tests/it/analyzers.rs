@@ -68,6 +68,7 @@ fn call(from: &Symbol, to: &Symbol) -> Reference {
         span: Span::at(1, 1),
         when: Default::default(),
         external: false,
+        arguments: Vec::new(),
     }
 }
 

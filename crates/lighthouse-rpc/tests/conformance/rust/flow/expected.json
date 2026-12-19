@@ -604,6 +604,20 @@
               "to": "count"
             },
             {
+              "arguments": [
+                {
+                  "function": {
+                    "end": {
+                      "col": 10,
+                      "line": 91
+                    },
+                    "start": {
+                      "col": 17,
+                      "line": 85
+                    }
+                  }
+                }
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {
@@ -663,6 +677,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {
@@ -685,6 +702,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {

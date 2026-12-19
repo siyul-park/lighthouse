@@ -14,6 +14,10 @@ use crate::{AttributeSubject, FieldRead};
 pub struct AttributeUse {
     /// The fields the rule's expressions read of nodes.
     pub(crate) reads: Vec<FieldRead>,
+    /// The part of `reads` that its check makes, and the part its fix makes: a
+    /// field read by both is in both.
+    pub(crate) check_reads: Vec<FieldRead>,
+    pub(crate) fix_reads: Vec<FieldRead>,
     /// The attributes of the file its command lines name, in the form
     /// `{{ request.file.<name> }}`; each is among `reads` too.
     pub(crate) holes: Vec<String>,
@@ -38,8 +42,10 @@ pub struct AttributeUse {
     /// The natives the reads name, directly or through the attributes they
     /// read, as `<subject>.<field>` with the version of each.
     pub(crate) natives: Vec<(String, u32)>,
-    /// What a provider must be able to do for those natives to exist.
+    /// What a provider must be able to do for the natives its check reads to
+    /// exist, and for those its fix reads.
     pub(crate) capabilities: Vec<Capability>,
+    pub(crate) fix_capabilities: Vec<Capability>,
     /// What each block that judges a language on its own reads (`""`: the
     /// rule's own), settled alike; empty when the rule has only its own.
     /// This value, the union, is what the rule means.
@@ -107,6 +113,12 @@ impl AttributeUse {
     /// What a provider must be able to do for the natives read to exist.
     pub fn capabilities(&self) -> &[Capability] {
         &self.capabilities
+    }
+
+    /// What a provider must be able to do for the natives the fix reads to
+    /// exist.
+    pub fn fix_capabilities(&self) -> &[Capability] {
+        &self.fix_capabilities
     }
 
     /// How the attributes compute in every language, none when there are none.

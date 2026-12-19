@@ -259,6 +259,7 @@ impl World {
             span: Span::at(1, 1),
             when: Default::default(),
             external: false,
+            arguments: Vec::new(),
         });
     }
 
@@ -503,6 +504,7 @@ impl World {
                                     span: Span::at(1, 1),
                                     when: Default::default(),
                                     external: false,
+                                    arguments: Vec::new(),
                                 }),
                         )
                         .chain(
@@ -517,6 +519,7 @@ impl World {
                                     span: i.line.map_or_else(|| Span::at(1, 1), at),
                                     when: Default::default(),
                                     external: false,
+                                    arguments: Vec::new(),
                                 }),
                         )
                         .collect(),

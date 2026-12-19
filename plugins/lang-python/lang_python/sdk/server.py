@@ -6,7 +6,7 @@ from typing import Any, BinaryIO, Protocol
 
 from lang_python.sdk.wire import Holder, Node, Reference
 
-PROTOCOL_VERSION = "0.14"
+PROTOCOL_VERSION = "0.15"
 
 PARSE_ERROR = -32700
 METHOD_NOT_FOUND = -32601

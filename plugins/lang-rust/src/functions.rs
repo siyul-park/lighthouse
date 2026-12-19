@@ -8,7 +8,7 @@ pub(crate) mod signature;
 
 use std::collections::{HashMap, HashSet};
 
-use lighthouse_protocol::{Flow, FlowKind, ReferenceKind, Resolution, Span, SymbolKind};
+use lighthouse_protocol::{Argument, Flow, FlowKind, ReferenceKind, Resolution, Span, SymbolKind};
 use syn::{
     BinOp, Block, Expr, ExprCall, ExprClosure, ExprIf, ExprMatch, ExprMethodCall, ExprPath,
     ExprStruct, Item, Local, Member, Pat, Stmt, UnOp,
@@ -57,6 +57,8 @@ pub struct Occurrence {
     pub span: Span,
     /// The target is declared outside the project.
     pub external: bool,
+    /// The arguments of a call.
+    pub arguments: Vec<Argument>,
 }
 
 /// A call or reference found in a body.
@@ -104,6 +106,10 @@ struct Walker<'i> {
     assigned: bool,
     nested: Vec<syn::ItemFn>,
     tails: HashSet<*const ExprMatch>,
+    /// The arguments of the call being recorded.
+    args: Vec<Argument>,
+    /// The arguments of the calls that call the one being read: `f(a)(b)` names `f`, and `b` is among its arguments.
+    joined: Vec<Argument>,
 }
 
 impl<'ast> Visit<'ast> for Walker<'_> {
@@ -369,12 +375,22 @@ impl<'i> Walker<'i> {
             resolution,
             span: ident_span(self.file, at),
             external: false,
+            arguments: self.arguments_of(kind),
         });
         if self
             .seen
             .insert((kind == ReferenceKind::Call, to.clone(), guess))
         {
             self.uses.push(Use { to, resolution });
+        }
+    }
+
+    /// The arguments a use states: those of the call being recorded, for a call.
+    fn arguments_of(&self, kind: ReferenceKind) -> Vec<Argument> {
+        if kind == ReferenceKind::Call {
+            self.args.clone()
+        } else {
+            Vec::new()
         }
     }
 
@@ -393,6 +409,7 @@ impl<'i> Walker<'i> {
             resolution,
             span: ident_span(self.file, at),
             external,
+            arguments: self.args.clone(),
         });
     }
 
@@ -486,6 +503,8 @@ impl<'i> Walker<'i> {
             assigned: false,
             nested: Vec::new(),
             tails: HashSet::new(),
+            args: Vec::new(),
+            joined: Vec::new(),
         }
     }
 }

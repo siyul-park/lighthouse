@@ -58,6 +58,23 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "function": {
+                    "end": {
+                      "col": 2,
+                      "line": 7
+                    },
+                    "start": {
+                      "col": 17,
+                      "line": 3
+                    }
+                  }
+                }
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {
@@ -74,6 +91,23 @@
               "when": "load"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "function": {
+                    "end": {
+                      "col": 4,
+                      "line": 6
+                    },
+                    "start": {
+                      "col": 19,
+                      "line": 4
+                    }
+                  }
+                }
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {
@@ -90,6 +124,14 @@
               "when": "load"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -105,6 +147,11 @@
               "to": "src/calc::sub#function"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -311,6 +358,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -349,6 +399,23 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "function": {
+                    "end": {
+                      "col": 2,
+                      "line": 27
+                    },
+                    "start": {
+                      "col": 17,
+                      "line": 17
+                    }
+                  }
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -366,6 +433,23 @@
               "when": "load"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "function": {
+                    "end": {
+                      "col": 4,
+                      "line": 20
+                    },
+                    "start": {
+                      "col": 14,
+                      "line": 18
+                    }
+                  }
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -383,6 +467,9 @@
               "when": "load"
             },
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -398,6 +485,14 @@
               "to": "src/calc.test::check#function"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -413,6 +508,23 @@
               "to": "src/calc::add#function"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "function": {
+                    "end": {
+                      "col": 4,
+                      "line": 26
+                    },
+                    "start": {
+                      "col": 22,
+                      "line": 22
+                    }
+                  }
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -430,6 +542,23 @@
               "when": "load"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "function": {
+                    "end": {
+                      "col": 6,
+                      "line": 25
+                    },
+                    "start": {
+                      "col": 22,
+                      "line": 23
+                    }
+                  }
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -447,6 +576,9 @@
               "when": "load"
             },
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -463,6 +595,14 @@
               "to": "vitest::expect"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -500,6 +640,23 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "function": {
+                    "end": {
+                      "col": 2,
+                      "line": 31
+                    },
+                    "start": {
+                      "col": 14,
+                      "line": 29
+                    }
+                  }
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -517,6 +674,9 @@
               "when": "load"
             },
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -585,6 +745,23 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "function": {
+                    "end": {
+                      "col": 2,
+                      "line": 37
+                    },
+                    "start": {
+                      "col": 13,
+                      "line": 33
+                    }
+                  }
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -617,6 +794,9 @@
               "to": "src/calc.test::rows#const"
             },
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -633,6 +813,10 @@
               "to": "vitest::expect"
             },
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -670,6 +854,23 @@
           },
           "references": [
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "function": {
+                    "end": {
+                      "col": 2,
+                      "line": 43
+                    },
+                    "start": {
+                      "col": 15,
+                      "line": 39
+                    }
+                  }
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -687,6 +888,14 @@
               "when": "load"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                },
+                {
+                  "constant": true
+                }
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {
@@ -702,6 +911,11 @@
               "to": "src/calc::add#function"
             },
             {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "semantic",
@@ -725,6 +939,24 @@
           },
           "references": [
             {
+              "arguments": [
+                {},
+                {
+                  "constant": true
+                },
+                {
+                  "function": {
+                    "end": {
+                      "col": 2,
+                      "line": 47
+                    },
+                    "start": {
+                      "col": 30,
+                      "line": 45
+                    }
+                  }
+                }
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -742,6 +974,9 @@
               "when": "load"
             },
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -758,6 +993,10 @@
               "to": "vitest::expect"
             },
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {

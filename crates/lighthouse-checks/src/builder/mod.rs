@@ -32,6 +32,7 @@ use crate::{
 
 mod api;
 pub(crate) mod call_cycle;
+mod calls;
 pub(crate) mod cohesion;
 pub(crate) mod effective;
 mod file_fields;
@@ -90,6 +91,8 @@ pub(crate) struct Builder<'a> {
     related: RefCell<BTreeMap<(SymbolId, usize), Value>>,
     /// What each file needs of its own declarations as it loads, found once.
     loads: RefCell<BTreeMap<PathBuf, Rc<Vec<LoadNeed>>>>,
+    /// The distinct calls of each file read, once.
+    calls: RefCell<BTreeMap<PathBuf, Rc<calls::FileCalls>>>,
     /// How many related nodes were built: one per node and hop, which a test
     /// holds.
     #[cfg(test)]
@@ -163,6 +166,7 @@ impl<'a> Builder<'a> {
             directives: None,
             declared: RefCell::default(),
             related: RefCell::default(),
+            calls: RefCell::default(),
             loads: RefCell::default(),
             #[cfg(test)]
             related_builds: std::cell::Cell::default(),
@@ -300,6 +304,12 @@ impl<'a> Builder<'a> {
     /// expressions read of it. A module holds as `base::reference` has it.
     pub(crate) fn reference(&self, reference: &Reference, file: &Path, id: &str) -> Value {
         let mut value = base::reference(self.project, reference, file, id);
+        if self.needs.field("arguments") {
+            value["arguments"] = calls::arguments(&reference.arguments);
+        }
+        if self.needs.field("enclosing") {
+            value["enclosing"] = self.enclosing(file, reference.span);
+        }
         if let Node::Symbol(from) = &reference.from
             && let Some(symbol) = self.project.symbol(from)
         {
@@ -468,6 +478,9 @@ impl<'a> Builder<'a> {
         }
         if needs.field("tests") {
             map.insert("tests".to_owned(), self.tests(symbol));
+        }
+        if needs.field("calls") && summary.get().is_some() {
+            map.insert("calls".to_owned(), self.calls(symbol));
         }
         if needs.field("span") {
             map.insert(

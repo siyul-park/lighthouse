@@ -332,6 +332,28 @@
         },
         {
           "flow": [],
+          "max_nesting": 1,
+          "params": 1,
+          "returns": 1,
+          "signature": {
+            "params": [
+              {
+                "text": "Vec<u32>"
+              }
+            ],
+            "results": [
+              {
+                "text": "u32"
+              }
+            ]
+          },
+          "statements": 2,
+          "symbol": "calls::arguments#function",
+          "tokens": 27,
+          "top_level": 2
+        },
+        {
+          "flow": [],
           "max_nesting": 0,
           "params": 1,
           "returns": 1,
@@ -529,6 +551,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {
@@ -581,6 +606,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {
@@ -603,6 +631,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {
@@ -625,6 +656,9 @@
           },
           "references": [
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "syntactic",
               "span": {
@@ -662,6 +696,9 @@
               "to": "collect"
             },
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "unresolved",
               "span": {
@@ -946,6 +983,10 @@
               "to": "parse"
             },
             {
+              "arguments": [
+                {},
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -962,6 +1003,9 @@
               "to": "std::mem::swap"
             },
             {
+              "arguments": [
+                {}
+              ],
               "external": true,
               "kind": "call",
               "resolution": "syntactic",
@@ -1037,6 +1081,110 @@
                 }
               },
               "to": "todo!"
+            }
+          ]
+        },
+        {
+          "from": {
+            "symbol": "calls::arguments#function"
+          },
+          "references": [
+            {
+              "arguments": [
+                {
+                  "constant": true
+                }
+              ],
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 103
+                },
+                "start": {
+                  "col": 5,
+                  "line": 103
+                }
+              },
+              "to": "calls::helper#function"
+            },
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 45,
+                  "line": 104
+                },
+                "start": {
+                  "col": 42,
+                  "line": 104
+                }
+              },
+              "to": "sum"
+            },
+            {
+              "arguments": [
+                {
+                  "function": {
+                    "end": {
+                      "col": 40,
+                      "line": 104
+                    },
+                    "start": {
+                      "col": 27,
+                      "line": 104
+                    }
+                  }
+                }
+              ],
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 26,
+                  "line": 104
+                },
+                "start": {
+                  "col": 23,
+                  "line": 104
+                }
+              },
+              "to": "map"
+            },
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 20,
+                  "line": 104
+                },
+                "start": {
+                  "col": 11,
+                  "line": 104
+                }
+              },
+              "to": "into_iter"
+            },
+            {
+              "arguments": [
+                {}
+              ],
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 37,
+                  "line": 104
+                },
+                "start": {
+                  "col": 31,
+                  "line": 104
+                }
+              },
+              "to": "calls::helper#function"
             }
           ]
         }
@@ -1538,6 +1686,33 @@
             "start": {
               "col": 1,
               "line": 89
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "extent": {
+            "end": {
+              "col": 2,
+              "line": 105
+            },
+            "start": {
+              "col": 1,
+              "line": 102
+            }
+          },
+          "file": "src/lib.rs",
+          "id": "calls::arguments#function",
+          "kind": "function",
+          "name": "arguments",
+          "span": {
+            "end": {
+              "col": 2,
+              "line": 105
+            },
+            "start": {
+              "col": 1,
+              "line": 102
             }
           },
           "visibility": "public"

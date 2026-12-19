@@ -81,6 +81,7 @@ impl Spec {
             span: at(40 + self.shift),
             when: Default::default(),
             external: false,
+            arguments: Vec::new(),
         };
         let mut references: Vec<Reference> = self.calls.iter().map(|(f, t)| call(f, t)).collect();
         references.extend(self.imports.iter().map(|to| Reference {
@@ -91,6 +92,7 @@ impl Spec {
             span: at(1 + self.shift),
             when: Default::default(),
             external: false,
+            arguments: Vec::new(),
         }));
         Fragment {
             files: vec![File {

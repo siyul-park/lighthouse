@@ -161,6 +161,9 @@
               "to": "src/ns::Shapes::Circle#type"
             },
             {
+              "arguments": [
+                {}
+              ],
               "kind": "call",
               "resolution": "semantic",
               "span": {

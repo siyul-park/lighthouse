@@ -47,6 +47,7 @@ fn ring(size: usize) -> Fragment {
             span: Span::at(1, 1),
             when: Default::default(),
             external: false,
+            arguments: Vec::new(),
         })
         .collect();
     let places = (1..)
@@ -109,4 +110,159 @@ fn what_is_read_through_a_variable_is_built_once_per_hop_too() {
 
     assert_eq!(builds, kept);
     assert!(builds <= 6 * 3, "{builds}");
+}
+
+/// `f` of `a.go` holding the calls of `spans` (a call: its identifier, then
+/// the function literals among its arguments), each as a call of `Target`.
+fn holding(calls: &[(&str, Span, &[(bool, Option<Span>)])]) -> Project {
+    use lighthouse_model::ucm::Argument;
+    let id = SymbolId::new("m", &[], "f", SymbolKind::Function);
+    let symbol = Symbol {
+        id: id.clone(),
+        kind: SymbolKind::Function,
+        visibility: Visibility::Public,
+        owner: None,
+        file: "a.go".into(),
+        name: "f".to_owned(),
+        role: None,
+        optional: false,
+        type_ref: None,
+        embedded: false,
+        implementation: false,
+        implements: Vec::new(),
+    };
+    let references = calls
+        .iter()
+        .map(|(to, span, arguments)| Reference {
+            kind: ReferenceKind::Call,
+            from: Node::Symbol(id.clone()),
+            to: Target::Path((*to).to_owned()),
+            resolution: Resolution::Semantic,
+            span: *span,
+            when: Default::default(),
+            external: true,
+            arguments: arguments
+                .iter()
+                .map(|(constant, function)| Argument {
+                    constant: *constant,
+                    function: *function,
+                })
+                .collect(),
+        })
+        .collect();
+    let at = Position { line: 1, col: 1 };
+    Project::merge([Fragment {
+        files: vec![lighthouse_model::ucm::File {
+            path: PathBuf::from("a.go"),
+            lang: "go".to_owned(),
+            ..Default::default()
+        }],
+        places: vec![Place::new(id.clone(), Span { start: at, end: at })],
+        symbols: vec![symbol],
+        functions: vec![lighthouse_model::ucm::FunctionSummary {
+            symbol: id,
+            max_nesting: 0,
+            statements: 1,
+            top_level: 1,
+            params: 0,
+            returns: 0,
+            tokens: 3,
+            flow: Vec::new(),
+            forwards_to: None,
+            signature: Default::default(),
+            events: Vec::new(),
+            manual_assertions: 0,
+            constructs: false,
+            configures: None,
+        }],
+        references,
+        ..Fragment::default()
+    }])
+}
+
+fn lines(from: u32, to: u32) -> Span {
+    Span {
+        start: Position { line: from, col: 1 },
+        end: Position { line: to, col: 1 },
+    }
+}
+
+/// A function literal from line `from` to line `to`, written after the callee.
+fn literal(from: u32, to: u32) -> Span {
+    Span {
+        start: Position { line: from, col: 5 },
+        end: Position { line: to, col: 2 },
+    }
+}
+
+fn function_of(project: &Project, source: &str) -> serde_json::Value {
+    let ws = Workspace::new(".");
+    let indexes = Computed::new(project, &ws);
+    let env = lighthouse_spec::Env::standard()
+        .unwrap()
+        .with_natives(crate::native::host());
+    let needs = Needs::of(&env, [source], []);
+    let over = Over {
+        model: project,
+        indexes: &indexes,
+        ws: &ws,
+    };
+    let builder = Builder::over(over, &needs, "go");
+    builder.function(project.symbols().next().unwrap()).unwrap()
+}
+
+#[test]
+fn a_function_holds_its_calls_with_the_calls_that_enclose_each() {
+    let project = holding(&[
+        (
+            "t::run",
+            lines(1, 1),
+            &[(true, None), (false, Some(literal(1, 6)))],
+        ),
+        ("t::poll", lines(2, 2), &[(false, Some(literal(2, 5)))]),
+        ("t::check", lines(3, 3), &[]),
+        ("t::later", lines(8, 8), &[]),
+    ]);
+
+    let f = function_of(&project, "object.calls.size() > 0");
+
+    let names = |call: &serde_json::Value| call["to"]["qualified_name"].clone();
+    let calls = f["calls"].as_array().unwrap();
+    assert_eq!(
+        calls.iter().map(names).collect::<Vec<_>>(),
+        ["t::run", "t::poll", "t::check", "t::later"]
+    );
+    assert_eq!(
+        calls[0]["arguments"],
+        serde_json::json!([{ "constant": true, "function": false }, { "constant": false, "function": true }])
+    );
+    let enclosing = |at: usize| -> Vec<_> {
+        calls[at]["enclosing"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(names)
+            .collect()
+    };
+    assert_eq!(enclosing(2), ["t::poll", "t::run"], "innermost first");
+    assert_eq!(enclosing(1), ["t::run"]);
+    assert!(enclosing(0).is_empty() && enclosing(3).is_empty());
+}
+
+#[test]
+fn a_place_stated_by_several_guessed_calls_is_one_call() {
+    let project = holding(&[
+        ("t::a", lines(1, 1), &[]),
+        ("t::b", lines(1, 1), &[]),
+        ("t::c", lines(2, 2), &[]),
+    ]);
+
+    let f = function_of(&project, "object.calls.size() > 0");
+
+    let calls = f["calls"].as_array().unwrap();
+    assert_eq!(calls.len(), 2);
+    assert_eq!(
+        calls[0]["to"]["qualified_name"], "t::a",
+        "the first stated stands for the place"
+    );
 }

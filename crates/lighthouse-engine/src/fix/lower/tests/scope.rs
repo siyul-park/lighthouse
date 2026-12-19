@@ -45,6 +45,7 @@ fn import(text: &str, line: u32) -> Reference {
         span: span((line, 1), (line, u32::try_from(width).unwrap() + 1)),
         when: Default::default(),
         external: false,
+        arguments: Vec::new(),
     }
 }
 

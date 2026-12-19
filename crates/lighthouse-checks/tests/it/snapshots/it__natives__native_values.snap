@@ -278,7 +278,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     {
       "exempt": false,
       "line": 1,
-      "width": 3517
+      "width": 3577
     }
   ],
   "file.lines": 1,
@@ -305,6 +305,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   ],
   "file.test": false,
   "function.branches": 0,
+  "function.calls": [],
   "function.forwards_to": {
     "id": "m::Run#function"
   },
@@ -404,7 +405,9 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       "public_methods": 1
     }
   ],
+  "reference.arguments": [],
   "reference.col": 1,
+  "reference.enclosing": [],
   "reference.file": "m/a.ucm",
   "reference.from": {
     "id": "m::Run#function"

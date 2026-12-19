@@ -38,6 +38,7 @@ class Sink:
     def __init__(self):
         self.references: list[tuple[str, str, str, str]] = []
         self.loads: list[tuple[str, str, str]] = []
+        self.arguments: list[tuple[str, list]] = []
         self.implemented: list[tuple[str, str]] = []
 
     def implement(self, source, to):
@@ -45,21 +46,53 @@ class Sink:
 
     def reference(self, kind, source, to, span, resolution):
         self.references.append((kind, source.get("symbol") or source["module"], to.id, resolution))
+        if to.arguments:
+            self.arguments.append((to.id, list(to.arguments)))
 
     def load_reference(self, kind, source, to, span, resolution):
         self.reference(kind, source, to, span, resolution)
         self.loads.append((kind, source.get("symbol") or source["module"], to.id))
 
 
-def uses(rel: str = "lib/app.py", fence: bool = False):
-    model = model_of(FILES)
+def uses(rel: str = "lib/app.py", fence: bool = False, files: dict[str, str] | None = None):
+    model = model_of(files or FILES)
     sink = Sink()
     walker = Uses(model, model.file(rel), sink, fence)
     walker.run()
     return sink.references, walker
 
 
+def stated(rel: str, files: dict[str, str]) -> list[tuple[str, list]]:
+    model = model_of(files)
+    sink = Sink()
+    Uses(model, model.file(rel), sink, False).run()
+    return sink.arguments
+
+
 class UsesTests(unittest.TestCase):
+    def test_the_arguments_of_a_curried_call_join_the_call_that_names_the_function(self):
+        files = {
+            "lib/__init__.py": "",
+            "lib/util.py": "def each(*a): ...\n",
+            "lib/app.py": "from lib.util import each\n\n\ndef use(rows):\n    each(rows)('adds', lambda: 1)\n",
+        }
+        ((to, arguments),) = stated("lib/app.py", files)
+        self.assertEqual(to, "lib/util::each#function")
+        self.assertEqual([bool(a.get("constant")) for a in arguments], [False, True, False])
+        self.assertEqual([("function" in a) for a in arguments], [False, False, True])
+
+    def test_a_call_states_whether_each_argument_is_a_literal_and_where_a_lambda_is(self):
+        files = {
+            "lib/__init__.py": "",
+            "lib/util.py": "def helper(*a, **k): ...\n",
+            "lib/app.py": "from lib.util import helper\n\n\ndef use(x):\n    helper('a', -1, x, lambda: 1, key=2)\n",
+        }
+        ((to, arguments),) = stated("lib/app.py", files)
+        self.assertEqual(to, "lib/util::helper#function")
+        self.assertEqual([bool(a.get("constant")) for a in arguments], [True, True, False, False, True])
+        self.assertEqual([("function" in a) for a in arguments], [False, False, False, True, False])
+        self.assertEqual(arguments[3]["function"]["start"], {"line": 5, "col": 24})
+
     def test_uses_run(self):
         references, _ = uses()
         self.assertIn(("import", "lib/app", "lib/base", "semantic"), references)

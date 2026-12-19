@@ -68,6 +68,7 @@ function.max_nesting v1 {"type":"integer"}
 function.tokens v1 {"type":"integer"}
 function.branches v1 {"type":"integer"}
 function.manual_assertions v1 {"type":"integer"}
+function.calls v1 {"items":{"type":"object"},"type":"array"}
 test.nesting v1 {"type":"integer"}
 test.style v1 {"type":"string"}
 test.target_count v1 {"type":"integer"}
@@ -103,6 +104,8 @@ reference.resolution v1 {"type":"string"}
 reference.from v2 {"oneOf":[{"$ref":"#/$defs/symbol"},{"properties":{"external":{"type":"boolean"},"id":{"type":"string"},"kind":{"const":"module"},"module":{"type":"string"},"name":{"type":"string"},"qualified_name":{"type":"string"}},"type":"object"}]}
 reference.to v2 {"type":["object","null"]}
 reference.id v1 {"type":"string"}
+reference.arguments v1 {"items":{"additionalProperties":false,"properties":{"constant":{"type":"boolean"},"function":{"type":"boolean"}},"type":"object"},"type":"array"}
+reference.enclosing v1 {"items":{"type":"object"},"type":"array"}
 reference.file v1 {"type":"string"}
 reference.line v1 {"type":"integer"}
 reference.col v1 {"type":"integer"}

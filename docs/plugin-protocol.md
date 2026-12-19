@@ -1,10 +1,10 @@
-# Plugin protocol 0.14
+# Plugin protocol 0.15
 
 Normative contract between Lighthouse (the host) and a language plugin: a
 separate process that analyzes source in its own language with native tools.
 Rules and analyzers stay in the host; a plugin only turns files into
 the code model. The wire types are defined by
-[`protocol/schema/lighthouse-protocol-0.14.json`](../protocol/schema/lighthouse-protocol-0.14.json),
+[`protocol/schema/lighthouse-protocol-0.15.json`](../protocol/schema/lighthouse-protocol-0.15.json),
 generated from the `lighthouse-protocol` crate and checked in; where this text
 and the schema disagree, the schema wins. The wire model is separate from the
 host's internal model: internal changes are not protocol changes.
@@ -27,7 +27,7 @@ Key words MUST, SHOULD and MAY are used as in RFC 2119.
 
 ## Versioning
 
-`protocolVersion` is `"0.14"`. Host and plugin MUST agree exactly; a plugin that
+`protocolVersion` is `"0.15"`. Host and plugin MUST agree exactly; a plugin that
 receives another version answers `initialize` with an error, a host that
 receives another version refuses the plugin. Receivers MUST ignore unknown
 fields. Fields of protocol messages are camelCase (`protocolVersion`,
@@ -73,7 +73,7 @@ plugin. A future method, added with its first consumer: `lighthouse/embed` (`POS
 The shape is MCP's, with LSP's names for the workspace. Params:
 
 ```json
-{ "protocolVersion": "0.14",
+{ "protocolVersion": "0.15",
   "clientInfo": { "name": "lighthouse", "version": "0.1.0" },
   "workspaceFolders": [{ "uri": "file:///abs/root", "name": "root" }] }
 ```
@@ -83,7 +83,7 @@ percent-encoded as RFC 8089 and RFC 3986 say. A plugin turns the URI back into a
 in Rust, `net/url` in Go) and refuses anything else. Result:
 
 ```json
-{ "protocolVersion": "0.14",
+{ "protocolVersion": "0.15",
   "serverInfo": { "name": "lang-go", "version": "0.1.0" },
   "capabilities": {
     "languages": [{ "id": "go", "globs": ["**/*.go"], "priority": 0,
@@ -425,7 +425,7 @@ The host treats failures as follows, always turning them into
 holds, in source order, so a holder is stated once for a run of them. `from` is
 `{ "module": path }` or `{ "symbol": id }`: the declaration that holds the place, or the module
 of the file when the place is at its top level. A declaration may head several groups; the host
-reads them in order. Each reference is `{ kind, to, resolution, span, when?, external? }`: one
+reads them in order. Each reference is `{ kind, to, resolution, span, when?, external?, arguments? }`: one
 place where code names a declaration. A name used at several places is one reference per
 place; the host keeps them all, in the order of the files. `to` is a string: a module path, a full symbol id, or a kind-less id
 (`module::owner::name`) which the host resolves when it names exactly one symbol (for
@@ -439,6 +439,14 @@ so a host can rename it, and is required.
 | `write` | the name is assigned, incremented or deleted |
 | `type` | the name is in a type position, a conversion, a composite literal or a base |
 | `import` | an import as written; its target is a module |
+
+A `call` states its `arguments`, in order, as `{ constant?, function? }`: `constant` says the
+value is a compile-time constant or a literal (Go states named constants too, from `go/types`;
+the other languages state literals only), `function` is the span of the argument when it is a
+function literal (a closure, an arrow function, a lambda; a function passed by name is none).
+The host derives from these spans which calls enclose a place. The arguments of a call that is
+itself called (`f(a)(b)`, `it.each(rows)("name", fn)`) join those of the call that names the
+function: `[a, b]`. Calls of a macro state none.
 
 A provider with the capability `calls` states every call written with a name, whoever
 declares what it calls. A place states either the call of what is known, or its guesses by name

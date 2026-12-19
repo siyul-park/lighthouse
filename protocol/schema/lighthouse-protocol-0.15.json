@@ -19,6 +19,27 @@
       ],
       "type": "object"
     },
+    "Argument": {
+      "description": "One argument of a call.",
+      "properties": {
+        "constant": {
+          "description": "The value is a compile-time constant or a literal. Go states named\nconstants too (`go/types`); the other languages state literals only.",
+          "type": "boolean"
+        },
+        "function": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Span"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The span of the argument when it is a function literal (a closure, an\narrow function, a lambda): the host derives which calls enclose a place\nfrom these spans."
+        }
+      },
+      "type": "object"
+    },
     "Call": {
       "description": "Params and result types of one method.",
       "properties": {
@@ -1570,6 +1591,13 @@
     "Reference": {
       "description": "One place where code names a declaration: a call, a read, a write, a type\nuse or an import. A name used at several places is one reference per place.",
       "properties": {
+        "arguments": {
+          "description": "The arguments of a call, in order; none for any other kind and for a\ncall written without arguments. The capability `calls` states them.",
+          "items": {
+            "$ref": "#/$defs/Argument"
+          },
+          "type": "array"
+        },
         "external": {
           "description": "The target is declared outside the project, and is not looked up in it.\nThe provider says so; the host does not infer it.",
           "type": "boolean"

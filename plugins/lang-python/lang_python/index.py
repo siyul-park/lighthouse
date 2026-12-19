@@ -36,6 +36,8 @@ def _reference_of(kind: ReferenceKind, to: Target, span: Span, resolution: Resol
     reference: Reference = {"kind": kind, "to": to.id, "resolution": resolution, "span": span}
     if to.external:
         reference["external"] = True
+    if to.arguments:
+        reference["arguments"] = list(to.arguments)
     return reference
 
 
