@@ -112,9 +112,12 @@ fn what_is_read_through_a_variable_is_built_once_per_hop_too() {
     assert!(builds <= 6 * 3, "{builds}");
 }
 
-/// `f` of `a.go` holding the calls of `spans` (a call: its identifier, then
-/// the function literals among its arguments), each as a call of `Target`.
-fn holding(calls: &[(&str, Span, &[(bool, Option<Span>)])]) -> Project {
+/// A call written for a test: the name it calls, its place and its arguments
+/// (whether each is a constant, the span of a function literal).
+type Written<'a> = (&'a str, Span, &'a [(bool, Option<Span>)]);
+
+/// `f` of `a.go` holding the calls it is given, each as a call of `Target`.
+fn holding(calls: &[Written<'_>]) -> Project {
     use lighthouse_model::ucm::Argument;
     let id = SymbolId::new("m", &[], "f", SymbolKind::Function);
     let symbol = Symbol {
