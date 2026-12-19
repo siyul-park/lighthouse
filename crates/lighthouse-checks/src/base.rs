@@ -176,6 +176,14 @@ pub(crate) fn reference_ids<'a>(
 
 /// A reference as the expressions see it, standing in `file` with the `id`.
 pub(crate) fn reference(project: &dyn Model, r: &Reference, file: &Path, id: &str) -> Value {
+    let mut value = call(project, r, file, id);
+    value["from"] = graph_node(project, &r.from);
+    value
+}
+
+/// A reference as the calls a symbol holds are read: all of `reference` but
+/// the `from`, which is the symbol that holds it.
+pub(crate) fn call(project: &dyn Model, r: &Reference, file: &Path, id: &str) -> Value {
     let to = match &r.to {
         Target::Resolved(n) => graph_node(project, n),
         Target::Path(p) => {
@@ -194,7 +202,6 @@ pub(crate) fn reference(project: &dyn Model, r: &Reference, file: &Path, id: &st
     json!({
         "kind": r.kind.as_str(),
         "resolution": serde_json::to_value(r.resolution).unwrap_or(Value::Null),
-        "from": graph_node(project, &r.from),
         "to": to,
         "id": id,
         "file": path(file),

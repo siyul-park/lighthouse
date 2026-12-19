@@ -126,7 +126,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `call_cycle`: the ids of the symbols in its strongly connected component of the project call graph, ascending, when there are two or more or it calls itself; empty otherwise
 - `callees`: the symbols this one calls
 - `callers`: the symbols that call this one
-- `calls`: the calls the symbol holds (a function or a test), in source order, one for each place: a reference as `select: reference` reads it, `from` left out. The calls of a closure written inside it are its own; empty for any other kind
+- `calls`: the calls the symbol holds (a function or a test), in source order, one for each place, each with the `id`, `kind`, `to`, `arguments` and `enclosing` of a reference (the place and the resolution are those of `select: reference`). The calls of a closure written inside it are its own; empty for any other kind
 - `case_depth`: The levels of cases below a test, or the test classes around it (pytest).
 - `cases`: The calls in a test that declare a case (a Go subtest, a `describe` or `it`): the id of each, the id of the case that holds it, how many cases enclose it, and its style: `scenario` when its name is constant, `table` when the name comes from data (Meszaros, Parameterized Test). A name written as a call that names a function of the project, or a TypeScript default that a re-export through a project file renames, is the name the project gives it.
 - `col`: the first column of the declaration
@@ -343,7 +343,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 - `arguments`: the arguments of a call, in order: whether each is a compile-time constant or a literal (Go states named constants too), and whether it is a function literal; those of the calls that call it join a curried call (`f(a)(b)`); empty for any other kind
 - `col`: the column of the identifier that names the target
-- `enclosing`: the calls whose function-literal argument contains the place, innermost first, each as a call of `calls`; one for each place a call is written
+- `enclosing`: the calls whose function-literal argument contains the place, innermost first, each with its `id`, its `kind` and the `name` and `qualified_name` of its `to`; one for each place a call is written
 - `file`: the path of the file the reference stands in
 - `from`: the declaration that holds the place, a symbol with the fields the check reads of one; at the top level of a file the module, `{kind: module, id, module, name, qualified_name, external}`, never null
 - `id`: `<from>#<kind>#<qualified_name>#<n>`, `n` counting equal ones in the holder; a module holds by the path of its file

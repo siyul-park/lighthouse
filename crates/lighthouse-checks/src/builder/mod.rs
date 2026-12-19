@@ -91,7 +91,7 @@ pub(crate) struct Builder<'a> {
     /// What each file needs of its own declarations as it loads, found once.
     loads: RefCell<BTreeMap<PathBuf, Rc<Vec<LoadNeed>>>>,
     /// The distinct calls of each file read, once.
-    calls: RefCell<BTreeMap<PathBuf, Rc<calls::FileCalls>>>,
+    calls: RefCell<BTreeMap<PathBuf, Rc<calls::FileCalls<'a>>>>,
     /// How many related nodes were built: one per node and hop, which a test
     /// holds.
     #[cfg(test)]

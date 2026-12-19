@@ -493,7 +493,7 @@ pub(super) const HOST: &[HostNative] = &[
         AttributeSubject::Symbol,
         "calls",
         r#"{"type":"array","items":{"type":"object"}}"#,
-        "the calls the symbol holds (a function or a test), in source order, one for each place: a reference as `select: reference` reads it, `from` left out. The calls of a closure written inside it are its own; empty for any other kind",
+        "the calls the symbol holds (a function or a test), in source order, one for each place, each with the `id`, `kind`, `to`, `arguments` and `enclosing` of a reference (the place and the resolution are those of `select: reference`). The calls of a closure written inside it are its own; empty for any other kind",
         DEFINED,
     )
     .gated(Capability::Calls),
@@ -735,7 +735,7 @@ pub(super) const HOST: &[HostNative] = &[
         AttributeSubject::Reference,
         "enclosing",
         r#"{"type":"array","items":{"type":"object"}}"#,
-        "the calls whose function-literal argument contains the place, innermost first, each as a call of `calls`; one for each place a call is written",
+        "the calls whose function-literal argument contains the place, innermost first, each with its `id`, its `kind` and the `name` and `qualified_name` of its `to`; one for each place a call is written",
         DEFINED,
     )
     .gated(Capability::Calls),

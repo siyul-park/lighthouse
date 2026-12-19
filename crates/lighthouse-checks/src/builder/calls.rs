@@ -5,7 +5,7 @@
 //! each candidate): the calls here are the distinct places, the first one
 //! stated standing for the place.
 
-use std::{collections::HashMap, path::Path, rc::Rc};
+use std::{cell::OnceCell, collections::HashMap, path::Path, rc::Rc};
 
 use lighthouse_model::{
     Span,
@@ -17,23 +17,25 @@ use super::Builder;
 use crate::base;
 
 /// The distinct calls of one file, in source order.
-pub(super) struct FileCalls {
-    calls: Vec<Call>,
+pub(super) struct FileCalls<'a> {
+    calls: Vec<Call<'a>>,
     /// The calls each declaration holds: indexes into `calls`.
     held: HashMap<String, Vec<usize>>,
     /// The calls with a function literal among their arguments.
     functions: Vec<usize>,
 }
 
-struct Call {
+struct Call<'a> {
     span: Span,
     /// The spans of the function literals among its arguments.
     literals: Vec<Span>,
-    /// As a reference is read, without `from` and `enclosing`.
-    value: Value,
+    reference: &'a Reference,
+    id: String,
+    /// What the calls it encloses read of it, made once.
+    outer: OnceCell<Value>,
 }
 
-impl Builder<'_> {
+impl<'a> Builder<'a> {
     /// The calls `symbol` holds, one for each place, in source order.
     pub(super) fn calls(&self, symbol: &Symbol) -> Value {
         let file = self.file_calls(&symbol.file);
@@ -41,7 +43,7 @@ impl Builder<'_> {
         Value::Array(
             held.into_iter()
                 .flatten()
-                .map(|&at| file.value(&file.calls[at]))
+                .map(|&at| file.value(self, &symbol.file, &file.calls[at]))
                 .collect(),
         )
     }
@@ -54,12 +56,12 @@ impl Builder<'_> {
             calls
                 .enclosing(span)
                 .into_iter()
-                .map(|call| call.value.clone())
+                .map(|call| calls.outer(self, file, call))
                 .collect(),
         )
     }
 
-    fn file_calls(&self, file: &Path) -> Rc<FileCalls> {
+    fn file_calls(&self, file: &Path) -> Rc<FileCalls<'a>> {
         if let Some(found) = self.calls.borrow().get(file) {
             return Rc::clone(found);
         }
@@ -71,21 +73,50 @@ impl Builder<'_> {
     }
 }
 
-impl FileCalls {
-    fn value(&self, call: &Call) -> Value {
-        let mut value = call.value.clone();
+impl<'a> FileCalls<'a> {
+    /// The call with the calls that enclose it.
+    fn value(&self, builder: &Builder<'a>, file: &Path, call: &Call<'a>) -> Value {
+        let mut value = self.plain(builder, file, call);
         let enclosing: Vec<Value> = self
             .enclosing(call.span)
             .into_iter()
-            .map(|outer| outer.value.clone())
+            .map(|outer| self.outer(builder, file, outer))
             .collect();
         value["enclosing"] = Value::Array(enclosing);
         value
     }
 
+    /// The call as a call that encloses another is read: its `id`, `kind`, `to`
+    /// and `span`, which is all the calls inside it ask of it.
+    fn outer(&self, builder: &Builder<'a>, file: &Path, call: &Call<'a>) -> Value {
+        call.outer
+            .get_or_init(|| {
+                let value = self.plain(builder, file, call);
+                let to = &value["to"];
+                json!({
+                    "id": value["id"],
+                    "kind": value["kind"],
+                    "to": { "name": to["name"], "qualified_name": to["qualified_name"] },
+                })
+            })
+            .clone()
+    }
+
+    /// The call as a reference is read, without `from` and `enclosing`.
+    fn plain(&self, builder: &Builder<'a>, file: &Path, call: &Call<'a>) -> Value {
+        let mut value = base::call(builder.project, call.reference, file, &call.id);
+        if let Some(map) = value.as_object_mut() {
+            map.insert("arguments".to_owned(), arguments(&call.reference.arguments));
+            for key in ["file", "line", "col", "resolution"] {
+                map.remove(key);
+            }
+        }
+        value
+    }
+
     /// The calls whose function-literal argument contains `span`, innermost
     /// first.
-    fn enclosing(&self, span: Span) -> Vec<&Call> {
+    fn enclosing(&self, span: Span) -> Vec<&Call<'a>> {
         let mut found: Vec<(Span, &Call)> = self
             .functions
             .iter()
@@ -102,7 +133,7 @@ impl FileCalls {
         found.into_iter().map(|(_, call)| call).collect()
     }
 
-    fn of(builder: &Builder<'_>, file: &Path) -> Self {
+    fn of(builder: &Builder<'a>, file: &Path) -> Self {
         let references: Vec<&Reference> = builder.project.references_in(file).collect();
         let ids = base::reference_ids(file, references.iter().copied());
         let mut found = Self {
@@ -117,11 +148,6 @@ impl FileCalls {
                 continue;
             }
             let at = found.calls.len();
-            let mut value = base::reference(builder.project, reference, file, id);
-            if let Some(map) = value.as_object_mut() {
-                map.remove("from");
-                map.insert("arguments".to_owned(), arguments(&reference.arguments));
-            }
             let literals: Vec<Span> = reference
                 .arguments
                 .iter()
@@ -138,7 +164,9 @@ impl FileCalls {
             found.calls.push(Call {
                 span: reference.span,
                 literals,
-                value,
+                reference,
+                id: id.clone(),
+                outer: OnceCell::new(),
             });
         }
         found
