@@ -65,7 +65,7 @@ spec:
       expression: >-
         variables.asserts
           ? object.enclosing.filter(c, c.to.qualified_name in params.pollers) : []
-    where: size(variables.polls) > 0
+    where: object.kind == 'call' && size(variables.polls) > 0
     message: "{{ object.to.name + ' asserts inside the condition of ' + variables.polls[0].to.name + '; return the condition and assert after it holds' }}"
     evidence:
       assertion: object.to.qualified_name
