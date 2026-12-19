@@ -151,6 +151,7 @@ Tests are reliable evidence, different test layers prove different facts, and va
 - A test SHOULD fail or pass from assertions over observable outcomes and SHOULD NOT require a person to inspect output manually. ([`testing/self-validating`](rules/testing/self-validating.md), *unchecked*)
 - A polling assertion SHOULD finish before the resource it observes is torn down, and teardown SHOULD NOT race with a still-running poll. ([`testing/no-polling-after-teardown`](rules/testing/no-polling-after-teardown.md), *unchecked*)
 - A polling predicate SHOULD observe state without mutating it or consuming a one-shot result. ([`testing/pure-polling`](rules/testing/pure-polling.md), *unchecked*)
+- The condition passed to a polling function MUST NOT call an assertion; the test asserts after the condition holds. ([`testing/no-assertion-in-poll`](rules/testing/no-assertion-in-poll.md))
 - Tests SHOULD cover applicable success, failure, boundaries, ownership, lifecycle, and compatibility dimensions of each public contract. ([`testing/contract-coverage`](rules/testing/contract-coverage.md), *unchecked*)
 - The lowest test layer that can prove a contract SHOULD be used, while integration tests remain for contracts that cross component boundaries. ([`testing/lowest-layer`](rules/testing/lowest-layer.md), *unchecked*)
 - Architecture-specific contracts SHOULD have evidence that exercises the relevant architecture boundary rather than only a generic success path. ([`testing/specific-evidence`](rules/testing/specific-evidence.md), *unchecked*)
