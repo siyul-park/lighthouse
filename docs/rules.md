@@ -69,6 +69,7 @@ Public APIs are stable contracts: expose the minimum caller-facing abstraction a
 - A constructor SHOULD reject invalid required inputs and establish the invariants that all constructed values rely on. ([`design/constructor-validation`](rules/design/constructor-validation.md), *unchecked*)
 - Required constructor values SHOULD be explicit arguments; optional configuration SHOULD be grouped into a named options value or functional options. ([`design/optional-options`](rules/design/optional-options.md), *unchecked*)
 - Mutable global variables SHOULD NOT be used for application state; state should be owned by an instance with a clear synchronization strategy. ([`design/no-mutable-globals`](rules/design/no-mutable-globals.md))
+- A package variable SHOULD NOT be assigned after the package is initialized. ([`design/no-reassigned-globals`](rules/design/no-reassigned-globals.md))
 - Each mutable state value SHOULD have one owner and one explicit synchronization strategy. ([`design/state-owner`](rules/design/state-owner.md), *unchecked*)
 - Private mutable state SHOULD be accessed through the owning type’s contract rather than by unrelated callers. ([`design/encapsulated-state`](rules/design/encapsulated-state.md), *unchecked*)
 - A type SHOULD NOT mix behavior-bearing object responsibilities with unrelated data-transfer structure. ([`design/no-hybrid-type`](rules/design/no-hybrid-type.md), *unchecked*)
