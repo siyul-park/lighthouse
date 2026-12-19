@@ -319,6 +319,7 @@ fn bundled_plugins_provide_cel_and_fallback_text_languages() {
             "design/no-noise-comment",
             "design/no-panic",
             "design/no-private-types",
+            "design/no-reassigned-globals",
             "design/no-redundant-qualifier",
             "design/no-redundant-symbol",
             "design/no-single-line-bodies",
@@ -373,7 +374,7 @@ fn bundled_plugins_provide_cel_and_fallback_text_languages() {
         json!(true)
     );
     let testing = preset("testing/recommended");
-    assert_eq!(testing.len(), 9);
+    assert_eq!(testing.len(), 10);
     assert_eq!(
         testing["testing/no-missing-owner"].level,
         Some(Severity::Warn)
