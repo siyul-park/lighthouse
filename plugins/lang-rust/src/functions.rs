@@ -2,7 +2,6 @@
 //! name index and the receiver types that are syntactically known), its
 //! normalized control flow, and the counts of its summary.
 
-pub(crate) mod events;
 mod flow;
 mod references;
 pub(crate) mod signature;
@@ -56,6 +55,8 @@ pub struct Occurrence {
     pub to: String,
     pub resolution: Resolution,
     pub span: Span,
+    /// The target is declared outside the project.
+    pub external: bool,
 }
 
 /// A call or reference found in a body.
@@ -187,6 +188,7 @@ impl<'ast> Visit<'ast> for Walker<'_> {
     }
 
     fn visit_macro(&mut self, m: &'ast syn::Macro) {
+        self.macro_call(&m.path);
         let Some(arguments) = macros::arguments(m) else {
             self.unread_macros += 1;
             return;
@@ -366,6 +368,7 @@ impl<'i> Walker<'i> {
             to: to.clone(),
             resolution,
             span: ident_span(self.file, at),
+            external: false,
         });
         if self
             .seen
@@ -373,6 +376,24 @@ impl<'i> Walker<'i> {
         {
             self.uses.push(Use { to, resolution });
         }
+    }
+
+    /// Records a call whose target no declaration of the project answers: a
+    /// place of the body, and none of its distinct uses.
+    fn record_outside(
+        &mut self,
+        to: String,
+        resolution: Resolution,
+        external: bool,
+        at: &syn::Ident,
+    ) {
+        self.sites.push(Occurrence {
+            kind: ReferenceKind::Call,
+            to,
+            resolution,
+            span: ident_span(self.file, at),
+            external,
+        });
     }
 
     fn local_stmt(&mut self, local: &Local) {

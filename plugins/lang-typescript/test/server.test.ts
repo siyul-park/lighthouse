@@ -5,7 +5,7 @@ import { Provider } from "../src/provider.ts";
 import { serve } from "../src/sdk/server.ts";
 
 const INITIALIZE = {
-  protocolVersion: "0.13",
+  protocolVersion: "0.14",
   clientInfo: { name: "test", version: "0" },
   workspaceFolders: [{ uri: "file:///workspace", name: "workspace" }],
 };
@@ -78,7 +78,7 @@ describe("the protocol loop", () => {
     assert.equal(result.serverInfo.name, "lang-typescript");
     assert.equal(language?.id, "typescript");
     assert.deepEqual(language?.aliases, ["typescript", "ts", "tsx", "typescriptreact", "javascript", "js", "node"]);
-    assert.deepEqual(language?.capabilities, ["semantic-references", "extent", "overlays"]);
+    assert.deepEqual(language?.capabilities, ["semantic-references", "calls", "extent", "overlays"]);
     assert.equal(language?.ordered_declarations, true);
     assert.deepEqual(language?.comments, { line_comment: "//", block_comment: ["/*", "*/"] });
   });

@@ -3,7 +3,7 @@ import unittest
 
 from lang_python.provider import ALIASES, Provider, language
 
-from tests.support import references, fragment, index, request, symbols, write_project
+from tests.support import references, fragment, index, placed, request, symbols, write_project
 
 
 class ManifestTests(unittest.TestCase):
@@ -13,7 +13,7 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(declared["globs"], ["**/*.{py,pyi}"])
         self.assertEqual(declared["aliases"], ["python", "py", "py3", "python3", "rusthon"])
         self.assertEqual(ALIASES, declared["aliases"])
-        self.assertEqual(declared["capabilities"], ["semantic-references", "extent", "overlays"])
+        self.assertEqual(declared["capabilities"], ["semantic-references", "calls", "extent", "overlays"])
 
     def test_the_manifest_declares_hash_comments_and_not_the_derived_capability(self):
         declared = language()
@@ -133,14 +133,61 @@ class EdgeTests(unittest.TestCase):
         self.assertIn(("read", "m::A::add#method", "m::A::items#field", "semantic"), refs)
         self.assertIn(("write", "m::A::add#method", "m::A::last#field", "semantic"), refs)
 
-    def test_an_untyped_receiver_is_syntactic_and_an_unknown_name_is_nothing(self):
+    def test_a_call_of_what_a_project_module_does_not_declare_is_stated_by_its_name(self):
+        result = index(
+            {"pkg/__init__.py": "", "pkg/lib.py": "", "m.py": "from pkg import lib\n\n\ndef f():\n    lib.missing()\n"}
+        )
+        found = [(c[2], c[3]) for c in references(result, "m.py", "call")]
+        self.assertEqual(found, [("missing", "unresolved")])
+
+    def test_a_call_outside_the_project_has_one_name_whatever_the_import_spelling(self):
+        spellings = {
+            "import os": "os.path.join(x)",
+            "from os import path": "path.join(x)",
+            "import os.path": "os.path.join(x)",
+            "import os.path as p": "p.join(x)",
+            "from os.path import join": "join(x)",
+        }
+        for statement, call in spellings.items():
+            with self.subTest(statement):
+                result = index({"m.py": f"{statement}\n\n\ndef f(x):\n    {call}\n"})
+                self.assertEqual([c[2] for c in references(result, "m.py", "call")], ["os::path::join"])
+
+    def test_an_untyped_receiver_is_a_guess_and_every_method_is_stated_by_its_name(self):
         result = index(
             {
                 "m.py": "class A:\n    def go(self):\n        pass\n\n\ndef f(x):\n    x.go()\n    x.nothing()\n",
             }
         )
         found = references(result, "m.py", "call")
-        self.assertEqual(found, [("call", "m::f#function", "m::A::go#method", "syntactic")])
+        self.assertEqual(
+            found,
+            [
+                ("call", "m::f#function", "m::A::go#method", "syntactic"),
+                ("call", "m::f#function", "nothing", "unresolved"),
+            ],
+        )
+
+    def test_a_call_outside_the_project_is_named_by_its_import_and_the_call_of_a_local_has_no_name(self):
+        result = index(
+            {
+                "m.py": "import os.path\nimport numpy as np\nimport pytest\nfrom pytest import mark as marks\n\n\n"
+                "def f(x):\n    np.array(x)\n    os.path.join(x)\n    marks.parametrize(x)\n    print(x)\n"
+                "    g = len\n    g(x)\n"
+            }
+        )
+        found = [(c[2], c[3]) for c in references(result, "m.py", "call")]
+        self.assertEqual(
+            found,
+            [
+                ("numpy::array", "syntactic"),
+                ("os::path::join", "syntactic"),
+                ("pytest::mark::parametrize", "syntactic"),
+                ("print", "syntactic"),
+            ],
+        )
+        external = {e["to"] for e in placed(fragment(result, "m.py")) if e.get("external") and e["kind"] == "call"}
+        self.assertEqual(external, {"numpy::array", "os::path::join", "pytest::mark::parametrize", "print"})
 
     def test_a_local_that_shadows_a_module_name_is_not_an_edge(self):
         result = index({"m.py": "def g():\n    pass\n\n\ndef f():\n    g = 1\n    return g\n"})
@@ -168,9 +215,7 @@ class EdgeTests(unittest.TestCase):
 
     def test_an_import_is_external_unless_the_project_holds_the_module(self):
         result = index({"errors/__init__.py": "", "m.py": "import os\nimport requests\nimport errors\n"})
-        found = {
-            r["to"]: r.get("external", False) for r in fragment(result, "m.py")["references"] if r["kind"] == "import"
-        }
+        found = {r["to"]: r.get("external", False) for r in placed(fragment(result, "m.py")) if r["kind"] == "import"}
         self.assertEqual(found, {"os": True, "requests": True, "errors": False})
 
     def test_src_layout_and_namespace_packages_resolve(self):
@@ -316,7 +361,7 @@ class FileTests(unittest.TestCase):
 
     def test_columns_count_utf8_bytes(self):
         result = index({"a.py": 'def f():\n    return "é" + g()\n\n\ndef g():\n    pass\n'})
-        site = next(e["span"] for e in fragment(result, "a.py")["references"] if e["kind"] == "call")
+        site = next(e["span"] for e in placed(fragment(result, "a.py")) if e["kind"] == "call")
         self.assertEqual(site["start"], {"line": 2, "col": 19})
 
 

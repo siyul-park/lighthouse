@@ -614,181 +614,216 @@
           "from": {
             "symbol": ".::fact#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 17,
-              "line": 49
-            },
-            "start": {
-              "col": 13,
-              "line": 49
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 17,
+                  "line": 49
+                },
+                "start": {
+                  "col": 13,
+                  "line": 49
+                }
+              },
+              "to": ".::fact"
             }
-          },
-          "to": ".::fact"
+          ]
         },
         {
           "from": {
             "symbol": ".::Tree::Sum#method"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 56
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 56
+                },
+                "start": {
+                  "col": 11,
+                  "line": 56
+                }
+              },
+              "to": ".::Tree::value"
             },
-            "start": {
-              "col": 11,
-              "line": 56
-            }
-          },
-          "to": ".::Tree::value"
-        },
-        {
-          "from": {
-            "symbol": ".::Tree::Sum#method"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 29,
-              "line": 56
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 29,
+                  "line": 56
+                },
+                "start": {
+                  "col": 26,
+                  "line": 56
+                }
+              },
+              "to": ".::Tree::Sum"
             },
-            "start": {
-              "col": 26,
-              "line": 56
-            }
-          },
-          "to": ".::Tree::Sum"
-        },
-        {
-          "from": {
-            "symbol": ".::Tree::Sum#method"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 25,
-              "line": 56
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 25,
+                  "line": 56
+                },
+                "start": {
+                  "col": 21,
+                  "line": 56
+                }
+              },
+              "to": ".::Tree::left"
             },
-            "start": {
-              "col": 21,
-              "line": 56
-            }
-          },
-          "to": ".::Tree::left"
-        },
-        {
-          "from": {
-            "symbol": ".::Tree::Sum#method"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 45,
-              "line": 56
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 45,
+                  "line": 56
+                },
+                "start": {
+                  "col": 42,
+                  "line": 56
+                }
+              },
+              "to": ".::Tree::Sum"
             },
-            "start": {
-              "col": 42,
-              "line": 56
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 41,
+                  "line": 56
+                },
+                "start": {
+                  "col": 36,
+                  "line": 56
+                }
+              },
+              "to": ".::Tree::right"
             }
-          },
-          "to": ".::Tree::Sum"
-        },
-        {
-          "from": {
-            "symbol": ".::Tree::Sum#method"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 41,
-              "line": 56
-            },
-            "start": {
-              "col": 36,
-              "line": 56
-            }
-          },
-          "to": ".::Tree::right"
+          ]
         },
         {
           "from": {
             "symbol": ".::wrap#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 49,
-              "line": 118
-            },
-            "start": {
-              "col": 44,
-              "line": 118
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 49,
+                  "line": 118
+                },
+                "start": {
+                  "col": 44,
+                  "line": 118
+                }
+              },
+              "to": ".::inner"
             }
-          },
-          "to": ".::inner"
+          ]
         },
         {
           "from": {
             "symbol": ".::reorder#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 42,
-              "line": 120
-            },
-            "start": {
-              "col": 37,
-              "line": 120
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 42,
+                  "line": 120
+                },
+                "start": {
+                  "col": 37,
+                  "line": 120
+                }
+              },
+              "to": ".::inner"
             }
+          ]
+        },
+        {
+          "from": {
+            "symbol": ".::inner#function"
           },
-          "to": ".::inner"
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 52,
+                  "line": 122
+                },
+                "start": {
+                  "col": 49,
+                  "line": 122
+                }
+              },
+              "to": "len"
+            }
+          ]
         },
         {
           "from": {
             "symbol": ".::Tree::left0#method"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 46,
-              "line": 124
-            },
-            "start": {
-              "col": 41,
-              "line": 124
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 46,
+                  "line": 124
+                },
+                "start": {
+                  "col": 41,
+                  "line": 124
+                }
+              },
+              "to": ".::Tree::child"
             }
-          },
-          "to": ".::Tree::child"
+          ]
         },
         {
           "from": {
             "symbol": ".::Tree::child#method"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 45,
-              "line": 126
-            },
-            "start": {
-              "col": 41,
-              "line": 126
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 45,
+                  "line": 126
+                },
+                "start": {
+                  "col": 41,
+                  "line": 126
+                }
+              },
+              "to": ".::Tree::left"
             }
-          },
-          "to": ".::Tree::left"
+          ]
         }
       ],
       "symbols": [

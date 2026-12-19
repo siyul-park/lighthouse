@@ -55,6 +55,14 @@ pub enum Res {
     External,
 }
 
+/// A path as written with its first segment expanded, and whether it starts
+/// outside the project.
+#[derive(Default)]
+pub struct Written {
+    pub path: Vec<String>,
+    pub leaves: bool,
+}
+
 pub struct Index<'t> {
     pub tree: &'t Tree,
     pub names: Vec<ModNames>,

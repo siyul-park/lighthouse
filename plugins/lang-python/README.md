@@ -20,12 +20,12 @@ The Python language provider: parses each file with the `ast` of the interpreter
 | --- | --- |
 | `modules` | one per file; a package's `__init__.py` is its directory; `test_of` for test files: the module the file name points at, mirrored from a `tests/` directory (`tests/test_b.py` names the one module `b`), else the directory |
 | `symbols` | functions, classes (`interface` for `Protocol`), methods, class and dataclass fields, the fields a method sets (`self.name = ...`, the first write declares it), `Enum` members, assignments, tests; `extent`, `doc` (PEP 257), `role` in test files |
-| `references` | `call`, `read`, `write`, `type`, `import`, each at its identifier; `implements` on the symbol; `semantic` where scopes, imports and annotations settle the name, else `syntactic` |
+| `references` | `call`, `read`, `write`, `type`, `import`, each at its identifier; `implements` on the symbol; `semantic` where scopes, imports and annotations settle the name, else `syntactic`; a call of what the project does not declare is `external` through its import (`pytest::mark::parametrize`) or `unresolved` (a builtin as written, a method by its name) |
 | `functions` | flow, nesting, statements, tokens, parameters, returns, signature, `forwards_to`, `implementation`, `constructs`, `manual_assertions` (an `if` that compares and only raises `AssertionError`, `Failed` or a `...Failure`, or calls `fail`) |
 | `tests` | `test_*` functions, `Test*` classes, `unittest.TestCase` methods; `parametrize` and loops over literal rows are tables; `nesting` counts the test classes around a test |
 | `comments` | every comment (the host reads the `@generated` and `DO NOT EDIT` headers) |
 
-Capabilities: `semantic-references` (partial: annotations, imports and local inference only), `extent`, `overlays`.
+Capabilities: `semantic-references` (partial: annotations, imports and local inference only), `calls`, `extent`, `overlays`.
 
 ## Project model
 
@@ -45,7 +45,7 @@ A `python`, `py`, `py3`, `python3` or `rusthon` fence of a Markdown file is a mo
 
 ## Conformance
 
-Goldens: `crates/lighthouse-rpc/tests/conformance/python`. Shared cases (the same name in every language plugin): `comments`, `errors`, `extents`, `flow`, `generated`, `signatures`, `tests`, `visibility`. Own cases: `annotations`, `asyncs`, `imports`, `members`, `models`, `modulebody`, `namespaces`, `projects`, `references`, `roles`, `scopes`, `unicode`.
+Goldens: `crates/lighthouse-rpc/tests/conformance/python`. Shared cases (the same name in every language plugin): `calls`, `comments`, `errors`, `extents`, `flow`, `generated`, `signatures`, `tests`, `visibility`. Own cases: `annotations`, `asyncs`, `imports`, `members`, `models`, `modulebody`, `namespaces`, `projects`, `references`, `roles`, `scopes`, `unicode`.
 
 Not applicable: `events` (the provider reports no body events). Python has no counterpart of Go's `aliases`, `embedded`, `generics`, `layout`, `nomod`, `tags`, `wider` and `xtest`, so it has no case of those names.
 

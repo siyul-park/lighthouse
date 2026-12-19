@@ -86,181 +86,172 @@
           "from": {
             "symbol": "src/merge::Account::make#function"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 34,
-              "line": 11
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 34,
+                  "line": 11
+                },
+                "start": {
+                  "col": 27,
+                  "line": 11
+                }
+              },
+              "to": "src/merge::Account#type"
             },
-            "start": {
-              "col": 27,
-              "line": 11
-            }
-          },
-          "to": "src/merge::Account#type"
-        },
-        {
-          "from": {
-            "symbol": "src/merge::Account::make#function"
-          },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 23,
-              "line": 12
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 23,
+                  "line": 12
+                },
+                "start": {
+                  "col": 16,
+                  "line": 12
+                }
+              },
+              "to": "src/merge::Account#type"
             },
-            "start": {
-              "col": 16,
-              "line": 12
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 36,
+                  "line": 12
+                },
+                "start": {
+                  "col": 29,
+                  "line": 12
+                }
+              },
+              "to": "src/merge::Account#type"
             }
-          },
-          "to": "src/merge::Account#type"
-        },
-        {
-          "from": {
-            "symbol": "src/merge::Account::make#function"
-          },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 36,
-              "line": 12
-            },
-            "start": {
-              "col": 29,
-              "line": 12
-            }
-          },
-          "to": "src/merge::Account#type"
-        },
-        {
-          "from": {
-            "symbol": "src/merge::Level::parse#function"
-          },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 45,
-              "line": 22
-            },
-            "start": {
-              "col": 40,
-              "line": 22
-            }
-          },
-          "to": "src/merge::Level#type"
+          ]
         },
         {
           "from": {
             "symbol": "src/merge::Level::parse#function"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 35,
-              "line": 23
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 45,
+                  "line": 22
+                },
+                "start": {
+                  "col": 40,
+                  "line": 22
+                }
+              },
+              "to": "src/merge::Level#type"
             },
-            "start": {
-              "col": 30,
-              "line": 23
-            }
-          },
-          "to": "src/merge::Level#type"
-        },
-        {
-          "from": {
-            "symbol": "src/merge::Level::parse#function"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 40,
-              "line": 23
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 35,
+                  "line": 23
+                },
+                "start": {
+                  "col": 30,
+                  "line": 23
+                }
+              },
+              "to": "src/merge::Level#type"
             },
-            "start": {
-              "col": 36,
-              "line": 23
-            }
-          },
-          "to": "src/merge::Level::High#variant"
-        },
-        {
-          "from": {
-            "symbol": "src/merge::Level::parse#function"
-          },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 48,
-              "line": 23
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 40,
+                  "line": 23
+                },
+                "start": {
+                  "col": 36,
+                  "line": 23
+                }
+              },
+              "to": "src/merge::Level::High#variant"
             },
-            "start": {
-              "col": 43,
-              "line": 23
-            }
-          },
-          "to": "src/merge::Level#type"
-        },
-        {
-          "from": {
-            "symbol": "src/merge::Level::parse#function"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 52,
-              "line": 23
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 48,
+                  "line": 23
+                },
+                "start": {
+                  "col": 43,
+                  "line": 23
+                }
+              },
+              "to": "src/merge::Level#type"
             },
-            "start": {
-              "col": 49,
-              "line": 23
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 52,
+                  "line": 23
+                },
+                "start": {
+                  "col": 49,
+                  "line": 23
+                }
+              },
+              "to": "src/merge::Level::Low#variant"
             }
-          },
-          "to": "src/merge::Level::Low#variant"
+          ]
         },
         {
           "from": {
             "symbol": "src/merge::counter#function"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 17,
-              "line": 28
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 17,
+                  "line": 28
+                },
+                "start": {
+                  "col": 10,
+                  "line": 28
+                }
+              },
+              "to": "src/merge::counter#function"
             },
-            "start": {
-              "col": 10,
-              "line": 28
+            {
+              "kind": "write",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 23,
+                  "line": 28
+                },
+                "start": {
+                  "col": 18,
+                  "line": 28
+                }
+              },
+              "to": "src/merge::counter::count#var"
             }
-          },
-          "to": "src/merge::counter#function"
-        },
-        {
-          "from": {
-            "symbol": "src/merge::counter#function"
-          },
-          "kind": "write",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 23,
-              "line": 28
-            },
-            "start": {
-              "col": 18,
-              "line": 28
-            }
-          },
-          "to": "src/merge::counter::count#var"
+          ]
         }
       ],
       "symbols": [

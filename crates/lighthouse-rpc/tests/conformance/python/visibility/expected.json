@@ -53,19 +53,23 @@
           "from": {
             "module": "listed"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 1
-            },
-            "start": {
-              "col": 12,
-              "line": 1
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 20,
+                  "line": 1
+                },
+                "start": {
+                  "col": 12,
+                  "line": 1
+                }
+              },
+              "to": "listed::chosen#function"
             }
-          },
-          "to": "listed::chosen#function"
+          ]
         }
       ],
       "symbols": [
@@ -142,91 +146,83 @@
           "from": {
             "module": "pkg"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 21,
-              "line": 3
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 21,
+                  "line": 3
+                },
+                "start": {
+                  "col": 12,
+                  "line": 3
+                }
+              },
+              "to": "pkg/impl::exposed#function"
             },
-            "start": {
-              "col": 12,
-              "line": 3
-            }
-          },
-          "to": "pkg/impl::exposed#function"
-        },
-        {
-          "from": {
-            "module": "pkg"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 32,
-              "line": 3
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 32,
+                  "line": 3
+                },
+                "start": {
+                  "col": 23,
+                  "line": 3
+                }
+              },
+              "to": "pkg/impl::_lifted#function"
             },
-            "start": {
-              "col": 23,
-              "line": 3
-            }
-          },
-          "to": "pkg/impl::_lifted#function"
-        },
-        {
-          "from": {
-            "module": "pkg"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 35,
-              "line": 1
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 35,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "pkg/impl"
             },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "pkg/impl"
-        },
-        {
-          "from": {
-            "module": "pkg"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 35,
-              "line": 1
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 35,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "pkg/impl::_lifted#function"
             },
-            "start": {
-              "col": 1,
-              "line": 1
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 35,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "pkg/impl::exposed#function"
             }
-          },
-          "to": "pkg/impl::_lifted#function"
-        },
-        {
-          "from": {
-            "module": "pkg"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 35,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "pkg/impl::exposed#function"
+          ]
         }
       ],
       "symbols": [],

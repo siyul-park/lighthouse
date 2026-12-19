@@ -149,6 +149,30 @@ class Resolver:
             scope.cache["imports"] = _import_bindings(body) if isinstance(body, list) else {}
         return scope.cache["imports"]
 
+    def imported(self, name: str, scope: Scope, names: tuple[str, ...] = ()) -> list[str] | None:
+        """What `name.names` is called by the module that an import of something outside the project binds `name`
+        to, whatever the spelling of the import: the top-level package, then the rest of the dotted module, the
+        name the import takes and `names`, so `import os`, `from os import path` and `import os.path` all call
+        `os.path.join` `os::path::join`; None for any other name. Where a module ends and its attributes begin is
+        not asked of the installed code, which analysis does not run."""
+        bound = binding_scope(scope, name)
+        if bound is None:
+            binding = self.module_imports().get(name)
+        elif bound.kind == "function":
+            binding = self._scope_imports(bound).get(name)
+        else:
+            return None
+        if isinstance(binding, _ImportModule):
+            module = binding.dotted
+        elif isinstance(binding, _ImportName) and binding.level == 0 and binding.module is not None:
+            module = binding.module
+        else:
+            return None
+        if self.project.find(module, self.parsed.rel) is not None:
+            return None
+        parts = module.split(".")
+        return [*parts, binding.name, *names] if isinstance(binding, _ImportName) else [*parts, *names]
+
     def _star_modules(self) -> list[ModuleLoc]:
         """The project modules the file imports from with `*`."""
         found: list[ModuleLoc] = []

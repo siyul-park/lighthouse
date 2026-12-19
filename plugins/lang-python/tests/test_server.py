@@ -4,7 +4,7 @@ import unittest
 from typing import Any
 
 from lang_python.provider import Provider
-from lang_python.sdk.server import PROTOCOL_VERSION, read_message, serve, write_message
+from lang_python.sdk.server import PROTOCOL_VERSION, hold, read_message, serve, write_message
 
 
 def frame(message: dict[str, Any]) -> bytes:
@@ -101,3 +101,13 @@ class ServerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HoldTests(unittest.TestCase):
+    def test_a_run_of_one_holder_is_one_group(self):
+        run: Any = {"symbol": "m::run#function"}
+        groups: list[Any] = []
+        span: Any = {"start": {"line": 1, "col": 1}, "end": {"line": 1, "col": 2}}
+        for source, to in ((run, "a"), (run, "b"), ({"module": "m"}, "c"), (run, "d")):
+            hold(groups, source, {"kind": "call", "to": to, "resolution": "semantic", "span": span})
+        self.assertEqual([len(g["references"]) for g in groups], [2, 1, 1])

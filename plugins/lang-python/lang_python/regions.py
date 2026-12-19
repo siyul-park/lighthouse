@@ -5,7 +5,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from lang_python.project import SNIPPETS_DIR
-from lang_python.sdk.wire import Comment, EmbeddedFile, EmbeddedRegion, Fragment, Position, Reference, Span, Symbol
+from lang_python.sdk.server import hold
+from lang_python.sdk.wire import Comment, EmbeddedFile, EmbeddedRegion, Fragment, Holder, Node, Position, Span, Symbol
 
 UNMAPPED = (-1, -1)
 
@@ -122,23 +123,22 @@ class Remap:
             "comments": self._comments(source.get("comments", []), dropped),
         }
 
-    def _references(self, references: list[Reference], dropped: set[str]) -> list[Reference]:
+    def _references(self, holders: list[Holder], dropped: set[str]) -> list[Holder]:
         """The references that stand where the host shows something; an import the fence lacks stands at its start."""
-        shown: list[Reference] = []
+        shown: list[Holder] = []
         self.lost = 0
-        for reference in references:
-            if reference["to"] in dropped:
-                continue
-            span = self._span(reference["span"])
-            if span is None and reference["kind"] == "import":
-                span = self._start()
-            if span is None:
-                self.lost += 1
-                continue
-            mapped: Reference = {**reference, "span": span}
-            if reference["from"].get("symbol") in dropped:
-                mapped["from"] = {"module": self.module}
-            shown.append(mapped)
+        for holder in holders:
+            source: Node = {"module": self.module} if holder["from"].get("symbol") in dropped else holder["from"]
+            for reference in holder["references"]:
+                if reference["to"] in dropped:
+                    continue
+                span = self._span(reference["span"])
+                if span is None and reference["kind"] == "import":
+                    span = self._start()
+                if span is None:
+                    self.lost += 1
+                    continue
+                hold(shown, source, {**reference, "span": span})
         return shown
 
     def _start(self) -> Span | None:

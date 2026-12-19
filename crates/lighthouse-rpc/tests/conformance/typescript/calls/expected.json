@@ -1,0 +1,287 @@
+{
+  "fragments": [
+    {
+      "comments": [],
+      "file": {
+        "path": "src/calls.test.ts"
+      },
+      "functions": [
+        {
+          "flow": [],
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "statements": 0,
+          "symbol": "src/calls.test::local#function",
+          "tokens": 2,
+          "top_level": 0
+        },
+        {
+          "flow": [],
+          "max_nesting": 1,
+          "params": 2,
+          "returns": 0,
+          "signature": {
+            "params": [
+              {
+                "text": "number[]"
+              },
+              {
+                "text": "string"
+              }
+            ],
+            "results": []
+          },
+          "statements": 10,
+          "symbol": "src/calls.test::run#function",
+          "tokens": 77,
+          "top_level": 9
+        }
+      ],
+      "modules": [
+        {
+          "path": "src/calls.test",
+          "test_of": "src"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "module": "src/calls.test"
+          },
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 41,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "vitest"
+            },
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 35,
+                  "line": 2
+                },
+                "start": {
+                  "col": 1,
+                  "line": 2
+                }
+              },
+              "to": "node:path"
+            },
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 26,
+                  "line": 3
+                },
+                "start": {
+                  "col": 1,
+                  "line": 3
+                }
+              },
+              "to": "node:fs"
+            }
+          ]
+        },
+        {
+          "from": {
+            "symbol": "src/calls.test::run#function"
+          },
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 8,
+                  "line": 8
+                },
+                "start": {
+                  "col": 3,
+                  "line": 8
+                }
+              },
+              "to": "src/calls.test::local#function"
+            },
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 12,
+                  "line": 9
+                },
+                "start": {
+                  "col": 8,
+                  "line": 9
+                }
+              },
+              "to": "vitest::it::each"
+            },
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 8,
+                  "line": 10
+                },
+                "start": {
+                  "col": 6,
+                  "line": 10
+                }
+              },
+              "to": "vitest::vi::fn"
+            },
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 12,
+                  "line": 11
+                },
+                "start": {
+                  "col": 8,
+                  "line": 11
+                }
+              },
+              "to": "node:path::join"
+            },
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 12
+                },
+                "start": {
+                  "col": 6,
+                  "line": 12
+                }
+              },
+              "to": "node:fs::readFileSync"
+            },
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 13
+                },
+                "start": {
+                  "col": 11,
+                  "line": 13
+                }
+              },
+              "to": "console::log"
+            },
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 13,
+                  "line": 14
+                },
+                "start": {
+                  "col": 10,
+                  "line": 14
+                }
+              },
+              "to": "map"
+            }
+          ]
+        }
+      ],
+      "symbols": [
+        {
+          "extent": {
+            "end": {
+              "col": 26,
+              "line": 5
+            },
+            "start": {
+              "col": 1,
+              "line": 5
+            }
+          },
+          "file": "src/calls.test.ts",
+          "id": "src/calls.test::local#function",
+          "kind": "function",
+          "name": "local",
+          "role": "fixture",
+          "span": {
+            "end": {
+              "col": 26,
+              "line": 5
+            },
+            "start": {
+              "col": 1,
+              "line": 5
+            }
+          },
+          "visibility": "private"
+        },
+        {
+          "extent": {
+            "end": {
+              "col": 2,
+              "line": 17
+            },
+            "start": {
+              "col": 1,
+              "line": 7
+            }
+          },
+          "file": "src/calls.test.ts",
+          "id": "src/calls.test::run#function",
+          "kind": "function",
+          "name": "run",
+          "role": "fixture",
+          "span": {
+            "end": {
+              "col": 2,
+              "line": 17
+            },
+            "start": {
+              "col": 1,
+              "line": 7
+            }
+          },
+          "visibility": "private"
+        }
+      ],
+      "tests": []
+    }
+  ],
+  "incomplete": [],
+  "notices": [
+    "1 import(s) resolve to no file (dependencies not installed, or paths the configuration does not map); their references are syntactic"
+  ],
+  "sources": []
+}

@@ -132,37 +132,45 @@
           "from": {
             "symbol": ".::Build#function"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 47,
-              "line": 18
-            },
-            "start": {
-              "col": 45,
-              "line": 18
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 47,
+                  "line": 18
+                },
+                "start": {
+                  "col": 45,
+                  "line": 18
+                }
+              },
+              "to": ".::Request::ID"
             }
-          },
-          "to": ".::Request::ID"
+          ]
         },
         {
           "from": {
             "symbol": ".::Split#function"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 41,
-              "line": 20
-            },
-            "start": {
-              "col": 37,
-              "line": 20
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 41,
+                  "line": 20
+                },
+                "start": {
+                  "col": 37,
+                  "line": 20
+                }
+              },
+              "to": ".::Pair"
             }
-          },
-          "to": ".::Pair"
+          ]
         }
       ],
       "symbols": [

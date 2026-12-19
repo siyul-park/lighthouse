@@ -97,37 +97,38 @@
           "from": {
             "module": "reexports"
           },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 22
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 22
+                },
+                "start": {
+                  "col": 1,
+                  "line": 22
+                }
+              },
+              "to": "reexports/inner"
             },
-            "start": {
-              "col": 1,
-              "line": 22
+            {
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 23
+                },
+                "start": {
+                  "col": 1,
+                  "line": 23
+                }
+              },
+              "to": "reexports/named"
             }
-          },
-          "to": "reexports/inner"
-        },
-        {
-          "from": {
-            "module": "reexports"
-          },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 23
-            },
-            "start": {
-              "col": 1,
-              "line": 23
-            }
-          },
-          "to": "reexports/named"
+          ]
         }
       ],
       "symbols": [

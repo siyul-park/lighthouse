@@ -76,263 +76,256 @@
           "from": {
             "symbol": "src/ns::Shapes::Circle#type"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 39,
-              "line": 6
-            },
-            "start": {
-              "col": 34,
-              "line": 6
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 39,
+                  "line": 6
+                },
+                "start": {
+                  "col": 34,
+                  "line": 6
+                }
+              },
+              "to": "src/ns::Shapes::Shape#interface",
+              "when": "load"
             }
-          },
-          "to": "src/ns::Shapes::Shape#interface",
-          "when": "load"
+          ]
         },
         {
           "from": {
             "symbol": "src/ns::Shapes::Circle::constructor#method"
           },
-          "kind": "write",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 38,
-              "line": 7
-            },
-            "start": {
-              "col": 17,
-              "line": 7
+          "references": [
+            {
+              "kind": "write",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 38,
+                  "line": 7
+                },
+                "start": {
+                  "col": 17,
+                  "line": 7
+                }
+              },
+              "to": "src/ns::Shapes::Circle::radius#field",
+              "when": "load"
             }
-          },
-          "to": "src/ns::Shapes::Circle::radius#field",
-          "when": "load"
+          ]
         },
         {
           "from": {
             "symbol": "src/ns::Shapes::Circle::area#method"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 35,
-              "line": 9
-            },
-            "start": {
-              "col": 29,
-              "line": 9
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 35,
+                  "line": 9
+                },
+                "start": {
+                  "col": 29,
+                  "line": 9
+                }
+              },
+              "to": "src/ns::Shapes::Circle::radius#field"
             }
-          },
-          "to": "src/ns::Shapes::Circle::radius#field"
+          ]
         },
         {
           "from": {
             "symbol": "src/ns::Shapes::unit#function"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 33,
-              "line": 14
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 33,
+                  "line": 14
+                },
+                "start": {
+                  "col": 27,
+                  "line": 14
+                }
+              },
+              "to": "src/ns::Shapes::Circle#type"
             },
-            "start": {
-              "col": 27,
-              "line": 14
-            }
-          },
-          "to": "src/ns::Shapes::Circle#type"
-        },
-        {
-          "from": {
-            "symbol": "src/ns::Shapes::unit#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 22,
-              "line": 15
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 22,
+                  "line": 15
+                },
+                "start": {
+                  "col": 16,
+                  "line": 15
+                }
+              },
+              "to": "src/ns::Shapes::Circle::constructor#method"
             },
-            "start": {
-              "col": 16,
-              "line": 15
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 29,
+                  "line": 15
+                },
+                "start": {
+                  "col": 23,
+                  "line": 15
+                }
+              },
+              "to": "src/ns::Shapes::hidden#const"
             }
-          },
-          "to": "src/ns::Shapes::Circle::constructor#method"
-        },
-        {
-          "from": {
-            "symbol": "src/ns::Shapes::unit#function"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 29,
-              "line": 15
-            },
-            "start": {
-              "col": 23,
-              "line": 15
-            }
-          },
-          "to": "src/ns::Shapes::hidden#const"
-        },
-        {
-          "from": {
-            "symbol": "src/ns::total#const"
-          },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 28,
-              "line": 27
-            },
-            "start": {
-              "col": 22,
-              "line": 27
-            }
-          },
-          "to": "src/ns::Shapes#type",
-          "when": "load"
+          ]
         },
         {
           "from": {
             "symbol": "src/ns::total#const"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 33,
-              "line": 27
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 28,
+                  "line": 27
+                },
+                "start": {
+                  "col": 22,
+                  "line": 27
+                }
+              },
+              "to": "src/ns::Shapes#type",
+              "when": "load"
             },
-            "start": {
-              "col": 29,
-              "line": 27
-            }
-          },
-          "to": "src/ns::Shapes::unit#function",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "src/ns::total#const"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 40,
-              "line": 27
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 33,
+                  "line": 27
+                },
+                "start": {
+                  "col": 29,
+                  "line": 27
+                }
+              },
+              "to": "src/ns::Shapes::unit#function",
+              "when": "load"
             },
-            "start": {
-              "col": 36,
-              "line": 27
-            }
-          },
-          "to": "src/ns::Shapes::Circle::area#method",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "src/ns::total#const"
-          },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 50,
-              "line": 27
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 40,
+                  "line": 27
+                },
+                "start": {
+                  "col": 36,
+                  "line": 27
+                }
+              },
+              "to": "src/ns::Shapes::Circle::area#method",
+              "when": "load"
             },
-            "start": {
-              "col": 45,
-              "line": 27
-            }
-          },
-          "to": "src/ns::Outer#type",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "src/ns::total#const"
-          },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 56,
-              "line": 27
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 50,
+                  "line": 27
+                },
+                "start": {
+                  "col": 45,
+                  "line": 27
+                }
+              },
+              "to": "src/ns::Outer#type",
+              "when": "load"
             },
-            "start": {
-              "col": 51,
-              "line": 27
-            }
-          },
-          "to": "src/ns::Outer::Inner#type",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "src/ns::total#const"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 62,
-              "line": 27
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 56,
+                  "line": 27
+                },
+                "start": {
+                  "col": 51,
+                  "line": 27
+                }
+              },
+              "to": "src/ns::Outer::Inner#type",
+              "when": "load"
             },
-            "start": {
-              "col": 57,
-              "line": 27
-            }
-          },
-          "to": "src/ns::Outer::Inner::depth#const",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "src/ns::total#const"
-          },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 70,
-              "line": 27
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 62,
+                  "line": 27
+                },
+                "start": {
+                  "col": 57,
+                  "line": 27
+                }
+              },
+              "to": "src/ns::Outer::Inner::depth#const",
+              "when": "load"
             },
-            "start": {
-              "col": 65,
-              "line": 27
-            }
-          },
-          "to": "src/ns::Local#type",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "src/ns::total#const"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 76,
-              "line": 27
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 70,
+                  "line": 27
+                },
+                "start": {
+                  "col": 65,
+                  "line": 27
+                }
+              },
+              "to": "src/ns::Local#type",
+              "when": "load"
             },
-            "start": {
-              "col": 71,
-              "line": 27
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 76,
+                  "line": 27
+                },
+                "start": {
+                  "col": 71,
+                  "line": 27
+                }
+              },
+              "to": "src/ns::Local::value#const",
+              "when": "load"
             }
-          },
-          "to": "src/ns::Local::value#const",
-          "when": "load"
+          ]
         }
       ],
       "symbols": [

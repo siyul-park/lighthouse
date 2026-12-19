@@ -308,221 +308,227 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "module": "."
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 12,
-              "line": 3
-            },
-            "start": {
-              "col": 8,
-              "line": 3
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 12,
+                  "line": 3
+                },
+                "start": {
+                  "col": 8,
+                  "line": 3
+                }
+              },
+              "to": "io"
             }
-          },
-          "to": "io"
+          ]
         },
         {
           "from": {
             "symbol": ".::Base::Log#method"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 46,
-              "line": 25
-            },
-            "start": {
-              "col": 40,
-              "line": 25
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 46,
+                  "line": 25
+                },
+                "start": {
+                  "col": 40,
+                  "line": 25
+                }
+              },
+              "to": ".::Base::prefix"
             }
-          },
-          "to": ".::Base::prefix"
+          ]
         },
         {
           "from": {
             "symbol": ".::run#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 7,
-              "line": 38
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 7,
+                  "line": 38
+                },
+                "start": {
+                  "col": 4,
+                  "line": 38
+                }
+              },
+              "to": ".::Base::Log"
             },
-            "start": {
-              "col": 4,
-              "line": 38
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 39
+                },
+                "start": {
+                  "col": 11,
+                  "line": 39
+                }
+              },
+              "to": ".::Base::Close"
             }
-          },
-          "to": ".::Base::Log"
-        },
-        {
-          "from": {
-            "symbol": ".::run#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 39
-            },
-            "start": {
-              "col": 11,
-              "line": 39
-            }
-          },
-          "to": ".::Base::Close"
-        },
-        {
-          "from": {
-            "symbol": ".::peek#function"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 45,
-              "line": 42
-            },
-            "start": {
-              "col": 41,
-              "line": 42
-            }
-          },
-          "to": ".::Service::name"
+          ]
         },
         {
           "from": {
             "symbol": ".::peek#function"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 56,
-              "line": 42
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 45,
+                  "line": 42
+                },
+                "start": {
+                  "col": 41,
+                  "line": 42
+                }
+              },
+              "to": ".::Service::name"
             },
-            "start": {
-              "col": 50,
-              "line": 42
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 56,
+                  "line": 42
+                },
+                "start": {
+                  "col": 50,
+                  "line": 42
+                }
+              },
+              "to": ".::Base::prefix"
             }
-          },
-          "to": ".::Base::prefix"
+          ]
         },
         {
           "from": {
             "symbol": ".::build#function"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 45,
-              "line": 44
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 45,
+                  "line": 44
+                },
+                "start": {
+                  "col": 41,
+                  "line": 44
+                }
+              },
+              "to": ".::Service::Base"
             },
-            "start": {
-              "col": 41,
-              "line": 44
-            }
-          },
-          "to": ".::Service::Base"
-        },
-        {
-          "from": {
-            "symbol": ".::build#function"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 72,
-              "line": 44
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 72,
+                  "line": 44
+                },
+                "start": {
+                  "col": 68,
+                  "line": 44
+                }
+              },
+              "to": ".::Service::name"
             },
-            "start": {
-              "col": 68,
-              "line": 44
-            }
-          },
-          "to": ".::Service::name"
-        },
-        {
-          "from": {
-            "symbol": ".::build#function"
-          },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 40,
-              "line": 44
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 40,
+                  "line": 44
+                },
+                "start": {
+                  "col": 33,
+                  "line": 44
+                }
+              },
+              "to": ".::Service"
             },
-            "start": {
-              "col": 33,
-              "line": 44
-            }
-          },
-          "to": ".::Service"
-        },
-        {
-          "from": {
-            "symbol": ".::build#function"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 59,
-              "line": 44
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 59,
+                  "line": 44
+                },
+                "start": {
+                  "col": 53,
+                  "line": 44
+                }
+              },
+              "to": ".::Base::prefix"
             },
-            "start": {
-              "col": 53,
-              "line": 44
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 52,
+                  "line": 44
+                },
+                "start": {
+                  "col": 48,
+                  "line": 44
+                }
+              },
+              "to": ".::Base"
             }
-          },
-          "to": ".::Base::prefix"
-        },
-        {
-          "from": {
-            "symbol": ".::build#function"
-          },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 52,
-              "line": 44
-            },
-            "start": {
-              "col": 48,
-              "line": 44
-            }
-          },
-          "to": ".::Base"
+          ]
         },
         {
           "from": {
             "symbol": ".::closeAll#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 17,
-              "line": 48
-            },
-            "start": {
-              "col": 12,
-              "line": 48
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 17,
+                  "line": 48
+                },
+                "start": {
+                  "col": 12,
+                  "line": 48
+                }
+              },
+              "to": ".::Closer::Close"
             }
-          },
-          "to": ".::Closer::Close"
+          ]
         }
       ],
       "symbols": [

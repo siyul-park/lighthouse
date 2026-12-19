@@ -8,7 +8,8 @@ spec:
   title: Production errors do not panic
   context: Panics and unwraps convert ordinary failures into process or task failure.
     Tests and entry points may have different conventions; configured Must-prefixed
-    functions are explicit exceptions.
+    functions are explicit exceptions. Rust cannot say which type an unwrap is called
+    on, so any call of a method named unwrap, expect, unwrap_err or expect_err counts.
   scope:
     subject: symbol
   languages:
@@ -38,27 +39,33 @@ spec:
     additionalProperties: false
   check:
     type: cel
-    select: event
+    requires:
+    - calls
+    select: reference
     variables:
-    - name: what
-      expression: 'object.detail != '''' ? object.detail : object.kind'
     - name: production
-      expression: object.func.role != 'test' && object.func.role != 'entrypoint' &&
-        !params.allow_prefixes.exists(p, object.func.name.startsWith(p))
+      expression: object.from.kind in ['function', 'method'] && object.from.role != 'test' &&
+        object.from.role != 'entrypoint' && !params.allow_prefixes.exists(p, object.from.name.startsWith(p))
+    - name: panics
+      expression: "object.from.language == 'go' ? object.to.external && object.to.qualified_name == 'panic' :
+        object.to.name in ['panic!', 'unreachable!', 'todo!', 'unimplemented!']"
+    - name: unwraps
+      expression: "object.from.language == 'rust' && object.to.name in ['unwrap', 'expect', 'unwrap_err', 'expect_err']"
+    - name: what
+      expression: "object.to.name.endsWith('!') ? object.to.name.substring(0, size(object.to.name) - 1) : object.to.name"
     - name: matched
-      expression: "(variables.production && object.kind == 'panic' ? ['panic'] : []) + (variables.production
-        && object.kind == 'unwrap' ? ['unwrap'] : [])"
+      expression: "object.kind != 'call' || !variables.production ? [] : (variables.panics ? ['panic'] : []) +
+        (variables.unwraps ? ['unwrap'] : [])"
     - name: found
       expression: variables.matched.filter(k, k in params.kinds)
-    where: size(variables.found)>0
-    message: "{{ variables.found[0] == 'unwrap' ? '.' + variables.what + '() can panic in ' + object.func.name
-      + ': return an error instead' : variables.what + ' can panic in ' + object.func.name +
+    where: object.kind == 'call' && size(variables.found)>0
+    message: "{{ variables.found[0] == 'unwrap' ? '.' + variables.what + '() can panic in ' + object.from.name
+      + ': return an error instead' : variables.what + ' can panic in ' + object.from.name +
       ': return an error instead' }}"
     evidence:
       kind: variables.found[0]
       what: variables.what
-      detail: object.detail
-      function: object.func.name
+      function: object.from.name
   fix:
     safety: unsafe
     type: model
@@ -220,6 +227,59 @@ spec:
     params:
       kinds:
       - panic
+  - name: rust-path-unwrap
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |-
+        pub fn first(item: Option<u32>) -> u32 {
+            Option::unwrap(item)
+        }
+    expect:
+    - line: 2
+      message: ".unwrap() can panic in first: return an error instead"
+    params:
+      kinds:
+      - unwrap
+  - name: rust-path-macro
+    language: rust
+    kind: invalid
+    files:
+    - path: src/lib.rs
+      body: |-
+        pub fn check(code: u32) {
+            if code > 3 {
+                std::panic!("too big");
+            }
+        }
+    expect:
+    - line: 3
+      message: 'panic can panic in check: return an error instead'
+    params:
+      kinds:
+      - panic
+  - name: go-own-panic
+    language: go
+    kind: valid
+    files:
+    - path: example.go
+      body: |-
+        package sample
+
+        func panic(message string) {}
+
+        // Read is part of the example.
+        func Read(n int) int {
+            if n < 0 {
+                panic("negative")
+            }
+            return n
+        }
+    params:
+      kinds:
+      - panic
+    canonical: false
   - name: rust-result
     language: rust
     kind: valid

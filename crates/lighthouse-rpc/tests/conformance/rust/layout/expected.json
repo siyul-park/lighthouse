@@ -121,75 +121,173 @@
       "references": [
         {
           "from": {
+            "symbol": "layout::private_sum#function"
+          },
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 22,
+                  "line": 7
+                },
+                "start": {
+                  "col": 19,
+                  "line": 7
+                }
+              },
+              "to": "sum"
+            },
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 7
+                },
+                "start": {
+                  "col": 12,
+                  "line": 7
+                }
+              },
+              "to": "iter"
+            }
+          ]
+        },
+        {
+          "from": {
             "module": "layout/tests"
           },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 12
-            },
-            "start": {
-              "col": 5,
-              "line": 12
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 12
+                },
+                "start": {
+                  "col": 5,
+                  "line": 12
+                }
+              },
+              "to": "layout"
             }
-          },
-          "to": "layout"
+          ]
         },
         {
           "from": {
             "symbol": "layout/tests::adds#test"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 23,
-              "line": 16
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 16
+                },
+                "start": {
+                  "col": 9,
+                  "line": 16
+                }
+              },
+              "to": "assert_eq!"
             },
-            "start": {
-              "col": 20,
-              "line": 16
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 23,
+                  "line": 16
+                },
+                "start": {
+                  "col": 20,
+                  "line": 16
+                }
+              },
+              "to": "layout::add#function"
             }
-          },
-          "to": "layout::add#function"
+          ]
         },
         {
           "from": {
             "symbol": "layout/tests::adds_many#test"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 27,
-              "line": 22
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 22,
+                  "line": 22
+                },
+                "start": {
+                  "col": 13,
+                  "line": 22
+                }
+              },
+              "to": "assert_eq!"
             },
-            "start": {
-              "col": 24,
-              "line": 22
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 27,
+                  "line": 22
+                },
+                "start": {
+                  "col": 24,
+                  "line": 22
+                }
+              },
+              "to": "layout::add#function"
             }
-          },
-          "to": "layout::add#function"
+          ]
         },
         {
           "from": {
             "symbol": "layout/tests::sums_privately#test"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 31,
-              "line": 28
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 28
+                },
+                "start": {
+                  "col": 9,
+                  "line": 28
+                }
+              },
+              "to": "assert_eq!"
             },
-            "start": {
-              "col": 20,
-              "line": 28
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 31,
+                  "line": 28
+                },
+                "start": {
+                  "col": 20,
+                  "line": 28
+                }
+              },
+              "to": "layout::private_sum#function"
             }
-          },
-          "to": "layout::private_sum#function"
+          ]
         }
       ],
       "symbols": [
@@ -389,37 +487,45 @@
           "from": {
             "module": "layout/more"
           },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "layout"
             }
-          },
-          "to": "layout"
+          ]
         },
         {
           "from": {
             "symbol": "layout/more::from_a_file_module#test"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 8,
-              "line": 5
-            },
-            "start": {
-              "col": 5,
-              "line": 5
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 8,
+                  "line": 5
+                },
+                "start": {
+                  "col": 5,
+                  "line": 5
+                }
+              },
+              "to": "layout::add#function"
             }
-          },
-          "to": "layout::add#function"
+          ]
         }
       ],
       "symbols": [
@@ -654,271 +760,327 @@
           "from": {
             "module": "layout[test:integration]"
           },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 17,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 17,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "layout"
             }
-          },
-          "to": "layout"
+          ]
         },
         {
           "from": {
             "symbol": "layout[test:integration]::through_the_public_api#test"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 12
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 12
+                },
+                "start": {
+                  "col": 5,
+                  "line": 12
+                }
+              },
+              "to": "assert_eq!"
             },
-            "start": {
-              "col": 16,
-              "line": 12
-            }
-          },
-          "to": "layout::add#function"
-        },
-        {
-          "from": {
-            "symbol": "layout[test:integration]::through_the_public_api#test"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 38,
-              "line": 12
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 12
+                },
+                "start": {
+                  "col": 16,
+                  "line": 12
+                }
+              },
+              "to": "layout::add#function"
             },
-            "start": {
-              "col": 35,
-              "line": 12
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 38,
+                  "line": 12
+                },
+                "start": {
+                  "col": 35,
+                  "line": 12
+                }
+              },
+              "to": "layout[test:integration]/common::two#function"
             }
-          },
-          "to": "layout[test:integration]/common::two#function"
-        },
-        {
-          "from": {
-            "symbol": "layout[test:integration]::table_of_structs#test"
-          },
-          "kind": "type",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 26,
-              "line": 17
-            },
-            "start": {
-              "col": 22,
-              "line": 17
-            }
-          },
-          "to": "layout[test:integration]::Case#type"
-        },
-        {
-          "from": {
-            "symbol": "layout[test:integration]::table_of_structs#test"
-          },
-          "kind": "read",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 30,
-              "line": 17
-            },
-            "start": {
-              "col": 29,
-              "line": 17
-            }
-          },
-          "to": "layout[test:integration]::Case::a#field"
+          ]
         },
         {
           "from": {
             "symbol": "layout[test:integration]::table_of_structs#test"
           },
-          "kind": "read",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 36,
-              "line": 17
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 20,
+                  "line": 17
+                },
+                "start": {
+                  "col": 17,
+                  "line": 17
+                }
+              },
+              "to": "vec!"
             },
-            "start": {
-              "col": 35,
-              "line": 17
-            }
-          },
-          "to": "layout[test:integration]::Case::b#field"
-        },
-        {
-          "from": {
-            "symbol": "layout[test:integration]::table_of_structs#test"
-          },
-          "kind": "type",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 47,
-              "line": 17
+            {
+              "kind": "type",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 26,
+                  "line": 17
+                },
+                "start": {
+                  "col": 22,
+                  "line": 17
+                }
+              },
+              "to": "layout[test:integration]::Case#type"
             },
-            "start": {
-              "col": 43,
-              "line": 17
-            }
-          },
-          "to": "layout[test:integration]::Case#type"
-        },
-        {
-          "from": {
-            "symbol": "layout[test:integration]::table_of_structs#test"
-          },
-          "kind": "read",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 51,
-              "line": 17
+            {
+              "kind": "read",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 30,
+                  "line": 17
+                },
+                "start": {
+                  "col": 29,
+                  "line": 17
+                }
+              },
+              "to": "layout[test:integration]::Case::a#field"
             },
-            "start": {
-              "col": 50,
-              "line": 17
-            }
-          },
-          "to": "layout[test:integration]::Case::a#field"
-        },
-        {
-          "from": {
-            "symbol": "layout[test:integration]::table_of_structs#test"
-          },
-          "kind": "read",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 57,
-              "line": 17
+            {
+              "kind": "read",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 36,
+                  "line": 17
+                },
+                "start": {
+                  "col": 35,
+                  "line": 17
+                }
+              },
+              "to": "layout[test:integration]::Case::b#field"
             },
-            "start": {
-              "col": 56,
-              "line": 17
-            }
-          },
-          "to": "layout[test:integration]::Case::b#field"
-        },
-        {
-          "from": {
-            "symbol": "layout[test:integration]::table_of_structs#test"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 23,
-              "line": 19
+            {
+              "kind": "type",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 47,
+                  "line": 17
+                },
+                "start": {
+                  "col": 43,
+                  "line": 17
+                }
+              },
+              "to": "layout[test:integration]::Case#type"
             },
-            "start": {
-              "col": 20,
-              "line": 19
+            {
+              "kind": "read",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 51,
+                  "line": 17
+                },
+                "start": {
+                  "col": 50,
+                  "line": 17
+                }
+              },
+              "to": "layout[test:integration]::Case::a#field"
+            },
+            {
+              "kind": "read",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 57,
+                  "line": 17
+                },
+                "start": {
+                  "col": 56,
+                  "line": 17
+                }
+              },
+              "to": "layout[test:integration]::Case::b#field"
+            },
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 19
+                },
+                "start": {
+                  "col": 9,
+                  "line": 19
+                }
+              },
+              "to": "assert_eq!"
+            },
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 23,
+                  "line": 19
+                },
+                "start": {
+                  "col": 20,
+                  "line": 19
+                }
+              },
+              "to": "layout::add#function"
             }
-          },
-          "to": "layout::add#function"
+          ]
         },
         {
           "from": {
             "symbol": "layout[test:integration]::async_case#test"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 8,
-              "line": 25
-            },
-            "start": {
-              "col": 5,
-              "line": 25
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 8,
+                  "line": 25
+                },
+                "start": {
+                  "col": 5,
+                  "line": 25
+                }
+              },
+              "to": "layout::add#function"
             }
-          },
-          "to": "layout::add#function"
+          ]
         },
         {
           "from": {
             "symbol": "layout[test:integration]::cases_by_attribute#test"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 8,
-              "line": 32
-            },
-            "start": {
-              "col": 5,
-              "line": 32
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 8,
+                  "line": 32
+                },
+                "start": {
+                  "col": 5,
+                  "line": 32
+                }
+              },
+              "to": "layout::add#function"
             }
-          },
-          "to": "layout::add#function"
+          ]
         },
         {
           "from": {
             "symbol": "layout[test:integration]::test_case_by_path#test"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 8,
-              "line": 38
-            },
-            "start": {
-              "col": 5,
-              "line": 38
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 8,
+                  "line": 38
+                },
+                "start": {
+                  "col": 5,
+                  "line": 38
+                }
+              },
+              "to": "layout::add#function"
             }
-          },
-          "to": "layout::add#function"
+          ]
         },
         {
           "from": {
             "symbol": "layout[test:integration]::one_case_is_a_scenario#test"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 8,
-              "line": 44
-            },
-            "start": {
-              "col": 5,
-              "line": 44
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 8,
+                  "line": 44
+                },
+                "start": {
+                  "col": 5,
+                  "line": 44
+                }
+              },
+              "to": "layout::add#function"
             }
-          },
-          "to": "layout::add#function"
+          ]
         },
         {
           "from": {
             "symbol": "layout[test:integration]::not_a_test_by_path#function"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 8,
-              "line": 49
-            },
-            "start": {
-              "col": 5,
-              "line": 49
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 8,
+                  "line": 49
+                },
+                "start": {
+                  "col": 5,
+                  "line": 49
+                }
+              },
+              "to": "layout::add#function"
             }
-          },
-          "to": "layout::add#function"
+          ]
         }
       ],
       "symbols": [
@@ -1289,19 +1451,23 @@
           "from": {
             "symbol": "layout[test:other]::shares_the_helper#test"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 5
-            },
-            "start": {
-              "col": 13,
-              "line": 5
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 5
+                },
+                "start": {
+                  "col": 13,
+                  "line": 5
+                }
+              },
+              "to": "layout[test:integration]/common::two#function"
             }
-          },
-          "to": "layout[test:integration]/common::two#function"
+          ]
         }
       ],
       "symbols": [

@@ -96,25 +96,30 @@ impl Remap<'_> {
             .tests
             .retain(|test| !dropped.contains(&test.symbol));
         let mut lost = 0;
-        fragment.references.retain_mut(|reference| {
-            if matches!(&reference.from, Node::Symbol(id) if dropped.contains(id)) {
-                reference.from = Node::Module(module.clone());
+        for holder in &mut fragment.references {
+            if matches!(&holder.from, Node::Symbol(id) if dropped.contains(id)) {
+                holder.from = Node::Module(module.clone());
             }
-            // An import the fence lacks is made up around it: it stands at
-            // the start of the fence.
-            let span = self.written(reference.span).or_else(|| {
-                (reference.kind == ReferenceKind::Import)
-                    .then(|| self.start())
-                    .flatten()
+            holder.references.retain_mut(|reference| {
+                // An import the fence lacks is made up around it: it stands at
+                // the start of the fence.
+                let span = self.written(reference.span).or_else(|| {
+                    (reference.kind == ReferenceKind::Import)
+                        .then(|| self.start())
+                        .flatten()
+                });
+                if span.is_none() && !dropped.contains(&reference.to) {
+                    lost += 1;
+                }
+                span.map(|span| reference.span = span).is_some()
             });
-            if span.is_none() && !dropped.contains(&reference.to) {
-                lost += 1;
-            }
-            span.map(|span| reference.span = span).is_some()
-        });
+            holder
+                .references
+                .retain(|reference| !dropped.contains(&reference.to));
+        }
         fragment
             .references
-            .retain(|reference| !dropped.contains(&reference.to));
+            .retain(|holder| !holder.references.is_empty());
         // The comments the host shows, at their place; the text is the
         // fence's, without the indentation of a list item.
         fragment.comments.retain_mut(|comment| {

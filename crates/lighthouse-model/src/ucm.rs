@@ -53,6 +53,11 @@ pub use view::{Held, View};
 #[serde(rename_all = "kebab-case")]
 pub enum Capability {
     SemanticReferences,
+    /// Every call written with a name is a reference, whoever declares what it
+    /// calls: a rule about calls to the standard library or to a dependency
+    /// reads them. A rule that requires it is not applicable to a language without it,
+    /// with a notice.
+    Calls,
     /// Symbols carry an [`Symbol::extent`]: the full declaration range.
     Extent,
     /// Every reference to a symbol is stated: signatures, fields and
@@ -71,6 +76,7 @@ pub enum Capability {
 
 vocabulary!(Capability, "capability" {
     SemanticReferences => "semantic-references",
+    Calls => "calls",
     Extent => "extent",
     CompleteReferences => "complete-references",
     Overlays => "overlays",
@@ -605,6 +611,9 @@ pub enum Resolution {
     /// counting analyses ignore such references; [`Project::references`] keeps them
     /// so a rule asking "might this be used" fails safe.
     Heuristic,
+    /// The name as written, which nothing denotes: never looked up among the
+    /// symbols of the project.
+    Unresolved,
 }
 
 /// A vertex of the dependency graph: a whole module or one symbol.

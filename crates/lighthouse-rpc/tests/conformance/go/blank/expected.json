@@ -210,73 +210,89 @@
           "from": {
             "symbol": ".::_:blank.go:21#var"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 12,
-              "line": 21
-            },
-            "start": {
-              "col": 11,
-              "line": 21
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 12,
+                  "line": 21
+                },
+                "start": {
+                  "col": 11,
+                  "line": 21
+                }
+              },
+              "to": ".::T"
             }
-          },
-          "to": ".::T"
+          ]
         },
         {
           "from": {
             "symbol": ".::_:blank.go:23#var"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 23
-            },
-            "start": {
-              "col": 13,
-              "line": 23
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 23
+                },
+                "start": {
+                  "col": 13,
+                  "line": 23
+                }
+              },
+              "to": ".::T"
             }
-          },
-          "to": ".::T"
+          ]
         },
         {
           "from": {
             "symbol": ".::_:blank.go:26#var"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 9,
-              "line": 26
-            },
-            "start": {
-              "col": 8,
-              "line": 26
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 9,
+                  "line": 26
+                },
+                "start": {
+                  "col": 8,
+                  "line": 26
+                }
+              },
+              "to": ".::x"
             }
-          },
-          "to": ".::x"
+          ]
         },
         {
           "from": {
             "symbol": ".::_:blank.go:27#var"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 9,
-              "line": 27
-            },
-            "start": {
-              "col": 8,
-              "line": 27
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 9,
+                  "line": 27
+                },
+                "start": {
+                  "col": 8,
+                  "line": 27
+                }
+              },
+              "to": ".::x"
             }
-          },
-          "to": ".::x"
+          ]
         }
       ],
       "symbols": [

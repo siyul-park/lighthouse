@@ -117,113 +117,140 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "module": "src/u"
           },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 41,
-              "line": 1
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 41,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "missing-package"
             },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "missing-package"
-        },
-        {
-          "from": {
-            "module": "src/u"
-          },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 31,
-              "line": 2
+            {
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 31,
+                  "line": 2
+                },
+                "start": {
+                  "col": 1,
+                  "line": 2
+                }
+              },
+              "to": "src/gone"
             },
-            "start": {
-              "col": 1,
-              "line": 2
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 35,
+                  "line": 3
+                },
+                "start": {
+                  "col": 1,
+                  "line": 3
+                }
+              },
+              "to": "src/shared"
             }
-          },
-          "to": "src/gone"
-        },
-        {
-          "from": {
-            "module": "src/u"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 35,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
-          },
-          "to": "src/shared"
+          ]
         },
         {
           "from": {
             "symbol": "src/u::run#function"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 12,
-              "line": 8
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 8,
+                  "line": 6
+                },
+                "start": {
+                  "col": 3,
+                  "line": 6
+                }
+              },
+              "to": "missing-package::thing"
             },
-            "start": {
-              "col": 5,
-              "line": 8
-            }
-          },
-          "to": "dynamic"
-        },
-        {
-          "from": {
-            "symbol": "src/u::run#function"
-          },
-          "kind": "read",
-          "resolution": "heuristic",
-          "span": {
-            "end": {
-              "col": 12,
-              "line": 8
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 12,
+                  "line": 7
+                },
+                "start": {
+                  "col": 8,
+                  "line": 7
+                }
+              },
+              "to": "src/gone::gone::call"
             },
-            "start": {
-              "col": 5,
-              "line": 8
-            }
-          },
-          "to": "src/shared::dynamic#function"
-        },
-        {
-          "from": {
-            "symbol": "src/u::run#function"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 10
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 12,
+                  "line": 8
+                },
+                "start": {
+                  "col": 5,
+                  "line": 8
+                }
+              },
+              "to": "dynamic"
             },
-            "start": {
-              "col": 10,
-              "line": 10
+            {
+              "kind": "read",
+              "resolution": "heuristic",
+              "span": {
+                "end": {
+                  "col": 12,
+                  "line": 8
+                },
+                "start": {
+                  "col": 5,
+                  "line": 8
+                }
+              },
+              "to": "src/shared::dynamic#function"
+            },
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 10
+                },
+                "start": {
+                  "col": 10,
+                  "line": 10
+                }
+              },
+              "to": "src/shared::shared#const"
             }
-          },
-          "to": "src/shared::shared#const"
+          ]
         }
       ],
       "symbols": [

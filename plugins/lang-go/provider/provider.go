@@ -53,7 +53,7 @@ func (p *Provider) Manifest() []sdk.LanguageManifest {
 		},
 		// godoc and go/ast leave out only the tight `//lighthouse:` of a doc comment.
 		Comments:     &sdk.Comments{LineComment: "//", BlockComment: []string{"/*", "*/"}, Directive: "//"},
-		Capabilities: []string{sdk.SemanticReferences, sdk.Extent, sdk.Overlays, "source-ast"},
+		Capabilities: []string{sdk.SemanticReferences, sdk.Calls, sdk.Extent, sdk.Overlays, "source-ast"},
 		Units: sdk.Units{
 			By: "directory",
 			// What decides how the go command reads every package.

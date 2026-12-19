@@ -119,111 +119,128 @@
           "from": {
             "symbol": "lib::Widget::render#method"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 12
-            },
-            "start": {
-              "col": 10,
-              "line": 12
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 12
+                },
+                "start": {
+                  "col": 10,
+                  "line": 12
+                }
+              },
+              "to": "lib::helper#function"
             }
-          },
-          "to": "lib::helper#function"
+          ]
         },
         {
           "from": {
             "symbol": "lib::Widget::create#method"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 16
-            },
-            "start": {
-              "col": 14,
-              "line": 16
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 20,
+                  "line": 16
+                },
+                "start": {
+                  "col": 14,
+                  "line": 16
+                }
+              },
+              "to": "lib::Widget#function"
             }
-          },
-          "to": "lib::Widget#function"
+          ]
         },
         {
           "from": {
             "module": "lib"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 24,
-              "line": 19
-            },
-            "start": {
-              "col": 18,
-              "line": 19
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 24,
+                  "line": 19
+                },
+                "start": {
+                  "col": 18,
+                  "line": 19
+                }
+              },
+              "to": "lib::helper#function",
+              "when": "load"
             }
-          },
-          "to": "lib::helper#function",
-          "when": "load"
+          ]
         },
         {
           "from": {
             "symbol": "lib::twice#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 21
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 21
+                },
+                "start": {
+                  "col": 10,
+                  "line": 21
+                }
+              },
+              "to": "lib::helper#function"
             },
-            "start": {
-              "col": 10,
-              "line": 21
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 23,
+                  "line": 21
+                },
+                "start": {
+                  "col": 17,
+                  "line": 21
+                }
+              },
+              "to": "lib::helper#function"
             }
-          },
-          "to": "lib::helper#function"
-        },
-        {
-          "from": {
-            "symbol": "lib::twice#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 23,
-              "line": 21
-            },
-            "start": {
-              "col": 17,
-              "line": 21
-            }
-          },
-          "to": "lib::helper#function"
+          ]
         },
         {
           "from": {
             "module": "lib"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 24,
-              "line": 23
-            },
-            "start": {
-              "col": 18,
-              "line": 23
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 24,
+                  "line": 23
+                },
+                "start": {
+                  "col": 18,
+                  "line": 23
+                }
+              },
+              "to": "lib::Widget#function",
+              "when": "load"
             }
-          },
-          "to": "lib::Widget#function",
-          "when": "load"
+          ]
         }
       ],
       "symbols": [
@@ -402,92 +419,91 @@
           "from": {
             "module": "main"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 29,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 29,
+                  "line": 1
+                },
+                "start": {
+                  "col": 13,
+                  "line": 1
+                }
+              },
+              "to": "lib"
             },
-            "start": {
-              "col": 13,
-              "line": 1
-            }
-          },
-          "to": "lib"
-        },
-        {
-          "from": {
-            "module": "main"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 2
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 2
+                },
+                "start": {
+                  "col": 9,
+                  "line": 2
+                }
+              },
+              "to": "lib::twice#function",
+              "when": "load"
             },
-            "start": {
-              "col": 9,
-              "line": 2
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 35,
+                  "line": 2
+                },
+                "start": {
+                  "col": 19,
+                  "line": 2
+                }
+              },
+              "to": "lib"
             }
-          },
-          "to": "lib::twice#function",
-          "when": "load"
-        },
-        {
-          "from": {
-            "module": "main"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 35,
-              "line": 2
-            },
-            "start": {
-              "col": 19,
-              "line": 2
-            }
-          },
-          "to": "lib"
-        },
-        {
-          "from": {
-            "symbol": "main::run#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 17,
-              "line": 6
-            },
-            "start": {
-              "col": 12,
-              "line": 6
-            }
-          },
-          "to": "lib::twice#function"
+          ]
         },
         {
           "from": {
             "symbol": "main::run#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 33,
-              "line": 6
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 17,
+                  "line": 6
+                },
+                "start": {
+                  "col": 12,
+                  "line": 6
+                }
+              },
+              "to": "lib::twice#function"
             },
-            "start": {
-              "col": 27,
-              "line": 6
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 33,
+                  "line": 6
+                },
+                "start": {
+                  "col": 27,
+                  "line": 6
+                }
+              },
+              "to": "lib::helper#function"
             }
-          },
-          "to": "lib::helper#function"
+          ]
         }
       ],
       "symbols": [

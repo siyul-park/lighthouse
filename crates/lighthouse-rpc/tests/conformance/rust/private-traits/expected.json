@@ -54,7 +54,52 @@
           "path": "private_traits"
         }
       ],
-      "references": [],
+      "references": [
+        {
+          "from": {
+            "symbol": "private_traits::English::Greet::hello#method"
+          },
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 25,
+                  "line": 10
+                },
+                "start": {
+                  "col": 17,
+                  "line": 10
+                }
+              },
+              "to": "to_owned"
+            }
+          ]
+        },
+        {
+          "from": {
+            "symbol": "private_traits::English::Greet::bye#method"
+          },
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 23,
+                  "line": 14
+                },
+                "start": {
+                  "col": 15,
+                  "line": 14
+                }
+              },
+              "to": "to_owned"
+            }
+          ]
+        }
+      ],
       "symbols": [
         {
           "extent": {

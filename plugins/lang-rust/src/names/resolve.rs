@@ -72,6 +72,40 @@ impl Index<'_> {
         Some(current)
     }
 
+    /// A path as written, its first segment expanded through the `use` that binds
+    /// it, and whether it then starts outside the project: at the standard
+    /// library or at a crate the project does not hold. A path the project's own
+    /// names start (a module, a type, a workspace crate) stays inside, even when
+    /// nothing indexed answers it.
+    pub fn written(&self, m: ModId, segs: &[String], extra: &[UseEntry]) -> Written {
+        let Some((first, rest)) = segs.split_first() else {
+            return Written::default();
+        };
+        let bound = extra
+            .iter()
+            .rev()
+            .find(|u| &u.name == first)
+            .or_else(|| self.names[m].uses.iter().find(|u| &u.name == first))
+            .filter(|u| u.name != "*" && !u.path.is_empty());
+        let (module, path) = match bound {
+            Some(entry) => (entry.module, [entry.path.as_slice(), rest].concat()),
+            None => (m, segs.to_vec()),
+        };
+        let leaves = (bound.is_some() || path.len() > 1) && self.starts_outside(module, &path[0]);
+        Written { path, leaves }
+    }
+
+    fn starts_outside(&self, m: ModId, name: &str) -> bool {
+        if matches!(name, "crate" | "self" | "super" | "Self") {
+            return false;
+        }
+        let mut seen = Vec::new();
+        match self.first(m, name, Ns::Type, &[], &mut seen) {
+            Some(found) => matches!(found, Res::External),
+            None => self.first(m, name, Ns::Value, &[], &mut seen).is_none(),
+        }
+    }
+
     pub fn crate_root(&self, m: ModId) -> ModId {
         self.tree.crates[self.tree.mods[m].krate].root
     }

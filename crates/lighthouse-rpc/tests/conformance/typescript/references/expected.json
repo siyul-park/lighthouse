@@ -35,37 +35,45 @@
           "from": {
             "module": "packages/app/src/app"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 44,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 44,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "packages/core/src/core"
             }
-          },
-          "to": "packages/core/src/core"
+          ]
         },
         {
           "from": {
             "symbol": "packages/app/src/app::app#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 4
-            },
-            "start": {
-              "col": 10,
-              "line": 4
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 4
+                },
+                "start": {
+                  "col": 10,
+                  "line": 4
+                }
+              },
+              "to": "packages/core/src/core::core#function"
             }
-          },
-          "to": "packages/core/src/core::core#function"
+          ]
         }
       ],
       "symbols": [

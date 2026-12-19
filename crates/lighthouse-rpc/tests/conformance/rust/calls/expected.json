@@ -301,6 +301,36 @@
           "top_level": 3
         },
         {
+          "flow": [
+            {
+              "kind": "if",
+              "nesting": 0
+            }
+          ],
+          "max_nesting": 1,
+          "params": 2,
+          "returns": 1,
+          "signature": {
+            "params": [
+              {
+                "text": "Vec<u32>"
+              },
+              {
+                "text": "&str"
+              }
+            ],
+            "results": [
+              {
+                "text": "u32"
+              }
+            ]
+          },
+          "statements": 9,
+          "symbol": "calls::outside#function",
+          "tokens": 80,
+          "top_level": 8
+        },
+        {
           "flow": [],
           "max_nesting": 0,
           "params": 1,
@@ -335,420 +365,680 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "module": "calls"
           },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 31,
-              "line": 1
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 31,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "std"
             },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "std"
-        },
-        {
-          "external": true,
-          "from": {
-            "module": "calls"
-          },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 22,
-              "line": 3
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 22,
+                  "line": 3
+                },
+                "start": {
+                  "col": 1,
+                  "line": 3
+                }
+              },
+              "to": "serde"
             },
-            "start": {
-              "col": 1,
-              "line": 3
+            {
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 24,
+                  "line": 13
+                },
+                "start": {
+                  "col": 1,
+                  "line": 13
+                }
+              },
+              "to": "calls/math"
             }
-          },
-          "to": "serde"
-        },
-        {
-          "from": {
-            "module": "calls"
-          },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 24,
-              "line": 13
-            },
-            "start": {
-              "col": 1,
-              "line": 13
-            }
-          },
-          "to": "calls/math"
+          ]
         },
         {
           "from": {
             "symbol": "calls::Counter::new#method"
           },
-          "kind": "type",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 13,
-              "line": 23
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 13,
+                  "line": 23
+                },
+                "start": {
+                  "col": 9,
+                  "line": 23
+                }
+              },
+              "to": "calls::Counter#type"
             },
-            "start": {
-              "col": 9,
-              "line": 23
-            }
-          },
-          "to": "calls::Counter#type"
-        },
-        {
-          "from": {
-            "symbol": "calls::Counter::new#method"
-          },
-          "kind": "read",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 24
+            {
+              "kind": "read",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 24
+                },
+                "start": {
+                  "col": 13,
+                  "line": 24
+                }
+              },
+              "to": "calls::Counter::count#field"
             },
-            "start": {
-              "col": 13,
-              "line": 24
-            }
-          },
-          "to": "calls::Counter::count#field"
-        },
-        {
-          "from": {
-            "symbol": "calls::Counter::new#method"
-          },
-          "kind": "read",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 25
+            {
+              "kind": "read",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 25
+                },
+                "start": {
+                  "col": 13,
+                  "line": 25
+                }
+              },
+              "to": "calls::Counter::label#field"
             },
-            "start": {
-              "col": 13,
-              "line": 25
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 31,
+                  "line": 25
+                },
+                "start": {
+                  "col": 28,
+                  "line": 25
+                }
+              },
+              "to": "String::new"
             }
-          },
-          "to": "calls::Counter::label#field"
+          ]
         },
         {
           "from": {
             "symbol": "calls::Counter::bump#method"
           },
-          "kind": "write",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 30
+          "references": [
+            {
+              "kind": "write",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 30
+                },
+                "start": {
+                  "col": 14,
+                  "line": 30
+                }
+              },
+              "to": "calls::Counter::count#field"
             },
-            "start": {
-              "col": 14,
-              "line": 30
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 20,
+                  "line": 31
+                },
+                "start": {
+                  "col": 14,
+                  "line": 31
+                }
+              },
+              "to": "calls::Counter::double#method"
             }
-          },
-          "to": "calls::Counter::count#field"
-        },
-        {
-          "from": {
-            "symbol": "calls::Counter::bump#method"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 31
-            },
-            "start": {
-              "col": 14,
-              "line": 31
-            }
-          },
-          "to": "calls::Counter::double#method"
-        },
-        {
-          "from": {
-            "symbol": "calls::Counter::double#method"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 11,
-              "line": 35
-            },
-            "start": {
-              "col": 9,
-              "line": 35
-            }
-          },
-          "to": "calls/math::square#function"
+          ]
         },
         {
           "from": {
             "symbol": "calls::Counter::double#method"
           },
-          "kind": "read",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 22,
-              "line": 35
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 35
+                },
+                "start": {
+                  "col": 9,
+                  "line": 35
+                }
+              },
+              "to": "calls/math::square#function"
             },
-            "start": {
-              "col": 17,
-              "line": 35
-            }
-          },
-          "to": "calls::Counter::count#field"
-        },
-        {
-          "from": {
-            "symbol": "calls::Counter::double#method"
-          },
-          "kind": "read",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 37,
-              "line": 35
+            {
+              "kind": "read",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 22,
+                  "line": 35
+                },
+                "start": {
+                  "col": 17,
+                  "line": 35
+                }
+              },
+              "to": "calls::Counter::count#field"
             },
-            "start": {
-              "col": 32,
-              "line": 35
+            {
+              "kind": "read",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 37,
+                  "line": 35
+                },
+                "start": {
+                  "col": 32,
+                  "line": 35
+                }
+              },
+              "to": "calls/math::SCALE#const"
             }
-          },
-          "to": "calls/math::SCALE#const"
+          ]
         },
         {
           "from": {
             "symbol": "calls::Counter::load#method"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 39
-            },
-            "start": {
-              "col": 14,
-              "line": 39
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 39
+                },
+                "start": {
+                  "col": 14,
+                  "line": 39
+                }
+              },
+              "to": "calls::Counter::read#method"
             }
-          },
-          "to": "calls::Counter::read#method"
+          ]
         },
         {
           "from": {
             "symbol": "calls::Counter::get#method"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 47
-            },
-            "start": {
-              "col": 14,
-              "line": 47
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 47
+                },
+                "start": {
+                  "col": 14,
+                  "line": 47
+                }
+              },
+              "to": "calls::Counter::load#method"
             }
-          },
-          "to": "calls::Counter::load#method"
+          ]
         },
         {
           "from": {
             "symbol": "calls::wrapper#function"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 11,
-              "line": 56
-            },
-            "start": {
-              "col": 5,
-              "line": 56
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 56
+                },
+                "start": {
+                  "col": 5,
+                  "line": 56
+                }
+              },
+              "to": "calls::helper#function"
             }
-          },
-          "to": "calls::helper#function"
+          ]
         },
         {
           "from": {
             "symbol": "calls::apply#function"
           },
-          "kind": "read",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 33,
-              "line": 60
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 42,
+                  "line": 60
+                },
+                "start": {
+                  "col": 35,
+                  "line": 60
+                }
+              },
+              "to": "collect"
             },
-            "start": {
-              "col": 27,
-              "line": 60
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 26,
+                  "line": 60
+                },
+                "start": {
+                  "col": 23,
+                  "line": 60
+                }
+              },
+              "to": "map"
+            },
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 20,
+                  "line": 60
+                },
+                "start": {
+                  "col": 11,
+                  "line": 60
+                }
+              },
+              "to": "into_iter"
+            },
+            {
+              "kind": "read",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 33,
+                  "line": 60
+                },
+                "start": {
+                  "col": 27,
+                  "line": 60
+                }
+              },
+              "to": "calls::helper#function"
             }
-          },
-          "to": "calls::helper#function"
+          ]
         },
         {
           "from": {
             "symbol": "calls::unknown#function"
           },
-          "kind": "read",
-          "resolution": "heuristic",
-          "span": {
-            "end": {
-              "col": 13,
-              "line": 64
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "heuristic",
+              "span": {
+                "end": {
+                  "col": 13,
+                  "line": 64
+                },
+                "start": {
+                  "col": 7,
+                  "line": 64
+                }
+              },
+              "to": "calls::Counter::double#method"
             },
-            "start": {
-              "col": 7,
-              "line": 64
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 13,
+                  "line": 64
+                },
+                "start": {
+                  "col": 7,
+                  "line": 64
+                }
+              },
+              "to": "double"
             }
-          },
-          "to": "calls::Counter::double#method"
+          ]
         },
         {
           "from": {
             "symbol": "calls::literal#function"
           },
-          "kind": "type",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 68
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 20,
+                  "line": 68
+                },
+                "start": {
+                  "col": 13,
+                  "line": 68
+                }
+              },
+              "to": "calls::Counter#type"
             },
-            "start": {
-              "col": 13,
-              "line": 68
+            {
+              "kind": "read",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 69
+                },
+                "start": {
+                  "col": 9,
+                  "line": 69
+                }
+              },
+              "to": "calls::Counter::count#field"
+            },
+            {
+              "kind": "read",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 70
+                },
+                "start": {
+                  "col": 9,
+                  "line": 70
+                }
+              },
+              "to": "calls::Counter::label#field"
+            },
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 27,
+                  "line": 70
+                },
+                "start": {
+                  "col": 24,
+                  "line": 70
+                }
+              },
+              "to": "String::new"
             }
-          },
-          "to": "calls::Counter#type"
+          ]
         },
         {
           "from": {
-            "symbol": "calls::literal#function"
+            "symbol": "calls::map#function"
           },
-          "kind": "read",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 69
-            },
-            "start": {
-              "col": 9,
-              "line": 69
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 17,
+                  "line": 76
+                },
+                "start": {
+                  "col": 14,
+                  "line": 76
+                }
+              },
+              "to": "std::collections::HashMap::new"
             }
-          },
-          "to": "calls::Counter::count#field"
-        },
-        {
-          "from": {
-            "symbol": "calls::literal#function"
-          },
-          "kind": "read",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 70
-            },
-            "start": {
-              "col": 9,
-              "line": 70
-            }
-          },
-          "to": "calls::Counter::label#field"
+          ]
         },
         {
           "from": {
             "symbol": "calls::typed#function"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 11,
-              "line": 80
-            },
-            "start": {
-              "col": 7,
-              "line": 80
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 80
+                },
+                "start": {
+                  "col": 7,
+                  "line": 80
+                }
+              },
+              "to": "calls::Counter::bump#method"
             }
-          },
-          "to": "calls::Counter::bump#method"
+          ]
         },
         {
           "from": {
             "symbol": "calls::chain#function"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 29,
-              "line": 84
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 29,
+                  "line": 84
+                },
+                "start": {
+                  "col": 26,
+                  "line": 84
+                }
+              },
+              "to": "calls::Counter::new#method"
             },
-            "start": {
-              "col": 26,
-              "line": 84
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 85
+                },
+                "start": {
+                  "col": 7,
+                  "line": 85
+                }
+              },
+              "to": "calls::Counter::bump#method"
+            },
+            {
+              "kind": "read",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 12,
+                  "line": 86
+                },
+                "start": {
+                  "col": 7,
+                  "line": 86
+                }
+              },
+              "to": "calls::Counter::count#field"
             }
-          },
-          "to": "calls::Counter::new#method"
+          ]
         },
         {
           "from": {
-            "symbol": "calls::chain#function"
+            "symbol": "calls::outside#function"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 11,
-              "line": 85
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 37,
+                  "line": 90
+                },
+                "start": {
+                  "col": 31,
+                  "line": 90
+                }
+              },
+              "to": "unwrap"
             },
-            "start": {
-              "col": 7,
-              "line": 85
-            }
-          },
-          "to": "calls::Counter::bump#method"
-        },
-        {
-          "from": {
-            "symbol": "calls::chain#function"
-          },
-          "kind": "read",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 12,
-              "line": 86
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 28,
+                  "line": 90
+                },
+                "start": {
+                  "col": 23,
+                  "line": 90
+                }
+              },
+              "to": "parse"
             },
-            "start": {
-              "col": 7,
-              "line": 86
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 93
+                },
+                "start": {
+                  "col": 15,
+                  "line": 93
+                }
+              },
+              "to": "std::mem::swap"
+            },
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 94
+                },
+                "start": {
+                  "col": 13,
+                  "line": 94
+                }
+              },
+              "to": "Option::unwrap"
+            },
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 12,
+                  "line": 95
+                },
+                "start": {
+                  "col": 5,
+                  "line": 95
+                }
+              },
+              "to": "println!"
+            },
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 22,
+                  "line": 96
+                },
+                "start": {
+                  "col": 14,
+                  "line": 96
+                }
+              },
+              "to": "is_empty"
+            },
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 97
+                },
+                "start": {
+                  "col": 14,
+                  "line": 97
+                }
+              },
+              "to": "std::panic!"
+            },
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 9,
+                  "line": 99
+                },
+                "start": {
+                  "col": 5,
+                  "line": 99
+                }
+              },
+              "to": "todo!"
             }
-          },
-          "to": "calls::Counter::count#field"
+          ]
         }
       ],
       "symbols": [
@@ -1221,6 +1511,33 @@
             "start": {
               "col": 1,
               "line": 83
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "extent": {
+            "end": {
+              "col": 2,
+              "line": 100
+            },
+            "start": {
+              "col": 1,
+              "line": 89
+            }
+          },
+          "file": "src/lib.rs",
+          "id": "calls::outside#function",
+          "kind": "function",
+          "name": "outside",
+          "span": {
+            "end": {
+              "col": 2,
+              "line": 100
+            },
+            "start": {
+              "col": 1,
+              "line": 89
             }
           },
           "visibility": "public"

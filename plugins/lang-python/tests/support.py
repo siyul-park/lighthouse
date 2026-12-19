@@ -51,9 +51,18 @@ def symbols(result: dict[str, Any], path: str) -> dict[str, dict[str, Any]]:
     return {s["id"]: s for s in fragment(result, path)["symbols"]}
 
 
+def placed(fragment_: dict[str, Any]) -> list[dict[str, Any]]:
+    """The references of a fragment one by one, each with the holder its group states."""
+    return [
+        {**reference, "from": holder["from"]}
+        for holder in fragment_["references"]
+        for reference in holder["references"]
+    ]
+
+
 def references(result: dict[str, Any], path: str, kind: str | None = None) -> list[tuple[str, str, str, str]]:
     found = []
-    for e in fragment(result, path)["references"]:
+    for e in placed(fragment(result, path)):
         if kind is not None and e["kind"] != kind:
             continue
         source = e["from"].get("symbol") or e["from"]["module"]

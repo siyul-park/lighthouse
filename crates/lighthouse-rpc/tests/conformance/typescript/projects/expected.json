@@ -34,7 +34,30 @@
           "path": "lib/src/text"
         }
       ],
-      "references": [],
+      "references": [
+        {
+          "from": {
+            "symbol": "lib/src/text::shout#function"
+          },
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 26,
+                  "line": 2
+                },
+                "start": {
+                  "col": 15,
+                  "line": 2
+                }
+              },
+              "to": "toUpperCase"
+            }
+          ]
+        }
+      ],
       "symbols": [
         {
           "extent": {
@@ -172,37 +195,45 @@
           "from": {
             "module": "web/src/page"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 35,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 35,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "lib/src/text"
             }
-          },
-          "to": "lib/src/text"
+          ]
         },
         {
           "from": {
             "symbol": "web/src/page::title#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 15,
-              "line": 4
-            },
-            "start": {
-              "col": 10,
-              "line": 4
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 15,
+                  "line": 4
+                },
+                "start": {
+                  "col": 10,
+                  "line": 4
+                }
+              },
+              "to": "lib/src/text::shout#function"
             }
-          },
-          "to": "lib/src/text::shout#function"
+          ]
         }
       ],
       "symbols": [

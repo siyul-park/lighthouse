@@ -167,14 +167,22 @@ impl Evaluation<'_> {
     /// scope.
     fn check_references(&self, ctx: &Context, file: &File) -> Result<Vec<Diagnostic>, PluginError> {
         let project = ctx.model;
-        let references: Vec<&Reference> = project.references_in(&file.path).collect();
+        let references: Vec<&Reference> = project
+            .references_in(&file.path)
+            .filter(|r| {
+                self.rule
+                    .kind
+                    .as_deref()
+                    .is_none_or(|kind| r.kind.as_str() == kind)
+            })
+            .collect();
         let ids = base::reference_ids(&file.path, references.iter().copied());
         let mut found = Vec::new();
         for (reference, id) in references.into_iter().zip(&ids) {
             let Some(place) = reference_anchor(ctx, file, reference) else {
                 continue;
             };
-            let value = cel_var(&base::reference(project, reference, &file.path, id));
+            let value = cel_var(&self.builder.reference(reference, &file.path, id));
             found.extend(self.judge_at(value, || Some(place), id, None)?);
         }
         Ok(found)

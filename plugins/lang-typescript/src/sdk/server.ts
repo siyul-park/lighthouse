@@ -1,8 +1,25 @@
 import type { Readable, Writable } from "node:stream";
 import { StreamMessageReader, StreamMessageWriter } from "vscode-jsonrpc/node";
-import type { IndexParams, IndexResult, InitializeParams, InitializeResult, LanguageManifest } from "./wire.ts";
+import type {
+  Holder,
+  IndexParams,
+  IndexResult,
+  InitializeParams,
+  InitializeResult,
+  LanguageManifest,
+  Node,
+  Reference,
+} from "./wire.ts";
 
-export const PROTOCOL_VERSION = "0.13";
+export const PROTOCOL_VERSION = "0.14";
+
+/** Adds a reference held by `from`: to the last group when that is the holder's, to a new group otherwise. */
+export function hold(groups: Holder[], from: Node, reference: Reference): void {
+  const last = groups[groups.length - 1];
+  const same = last !== undefined && JSON.stringify(last.from) === JSON.stringify(from);
+  if (same) last.references.push(reference);
+  else groups.push({ from, references: [reference] });
+}
 
 const PARSE_ERROR = -32700;
 

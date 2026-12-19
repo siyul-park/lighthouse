@@ -158,41 +158,73 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "module": "extents"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 17,
-              "line": 2
-            },
-            "start": {
-              "col": 1,
-              "line": 2
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 17,
+                  "line": 2
+                },
+                "start": {
+                  "col": 1,
+                  "line": 2
+                }
+              },
+              "to": "functools"
             }
+          ]
+        },
+        {
+          "from": {
+            "symbol": "extents::decorated#function"
           },
-          "to": "functools"
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 21,
+                  "line": 16
+                },
+                "start": {
+                  "col": 12,
+                  "line": 16
+                }
+              },
+              "to": "functools::lru_cache",
+              "when": "load"
+            }
+          ]
         },
         {
           "from": {
             "symbol": "extents::Box::method#method"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 25,
-              "line": 36
-            },
-            "start": {
-              "col": 21,
-              "line": 36
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 25,
+                  "line": 36
+                },
+                "start": {
+                  "col": 21,
+                  "line": 36
+                }
+              },
+              "to": "extents::Box::size#field"
             }
-          },
-          "to": "extents::Box::size#field"
+          ]
         }
       ],
       "symbols": [

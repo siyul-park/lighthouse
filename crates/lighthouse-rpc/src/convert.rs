@@ -30,9 +30,9 @@ variants! {
     visibility: Visibility { Public, Private, Internal }
     role: SymbolRole { TestHelper, Fixture }
     reference_kind: ReferenceKind { Call, Read, Write, Type, Import }
-    resolution: Resolution { Semantic, Syntactic, Heuristic }
+    resolution: Resolution { Semantic, Syntactic, Heuristic, Unresolved }
     flow_kind: FlowKind { If, ElseIf, Else, Switch, Loop, Catch, Jump, Logic, Recursion }
-    event_kind: EventKind { Panic, Unwrap, ErrorCompare, ErrorAssert, ErrorfUnwrapped }
+    event_kind: EventKind { ErrorCompare, ErrorAssert, ErrorfUnwrapped }
     test_style: TestStyle { Table, Scenario }
 }
 
@@ -264,15 +264,15 @@ fn belongs(f: &wire::Fragment) -> Result<(), String> {
     starts.extend(f.symbols.iter().map(|s| s.id.as_str()));
     starts.extend(f.symbols.iter().filter_map(|s| s.owner.as_deref()));
     let modules: BTreeSet<&str> = f.modules.iter().map(|m| m.path.as_str()).collect();
-    for reference in &f.references {
-        let ok = match &reference.from {
+    for holder in &f.references {
+        let ok = match &holder.from {
             wire::Node::Symbol(id) => starts.contains(id.as_str()),
             wire::Node::Module(path) => modules.contains(path.as_str()),
         };
         if !ok {
             return Err(format!(
                 "a reference starts at `{:?}`, which the file does not declare",
-                reference.from
+                holder.from
             ));
         }
     }
@@ -314,8 +314,11 @@ fn fragment_of(f: wire::Fragment) -> Result<core::Fragment, String> {
         references: f
             .references
             .into_iter()
-            .map(reference)
-            .collect::<Result<_, _>>()?,
+            .map(references)
+            .collect::<Result<Vec<_>, _>>()?
+            .into_iter()
+            .flatten()
+            .collect(),
         functions: functions.into_iter().map(|(summary, _)| summary).collect(),
         tests: f.tests.into_iter().map(test).collect::<Result<_, _>>()?,
         comments: f
@@ -423,13 +426,22 @@ fn span(s: wire::Span) -> Span {
     }
 }
 
-fn reference(e: wire::Reference) -> Result<core::Reference, String> {
-    Ok(core::Reference {
+fn references(holder: wire::Holder) -> Result<Vec<core::Reference>, String> {
+    let from = match holder.from {
+        wire::Node::Module(path) => core::Node::Module(path),
+        wire::Node::Symbol(raw) => core::Node::Symbol(id(raw)?),
+    };
+    Ok(holder
+        .references
+        .into_iter()
+        .map(|e| reference(&from, e))
+        .collect())
+}
+
+fn reference(from: &core::Node, e: wire::Reference) -> core::Reference {
+    core::Reference {
         kind: reference_kind(e.kind),
-        from: match e.from {
-            wire::Node::Module(path) => core::Node::Module(path),
-            wire::Node::Symbol(raw) => core::Node::Symbol(id(raw)?),
-        },
+        from: from.clone(),
         to: core::Target::Path(e.to),
         resolution: resolution(e.resolution),
         span: span(e.span),
@@ -438,7 +450,7 @@ fn reference(e: wire::Reference) -> Result<core::Reference, String> {
             wire::When::Load => core::When::Load,
         },
         external: e.external,
-    })
+    }
 }
 
 fn flow(f: wire::Flow) -> core::Flow {

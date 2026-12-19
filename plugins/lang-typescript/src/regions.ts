@@ -1,12 +1,13 @@
 import path from "node:path";
 import ts from "typescript";
 import { SNIPPETS_DIR } from "./project/paths.ts";
+import { hold } from "./sdk/server.ts";
 import { byteLineStarts, positionAtByte } from "./extent/lines.ts";
 import type {
   Comment,
   EmbeddedFile,
   EmbeddedRegion,
-  Reference,
+  Holder,
   Fragment,
   FunctionSummary,
   Span,
@@ -88,19 +89,20 @@ export class Remap {
   }
 
   /** The references that stand where the host shows something; an import the fence lacks stands at its start. */
-  private references(all: readonly Reference[], dropped: ReadonlySet<string>): Reference[] {
-    const shown: Reference[] = [];
+  private references(all: readonly Holder[], dropped: ReadonlySet<string>): Holder[] {
+    const shown: Holder[] = [];
     this.lost = 0;
-    for (const reference of all) {
-      if (dropped.has(reference.to)) continue;
-      const span = this.span(reference.span) ?? (reference.kind === "import" ? this.start() : undefined);
-      if (span === undefined) {
-        this.lost++;
-        continue;
+    for (const holder of all) {
+      const from = "symbol" in holder.from && dropped.has(holder.from.symbol) ? { module: this.module } : holder.from;
+      for (const reference of holder.references) {
+        if (dropped.has(reference.to)) continue;
+        const span = this.span(reference.span) ?? (reference.kind === "import" ? this.start() : undefined);
+        if (span === undefined) {
+          this.lost++;
+          continue;
+        }
+        hold(shown, from, { ...reference, span });
       }
-      const next: Reference = { ...reference, span };
-      if ("symbol" in reference.from && dropped.has(reference.from.symbol)) next.from = { module: this.module };
-      shown.push(next);
     }
     return shown;
   }

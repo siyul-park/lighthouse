@@ -97,20 +97,24 @@
           "from": {
             "module": "src/legacy"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 7
-            },
-            "start": {
-              "col": 10,
-              "line": 7
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 7
+                },
+                "start": {
+                  "col": 10,
+                  "line": 7
+                }
+              },
+              "to": "src/legacy::Legacy#type",
+              "when": "load"
             }
-          },
-          "to": "src/legacy::Legacy#type",
-          "when": "load"
+          ]
         }
       ],
       "symbols": [
@@ -207,127 +211,120 @@
           "from": {
             "module": "src/main"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 35,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 35,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "src/legacy"
             },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "src/legacy"
-        },
-        {
-          "from": {
-            "module": "src/main"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 40,
-              "line": 2
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 40,
+                  "line": 2
+                },
+                "start": {
+                  "col": 1,
+                  "line": 2
+                }
+              },
+              "to": "src/shared"
             },
-            "start": {
-              "col": 1,
-              "line": 2
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 37,
+                  "line": 3
+                },
+                "start": {
+                  "col": 1,
+                  "line": 3
+                }
+              },
+              "to": "src/esm"
             }
-          },
-          "to": "src/shared"
-        },
-        {
-          "from": {
-            "module": "src/main"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 37,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
-          },
-          "to": "src/esm"
-        },
-        {
-          "from": {
-            "symbol": "src/main::both#function"
-          },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 6
-            },
-            "start": {
-              "col": 14,
-              "line": 6
-            }
-          },
-          "to": "src/legacy::Legacy#type"
+          ]
         },
         {
           "from": {
             "symbol": "src/main::both#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 26,
-              "line": 6
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 20,
+                  "line": 6
+                },
+                "start": {
+                  "col": 14,
+                  "line": 6
+                }
+              },
+              "to": "src/legacy::Legacy#type"
             },
-            "start": {
-              "col": 23,
-              "line": 6
-            }
-          },
-          "to": "src/legacy::Legacy::run#method"
-        },
-        {
-          "from": {
-            "symbol": "src/main::both#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 38,
-              "line": 6
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 26,
+                  "line": 6
+                },
+                "start": {
+                  "col": 23,
+                  "line": 6
+                }
+              },
+              "to": "src/legacy::Legacy::run#method"
             },
-            "start": {
-              "col": 31,
-              "line": 6
-            }
-          },
-          "to": "src/shared::fromCjs#function"
-        },
-        {
-          "from": {
-            "symbol": "src/main::both#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 50,
-              "line": 6
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 38,
+                  "line": 6
+                },
+                "start": {
+                  "col": 31,
+                  "line": 6
+                }
+              },
+              "to": "src/shared::fromCjs#function"
             },
-            "start": {
-              "col": 43,
-              "line": 6
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 50,
+                  "line": 6
+                },
+                "start": {
+                  "col": 43,
+                  "line": 6
+                }
+              },
+              "to": "src/esm::fromEsm#function"
             }
-          },
-          "to": "src/esm::fromEsm#function"
+          ]
         }
       ],
       "symbols": [

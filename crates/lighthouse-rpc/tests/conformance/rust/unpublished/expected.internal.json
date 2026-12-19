@@ -39,19 +39,23 @@
           "from": {
             "symbol": "closed::Handle::id#method"
           },
-          "kind": "read",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 7
-            },
-            "start": {
-              "col": 14,
-              "line": 7
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 7
+                },
+                "start": {
+                  "col": 14,
+                  "line": 7
+                }
+              },
+              "to": "closed::Handle::id#field"
             }
-          },
-          "to": "closed::Handle::id#field"
+          ]
         }
       ],
       "symbols": [
@@ -189,37 +193,45 @@
           "from": {
             "module": "consumer"
           },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 20,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "shared"
             }
-          },
-          "to": "shared"
+          ]
         },
         {
           "from": {
             "symbol": "consumer::identify#function"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 4
-            },
-            "start": {
-              "col": 12,
-              "line": 4
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 4
+                },
+                "start": {
+                  "col": 12,
+                  "line": 4
+                }
+              },
+              "to": "shared::Handle::id#method"
             }
-          },
-          "to": "shared::Handle::id#method"
+          ]
         }
       ],
       "symbols": [
@@ -292,19 +304,23 @@
           "from": {
             "symbol": "open::Handle::id#method"
           },
-          "kind": "read",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 7
-            },
-            "start": {
-              "col": 14,
-              "line": 7
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 7
+                },
+                "start": {
+                  "col": 14,
+                  "line": 7
+                }
+              },
+              "to": "open::Handle::id#field"
             }
-          },
-          "to": "open::Handle::id#field"
+          ]
         }
       ],
       "symbols": [
@@ -436,19 +452,23 @@
           "from": {
             "symbol": "shared::Handle::id#method"
           },
-          "kind": "read",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 7
-            },
-            "start": {
-              "col": 14,
-              "line": 7
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 7
+                },
+                "start": {
+                  "col": 14,
+                  "line": 7
+                }
+              },
+              "to": "shared::Handle::id#field"
             }
-          },
-          "to": "shared::Handle::id#field"
+          ]
         }
       ],
       "symbols": [

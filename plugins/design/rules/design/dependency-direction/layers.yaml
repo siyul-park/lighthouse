@@ -77,7 +77,7 @@ spec:
     select: reference
     variables:
     - name: target
-      expression: "object.kind == 'import' ? object.to.qualified_name : ''"
+      expression: object.to.qualified_name
     - name: from
       expression: >-
         variables.target == '' ? -1
@@ -98,7 +98,7 @@ spec:
             && !params.layers[variables.from].exists(g, glob.matches(object.from.module, g)
                 && glob.matches(variables.target, g)) ? 'independence'
         : ''
-    where: variables.contract != ''
+    where: object.kind == 'import' && variables.contract != ''
     message: |-
       {{ variables.contract == 'forbidden' ? object.from.module + ' must not import ' + variables.target : object.from.module + ' (layer ' + string(variables.from) + ') imports '
         + variables.target + ' (layer ' + string(variables.to) + '); '

@@ -4,7 +4,7 @@
 
 `design/no-panic` · symbol · warn · cel · fix: unsafe · go, rust
 
-*Panics and unwraps convert ordinary failures into process or task failure. Tests and entry points may have different conventions; configured Must-prefixed functions are explicit exceptions.*
+*Panics and unwraps convert ordinary failures into process or task failure. Tests and entry points may have different conventions; configured Must-prefixed functions are explicit exceptions. Rust cannot say which type an unwrap is called on, so any call of a method named unwrap, expect, unwrap_err or expect_err counts.*
 
 Production code SHOULD return errors instead of panicking or unwrapping fallible results, except for explicitly named Must constructors and entry points.
 

@@ -46,19 +46,45 @@
           "from": {
             "module": "src/use"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 44,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 44,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "src/types"
             }
+          ]
+        },
+        {
+          "from": {
+            "symbol": "src/use::sides#function"
           },
-          "to": "src/types"
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 28,
+                  "line": 4
+                },
+                "start": {
+                  "col": 24,
+                  "line": 4
+                }
+              },
+              "to": "src/types::make"
+            }
+          ]
         }
       ],
       "symbols": [

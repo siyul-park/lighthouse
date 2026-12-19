@@ -32,7 +32,7 @@ pub(super) const SCRIPT: &str = r#"#!/bin/bash
       comments_listed) languages='[{"id":"fake","globs":["**/*.fake"],"capabilities":["comments"],"comments":{"line_comment":"//"}}]';;
       comments_empty) languages='[{"id":"fake","globs":["**/*.fake"],"comments":{"line_comment":""}}]';;
     esac
-    initialize() { send '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"'"${2:-0.13}"'","serverInfo":{"name":"'"${1:-fake}"'","version":"1.2"},"capabilities":{"languages":'"$languages"'}}}'; }
+    initialize() { send '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"'"${2:-0.14}"'","serverInfo":{"name":"'"${1:-fake}"'","version":"1.2"},"capabilities":{"languages":'"$languages"'}}}'; }
     fragment='{"file":{"path":"a.fake"},"modules":[{"path":"m"}],"symbols":[],"references":[],"functions":[],"tests":[]}'
     unit() { send '{"jsonrpc":"2.0","id":'"$id"',"result":{"units":[{"id":"u","body":"b","api":"a",'"$1"'}]}}'; }
     recv
@@ -59,7 +59,7 @@ pub(super) const SCRIPT: &str = r#"#!/bin/bash
               unit '"fragments":[]';;
             dupe) unit '"fragments":['"$fragment"','"$fragment"'],"incomplete":[{"reason":"x"},{"reason":"x"}]';;
         foreign) unit '"fragments":[{"file":{"path":"a.fake"},"symbols":[{"id":"m::x#function","kind":"function","visibility":"public","file":"b.fake","span":{"start":{"line":1,"col":1},"end":{"line":1,"col":2}},"name":"x"}]}]';;
-        stray) unit '"fragments":[{"file":{"path":"a.fake"},"modules":[{"path":"m"}],"references":[{"kind":"call","from":{"symbol":"m::y#function"},"to":"m::z","resolution":"semantic","span":{"start":{"line":1,"col":1},"end":{"line":1,"col":2}}}]}]';;
+        stray) unit '"fragments":[{"file":{"path":"a.fake"},"modules":[{"path":"m"}],"references":[{"from":{"symbol":"m::y#function"},"references":[{"kind":"call","to":"m::z","resolution":"semantic","span":{"start":{"line":1,"col":1},"end":{"line":1,"col":2}}}]}]}]';;
         deaf) sleep 300;;
             grandchild) sleep 300 & echo $! > "$log.pid"; sleep 300;;
             crash) echo "boom" >&2; echo "second line" >&2; exit 7;;

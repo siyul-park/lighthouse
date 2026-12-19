@@ -97,6 +97,38 @@ func (r *resolver) function(fn *types.Func) (string, bool) {
 	return target(r.module(owner.Pkg()), owner.Name(), fn.Name()), true
 }
 
+// qualified names a function or method declared outside the project
+// `<package path>::<name>`, and a method `<package path>::<type>::<name>` on
+// the type it is called on, the pointer stripped (`error::Error` for a type of
+// the universe). A method promoted from a type of the project's package into a
+// type of the project keeps the type that declares it; a method on a type
+// parameter or an unnamed type is named by the method alone.
+func (r *resolver) qualified(fn *types.Func, on types.Type) string {
+	sig, _ := fn.Type().(*types.Signature)
+	if sig == nil || sig.Recv() == nil {
+		if fn.Pkg() == nil {
+			return fn.Name()
+		}
+		return target(fn.Pkg().Path(), fn.Name())
+	}
+	declaring := sig.Recv().Type()
+	if on == nil {
+		on = declaring
+	}
+	if owner, ok := receiverNamed(on); !ok || (owner.Obj().Pkg() != nil && r.inProject(owner.Obj().Pkg())) {
+		on = declaring
+	}
+	named, ok := receiverNamed(on)
+	if !ok {
+		return fn.Name()
+	}
+	owner := named.Origin().Obj()
+	if owner.Pkg() == nil {
+		return target(owner.Name(), fn.Name())
+	}
+	return target(owner.Pkg().Path(), owner.Name(), fn.Name())
+}
+
 // field is the target of a field of the named type holder.
 func (r *resolver) field(holder *types.TypeName, field types.Object) (string, bool) {
 	if !r.inProject(holder.Pkg()) {

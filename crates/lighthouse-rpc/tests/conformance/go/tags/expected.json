@@ -81,19 +81,23 @@
           "from": {
             "symbol": ".::Mode#function"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 35,
-              "line": 4
-            },
-            "start": {
-              "col": 29,
-              "line": 4
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 35,
+                  "line": 4
+                },
+                "start": {
+                  "col": 29,
+                  "line": 4
+                }
+              },
+              "to": ".::flavor"
             }
-          },
-          "to": ".::flavor"
+          ]
         }
       ],
       "symbols": [

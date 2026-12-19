@@ -65,8 +65,6 @@ pub struct TypeRef {
 }
 
 vocabulary!(EventKind, "event kind" {
-    Panic => "panic",
-    Unwrap => "unwrap",
     ErrorCompare => "error-compare",
     ErrorAssert => "error-assert",
     ErrorfUnwrapped => "errorf-unwrapped",
@@ -84,8 +82,6 @@ pub struct Event {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum EventKind {
-    Panic,
-    Unwrap,
     ErrorCompare,
     ErrorAssert,
     ErrorfUnwrapped,

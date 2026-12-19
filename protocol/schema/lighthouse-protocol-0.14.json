@@ -490,16 +490,6 @@
       "description": "What a function body does that a rule may flag; the same kinds for every\nlanguage, each only where the language has it.",
       "oneOf": [
         {
-          "const": "panic",
-          "description": "Go: a call of the builtin `panic`. Rust: the `panic!`, `unreachable!`,\n`todo!` and `unimplemented!` macros (the detail names the macro).",
-          "type": "string"
-        },
-        {
-          "const": "unwrap",
-          "description": "Rust: a `.unwrap()` or `.expect(..)` call on any receiver (the detail\nnames the method).",
-          "type": "string"
-        },
-        {
           "const": "error-compare",
           "description": "Go: `==` or `!=` where one operand has type `error` and the other is\nnot nil (the detail is the operand text).",
           "type": "string"
@@ -871,8 +861,9 @@
         },
         "references": {
           "default": [],
+          "description": "The references of the file, grouped by the declaration that holds them.",
           "items": {
-            "$ref": "#/$defs/Reference"
+            "$ref": "#/$defs/Holder"
           },
           "type": "array"
         },
@@ -1002,6 +993,25 @@
         "returns",
         "tokens",
         "flow"
+      ],
+      "type": "object"
+    },
+    "Holder": {
+      "description": "The references one declaration holds, in source order: a symbol, or the\nmodule of the file for the places at the top level. A declaration may head\nseveral groups; the host reads them in order.",
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/Node"
+        },
+        "references": {
+          "items": {
+            "$ref": "#/$defs/Reference"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "from",
+        "references"
       ],
       "type": "object"
     },
@@ -1193,7 +1203,7 @@
         },
         "capabilities": {
           "default": [],
-          "description": "Known values: `semantic-references`, `extent`,\n`complete-references`, `overlays` and `source-ast`.\nHosts ignore unknown values. `comments` is not one: it is derived from\n`comments` above, and a manifest that lists it is refused.",
+          "description": "Known values: `semantic-references`, `calls`, `extent`,\n`complete-references`, `overlays` and `source-ast`.\nHosts ignore unknown values. `comments` is not one: it is derived from\n`comments` above, and a manifest that lists it is refused.",
           "items": {
             "type": "string"
           },
@@ -1564,10 +1574,6 @@
           "description": "The target is declared outside the project, and is not looked up in it.\nThe provider says so; the host does not infer it.",
           "type": "boolean"
         },
-        "from": {
-          "$ref": "#/$defs/Node",
-          "description": "The declaration that holds the place: a symbol, or the module of the\nfile when the place is at the top level."
-        },
         "kind": {
           "$ref": "#/$defs/ReferenceKind"
         },
@@ -1589,7 +1595,6 @@
       },
       "required": [
         "kind",
-        "from",
         "to",
         "resolution",
         "span"
@@ -1642,6 +1647,11 @@
         {
           "const": "heuristic",
           "description": "A guess: the reference says the source may use the target, never that it\ndoes. Analyzers that count calls or dependencies ignore such references; a\nrule asking whether something might be used may honor them.",
+          "type": "string"
+        },
+        {
+          "const": "unresolved",
+          "description": "The name is stated as written and nothing denotes it: the target of a\nmethod called on a value whose type is unknown, or of a macro. The host\nnever looks it up among the symbols of the project.",
           "type": "string"
         }
       ]

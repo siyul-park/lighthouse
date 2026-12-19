@@ -150,41 +150,65 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "module": "."
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 17,
-              "line": 3
-            },
-            "start": {
-              "col": 8,
-              "line": 3
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 17,
+                  "line": 3
+                },
+                "start": {
+                  "col": 8,
+                  "line": 3
+                }
+              },
+              "to": "testing"
             }
-          },
-          "to": "testing"
+          ]
         },
         {
           "from": {
             "symbol": ".::TestEnter#test"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 10,
-              "line": 6
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 10,
+                  "line": 6
+                },
+                "start": {
+                  "col": 5,
+                  "line": 6
+                }
+              },
+              "to": ".::Enter"
             },
-            "start": {
-              "col": 5,
-              "line": 6
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 10,
+                  "line": 7
+                },
+                "start": {
+                  "col": 5,
+                  "line": 7
+                }
+              },
+              "to": "testing::T::Fatal"
             }
-          },
-          "to": ".::Enter"
+          ]
         }
       ],
       "symbols": [

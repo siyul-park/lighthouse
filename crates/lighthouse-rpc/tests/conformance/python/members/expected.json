@@ -213,385 +213,512 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "module": "classes"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 17,
-              "line": 2
-            },
-            "start": {
-              "col": 1,
-              "line": 2
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 17,
+                  "line": 2
+                },
+                "start": {
+                  "col": 1,
+                  "line": 2
+                }
+              },
+              "to": "functools"
             }
+          ]
+        },
+        {
+          "from": {
+            "symbol": "classes::traced#function"
           },
-          "to": "functools"
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 21,
+                  "line": 6
+                },
+                "start": {
+                  "col": 16,
+                  "line": 6
+                }
+              },
+              "to": "functools::wraps"
+            }
+          ]
         },
         {
           "from": {
             "symbol": "classes::Outer::Inner::read#method"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 30,
-              "line": 20
-            },
-            "start": {
-              "col": 25,
-              "line": 20
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 30,
+                  "line": 20
+                },
+                "start": {
+                  "col": 25,
+                  "line": 20
+                }
+              },
+              "to": "classes::Outer::Inner::value#field"
             }
-          },
-          "to": "classes::Outer::Inner::value#field"
+          ]
         },
         {
           "from": {
             "symbol": "classes::Outer::__init__#method"
           },
-          "kind": "write",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 25
+          "references": [
+            {
+              "kind": "write",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 25
+                },
+                "start": {
+                  "col": 14,
+                  "line": 25
+                }
+              },
+              "to": "classes::Outer::name#field"
             },
-            "start": {
-              "col": 14,
-              "line": 25
+            {
+              "kind": "write",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 20,
+                  "line": 26
+                },
+                "start": {
+                  "col": 14,
+                  "line": 26
+                }
+              },
+              "to": "classes::Outer::_cache#field"
             }
-          },
-          "to": "classes::Outer::name#field"
-        },
-        {
-          "from": {
-            "symbol": "classes::Outer::__init__#method"
-          },
-          "kind": "write",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 26
-            },
-            "start": {
-              "col": 14,
-              "line": 26
-            }
-          },
-          "to": "classes::Outer::_cache#field"
-        },
-        {
-          "from": {
-            "symbol": "classes::Outer::title#method"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 25,
-              "line": 30
-            },
-            "start": {
-              "col": 21,
-              "line": 30
-            }
-          },
-          "to": "classes::Outer::name#field"
+          ]
         },
         {
           "from": {
             "symbol": "classes::Outer::title#method"
           },
-          "kind": "write",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 34
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 28
+                },
+                "start": {
+                  "col": 6,
+                  "line": 28
+                }
+              },
+              "to": "property",
+              "when": "load"
             },
-            "start": {
-              "col": 14,
-              "line": 34
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 25,
+                  "line": 30
+                },
+                "start": {
+                  "col": 21,
+                  "line": 30
+                }
+              },
+              "to": "classes::Outer::name#field"
+            },
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 32
+                },
+                "start": {
+                  "col": 12,
+                  "line": 32
+                }
+              },
+              "to": "setter",
+              "when": "load"
+            },
+            {
+              "kind": "write",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 34
+                },
+                "start": {
+                  "col": 14,
+                  "line": 34
+                }
+              },
+              "to": "classes::Outer::name#field"
             }
-          },
-          "to": "classes::Outer::name#field"
+          ]
         },
         {
           "from": {
             "symbol": "classes::Outer::make#method"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 21,
-              "line": 38
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 36
+                },
+                "start": {
+                  "col": 6,
+                  "line": 36
+                }
+              },
+              "to": "staticmethod",
+              "when": "load"
             },
-            "start": {
-              "col": 16,
-              "line": 38
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 21,
+                  "line": 38
+                },
+                "start": {
+                  "col": 16,
+                  "line": 38
+                }
+              },
+              "to": "classes::Outer::__init__#method"
             }
-          },
-          "to": "classes::Outer::__init__#method"
+          ]
         },
         {
           "from": {
             "symbol": "classes::Outer::build#method"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 42
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 17,
+                  "line": 40
+                },
+                "start": {
+                  "col": 6,
+                  "line": 40
+                }
+              },
+              "to": "classmethod",
+              "when": "load"
             },
-            "start": {
-              "col": 16,
-              "line": 42
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 42
+                },
+                "start": {
+                  "col": 16,
+                  "line": 42
+                }
+              },
+              "to": "classes::Outer::__init__#method"
             }
-          },
-          "to": "classes::Outer::__init__#method"
+          ]
         },
         {
           "from": {
             "symbol": "classes::Outer::show#method"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 12,
-              "line": 44
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 12,
+                  "line": 44
+                },
+                "start": {
+                  "col": 6,
+                  "line": 44
+                }
+              },
+              "to": "classes::traced#function",
+              "when": "load"
             },
-            "start": {
-              "col": 6,
-              "line": 44
-            }
-          },
-          "to": "classes::traced#function",
-          "when": "load"
-        },
-        {
-          "from": {
-            "symbol": "classes::Outer::show#method"
-          },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 22,
-              "line": 46
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 22,
+                  "line": 46
+                },
+                "start": {
+                  "col": 17,
+                  "line": 46
+                }
+              },
+              "to": "classes::Outer#type"
             },
-            "start": {
-              "col": 17,
-              "line": 46
-            }
-          },
-          "to": "classes::Outer#type"
-        },
-        {
-          "from": {
-            "symbol": "classes::Outer::show#method"
-          },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 28,
-              "line": 46
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 28,
+                  "line": 46
+                },
+                "start": {
+                  "col": 23,
+                  "line": 46
+                }
+              },
+              "to": "classes::Outer::Inner#type"
             },
-            "start": {
-              "col": 23,
-              "line": 46
-            }
-          },
-          "to": "classes::Outer::Inner#type"
-        },
-        {
-          "from": {
-            "symbol": "classes::Outer::show#method"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 26,
-              "line": 47
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 26,
+                  "line": 47
+                },
+                "start": {
+                  "col": 22,
+                  "line": 47
+                }
+              },
+              "to": "classes::Outer::Inner::read#method"
             },
-            "start": {
-              "col": 22,
-              "line": 47
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 41,
+                  "line": 47
+                },
+                "start": {
+                  "col": 36,
+                  "line": 47
+                }
+              },
+              "to": "classes::Outer::scale#field"
             }
-          },
-          "to": "classes::Outer::Inner::read#method"
-        },
-        {
-          "from": {
-            "symbol": "classes::Outer::show#method"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 41,
-              "line": 47
-            },
-            "start": {
-              "col": 36,
-              "line": 47
-            }
-          },
-          "to": "classes::Outer::scale#field"
+          ]
         },
         {
           "from": {
             "symbol": "classes::Outer::other#method"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 34,
-              "line": 49
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 34,
+                  "line": 49
+                },
+                "start": {
+                  "col": 29,
+                  "line": 49
+                }
+              },
+              "to": "classes::Outer#type"
             },
-            "start": {
-              "col": 29,
-              "line": 49
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 26,
+                  "line": 50
+                },
+                "start": {
+                  "col": 22,
+                  "line": 50
+                }
+              },
+              "to": "classes::Outer::show#method"
             }
-          },
-          "to": "classes::Outer#type"
-        },
-        {
-          "from": {
-            "symbol": "classes::Outer::other#method"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 26,
-              "line": 50
-            },
-            "start": {
-              "col": 22,
-              "line": 50
-            }
-          },
-          "to": "classes::Outer::show#method"
+          ]
         },
         {
           "from": {
             "symbol": "classes::Child#type"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 18,
-              "line": 53
-            },
-            "start": {
-              "col": 13,
-              "line": 53
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 18,
+                  "line": 53
+                },
+                "start": {
+                  "col": 13,
+                  "line": 53
+                }
+              },
+              "to": "classes::Outer#type",
+              "when": "load"
             }
-          },
-          "to": "classes::Outer#type",
-          "when": "load"
+          ]
         },
         {
           "from": {
             "symbol": "classes::Child::show#method"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 28,
-              "line": 55
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 21,
+                  "line": 55
+                },
+                "start": {
+                  "col": 16,
+                  "line": 55
+                }
+              },
+              "to": "super"
             },
-            "start": {
-              "col": 24,
-              "line": 55
-            }
-          },
-          "to": "classes::Outer::show#method"
-        },
-        {
-          "from": {
-            "symbol": "classes::Child::show#method"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 43,
-              "line": 55
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 28,
+                  "line": 55
+                },
+                "start": {
+                  "col": 24,
+                  "line": 55
+                }
+              },
+              "to": "classes::Outer::show#method"
             },
-            "start": {
-              "col": 38,
-              "line": 55
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 43,
+                  "line": 55
+                },
+                "start": {
+                  "col": 38,
+                  "line": 55
+                }
+              },
+              "to": "classes::Outer::scale#field"
             }
-          },
-          "to": "classes::Outer::scale#field"
+          ]
         },
         {
           "from": {
             "symbol": "classes::Counter::__init__#method"
           },
-          "kind": "write",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 60
-            },
-            "start": {
-              "col": 14,
-              "line": 60
+          "references": [
+            {
+              "kind": "write",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 60
+                },
+                "start": {
+                  "col": 14,
+                  "line": 60
+                }
+              },
+              "to": "classes::Counter::count#field"
             }
-          },
-          "to": "classes::Counter::count#field"
+          ]
         },
         {
           "from": {
             "symbol": "classes::Counter::reset#method"
           },
-          "kind": "write",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 63
+          "references": [
+            {
+              "kind": "write",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 63
+                },
+                "start": {
+                  "col": 14,
+                  "line": 63
+                }
+              },
+              "to": "classes::Counter::count#field"
             },
-            "start": {
-              "col": 14,
-              "line": 63
+            {
+              "kind": "write",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 20,
+                  "line": 64
+                },
+                "start": {
+                  "col": 14,
+                  "line": 64
+                }
+              },
+              "to": "classes::Counter::resets#field"
             }
-          },
-          "to": "classes::Counter::count#field"
-        },
-        {
-          "from": {
-            "symbol": "classes::Counter::reset#method"
-          },
-          "kind": "write",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 20,
-              "line": 64
-            },
-            "start": {
-              "col": 14,
-              "line": 64
-            }
-          },
-          "to": "classes::Counter::resets#field"
+          ]
         }
       ],
       "symbols": [

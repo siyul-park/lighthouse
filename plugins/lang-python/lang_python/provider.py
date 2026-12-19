@@ -33,7 +33,7 @@ ALIASES = ["python", "py", "py3", "python3", "rusthon"]
 SOURCE_GLOB = "**/*.{py,pyi}"
 TEST_GLOBS = ["**/test_*.py", "**/*_test.py", "**/conftest.py", "**/tests/**", "**/test/**"]
 CONSTRUCTOR_PREFIXES = ["new", "create", "from"]
-CAPABILITIES = ["semantic-references", "extent", "overlays"]
+CAPABILITIES = ["semantic-references", "calls", "extent", "overlays"]
 
 
 def language() -> LanguageManifest:

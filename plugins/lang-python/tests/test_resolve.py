@@ -78,6 +78,13 @@ class ResolverTests(unittest.TestCase):
         bindings = World("app.py").resolver.module_imports()
         self.assertEqual(sorted(bindings), ["Engine", "core", "make", "pkg", "x"])
 
+    def test_resolver_imported(self):
+        world = World("app.py")
+        scope = world.function_scope("go")
+        self.assertEqual(world.resolver.imported("x", world.module), ["elsewhere", "x"])
+        self.assertIsNone(world.resolver.imported("Engine", world.module), "a project import names a declaration")
+        self.assertIsNone(world.resolver.imported("nowhere", scope))
+
     def test_resolver_bound(self):
         world = World("app.py")
         imports = world.resolver.module_imports()

@@ -31,73 +31,75 @@
           "from": {
             "module": "app[bin:app]"
           },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 21,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 21,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "core_lib"
             }
-          },
-          "to": "core_lib"
+          ]
         },
         {
           "from": {
             "symbol": "app[bin:app]::main#function"
           },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 30,
-              "line": 4
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 30,
+                  "line": 4
+                },
+                "start": {
+                  "col": 26,
+                  "line": 4
+                }
+              },
+              "to": "core_lib::make#function"
             },
-            "start": {
-              "col": 26,
-              "line": 4
-            }
-          },
-          "to": "core_lib::make#function"
-        },
-        {
-          "from": {
-            "symbol": "app[bin:app]::main#function"
-          },
-          "kind": "call",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 15,
-              "line": 5
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 15,
+                  "line": 5
+                },
+                "start": {
+                  "col": 11,
+                  "line": 5
+                }
+              },
+              "to": "core_lib::Thing::size#method"
             },
-            "start": {
-              "col": 11,
-              "line": 5
+            {
+              "kind": "type",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 24,
+                  "line": 6
+                },
+                "start": {
+                  "col": 19,
+                  "line": 6
+                }
+              },
+              "to": "core_lib::Thing#type"
             }
-          },
-          "to": "core_lib::Thing::size#method"
-        },
-        {
-          "from": {
-            "symbol": "app[bin:app]::main#function"
-          },
-          "kind": "type",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 24,
-              "line": 6
-            },
-            "start": {
-              "col": 19,
-              "line": 6
-            }
-          },
-          "to": "core_lib::Thing#type"
+          ]
         }
       ],
       "symbols": [
@@ -220,19 +222,23 @@
           "from": {
             "symbol": "core_lib::make#function"
           },
-          "kind": "type",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 10,
-              "line": 12
-            },
-            "start": {
-              "col": 5,
-              "line": 12
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 10,
+                  "line": 12
+                },
+                "start": {
+                  "col": 5,
+                  "line": 12
+                }
+              },
+              "to": "core_lib::Thing#type"
             }
-          },
-          "to": "core_lib::Thing#type"
+          ]
         }
       ],
       "symbols": [

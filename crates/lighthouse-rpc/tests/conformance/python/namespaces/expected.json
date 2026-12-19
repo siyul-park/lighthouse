@@ -159,91 +159,90 @@
           "from": {
             "module": "use"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "ns/a/mod"
             },
-            "start": {
-              "col": 1,
-              "line": 1
-            }
-          },
-          "to": "ns/a/mod"
-        },
-        {
-          "from": {
-            "module": "use"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 23,
-              "line": 2
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 23,
+                  "line": 2
+                },
+                "start": {
+                  "col": 1,
+                  "line": 2
+                }
+              },
+              "to": "ns/b"
             },
-            "start": {
-              "col": 1,
-              "line": 2
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 23,
+                  "line": 2
+                },
+                "start": {
+                  "col": 1,
+                  "line": 2
+                }
+              },
+              "to": "ns/b/other"
             }
-          },
-          "to": "ns/b"
-        },
-        {
-          "from": {
-            "module": "use"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 23,
-              "line": 2
-            },
-            "start": {
-              "col": 1,
-              "line": 2
-            }
-          },
-          "to": "ns/b/other"
-        },
-        {
-          "from": {
-            "symbol": "use::use#function"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 26,
-              "line": 6
-            },
-            "start": {
-              "col": 21,
-              "line": 6
-            }
-          },
-          "to": "ns/a/mod::alpha#function"
+          ]
         },
         {
           "from": {
             "symbol": "use::use#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 41,
-              "line": 6
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 26,
+                  "line": 6
+                },
+                "start": {
+                  "col": 21,
+                  "line": 6
+                }
+              },
+              "to": "ns/a/mod::alpha#function"
             },
-            "start": {
-              "col": 37,
-              "line": 6
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 41,
+                  "line": 6
+                },
+                "start": {
+                  "col": 37,
+                  "line": 6
+                }
+              },
+              "to": "ns/b/other::beta#function"
             }
-          },
-          "to": "ns/b/other::beta#function"
+          ]
         }
       ],
       "symbols": [

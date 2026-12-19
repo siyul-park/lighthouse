@@ -716,7 +716,7 @@ fn the_builder_emits_exactly_the_natives_of_the_table_for_a_module_an_edge_an_ev
     specs[0].calls.push(("x".to_owned(), "m1::z".to_owned()));
     let mut parts = fragments(&specs);
     parts[0].functions[0].events.push(Event {
-        kind: EventKind::Panic,
+        kind: EventKind::ErrorCompare,
         span: at(1),
         detail: None,
     });

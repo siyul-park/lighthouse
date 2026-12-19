@@ -231,23 +231,51 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "module": "conftest"
           },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "pytest"
             }
+          ]
+        },
+        {
+          "from": {
+            "symbol": "conftest::account#function"
           },
-          "to": "pytest"
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 4
+                },
+                "start": {
+                  "col": 9,
+                  "line": 4
+                }
+              },
+              "to": "pytest::fixture",
+              "when": "load"
+            }
+          ]
         }
       ],
       "symbols": [
@@ -546,275 +574,340 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "module": "test_calc"
           },
-          "kind": "import",
-          "resolution": "syntactic",
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 1
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "pytest"
             },
-            "start": {
-              "col": 1,
-              "line": 1
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 35,
+                  "line": 3
+                },
+                "start": {
+                  "col": 1,
+                  "line": 3
+                }
+              },
+              "to": "calc"
             }
-          },
-          "to": "pytest"
-        },
-        {
-          "from": {
-            "module": "test_calc"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 35,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
-          },
-          "to": "calc"
+          ]
         },
         {
           "from": {
             "symbol": "test_calc::check_sum#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 15,
-              "line": 9
-            },
-            "start": {
-              "col": 12,
-              "line": 9
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 15,
+                  "line": 9
+                },
+                "start": {
+                  "col": 12,
+                  "line": 9
+                }
+              },
+              "to": "calc::add#function"
             }
-          },
-          "to": "calc::add#function"
+          ]
         },
         {
           "from": {
             "symbol": "test_calc::build_rows#function"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 13
-            },
-            "start": {
-              "col": 12,
-              "line": 13
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 13
+                },
+                "start": {
+                  "col": 12,
+                  "line": 13
+                }
+              },
+              "to": "test_calc::ROWS#const"
             }
-          },
-          "to": "test_calc::ROWS#const"
+          ]
         },
         {
           "from": {
             "symbol": "test_calc::test_add#test"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 15,
-              "line": 17
-            },
-            "start": {
-              "col": 12,
-              "line": 17
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 15,
+                  "line": 17
+                },
+                "start": {
+                  "col": 12,
+                  "line": 17
+                }
+              },
+              "to": "calc::add#function"
             }
-          },
-          "to": "calc::add#function"
+          ]
         },
         {
           "from": {
             "symbol": "test_calc::test_add_table#test"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 14,
-              "line": 22
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 25,
+                  "line": 20
+                },
+                "start": {
+                  "col": 14,
+                  "line": 20
+                }
+              },
+              "to": "pytest::mark::parametrize",
+              "when": "load"
             },
-            "start": {
-              "col": 5,
-              "line": 22
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 22
+                },
+                "start": {
+                  "col": 5,
+                  "line": 22
+                }
+              },
+              "to": "test_calc::check_sum#function"
             }
-          },
-          "to": "test_calc::check_sum#function"
+          ]
         },
         {
           "from": {
             "symbol": "test_calc::test_loop#test"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 31,
-              "line": 26
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 31,
+                  "line": 26
+                },
+                "start": {
+                  "col": 27,
+                  "line": 26
+                }
+              },
+              "to": "test_calc::ROWS#const"
             },
-            "start": {
-              "col": 27,
-              "line": 26
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 27
+                },
+                "start": {
+                  "col": 16,
+                  "line": 27
+                }
+              },
+              "to": "calc::add#function"
             }
-          },
-          "to": "test_calc::ROWS#const"
-        },
-        {
-          "from": {
-            "symbol": "test_calc::test_loop#test"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 27
-            },
-            "start": {
-              "col": 16,
-              "line": 27
-            }
-          },
-          "to": "calc::add#function"
+          ]
         },
         {
           "from": {
             "symbol": "test_calc::test_manual#test"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 11,
-              "line": 31
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 31
+                },
+                "start": {
+                  "col": 8,
+                  "line": 31
+                }
+              },
+              "to": "calc::add#function"
             },
-            "start": {
-              "col": 8,
-              "line": 31
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 29,
+                  "line": 32
+                },
+                "start": {
+                  "col": 15,
+                  "line": 32
+                }
+              },
+              "to": "AssertionError"
             }
-          },
-          "to": "calc::add#function"
+          ]
         },
         {
           "from": {
             "symbol": "test_calc::TestAccount::test_deposit#test"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 23,
-              "line": 37
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 23,
+                  "line": 37
+                },
+                "start": {
+                  "col": 16,
+                  "line": 37
+                }
+              },
+              "to": "calc::Account#type"
             },
-            "start": {
-              "col": 16,
-              "line": 37
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 33,
+                  "line": 37
+                },
+                "start": {
+                  "col": 26,
+                  "line": 37
+                }
+              },
+              "to": "calc::Account::deposit#method"
             }
-          },
-          "to": "calc::Account#type"
-        },
-        {
-          "from": {
-            "symbol": "test_calc::TestAccount::test_deposit#test"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 33,
-              "line": 37
-            },
-            "start": {
-              "col": 26,
-              "line": 37
-            }
-          },
-          "to": "calc::Account::deposit#method"
+          ]
         },
         {
           "from": {
             "symbol": "test_calc::TestAccount::helper#method"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 40
-            },
-            "start": {
-              "col": 16,
-              "line": 40
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 40
+                },
+                "start": {
+                  "col": 16,
+                  "line": 40
+                }
+              },
+              "to": "calc::sub#function"
             }
-          },
-          "to": "calc::sub#function"
+          ]
         },
         {
           "from": {
             "symbol": "test_calc::Holder::test_ignored#method"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 45
-            },
-            "start": {
-              "col": 16,
-              "line": 45
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 45
+                },
+                "start": {
+                  "col": 16,
+                  "line": 45
+                }
+              },
+              "to": "calc::add#function"
             }
-          },
-          "to": "calc::add#function"
+          ]
         },
         {
           "from": {
             "symbol": "test_calc::TestNested::TestInner::test_deposit#test"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 27,
-              "line": 51
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 27,
+                  "line": 51
+                },
+                "start": {
+                  "col": 20,
+                  "line": 51
+                }
+              },
+              "to": "calc::Account#type"
             },
-            "start": {
-              "col": 20,
-              "line": 51
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 37,
+                  "line": 51
+                },
+                "start": {
+                  "col": 30,
+                  "line": 51
+                }
+              },
+              "to": "calc::Account::deposit#method"
             }
-          },
-          "to": "calc::Account#type"
-        },
-        {
-          "from": {
-            "symbol": "test_calc::TestNested::TestInner::test_deposit#test"
-          },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 37,
-              "line": 51
-            },
-            "start": {
-              "col": 30,
-              "line": 51
-            }
-          },
-          "to": "calc::Account::deposit#method"
+          ]
         }
       ],
       "symbols": [
@@ -1338,113 +1431,168 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "module": "test_unit"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 1
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "unittest"
             },
-            "start": {
-              "col": 1,
-              "line": 1
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 21,
+                  "line": 3
+                },
+                "start": {
+                  "col": 1,
+                  "line": 3
+                }
+              },
+              "to": "calc"
             }
-          },
-          "to": "unittest"
-        },
-        {
-          "from": {
-            "module": "test_unit"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 21,
-              "line": 3
-            },
-            "start": {
-              "col": 1,
-              "line": 3
-            }
-          },
-          "to": "calc"
+          ]
         },
         {
           "from": {
             "symbol": "test_unit::SubTests::setUp#method"
           },
-          "kind": "write",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 19,
-              "line": 8
-            },
-            "start": {
-              "col": 14,
-              "line": 8
+          "references": [
+            {
+              "kind": "write",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 8
+                },
+                "start": {
+                  "col": 14,
+                  "line": 8
+                }
+              },
+              "to": "test_unit::SubTests::value#field"
             }
-          },
-          "to": "test_unit::SubTests::value#field"
+          ]
         },
         {
           "from": {
             "symbol": "test_unit::SubTests::test_sub#test"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 29,
-              "line": 11
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 25,
+                  "line": 11
+                },
+                "start": {
+                  "col": 14,
+                  "line": 11
+                }
+              },
+              "to": "assertEqual"
             },
-            "start": {
-              "col": 26,
-              "line": 11
-            }
-          },
-          "to": "calc::sub#function"
-        },
-        {
-          "from": {
-            "symbol": "test_unit::SubTests::test_sub#test"
-          },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 47,
-              "line": 11
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 29,
+                  "line": 11
+                },
+                "start": {
+                  "col": 26,
+                  "line": 11
+                }
+              },
+              "to": "calc::sub#function"
             },
-            "start": {
-              "col": 42,
-              "line": 11
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 47,
+                  "line": 11
+                },
+                "start": {
+                  "col": 42,
+                  "line": 11
+                }
+              },
+              "to": "test_unit::SubTests::value#field"
             }
-          },
-          "to": "test_unit::SubTests::value#field"
+          ]
         },
         {
           "from": {
             "symbol": "test_unit::SubTests::test_rows#test"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 37,
-              "line": 16
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 30,
+                  "line": 15
+                },
+                "start": {
+                  "col": 23,
+                  "line": 15
+                }
+              },
+              "to": "subTest"
             },
-            "start": {
-              "col": 34,
-              "line": 16
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 33,
+                  "line": 16
+                },
+                "start": {
+                  "col": 22,
+                  "line": 16
+                }
+              },
+              "to": "assertEqual"
+            },
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 37,
+                  "line": 16
+                },
+                "start": {
+                  "col": 34,
+                  "line": 16
+                }
+              },
+              "to": "calc::sub#function"
             }
-          },
-          "to": "calc::sub#function"
+          ]
         }
       ],
       "symbols": [
@@ -1626,37 +1774,45 @@
           "from": {
             "module": "tests/test_shape"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 27,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 27,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "pkg/shape"
             }
-          },
-          "to": "pkg/shape"
+          ]
         },
         {
           "from": {
             "symbol": "tests/test_shape::test_area#test"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 16,
-              "line": 5
-            },
-            "start": {
-              "col": 12,
-              "line": 5
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 5
+                },
+                "start": {
+                  "col": 12,
+                  "line": 5
+                }
+              },
+              "to": "pkg/shape::area#function"
             }
-          },
-          "to": "pkg/shape::area#function"
+          ]
         }
       ],
       "symbols": [

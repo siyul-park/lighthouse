@@ -78,7 +78,7 @@ pub(super) fn resolve_in(all: &mut Fragment, table: &Table) -> usize {
         .references
         .iter()
         .map(|r| {
-            if r.external {
+            if r.external || r.resolution == Resolution::Unresolved {
                 return r.to.clone();
             }
             resolver.resolve(

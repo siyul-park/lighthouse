@@ -40,7 +40,7 @@ export class Provider implements sdk.Provider {
           test_naming: { prefix: "", snake_case: false, variants: false, ancestors: false },
         },
         comments: { line_comment: "//", block_comment: ["/*", "*/"] },
-        capabilities: ["semantic-references", "extent", "overlays"],
+        capabilities: ["semantic-references", "calls", "extent", "overlays"],
         ordered_declarations: true,
         units: { by: "file", settings: ["tsconfig.json", "jsconfig.json", "package.json"] },
       },

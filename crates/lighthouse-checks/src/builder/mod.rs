@@ -13,7 +13,9 @@ use std::{
 
 use lighthouse_model::{
     Position, Span,
-    ucm::{Comment, FunctionSummary, LoadNeed, Model, Symbol, SymbolId, SymbolKind},
+    ucm::{
+        Comment, FunctionSummary, LoadNeed, Model, Node, Reference, Symbol, SymbolId, SymbolKind,
+    },
 };
 use lighthouse_plugin::{Context, Directives, Error, Queries, Reads, Text, Workspace};
 use lighthouse_spec::{AttributeRef, AttributeSubject};
@@ -290,6 +292,19 @@ impl<'a> Builder<'a> {
     pub(crate) fn symbol(&self, symbol: &Symbol) -> Value {
         let mut value = base::symbol(self.project, symbol);
         self.enrich(&mut value, symbol, Summary::of(self.project, symbol));
+        value
+    }
+
+    /// A reference standing in `file`, with `from` built as the nodes one hop
+    /// from the node of a check are: the symbol that holds it with what the
+    /// expressions read of it. A module holds as `base::reference` has it.
+    pub(crate) fn reference(&self, reference: &Reference, file: &Path, id: &str) -> Value {
+        let mut value = base::reference(self.project, reference, file, id);
+        if let Node::Symbol(from) = &reference.from
+            && let Some(symbol) = self.project.symbol(from)
+        {
+            value["from"] = self.related(symbol, 1);
+        }
         value
     }
 

@@ -1,0 +1,511 @@
+{
+  "fragments": [
+    {
+      "comments": [],
+      "file": {
+        "path": "calls.py"
+      },
+      "functions": [
+        {
+          "flow": [],
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "statements": 1,
+          "symbol": "calls::local#function",
+          "tokens": 1,
+          "top_level": 1
+        },
+        {
+          "flow": [],
+          "max_nesting": 0,
+          "params": 2,
+          "returns": 0,
+          "signature": {
+            "params": [
+              {
+                "text": "Any"
+              },
+              {
+                "text": "Any"
+              }
+            ],
+            "results": []
+          },
+          "statements": 8,
+          "symbol": "calls::run#function",
+          "tokens": 39,
+          "top_level": 8
+        },
+        {
+          "flow": [],
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "statements": 1,
+          "symbol": "calls::Walker::step#method",
+          "tokens": 1,
+          "top_level": 1
+        },
+        {
+          "flow": [],
+          "max_nesting": 0,
+          "params": 0,
+          "returns": 0,
+          "statements": 1,
+          "symbol": "calls::Runner::step#method",
+          "tokens": 1,
+          "top_level": 1
+        },
+        {
+          "flow": [],
+          "max_nesting": 0,
+          "params": 1,
+          "returns": 0,
+          "signature": {
+            "params": [
+              {
+                "text": "Any"
+              }
+            ],
+            "results": []
+          },
+          "statements": 1,
+          "symbol": "calls::move#function",
+          "tokens": 5,
+          "top_level": 1
+        }
+      ],
+      "modules": [
+        {
+          "path": "calls"
+        }
+      ],
+      "references": [
+        {
+          "from": {
+            "module": "calls"
+          },
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 15,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "os.path"
+            },
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 2
+                },
+                "start": {
+                  "col": 1,
+                  "line": 2
+                }
+              },
+              "to": "numpy"
+            },
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 14,
+                  "line": 3
+                },
+                "start": {
+                  "col": 1,
+                  "line": 3
+                }
+              },
+              "to": "pytest"
+            },
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 33,
+                  "line": 4
+                },
+                "start": {
+                  "col": 1,
+                  "line": 4
+                }
+              },
+              "to": "pytest"
+            }
+          ]
+        },
+        {
+          "from": {
+            "symbol": "calls::run#function"
+          },
+          "references": [
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 19,
+                  "line": 11
+                },
+                "start": {
+                  "col": 8,
+                  "line": 11
+                }
+              },
+              "to": "pytest::mark::parametrize",
+              "when": "load"
+            },
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 10,
+                  "line": 13
+                },
+                "start": {
+                  "col": 5,
+                  "line": 13
+                }
+              },
+              "to": "calls::local#function"
+            },
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 13,
+                  "line": 14
+                },
+                "start": {
+                  "col": 8,
+                  "line": 14
+                }
+              },
+              "to": "numpy::array"
+            },
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 17,
+                  "line": 15
+                },
+                "start": {
+                  "col": 13,
+                  "line": 15
+                }
+              },
+              "to": "os::path::join"
+            },
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 16,
+                  "line": 16
+                },
+                "start": {
+                  "col": 12,
+                  "line": 16
+                }
+              },
+              "to": "pytest::fail"
+            },
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 10,
+                  "line": 17
+                },
+                "start": {
+                  "col": 5,
+                  "line": 17
+                }
+              },
+              "to": "print"
+            },
+            {
+              "kind": "call",
+              "resolution": "unresolved",
+              "span": {
+                "end": {
+                  "col": 9,
+                  "line": 18
+                },
+                "start": {
+                  "col": 7,
+                  "line": 18
+                }
+              },
+              "to": "go"
+            }
+          ]
+        },
+        {
+          "from": {
+            "symbol": "calls::move#function"
+          },
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 34
+                },
+                "start": {
+                  "col": 7,
+                  "line": 34
+                }
+              },
+              "to": "calls::Walker::step#method"
+            },
+            {
+              "kind": "call",
+              "resolution": "syntactic",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 34
+                },
+                "start": {
+                  "col": 7,
+                  "line": 34
+                }
+              },
+              "to": "calls::Runner::step#method"
+            }
+          ]
+        }
+      ],
+      "symbols": [
+        {
+          "extent": {
+            "end": {
+              "col": 9,
+              "line": 8
+            },
+            "start": {
+              "col": 1,
+              "line": 7
+            }
+          },
+          "file": "calls.py",
+          "id": "calls::local#function",
+          "kind": "function",
+          "name": "local",
+          "span": {
+            "end": {
+              "col": 9,
+              "line": 8
+            },
+            "start": {
+              "col": 1,
+              "line": 7
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "extent": {
+            "end": {
+              "col": 9,
+              "line": 20
+            },
+            "start": {
+              "col": 1,
+              "line": 11
+            }
+          },
+          "file": "calls.py",
+          "id": "calls::run#function",
+          "kind": "function",
+          "name": "run",
+          "span": {
+            "end": {
+              "col": 9,
+              "line": 20
+            },
+            "start": {
+              "col": 1,
+              "line": 11
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "extent": {
+            "end": {
+              "col": 13,
+              "line": 25
+            },
+            "start": {
+              "col": 1,
+              "line": 23
+            }
+          },
+          "file": "calls.py",
+          "id": "calls::Walker#type",
+          "kind": "type",
+          "name": "Walker",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 25
+            },
+            "start": {
+              "col": 1,
+              "line": 23
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "extent": {
+            "end": {
+              "col": 13,
+              "line": 25
+            },
+            "start": {
+              "col": 5,
+              "line": 24
+            }
+          },
+          "file": "calls.py",
+          "id": "calls::Walker::step#method",
+          "kind": "method",
+          "name": "step",
+          "owner": "calls::Walker#type",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 25
+            },
+            "start": {
+              "col": 5,
+              "line": 24
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "extent": {
+            "end": {
+              "col": 13,
+              "line": 30
+            },
+            "start": {
+              "col": 1,
+              "line": 28
+            }
+          },
+          "file": "calls.py",
+          "id": "calls::Runner#type",
+          "kind": "type",
+          "name": "Runner",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 30
+            },
+            "start": {
+              "col": 1,
+              "line": 28
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "extent": {
+            "end": {
+              "col": 13,
+              "line": 30
+            },
+            "start": {
+              "col": 5,
+              "line": 29
+            }
+          },
+          "file": "calls.py",
+          "id": "calls::Runner::step#method",
+          "kind": "method",
+          "name": "step",
+          "owner": "calls::Runner#type",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 30
+            },
+            "start": {
+              "col": 5,
+              "line": 29
+            }
+          },
+          "visibility": "public"
+        },
+        {
+          "extent": {
+            "end": {
+              "col": 13,
+              "line": 34
+            },
+            "start": {
+              "col": 1,
+              "line": 33
+            }
+          },
+          "file": "calls.py",
+          "id": "calls::move#function",
+          "kind": "function",
+          "name": "move",
+          "span": {
+            "end": {
+              "col": 13,
+              "line": 34
+            },
+            "start": {
+              "col": 1,
+              "line": 33
+            }
+          },
+          "visibility": "public"
+        }
+      ],
+      "tests": []
+    }
+  ],
+  "incomplete": [],
+  "notices": [],
+  "sources": []
+}

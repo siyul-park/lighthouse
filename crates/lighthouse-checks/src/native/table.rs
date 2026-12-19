@@ -731,17 +731,19 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Reference,
         "from",
-        r#"{"type":["object","null"]}"#,
-        "the declaration that holds the place, `{kind, id, module, name, qualified_name, external}` with `kind` `symbol` or `module`: the module of the file at the top level",
+        r##"{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"object","properties":{"kind":{"const":"module"},"id":{"type":"string"},"module":{"type":"string"},"name":{"type":"string"},"qualified_name":{"type":"string"},"external":{"type":"boolean"}}}]}"##,
+        "the declaration that holds the place, a symbol with the fields the check reads of one; at the top level of a file the module, `{kind: module, id, module, name, qualified_name, external}`, never null",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Reference,
         "to",
         r#"{"type":["object","null"]}"#,
-        "the node the reference names, `{kind, id, module, name, qualified_name, external}`: `kind` is `symbol` or `module` for a declaration of the project, empty when nothing resolves it",
+        "the node the reference names, `{kind, id, module, name, qualified_name, external}`: `kind` is `symbol` or `module` for a declaration of the project, empty when nothing in the project resolves it, with `module` what leads its `::` path and `name` what ends it, and `external` as the provider stated",
         DEFINED,
-    ),
+    )
+    .revised(2),
     row(
         AttributeSubject::Reference,
         "id",

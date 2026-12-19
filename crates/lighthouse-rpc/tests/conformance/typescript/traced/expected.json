@@ -35,37 +35,45 @@
           "from": {
             "module": "src/use"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 33,
-              "line": 1
-            },
-            "start": {
-              "col": 1,
-              "line": 1
+          "references": [
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 33,
+                  "line": 1
+                },
+                "start": {
+                  "col": 1,
+                  "line": 1
+                }
+              },
+              "to": "src/value"
             }
-          },
-          "to": "src/value"
+          ]
         },
         {
           "from": {
             "symbol": "src/use::twice#function"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 15,
-              "line": 4
-            },
-            "start": {
-              "col": 10,
-              "line": 4
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 15,
+                  "line": 4
+                },
+                "start": {
+                  "col": 10,
+                  "line": 4
+                }
+              },
+              "to": "src/value::value#const"
             }
-          },
-          "to": "src/value::value#const"
+          ]
         }
       ],
       "symbols": [

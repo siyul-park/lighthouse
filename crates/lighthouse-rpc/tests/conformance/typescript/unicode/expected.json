@@ -54,37 +54,45 @@
           "from": {
             "symbol": "src/u::日本語#function"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 93,
-              "line": 1
-            },
-            "start": {
-              "col": 86,
-              "line": 1
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 93,
+                  "line": 1
+                },
+                "start": {
+                  "col": 86,
+                  "line": 1
+                }
+              },
+              "to": "src/u::grüße#const"
             }
-          },
-          "to": "src/u::grüße#const"
+          ]
         },
         {
           "from": {
             "symbol": "src/u::after#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 51,
-              "line": 3
-            },
-            "start": {
-              "col": 42,
-              "line": 3
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 51,
+                  "line": 3
+                },
+                "start": {
+                  "col": 42,
+                  "line": 3
+                }
+              },
+              "to": "src/u::日本語#function"
             }
-          },
-          "to": "src/u::日本語#function"
+          ]
         }
       ],
       "symbols": [

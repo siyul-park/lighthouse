@@ -271,41 +271,65 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "module": "."
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 17,
-              "line": 5
-            },
-            "start": {
-              "col": 8,
-              "line": 5
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 17,
+                  "line": 5
+                },
+                "start": {
+                  "col": 8,
+                  "line": 5
+                }
+              },
+              "to": "testing"
             }
-          },
-          "to": "testing"
+          ]
         },
         {
           "from": {
             "symbol": ".::TestFoo#test"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 8,
-              "line": 8
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 8,
+                  "line": 8
+                },
+                "start": {
+                  "col": 5,
+                  "line": 8
+                }
+              },
+              "to": ".::Foo"
             },
-            "start": {
-              "col": 5,
-              "line": 8
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 10,
+                  "line": 9
+                },
+                "start": {
+                  "col": 5,
+                  "line": 9
+                }
+              },
+              "to": "testing::T::Fatal"
             }
-          },
-          "to": ".::Foo"
+          ]
         }
       ],
       "symbols": [

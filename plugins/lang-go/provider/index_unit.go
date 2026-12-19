@@ -248,7 +248,7 @@ func (u *unit) usages(d *ast.FuncDecl) ([]usage, []occurrence) {
 func (u *unit) siteReferences(from string, occurrences []occurrence) {
 	for _, use := range occurrences {
 		span := span(u.fset, use.at.Pos(), use.at.End())
-		u.referenceAt(use.kind, sdk.Node{Symbol: from}, reference{to: use.to, span: span})
+		u.referenceAt(use.kind, sdk.Node{Symbol: from}, reference{to: use.to, span: span, external: use.external})
 	}
 }
 
@@ -503,8 +503,8 @@ func (u *unit) referenceAs(kind string, from sdk.Node, to reference, resolution 
 		return
 	}
 	u.seen[key] = true
-	u.frag.References = append(u.frag.References, sdk.Reference{
-		Kind: kind, From: from, To: to.to, Resolution: resolution, Span: to.span, External: to.external,
+	u.frag.Hold(from, sdk.Reference{
+		Kind: kind, To: to.to, Resolution: resolution, Span: to.span, External: to.external,
 	})
 }
 

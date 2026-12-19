@@ -109,15 +109,17 @@ impl Extractor<'_> {
             .seen
             .insert((kind, node_key(&from), to.clone(), resolution, at))
         {
-            self.frag.references.push(Reference {
-                kind,
+            self.frag.hold(
                 from,
-                to,
-                resolution,
-                span,
-                when: Default::default(),
-                external,
-            });
+                Reference {
+                    kind,
+                    to,
+                    resolution,
+                    span,
+                    when: Default::default(),
+                    external,
+                },
+            );
         }
     }
 
@@ -243,7 +245,7 @@ impl Extractor<'_> {
             self.reference(
                 u.kind,
                 Node::Symbol(id.to_owned()),
-                (u.to.clone(), false),
+                (u.to.clone(), u.external),
                 u.resolution,
                 u.span,
             );
@@ -266,7 +268,7 @@ impl Extractor<'_> {
             flow: measures.flow,
             forwards_to: measures.forwards_to,
             signature,
-            events: functions::events::of(self.src, block),
+            events: Vec::new(),
             manual_assertions: 0,
             implementation: role.implementation,
             constructs: role.constructs,
@@ -344,7 +346,7 @@ impl Extractor<'_> {
             self.reference(
                 u.kind,
                 Node::Symbol(id.clone()),
-                (u.to.clone(), false),
+                (u.to.clone(), u.external),
                 u.resolution,
                 u.span,
             );

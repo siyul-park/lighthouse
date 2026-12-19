@@ -178,7 +178,7 @@ pub struct LanguageManifest {
     /// the comments of a language that declares one and writes them in it.
     #[serde(default, skip_serializing_if = "Comments::is_empty")]
     pub comments: Comments,
-    /// Known values: `semantic-references`, `extent`,
+    /// Known values: `semantic-references`, `calls`, `extent`,
     /// `complete-references`, `overlays` and `source-ast`.
     /// Hosts ignore unknown values. `comments` is not one: it is derived from
     /// `comments` above, and a manifest that lists it is refused.
@@ -596,8 +596,9 @@ pub struct Fragment {
     pub modules: Vec<Module>,
     #[serde(default)]
     pub symbols: Vec<Symbol>,
+    /// The references of the file, grouped by the declaration that holds them.
     #[serde(default)]
-    pub references: Vec<Reference>,
+    pub references: Vec<Holder>,
     #[serde(default)]
     pub functions: Vec<FunctionSummary>,
     #[serde(default)]
@@ -759,14 +760,34 @@ pub enum SymbolKind {
     Test,
 }
 
+/// The references one declaration holds, in source order: a symbol, or the
+/// module of the file for the places at the top level. A declaration may head
+/// several groups; the host reads them in order.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct Holder {
+    pub from: Node,
+    pub references: Vec<Reference>,
+}
+
+impl Fragment {
+    /// Adds a reference held by `from`, to the last group when that is the
+    /// holder's and to a new group otherwise.
+    pub fn hold(&mut self, from: Node, reference: Reference) {
+        match self.references.last_mut() {
+            Some(last) if last.from == from => last.references.push(reference),
+            _ => self.references.push(Holder {
+                from,
+                references: vec![reference],
+            }),
+        }
+    }
+}
+
 /// One place where code names a declaration: a call, a read, a write, a type
 /// use or an import. A name used at several places is one reference per place.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Reference {
     pub kind: ReferenceKind,
-    /// The declaration that holds the place: a symbol, or the module of the
-    /// file when the place is at the top level.
-    pub from: Node,
     /// A module path, a symbol id, or a kind-less symbol id
     /// (`module::owner::name`) that names exactly one symbol.
     pub to: String,
@@ -817,6 +838,10 @@ pub enum Resolution {
     /// does. Analyzers that count calls or dependencies ignore such references; a
     /// rule asking whether something might be used may honor them.
     Heuristic,
+    /// The name is stated as written and nothing denotes it: the target of a
+    /// method called on a value whose type is unknown, or of a macro. The host
+    /// never looks it up among the symbols of the project.
+    Unresolved,
 }
 
 /// What a reference does with its target.
@@ -991,12 +1016,6 @@ pub struct Event {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum EventKind {
-    /// Go: a call of the builtin `panic`. Rust: the `panic!`, `unreachable!`,
-    /// `todo!` and `unimplemented!` macros (the detail names the macro).
-    Panic,
-    /// Rust: a `.unwrap()` or `.expect(..)` call on any receiver (the detail
-    /// names the method).
-    Unwrap,
     /// Go: `==` or `!=` where one operand has type `error` and the other is
     /// not nil (the detail is the operand text).
     ErrorCompare,

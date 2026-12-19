@@ -5,6 +5,7 @@ import path from "node:path";
 import { after, describe, it } from "node:test";
 import { Provider } from "../src/provider.ts";
 import { Remap, planSnippets } from "../src/regions.ts";
+import { placed } from "./placed.ts";
 import type { EmbeddedFile, Fragment, IndexResult, UnitRef } from "../src/sdk/wire.ts";
 
 const GREET = "src/index::greet#function";
@@ -77,10 +78,13 @@ describe("references a fence has where the host shows nothing", () => {
     const [snippet] = planSnippets([host]);
     assert.ok(snippet !== undefined);
     snippet.text.host.fill([-1, -1]);
-    const call = { kind: "call", from: { module: "m" }, to: GREET, resolution: "semantic" } as const;
+    const call = { kind: "call", to: GREET, resolution: "semantic" } as const;
     const where = { start: { line: 1, col: 1 }, end: { line: 1, col: 6 } };
     const remap = new Remap(snippet, "m");
-    const mapped = remap.fragment({ file: { path: snippet.rel }, references: [{ ...call, span: where }] } as Fragment);
+    const mapped = remap.fragment({
+      file: { path: snippet.rel },
+      references: [{ from: { module: "m" }, references: [{ ...call, span: where }] }],
+    } as Fragment);
     assert.equal(mapped.references?.length, 0);
     assert.equal(remap.lost, 1);
   });
@@ -94,9 +98,9 @@ describe("fences of a host file", () => {
     const result = index(root, host);
 
     const fragment = fragmentOf(result);
-    const call = fragment.references!.find((reference) => reference.kind === "call" && reference.to === GREET);
+    const call = placed(fragment).find((reference) => reference.kind === "call" && reference.to === GREET);
     assert.deepEqual(call?.span?.start, { line: 6, col: 1 });
-    const imported = fragment.references!.find((reference) => reference.kind === "import");
+    const imported = placed(fragment).find((reference) => reference.kind === "import");
     assert.equal(imported?.to, "src/index");
     assert.deepEqual(imported?.span?.start, { line: 4, col: 1 });
     assert.equal(fragment.file.path, "README.md");
@@ -140,7 +144,7 @@ describe("fences of a host file", () => {
 
     const result = index(root, markdown([{ body: 'greet("x");\nundefinedThing();\n' }]));
 
-    const reference = fragmentOf(result).references!.find((candidate) => candidate.to === "greet");
+    const reference = placed(fragmentOf(result)).find((candidate) => candidate.to === "greet");
     assert.equal(reference?.resolution, "syntactic");
     assert.ok(
       result.units.flatMap((unit) => unit.notices ?? []).some((notice) => notice.includes("do not type-check")),
@@ -176,7 +180,7 @@ describe("fences of a host file", () => {
 
     const fragment = fragmentOf(result);
     assert.equal(fragment.modules![0]!.path, ".lighthouse-snippets/README.md.1/snippet");
-    assert.ok(fragment.references!.some((reference) => reference.kind === "call" && reference.to === GREET));
+    assert.ok(placed(fragment).some((reference) => reference.kind === "call" && reference.to === GREET));
   });
 
   it("map through the indentation of a list item", () => {

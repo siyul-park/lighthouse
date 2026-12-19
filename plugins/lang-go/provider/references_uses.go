@@ -25,9 +25,12 @@ type usage struct {
 }
 
 // occurrence is a use at one place: the identifier that names the target.
+// external says the target is declared outside the project; such a call is a
+// reference of its place and none of the distinct uses of the body.
 type occurrence struct {
 	usage
-	at ast.Node
+	at       ast.Node
+	external bool
 }
 
 func (w *uses) Visit(n ast.Node) ast.Visitor {
@@ -105,6 +108,7 @@ func (w *uses) selector(n *ast.SelectorExpr, kind string) {
 		}
 		to, ok := w.res.function(fn)
 		if !ok {
+			w.outside(kind, fn, s.Recv(), n.Sel)
 			return
 		}
 		w.add(kind, to, n.Sel)
@@ -142,12 +146,36 @@ func (w *uses) literal(n *ast.CompositeLit) {
 func (w *uses) object(obj types.Object, kind string, at ast.Node) {
 	to, ok := w.res.object(obj)
 	if !ok {
+		switch obj := obj.(type) {
+		case *types.Func:
+			w.outside(kind, obj, nil, at)
+		case *types.Builtin:
+			w.outsideName(kind, obj.Name(), at)
+		}
 		return
 	}
 	if _, fn := obj.(*types.Func); !fn {
 		kind = w.plain(obj, at)
 	}
 	w.add(kind, to, at)
+}
+
+// outside records a call of a function or method that is declared outside the
+// project, by the name a rule matches: `<package path>::<name>` and
+// `<package path>::<type>::<name>`, the type the method is called on.
+func (w *uses) outside(kind string, fn *types.Func, on types.Type, at ast.Node) {
+	if kind != referenceCall || (fn.Pkg() != nil && w.res.inProject(fn.Pkg())) {
+		return
+	}
+	w.outsideName(kind, w.res.qualified(fn.Origin(), on), at)
+}
+
+// outsideName records a call whose target is named and declared outside the
+// project.
+func (w *uses) outsideName(kind, to string, at ast.Node) {
+	if kind == referenceCall {
+		w.all = append(w.all, occurrence{usage: usage{kind, to}, at: at, external: true})
+	}
 }
 
 func (w *uses) field(owner *types.TypeName, field types.Object, at ast.Node) {
@@ -184,7 +212,7 @@ func (w *uses) assigned(e ast.Expr) {
 // occurrence.
 func (w *uses) add(kind, to string, at ast.Node) {
 	u := usage{kind, to}
-	w.all = append(w.all, occurrence{u, at})
+	w.all = append(w.all, occurrence{usage: u, at: at})
 	if !w.seen[u] {
 		w.seen[u] = true
 		w.list = append(w.list, u)

@@ -196,37 +196,45 @@
           "from": {
             "symbol": ".::Exported#function"
           },
-          "kind": "type",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 41,
-              "line": 12
-            },
-            "start": {
-              "col": 34,
-              "line": 12
+          "references": [
+            {
+              "kind": "type",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 41,
+                  "line": 12
+                },
+                "start": {
+                  "col": 34,
+                  "line": 12
+                }
+              },
+              "to": ".::private"
             }
-          },
-          "to": ".::private"
+          ]
         },
         {
           "from": {
             "symbol": ".::Public::Show#method"
           },
-          "kind": "read",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 48,
-              "line": 17
-            },
-            "start": {
-              "col": 42,
-              "line": 17
+          "references": [
+            {
+              "kind": "read",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 48,
+                  "line": 17
+                },
+                "start": {
+                  "col": 42,
+                  "line": 17
+                }
+              },
+              "to": ".::Public::secret"
             }
-          },
-          "to": ".::Public::secret"
+          ]
         }
       ],
       "symbols": [

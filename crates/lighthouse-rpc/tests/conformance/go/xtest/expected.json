@@ -39,41 +39,65 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "module": "pkg"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 17,
-              "line": 3
-            },
-            "start": {
-              "col": 8,
-              "line": 3
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 17,
+                  "line": 3
+                },
+                "start": {
+                  "col": 8,
+                  "line": 3
+                }
+              },
+              "to": "testing"
             }
-          },
-          "to": "testing"
+          ]
         },
         {
           "from": {
             "symbol": "pkg::TestHelper#test"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 11,
-              "line": 6
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 6
+                },
+                "start": {
+                  "col": 5,
+                  "line": 6
+                }
+              },
+              "to": "pkg::helper"
             },
-            "start": {
-              "col": 5,
-              "line": 6
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 10,
+                  "line": 7
+                },
+                "start": {
+                  "col": 5,
+                  "line": 7
+                }
+              },
+              "to": "testing::T::Fatal"
             }
-          },
-          "to": "pkg::helper"
+          ]
         }
       ],
       "symbols": [
@@ -220,19 +244,23 @@
           "from": {
             "symbol": "pkg::Run#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 31,
-              "line": 4
-            },
-            "start": {
-              "col": 25,
-              "line": 4
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 31,
+                  "line": 4
+                },
+                "start": {
+                  "col": 25,
+                  "line": 4
+                }
+              },
+              "to": "pkg::helper"
             }
-          },
-          "to": "pkg::helper"
+          ]
         }
       ],
       "symbols": [
@@ -334,59 +362,80 @@
       ],
       "references": [
         {
-          "external": true,
           "from": {
             "module": "pkg[test]"
           },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 11,
-              "line": 4
+          "references": [
+            {
+              "external": true,
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 11,
+                  "line": 4
+                },
+                "start": {
+                  "col": 2,
+                  "line": 4
+                }
+              },
+              "to": "testing"
             },
-            "start": {
-              "col": 2,
-              "line": 4
+            {
+              "kind": "import",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 25,
+                  "line": 6
+                },
+                "start": {
+                  "col": 2,
+                  "line": 6
+                }
+              },
+              "to": "pkg"
             }
-          },
-          "to": "testing"
-        },
-        {
-          "from": {
-            "module": "pkg[test]"
-          },
-          "kind": "import",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 25,
-              "line": 6
-            },
-            "start": {
-              "col": 2,
-              "line": 6
-            }
-          },
-          "to": "pkg"
+          ]
         },
         {
           "from": {
             "symbol": "pkg[test]::TestRun#test"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 12,
-              "line": 10
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 12,
+                  "line": 10
+                },
+                "start": {
+                  "col": 9,
+                  "line": 10
+                }
+              },
+              "to": "pkg::Run"
             },
-            "start": {
-              "col": 9,
-              "line": 10
+            {
+              "external": true,
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 10,
+                  "line": 11
+                },
+                "start": {
+                  "col": 5,
+                  "line": 11
+                }
+              },
+              "to": "testing::T::Fatal"
             }
-          },
-          "to": "pkg::Run"
+          ]
         }
       ],
       "symbols": [

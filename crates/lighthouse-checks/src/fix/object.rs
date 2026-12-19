@@ -170,12 +170,7 @@ impl Lookup<'_, '_> {
         let references: Vec<_> = self.project.references_in(file).collect();
         let ids = base::reference_ids(file, references.iter().copied());
         match ids.iter().position(|id| id == key) {
-            Some(at) => Ok(cel_var(&base::reference(
-                self.project,
-                references[at],
-                file,
-                key,
-            ))),
+            Some(at) => Ok(cel_var(&self.builder.reference(references[at], file, key))),
             None => Err(format!("no reference is `{key}`")),
         }
     }

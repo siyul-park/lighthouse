@@ -1,10 +1,10 @@
-# Plugin protocol 0.13
+# Plugin protocol 0.14
 
 Normative contract between Lighthouse (the host) and a language plugin: a
 separate process that analyzes source in its own language with native tools.
 Rules and analyzers stay in the host; a plugin only turns files into
 the code model. The wire types are defined by
-[`protocol/schema/lighthouse-protocol-0.13.json`](../protocol/schema/lighthouse-protocol-0.13.json),
+[`protocol/schema/lighthouse-protocol-0.14.json`](../protocol/schema/lighthouse-protocol-0.14.json),
 generated from the `lighthouse-protocol` crate and checked in; where this text
 and the schema disagree, the schema wins. The wire model is separate from the
 host's internal model: internal changes are not protocol changes.
@@ -27,7 +27,7 @@ Key words MUST, SHOULD and MAY are used as in RFC 2119.
 
 ## Versioning
 
-`protocolVersion` is `"0.13"`. Host and plugin MUST agree exactly; a plugin that
+`protocolVersion` is `"0.14"`. Host and plugin MUST agree exactly; a plugin that
 receives another version answers `initialize` with an error, a host that
 receives another version refuses the plugin. Receivers MUST ignore unknown
 fields. Fields of protocol messages are camelCase (`protocolVersion`,
@@ -73,7 +73,7 @@ plugin. A future method, added with its first consumer: `lighthouse/embed` (`POS
 The shape is MCP's, with LSP's names for the workspace. Params:
 
 ```json
-{ "protocolVersion": "0.13",
+{ "protocolVersion": "0.14",
   "clientInfo": { "name": "lighthouse", "version": "0.1.0" },
   "workspaceFolders": [{ "uri": "file:///abs/root", "name": "root" }] }
 ```
@@ -83,7 +83,7 @@ percent-encoded as RFC 8089 and RFC 3986 say. A plugin turns the URI back into a
 in Rust, `net/url` in Go) and refuses anything else. Result:
 
 ```json
-{ "protocolVersion": "0.13",
+{ "protocolVersion": "0.14",
   "serverInfo": { "name": "lang-go", "version": "0.1.0" },
   "capabilities": {
     "languages": [{ "id": "go", "globs": ["**/*.go"], "priority": 0,
@@ -124,6 +124,10 @@ in Rust, `net/url` in Go) and refuses anything else. Result:
   references of the language (`call`, `read`, `write`, `type`) are resolved by the
   language's own semantic analysis (types, scopes), not by name matching. A rule
   that requires a capability is skipped, with a notice, for languages without it.
+  `calls`: every call written with a name is a reference, whoever declares what it calls
+  (see "References"). A rule about calls to the standard library or to a dependency
+  (`design/no-panic`) requires it, so a language without it is not applicable, with a
+  notice, and never clean.
   `overlays`: the provider analyzes the `overlays` of an index request instead of the
   files on disk; a host declines fixes in files of a provider without it (bundled
   providers declare it).
@@ -417,11 +421,13 @@ The host treats failures as follows, always turning them into
 
 ### References
 
-`{ kind, from, to, resolution, span, when?, external? }`: one place where code names a
-declaration. A name used at several places is one reference per place; the host keeps
-them all, in the order of the files. `from` is `{ "module": path }` or `{ "symbol": id }`: the
-declaration that holds the place, or the module of the file when the place is at its top
-level. `to` is a string: a module path, a full symbol id, or a kind-less id
+`references` of a fragment is a list of `{ from, references }`: the references one declaration
+holds, in source order, so a holder is stated once for a run of them. `from` is
+`{ "module": path }` or `{ "symbol": id }`: the declaration that holds the place, or the module
+of the file when the place is at its top level. A declaration may head several groups; the host
+reads them in order. Each reference is `{ kind, to, resolution, span, when?, external? }`: one
+place where code names a declaration. A name used at several places is one reference per
+place; the host keeps them all, in the order of the files. `to` is a string: a module path, a full symbol id, or a kind-less id
 (`module::owner::name`) which the host resolves when it names exactly one symbol (for
 `call`, exactly one function or method). `span` is the identifier that names the target,
 so a host can rename it, and is required.
@@ -434,10 +440,25 @@ so a host can rename it, and is required.
 | `type` | the name is in a type position, a conversion, a composite literal or a base |
 | `import` | an import as written; its target is a module |
 
-Providers state `call`, `read`, `write` and `type` references only for targets inside the
-project; uses of the standard library and of dependencies are left out. `import`
-references are kept for external packages, naming them by import path, because the
-dependency itself is the fact, and say `external: true` for them: the host does not look
+A provider with the capability `calls` states every call written with a name, whoever
+declares what it calls. A place states either the call of what is known, or its guesses by name
+(one `call` per candidate, where the language guesses), or one `unresolved` call, never an
+`unresolved` call beside the others; a count of calls counts distinct spans. `external: true` says what the reference names is
+declared outside the project, in one meaning for every language: the standard library, the
+builtins and the globals of the language and the dependencies are outside (`len`, `print`,
+`console.log`, `std::mem::swap`). A name that nothing denotes (a method called on a value whose
+type is not known, a macro, a global no declaration gives) is stated as written with
+`resolution: "unresolved"`, and is not external. The `to` of such a call is
+`<module>::<owner>::<name>` as far as the provider knows it (`testing::T::Run`,
+`vitest::it::each`, `pytest::mark::parametrize`, `std::mem::swap`), the bare name
+(`panic`, `unwrap`, `println!`, a macro with its `!`) when it knows no more. The host does
+not look an `external` or `unresolved` target up among the symbols of the project, so
+`x.unwrap()` never becomes a project function named `unwrap`; such a reference enters no
+projection (`callers`, `callees`, `uses`, `references`). The other kinds are stated only for
+targets inside the project; a use of the standard library or of a dependency that is no call
+is left out. A call of a function value (a parameter, a local variable) names no declaration
+and is left out. An `import` is kept for external packages, naming them by import path,
+because the dependency itself is the fact, and says `external: true`: the host does not look
 up an external target among the modules of the project, so an import of a package whose
 path equals a project module by accident stays a package. A reference
 in a fence stands where the host holds the written code: a Rust line the page hides (it starts
@@ -457,8 +478,9 @@ call. A provider of a language with `ordered_declarations` reports it on every `
 `read`, `write` and `type` reference it can.
 
 `resolution` is `semantic` when the target comes from type information,
-`syntactic` when it comes from names alone, and `heuristic` for a guess: the
-reference says the source *may* use the target. The host ignores heuristic `call`
+`syntactic` when it comes from names alone, `heuristic` for a guess (the
+reference says the source *may* use the target), and `unresolved` for a name stated as
+written that nothing denotes. The host ignores heuristic `call`
 references when it counts callers and callees (fan-in, fan-out, caller lists) but
 keeps heuristic `read`, `write` and `type`, so a rule asking "might this be used" fails safe.
 `import` references count for neither.
@@ -530,8 +552,9 @@ A field symbol carries the same `type_ref` for the type of the field, and may ca
 `optional: true`: a caller may leave it out (Go pointer, slice, map, function,
 channel or interface; Rust `Option`, `Vec`, a map, or a `#[serde(default)]` field).
 
-`events` (optional) lists what a function body does that a rule may flag, in
-source order, each `{ kind, span, detail? }`. The kinds are the same for every
+`events` (optional) lists what a function body does that a rule may flag and that needs the
+type of an operand, which a reference does not have (a panic or an unwrap is a call, and a
+reference), in source order, each `{ kind, span, detail? }`. The kinds are the same for every
 language and each is reported only where the language has it; only a function with
 a body has events, and a plugin that reports none leaves the field out. Closures
 count for the function that contains them; functions declared inside a body have
@@ -539,8 +562,6 @@ summaries of their own.
 
 | kind | maps |
 | --- | --- |
-| `panic` | Go: a call of the builtin `panic`. Rust: the `panic!`, `unreachable!`, `todo!` and `unimplemented!` macros; `detail` is the macro name |
-| `unwrap` | Rust: a `.unwrap()`, `.expect(..)`, `.unwrap_err()` or `.expect_err(..)` call on any receiver, as clippy's `unwrap_used` and `expect_used` see it; `detail` is the method name |
 | `error-compare` | Go: `==` or `!=` where one operand has type `error` and the other is not `nil` (or a `switch` on an error with a case other than `nil`), after go-errorlint's `comparison`; `detail` is the error operand. `io.EOF`, `sql.ErrNoRows` and the body of an `Is(error) bool` method are exempt |
 | `error-assert` | Go: a type assertion to an error type, or a type switch, on an `error` value, after go-errorlint's `asserts`; `detail` is the asserted type, or the operand of a type switch |
 | `errorf-unwrapped` | Go: `fmt.Errorf` with a literal format that has no `%w` and an argument that is an error, after go-errorlint's `errorf`; `detail` is the verb that formats the first such argument |
@@ -655,9 +676,9 @@ references, visibility, ownership, spans, flow, tests, capabilities and a
 deterministic order. `cargo test -p lighthouse-rpc` runs the suite against the
 built plugin and validates every result against the schema.
 
-The cases `comments`, `errors`, `extents`, `flow`, `generated`, `signatures`, `tests`
+The cases `calls`, `comments`, `errors`, `extents`, `flow`, `generated`, `signatures`, `tests`
 and `visibility` exist under the same name in every language, and `events` in every provider that
-reports body events; each language adds its own beside them. A shared case a language cannot
+reports body events (Go); each language adds its own beside them. A shared case a language cannot
 run is listed with its reason in `NOT_APPLICABLE` of `crates/lighthouse-rpc/tests/it/conformance.rs`.
 
 The exchanges of the protocol itself are recorded in `protocol/conformance/*.json`: each file
@@ -704,8 +725,13 @@ decide a build are the settings of every unit. Edits of a module outside the pro
     satisfies them by accident.
   - Files excluded by the build context are reported once as an intentional
     notice, not as incomplete: one analysis has one build context.
-- Only targets inside the project become `call`, `read`, `write` and `type` references and
-`implements`.
+- Only targets inside the project become `read`, `write` and `type` references and
+`implements`. A `call` is stated for every function or method with a name: one declared
+outside the project is `external` and `semantic`, named `<package path>::<name>` or
+`<package path>::<type>::<name>` for the type it is called on (`testing::T::Run`, the type of the
+receiver, not the unexported type that declares the method; a method promoted into a type of the
+project keeps the type that declares it), and a builtin by its name (`panic`, `len`). A conversion
+and a call of a function value name no function and are left out.
 - Packages are loaded per `go.mod`; Go files with no `go.mod` form one synthetic
   module. The go tool's own skips are `ignores`: `testdata` and `vendor` in the plugin manifest
   (for every language), names starting with `.` or `_` in the Go language declaration (for Go
@@ -842,7 +868,20 @@ Rust with a notice.
   functions with a declared return type, and fields of known types. A method call
   on any other receiver emits no `call`; it emits `heuristic` `read`
   references to the non-`pub` inherent methods of that name in the same crate, unless
-  more than three share the name, so a rule that counts callers fails safe. A type's `implements` lists the project traits it implements (not
+  more than three share the name, so a rule that counts callers fails safe. Every other
+  call is stated as written, a `call` held by the function: a method on a receiver whose type
+  the project does not know is `unresolved` with the method name alone (`unwrap`), a macro is
+  `unresolved` with its name and `!` (`panic!`, `std::panic!` when written so), and a path
+  that no declaration of the project answers is `unresolved` as written when it starts at the project
+  (`a::missing`, a function a macro generates), its first segment replaced by what a `use` binds it
+  to; one that the resolver says leads into the standard library or a crate outside the project
+  (`std::mem::swap`, `tokio::time::sleep`) is `syntactic` and `external`, and so is one that
+  starts at a name no module of the project binds, the prelude types included (`Option::unwrap`,
+  `String::new`, `Vec::new`); the name of a module, a type or a workspace crate of the project never is. An associated function of a project type that nothing indexed answers (a
+  derived one) is `unresolved`, named by its owner; `<T as Trait>::f()` is `unresolved` with `f`.
+  A last segment that starts with a capital is the constructor of a type or a variant and no call
+  (RFC 430: types and variants are UpperCamelCase, functions snake_case). The span is the
+  identifier, without the `!`. A type's `implements` lists the project traits it implements (not
   stated for an empty impl in a file other than the type's). An `import` runs
   between modules, and to the crate name, `external`, for dependencies outside the project.
 - Flow follows the model's mapping: `if`/`else if`/`else`, `if let`, `let ... else`
@@ -905,7 +944,16 @@ and the `api` of the project files it imports, so that a body edit analyzes one 
   decorators and JSX elements. `implements` of a symbol is its explicit `extends`/`implements`
   clauses only, and each name in a clause is also a `type` reference. An import runs from the module to the module (a project `.d.ts`
   target by path without extension) or to the package specifier of an external
-  module. A `syntactic` reference to a bare name is emitted only for an unresolved
+  module. A call that no declaration of the project answers is stated with the name a rule
+  matches: written through an import (`import`, `import = require`, `require`) it is the module as the
+  import of it is named (a project module by its path, a package as written) and the names after it
+  (`vitest::it::each`, `node:path::join`), the name the module exports (aliases undone; `default` only
+  for a real `export default`, and none for a namespace import, a synthesized default or `export =`),
+  `syntactic` and `external` for a package, `unresolved` for a relative import that resolves nowhere. A
+  global is named as written: `external` and `semantic` when a declaration outside the project gives it
+  (`console::log`, a test global of `@types`), `unresolved` when none does (`process::exit` without
+  `@types/node`); a method of a value is `unresolved` with its own name; only a call of a value the code
+  declares in a file of the project is left out. A `syntactic` reference to a bare name is emitted only for an unresolved
   relative import, a call on an `any` receiver, or a name a fence defines in the
   prose, and only when a file of the project declares that name.
 - Flow follows the model's mapping: `if`/`else if`/`else`, `?:` (an `if`),
@@ -967,7 +1015,16 @@ settle are `semantic`.
   the base. `implements` runs from a class to a project `Protocol` or abstract class among its bases. A use on a receiver of
   unknown type, and `getattr(x, "name")`, is a `syntactic` reference to each project member that bears the name when at most
   eight do. Imports of anything outside the project, the standard library included, are `external`, named by their
-  dotted path.
+  dotted path. A call that no declaration of the project answers is named like a TypeScript one: through an import
+  `<package>::<name>` and the names after it, aliases undone and one spelling for one call:
+  the package is the first segment of the dotted module, and the rest of the module, the imported
+  name and the attributes follow (`pytest::mark::parametrize`; `import os`, `import os.path`,
+  `from os import path` and `from os.path import join` all give `os::path::join`), since where
+  a module ends is not asked of installed code; `syntactic` and `external`; a builtin is `syntactic` and
+  `external` as written (`print`); another global is `unresolved` as written; a method of a value is
+  `unresolved` with its own name (`go`), also on a project module that does not declare it
+  (`pkg.missing()`); a call of a local value is left out. A guess by name stands for the call of its
+  place: such a place has no `unresolved` call beside its guesses.
 - Flow follows the model's mapping: `if`/`elif`/`else`, conditional expressions (an `if`), `for`/`while` (`loop`),
   `match` (`switch`, `arms` excluding the wildcard or capture arm), `except` (`catch`), runs of `and`/`or`, a call of the
   enclosing function (`recursion`); nested functions and lambdas raise nesting; comprehensions emit nothing. No `jump`

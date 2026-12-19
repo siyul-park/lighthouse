@@ -1,8 +1,8 @@
 use crate::support::World;
 use crate::support::at;
 use lighthouse_model::ucm::{
-    Event, EventKind, Flow, FlowKind, Node, ReferenceKind, Symbol, SymbolId, SymbolKind, Target,
-    Visibility,
+    Flow, FlowKind, Node, Reference, ReferenceKind, Resolution, Symbol, SymbolId, SymbolKind,
+    Target, Visibility,
 };
 use serde_json::{Value, json};
 
@@ -602,83 +602,67 @@ fn a_struct_counts_once_per_parameter_that_takes_it() {
     );
 }
 
-fn with_events(w: &mut World, function: &Symbol, events: &[(EventKind, u32, &str)]) {
-    let summary = w
-        .summaries
-        .iter_mut()
-        .find(|s| s.symbol == function.id)
-        .unwrap();
-    summary.events = events
-        .iter()
-        .map(|(kind, line, detail)| Event {
-            kind: *kind,
-            span: at(*line),
-            detail: Some((*detail).to_owned()),
-        })
-        .collect();
+/// `function` calls `name`, which no declaration of the project answers, at `line`.
+fn calls_outside(w: &mut World, function: &Symbol, name: &str, line: u32) {
+    w.references.push(Reference {
+        kind: ReferenceKind::Call,
+        from: Node::Symbol(function.id.clone()),
+        to: Target::Path(name.to_owned()),
+        resolution: Resolution::Syntactic,
+        span: at(line),
+        when: Default::default(),
+        external: true,
+    });
 }
 
 #[test]
-fn no_panic_reports_each_event_at_its_place() {
+fn no_panic_reports_each_panicking_call_at_its_place() {
     let mut w = World::default();
     let run = w.func("m", "run", "m/a.ucm");
-    with_events(
-        &mut w,
-        &run,
-        &[
-            (EventKind::Unwrap, 7, "unwrap"),
-            (EventKind::Panic, 9, "todo"),
-        ],
-    );
+    calls_outside(&mut w, &run, "len", 7);
+    calls_outside(&mut w, &run, "panic", 9);
     let must = w.func("m", "must_run", "m/a.ucm");
-    with_events(&mut w, &must, &[(EventKind::Panic, 20, "panic")]);
+    calls_outside(&mut w, &must, "panic", 20);
     assert!(
         w.check("design/no-panic", json!({})).is_empty(),
         "off by default"
     );
-    let both = json!({ "kinds": ["panic", "unwrap"] });
-    let found = w.check("design/no-panic", both);
-    assert_eq!(
-        found,
-        [("m/a.ucm".to_owned(), 7), ("m/a.ucm".to_owned(), 9)]
-    );
     let found = w.check("design/no-panic", json!({ "kinds": ["panic"] }));
-    assert_eq!(found, [("m/a.ucm".to_owned(), 9)]);
+    assert_eq!(found, [("m/a.ucm".to_owned(), 9)], "len does not panic");
     let all = json!({ "kinds": ["panic", "unwrap"], "allow_prefixes": [] });
     let found = w.check("design/no-panic", all);
-    assert_eq!(found.len(), 3, "the prefix is what exempts must_run");
+    assert_eq!(found.len(), 2, "the prefix is what exempts must_run");
+    assert_eq!(
+        w.messages("design/no-panic", json!({ "kinds": ["panic"] })),
+        ["panic can panic in run: return an error instead"]
+    );
 }
 
 #[test]
-fn an_event_keeps_its_identity_when_a_different_event_comes_before_it() {
+fn a_finding_on_a_reference_is_about_the_declaration_that_holds_it() {
     let mut w = World::default();
     let run = w.func("m", "run", "m/a.ucm");
-    with_events(
-        &mut w,
-        &run,
-        &[
-            (EventKind::Unwrap, 8, "unwrap"),
-            (EventKind::Unwrap, 9, "unwrap"),
-        ],
-    );
-    let both = json!({ "kinds": ["panic", "unwrap"] });
-    let before = w.fingerprints("design/no-panic", both.clone());
-    with_events(
-        &mut w,
-        &run,
-        &[
-            (EventKind::Panic, 5, "todo"),
-            (EventKind::Unwrap, 8, "unwrap"),
-            (EventKind::Unwrap, 9, "unwrap"),
-        ],
-    );
-    let after = w.fingerprints("design/no-panic", both);
+    calls_outside(&mut w, &run, "panic", 9);
+
+    let owners = w.owners("design/no-panic", json!({ "kinds": ["panic"] }));
+
+    assert_eq!(owners, [Some(run.id.as_str().to_owned())]);
+}
+
+#[test]
+fn a_panicking_call_keeps_its_identity_when_a_different_call_comes_before_it() {
+    let mut w = World::default();
+    let run = w.func("m", "run", "m/a.ucm");
+    calls_outside(&mut w, &run, "panic", 8);
+    calls_outside(&mut w, &run, "panic", 9);
+    let kinds = json!({ "kinds": ["panic"] });
+    let before = w.fingerprints("design/no-panic", kinds.clone());
+    calls_outside(&mut w, &run, "panic", 5);
+    let after = w.fingerprints("design/no-panic", kinds);
     assert_eq!(after.len(), 3);
     assert_eq!(before.len(), 2);
-    assert_eq!(
-        &after[1..],
-        &before[..],
-        "same kind and detail, same ordinal"
-    );
-    assert_ne!(before[0], before[1], "the second unwrap is another event");
+    for fingerprint in &before {
+        assert!(after.contains(fingerprint), "same name, same ordinal");
+    }
+    assert_ne!(before[0], before[1], "the second panic is another call");
 }

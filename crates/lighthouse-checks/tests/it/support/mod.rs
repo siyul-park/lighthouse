@@ -70,7 +70,7 @@ impl Plugin for Fixture {
     // when a test asks for them: rules apply to the languages they list.
     fn languages(&self) -> Vec<Box<dyn LanguageProvider>> {
         let go = LanguageManifest {
-            capabilities: vec![Capability::Overlays],
+            capabilities: vec![Capability::Overlays, Capability::Calls],
             conventions: Conventions {
                 test_globs: vec!["**/*_test.ucm".to_owned()],
                 constructor_prefixes: ["New", "new", "MustNew", "mustNew"]
@@ -406,6 +406,24 @@ impl World {
         self.diagnose_in(subject, rule, options)
             .into_iter()
             .map(|d| d.message)
+            .collect()
+    }
+
+    /// The symbols `rule` reports its findings about, in report order.
+    pub fn owners(&self, rule: &str, options: Value) -> Vec<Option<String>> {
+        let design = Checks::new(
+            &lighthouse_test_support::composition(),
+            "design",
+            lighthouse_test_support::bundled(),
+        )
+        .unwrap();
+        let subject = Subject {
+            plugin: &design,
+            id: "design",
+        };
+        self.diagnose_in(&subject, rule, options)
+            .into_iter()
+            .map(|d| d.symbol)
             .collect()
     }
 

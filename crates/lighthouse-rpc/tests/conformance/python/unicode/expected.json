@@ -71,19 +71,23 @@
           "from": {
             "symbol": "unicode::naïve#function"
           },
-          "kind": "call",
-          "resolution": "semantic",
-          "span": {
-            "end": {
-              "col": 42,
-              "line": 2
-            },
-            "start": {
-              "col": 36,
-              "line": 2
+          "references": [
+            {
+              "kind": "call",
+              "resolution": "semantic",
+              "span": {
+                "end": {
+                  "col": 42,
+                  "line": 2
+                },
+                "start": {
+                  "col": 36,
+                  "line": 2
+                }
+              },
+              "to": "unicode::helper#function"
             }
-          },
-          "to": "unicode::helper#function"
+          ]
         }
       ],
       "symbols": [

@@ -4,7 +4,9 @@ import json
 import sys
 from typing import Any, BinaryIO, Protocol
 
-PROTOCOL_VERSION = "0.13"
+from lang_python.sdk.wire import Holder, Node, Reference
+
+PROTOCOL_VERSION = "0.14"
 
 PARSE_ERROR = -32700
 METHOD_NOT_FOUND = -32601
@@ -12,6 +14,14 @@ INVALID_PARAMS = -32602
 INTERNAL_ERROR = -32603
 REQUEST_FAILED = -32803
 NOT_INITIALIZED = -32002
+
+
+def hold(groups: list[Holder], source: Node, reference: Reference) -> None:
+    """Adds a reference held by `source`: to the last group when that is the holder's, to a new group otherwise."""
+    if groups and groups[-1]["from"] == source:
+        groups[-1]["references"].append(reference)
+    else:
+        groups.append({"from": source, "references": [reference]})
 
 
 class Provider(Protocol):
