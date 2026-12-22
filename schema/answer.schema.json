@@ -731,13 +731,6 @@
       ],
       "description": "Findings the edit would add to the files it edits and to `paths`."
     },
-    "gaps": {
-      "description": "The enabled rules that only a model decides: the answer does not\ncover them.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
     "incomplete": {
       "description": "Parts of the project not analyzed, as `check` reports them.",
       "items": {
@@ -829,6 +822,13 @@
       "minimum": 0,
       "type": "integer"
     },
+    "undecided": {
+      "description": "The enabled rules that only a model decides: the answer does not\ncover them.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
     "verdict": {
       "description": "What the rules say of the edit. Open-world: `permitted` is that no\nenabled rule fires within what ran.",
       "oneOf": [
@@ -857,7 +857,7 @@
     "fired",
     "cleared",
     "unchanged",
-    "gaps",
+    "undecided",
     "incomplete"
   ],
   "title": "Answer",

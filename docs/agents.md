@@ -114,7 +114,7 @@ it differs from the severity; `context` is left to `rule_show`. `limit` counts
 findings (default 25 for `check`, 50 for `review_list`) and what is cut is in
 `omitted`. The hooks print a header per group (`rule severity [review] -
 requirement`), `expected:` once, then `path:line:col message fingerprint` per
-finding, the gaps, `resolve:` and `reasons:` once, and the summary.
+finding, what is incomplete, `resolve:` and `reasons:` once, and the summary.
 
 ### Fixes in a report
 
@@ -179,7 +179,7 @@ are the ones the edit adds, `cleared` the ones it removes, and `unchanged` count
 The verdict is `forbidden` when a rule at `error` or `warn` fires (exit 1), `permitted`
 when none does, or only at `info` (exit 0), and `unknown` when the analysis was incomplete
 and nothing certain fired (exit 3). It is open-world: `permitted` means that no enabled
-rule fires within what ran, and `gaps` lists the enabled rules only a model decides,
+rule fires within what ran, and `undecided` lists the enabled rules only a model decides,
 which the answer does not cover. Each fired finding carries the fix its rule declares
 (`fix`: who makes it, `safe` or `unsafe`, whether it runs). No file is written, nothing is
 remembered and no model is asked; the answer is the one a `check` of a copy with the edit
@@ -203,7 +203,7 @@ over a run of the project with the rule enabled (`basis: empirical`): a lead for
 person, never a finding. `implied` stays empty: proven implication is not computed yet, so
 the verdict is never `implied`. `interferes` holds the conflicts the rule's examples
 declare, each as a record (`with`, `example`, `introduced`, `places`), `independentOf` the order rules it was held to and does not contradict, and
-`gaps` the enabled rules on the same subject and language that no formal analysis
+`undecided` the enabled rules on the same subject and language that no formal analysis
 decides. The check costs one check of the whole project (the run behind `likelyImpliedBy`)
 and the rule's examples; a run that did not finish is told in `incomplete` and does not
 change the verdict or the exit code. The tool takes a document only: for a rule of the
@@ -340,7 +340,7 @@ session.
 | ------- | ------- | ---------- |
 | `pre-tool-use` | the file to be touched (`Edit`, `Write`, `MultiEdit` only) | records the baseline if the session has none for the file; silent |
 | `post-tool-use` | the edited file (`Edit`, `Write`, `MultiEdit` only) | new or updated error or warn findings: `decision: block` with up to 5 findings in the text form of the findings; new or updated info findings that ask for review only: `additionalContext` with the count and how to resolve them through MCP; incomplete analysis is stated and, without `--allow-incomplete`, blocks; nothing new and complete: silent. Without a session or a baseline for the file, every finding of the file is reported with a note that the PreToolUse hook is missing |
-| `stop` | the files with a baseline in the session that still exist | new or updated errors, or an incomplete analysis (with or without `--allow-incomplete`; the flag only changes the wording), block once with up to 10 findings and the gaps; otherwise allowed, with a `systemMessage` when new warnings, infos, findings asking for review or gaps remain. No baseline in the session, or no session: silent, and no check runs |
+| `stop` | the files with a baseline in the session that still exist | new or updated errors, or an incomplete analysis (with or without `--allow-incomplete`; the flag only changes the wording), block once with up to 10 findings and what is incomplete; otherwise allowed, with a `systemMessage` when new warnings, infos, findings asking for review or incomplete parts remain. No baseline in the session, or no session: silent, and no check runs |
 | `user-prompt-submit` | the prompt | classified by the `rule-signal` rules and recorded as a signal, whatever the class (see below); with `[signals] surface = "on"` and a directive, correction or preference, `additionalContext`: "this reads like a design decision", up to 3 existing rules that may already say it, and how to record or link it. Runs no check and starts no provider; never blocks |
 | `session-start` | the project | with surfacing on, `additionalContext`: up to 6 accepted rules in force and the proposals waiting for a person, one line each, with how they were ranked; silent in shadow. Runs no check and starts no provider |
 

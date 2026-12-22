@@ -32,7 +32,7 @@ pub enum Error {
     Failed(String),
     /// The check could not run to the end (a program crashed, timed out or
     /// exited with an error): what it covers was not checked, which is never
-    /// the same as passing. The run reports the gap and goes on.
+    /// the same as passing. The run reports the incomplete part and goes on.
     #[error("{0}")]
     Incomplete(String),
 }

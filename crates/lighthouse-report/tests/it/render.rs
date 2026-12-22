@@ -54,7 +54,7 @@ fn empty_input_renders_valid_documents() {
     assert_eq!(sarif["runs"][0]["results"], json!([]));
 }
 
-fn gaps() -> Vec<Incomplete> {
+fn parts() -> Vec<Incomplete> {
     vec![
         Incomplete {
             path: None,
@@ -71,13 +71,13 @@ fn gaps() -> Vec<Incomplete> {
 
 #[test]
 fn text_states_what_was_not_analyzed() {
-    insta::assert_snapshot!(plain(Format::Text, &[], &gaps()));
+    insta::assert_snapshot!(plain(Format::Text, &[], &parts()));
 }
 
 #[test]
 fn sarif_marks_the_invocation_unsuccessful_with_notifications() {
     let sarif: serde_json::Value =
-        serde_json::from_str(&plain(Format::Sarif, &fixture(), &gaps())).unwrap();
+        serde_json::from_str(&plain(Format::Sarif, &fixture(), &parts())).unwrap();
     let invocation = &sarif["runs"][0]["invocations"][0];
     assert_eq!(invocation["executionSuccessful"], false);
     let notes = invocation["toolExecutionNotifications"].as_array().unwrap();

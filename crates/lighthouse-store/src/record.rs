@@ -42,7 +42,7 @@ pub enum Unchecked {
     /// Directories (project-relative, `/`-separated) holding files that could
     /// not be analyzed; findings under them are left as they are.
     Paths(Vec<String>),
-    /// A gap that cannot be placed, such as a language provider that failed.
+    /// An incomplete part that cannot be placed, such as a language provider that failed.
     Everything,
 }
 

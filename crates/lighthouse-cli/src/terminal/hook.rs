@@ -433,7 +433,7 @@ fn after_edit(checked: &Checked, allow_incomplete: bool, unbaselined: bool) -> O
 /// to the agent in one block; a stop that this hook already forced is allowed
 /// so that the agent cannot be trapped, and the user gets a note instead.
 /// `allow_incomplete` only changes the wording: the agent learns about the
-/// gap either way, but is not asked to clear it.
+/// incomplete part either way, but is not asked to clear it.
 fn at_stop(checked: &Checked, allow_incomplete: bool, stop_hook_active: bool) -> Option<Value> {
     let summary = checked.summary();
     let incomplete = summary.status == RunStatus::Incomplete;
@@ -448,9 +448,9 @@ fn at_stop(checked: &Checked, allow_incomplete: bool, stop_hook_active: bool) ->
         }
         if incomplete {
             why.push(if allow_incomplete {
-                "The analysis was INCOMPLETE, so the files edited this session are not known to be clean. Look at the gaps below and tell the user; this notice is shown once."
+                "The analysis was INCOMPLETE, so the files edited this session are not known to be clean. Look at what is incomplete below and tell the user; this notice is shown once."
             } else {
-                "The analysis was INCOMPLETE, so the files edited this session are not known to be clean. Resolve the gaps below."
+                "The analysis was INCOMPLETE, so the files edited this session are not known to be clean. Resolve what is incomplete below."
             }.to_owned());
         }
         return Some(block(format!(
@@ -467,7 +467,7 @@ fn at_stop(checked: &Checked, allow_incomplete: bool, stop_hook_active: bool) ->
         (summary.warnings, "warning(s)"),
         (summary.infos, "info finding(s)"),
         (summary.reviews, "finding(s) asking for review"),
-        (summary.incomplete, "incomplete gap(s)"),
+        (summary.incomplete, "incomplete part(s)"),
     ] {
         if n > 0 {
             parts.push(format!("{n} {what}"));

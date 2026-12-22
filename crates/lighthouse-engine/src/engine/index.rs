@@ -60,7 +60,7 @@ struct Taken {
     unexpected_sources: bool,
     notices: Vec<String>,
     incomplete: Vec<Incomplete>,
-    /// The gaps of the clean answers, which the key of their unit decides.
+    /// The incomplete parts of the clean answers, which the key of their unit decides.
     keyed: Vec<Incomplete>,
 }
 
@@ -208,14 +208,14 @@ impl Engine {
             let taken = self.fetch(graph, lane, injecting.as_deref_mut(), run);
             run.notices.extend(taken.notices);
             run.keyed
-                .extend(taken.keyed.into_iter().map(|gap| Incomplete {
+                .extend(taken.keyed.into_iter().map(|part| Incomplete {
                     provider: Some(lane.id.clone()),
-                    ..gap
+                    ..part
                 }));
             run.incomplete
-                .extend(taken.incomplete.into_iter().map(|gap| Incomplete {
+                .extend(taken.incomplete.into_iter().map(|part| Incomplete {
                     provider: Some(lane.id.clone()),
-                    ..gap
+                    ..part
                 }));
             if taken.unexpected_sources {
                 run.incomplete.push(Incomplete {
@@ -256,7 +256,7 @@ impl Engine {
                 hasher.update(&stored.api);
                 hasher.update(&stored.payload);
                 hasher.update([u8::from(stored.clean)]);
-                for (path, reason) in &stored.gaps {
+                for (path, reason) in &stored.incomplete {
                     hasher.update(path.as_deref().map_or("", |p| p.to_str().unwrap_or("")));
                     hasher.update(reason);
                 }
@@ -483,7 +483,7 @@ impl Engine {
             .collect()
     }
 
-    /// Records what a provider answered: the notices and gaps in the run, and
+    /// Records what a provider answered: the notices and incomplete parts in the run, and
     /// each unit as the `fragment` input of the graph.
     fn keep(
         &self,
@@ -525,9 +525,9 @@ impl Engine {
         let clean = indexed.notices.is_empty() && indexed.incomplete.is_empty();
         run.notices.extend(indexed.notices);
         run.incomplete
-            .extend(indexed.incomplete.into_iter().map(|gap| Incomplete {
+            .extend(indexed.incomplete.into_iter().map(|part| Incomplete {
                 provider: Some(id.clone()),
-                ..gap
+                ..part
             }));
         let answered: BTreeSet<&str> = indexed.units.iter().map(|u| u.id.as_str()).collect();
         settled.extend(
@@ -561,7 +561,7 @@ impl Engine {
     }
 
     /// What the lane's units say besides their fragments, under their current
-    /// keys, from the graph: the notices, the gaps and the source trees.
+    /// keys, from the graph: the notices, the incomplete parts and the source trees.
     fn fetch(
         &self,
         graph: &Graph,
@@ -581,14 +581,14 @@ impl Engine {
                 continue;
             }
             taken.notices.extend(stored.notices.iter().cloned());
-            let gaps = stored.gaps.iter().map(|(path, reason)| Incomplete {
+            let incomplete = stored.incomplete.iter().map(|(path, reason)| Incomplete {
                 path: path.clone(),
                 provider: None,
                 reason: reason.clone(),
             });
-            taken.incomplete.extend(gaps.clone());
+            taken.incomplete.extend(incomplete.clone());
             if stored.clean {
-                taken.keyed.extend(gaps);
+                taken.keyed.extend(incomplete);
             }
             if !stored.sources {
                 continue;
@@ -720,10 +720,10 @@ fn stored_of(
                 i64::try_from(since.as_nanos()).unwrap_or(i64::MAX)
             }),
         notices: unit.notices.clone(),
-        gaps: unit
+        incomplete: unit
             .incomplete
             .iter()
-            .map(|gap| (gap.path.clone(), gap.reason.clone()))
+            .map(|part| (part.path.clone(), part.reason.clone()))
             .collect(),
         sources: !unit.sources.is_empty(),
         payload: lighthouse_graph::digest(&payload)?,

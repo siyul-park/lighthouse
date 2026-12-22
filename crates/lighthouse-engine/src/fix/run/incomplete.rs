@@ -1,8 +1,8 @@
 //! What an incomplete analysis refuses. A fix is refused only when the
-//! analysis it rests on has a gap: a file it edits, or a file the rule that
-//! found its finding read, lies in the incomplete scope. A gap with a path
-//! covers that file; a gap of a provider without one covers the files of that
-//! provider; a gap of neither covers everything. A rule the graph holds no
+//! analysis it rests on has an incomplete part: a file it edits, or a file the rule that
+//! found its finding read, lies in the incomplete scope. An incomplete part with a path
+//! covers that file; an incomplete part of a provider without one covers the files of that
+//! provider; an incomplete part of neither covers everything. A rule the graph holds no
 //! reads of rests on the whole analysis.
 
 use std::path::Path;
@@ -24,15 +24,15 @@ pub(super) fn refusal(engine: &Engine, outcome: &Outcome, proposal: &Proposal) -
     outcome
         .incomplete
         .iter()
-        .find(|gap| read.iter().any(|file| covers(engine, outcome, gap, file)))
+        .find(|part| read.iter().any(|file| covers(engine, outcome, part, file)))
         .map(describe)
 }
 
-fn covers(engine: &Engine, outcome: &Outcome, gap: &Incomplete, file: &Path) -> bool {
-    if let Some(path) = &gap.path {
+fn covers(engine: &Engine, outcome: &Outcome, part: &Incomplete, file: &Path) -> bool {
+    if let Some(path) = &part.path {
         return path == file;
     }
-    let Some(provider) = &gap.provider else {
+    let Some(provider) = &part.provider else {
         return true;
     };
     outcome
@@ -42,15 +42,15 @@ fn covers(engine: &Engine, outcome: &Outcome, gap: &Incomplete, file: &Path) -> 
         .is_some_and(|language| language.manifest().id == *provider)
 }
 
-fn describe(gap: &Incomplete) -> String {
+fn describe(part: &Incomplete) -> String {
     format!(
         "the analysis is incomplete ({}{}{}), so the fix was not made",
-        gap.provider
+        part.provider
             .as_ref()
             .map_or(String::new(), |p| format!("{p}: ")),
-        gap.path
+        part.path
             .as_ref()
             .map_or(String::new(), |p| format!("{}: ", p.display())),
-        gap.reason
+        part.reason
     )
 }

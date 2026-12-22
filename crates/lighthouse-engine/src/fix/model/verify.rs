@@ -220,7 +220,7 @@ fn new_in<'a>(
 }
 
 /// A rule with more findings of error or warn severity in a file of
-/// `files` after the check `after` than `before` it, or a gap in their
+/// `files` after the check `after` than `before` it, or an incomplete part in their
 /// analysis. Findings are counted, not matched by fingerprint: a fingerprint
 /// hashes the symbol path, so renaming a symbol would make all of its old
 /// findings look new.
@@ -238,11 +238,11 @@ fn regression(
     after
         .incomplete
         .iter()
-        .find(|gap| gap.path.as_ref().is_some_and(|p| files.contains(p)))
-        .map(|gap| {
+        .find(|part| part.path.as_ref().is_some_and(|p| files.contains(p)))
+        .map(|part| {
             (
                 Class::Incomplete,
-                format!("analysis incomplete: {}", gap.reason),
+                format!("analysis incomplete: {}", part.reason),
             )
         })
 }

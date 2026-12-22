@@ -35,8 +35,8 @@ impl Proposer<'_> {
         (rule, language): (&str, &str),
         fix: &'f CommandRun,
     ) -> Result<&'f CommandBlock, String> {
-        if let Some(gap) = self.overlay_gap(language) {
-            return Err(gap);
+        if let Some(part) = self.overlay_gap(language) {
+            return Err(part);
         }
         let block = fix
             .of_language(language)

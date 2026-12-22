@@ -230,9 +230,9 @@ impl Found {
 /// once for all of them: a reason that several configurations of a language
 /// share is told once.
 #[derive(Debug, Default)]
-pub struct Gaps(BTreeMap<String, BTreeSet<String>>);
+pub struct Unsearched(BTreeMap<String, BTreeSet<String>>);
 
-impl Gaps {
+impl Unsearched {
     /// Keeps why the search of `language` was not done in full, if it was not.
     pub fn add(&mut self, language: &str, found: &Found) {
         if !found.incomplete.is_empty() {
@@ -374,7 +374,7 @@ impl Engine {
         found.notices.extend(run.notices);
         let mut guard = self.lock_graph();
         let graph = self.graph_in(&mut guard, &mut found.notices);
-        let mut gaps = Gaps::default();
+        let mut unsearched = Unsearched::default();
         for cell in search.cells(self, &inputs, &mut found.notices) {
             let (language, rules, _) = &cell;
             let effective = search.search_cell(self, graph, &cell);
@@ -391,7 +391,7 @@ impl Engine {
             let at_defaults: BTreeSet<Vec<String>> =
                 baseline.contradicted.into_iter().map(|c| c.names).collect();
             found.notices.extend(effective.lost_notice(language));
-            gaps.add(language, &effective);
+            unsearched.add(language, &effective);
             found
                 .found
                 .extend(effective.contradicted.into_iter().map(|c| Contradicted {
@@ -399,7 +399,7 @@ impl Engine {
                     ..c
                 }));
         }
-        found.notices.extend(gaps.notice());
+        found.notices.extend(unsearched.notice());
         Ok(found)
     }
 }

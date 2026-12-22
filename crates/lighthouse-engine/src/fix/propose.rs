@@ -389,8 +389,8 @@ impl<'e> Proposer<'e> {
             .fixer(id)
             .ok_or_else(|| format!("fixer `{id}` is not registered"))?;
         let (overlay, analysis) = gate_languages(outcome.project.file(&finding.file));
-        if let Some(gap) = self.overlay_gap(overlay) {
-            return Err(gap);
+        if let Some(part) = self.overlay_gap(overlay) {
+            return Err(part);
         }
         if let Some(missing) =
             self.lacking(&finding.rule_id, analysis, &fixer.requirements_in(analysis))

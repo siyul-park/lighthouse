@@ -14,7 +14,7 @@ use lighthouse_plugin::ANALYSIS;
 use lighthouse_spec::{Content, GitAttributes, Readable};
 
 /// Why a file the languages claim is not an input: a notice for binary data a
-/// fallback provider claims, otherwise a gap in the analysis.
+/// fallback provider claims, otherwise an incomplete part in the analysis.
 type EmbeddedTargets = BTreeMap<usize, BTreeMap<PathBuf, EmbeddedFile>>;
 
 enum Skipped {
@@ -74,7 +74,7 @@ impl Engine {
                 Err(Skipped::Notice(notice)) => {
                     run.notices.insert(notice);
                 }
-                Err(Skipped::Incomplete(gap)) => run.incomplete.push(gap),
+                Err(Skipped::Incomplete(part)) => run.incomplete.push(part),
             }
         }
         inputs.sort_by(|a, b| a.file.path.cmp(&b.file.path));
@@ -230,16 +230,16 @@ impl Engine {
         let (kept, unstated): (Vec<_>, Vec<_>) = inputs
             .into_iter()
             .partition(|i| stated.file(&i.file.path).is_some());
-        // A file the model does not state is never silent: unless a gap says
+        // A file the model does not state is never silent: unless an incomplete part says
         // why already, the run says it.
         let said = run.incomplete.clone();
         let covered = |input: &Input| {
-            said.iter().any(|gap| {
-                gap.path.as_deref() == Some(input.file.path.as_path())
-                    || (gap.path.is_none() && gap.provider.as_deref() == Some(&input.file.lang))
+            said.iter().any(|part| {
+                part.path.as_deref() == Some(input.file.path.as_path())
+                    || (part.path.is_none() && part.provider.as_deref() == Some(&input.file.lang))
             })
         };
-        let gaps: Vec<_> = unstated
+        let parts: Vec<_> = unstated
             .into_iter()
             .filter(|input| !covered(input))
             .map(|input| Incomplete {
@@ -248,7 +248,7 @@ impl Engine {
                 reason: "the model states no file for it".to_owned(),
             })
             .collect();
-        run.incomplete.extend(gaps);
+        run.incomplete.extend(parts);
         Some((kept, stated))
     }
 

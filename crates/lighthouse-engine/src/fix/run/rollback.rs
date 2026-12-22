@@ -395,13 +395,13 @@ pub(super) fn kept_proposals(
 /// The changed files whose check got worse: more findings of error or warn
 /// severity for some rule in a file, wherever in it (a finding that moves to
 /// another symbol of the file is not new, as `model::verify`'s `introduced`
-/// counts it), or a new gap in the analysis. A finding or a gap that is new in
+/// counts it), or a new incomplete part in the analysis. A finding or an incomplete part that is new in
 /// a file that was not changed is charged to the changed files it depends on
-/// (see [`Blame`]); a gap with no path condemns them all.
+/// (see [`Blame`]); an incomplete part with no path condemns them all.
 pub(super) fn worse(blame: &Blame<'_>) -> BTreeMap<PathBuf, String> {
     let (before, after) = blame.runs();
     let changed = blame.changed();
-    let gaps: BTreeSet<_> = before.incomplete.iter().collect();
+    let parts: BTreeSet<_> = before.incomplete.iter().collect();
     let mut bad: BTreeMap<PathBuf, String> = BTreeMap::new();
     let grown = blame.grown();
     // What a file owes to its own findings comes before what it is charged.
@@ -422,11 +422,11 @@ pub(super) fn worse(blame: &Blame<'_>) -> BTreeMap<PathBuf, String> {
         }
     }
     let mut everyone: Option<String> = None;
-    for gap in after.incomplete.iter().filter(|g| !gaps.contains(g)) {
-        match &gap.path {
+    for part in after.incomplete.iter().filter(|g| !parts.contains(g)) {
+        match &part.path {
             Some(path) if changed.contains(path) => {
                 bad.entry(path.clone()).or_insert_with(|| {
-                    format!("the file is no longer fully analyzed: {}", gap.reason)
+                    format!("the file is no longer fully analyzed: {}", part.reason)
                 });
             }
             // A file nobody changed is no one's doing but that of the changed
@@ -437,14 +437,14 @@ pub(super) fn worse(blame: &Blame<'_>) -> BTreeMap<PathBuf, String> {
                         format!(
                             "the analysis became incomplete: {}: {}",
                             path.display(),
-                            gap.reason
+                            part.reason
                         )
                     });
                 }
             }
             None => {
                 everyone.get_or_insert_with(|| {
-                    format!("the analysis became incomplete: {}", gap.reason)
+                    format!("the analysis became incomplete: {}", part.reason)
                 });
             }
         }

@@ -293,7 +293,7 @@ fn unit_of(files: &[String], hash: &str) -> wire::UnitRef {
     }
 }
 
-/// The answers of the units as one: their fragments, sources, notices and gaps
+/// The answers of the units as one: their fragments, sources, notices and incomplete parts
 /// after the run's own, the shape the goldens hold.
 fn together(mut result: Value) -> Value {
     let units = result["units"].take();

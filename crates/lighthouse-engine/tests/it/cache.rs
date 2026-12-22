@@ -662,7 +662,7 @@ fn a_file_the_model_does_not_state_is_a_gap_and_the_run_is_not_the_report() {
     let paths: Vec<_> = mute
         .incomplete
         .iter()
-        .map(|gap| gap.path.as_deref())
+        .map(|part| part.path.as_deref())
         .collect();
     assert_eq!(
         paths,

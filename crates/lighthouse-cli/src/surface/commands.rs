@@ -288,7 +288,7 @@ pub enum RuleCommand {
     /// `forbidden` when a rule at `error` or `warn` fires, `permitted`
     /// when none does (or only at `info`), and `unknown` when the analysis was
     /// incomplete; it is open-world: `permitted` means no enabled rule
-    /// fires within what ran, and `gaps` lists the enabled rules a model
+    /// fires within what ran, and `undecided` lists the enabled rules a model
     /// decides, which this answer cannot cover. Each fired
     /// finding carries the fix its rule declares. Exits 0 permitted, 1
     /// forbidden, 3 unknown.

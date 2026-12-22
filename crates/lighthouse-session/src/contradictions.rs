@@ -6,7 +6,7 @@
 
 use std::{collections::BTreeSet, sync::Arc};
 
-use lighthouse_engine::{Bounded, Cell, Contradicted, ContradictionSearch, Gaps};
+use lighthouse_engine::{Bounded, Cell, Contradicted, ContradictionSearch, Unsearched};
 use lighthouse_model::Options;
 use lighthouse_plugin::Registry;
 use lighthouse_spec::{AttributeParams, Catalog, Config, Rule};
@@ -73,7 +73,7 @@ pub(crate) fn in_catalog(
     let mut searched = Searched::default();
     let search = ContradictionSearch::new(Arc::new(catalog.clone()), session.orders());
     let registry = Arc::new(registry);
-    let mut gaps = Gaps::default();
+    let mut unsearched = Unsearched::default();
     for language in languages.iter().filter(|language| {
         under_test
             .iter()
@@ -94,7 +94,7 @@ pub(crate) fn in_catalog(
         };
         let found = search.search_once(&registry, &cell);
         searched.unsearched.extend(found.lost_notice(language));
-        gaps.add(language, &found);
+        unsearched.add(language, &found);
         if let Some(bounded) = &found.bounded {
             searched.bounded.push((language.clone(), bounded.clone()));
         }
@@ -107,7 +107,7 @@ pub(crate) fn in_catalog(
             }
         }
     }
-    searched.unsearched.extend(gaps.notice());
+    searched.unsearched.extend(unsearched.notice());
     searched
 }
 

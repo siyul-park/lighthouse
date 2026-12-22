@@ -121,7 +121,7 @@ pub struct RuleCheck {
     pub independent_of: Vec<String>,
     /// The enabled rules on the same subject and a shared language that
     /// no formal analysis decides (tier `T`): they may bear on this one.
-    pub gaps: Vec<String>,
+    pub undecided: Vec<String>,
     /// What the searches done in full covered: no other contradiction exists
     /// within it. Never "proven consistent". Told only when none was found.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -453,7 +453,7 @@ pub(crate) fn examine(
     check
         .independent_of
         .retain(|id| !check.contradicts.iter().any(|c| c.with.contains(id)));
-    check.gaps = gaps(candidate, rule)?;
+    check.undecided = undecided(candidate, rule)?;
     let (likely, unfinished) = match cofire {
         true => likely_implied(candidate, id)?,
         false => (Vec::new(), None),
@@ -502,7 +502,7 @@ pub fn overlay(session: &Session, target: Target) -> Result<(Session, String)> {
 
 /// The enabled rules of tier `T` that select what `rule` selects, in
 /// a language both apply to: as co-firing compares rules.
-pub fn gaps(session: &Session, rule: &Rule) -> Result<Vec<String>> {
+pub fn undecided(session: &Session, rule: &Rule) -> Result<Vec<String>> {
     let active = active_rules(session)?;
     let mut ids: Vec<String> = session
         .catalog
@@ -546,11 +546,11 @@ pub fn likely_implied(session: &Session, id: &str) -> Result<(Vec<LikelyImplied>
         .iter()
         .map(implier)
         .collect();
-    let unfinished = checked.run.incomplete.first().map(|gap| {
+    let unfinished = checked.run.incomplete.first().map(|part| {
         format!(
             "the run of the project behind `likelyImpliedBy` did not finish ({} part(s) not analyzed, e.g. {})",
             checked.run.incomplete.len(),
-            gap.reason
+            part.reason
         )
     });
     Ok((likely, unfinished))

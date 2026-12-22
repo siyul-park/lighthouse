@@ -313,9 +313,9 @@ fn syntax_errors_are_incomplete_with_a_position_and_never_crash_the_run() {
     };
     let indexed = f.index();
     assert_eq!(indexed.incomplete.len(), 1);
-    let gap = &indexed.incomplete[0];
-    assert_eq!(gap.path.as_deref(), Some(Path::new("p/bad.go")));
-    assert!(gap.reason.starts_with("3:"), "{}", gap.reason);
+    let part = &indexed.incomplete[0];
+    assert_eq!(part.path.as_deref(), Some(Path::new("p/bad.go")));
+    assert!(part.reason.starts_with("3:"), "{}", part.reason);
     assert_eq!(f.fragment(&indexed, "q/ok.go").symbols.len(), 1);
 }
 

@@ -107,7 +107,7 @@ pub enum RunStatus {
     Incomplete,
 }
 
-/// The `CheckReport` kind: the findings of a run for a program, with the gaps,
+/// The `CheckReport` kind: the findings of a run for a program, with the incomplete parts,
 /// the counts and what the run has to say.
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(untagged)]

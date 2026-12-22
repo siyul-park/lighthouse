@@ -87,7 +87,7 @@ impl Rule for Ghost {
     }
 }
 
-/// Cannot judge `ghost.toy` for as long as `fn z` is declared: a gap that
+/// Cannot judge `ghost.toy` for as long as `fn z` is declared: an incomplete part that
 /// appears in a file nobody edited.
 struct Murk {
     manifest: RuleManifest,
@@ -143,7 +143,7 @@ impl Fixer for Declaring {
 }
 
 /// The toy plugin with the rule above, and a fix that declares `z`; with `murky`,
-/// the rule leaves a gap in `ghost.toy` instead of a finding.
+/// the rule leaves an incomplete part in `ghost.toy` instead of a finding.
 struct Haunted {
     murky: bool,
     reads: Reads,
@@ -194,7 +194,7 @@ fn haunted_by(fixer: &str, ghost: &str, repair: bool) -> (tempfile::TempDir, Fix
     ghosted(fixer, ghost, (repair, false))
 }
 
-/// The same; `murky` says the ghost is a gap and not a finding.
+/// The same; `murky` says the ghost is an incomplete part and not a finding.
 fn ghosted(
     fixer: &str,
     ghost: &str,

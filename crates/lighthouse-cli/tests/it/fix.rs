@@ -774,10 +774,10 @@ fn a_fix_says_what_its_own_check_could_not_analyze() {
             serde_json::json!({ "rule": ["design/declaration-groups"] }),
         )
         .unwrap();
-    let gap = &fixed["incomplete"][0];
-    assert_eq!(gap["type"], "incomplete", "{fixed}");
+    let part = &fixed["incomplete"][0];
+    assert_eq!(part["type"], "incomplete", "{fixed}");
     assert!(
-        gap["reason"].as_str().unwrap().contains("design/"),
+        part["reason"].as_str().unwrap().contains("design/"),
         "{fixed}"
     );
 

@@ -1,5 +1,5 @@
 //! The order rules of the bundled catalog held to each other over the
-//! shapes of declarations, in Go and Rust: the contradictions and the gaps it
+//! shapes of declarations, in Go and Rust: the contradictions and the incomplete parts it
 //! reports, and what each search costs cold and warm. Not a check: run it in
 //! release with `--ignored --nocapture`.
 

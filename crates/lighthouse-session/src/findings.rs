@@ -331,11 +331,11 @@ fn options(
 }
 
 /// Where the run could not check: directories of the files that were not
-/// analyzed, or everything when a gap cannot be placed.
+/// analyzed, or everything when an incomplete part cannot be placed.
 fn unchecked(incomplete: &[Incomplete]) -> Unchecked {
     let mut dirs = Vec::new();
-    for gap in incomplete {
-        let Some(path) = &gap.path else {
+    for part in incomplete {
+        let Some(path) = &part.path else {
             return Unchecked::Everything;
         };
         let dir = path.parent().map(slashed);

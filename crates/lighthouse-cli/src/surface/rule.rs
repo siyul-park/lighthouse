@@ -448,10 +448,10 @@ fn checked_text(checked: &RuleCheck) -> String {
     if !checked.independent_of.is_empty() {
         let _ = writeln!(out, "independent of: {}", checked.independent_of.join(", "));
     }
-    for gap in &checked.gaps {
+    for rule in &checked.undecided {
         let _ = writeln!(
             out,
-            "gap: {gap} bears on it and no formal analysis decides it"
+            "undecided: {rule} bears on it and no formal analysis decides it"
         );
     }
     out
@@ -496,19 +496,19 @@ fn answered(answer: &Answer) -> String {
         }
     }
     let _ = writeln!(out, "unchanged: {}", answer.unchanged);
-    if !answer.gaps.is_empty() {
+    if !answer.undecided.is_empty() {
         let _ = writeln!(
             out,
             "undecided: {} enabled rule(s) a model decides",
-            answer.gaps.len()
+            answer.undecided.len()
         );
     }
-    for gap in &answer.incomplete {
-        let path = gap
+    for part in &answer.incomplete {
+        let path = part
             .path
             .as_ref()
             .map_or("-".to_owned(), |p| p.display().to_string());
-        let _ = writeln!(out, "incomplete: {path}: {}", gap.reason);
+        let _ = writeln!(out, "incomplete: {path}: {}", part.reason);
     }
     out
 }

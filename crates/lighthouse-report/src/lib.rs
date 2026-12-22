@@ -15,9 +15,9 @@ pub use descriptor::{Aim, Apply, CheckInfo, Descriptor, FixInfo, ToolCall};
 pub use group::{Entry, GroupOptions, Grouped, Groups, Omitted};
 use std::fmt::Write;
 
-use lighthouse_model::{Diagnostic, Incomplete, Severity};
+use lighthouse_model::{Diagnostic, Severity};
 
-pub use report::{Briefing, Compact, Counts, Detail, Full, Gap, Report, Status, report};
+pub use report::{Briefing, Compact, Counts, Detail, Full, Incomplete, Report, Status, report};
 
 /// Output format of [`render`]. The JSON report of a check is [`report`]; it
 /// is not rendered here.
@@ -43,7 +43,7 @@ pub enum Format {
 pub fn render(
     format: Format,
     diagnostics: &[Diagnostic],
-    incomplete: &[Incomplete],
+    incomplete: &[lighthouse_model::Incomplete],
     briefing: &Briefing,
 ) -> String {
     match format {
@@ -61,7 +61,11 @@ pub fn render(
     }
 }
 
-fn text(diagnostics: &[Diagnostic], incomplete: &[Incomplete], limit: Option<usize>) -> String {
+fn text(
+    diagnostics: &[Diagnostic],
+    incomplete: &[lighthouse_model::Incomplete],
+    limit: Option<usize>,
+) -> String {
     let mut out = String::new();
     let (shown, omitted) = report::select(diagnostics, limit);
     for d in shown {

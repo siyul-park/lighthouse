@@ -35,7 +35,7 @@ impl Units {
 impl Engine {
     /// What the providers' answers make of the project, as the graph holds
     /// it: the files as the model states them, and what merging them noticed.
-    /// What goes wrong is a gap, and the run goes on with no project.
+    /// What goes wrong is an incomplete part, and the run goes on with no project.
     pub(super) fn stated(
         &self,
         inputs: &[Input],

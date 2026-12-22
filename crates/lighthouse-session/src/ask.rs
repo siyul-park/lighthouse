@@ -8,8 +8,8 @@ use std::{
 };
 
 use lighthouse_engine::Overlays;
-use lighthouse_model::{Diagnostic, Fingerprint, Incomplete, Severity, exit, slashed, under};
-use lighthouse_report::{Detail, FixInfo, Gap};
+use lighthouse_model::{Diagnostic, Fingerprint, Severity, exit, slashed, under};
+use lighthouse_report::{Detail, FixInfo, Incomplete};
 use lighthouse_spec::Catalog;
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -36,9 +36,9 @@ pub struct Answer {
     pub unchanged: usize,
     /// The enabled rules that only a model decides: the answer does not
     /// cover them.
-    pub gaps: Vec<String>,
+    pub undecided: Vec<String>,
     /// Parts of the project not analyzed, as `check` reports them.
-    pub incomplete: Vec<Gap>,
+    pub incomplete: Vec<Incomplete>,
 }
 
 impl Answer {
@@ -238,7 +238,7 @@ pub fn what_if(
     };
     let (was, is) = (seen(&before), seen(&after));
     let (appear, vanish) = (only(&is, &was), only(&was, &is));
-    let gaps: BTreeSet<&Incomplete> = before
+    let parts: BTreeSet<&lighthouse_model::Incomplete> = before
         .run
         .incomplete
         .iter()
@@ -261,8 +261,8 @@ pub fn what_if(
         fired: Delta::of(&appear, question.detail, &fix_of),
         cleared: Delta::of(&vanish, question.detail, &fix_of),
         unchanged: was.keys().filter(|k| is.contains_key(*k)).count(),
-        gaps: Answer::undecided(session)?,
-        incomplete: gaps.into_iter().map(Gap::from).collect(),
+        undecided: Answer::undecided(session)?,
+        incomplete: parts.into_iter().map(Incomplete::from).collect(),
     })
 }
 

@@ -138,7 +138,7 @@ fn go_attributes(findings: &[Diagnostic]) -> BTreeMap<Fingerprint, Value> {
         .collect()
 }
 
-fn gap() -> Vec<Incomplete> {
+fn part() -> Vec<Incomplete> {
     vec![Incomplete {
         path: Some("broken.go".into()),
         provider: None,
@@ -158,7 +158,7 @@ fn full_agent_text_gives_each_finding_everything_needed_to_act() {
         detail: Detail::Full,
         ..Briefing::default()
     };
-    insta::assert_snapshot!(render(Format::Agent, &findings, &gap(), &briefing));
+    insta::assert_snapshot!(render(Format::Agent, &findings, &part(), &briefing));
 }
 
 #[test]
@@ -173,7 +173,7 @@ fn full_agent_json_is_one_object_of_tagged_records() {
         detail: Detail::Full,
         ..Briefing::default()
     };
-    let out = crate::agent_json(&findings, &gap(), &briefing);
+    let out = crate::agent_json(&findings, &part(), &briefing);
     assert_eq!(out.lines().count(), 1, "one object on one line");
     let report: Value = serde_json::from_str(&out).unwrap();
     let records = report["findings"].as_array().unwrap();
@@ -563,12 +563,12 @@ fn report_has_the_fields_the_json_prints() {
         ..Briefing::default()
     };
     let findings = [unknown_rule(), helper()];
-    let gaps = [Incomplete {
+    let parts = [Incomplete {
         path: None,
         provider: None,
         reason: "plugin crashed".to_owned(),
     }];
-    let report = lighthouse_report::report(&findings, &gaps, &briefing);
+    let report = lighthouse_report::report(&findings, &parts, &briefing);
     let fields = &json_of(&report);
     assert_eq!(fields["status"], "incomplete");
     assert_eq!(fields["groups"].as_array().unwrap().len(), 1);
@@ -597,7 +597,7 @@ fn report_has_the_fields_the_json_prints() {
 
     let full = lighthouse_report::report(
         &findings,
-        &gaps,
+        &parts,
         &Briefing {
             catalog: Some(catalog),
             limit: Some(1),
@@ -650,7 +650,7 @@ fn compact_agent_text_groups_findings_by_rule() {
         allowed: 1,
         ..Briefing::default()
     };
-    insta::assert_snapshot!(render(Format::Agent, &findings, &gap(), &briefing));
+    insta::assert_snapshot!(render(Format::Agent, &findings, &part(), &briefing));
 }
 
 #[test]
@@ -672,7 +672,7 @@ fn compact_agent_json_groups_findings_by_rule() {
         allowed: 1,
         ..Briefing::default()
     };
-    let out = crate::agent_json(&findings, &gap(), &briefing);
+    let out = crate::agent_json(&findings, &part(), &briefing);
     assert_eq!(out.lines().count(), 1, "one object on one line");
     insta::assert_snapshot!(out);
 }

@@ -373,13 +373,13 @@ fn overlay() {
 }
 
 #[test]
-fn gaps() {
+fn undecided() {
     let dir = project("warn");
     let (candidate, id) =
         consistency::overlay(&session(dir.path()), Target::Document(again())).unwrap();
     let rule = candidate.catalog.rule(&id).unwrap();
 
-    let told = consistency::gaps(&candidate, rule).unwrap();
+    let told = consistency::undecided(&candidate, rule).unwrap();
 
     assert!(told.is_empty(), "no enabled rule is beyond formal reach");
 }
@@ -522,7 +522,7 @@ fn rules_are_compared_by_what_each_selects_in_a_language_they_share() {
     .unwrap();
     let rule = candidate.catalog.rule(&id).unwrap();
 
-    let told = consistency::gaps(&candidate, rule).unwrap();
+    let told = consistency::undecided(&candidate, rule).unwrap();
 
     assert_eq!(told, ["local/peer"]);
 }

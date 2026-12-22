@@ -217,12 +217,17 @@ fn a_fix_that_adds_a_warning_or_an_error_to_the_file_introduced_it() {
 fn a_fix_that_leaves_its_file_partly_analyzed_is_not_kept() {
     let hit = finding("r", 3, Severity::Warn, "a");
     let before = run(vec![hit.clone()], Vec::new());
-    let gap = Incomplete {
+    let part = Incomplete {
         path: Some(FILE.into()),
         provider: None,
         reason: "syntax error".to_owned(),
     };
-    let verdict = judge(&[proposal(&hit)], &[], &before, &run(Vec::new(), vec![gap]));
+    let verdict = judge(
+        &[proposal(&hit)],
+        &[],
+        &before,
+        &run(Vec::new(), vec![part]),
+    );
     let (class, reason) = &verdict.own[&hit.fingerprint];
     assert_eq!(*class, Class::Incomplete);
     assert_eq!(reason, "analysis incomplete: syntax error");

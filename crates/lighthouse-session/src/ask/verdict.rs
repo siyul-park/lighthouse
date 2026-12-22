@@ -34,35 +34,36 @@ impl fmt::Display for Verdict {
 }
 
 impl Verdict {
-    /// `forbidden` when a finding of `error` or `warn` appears that no gap leaves
-    /// in doubt; `unknown` when one appears that a gap leaves in doubt, or the
+    /// `forbidden` when a finding of `error` or `warn` appears that no incomplete part leaves
+    /// in doubt; `unknown` when one appears that an incomplete part leaves in doubt, or the
     /// analysis of what is reported with the edit is incomplete; else `permitted`.
-    /// A gap of the run without the edit only puts the findings it covers in
+    /// An incomplete part of the run without the edit only puts the findings it covers in
     /// doubt: they may have been there already.
     pub(super) fn of(
         appear: &[&Diagnostic],
         (before, after): (&[Incomplete], &[Incomplete]),
         (root, scope): (&Path, &[PathBuf]),
     ) -> Verdict {
-        let relative = |gap: &Incomplete| {
-            gap.path
+        let relative = |part: &Incomplete| {
+            part.path
                 .as_ref()
                 .map(|path| path.strip_prefix(root).unwrap_or(path).to_owned())
         };
-        let covers =
-            |gap: &Incomplete, file: &Path| relative(gap).is_none_or(|path| file.starts_with(path));
+        let covers = |part: &Incomplete, file: &Path| {
+            relative(part).is_none_or(|path| file.starts_with(path))
+        };
         let loud: Vec<&&Diagnostic> = appear
             .iter()
             .filter(|d| matches!(d.severity, Severity::Error | Severity::Warn))
             .collect();
         if loud
             .iter()
-            .any(|d| !before.iter().chain(after).any(|gap| covers(gap, &d.file)))
+            .any(|d| !before.iter().chain(after).any(|part| covers(part, &d.file)))
         {
             return Verdict::Forbidden;
         }
-        let touches = |gap: &Incomplete| {
-            relative(gap).is_none_or(|path| {
+        let touches = |part: &Incomplete| {
+            relative(part).is_none_or(|path| {
                 scope
                     .iter()
                     .any(|s| s.starts_with(&path) || path.starts_with(s))

@@ -30,14 +30,14 @@ impl Engine {
     pub(super) fn run(
         &self,
         scopes: Scopes,
-        gaps: Vec<Incomplete>,
+        parts: Vec<Incomplete>,
         only: &[String],
         (overlays, reuse, tally): (&Overlays, bool, Arc<Tally>),
     ) -> Result<Run, Error> {
         let selected = self.select_rules(only);
         let ran: BTreeSet<String> = selected.iter().map(|r| r.manifest().id.clone()).collect();
         let mut run = Run {
-            incomplete: self.startup.iter().cloned().chain(gaps).collect(),
+            incomplete: self.startup.iter().cloned().chain(parts).collect(),
             ran: ran.iter().cloned().collect(),
             active: self.active.iter().cloned().collect(),
             ..Run::default()
@@ -137,7 +137,7 @@ impl Engine {
         run.incomplete.sort();
         run.incomplete.dedup();
         run.reported = scopes.0.clone();
-        // A run with a gap its key does not decide is not the report of the
+        // A run with an incomplete part its key does not decide is not the report of the
         // project: the next one tries again.
         // Nor is one of a run in which a rule said its answer is not to be
         // kept (a program that takes a variable of the host, or that found

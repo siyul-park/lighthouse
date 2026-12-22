@@ -324,8 +324,8 @@ pub(crate) fn test_catalog(
     let plugins = (0..jobs.min(MAX_STARTS))
         .map(|_| session.start_plugins(&options))
         .collect::<Result<Vec<_>>>()?;
-    if let Some(gap) = plugins.iter().find_map(|p| p.registered.incomplete.first()) {
-        return Err(format!("a language plugin did not start: {}", gap.reason).into());
+    if let Some(part) = plugins.iter().find_map(|p| p.registered.incomplete.first()) {
+        return Err(format!("a language plugin did not start: {}", part.reason).into());
     }
     let registered = registered_languages(session, &plugins)?;
     let start = started.elapsed();

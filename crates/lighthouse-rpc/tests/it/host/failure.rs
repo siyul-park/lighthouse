@@ -22,15 +22,15 @@ fn a_crash_is_incomplete_and_stderr_becomes_notices() {
     let provider = fake.provider(T);
     let ws = Workspace::new(fake.path());
     let indexed = index(provider.as_ref(), &ws, &["a.fake", "b.fake"]);
-    let gap = only_gap(&indexed);
-    assert_eq!(gap.path, None);
-    assert!(gap.reason.contains("plugin `fake`"), "{}", gap.reason);
+    let part = only_gap(&indexed);
+    assert_eq!(part.path, None);
+    assert!(part.reason.contains("plugin `fake`"), "{}", part.reason);
     assert!(
-        gap.reason.contains("2 file(s) not analyzed"),
+        part.reason.contains("2 file(s) not analyzed"),
         "{}",
-        gap.reason
+        part.reason
     );
-    assert!(gap.reason.contains("exit status: 7"), "{}", gap.reason);
+    assert!(part.reason.contains("exit status: 7"), "{}", part.reason);
     assert!(indexed.fragments.is_empty());
     assert_eq!(
         indexed.notices,
@@ -68,8 +68,8 @@ fn malformed_answers_are_incomplete() {
         let fake = Fake::new(mode);
         let provider = fake.provider(T);
         let indexed = index(provider.as_ref(), &Workspace::new(fake.path()), &["a.fake"]);
-        let gap = only_gap(&indexed);
-        assert!(gap.reason.contains(expect), "{mode}: {}", gap.reason);
+        let part = only_gap(&indexed);
+        assert!(part.reason.contains(expect), "{mode}: {}", part.reason);
         assert!(indexed.fragments.is_empty());
     }
 }
@@ -138,19 +138,21 @@ fn fragments_must_be_unique_and_describe_only_their_own_file() {
         let indexed = index(provider.as_ref(), &ws(&fake), &["a.fake"]);
         (indexed.fragments.len(), indexed.notices, indexed.incomplete)
     };
-    let (fragments, notices, gaps) = notices_and_gaps("dupe");
+    let (fragments, notices, parts) = notices_and_gaps("dupe");
     assert_eq!(fragments, 1);
     assert!(notices.iter().any(|n| n.contains("second fragment")));
-    assert_eq!(gaps.len(), 1, "duplicate incomplete entries are merged");
+    assert_eq!(parts.len(), 1, "duplicate incomplete entries are merged");
     for mode in ["foreign", "stray"] {
-        let (fragments, notices, gaps) = notices_and_gaps(mode);
+        let (fragments, notices, parts) = notices_and_gaps(mode);
         assert_eq!(fragments, 0, "{mode}");
         assert!(
             notices.iter().any(|n| n.contains("fragment dropped")),
             "{mode}"
         );
         assert!(
-            gaps.iter().any(|g| g.reason.contains("no usable fragment")),
+            parts
+                .iter()
+                .any(|g| g.reason.contains("no usable fragment")),
             "{mode}"
         );
     }
