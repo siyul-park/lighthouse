@@ -19,8 +19,6 @@ mod standings;
 mod store;
 
 use lighthouse_model::Schema;
-
-pub use error::Error;
 pub use log::{
     Change, JudgmentEvent, JudgmentSpec, RevisionEvent, RevisionSpec, SuppressionEvent,
     SuppressionSpec,
@@ -29,9 +27,11 @@ pub use record::{
     Allowance, Filter, FindingRecord, NewJudgment, Observed, Proposed, Resolved, Ruling, Run,
     RunSummary, Standing, State, StatusFilter, Subject, Unchecked, Versions,
 };
-pub use records::{Records, append_revision};
 pub use signal::{NewSignal, Proposal, Signal, SignalFilter};
 pub use store::{Ranked, Store};
+
+pub use error::Error;
+pub use records::{Records, append_revision};
 
 /// The JSON Schema of every record kind the judgment log holds.
 pub fn descriptors() -> Vec<Schema> {

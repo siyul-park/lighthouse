@@ -19,7 +19,7 @@ pub const REQUEST: &str = "request";
 
 /// The names every expression of a check reads its input from; no variable or
 /// parameter of a check may be called by one.
-pub const ROOTS: [&str; 4] = [OBJECT, PARAMS, VARIABLES, REQUEST];
+pub(crate) const ROOTS: [&str; 4] = [OBJECT, PARAMS, VARIABLES, REQUEST];
 
 /// What `request` has: the file of the run, the rule, the finding of a
 /// fix and the language.

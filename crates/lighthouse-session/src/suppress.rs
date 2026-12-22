@@ -48,7 +48,7 @@ pub struct Placed {
 impl Placed {
     /// A suppression recorded in the judgment log, for a reason when it
     /// could have been in the code.
-    pub fn external(refused: Option<String>) -> Self {
+    pub(crate) fn external(refused: Option<String>) -> Self {
         Self {
             kind: SuppressionKind::External,
             status: SuppressionStatus::Accepted,
@@ -60,7 +60,7 @@ impl Placed {
     }
 
     /// A suppression an agent proposed, awaiting review.
-    pub fn proposal() -> Self {
+    pub(crate) fn proposal() -> Self {
         Self {
             status: SuppressionStatus::UnderReview,
             ..Self::external(None)

@@ -45,7 +45,7 @@ pub enum Construct {
 
 impl Construct {
     /// The token: stable, one per construct (several prose share it).
-    pub fn as_str(&self) -> &str {
+    fn as_str(&self) -> &str {
         match self {
             Self::Unused => "unused-bind",
             Self::Compile(_) => "compile",

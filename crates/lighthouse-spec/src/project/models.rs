@@ -57,7 +57,7 @@ pub struct ModelsSpec {
 
 impl ModelsSpec {
     /// Whether the project says nothing about models.
-    pub fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bool {
         self == &Self::default()
     }
 }
@@ -86,7 +86,7 @@ pub enum Names {
 
 impl Names {
     /// The names, in the order written.
-    pub fn iter(&self) -> impl Iterator<Item = &str> {
+    pub(crate) fn iter(&self) -> impl Iterator<Item = &str> {
         let names = match self {
             Self::One(name) => std::slice::from_ref(name),
             Self::Many(names) => names.as_slice(),
@@ -206,11 +206,6 @@ impl Models {
             .get(rule)
             .and_then(|r| r.agent.as_deref())
             .unwrap_or(&self.agent)
-    }
-
-    /// Whether any agent that edits is bound, to the project or to a rule.
-    pub fn binds_agent(&self) -> bool {
-        self.bindings().any(|(task, _)| task == Task::Agent)
     }
 
     /// The routes rules name, by rule id.

@@ -9,7 +9,7 @@ use crate::rows::Line;
 
 /// The weighted mean of the squared distance of `p`, a probability of each row
 /// failing, from its label.
-pub fn brier(p: &[f64], rows: &[&Line]) -> f64 {
+pub(crate) fn brier(p: &[f64], rows: &[&Line]) -> f64 {
     let (error, weight) = squared_errors(p, rows)
         .iter()
         .zip(rows)
@@ -20,7 +20,7 @@ pub fn brier(p: &[f64], rows: &[&Line]) -> f64 {
 }
 
 /// The squared distance of each probability from its row's label.
-pub fn squared_errors(p: &[f64], rows: &[&Line]) -> Vec<f64> {
+pub(crate) fn squared_errors(p: &[f64], rows: &[&Line]) -> Vec<f64> {
     p.iter()
         .zip(rows)
         .map(|(p, r)| (p - r.label).powi(2))
@@ -31,7 +31,10 @@ pub fn squared_errors(p: &[f64], rows: &[&Line]) -> Vec<f64> {
 /// `score(train, test)` fits on `train` and gives one value per row of `test`.
 /// With a single group there is nothing to leave out, and the rows are scored
 /// by a fit on themselves.
-pub fn out_of_fold<T>(rows: &[&Line], score: impl Fn(&[&Line], &[&Line]) -> Vec<T>) -> Vec<T> {
+pub(crate) fn out_of_fold<T>(
+    rows: &[&Line],
+    score: impl Fn(&[&Line], &[&Line]) -> Vec<T>,
+) -> Vec<T> {
     let tests = folds(rows);
     if tests.len() < 2 {
         return score(rows, rows);

@@ -56,7 +56,7 @@ pub struct Omitted {
 }
 
 /// What each judgment says, by judgment.
-pub type Judgments = BTreeMap<&'static str, &'static str>;
+pub(crate) type Judgments = BTreeMap<&'static str, &'static str>;
 
 /// One finding as the compact shape sees it, wherever it comes from: a fresh
 /// diagnostic or a remembered finding.

@@ -102,7 +102,7 @@ pub enum Const {
 
 impl Op {
     /// The operator true exactly when this one is false.
-    pub fn negated(self) -> Self {
+    pub(crate) fn negated(self) -> Self {
         match self {
             Self::Eq => Self::Ne,
             Self::Ne => Self::Eq,
@@ -123,7 +123,7 @@ impl Op {
 
     /// The operator without its negation, and whether the original is the
     /// operator itself (`true`) or its negation (`false`).
-    pub fn polarity(self) -> (Self, bool) {
+    pub(crate) fn polarity(self) -> (Self, bool) {
         match self {
             Self::Ne => (Self::Eq, false),
             Self::NotIn => (Self::In, false),
@@ -135,7 +135,7 @@ impl Op {
     }
 
     /// The operator that holds with the sides swapped, when there is one.
-    pub fn flipped(self) -> Option<Self> {
+    pub(crate) fn flipped(self) -> Option<Self> {
         match self {
             Self::Eq | Self::Ne => Some(self),
             Self::Lt => Some(Self::Gt),
@@ -207,13 +207,13 @@ impl fmt::Display for Path {
 
 impl Path {
     /// The same path, `k` further along: `None` when the offset overflows.
-    pub fn shifted(mut self, k: i64) -> Option<Self> {
+    pub(crate) fn shifted(mut self, k: i64) -> Option<Self> {
         self.offset = self.offset.checked_add(k)?;
         Some(self)
     }
 
     /// The root itself: no field, no offset.
-    pub fn of(root: Root) -> Self {
+    pub(crate) fn of(root: Root) -> Self {
         Self {
             root,
             fields: Vec::new(),
@@ -234,7 +234,7 @@ impl fmt::Display for Operand {
 
 impl Operand {
     /// An integer constant.
-    pub fn int(n: i64) -> Self {
+    pub(crate) fn int(n: i64) -> Self {
         Self::Const(Const::Int(n))
     }
 }

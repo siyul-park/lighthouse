@@ -1,3 +1,7 @@
+pub use methods::{At, Implemented, Methods, Pending, Provided, Required, Settled};
+pub use slice::{
+    Incoming, Listed, Relations, Resolved, Reverse, Sites, Slice, Tie, collisions, declared,
+};
 use std::{
     collections::BTreeMap,
     ops::{Deref, Range},
@@ -27,22 +31,19 @@ pub use applicability::Applicability;
 pub use edit::{Anchor, EditOp, FixOutcome, Owner};
 pub use function::{Event, EventKind, FunctionSummary, Signature, TypeRef};
 pub use kinds::{
-    COLLISIONS, DECLARATIONS, DUPLICATED, FUNCTIONS, HOST, Host, IMPLEMENTS, INCOMING, MARKERS,
-    MEMBERS, METHODS, MODULE_TESTS, NOTICES, ORDERED_BY, PATHS, PAYLOAD, PLACES, PROJECT, Payload,
-    REFERENCES_IN, REGIONS_UNIT, RELATIONS, RESOLVED, SETTLED, SITES, SLICE, STATED, SYMBOLS,
-    TESTS, key, register, stated_files,
+    COLLISIONS, DECLARATIONS, DUPLICATED, HOST, Host, IMPLEMENTS, INCOMING, MARKERS, MEMBERS,
+    NOTICES, ORDERED_BY, PATHS, PAYLOAD, PROJECT, Payload, REGIONS_UNIT, RESOLVED, SETTLED, SLICE,
+    key, register, stated_files,
 };
+pub(crate) use kinds::{FUNCTIONS, MODULE_TESTS, PLACES, REFERENCES_IN, SITES, SYMBOLS};
 pub use load_order::{LoadNeed, LoadPoint, load_needs};
 pub use markers::Markers;
-pub use methods::{At, Implemented, Methods, Pending, Provided, Required, Settled};
-pub use model::{Boxed, Model};
+pub(crate) use model::Boxed;
+pub use model::Model;
 
 use crate::{Document, Span};
 use merge::{resolve_all, settle, sites_of, sorted_union};
 pub use requirement::{Requirement, Requirements, Unmet};
-pub use slice::{
-    Incoming, Listed, Relations, Resolved, Reverse, Sites, Slice, Tie, collisions, declared,
-};
 pub use table::{Declarations, Entry, Table};
 pub use view::{Held, View};
 
@@ -263,7 +264,7 @@ mod attribute_text {
     use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
     use serde_json::Value;
 
-    pub fn serialize<S: Serializer>(
+    pub(crate) fn serialize<S: Serializer>(
         attributes: &BTreeMap<String, Value>,
         serializer: S,
     ) -> Result<S::Ok, S::Error> {
@@ -274,7 +275,7 @@ mod attribute_text {
             .serialize(serializer)
     }
 
-    pub fn deserialize<'de, D: Deserializer<'de>>(
+    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(
         deserializer: D,
     ) -> Result<BTreeMap<String, Value>, D::Error> {
         BTreeMap::<String, String>::deserialize(deserializer)?
@@ -808,10 +809,7 @@ impl Project {
     }
 
     /// The references that stand in `file`, in source order.
-    pub fn references_in<'a>(
-        &'a self,
-        file: &Path,
-    ) -> impl Iterator<Item = &'a Reference> + use<'a> {
+    fn references_in<'a>(&'a self, file: &Path) -> impl Iterator<Item = &'a Reference> + use<'a> {
         in_file(&self.inner.all.references, &self.inner.index.runs, file)
     }
 }

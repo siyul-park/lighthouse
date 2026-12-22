@@ -219,7 +219,7 @@ fn found() {
 
 #[test]
 fn conflicts_catalog() {
-    assert!(everything().catalog().rule(FIRST).is_some());
+    assert!(everything().catalog.rule(FIRST).is_some());
 }
 
 #[test]
@@ -307,13 +307,6 @@ fn gaps_add() {
         gaps.notice().unwrap(),
         "the search for contradictions is incomplete: go: too small | python: no renderer"
     );
-}
-
-#[test]
-fn nogood_resolved() {
-    let pair = nogood(bundled(), &[FIRST, SECOND], NogoodKind::Order);
-
-    assert!(!pair.resolved(bundled()));
 }
 
 #[test]

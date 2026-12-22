@@ -10,9 +10,6 @@ mod tier;
 mod translate;
 
 pub use ir::{Atom, Cmp, Const, Cq, Op, Operand, Path, Root, Ucq};
-pub use nogood::{
-    Assumption, Env, Label, MAX_RULES, Nogoods, Unsolved, digest, hitting_sets, is_hitting,
-    is_minimal_hitting, is_resolved,
-};
+pub use nogood::{Assumption, Env, Label, Nogoods, Unsolved, hitting_sets, is_minimal_hitting};
 pub use tier::{Classified, Tier, tier};
 pub use translate::{Construct, Reject, translate};

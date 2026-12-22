@@ -19,6 +19,6 @@ static PASTE: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 /// The prompt with every paste a quoted line.
-pub fn quoted(prompt: &str) -> Cow<'_, str> {
+pub(crate) fn quoted(prompt: &str) -> Cow<'_, str> {
     PASTE.replace_all(prompt, QUOTE)
 }

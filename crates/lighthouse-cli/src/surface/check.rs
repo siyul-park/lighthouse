@@ -19,7 +19,7 @@ use crate::surface::{
 /// Checks the project, fixing first when asked, and reports. The exit code
 /// says whether the findings fail the run. With `--fix` the report is that of
 /// the project after the fix, and the fix run is told in its `messages`.
-pub fn check(ctx: &Context, command: &CheckCommand) -> Result<Reply> {
+pub(crate) fn check(ctx: &Context, command: &CheckCommand) -> Result<Reply> {
     let started = Instant::now();
     let args = &command.args;
     if args.changed && args.diff.is_some() {
@@ -80,7 +80,7 @@ pub fn check(ctx: &Context, command: &CheckCommand) -> Result<Reply> {
 }
 
 /// The `fix` tool: fix, and say what happened.
-pub fn fix(ctx: &Context, args: &FixArgs, format: reply::Format) -> Result<Reply> {
+pub(crate) fn fix(ctx: &Context, args: &FixArgs, format: reply::Format) -> Result<Reply> {
     let fixed = apply(ctx, args, true, true)?;
     let reply = Reply::data(format, &fixed, || fixed.diff.clone())?;
     Ok(reply.with_messages(&fixed.lines()))

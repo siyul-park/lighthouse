@@ -14,14 +14,14 @@ use crate::{
 };
 
 /// The plugin's id, and the id of the one model it offers.
-pub const ID: &str = "model-http";
+const ID: &str = "model-http";
 
-pub struct Plugin {
+pub(crate) struct Plugin {
     client: Box<dyn Client>,
 }
 
 impl Plugin {
-    pub fn new(client: Box<dyn Client>) -> Self {
+    pub(crate) fn new(client: Box<dyn Client>) -> Self {
         Self { client }
     }
 }

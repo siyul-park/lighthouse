@@ -7,6 +7,10 @@ use std::{
     sync::Arc,
     time::{Duration, Instant},
 };
+pub use witness::{
+    Arrangement, Basis, Bounded, Cell, Contradiction, Decl, Edge, Flagged, Forced, Incomplete,
+    Kind, Oracle, Relation, Searched, Shape, Single, Verdict, Visibility, Witness,
+};
 
 use rayon::prelude::*;
 use tempfile::TempDir;
@@ -32,11 +36,6 @@ mod witness;
 pub use cross::Interference;
 use cross::{cross, hits_in, introduced, judge, model_only};
 pub use matched::{Hit, Matched, matched};
-pub use witness::{
-    Alphabet, Arrangement, Basis, Bounded, Cell, Contradiction, Decl, Edge, Flagged, Forced,
-    Incomplete, Kind, Language, MAX_BOUND, Oracle, Relation, Scratch, Searched, Shape, Single,
-    Unit, Verdict, Visibility, Witness, enumerate,
-};
 
 /// The prefix of the ids of the rules an example plants: local rules.
 const PLANTED: &str = "local/";
@@ -146,7 +145,7 @@ impl<'a> RuleTester<'a> {
         self.tested(rule).failures
     }
 
-    /// Like [`check`](Self::check), with the conflicts the examples declare and
+    /// Like `check`, with the conflicts the examples declare and
     /// still have, which are not failures.
     pub fn tested(&self, rule: &Rule) -> Tested {
         let mut tested = Tested::default();

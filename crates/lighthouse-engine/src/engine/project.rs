@@ -72,7 +72,7 @@ impl Engine {
 
     /// The project the last run read, merged from the graph: what a fix and
     /// the analyses of the whole project work from, which no check does.
-    pub fn project(&self) -> Result<Project, Error> {
+    pub(crate) fn project(&self) -> Result<Project, Error> {
         let mut guard = self.lock_graph();
         let Some(graph) = guard.as_mut() else {
             return Ok(Project::default());

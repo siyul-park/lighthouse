@@ -47,7 +47,7 @@ use lighthouse_model::Result;
 use lighthouse_session::Warm;
 
 /// Parses the command line and runs it; the exit code of the process.
-pub fn main() -> ExitCode {
+pub(crate) fn main() -> ExitCode {
     lighthouse_graph::configure_pool();
     let args: Vec<OsString> = env::args_os().collect();
     let matches = match Cli::command()
@@ -75,7 +75,7 @@ fn payload(cli: &Cli) -> Option<String> {
 }
 
 /// Runs the command; its exit code. A failure is told on stderr and exits 2.
-pub fn execute(cli: &Cli, io: &mut Io<'_>, warm: Option<&Arc<Mutex<Warm>>>) -> u8 {
+fn execute(cli: &Cli, io: &mut Io<'_>, warm: Option<&Arc<Mutex<Warm>>>) -> u8 {
     match run(cli, io, warm) {
         Ok(code) => code,
         Err(e) => {

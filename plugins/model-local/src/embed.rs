@@ -18,7 +18,7 @@ use ort::{session::Session, value::Tensor};
 use tokenizers::{Tokenizer, TruncationParams};
 
 /// The embedder, by its model name.
-pub const DEFAULT: &str = "EmbeddingGemma300M";
+pub(crate) const DEFAULT: &str = "EmbeddingGemma300M";
 /// What the runtime and the padding make of the model: part of the embedder's
 /// name, so a model made with another is told apart and not served mismatched
 /// vectors.
@@ -37,20 +37,20 @@ const BUCKETS: [usize; 4] = [64, 128, 256, MAX_LENGTH];
 const SCALE: f64 = 1e5;
 
 /// The embedders opened so far: one is loaded once however often it is asked.
-pub struct Embedders {
+pub(crate) struct Embedders {
     open: Open,
     loaded: BTreeMap<String, Embedder>,
 }
 
 impl Embedders {
-    pub fn new(open: Open) -> Self {
+    pub(crate) fn new(open: Open) -> Self {
         Self {
             open,
             loaded: BTreeMap::new(),
         }
     }
 
-    pub fn get(&mut self, name: &str) -> Result<&mut Embedder, String> {
+    pub(crate) fn get(&mut self, name: &str) -> Result<&mut Embedder, String> {
         match self.loaded.entry(name.to_owned()) {
             Entry::Occupied(entry) => Ok(entry.into_mut()),
             Entry::Vacant(entry) => Ok(entry.insert((self.open)(name)?)),
@@ -59,10 +59,10 @@ impl Embedders {
 }
 
 /// How an embedder is opened by its name.
-pub type Open = fn(&str) -> Result<Embedder, String>;
+pub(crate) type Open = fn(&str) -> Result<Embedder, String>;
 
 /// An embedder that is loaded.
-pub struct Embedder {
+pub(crate) struct Embedder {
     name: String,
     dim: usize,
     run: Run,
@@ -71,7 +71,7 @@ pub struct Embedder {
 impl Embedder {
     /// Loads the embedder `name` (`EmbeddingGemma300M`, with or without the
     /// version it was made with); the first use downloads its weights.
-    pub fn open(name: &str) -> Result<Self, String> {
+    pub(crate) fn open(name: &str) -> Result<Self, String> {
         let model = name.split_once(':').map_or(name, |(model, _)| model);
         if model != DEFAULT {
             return Err(format!("no embedder `{model}`: only {DEFAULT} is built in"));
@@ -92,7 +92,7 @@ impl Embedder {
     }
 
     /// An embedder that gives `dim` numbers for each text by `run`.
-    pub fn new(name: impl Into<String>, dim: usize, run: Run) -> Self {
+    pub(crate) fn new(name: impl Into<String>, dim: usize, run: Run) -> Self {
         Self {
             name: name.into(),
             dim,
@@ -101,12 +101,12 @@ impl Embedder {
     }
 
     /// `<name>@<dimension>`: what a card and an artifact call the embedder.
-    pub fn id(&self) -> String {
+    pub(crate) fn id(&self) -> String {
         format!("{}@{}", self.name, self.dim)
     }
 
     /// The unit vector of each text.
-    pub fn vectors(&mut self, texts: &[String]) -> Result<Vec<Vec<f32>>, String> {
+    pub(crate) fn vectors(&mut self, texts: &[String]) -> Result<Vec<Vec<f32>>, String> {
         let prompted: Vec<String> = texts.iter().map(|t| format!("{PREFIX}{t}")).collect();
         let raw = (self.run)(&prompted)?;
         if raw.len() != texts.len() || raw.iter().any(|v| v.len() != self.dim) {
@@ -180,7 +180,7 @@ impl Gemma {
 
 /// Where the weights are kept: `FASTEMBED_CACHE_DIR`, else
 /// `$XDG_CACHE_HOME/lighthouse/fastembed`, else `~/.cache/lighthouse/fastembed`.
-pub fn cache_dir(var: impl Fn(&str) -> Option<String>) -> PathBuf {
+fn cache_dir(var: impl Fn(&str) -> Option<String>) -> PathBuf {
     if let Some(dir) = var("FASTEMBED_CACHE_DIR") {
         return PathBuf::from(dir);
     }

@@ -9,7 +9,7 @@ use lighthouse_session::{
 
 use crate::terminal::{Result, command::Agent, setup};
 
-pub fn cache_clean(config: Option<&Path>) -> Result<u8> {
+pub(crate) fn cache_clean(config: Option<&Path>) -> Result<u8> {
     let root = lighthouse_session::project_root(config)?;
     let dir = lighthouse_session::cache::dir(&root);
     let had = lighthouse_session::cache::clean(&dir)?;
@@ -25,7 +25,7 @@ pub fn cache_clean(config: Option<&Path>) -> Result<u8> {
     Ok(0)
 }
 
-pub fn init(config: Option<&Path>, agent: Option<Agent>) -> Result<u8> {
+pub(crate) fn init(config: Option<&Path>, agent: Option<Agent>) -> Result<u8> {
     let dir = env::current_dir()?;
     let path = dir.join(FILE_NAME);
     if path.exists() {

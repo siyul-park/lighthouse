@@ -100,7 +100,7 @@ pub enum NogoodKind {
 
 impl NogoodKind {
     /// The word the entries of a document and the output of a check use.
-    pub fn as_str(self) -> &'static str {
+    fn as_str(self) -> &'static str {
         match self {
             Self::Order => "order",
             Self::Covering => "covering",
@@ -175,11 +175,6 @@ impl Conflicts {
         cells
     }
 
-    /// The catalog the rules are told by.
-    pub fn catalog(&self) -> &Catalog {
-        &self.catalog
-    }
-
     /// Whether the search holds `rule` to the others.
     pub fn orders(&self, rule: &spec::Rule) -> bool {
         (self.orders)(rule)
@@ -188,12 +183,7 @@ impl Conflicts {
     /// What the search finds in `cell`, the order rules of one language
     /// with the options they run with, over the rules of `registry` and in
     /// `graph`.
-    pub fn search(
-        &self,
-        registry: &Arc<Registry>,
-        graph: &mut Graph,
-        cell: &Cell<'_>,
-    ) -> Found<'_> {
+    fn search(&self, registry: &Arc<Registry>, graph: &mut Graph, cell: &Cell<'_>) -> Found<'_> {
         let oracle = Oracle::sharing(Arc::clone(registry), &self.catalog);
         let verdict = oracle.search(graph, cell, BOUND).verdict;
         let (incomplete, bounded) = match &verdict.basis {
@@ -215,7 +205,7 @@ impl Conflicts {
         }
     }
 
-    /// Like [`search`](Self::search), in a graph that lives as long as the
+    /// Like `search`, in a graph that lives as long as the
     /// call: what a command that has no engine and no cache asks for.
     pub fn search_once(&self, registry: &Arc<Registry>, cell: &Cell<'_>) -> Found<'_> {
         match Graph::in_memory(GraphOptions::default()) {
@@ -307,12 +297,6 @@ impl Gaps {
 }
 
 impl Nogood<'_> {
-    /// Whether one of its rules supersedes another, through any chain: the
-    /// order of the rules settles it.
-    pub fn resolved(&self, catalog: &Catalog) -> bool {
-        resolved(catalog, &self.members)
-    }
-
     /// The rule that supersedes another of the nogood, if one does.
     pub fn resolver(&self, catalog: &Catalog) -> Option<String> {
         resolver(catalog, &self.members).map(|d| d.id().to_owned())

@@ -1,4 +1,4 @@
-use lighthouse_model::annotation::{self, ANNOTATION_REASON, Directive, Form, UNUSED_ALLOW};
+use lighthouse_model::annotation::{self, Directive, Form};
 use lighthouse_protocol::Comments;
 
 /// The syntax of the languages with `//`, `#` and `/* */` comments; the
@@ -46,12 +46,10 @@ fn parse_reads_the_eslint_forms() {
         assert_eq!(directive.marker, marker);
         assert_eq!(directive.rules, ["design/a", "testing/b"]);
         assert_eq!(directive.reason.as_deref(), Some("why"));
-        assert!(directive.form.needs_reason());
     }
     let enable = parse("# lighthouse:enable design/a").unwrap();
     assert_eq!(enable.form, Form::Enable);
     assert_eq!(enable.rules, ["design/a"]);
-    assert!(!enable.form.needs_reason());
 
     let block = parse("/* lighthouse:disable-line design/a -- here */").unwrap();
     assert_eq!(block.reason.as_deref(), Some("here"));
@@ -90,8 +88,6 @@ fn parse_reports_a_missing_reason_and_ignores_prose() {
     assert!(parse("// lighthouse:disables design/a -- no").is_none());
     assert!(parse("// lighthouse:disable-next-liner design/a -- no").is_none());
     assert!(parse("// just a comment").is_none());
-    assert_eq!(ANNOTATION_REASON, "core/allow-reason");
-    assert_eq!(UNUSED_ALLOW, "core/no-unused-allow");
 }
 
 #[test]

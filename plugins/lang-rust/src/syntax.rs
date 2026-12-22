@@ -6,7 +6,7 @@ use syn::{Attribute, Expr, ExprLit, Lit, Meta};
 
 /// Doc comment text: `///` and `#[doc = "..."]` lines, one leading space of
 /// each removed, trimmed.
-pub fn doc_of(attrs: &[Attribute]) -> Option<String> {
+pub(crate) fn doc_of(attrs: &[Attribute]) -> Option<String> {
     let lines: Vec<String> = attrs
         .iter()
         .filter_map(|a| {
@@ -34,7 +34,7 @@ pub fn doc_of(attrs: &[Attribute]) -> Option<String> {
 
 /// Leaf tokens: identifiers, literals, operators (a run of joint punctuation
 /// is one operator) and each delimiter.
-pub fn count_tokens(stream: TokenStream) -> u32 {
+pub(crate) fn count_tokens(stream: TokenStream) -> u32 {
     let mut count = 0u32;
     let mut joined = false;
     for tree in stream {
@@ -65,7 +65,7 @@ pub fn count_tokens(stream: TokenStream) -> u32 {
 
 /// Parameters other than the receiver, and results (a tuple counts each
 /// element, `()` and no return type count none).
-pub fn signature_counts(sig: &syn::Signature) -> (u32, u32) {
+pub(crate) fn signature_counts(sig: &syn::Signature) -> (u32, u32) {
     let params = sig
         .inputs
         .iter()
@@ -87,7 +87,7 @@ pub fn signature_counts(sig: &syn::Signature) -> (u32, u32) {
 /// The `T` of a `Result<T, E>` as written (`io::Result<T>` and `Result<T, E>`
 /// alike); any other type as it is. A function that returns a result returns
 /// what its `Ok` holds.
-pub fn unwrap_result(ty: &syn::Type) -> &syn::Type {
+fn unwrap_result(ty: &syn::Type) -> &syn::Type {
     generic_of(ty, "Result").unwrap_or(ty)
 }
 
@@ -109,7 +109,7 @@ fn generic_of<'a>(ty: &'a syn::Type, name: &str) -> Option<&'a syn::Type> {
 
 /// The type a function without a receiver gives, inside a `Result` or an
 /// `Option`: what it builds when it is a constructor.
-pub fn built_type(sig: &syn::Signature) -> Option<&syn::Type> {
+pub(crate) fn built_type(sig: &syn::Signature) -> Option<&syn::Type> {
     let syn::ReturnType::Type(_, ty) = &sig.output else {
         return None;
     };
@@ -121,13 +121,13 @@ pub fn built_type(sig: &syn::Signature) -> Option<&syn::Type> {
 /// Whether the function builds a value of `owner` without taking one: no
 /// receiver, and it returns `Self` or `owner`, bare or inside a `Result` or
 /// an `Option`.
-pub fn constructs(sig: &syn::Signature, owner: &str) -> bool {
+pub(crate) fn constructs(sig: &syn::Signature, owner: &str) -> bool {
     matches!(built_type(sig), Some(syn::Type::Path(p)) if p.qself.is_none()
         && p.path.segments.last().is_some_and(|s| s.ident == "Self" || s.ident == owner))
 }
 
 /// An attribute's path as written, `tokio::test`.
-pub fn attr_path(attr: &Attribute) -> String {
+pub(crate) fn attr_path(attr: &Attribute) -> String {
     attr.path()
         .segments
         .iter()

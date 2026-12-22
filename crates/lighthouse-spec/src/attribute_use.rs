@@ -106,7 +106,7 @@ impl AttributeUse {
     }
 
     /// The natives read, with their versions.
-    pub fn natives(&self) -> &[(String, u32)] {
+    pub(crate) fn natives(&self) -> &[(String, u32)] {
         &self.natives
     }
 

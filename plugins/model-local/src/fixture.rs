@@ -5,10 +5,10 @@ use serde_json::Value;
 
 /// One labelled subject: its text, whether it fails, its group and PROV
 /// attribution (JSON).
-pub type Labelled<'a> = (&'a str, bool, &'a str, &'a str);
+type Labelled<'a> = (&'a str, bool, &'a str, &'a str);
 
 /// The attribution of a person's label.
-pub const PERSON: &str = r#"{"type":"Person"}"#;
+pub(crate) const PERSON: &str = r#"{"type":"Person"}"#;
 
 fn example(code: &str) -> Example {
     Example {
@@ -20,7 +20,7 @@ fn example(code: &str) -> Example {
 
 /// A JSON Lines file of rule `d/x`, whose question shows the examples
 /// `bad` and `worse` of a fail and `good` of a pass.
-pub fn file(rows: &[Labelled]) -> String {
+pub(crate) fn file(rows: &[Labelled]) -> String {
     let rule = RuleRef {
         id: "d/x".to_owned(),
         requirement: "r".to_owned(),

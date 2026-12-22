@@ -1,6 +1,7 @@
 //! Judgments: who is judging, which findings wait for one, and recording a
 //! judgment on a finding. The store stays behind these functions.
 
+pub use crate::suppress::Placed;
 use std::path::Path;
 
 use lighthouse_engine::{
@@ -22,10 +23,7 @@ use crate::{
 };
 
 use crate::suppress;
-pub use crate::{
-    suppress::Placed,
-    why::{Hiding, Precedent, Precedents},
-};
+pub use crate::why::{Hiding, Precedent, Precedents};
 pub use lighthouse_spec::{Stage, Step};
 pub use lighthouse_store::{
     FindingRecord, JudgmentEvent, NewJudgment, Standing, StatusFilter, SuppressionEvent,

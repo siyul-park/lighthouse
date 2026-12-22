@@ -4,11 +4,10 @@
 //! on what it is later asked about.
 
 pub use lighthouse_protocol::{
-    Answer, Capabilities, CreateFineTuningJobRequest, DATASETS_DIR, Example, FineTuneJobError,
-    FineTuneMethod, FineTuneSupervisedHyperparameters, FineTuneSupervisedMethod, FineTuningJob,
-    FineTuningJobStatus, LineKeys, ListModelResponse, MODELS_DIR, Model, Neighbor, Question,
-    RuleRef, State, Subject, Supports, SystemOneRequest, SystemOneResponse, Tool, ToolEvent,
-    TrainingLine, artifact_path, dataset_path,
+    Answer, Capabilities, CreateFineTuningJobRequest, DATASETS_DIR, FineTuneMethod,
+    FineTuneSupervisedMethod, FineTuningJob, FineTuningJobStatus, LineKeys, MODELS_DIR, Model,
+    Neighbor, Question, RuleRef, State, Subject, Supports, SystemOneRequest, SystemOneResponse,
+    Tool, ToolEvent, TrainingLine, artifact_path, dataset_path,
 };
 
 use std::path::Path;

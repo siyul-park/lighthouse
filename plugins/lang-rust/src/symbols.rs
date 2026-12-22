@@ -21,7 +21,7 @@ use member::*;
 use signature::*;
 use types::*;
 
-pub fn from_file(file: &SourceFile) -> Result<Source, String> {
+pub(crate) fn from_file(file: &SourceFile) -> Result<Source, String> {
     let mut source_map = BTreeMap::from([(
         String::new(),
         Mapping {

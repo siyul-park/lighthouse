@@ -87,7 +87,7 @@ pub struct Provenance {
 
 impl Provenance {
     /// Whether nothing is said about where the rule comes from.
-    pub fn is_empty(&self) -> bool {
+    fn is_empty(&self) -> bool {
         self.was_derived_from.is_empty()
     }
 }
@@ -178,7 +178,7 @@ impl Rule {
 
     /// What the check of the rule needs in `language`, and the capabilities
     /// of the natives its blocks read: a provider without them states no
-    /// such value. See [`RuleSpec::check_requirements`].
+    /// such value. See `RuleSpec::check_requirements`.
     pub fn check_requirements(&self, language: Option<&str>, cel: Option<&Env>) -> Requirements {
         let own = self.0.spec.check_requirements(language, cel);
         self.native_needs(own, language, AttributeUse::capabilities)
@@ -292,12 +292,6 @@ impl Rule {
     /// Whether `key` names the rule: its uid or its id.
     pub fn is_key(&self, key: &str) -> bool {
         self.uid() == Some(key) || self.id() == key
-    }
-
-    /// The same rule with this uid.
-    pub fn with_uid(mut self, uid: impl Into<String>) -> Self {
-        self.0.metadata.uid = Some(uid.into());
-        self
     }
 
     /// The identity and labels of the rule.

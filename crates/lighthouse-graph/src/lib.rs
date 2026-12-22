@@ -42,7 +42,7 @@ mod store;
 pub use blob::{checkpoint, trim};
 pub use error::Error;
 pub use explain::{Explanation, Reason, Step};
-pub use graph::{DEFAULT_RETAIN, Graph, Options, VERSION, holds};
+pub use graph::{Graph, Options, VERSION, holds};
 pub use node::RETAINED;
 pub use pool::{WORKER_STACK, configure_pool, worker_pool};
 pub use query::{Input, Key, Query, Value, digest};

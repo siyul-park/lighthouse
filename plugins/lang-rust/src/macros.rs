@@ -7,7 +7,7 @@ use syn::{Expr, Macro, Token, parse::Parser, punctuated::Punctuated};
 
 /// The expressions a macro invocation's arguments parse as; `None` when they
 /// are not expressions.
-pub fn arguments(mac: &Macro) -> Option<Vec<Expr>> {
+pub(crate) fn arguments(mac: &Macro) -> Option<Vec<Expr>> {
     let tokens = mac.tokens.clone();
     if let Ok(list) = Punctuated::<Expr, Token![,]>::parse_terminated.parse2(tokens.clone()) {
         return Some(list.into_iter().collect());
@@ -32,6 +32,6 @@ pub fn arguments(mac: &Macro) -> Option<Vec<Expr>> {
     None
 }
 
-pub fn is_named(mac: &Macro, name: &str) -> bool {
+fn is_named(mac: &Macro, name: &str) -> bool {
     mac.path.segments.last().is_some_and(|s| s.ident == name)
 }

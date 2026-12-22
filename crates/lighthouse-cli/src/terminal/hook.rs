@@ -43,14 +43,14 @@ const NO_SESSION: &str = "-";
 const EDIT_LIMIT: usize = 5;
 const STOP_LIMIT: usize = 10;
 /// The tools of Claude Code that edit a file.
-pub const EDIT_TOOLS: [&str; 3] = ["Edit", "Write", "MultiEdit"];
+pub(crate) const EDIT_TOOLS: [&str; 3] = ["Edit", "Write", "MultiEdit"];
 /// What the command of every hook starts with.
-pub const COMMAND: &str = "lighthouse hook claude-code";
+pub(crate) const COMMAND: &str = "lighthouse hook claude-code";
 /// Said with a report that had no baseline to be measured against.
 const NO_BASELINE: &str = "Lighthouse: no pre-edit baseline, so every finding in the file is shown, including ones that were there before this session; `lighthouse init --agent claude-code` adds the PreToolUse hook that records it.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum Event {
+pub(crate) enum Event {
     /// Before Edit, Write or MultiEdit: record the file's findings as the
     /// session's baseline, once per file; prints nothing.
     PreToolUse,
@@ -68,7 +68,7 @@ pub enum Event {
 
 impl Event {
     /// The name Claude Code gives the event.
-    pub fn name(self) -> &'static str {
+    pub(crate) fn name(self) -> &'static str {
         match self {
             Self::PreToolUse => "PreToolUse",
             Self::PostToolUse => "PostToolUse",
@@ -80,7 +80,7 @@ impl Event {
 
     /// The command that runs the hook of the event: only the events that
     /// check have an incompleteness to allow.
-    pub fn command(self) -> String {
+    pub(crate) fn command(self) -> String {
         let event = self.to_possible_value().expect("every event has a name");
         let flag = if matches!(self, Self::PostToolUse | Self::Stop) {
             " --allow-incomplete"
@@ -93,7 +93,7 @@ impl Event {
 
 /// What a hook is given besides its payload: the project kept loaded, and
 /// where it says what it has to say.
-pub struct Hook<'a> {
+pub(crate) struct Hook<'a> {
     pub warm: &'a Mutex<Warm>,
     pub out: &'a mut dyn Write,
     pub err: &'a mut dyn Write,
@@ -106,7 +106,7 @@ impl Hook<'_> {
 }
 
 /// Runs the hook; a failure is reported on stderr and exits 1 (non-blocking).
-pub fn run(event: Event, allow_incomplete: bool, payload: &str, hook: &mut Hook<'_>) -> u8 {
+pub(crate) fn run(event: Event, allow_incomplete: bool, payload: &str, hook: &mut Hook<'_>) -> u8 {
     match reply(event, allow_incomplete, payload, hook) {
         Ok(Some(reply)) => {
             let _ = writeln!(hook.out, "{reply}");
@@ -237,7 +237,7 @@ fn answer_event(
 }
 
 /// The directory the payload is about: its `cwd`, else the current one.
-pub fn hook_dir(payload: &Value) -> Result<PathBuf> {
+pub(crate) fn hook_dir(payload: &Value) -> Result<PathBuf> {
     match payload["cwd"].as_str() {
         Some(cwd) => Ok(PathBuf::from(cwd)),
         None => Ok(env::current_dir()?),

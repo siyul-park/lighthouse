@@ -21,7 +21,7 @@ pub(super) struct ConfigShow {
 }
 
 /// `config show`.
-pub fn show(ctx: &Context, args: &ConfigShowArgs, format: Format) -> Result<Reply> {
+pub(crate) fn show(ctx: &Context, args: &ConfigShowArgs, format: Format) -> Result<Reply> {
     let session = ctx.session()?;
     let shown = ConfigShow {
         settings: environment::settings(&session, args.origin),

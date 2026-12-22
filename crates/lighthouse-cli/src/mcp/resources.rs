@@ -3,12 +3,12 @@
 use lighthouse_session::{Session, catalog_index, config_summary, rule_text};
 use rmcp::model::{Resource, ResourceTemplate};
 
-pub const CATALOG: &str = "lighthouse://catalog";
-pub const CONFIG: &str = "lighthouse://config";
+const CATALOG: &str = "lighthouse://catalog";
+const CONFIG: &str = "lighthouse://config";
 const RULES: &str = "lighthouse://rules/";
 const MARKDOWN: &str = "text/markdown";
 
-pub fn list() -> Vec<Resource> {
+pub(crate) fn list() -> Vec<Resource> {
     vec![
         Resource::new(CATALOG, "catalog")
             .with_description("Index of the rule catalog: id, authored severity, status (only `accepted` rules are enforced), title.")
@@ -19,7 +19,7 @@ pub fn list() -> Vec<Resource> {
     ]
 }
 
-pub fn templates() -> Vec<ResourceTemplate> {
+pub(crate) fn templates() -> Vec<ResourceTemplate> {
     vec![
         ResourceTemplate::new(format!("{RULES}{{id}}"), "rule")
             .with_description(
@@ -31,7 +31,7 @@ pub fn templates() -> Vec<ResourceTemplate> {
 
 /// The text and MIME type of the resource at `uri`; `Err` names what is
 /// wrong with the uri.
-pub fn read(uri: &str) -> Result<(String, &'static str), String> {
+pub(crate) fn read(uri: &str) -> Result<(String, &'static str), String> {
     let session = Session::load_or_default(None).map_err(|e| e.to_string())?;
     if uri == CATALOG {
         return catalog_index(&session)

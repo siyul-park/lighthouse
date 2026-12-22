@@ -5,7 +5,7 @@ use serde_json::{Map, json};
 
 use super::{
     Assumption, Env, Label, MAX_RULES, Nogoods, Unsolved, digest, hitting_sets, is_hitting,
-    is_minimal_hitting, is_resolved,
+    is_minimal_hitting,
 };
 
 fn assumption(name: &str) -> Assumption {
@@ -153,10 +153,7 @@ fn a_label_keeps_only_minimal_environments() {
     let kept = label(&[&["a", "b"], &["a"], &["b", "c"], &["a", "c"]]);
 
     assert_eq!(names(&kept), [vec!["a"], vec!["b", "c"]]);
-    assert_eq!(kept.len(), 2);
-    assert!(!kept.is_empty());
     assert!(kept.contains(&env(&["a"])) && !kept.contains(&env(&["a", "b"])));
-    assert!(kept.covers(&env(&["a", "z"])) && !kept.covers(&env(&["b"])));
 }
 
 #[test]
@@ -198,17 +195,13 @@ fn the_order_of_insertion_does_not_change_the_label_or_the_nogoods() {
 }
 
 #[test]
-fn a_nogood_of_one_rule_rules_out_every_environment_with_it() {
+fn a_nogood_of_one_rule_replaces_its_supersets() {
     let mut nogoods = Nogoods::default();
-    assert!(nogoods.is_empty());
     nogoods.insert(env(&["a", "b"]));
 
     assert!(nogoods.insert(env(&["a"])));
     assert!(!nogoods.insert(env(&["a", "c"])));
     assert!(nogoods.contains(&env(&["a"])) && !nogoods.contains(&env(&["a", "c"])));
-    assert!(nogoods.rules_out(&env(&["a", "c", "d"])));
-    assert!(!nogoods.rules_out(&env(&["b", "c"])));
-    assert_eq!(nogoods.len(), 1);
     assert_eq!(nogoods.iter().count(), 1);
 }
 
@@ -218,7 +211,7 @@ fn the_empty_environment_is_never_a_nogood() {
     let mut nogoods = Nogoods::default();
 
     assert!(!nogoods.insert(Env::default()));
-    assert!(nogoods.is_empty() && !nogoods.rules_out(&env(&["z"])));
+    assert_eq!(nogoods.iter().count(), 0);
 }
 
 #[test]
@@ -320,7 +313,9 @@ fn no_arrangement_is_an_error_and_an_unflagged_one_leaves_no_set() {
     assert!(
         hitting_sets(&[env(&["x"]), Env::default()])
             .unwrap()
-            .is_empty()
+            .iter()
+            .next()
+            .is_none()
     );
 }
 
@@ -334,22 +329,6 @@ fn hitting_sets_refuse_more_rules_than_the_cap() {
     assert_eq!(refused, Unsolved::TooMany(MAX_RULES + 1));
     assert!(refused.to_string().contains("11 rules"));
     assert!(hitting_sets(&flagged[..MAX_RULES]).is_ok());
-}
-
-#[test]
-fn is_resolved_when_a_member_is_superseded_by_another() {
-    let supersedes =
-        |newer: &Assumption, older: &Assumption| newer.uid == "new" && older.uid == "old";
-
-    assert!(is_resolved(&env(&["new", "old", "other"]), supersedes));
-    // The caller gives the closure: A over B over C resolves {A, C}.
-    let over = |newer: &Assumption, older: &Assumption| {
-        let rank = |a: &Assumption| "abc".find(a.uid.as_str()).unwrap();
-        rank(newer) < rank(older)
-    };
-    assert!(is_resolved(&env(&["a", "c"]), over));
-    assert!(!is_resolved(&env(&["new", "other"]), supersedes));
-    assert!(!is_resolved(&env(&["old"]), supersedes));
 }
 
 #[test]

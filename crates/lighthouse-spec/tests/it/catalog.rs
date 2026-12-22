@@ -431,13 +431,6 @@ fn a_document_without_an_envelope_is_a_document_error() {
 }
 
 #[test]
-fn with_uid_gives_a_rule_the_identity_it_keeps_across_renames() {
-    let rule = bundled("core/allow-reason").clone();
-    let uid = "5d6b1c1e-2b0e-4a43-9a3e-0f1b6f5d2a11";
-    assert_eq!(rule.with_uid(uid).uid(), Some(uid));
-}
-
-#[test]
 fn an_object_limit_merges_over_the_default_and_the_language() {
     let rule = bundled("design/signature-size");
     let none = Map::new();

@@ -26,14 +26,14 @@ const FEATURE_VERSION: u32 = 1;
 const DIGITS: i32 = 6;
 
 /// What a model reads besides the row's vector: the vectors of the examples.
-pub struct Examples<'a> {
+pub(crate) struct Examples<'a> {
     pub invalid: &'a [Vec<f64>],
     pub valid: &'a [Vec<f64>],
 }
 
 /// A model read back and verified.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Loaded {
+pub(crate) struct Loaded {
     pub rule: String,
     /// `<name>@<dimension>`, as the embedder calls itself.
     pub embedder: String,
@@ -43,7 +43,12 @@ pub struct Loaded {
 }
 
 /// The card: what was trained on, what was tried and what was measured.
-pub fn card(dataset: &Dataset, training_file: &str, fitted: &Fitted, trainer: &str) -> Value {
+pub(crate) fn card(
+    dataset: &Dataset,
+    training_file: &str,
+    fitted: &Fitted,
+    trainer: &str,
+) -> Value {
     let positives = dataset.lines.iter().filter(|l| l.label > 0.5).count();
     json!({
         "rule": dataset.rule,
@@ -60,7 +65,7 @@ pub fn card(dataset: &Dataset, training_file: &str, fitted: &Fitted, trainer: &s
 }
 
 /// The document of a model.
-pub fn document(card: Value, embedder: &str, model: &Model, examples: &Examples) -> Value {
+pub(crate) fn document(card: Value, embedder: &str, model: &Model, examples: &Examples) -> Value {
     let dim = embedder
         .rsplit_once('@')
         .and_then(|(_, dim)| dim.parse::<usize>().ok())
@@ -93,7 +98,7 @@ pub fn document(card: Value, embedder: &str, model: &Model, examples: &Examples)
 }
 
 /// Stores the document under `dir` by its digest and gives the digest (hex).
-pub fn write(dir: &Path, document: &Value) -> Result<String, String> {
+pub(crate) fn write(dir: &Path, document: &Value) -> Result<String, String> {
     let text = canonical(document);
     let hex = sha256(&text);
     let path = artifact_path(dir, &hex);
@@ -106,7 +111,7 @@ pub fn write(dir: &Path, document: &Value) -> Result<String, String> {
 
 /// Reads the model `wanted` from the store under `dir`, and checks
 /// that it is the one asked for.
-pub fn load(dir: &Path, wanted: &Digest) -> Result<Loaded, String> {
+pub(crate) fn load(dir: &Path, wanted: &Digest) -> Result<Loaded, String> {
     if !wanted.is_sha256() {
         return Err(format!("`{wanted}` is not a SHA-256 digest"));
     }

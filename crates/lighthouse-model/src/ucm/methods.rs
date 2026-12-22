@@ -31,7 +31,7 @@ pub struct Methods {
 
 impl Methods {
     /// Whether the provider stated no method set.
-    pub fn is_empty(&self) -> bool {
+    fn is_empty(&self) -> bool {
         self.types.is_empty() && self.interfaces.is_empty() && self.pending.is_empty()
     }
 }

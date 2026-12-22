@@ -10,7 +10,7 @@ const KEYWORDS: [&str; 3] = ["MUST", "SHOULD", "MAY"];
 /// was written from, and which rule covers each.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct SourceMapSpec {
+pub(crate) struct SourceMapSpec {
     pub sources: Vec<SourceLine>,
 }
 
@@ -21,7 +21,7 @@ impl Spec for SourceMapSpec {
 /// One sentence of a source document and where it went.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct SourceLine {
+pub(crate) struct SourceLine {
     /// `<page>#<section>`: the page under `docs/`, without `.md`, and the
     /// heading that gives the reason.
     #[serde(rename = "ref")]

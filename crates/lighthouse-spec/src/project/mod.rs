@@ -37,15 +37,17 @@ pub use events::EventsSpec;
 pub use fixing::{FixEnvironment, FixPolicy, FixSpec};
 use globset::{GlobBuilder, GlobSetBuilder};
 pub use layers::{BUNDLED, Entry, Layer, Layers};
-use lighthouse_model::{AttributeParams, Duration, Options, Severity, documents, resource};
-pub use lighthouse_model::{Format, Metadata, Resource};
-pub use lighthouse_process::Policy;
+use lighthouse_model::{
+    AttributeParams, Duration, Format, Metadata, Options, Resource, Severity, documents, resource,
+};
+use lighthouse_process::Policy;
 use lighthouse_protocol::Selector;
 pub use models::{Evaluation, Models, Routing};
-pub use provider::{CommandProtocol, ModelProvider, ProviderSpec, RESERVED_PROVIDERS};
+use provider::ProviderSpec;
+pub use provider::{CommandProtocol, ModelProvider, RESERVED_PROVIDERS};
 use resolved::Resolved;
-use rules::Place;
-pub use rules::{AttributeSetting, Level, RuleConfig, RuleSetting, Rules, Stage, Step, Trace};
+use rules::{AttributeSetting, Place};
+pub use rules::{Level, RuleConfig, RuleSetting, Rules, Stage, Step, Trace};
 pub use sandbox::SandboxSpec;
 pub use signals::{SignalsSpec, Surface};
 use spec::PluginEntry;

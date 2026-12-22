@@ -155,7 +155,7 @@ pub struct Judging<'a> {
 /// What the runs of the programs of a graph's rules are collected and kept
 /// with, see [`run_batches`].
 #[derive(Default)]
-pub struct Actions {
+pub(crate) struct Actions {
     collecting: bool,
     pending: Vec<Key>,
     ready: HashMap<Key, Batched>,

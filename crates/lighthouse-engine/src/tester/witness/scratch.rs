@@ -16,14 +16,14 @@ const RUST_MANIFEST: &str = "[package]\nname = \"scratch\"\nversion = \"0.0.0\"\
 /// A temporary project that holds the rendered packages. The directory is
 /// removed when it is dropped.
 #[derive(Debug)]
-pub struct Scratch {
+pub(crate) struct Scratch {
     dir: TempDir,
     units: Vec<Unit>,
 }
 
 /// One arrangement of one shape as a package of the project.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Unit {
+pub(crate) struct Unit {
     /// The index of the shape in the list the project was rendered from.
     pub shape: usize,
     pub arrangement: Arrangement,
@@ -36,7 +36,11 @@ pub struct Unit {
 impl Scratch {
     /// Renders every arrangement of every shape as a package of a new
     /// project in `language`; `alphabet` names the hook.
-    pub fn render(language: Language, alphabet: Alphabet, shapes: &[Shape]) -> io::Result<Self> {
+    pub(crate) fn render(
+        language: Language,
+        alphabet: Alphabet,
+        shapes: &[Shape],
+    ) -> io::Result<Self> {
         let dir = tempfile::Builder::new()
             .prefix("lighthouse-witness-")
             .tempdir()?;
@@ -61,7 +65,7 @@ impl Scratch {
     /// The digest of the text that [`render`](Self::render) writes for these
     /// shapes: every package's file names and texts, in order. It identifies
     /// the renderer by what it does, so no version is kept by hand.
-    pub fn digest(language: Language, alphabet: Alphabet, shapes: &[Shape]) -> String {
+    pub(crate) fn digest(language: Language, alphabet: Alphabet, shapes: &[Shape]) -> String {
         let mut hasher = blake3::Hasher::new();
         let mut packages = 0;
         for shape in shapes {
@@ -80,12 +84,12 @@ impl Scratch {
     }
 
     /// The directory of the project.
-    pub fn root(&self) -> &Path {
+    pub(crate) fn root(&self) -> &Path {
         self.dir.path()
     }
 
     /// The packages, in the order they were rendered.
-    pub fn units(&self) -> &[Unit] {
+    pub(crate) fn units(&self) -> &[Unit] {
         &self.units
     }
 }

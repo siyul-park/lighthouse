@@ -21,7 +21,6 @@ mod ignores;
 mod kinds;
 mod model_check;
 mod name;
-pub use name::{SNAKE_CASE, problem as name_problem};
 mod native;
 mod options;
 mod origin;
@@ -36,46 +35,19 @@ mod union;
 mod validate;
 mod walk;
 
-use lighthouse_model::Schema;
-
 pub use attribute::{
     Attribute, AttributeLanguage, AttributeParams, AttributeSpec, AttributeSubject, AttributeValue,
-    CelValue, RESERVED_FIELDS,
+    CelValue,
 };
-pub use attribute_use::{AttributeRef, AttributeUse};
 pub use block::{Block, CheckBlock, FixBlock, Server};
-pub use catalog::load::{Files, load_local, local_dir, local_files};
-pub use catalog::{Catalog, LOCAL_PACK};
-pub use check::{At, CelCheck, Check, CheckKind, Identity, Select, Variable};
-pub use command::CommandCheck;
-pub use edit::KIND as EDIT_KIND;
-pub use env::{Env, base};
-pub use error::Error;
-pub use example::{Example, ExampleFile, ExampleKind, Expect};
 pub use expression::{
-    Anchor, Call, FieldRead, OBJECT, PARAMS, REQUEST, REQUEST_FIELDS, ROOTS, RootReads,
-    TemplatePart, VARIABLES, children, field_reads, free_variables, identifiers, is_empty_list,
-    parse_template, program_calls, program_identifiers, root_reads, variable_reads,
+    Anchor, Call, FieldRead, OBJECT, PARAMS, REQUEST, REQUEST_FIELDS, RootReads, TemplatePart,
+    VARIABLES, children, field_reads, free_variables, identifiers, is_empty_list, parse_template,
+    program_calls, program_identifiers, root_reads, variable_reads,
 };
-pub use files::{Listing, ProjectFiles};
-pub use fix::{CelFix, CommandFix, Fix, FixKind, FixScope, ModelFix, RpcFix};
-pub use generated::markers as generated_markers;
-pub use gitattributes::GitAttributes;
-pub use ignores::matcher as ignore_matcher;
-pub use kinds::{
-    CONFIG, CONTENT, Content, ENTRIES, FILES, Hash, Held, OVERLAY, ROOT, Readable, STAT, Stamped,
-    TREE, VIRTUAL, key, text,
-};
-pub use model_check::ModelCheck;
-pub use native::{Definition, Languages, Native, NativeKind, NativeSpec, Observer};
-pub use options::{LIMIT_ROLES, OptionSchema, OptionType, OptionsSchema, Shape, limit};
+use lighthouse_model::Schema;
 pub use origin::{Mark, Origin, Origins, ReadPath, is_root, is_subject, rooted_in};
 pub use pack::{Pack, Section};
-pub(crate) use pack::{PackSpec, SectionSpec};
-pub use program::{
-    Batching, Cwd, DEFAULT_TIMEOUT, LONG_TIMEOUT, Output, Point, Program, ProgramSpec, Sandbox,
-    Sarif, SarifColumns, Stdin, Stream, file_attribute, request,
-};
 pub use project::{
     BUNDLED, CommandProtocol, Config, DocSpec, Entry, EnvironmentRule, EnvironmentSpec, Evaluation,
     EventsSpec, FILE_NAME, FILE_NAMES, FixEnvironment, FixPolicy, FixSpec, GlobSet, InjectionSpec,
@@ -83,12 +55,38 @@ pub use project::{
     RESERVED_PROVIDERS, Routing, RuleConfig, RuleSetting, Rules, SandboxSpec, SignalsSpec, Stage,
     Step, Surface, TestNamingSpec, Trace, glob_set, is_relative,
 };
-pub use rule::RuleStatus;
-pub use rule::{LanguageSpec, Provenance, Rule, RuleSpec, authored_severity};
-pub use scope::{Scope, Subject};
-pub(crate) use sources::SourceMapSpec;
-pub use sources::anchor;
 pub use walk::{Entries, Kind, RACY_NS, Raw, Stat, Walked, read_entries};
+
+use attribute::RESERVED_FIELDS;
+pub use attribute_use::{AttributeRef, AttributeUse};
+pub use catalog::load::{Files, load_local, local_dir, local_files};
+pub use catalog::{Catalog, LOCAL_PACK};
+pub use check::{At, CelCheck, Check, CheckKind, Identity, Select, Variable};
+pub use command::CommandCheck;
+pub use env::{Env, base};
+pub use error::Error;
+pub use example::{Example, ExampleFile, ExampleKind, Expect};
+pub use files::{Listing, ProjectFiles};
+pub use fix::{CelFix, CommandFix, Fix, FixKind, FixScope, ModelFix, RpcFix};
+pub use generated::markers as generated_markers;
+pub use gitattributes::GitAttributes;
+pub use ignores::matcher as ignore_matcher;
+use kinds::{CONFIG, ENTRIES, Stamped};
+pub use kinds::{
+    CONTENT, Content, FILES, Hash, Held, OVERLAY, ROOT, Readable, STAT, TREE, key, text,
+};
+pub use model_check::ModelCheck;
+pub use native::{Definition, Languages, Native, NativeKind, NativeSpec, Observer};
+pub use options::{LIMIT_ROLES, OptionSchema, OptionType, OptionsSchema, Shape, limit};
+use pack::{PackSpec, SectionSpec};
+pub use program::{
+    Batching, Cwd, Output, Point, Program, ProgramSpec, Sandbox, Sarif, SarifColumns, Stdin,
+    Stream, file_attribute, request,
+};
+pub use rule::{LanguageSpec, Provenance, Rule, RuleSpec, RuleStatus, authored_severity};
+pub use scope::{Scope, Subject};
+use sources::SourceMapSpec;
+pub use sources::anchor;
 
 /// The JSON Schema of every kind this crate defines.
 pub fn descriptors() -> Vec<Schema> {
