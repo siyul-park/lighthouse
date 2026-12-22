@@ -3,7 +3,9 @@
 
 use std::collections::BTreeSet;
 
-use lighthouse_spec::{AttributeSubject, Definition, Env, Languages, Native, Observer};
+use lighthouse_spec::{
+    AttributeSubject, Definition, Env, Languages, Native, NativeKind, NativeSpec, Observer,
+};
 
 fn native(field: &str) -> Native {
     Native {
@@ -11,12 +13,37 @@ fn native(field: &str) -> Native {
         field: field.to_owned(),
         description: "the size".to_owned(),
         schema: serde_json::json!({ "type": "integer" }),
+        kind: NativeKind::Observation,
+        measured: None,
         version: 1,
         capability: None,
         languages: Languages::All,
         citation: "none".to_owned(),
         by: Observer::Host,
     }
+}
+
+#[test]
+fn a_manifest_states_the_kind_of_each_of_its_natives() {
+    let declared = |kind: Option<&str>| {
+        let mut value = serde_json::json!({
+            "subject": "file",
+            "field": "size",
+            "description": "the size",
+            "schema": { "type": "integer" },
+            "citation": "the fixture",
+        });
+        if let Some(kind) = kind {
+            value["kind"] = kind.into();
+        }
+        serde_json::from_value::<NativeSpec>(value)
+    };
+
+    let missing = declared(None).unwrap_err().to_string();
+    let natives = NativeSpec::natives(&[declared(Some("measure")).unwrap()], "p", &[]).unwrap();
+
+    assert!(missing.contains("missing field `kind`"), "{missing}");
+    assert_eq!(natives[0].kind, NativeKind::Measure);
 }
 
 #[test]
@@ -426,5 +453,17 @@ fn a_native_says_the_subject_of_the_nodes_its_value_is() {
     assert_eq!(
         node(serde_json::json!({ "type": "object", "properties": {} })).node(),
         None
+    );
+}
+
+#[test]
+fn a_credited_test_is_its_id_and_whether_it_is_syntactic() {
+    symbol_rule("object.tests.exists(t, !t.syntactic && t.id != '')").unwrap();
+
+    let error = symbol_rule("object.tests.exists(t, t.match == 'exact')").unwrap_err();
+
+    assert!(
+        error.contains("field `match` of `symbol.tests` is not declared"),
+        "{error}"
     );
 }

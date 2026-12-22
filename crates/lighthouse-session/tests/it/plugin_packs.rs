@@ -172,7 +172,7 @@ fn the_project_is_told_a_notice_once_per_session() {
     assert!(baseline::first_telling(dir.path(), "s2", "notice").unwrap());
 }
 
-const NATIVE_MANIFEST: &str = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"lang-x\"\n[spec]\nversion = \"1\"\ncatalog = \"rules\"\n[spec.provides]\nlanguages = [\"x\"]\n[spec.runtime]\ncommand = \"./run\"\n[[spec.attributes]]\nsubject = \"file\"\nfield = \"marker_count\"\ndescription = \"how many markers the file holds\"\nschema = { type = \"integer\" }\ncitation = \"the fixture plugin\"\n";
+const NATIVE_MANIFEST: &str = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"lang-x\"\n[spec]\nversion = \"1\"\ncatalog = \"rules\"\n[spec.provides]\nlanguages = [\"x\"]\n[spec.runtime]\ncommand = \"./run\"\n[[spec.attributes]]\nsubject = \"file\"\nfield = \"marker_count\"\ndescription = \"how many markers the file holds\"\nschema = { type = \"integer\" }\nkind = \"observation\"\ncitation = \"the fixture plugin\"\n";
 
 fn reading(rule: &str, name: &str, field: &str) -> String {
     rule.replace("name: x/a", name).replace(

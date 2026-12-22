@@ -146,6 +146,26 @@
       ],
       "type": "object"
     },
+    "NativeKind": {
+      "description": "Which of the three kinds of value a native is.",
+      "oneOf": [
+        {
+          "const": "observation",
+          "description": "A property or relation the parser, type checker, build configuration or\ntext states directly.",
+          "type": "string"
+        },
+        {
+          "const": "measure",
+          "description": "A metric a publication defines.",
+          "type": "string"
+        },
+        {
+          "const": "closure",
+          "description": "A graph relation of unbounded depth over observations.",
+          "type": "string"
+        }
+      ]
+    },
     "NativeSpec": {
       "additionalProperties": false,
       "description": "One value a plugin states of a node, declared in its manifest as\n`[[spec.attributes]]`.",
@@ -173,6 +193,9 @@
           "pattern": "^[a-z][a-z0-9]*(_(?![0-9]+(_|$))[a-z0-9]+)*$",
           "type": "string"
         },
+        "kind": {
+          "$ref": "#/$defs/NativeKind"
+        },
         "schema": {
           "description": "The JSON Schema of the value."
         },
@@ -193,7 +216,8 @@
         "field",
         "description",
         "schema",
-        "citation"
+        "citation",
+        "kind"
       ],
       "type": "object"
     },

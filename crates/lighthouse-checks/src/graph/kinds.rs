@@ -95,7 +95,7 @@ pub enum Entry {
     Data(Option<Data>),
     Used(Used),
     Bool(bool),
-    Credited(Credited),
+    Credited(Arc<Credited>),
 }
 
 /// The sorts of aggregate.
@@ -197,7 +197,7 @@ impl Queries for Pull<'_> {
             Entry::Data(v) => Arc::new(v.clone()),
             Entry::Used(v) => Arc::new(v.clone()),
             Entry::Bool(v) => Arc::new(*v),
-            Entry::Credited(v) => Arc::new(v.clone()),
+            Entry::Credited(v) => v.clone(),
         })
     }
 }
@@ -370,7 +370,9 @@ fn index(graph: &Graph, (name, key): &(String, String)) -> Result<Entry, Error> 
         let view = View::new(graph, &held)?;
         let (prefix, modules) = credit_of(key);
         let found = credited(&view, prefix, &modules);
-        return view.failure().map_or(Ok(Entry::Credited(found)), Err);
+        return view
+            .failure()
+            .map_or(Ok(Entry::Credited(Arc::new(found))), Err);
     }
     let sort = Sort::of(name).ok_or_else(|| failed(format!("`{name}` is no index")))?;
     let aggregate = graph.query(&AGGREGATE, &sort)?;

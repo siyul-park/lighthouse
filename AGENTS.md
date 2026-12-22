@@ -32,7 +32,7 @@ target/release/lighthouse docs generate --reference  # rewrite the generated doc
 | --- | --- | --- |
 | Any change: steps, review, report | [docs/workflow.md](docs/workflow.md) | `make fast` |
 | Design or test structure, and why | [docs/principles](docs/principles), then [docs/rules.md](docs/rules.md) | `lighthouse check .` |
-| A rule, its check or examples | [docs/rule-pipeline.md](docs/rule-pipeline.md), [docs/rules/attributes.md](docs/rules/attributes.md), [docs/rules/cel-functions.md](docs/rules/cel-functions.md) | `lighthouse rule test <id>` |
+| A rule, its check or examples | [docs/rule-pipeline.md](docs/rule-pipeline.md), [where a value belongs](docs/rule-pipeline.md#where-a-value-belongs), [docs/rules/attributes.md](docs/rules/attributes.md), [docs/rules/cel-functions.md](docs/rules/cel-functions.md) | `lighthouse rule test <id>` |
 | A generated document, its template | [docs/templates.md](docs/templates.md) | `lighthouse docs check` |
 | A fix | [docs/fixer-spec.md](docs/fixer-spec.md), [docs/rules/fix-operations.md](docs/rules/fix-operations.md) | `cargo test -p lighthouse-engine` |
 | A crate | its `README.md`; layers in [docs/architecture.md](docs/architecture.md#crates) | `cargo test -p <crate>` |

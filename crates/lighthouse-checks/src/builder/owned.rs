@@ -61,7 +61,7 @@ pub fn owned(model: &dyn Model, ws: &Workspace) -> BTreeMap<SymbolId, Vec<Symbol
         let naming = conventions
             .entry(language.to_owned())
             .or_insert_with(|| Tests::alone(ws.test_naming(language), model));
-        for (case, _) in naming.credited_tests(symbol) {
+        for case in naming.credited_tests(symbol) {
             if !reaches(model, case, symbol) {
                 continue;
             }
