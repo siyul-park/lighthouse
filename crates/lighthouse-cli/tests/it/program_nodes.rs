@@ -317,3 +317,90 @@ fn an_edit_of_a_replaced_module_starts_the_programs_again() {
 
     assert_eq!(found.0, Some(1), "{}", found.1);
 }
+
+/// The exit code of a check run with the host variable `LH_PROBE` as `value`.
+fn check_with(dir: &Path, value: &str) -> Option<i32> {
+    lighthouse(dir)
+        .env("LH_PROBE", value)
+        .args(["check", "--no-store"])
+        .output()
+        .unwrap()
+        .status
+        .code()
+}
+
+/// A project whose one rule is `yaml` as `local/host`, its program failing
+/// unless `PROBE` is `ok`, and `set` as its configuration.
+fn hosted(probes: &Probes, yaml: &str, set: &str) {
+    let dir = probes.dir.path();
+    configured(dir, "", set);
+    fs::remove_file(dir.join(".lighthouse/rules/steady.yaml")).unwrap();
+    fs::remove_file(dir.join(".lighthouse/rules/flaky.yaml")).unwrap();
+    write(dir, ".lighthouse/rules/host.yaml", yaml);
+    write(
+        dir,
+        "tools/host.sh",
+        &format!(
+            "echo run >> \"{}\"\ntest \"$PROBE\" = ok || {{ echo 'a.txt:1: not ok'; exit 1; }}\n",
+            probes.outside.path().join("host.log").display()
+        ),
+    );
+}
+
+const ITEMS: &str = "  params:\n    properties:\n      items: { type: array, default: [], description: Items., items: { type: object } }\n";
+
+#[test]
+fn a_report_is_not_recalled_when_a_program_env_takes_a_variable_of_the_host() {
+    let probes = probes();
+    let env = "    output: status\n    env: { PROBE: \"${LH_PROBE}\" }\n";
+    let yaml = status("host", "tools/host.sh", "").replace("    output: status\n", env);
+    hosted(&probes, &yaml, "\"local/host\" = \"error\"\n");
+    let dir = probes.dir.path();
+
+    assert_eq!(check_with(dir, "ok"), Some(0));
+    assert_eq!(check_with(dir, "bad"), Some(1));
+}
+
+#[test]
+fn a_report_is_not_recalled_when_a_matrix_item_takes_a_variable_of_the_host() {
+    let probes = probes();
+    let yaml = status("host", "tools/host.sh", ITEMS);
+    let set = "\"local/host\" = { level = \"error\", params = { items = [{ PROBE = \"${LH_PROBE}\" }] } }\n";
+    hosted(&probes, &yaml, set);
+    let dir = probes.dir.path();
+
+    assert_eq!(check_with(dir, "ok"), Some(0));
+    assert_eq!(check_with(dir, "bad"), Some(1));
+}
+
+#[test]
+fn a_finding_of_a_kept_program_is_not_recalled_when_its_matrix_takes_a_variable() {
+    let probes = probes();
+    let yaml = status("host", r#"tools/host.sh, "{{ request.files }}""#, ITEMS)
+        .replace("subject: project", "subject: file")
+        .replace(
+            "    matrix: items\n",
+            "    matrix: items\n    independent: true\n",
+        );
+    let set = "\"local/host\" = { level = \"error\", params = { items = [{ PROBE = \"${LH_PROBE}\" }] } }\n";
+    hosted(&probes, &yaml, set);
+    let dir = probes.dir.path();
+
+    assert_eq!(check_with(dir, "bad"), Some(1));
+    assert_eq!(check_with(dir, "ok"), Some(0));
+}
+
+#[test]
+fn a_report_of_a_program_with_a_fixed_env_is_recalled() {
+    let probes = probes();
+    let env = "    output: status\n    env: { PROBE: ok }\n";
+    let yaml = status("host", "tools/host.sh", "").replace("    output: status\n", env);
+    hosted(&probes, &yaml, "\"local/host\" = \"error\"\n");
+    let dir = probes.dir.path();
+
+    assert_eq!(check_with(dir, "ok"), Some(0));
+    assert_eq!(check_with(dir, "bad"), Some(0));
+
+    let ran = fs::read_to_string(probes.outside.path().join("host.log")).unwrap();
+    assert_eq!(ran.lines().count(), 1);
+}

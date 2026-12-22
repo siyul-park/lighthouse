@@ -5,7 +5,7 @@ use super::judging::Judgment;
 use super::*;
 use lighthouse_graph::Durability;
 use lighthouse_model::ucm::{Held, Model, View};
-use lighthouse_plugin::{PROJECT_STATE, THIS_RUN};
+use lighthouse_plugin::{PROJECT_STATE, Runtime, THIS_RUN};
 use lighthouse_protocol::hash::Hasher;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -91,11 +91,6 @@ impl Engine {
         // read, which a program may read too.
         project.update(&run.timings.answers);
         graph.set_input(&PROJECT_STATE, &(), project.hex(), Durability::Volatile)?;
-        let unstated: BTreeSet<&str> = selected
-            .iter()
-            .filter(|rule| rule.reads_project())
-            .map(|rule| rule.manifest().id.as_str())
-            .collect();
         // A program may ask for another value at every run.
         if selected
             .iter()
@@ -106,12 +101,13 @@ impl Engine {
                 .unwrap_or_default();
             graph.set_input(&THIS_RUN, &(), format!("{now:?}"), Durability::Volatile)?;
         }
+        // Of this run alone, not of one that failed before it.
+        Runtime::of(graph)?.take_unkept();
         let plan = self.plan(&judgment, false)?;
         let reads = plan.nodes();
         let started = Instant::now();
         self.judging_inputs(graph, &plan, &judgment)?;
         run.timings.commands = started.elapsed();
-        let unkept;
         {
             let scene = Scene {
                 workspace: &workspace,
@@ -124,12 +120,6 @@ impl Engine {
                 graph,
             };
             let (found, unsettled) = self.collect(&scene, plan, &mut run)?;
-            // Before the paths reported cut them: a finding outside them is as
-            // much one that something unseen may have caused.
-            unkept = found
-                .iter()
-                .chain(&run.reviews)
-                .any(|d| unstated.contains(d.rule_id.as_str()));
             let started = Instant::now();
             let held = Held::default();
             let view = View::new(graph, &held)?;
@@ -153,8 +143,10 @@ impl Engine {
         run.reported = scopes.0.clone();
         // A run with a gap its key does not decide is not the report of the
         // project: the next one tries again.
-        // Nor is one of a run in which a program that does not say what it
-        // reads found something: it is asked again.
+        // Nor is one of a run in which a rule said its answer is not to be
+        // kept (a program that takes a variable of the host, or that found
+        // something and does not say what it reads): it is asked again.
+        let unkept = Runtime::of(graph)?.take_unkept();
         if let Some(reporting) = reporting
             .as_ref()
             .filter(|_| !run.has_unkeyed_gap() && !unkept)

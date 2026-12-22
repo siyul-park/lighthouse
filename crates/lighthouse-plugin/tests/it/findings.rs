@@ -16,8 +16,9 @@ use lighthouse_model::{
 };
 use lighthouse_plugin::{
     Analyzer, AnalyzerContext, AnalyzerManifest, COMMAND, Context, Directives, Error, FINDINGS,
-    Findings, Judged, Judging, NoModels, Plugin, PluginManifest, Registry, Rule, RuleManifest,
-    Runtime, Workspace, judge, quiet_report, run_batches, set_judged, set_run, state_report,
+    Findings, Judged, Judging, NoModels, Plugin, PluginManifest, Queries, Registry, Rule,
+    RuleManifest, Runtime, THIS_RUN, Workspace, judge, quiet_report, run_batches, set_judged,
+    set_run, state_report,
 };
 use serde_json::Value;
 
@@ -269,6 +270,21 @@ fn queries_answer_the_kinds_of_the_graph() {
     let graph = graph();
 
     assert!(lighthouse_plugin::queries(&graph).is_ok());
+}
+
+#[test]
+fn take_unkept() {
+    let graph = graph();
+    let runtime = Runtime::of(&graph).unwrap();
+    assert!(!runtime.take_unkept());
+
+    lighthouse_plugin::queries(&graph)
+        .unwrap()
+        .pull(THIS_RUN.name(), "")
+        .unwrap();
+
+    assert!(runtime.take_unkept());
+    assert!(!runtime.take_unkept());
 }
 
 #[test]
