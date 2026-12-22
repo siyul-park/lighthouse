@@ -15,7 +15,6 @@ symbol.file v1 {"type":"string"}
 symbol.file_stem v1 {"type":"string"}
 symbol.module v1 {"type":"string"}
 symbol.language v1 {"type":"string"}
-symbol.module_forms v1 {"items":{"type":"object"},"type":"array"}
 symbol.test v1 {"type":"boolean"}
 symbol.file_test v1 {"type":"boolean"}
 symbol.generated v1 {"type":"boolean"}

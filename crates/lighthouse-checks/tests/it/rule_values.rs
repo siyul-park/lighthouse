@@ -95,3 +95,58 @@ fn a_banner_is_comment_lines_of_rules_and_region_marks_only() {
     );
     assert_eq!(found[1].3["comment"], json!("// ---- helpers ----"));
 }
+
+const QUALIFIER: &str = "design/no-redundant-qualifier";
+
+/// The message of the qualifier finding of an exported type `symbol` in a Go
+/// package of the directory `dir` whose clause names it `package`.
+fn qualified(dir: &str, package: &str, symbol: &str) -> Vec<String> {
+    let path = format!("{dir}/a.go");
+    let source = format!("package {package}\n\ntype {symbol} struct{{}}\n");
+    findings(
+        QUALIFIER,
+        &[("go.mod", "module example.com/app\n"), (&path, &source)],
+    )
+    .into_iter()
+    .map(|f| f.2)
+    .collect()
+}
+
+fn repeats(name: &str, module: &str) -> Vec<String> {
+    vec![format!(
+        "type {name} repeats its module name `{module}`; callers already write it"
+    )]
+}
+
+#[test]
+fn a_name_repeats_the_words_of_its_module_name_however_the_module_is_spelled() {
+    for (module, symbol) in [
+        ("HTTPServer", "HTTPServerOptions"),
+        ("aBCd", "A_BCdOptions"),
+        ("_x_", "XOptions"),
+        ("v2Beta", "V2BetaOptions"),
+        ("snake_case", "SnakeCaseOptions"),
+    ] {
+        assert_eq!(
+            qualified("p", module, symbol),
+            repeats(symbol, module),
+            "{module}"
+        );
+    }
+}
+
+#[test]
+fn the_declared_name_is_asked_before_the_last_segment_of_the_path() {
+    assert_eq!(
+        qualified("my-mod", "other", "MyModOptions"),
+        repeats("MyModOptions", "my-mod")
+    );
+    assert_eq!(
+        qualified("my-mod", "other", "OtherOptions"),
+        repeats("OtherOptions", "other")
+    );
+    assert_eq!(
+        qualified("my-mod", "other", "Options"),
+        Vec::<String>::new()
+    );
+}

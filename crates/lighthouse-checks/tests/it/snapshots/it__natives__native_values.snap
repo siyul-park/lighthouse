@@ -112,16 +112,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "language": "go",
     "line": 4,
     "module": "m",
-    "module_forms": [
-      {
-        "key": "m",
-        "name": "m"
-      },
-      {
-        "key": "m",
-        "name": "m"
-      }
-    ],
     "name": "Run",
     "name_key": "run",
     "owner_key": "",
@@ -490,16 +480,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       "statements": 1
     },
     "module": "m",
-    "module_forms": [
-      {
-        "key": "m",
-        "name": "m"
-      },
-      {
-        "key": "m",
-        "name": "m"
-      }
-    ],
     "name": "Put",
     "name_key": "put",
     "next": {
@@ -595,16 +575,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "statements": 0
   },
   "symbol.module": "m",
-  "symbol.module_forms": [
-    {
-      "key": "m",
-      "name": "m"
-    },
-    {
-      "key": "m",
-      "name": "m"
-    }
-  ],
   "symbol.name": "Store",
   "symbol.name_key": "store",
   "symbol.next": {

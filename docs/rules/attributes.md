@@ -93,7 +93,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `members` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `metrics` | native | measure | `{"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"depth":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}` | all |  | McCabe 1976, A Complexity Measure; Campbell 2018, Cognitive Complexity (SonarSource); Henry and Kafura 1981, Software Structure Metrics Based on Information Flow; ESLint, max-lines-per-function, max-statements, max-depth and max-params | 3 | host |
 | `module` | native | observation | `{"type":"string"}` | all |  | The Go Programming Language Specification, Package clause; The Rust Reference, Modules | 1 | host |
-| `module_forms` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
 | `movable` | cel |  |  | all |  |  |  | design/movable |
 | `name` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
 | `name_key` | native | measure | `{"type":"string"}` | all |  | Butler et al. 2011, Improving the tokenisation of identifier names (ECOOP) | 1 | host |
@@ -165,7 +164,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `members`: the members of a type
 - `metrics`: size and complexity measures of the body, with `measured` telling whether an analyzer made them; `fan_in` and `fan_out` count direct calls among the functions and methods of its module, `fan_in` without calls from test code
 - `module`: the module the declaration belongs to
-- `module_forms`: the spellings of the module name, each with its key
 - `movable`: Whether a function could be declared elsewhere: a private free function that production code calls, that is no constructor, entry point or value, and whose signature names no type outside the project and returns no text.
 - `name`: the declared name
 - `name_key`: the `words` of the name joined by `_`

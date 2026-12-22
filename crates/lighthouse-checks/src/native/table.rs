@@ -136,14 +136,6 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::Symbol,
-        "module_forms",
-        r#"{"type":"array","items":{"type":"object"}}"#,
-        "the spellings of the module name, each with its key",
-        PENDING,
-        NativeKind::Observation,
-    ),
-    row(
-        AttributeSubject::Symbol,
         "test",
         r#"{"type":"boolean"}"#,
         "whether the declaration is part of a test",
