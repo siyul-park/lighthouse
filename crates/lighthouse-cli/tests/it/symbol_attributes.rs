@@ -6,6 +6,9 @@ use tempfile::TempDir;
 
 use crate::{cache_fixtures::write, mcp::Client};
 
+/// A language, the files of a project in it and the values expected.
+type Case<'a> = (&'a str, &'a [(&'a str, &'a str)], &'a [&'a str]);
+
 const PROBE: &str = "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: { subject: symbol, tests: include }\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n    select: symbol\n    where: VALUE != ''\n    message: '{{ object.name }}={{ VALUE }}'\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
 
 /// What `field` says of each declaration of `files` that it says anything of,
@@ -75,7 +78,7 @@ fn a_test_role_is_read_as_the_language_states_it() {
     let go = "package sample\n\nimport \"testing\"\n\nconst limit = 1\n\ntype row struct{ n int }\n\nfunc check(tb testing.TB) {}\n\nfunc build() row { return row{} }\n\nfunc TestIt(t *testing.T) {}\n";
     let typescript = "import { equal as same } from \"node:assert/strict\";\nimport { expect } from \"chai\";\n\nconst LIMIT = 1;\n\nfunction aliased(): void {\n  same(1, LIMIT);\n}\n\nfunction expecting(): void {\n  expect(1).to.equal(1);\n}\n\nfunction build(): number {\n  return 1;\n}\n";
     let python = "LIMIT = 1\n\n\ndef check(value):\n    assert value\n\n\ndef raising(value):\n    with pytest.raises(ValueError):\n        value()\n\n\ndef build():\n    return 1\n\n\nclass Plain:\n    pass\n\n\nclass TestOuter:\n    def test_one(self):\n        check(1)\n";
-    let cases: [(&str, &[(&str, &str)], &[&str]); 3] = [
+    let cases: [Case<'_>; 3] = [
         (
             "go",
             &[

@@ -86,7 +86,6 @@ impl Plugin for Fixture {
                     snake_case: true,
                     ..TestNaming::default()
                 },
-                ..Conventions::default()
             },
             ..LanguageManifest::new("python", vec!["**/*.pyu".to_owned()])
         };
