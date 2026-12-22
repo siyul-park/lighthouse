@@ -11,7 +11,7 @@ use std::{
 
 use lighthouse_engine::{Engine, cache};
 use lighthouse_protocol::hash::Hasher;
-use lighthouse_rpc::{Started, discover, search_dirs};
+use lighthouse_rpc::{Found, Started, discover, search_dirs};
 use lighthouse_spec::{Config, local_files};
 use lighthouse_store::Store;
 
@@ -49,8 +49,10 @@ struct Loaded {
 struct Stamp {
     /// The files [`watch`] reads.
     watched: String,
-    /// The files in the project that its programs name.
-    programs: String,
+    /// The files in the project that its programs name, and the plugins it
+    /// lists, those named by a `path` among them, which [`watch`] does not
+    /// look for.
+    named: String,
     /// The size limit of the cache, which the engine is built with.
     limit: u64,
 }
@@ -179,14 +181,17 @@ impl Loaded {
 
 impl Stamp {
     fn of(session: &Session, watched: String) -> Self {
-        let mut programs = Hasher::new();
+        let mut named = Hasher::new();
         for file in &session.program_files {
-            programs.update(file.as_os_str().as_encoded_bytes());
-            programs.update(fs::read(file).unwrap_or_default());
+            named.update(file.as_os_str().as_encoded_bytes());
+            named.update(fs::read(file).unwrap_or_default());
+        }
+        for plugin in &session.plugins {
+            stamp_plugin(&mut named, plugin);
         }
         Self {
             watched,
-            programs: programs.hex(),
+            named: named.hex(),
             limit: cache_limit(),
         }
     }
@@ -222,12 +227,7 @@ fn held<'a>(session: &Session, limit: u64, slot: &'a mut Option<Held>) -> Result
 /// looked for. A file that cannot be read is part of it by the reason.
 fn watch(dir: &Path, config: Option<&Path>, user: &User) -> String {
     let mut hash = Hasher::new();
-    let mut field = |name: &str, value: &[u8]| {
-        hash.update(name);
-        hash.update(value.len().to_le_bytes());
-        hash.update(value);
-    };
-    field("dir", dir.as_os_str().as_encoded_bytes());
+    field(&mut hash, "dir", dir.as_os_str().as_encoded_bytes());
     let file = config
         .map(Path::to_owned)
         .or_else(|| dir.ancestors().find_map(Config::file_in));
@@ -235,46 +235,62 @@ fn watch(dir: &Path, config: Option<&Path>, user: &User) -> String {
         (None, Some(file)) => file.parent().unwrap_or(dir),
         _ => dir,
     };
-    field("root", root.as_os_str().as_encoded_bytes());
+    field(&mut hash, "root", root.as_os_str().as_encoded_bytes());
     for path in file
         .iter()
         .map(PathBuf::as_path)
         .chain(user.file.as_deref())
         .chain([environment::local_file(root).as_path()])
     {
-        field("file", path.as_os_str().as_encoded_bytes());
-        field("text", &read(path));
+        field(&mut hash, "file", path.as_os_str().as_encoded_bytes());
+        field(&mut hash, "text", &read(path));
     }
     match local_files(root) {
         Ok(Some(files)) => {
             for (name, text) in files {
-                field("rule", name.as_bytes());
-                field("text", text.as_bytes());
+                field(&mut hash, "rule", name.as_bytes());
+                field(&mut hash, "text", text.as_bytes());
             }
         }
-        Ok(None) => field("rules", b"none"),
-        Err(e) => field("rules", e.to_string().as_bytes()),
+        Ok(None) => field(&mut hash, "rules", b"none"),
+        Err(e) => field(&mut hash, "rules", e.to_string().as_bytes()),
     }
     match discover(&search_dirs(root, user.plugins.as_deref())) {
         Ok(found) => {
-            for plugin in found.found {
-                field("plugin", plugin.dir.as_os_str().as_encoded_bytes());
-                field("manifest", format!("{:?}", plugin.resource).as_bytes());
-                field(
-                    "program",
-                    plugin.program_stamp().unwrap_or_default().as_bytes(),
-                );
-                if let Some(catalog) = plugin.catalog_dir() {
-                    field("catalog", stamp_tree(&catalog).as_bytes());
-                }
+            for plugin in &found.found {
+                stamp_plugin(&mut hash, plugin);
             }
             for broken in found.broken {
-                field("broken", broken.to_string().as_bytes());
+                field(&mut hash, "broken", broken.to_string().as_bytes());
             }
         }
-        Err(e) => field("plugins", e.to_string().as_bytes()),
+        Err(e) => field(&mut hash, "plugins", e.to_string().as_bytes()),
     }
     hash.hex()
+}
+
+/// Adds `value` under `name`, told apart from what comes before and after.
+fn field(hash: &mut Hasher, name: &str, value: &[u8]) {
+    hash.update(name);
+    hash.update(value.len().to_le_bytes());
+    hash.update(value);
+}
+
+/// Adds what loading takes from one plugin: where it is, its manifest, and
+/// the builds of its program and catalog.
+fn stamp_plugin(hash: &mut Hasher, plugin: &Found) {
+    field(hash, "plugin", plugin.dir.as_os_str().as_encoded_bytes());
+    let manifest = plugin.manifest_path();
+    field(
+        hash,
+        "manifest",
+        &manifest.map_or_else(Vec::new, |p| read(&p)),
+    );
+    let program = plugin.program_stamp().unwrap_or_default();
+    field(hash, "program", program.as_bytes());
+    if let Some(catalog) = plugin.catalog_dir() {
+        field(hash, "catalog", stamp_tree(&catalog).as_bytes());
+    }
 }
 
 /// The content of a file, or why it has none.

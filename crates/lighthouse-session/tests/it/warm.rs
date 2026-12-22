@@ -1,6 +1,8 @@
 //! A project kept loaded between requests: it answers as a cold load does,
 //! and sees what changed on disk between them.
 
+use std::sync::Arc;
+
 use lighthouse_engine::ModelOptions;
 use lighthouse_report::Format;
 use lighthouse_session::environment::User;
@@ -110,6 +112,44 @@ fn warm_check() {
         })
         .unwrap();
     assert_eq!(uncached.render(Format::Text, None), warned);
+}
+
+#[test]
+fn a_change_to_a_plugin_listed_by_path_loads_the_project_again() {
+    let dir = project("error");
+    let manifest = "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"p\"\n[spec]\nversion = \"0\"\ncatalog = \"rules\"\n[spec.runtime]\ncommand = \"./run\"\n";
+    let pack = "apiVersion: lighthouse/v1alpha1\nkind: Pack\nmetadata: {name: p}\nspec: {title: P, intro: none, sections: []}\n";
+    write(dir.path(), "tool/lighthouse-plugin.toml", manifest);
+    write(dir.path(), "tool/rules/p/pack.yaml", pack);
+    write(dir.path(), "tool/run", "a");
+    write(
+        dir.path(),
+        "lighthouse.toml",
+        &lighthouse_test_support::project("plugins = [{ id = \"p\", path = \"tool\" }]\n"),
+    );
+    let mut warm = Warm::new(User::default());
+    let mut catalog = || warm.session((dir.path(), None), true).unwrap().catalog;
+
+    let mut loaded = catalog();
+    assert!(Arc::ptr_eq(&loaded, &catalog()), "nothing changed");
+
+    for (file, text) in [
+        ("tool/run", "b".to_owned()),
+        (
+            "tool/lighthouse-plugin.toml",
+            manifest.replace("\"0\"", "\"1\""),
+        ),
+        (
+            "tool/rules/p/pack.yaml",
+            pack.replace("title: P", "title: Q"),
+        ),
+    ] {
+        write(dir.path(), file, &text);
+        let again = catalog();
+
+        assert!(!Arc::ptr_eq(&loaded, &again), "{file}");
+        loaded = again;
+    }
 }
 
 #[test]

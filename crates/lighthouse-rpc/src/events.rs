@@ -251,7 +251,8 @@ impl Reading {
         for call in calls {
             if found.kept + call.len() <= MAX_EVENTS {
                 found.kept += call.len();
-                let hidden = call.into_iter().map(|event| self.hide(event));
+                let scrub = |text: &str| (self.scrub)(text);
+                let hidden = call.into_iter().map(|event| self::scrubbed(event, scrub));
                 found.calls.push(hidden.collect());
             } else {
                 found.dropped += call.len();
@@ -272,17 +273,6 @@ impl Reading {
             found.past += 1;
         }
         MAX_EVENTS - found.kept + 1
-    }
-
-    /// `event` with the secrets hidden in what it carries.
-    fn hide(&self, event: ToolEvent) -> ToolEvent {
-        let hide = |text: Option<String>| text.map(|t| (self.scrub)(&t));
-        ToolEvent {
-            path: hide(event.path),
-            pattern: hide(event.pattern),
-            command: hide(event.command),
-            ..event
-        }
     }
 }
 
@@ -441,6 +431,17 @@ impl Roots {
                 .collect::<Vec<_>>()
                 .join("/")
         })
+    }
+}
+
+/// `event` with the secrets hidden in what it carries, as `scrub` hides them.
+pub(crate) fn scrubbed(event: ToolEvent, scrub: impl Fn(&str) -> String) -> ToolEvent {
+    let hide = |text: Option<String>| text.map(|t| scrub(&t));
+    ToolEvent {
+        path: hide(event.path),
+        pattern: hide(event.pattern),
+        command: hide(event.command),
+        ..event
     }
 }
 

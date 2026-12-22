@@ -506,7 +506,7 @@ pub fn overlay(session: &Session, target: Target) -> Result<(Session, String)> {
                 );
             }
             let local = layer(session, &name, &document)?;
-            (session.overlaid(local)?, id)
+            (session.with_local(Some(local))?, id)
         }
     };
     if !active_rules(&candidate)?.contains(&id) {

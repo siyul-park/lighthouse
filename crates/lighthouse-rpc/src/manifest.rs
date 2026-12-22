@@ -46,6 +46,11 @@ impl Found {
         &self.resource.metadata.name
     }
 
+    /// The manifest file in [`dir`](Self::dir); `None` once it is gone.
+    pub fn manifest_path(&self) -> Option<PathBuf> {
+        file_in(&self.dir)
+    }
+
     /// The directory of the plugin's rule catalog, when it ships one.
     pub fn catalog_dir(&self) -> Option<PathBuf> {
         self.resource
@@ -83,7 +88,7 @@ impl Found {
     }
 
     /// The executable and its arguments, as they are started.
-    pub(crate) fn argv(&self) -> Vec<String> {
+    pub fn argv(&self) -> Vec<String> {
         self.command_path()
             .map(|command| command.to_string_lossy().into_owned())
             .into_iter()
@@ -217,24 +222,26 @@ pub fn load(dir: &Path) -> Result<Found, Error> {
         source,
     })?;
     let label = path.display().to_string();
-    let manifest = |message: String| Error::Manifest {
+    // The errors of reading a document name its file already.
+    let invalid = |message: String| Error::Manifest {
         path: path.clone(),
         message,
     };
+    let in_file = |message: String| invalid(format!("{label}: {message}"));
     let format = Format::of_path(&path).unwrap_or(Format::Toml);
-    let mut docs = documents(format, &label, &text).map_err(|e| manifest(e.to_string()))?;
+    let mut docs = documents(format, &label, &text).map_err(|e| invalid(e.to_string()))?;
     if docs.len() != 1 {
-        return Err(manifest(format!(
+        return Err(in_file(format!(
             "expected one Plugin document, found {}",
             docs.len()
         )));
     }
     let resource =
-        resource::<PluginSpec>(&label, &docs.remove(0)).map_err(|e| manifest(e.to_string()))?;
+        resource::<PluginSpec>(&label, &docs.remove(0)).map_err(|e| invalid(e.to_string()))?;
     resource
         .spec
         .natives(&resource.metadata.name)
-        .map_err(manifest)?;
+        .map_err(in_file)?;
     Ok(Found {
         resource,
         dir: dir.to_owned(),

@@ -11,7 +11,8 @@ pub enum Error {
         path: PathBuf,
         source: std::io::Error,
     },
-    #[error("{}: {message}", path.display())]
+    /// `message` names the file.
+    #[error("{message}")]
     Manifest { path: PathBuf, message: String },
     #[error("plugin `{id}` is provided more than once: {}", places.join(", "))]
     Conflict { id: String, places: Vec<String> },

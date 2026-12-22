@@ -4,14 +4,12 @@ The process-plugin adapter, wire to core. Layer L2. Never: engine.
 
 Providers that run as processes: discovers and starts plugin processes, adapts them to `Plugin` and `ModelClient` over the protocol, and runs a model that is any program.
 
-**Depends on:** `lighthouse-model`, `lighthouse-plugin`, `lighthouse-process`, `lighthouse-protocol`, `lighthouse-spec`.
-
 ## Entry points
 
 - `register`: starts every plugin `lighthouse.toml` lists and puts it in the `Registry`.
-- `search_dirs`, `discover`, `load`, `parse`: finding and reading `lighthouse-plugin.toml`.
+- `listed`: the manifests of the plugins a project lists, read without starting them; `search_dirs`, `discover`, `load`: finding and reading any `lighthouse-plugin.toml`.
 - `RpcPlugin`: `connect` runs the handshake; `languages()` and the models it offers.
-- `Command`: a `ModelClient` over a program that reads System One on stdin (classification), or a brief as plain text (edit).
+- `CommandModel`: a `ModelClient` over a program that reads System One on stdin (classification), or a brief as plain text (edit).
 - `Provides`, `Runtime`, `PluginSpec`: the manifest kind; `descriptors()` gives its schema.
 
 ## Invariants

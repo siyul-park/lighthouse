@@ -481,3 +481,25 @@ fn a_key_that_is_not_set_fails_the_run_naming_the_variable() {
         "{error}"
     );
 }
+
+#[test]
+fn a_program_the_directory_does_not_hold_is_not_read_from_the_working_directory() {
+    // The working directory of this test holds a `Cargo.toml`.
+    let holds = tempfile::tempdir().unwrap();
+    let lacks = tempfile::tempdir().unwrap();
+    std::fs::copy("Cargo.toml", holds.path().join("Cargo.toml")).unwrap();
+    let version = |dir: &std::path::Path| {
+        let command = CommandModel::new(
+            &lighthouse_test_support::cel(),
+            dir,
+            "p/m",
+            "m",
+            &provider(r#"["Cargo.toml"]"#),
+            &Policy::default(),
+            host,
+        );
+        command.unwrap().manifest().version.clone()
+    };
+
+    assert_ne!(version(holds.path()), version(lacks.path()));
+}
