@@ -16,6 +16,7 @@ mod tools;
 
 pub mod cache;
 
+pub use directives::first_code_line;
 pub use engine::{
     CommandModels, Conflicts, Contradicted, Contradictions, EXIT_INCOMPLETE, Engine, Environment,
     FailOn, Found, Gaps, ModelOptions, Orders, Outcome, Overlays, Place, Run, active,

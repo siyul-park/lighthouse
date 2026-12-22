@@ -15,9 +15,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use lighthouse_engine::{Engine, Outcome, Overlays};
+use lighthouse_engine::{Engine, Outcome, Overlays, first_code_line};
 use lighthouse_model::{Diagnostic, SuppressionKind, SuppressionStatus};
-use lighthouse_protocol::Comments;
 use lighthouse_store::FindingRecord;
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -146,7 +145,8 @@ impl Target {
             ));
         }
         let at = if file_form {
-            first_code(&lines, syntax)
+            let line = first_code_line(&before.project, Path::new(file), &text, Some(syntax));
+            (line as usize - 1).min(lines.len())
         } else {
             line.checked_sub(1)
                 .filter(|at| *at < lines.len())
@@ -402,48 +402,6 @@ fn in_fence(lines: &[&str], line: usize) -> bool {
         };
     }
     false
-}
-
-/// The index of the first line that is neither blank nor comment; after the
-/// front matter when a block-only language (Markdown) starts with one.
-fn first_code(lines: &[&str], syntax: &Comments) -> usize {
-    if syntax.line_comment.is_none()
-        && lines.first().is_some_and(|l| l.trim_end() == "---")
-        && let Some(end) = lines
-            .iter()
-            .skip(1)
-            .position(|l| matches!(l.trim_end(), "---" | "..."))
-    {
-        return end + 2;
-    }
-    let mut closing: Option<&str> = None;
-    for (at, line) in lines.iter().enumerate() {
-        let text = line.trim();
-        if let Some(close) = closing {
-            if text.contains(close) {
-                closing = None;
-            }
-            continue;
-        }
-        if text.is_empty()
-            || syntax
-                .line_comment
-                .as_ref()
-                .is_some_and(|t| text.starts_with(t.as_str()))
-        {
-            continue;
-        }
-        if let Some([open, close]) = &syntax.block_comment
-            && let Some(rest) = text.strip_prefix(open.as_str())
-        {
-            if !rest.contains(close.as_str()) {
-                closing = Some(close);
-            }
-            continue;
-        }
-        return at;
-    }
-    lines.len()
 }
 
 /// Whether the line at `at` starts a block of a block-only language: after a

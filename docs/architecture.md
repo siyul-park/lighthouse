@@ -608,8 +608,8 @@ the marker (the description follows ESLint's ` -- `):
 
 Ids are separated by commas and the reason follows ` -- `, as in ESLint
 (`lighthouse:disable-next-line design/a, design/b -- why`). "The top of a file"
-is above the first line that is neither blank nor a comment, so a header
-comment may precede the directive and an import may not. A documentation
+is above the first line that is neither blank, a comment nor the front matter
+of a Markdown document, so a header comment may precede the directive and an import may not. A documentation
 comment (`///`, `//!`, `/** */`) never holds a directive. A directive is a comment of the
 language it is in, so the tokens are the language's own: `//` in Go, Rust and TypeScript, `#` in
 Python, TOML and YAML, and in Markdown an HTML comment on a line of its own, above the block it is about

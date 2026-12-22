@@ -214,6 +214,27 @@ fn a_markdown_file_gets_an_own_line_comment_after_its_front_matter() {
 }
 
 #[test]
+fn a_disable_after_the_front_matter_of_a_document_covers_the_whole_file() {
+    let dir = project(
+        &[("lang-markdown", lighthouse_test_support::lang_markdown())],
+        (
+            "",
+            "\"core/max-lines\" = { level = \"warn\", params = { max = 1 } }\n",
+        ),
+        &[(
+            "a.md",
+            "---\ntitle: A\n---\n<!-- lighthouse:disable core/max-lines -- a long reference -->\n# Title\n",
+        )],
+    );
+
+    // The finding is on line 2, in the front matter.
+    let out = stdout(lighthouse(dir.path()).args(["check", "--format", "json", "a.md"]));
+    let found = records(&out).remove(0);
+    assert_eq!(found["counts"]["allowed"], 1, "{found}");
+    assert_eq!(found["status"], "clean", "{found}");
+}
+
+#[test]
 fn a_go_finding_gets_a_blank_comment_line_between_its_doc_and_the_directive() {
     let Some(go) = lighthouse_test_support::lang_go() else {
         return;
