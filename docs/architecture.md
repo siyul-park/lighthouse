@@ -392,9 +392,7 @@ program reads is not observed, so the findings of a `command` check depend on:
   runs it again. Such an answer is kept only when it is complete and has no
   findings, because a finding may come from outside the project (a module cache, a
   toolchain): while it finds something it runs again, and so does the whole run.
-  A node whose `matrix` item takes a `${NAME}` is never kept, though the report
-  of a whole run that found nothing is, whatever the variable then holds. While
-  texts stand in place of files (a fix run) no such answer is kept.
+  While texts stand in place of files (a fix run) no such answer is kept.
 
 A rule that reads the directives, one that asks a model, and a command with an
 `env` of its own are not nodes and run every time. A rule that could not finish is
@@ -402,6 +400,12 @@ never kept: the next run starts it again, and only it. Fingerprints, suppression
 and reporting run afterwards on the full set, and the report of a whole run is
 kept too when nothing was left undecided, so a warm run prints what a cold one
 does, byte for byte.
+
+A program whose `env` or `matrix` item takes a `${NAME}` answers by a variable of
+the host, which no key holds. Neither its node nor the report of a run that
+started it is kept, so such a project pays for a whole run every time: the other
+rules' nodes are still taken from the graph, and the project is read, suppressed
+and fingerprinted again.
 
 ## Memory: findings, judgments and the feedback loop
 
