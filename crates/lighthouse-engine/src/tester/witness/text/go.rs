@@ -4,7 +4,7 @@
 //! in the digits of their names, and no order rule may read them.
 
 use super::{Arrangement, View};
-use crate::tester::witness::{Kind, Relation, Visibility};
+use crate::tester::witness::{DeclKind, Relation, Visibility};
 
 /// The source file of the arrangement.
 pub(super) fn source(view: &View, arrangement: &Arrangement, package: &str) -> String {
@@ -36,15 +36,15 @@ fn name_of(view: &View, index: usize) -> String {
     let decl = view.decl(index);
     let public = decl.visibility == Visibility::Public;
     let (upper, lower) = match decl.kind {
-        Kind::Type => ('T', 't'),
-        Kind::Func => ('F', 'f'),
-        Kind::Method => ('M', 'm'),
-        Kind::Const => ('C', 'c'),
-        Kind::Var => ('V', 'v'),
-        Kind::Init => return "init".to_owned(),
-        Kind::Hook => return view.alphabet.hook.unwrap_or("String").to_owned(),
-        Kind::Constructor => return built_name(view, index, "New", "new"),
-        Kind::Option => return built_name(view, index, "With", "with"),
+        DeclKind::Type => ('T', 't'),
+        DeclKind::Func => ('F', 'f'),
+        DeclKind::Method => ('M', 'm'),
+        DeclKind::Const => ('C', 'c'),
+        DeclKind::Var => ('V', 'v'),
+        DeclKind::Init => return "init".to_owned(),
+        DeclKind::Hook => return view.alphabet.hook.unwrap_or("String").to_owned(),
+        DeclKind::Constructor => return built_name(view, index, "New", "new"),
+        DeclKind::Option => return built_name(view, index, "With", "with"),
     };
     format!("{}{index}", if public { upper } else { lower })
 }
@@ -70,30 +70,30 @@ fn built_name(view: &View, index: usize, public: &str, private: &str) -> String 
 fn decl_text(view: &View, index: usize) -> String {
     let name = name_of(view, index);
     match view.decl(index).kind {
-        Kind::Type => type_text(view, index, &name),
-        Kind::Const => format!("const {name} = 1"),
-        Kind::Var => format!("var {name} = 0"),
-        Kind::Method => {
+        DeclKind::Type => type_text(view, index, &name),
+        DeclKind::Const => format!("const {name} = 1"),
+        DeclKind::Var => format!("var {name} = 0"),
+        DeclKind::Method => {
             let receiver = name_of(view, view.owner(index));
             func(
                 &format!("func (r *{receiver}) {name}()"),
                 &body(view, index),
             )
         }
-        Kind::Hook => hook_text(view, index, &name),
-        Kind::Constructor => {
+        DeclKind::Hook => hook_text(view, index, &name),
+        DeclKind::Constructor => {
             let built = name_of(view, view.owner(index));
             let mut lines = body(view, index);
             lines.push(format!("return &{built}{{}}"));
             func(&format!("func {name}() *{built}"), &lines)
         }
-        Kind::Option => {
+        DeclKind::Option => {
             let built = name_of(view, view.owner(index));
             let mut lines = body(view, index);
             lines.push(format!("return func(*{built}) {{}}"));
             func(&format!("func {name}() func(*{built})"), &lines)
         }
-        Kind::Func | Kind::Init => func(&format!("func {name}()"), &body(view, index)),
+        DeclKind::Func | DeclKind::Init => func(&format!("func {name}()"), &body(view, index)),
     }
 }
 
@@ -136,8 +136,8 @@ fn body(view: &View, index: usize) -> Vec<String> {
             match (edge.relation, view.decl(edge.to).kind) {
                 (Relation::Owner, _) => None,
                 (Relation::Uses, _) => Some(format!("var _ *{target}")),
-                (Relation::Calls, Kind::Func) => Some(format!("{target}()")),
-                (Relation::Calls, Kind::Method) => Some(format!("r.{target}()")),
+                (Relation::Calls, DeclKind::Func) => Some(format!("{target}()")),
+                (Relation::Calls, DeclKind::Method) => Some(format!("r.{target}()")),
                 (Relation::Calls, _) => Some(format!("_ = {target}")),
             }
         })
@@ -147,7 +147,7 @@ fn body(view: &View, index: usize) -> Vec<String> {
 /// The test that names `target` as its owner.
 fn test_text(view: &View, target: usize) -> String {
     let name = name_of(view, target);
-    if view.decl(target).kind == Kind::Func {
+    if view.decl(target).kind == DeclKind::Func {
         return func(
             &format!("func Test{name}(t *testing.T)"),
             &[format!("{name}()")],

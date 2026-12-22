@@ -1,6 +1,6 @@
 //! The edge sets that can be rendered over a list of declarations.
 
-use super::{Decl, Edge, Kind, Relation};
+use super::{Decl, DeclKind, Edge, Relation};
 
 /// Every edge set over these declarations that can be rendered: each owned
 /// declaration (method, constructor, option builder, hook) has one owner, and
@@ -29,9 +29,9 @@ pub(super) fn edge_sets(decls: &[Decl]) -> Vec<Vec<Edge>> {
 /// Every way to give each owned declaration an owner among the types: one
 /// edge each. Empty when one has no type to belong to.
 fn owners(decls: &[Decl]) -> Vec<Vec<Edge>> {
-    let types: Vec<usize> = indices(decls, |kind| kind == Kind::Type).collect();
+    let types: Vec<usize> = indices(decls, |kind| kind == DeclKind::Type).collect();
     let mut all = vec![Vec::new()];
-    for owned in indices(decls, Kind::owned) {
+    for owned in indices(decls, DeclKind::owned) {
         all = all
             .into_iter()
             .flat_map(|chosen| {
@@ -68,11 +68,11 @@ fn candidates(decls: &[Decl]) -> Vec<Edge> {
 /// function, method, constructor or `init` calls a function, constant or
 /// variable (a method also the methods of its type) and names a type, and a
 /// type names a type as a field.
-fn relation(from: Kind, to: Kind) -> Option<Relation> {
+fn relation(from: DeclKind, to: DeclKind) -> Option<Relation> {
     match (from.acts(), from, to) {
-        (_, Kind::Method, Kind::Method) => Some(Relation::Calls),
-        (true, _, Kind::Func | Kind::Const | Kind::Var) => Some(Relation::Calls),
-        (true, _, Kind::Type) | (_, Kind::Type, Kind::Type) => Some(Relation::Uses),
+        (_, DeclKind::Method, DeclKind::Method) => Some(Relation::Calls),
+        (true, _, DeclKind::Func | DeclKind::Const | DeclKind::Var) => Some(Relation::Calls),
+        (true, _, DeclKind::Type) | (_, DeclKind::Type, DeclKind::Type) => Some(Relation::Uses),
         _ => None,
     }
 }
@@ -89,10 +89,11 @@ fn is_valid(decls: &[Decl], edges: &[Edge]) -> bool {
             .map(|edge| edge.to)
     };
     let own_methods = edges.iter().all(|edge| {
-        let methods = decls[edge.from].kind == Kind::Method && decls[edge.to].kind == Kind::Method;
+        let methods =
+            decls[edge.from].kind == DeclKind::Method && decls[edge.to].kind == DeclKind::Method;
         !(methods && edge.relation == Relation::Calls) || owner(edge.from) == owner(edge.to)
     });
-    let one_each = [Kind::Constructor, Kind::Option, Kind::Hook]
+    let one_each = [DeclKind::Constructor, DeclKind::Option, DeclKind::Hook]
         .into_iter()
         .all(|kind| {
             let owners: Vec<Option<usize>> = indices(decls, |k| k == kind).map(owner).collect();
@@ -100,7 +101,7 @@ fn is_valid(decls: &[Decl], edges: &[Edge]) -> bool {
                 .iter()
                 .all(|o| owners.iter().filter(|p| *p == o).count() == 1)
         });
-    let public_owner = indices(decls, |kind| kind == Kind::Method)
+    let public_owner = indices(decls, |kind| kind == DeclKind::Method)
         .filter(|&i| decls[i].tested)
         .all(|i| owner(i).is_some_and(|ty| decls[ty].visibility == super::Visibility::Public));
     own_methods && one_each && public_owner
@@ -109,7 +110,7 @@ fn is_valid(decls: &[Decl], edges: &[Edge]) -> bool {
 /// The indices of the declarations whose kind satisfies `which`.
 fn indices<'a>(
     decls: &'a [Decl],
-    which: impl Fn(Kind) -> bool + 'a,
+    which: impl Fn(DeclKind) -> bool + 'a,
 ) -> impl Iterator<Item = usize> + 'a {
     (0..decls.len()).filter(move |&i| which(decls[i].kind))
 }

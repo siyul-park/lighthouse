@@ -8,8 +8,8 @@ use std::{
     time::{Duration, Instant},
 };
 pub use witness::{
-    Arrangement, Basis, Bounded, Cell, Contradiction, Decl, Edge, Flagged, Forced, Incomplete,
-    Kind, Oracle, Relation, Searched, Shape, Single, Verdict, Visibility, Witness,
+    Arrangement, Basis, Bounded, Cell, Contradiction, Decl, DeclKind, Edge, Flagged, Forced,
+    Incomplete, Oracle, Relation, Searched, Shape, Single, Verdict, Visibility, Witness,
 };
 
 use rayon::prelude::*;

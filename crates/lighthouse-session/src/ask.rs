@@ -25,7 +25,7 @@ use crate::{CheckRequest, Checked, Fixing, Result, Session, active_rules, findin
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Answer {
-    pub kind: Kind,
+    pub kind: QuestionKind,
     pub verdict: AskVerdict,
     pub premises: Vec<Premise>,
     /// Findings the edit would add to the files it edits and to `paths`.
@@ -67,7 +67,7 @@ impl Answer {
 /// What the question asks about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
-pub enum Kind {
+pub enum QuestionKind {
     /// What the rules say of an edit that is proposed.
     WhatIf,
 }
@@ -255,7 +255,7 @@ pub fn what_if(
     );
     let fix_of = |d: &Diagnostic| fixes.get(&d.rule_id).and_then(|d| d.fix.clone());
     Ok(Answer {
-        kind: Kind::WhatIf,
+        kind: QuestionKind::WhatIf,
         verdict,
         premises: Premise::all(&session.catalog, appear.iter().chain(&vanish)),
         fired: Delta::of(&appear, question.detail, &fix_of),

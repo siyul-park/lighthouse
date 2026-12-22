@@ -48,7 +48,7 @@ pub struct Shape {
 /// One declaration of a shape.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct Decl {
-    pub kind: Kind,
+    pub kind: DeclKind,
     pub visibility: Visibility,
     /// A test in the test file names it as its target. The test does not count
     /// toward the size of the shape; its place in the test file is an order
@@ -58,7 +58,7 @@ pub struct Decl {
 
 /// What one declaration is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-pub enum Kind {
+pub enum DeclKind {
     Type,
     Func,
     /// A method of a type; the shape holds an `Relation::Owner` edge to it.
@@ -321,7 +321,7 @@ impl Alphabet {
 
     /// The declaration labels of the language, in order.
     fn labels(self, language: Language) -> Vec<Decl> {
-        use Kind::{Const, Constructor, Func, Hook, Init, Method, Option, Type, Var};
+        use DeclKind::{Const, Constructor, Func, Hook, Init, Method, Option, Type, Var};
         use Visibility::{Private, Public};
         let mut kinds = vec![
             (Type, Public),
@@ -360,7 +360,7 @@ impl Alphabet {
     }
 }
 
-impl Kind {
+impl DeclKind {
     /// A declaration that belongs to a type and is linked to it.
     fn owned(self) -> bool {
         matches!(
@@ -381,7 +381,8 @@ impl Kind {
 impl Decl {
     /// The tests only name what they can call from outside the package.
     fn testable(self) -> bool {
-        self.visibility == Visibility::Public && matches!(self.kind, Kind::Func | Kind::Method)
+        self.visibility == Visibility::Public
+            && matches!(self.kind, DeclKind::Func | DeclKind::Method)
     }
 }
 
