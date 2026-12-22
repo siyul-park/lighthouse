@@ -39,7 +39,7 @@ use crate::{
     },
     indexes::{
         CALL_CYCLES, CREDITED, IMPORTS, Indexes, MODULE, NAMES, PARENTS, PLACEMENT, Queried, SPLIT,
-        TESTS, TYPES, USERS, credit_of, tests_of,
+        TESTS, TYPES, USERS, credit_of, of_file, tests_of,
     },
     metrics::{MEASURES, Measures},
     naming::{Credited, credited},
@@ -92,7 +92,7 @@ pub enum Entry {
     Natives(Vec<Data>),
     Data(Option<Data>),
     Used(Used),
-    Users(Vec<Use>),
+    Users(BTreeMap<SymbolId, Vec<Use>>),
     Bool(bool),
     Credited(Arc<Credited>),
 }
@@ -378,10 +378,12 @@ fn index(graph: &Graph, (name, key): &(String, String)) -> Result<Entry, Error> 
         Entry::Strings(map.get(key.as_str()).cloned().unwrap_or_default())
     };
     Ok(match (name.as_str(), aggregate.as_ref()) {
-        (USERS, Aggregate::Users(map)) => Entry::Users(
-            id().and_then(|id| map.get(&id).cloned())
-                .unwrap_or_default(),
-        ),
+        (USERS, Aggregate::Users(map)) => {
+            let held = Held::default();
+            let view = View::new(graph, &held)?;
+            let found = of_file(map, &view, key);
+            return view.failure().map_or(Ok(Entry::Users(found)), Err);
+        }
         (NAMES, Aggregate::Names(map)) => {
             Entry::Ids(map.get(key.as_str()).cloned().unwrap_or_default())
         }

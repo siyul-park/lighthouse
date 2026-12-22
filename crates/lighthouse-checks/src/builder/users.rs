@@ -22,7 +22,7 @@ impl Builder<'_> {
     pub(super) fn users(&self, symbol: &Symbol) -> Value {
         Value::Array(
             self.indexes
-                .users(&symbol.id)
+                .users(symbol)
                 .iter()
                 .map(|u| {
                     json!({
