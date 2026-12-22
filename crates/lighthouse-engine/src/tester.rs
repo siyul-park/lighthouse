@@ -7,6 +7,7 @@ use std::{
     sync::Arc,
     time::{Duration, Instant},
 };
+pub use witness::{Arrangement, Contradiction, Incomplete, Relation, Shape, Single, Witness};
 
 use rayon::prelude::*;
 use tempfile::TempDir;
@@ -32,7 +33,6 @@ mod witness;
 pub use cross::Interference;
 use cross::{cross, hits_in, introduced, judge, model_only};
 pub use matched::{Hit, Matched, matched};
-pub(crate) use witness::Witness;
 pub use witness::{
     Basis, Bounded, Cell, Decl, Edge, Flagged, Forced, Kind, Oracle, Searched, Verdict, Visibility,
 };

@@ -18,6 +18,12 @@ mod signals;
 mod spec;
 mod standard;
 
+pub use environment::EnvironmentRule;
+pub use fixing::{FixEnvironment, FixSpec};
+pub use layers::Entry;
+pub use sandbox::SandboxSpec;
+pub use signals::SignalsSpec;
+pub use spec::TestNamingSpec;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -32,27 +38,24 @@ use std::{
 pub use globset::GlobSet;
 
 pub use docs::{DocSpec, is_relative};
-use environment::EnvironmentRule;
 pub use environment::EnvironmentSpec;
 pub use events::EventsSpec;
 pub use fixing::FixPolicy;
 use globset::{GlobBuilder, GlobSetBuilder};
 pub use layers::{BUNDLED, Layer, Layers};
-use lighthouse_model::{AttributeParams, Duration, Options, Severity, documents, resource};
-use lighthouse_model::{Format, Metadata, Resource};
+use lighthouse_model::{
+    AttributeParams, Duration, Format, Metadata, Options, Resource, Severity, documents, resource,
+};
 use lighthouse_process::Policy;
 use lighthouse_protocol::Selector;
 pub use models::{Evaluation, Models, Routing};
 use provider::ProviderSpec;
 pub use provider::{CommandProtocol, ModelProvider, RESERVED_PROVIDERS};
 use resolved::Resolved;
-use rules::AttributeSetting;
-use rules::Place;
+use rules::{AttributeSetting, Place};
 pub use rules::{Level, RuleConfig, RuleSetting, Rules, Stage, Step, Trace};
-use signals::SignalsSpec;
 pub use signals::Surface;
 use spec::PluginEntry;
-use spec::TestNamingSpec;
 pub use spec::{InjectionSpec, OverrideSpec, ProjectSpec};
 
 pub(crate) use standard::standard;

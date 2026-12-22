@@ -15,6 +15,8 @@ mod registry;
 mod report;
 mod text;
 
+pub use cel::CelCatalog;
+pub use registry::Language;
 use std::{
     borrow::Cow,
     collections::BTreeMap,
@@ -35,7 +37,6 @@ use thiserror::Error;
 pub use analysis::{
     ANALYSIS, AnalyzerContext, AttributeCounter, DEFAULT_ATTRIBUTE_DEADLINE, Runtime,
 };
-use cel::CelCatalog;
 pub use cel::{CatalogFunction, CelLibrary, CelLibraryManifest, Function, Overload, Precedence};
 pub use directives::Directives;
 pub use documents::{Documents, NO_DOCUMENTS};

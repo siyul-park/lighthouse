@@ -45,7 +45,6 @@ pub use explain::{Explanation, Reason, Step};
 pub use graph::{Graph, Options, VERSION, holds};
 pub use node::RETAINED;
 pub use pool::{WORKER_STACK, configure_pool, worker_pool};
-pub use query::{Input, Query, digest};
-use query::{Key, Value};
+pub use query::{Input, Key, Query, Value, digest};
 pub use reads::{Reads, keys, reads, revision};
 pub use revision::{Durability, Revision};

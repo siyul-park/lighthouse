@@ -4,6 +4,7 @@
 //! between them; an arrangement is an order of its declarations in the file.
 //! Shapes are enumerated by increasing size and counted once up to renaming.
 
+pub use analysis::{Contradiction, Single, Witness};
 use std::collections::BTreeSet;
 
 use lighthouse_spec::{AttributeParams, Rule};
@@ -19,9 +20,8 @@ mod scratch;
 mod search;
 mod text;
 
-pub(crate) use analysis::Witness;
 pub use analysis::{Basis, Bounded, Flagged, Forced, Verdict};
-use analysis::{CellKey, Contradiction, FLAGS, Flags, FlagsKey, Provenance, Setting, VERDICT};
+use analysis::{CellKey, FLAGS, Flags, FlagsKey, Provenance, Setting, VERDICT};
 pub use oracle::{Cell, Oracle, Searched};
 pub(crate) use scratch::Scratch;
 

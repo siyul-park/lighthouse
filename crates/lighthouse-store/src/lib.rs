@@ -19,9 +19,12 @@ mod standings;
 mod store;
 
 use lighthouse_model::Schema;
+pub use log::RevisionEvent;
+pub use record::{Proposed, Resolved};
+pub use signal::Proposal;
+pub use store::Ranked;
 
 pub use error::Error;
-use log::RevisionEvent;
 pub use log::{
     Change, JudgmentEvent, JudgmentSpec, RevisionSpec, SuppressionEvent, SuppressionSpec,
 };
@@ -29,9 +32,7 @@ pub use record::{
     Allowance, Filter, FindingRecord, NewJudgment, Observed, Ruling, Run, RunSummary, Standing,
     State, StatusFilter, Subject, Unchecked, Versions,
 };
-use record::{Proposed, Resolved};
 pub use records::{Records, append_revision};
-use signal::Proposal;
 pub use signal::{NewSignal, Signal, SignalFilter};
 pub use store::Store;
 

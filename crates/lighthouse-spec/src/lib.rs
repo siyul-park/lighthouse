@@ -35,13 +35,21 @@ mod union;
 mod validate;
 mod walk;
 
+pub use attribute::{AttributeLanguage, AttributeSpec, CelValue};
+pub use block::{Block, CheckBlock, FixBlock};
+pub use expression::RootReads;
 use lighthouse_model::Schema;
+pub use origin::{Mark, ReadPath};
+pub use pack::{Pack, Section};
+pub use project::{
+    Entry, EnvironmentRule, FixEnvironment, FixSpec, SandboxSpec, SignalsSpec, TestNamingSpec,
+};
+pub use walk::{Entries, Raw, Walked};
 
+use attribute::RESERVED_FIELDS;
 pub use attribute::{Attribute, AttributeParams, AttributeSubject, AttributeValue};
-use attribute::{AttributeSpec, RESERVED_FIELDS};
 pub use attribute_use::{AttributeRef, AttributeUse};
 pub use block::Server;
-use block::{Block, CheckBlock, FixBlock};
 pub use catalog::load::{Files, load_local, local_dir, local_files};
 pub use catalog::{Catalog, LOCAL_PACK};
 pub use check::{At, CelCheck, Check, CheckKind, Identity, Select, Variable};
@@ -67,7 +75,7 @@ pub use model_check::ModelCheck;
 pub use native::{Definition, Languages, Native, NativeKind, NativeSpec, Observer};
 pub use options::{LIMIT_ROLES, OptionSchema, OptionType, OptionsSchema, Shape, limit};
 pub use origin::{Origin, Origins, is_root, is_subject, rooted_in};
-use pack::{Pack, PackSpec, Section, SectionSpec};
+use pack::{PackSpec, SectionSpec};
 pub use program::{
     Batching, Cwd, Output, Point, Program, ProgramSpec, Sandbox, Sarif, SarifColumns, Stdin,
     Stream, file_attribute, request,
@@ -82,7 +90,6 @@ pub use rule::{LanguageSpec, Provenance, Rule, RuleSpec, RuleStatus, authored_se
 pub use scope::{Scope, Subject};
 use sources::SourceMapSpec;
 pub use sources::anchor;
-use walk::{Entries, Raw, Walked};
 pub use walk::{Kind, RACY_NS, Stat, read_entries};
 
 /// The JSON Schema of every kind this crate defines.

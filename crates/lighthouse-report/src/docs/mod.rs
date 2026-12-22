@@ -9,6 +9,10 @@ mod functions;
 mod operations;
 mod render;
 
+pub use context::PackDoc;
+pub use examples::ExampleBlock;
+pub use operations::Operation;
+pub use render::TemplateError;
 use std::collections::BTreeMap;
 
 use lighthouse_spec::{Catalog, LOCAL_PACK, Rule};

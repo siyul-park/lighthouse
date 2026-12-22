@@ -1,3 +1,4 @@
+pub use lexical::Ranked;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,

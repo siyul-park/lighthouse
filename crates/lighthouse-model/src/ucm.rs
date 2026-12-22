@@ -1,3 +1,5 @@
+pub use methods::Implemented;
+pub use slice::Tie;
 use std::{
     collections::BTreeMap,
     ops::{Deref, Range},
@@ -34,7 +36,6 @@ pub use kinds::{
 pub(crate) use kinds::{FUNCTIONS, MODULE_TESTS, PLACES, REFERENCES_IN, SITES, SYMBOLS};
 pub use load_order::{LoadNeed, LoadPoint, load_needs};
 pub use markers::Markers;
-use methods::Implemented;
 pub use methods::{At, Methods, Pending, Provided, Required, Settled};
 pub(crate) use model::Boxed;
 pub use model::Model;
@@ -42,7 +43,6 @@ pub use model::Model;
 use crate::{Document, Span};
 use merge::{resolve_all, settle, sites_of, sorted_union};
 pub use requirement::{Requirement, Requirements, Unmet};
-use slice::Tie;
 pub use slice::{
     Incoming, Listed, Relations, Resolved, Reverse, Sites, Slice, collisions, declared,
 };

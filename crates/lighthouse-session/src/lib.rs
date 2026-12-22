@@ -43,7 +43,7 @@ pub use convert::{Conversion, Converted, Kept, convert};
 pub use descriptor::Fixing;
 pub use docs::{configured_docs, contained};
 pub use extends::{AUTHORING, Extended, ensure_extends};
-use findings::Remembered;
+pub use findings::Remembered;
 pub use generated::{pack_docs, schema_of, schemas, skill_for};
 pub use git::head;
 pub use lighthouse_engine::{FailOn, ModelOptions, cache};
@@ -58,6 +58,7 @@ pub use rules::{
 pub use scope::{changed, since};
 use selector::Selector;
 pub use validate::validate_paths;
+pub use validate::{Problem, Validated};
 pub use warm::Warm;
 
 /// Directories no search for files enters.

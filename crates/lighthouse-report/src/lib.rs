@@ -11,6 +11,8 @@ mod text;
 
 pub mod docs;
 
+pub use descriptor::ToolCall;
+pub use group::Omitted;
 use std::fmt::Write;
 
 use lighthouse_model::{Diagnostic, Incomplete, Severity};
