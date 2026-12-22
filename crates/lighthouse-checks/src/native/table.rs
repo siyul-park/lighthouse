@@ -578,7 +578,8 @@ pub(super) const HOST: &[HostNative] = &[
         "CodeQL Go library, CallExpr",
         NativeKind::Observation,
     )
-    .gated(Capability::Calls),
+    .gated(Capability::Calls)
+    .revised(2),
     row(
         AttributeSubject::Symbol,
         "owned",

@@ -67,7 +67,7 @@ function.max_nesting v1 {"type":"integer"}
 function.tokens v1 {"type":"integer"}
 function.branches v1 {"type":"integer"}
 function.manual_assertions v1 {"type":"integer"}
-symbol.calls v1 {"items":{"type":"object"},"type":"array"}
+symbol.calls v2 {"items":{"type":"object"},"type":"array"}
 symbol.owned v2 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}
 file.path v1 {"type":"string"}
 file.language v1 {"type":"string"}

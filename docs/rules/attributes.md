@@ -58,7 +58,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `call_cycle` | native | closure | `{"items":{"type":"string"},"type":"array"}` | all |  | Tarjan 1972, Depth-first search and linear graph algorithms; LLVM CallGraphSCCPass (mutual recursion as a call-graph SCC) | 1 | host |
 | `callees` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, callHierarchy | 2 | host |
 | `callers` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, callHierarchy | 2 | host |
-| `calls` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all | calls | CodeQL Go library, CallExpr | 1 | host |
+| `calls` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all | calls | CodeQL Go library, CallExpr | 2 | host |
 | `case_depth` | cel |  |  | python, rust, typescript |  |  |  | testing/case-depth |
 | `cases` | cel |  |  | python, typescript |  |  |  | testing/cases |
 | `col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
