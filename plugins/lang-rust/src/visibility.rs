@@ -20,12 +20,12 @@ impl Index<'_> {
         }
     }
 
-    pub fn is_library(&self, m: ModId) -> bool {
+    pub(crate) fn is_library(&self, m: ModId) -> bool {
         self.tree.crates[self.tree.mods[m].krate].kind == crate::project::cargo::TargetKind::Lib
     }
 
     /// Every module from the crate root down to `m` is `pub` or re-exported.
-    pub fn module_reachable(&self, m: ModId) -> bool {
+    fn module_reachable(&self, m: ModId) -> bool {
         let mut at = m;
         loop {
             let module = &self.tree.mods[at];
@@ -93,7 +93,7 @@ impl Index<'_> {
     /// it. Binary, test and example crates export nothing; the public items of
     /// a library that cannot be published are importable only inside the
     /// project, like Go's `internal` packages.
-    pub fn visibility(&self, declared: Visibility, m: ModId, id: &str) -> Visibility {
+    pub(crate) fn visibility(&self, declared: Visibility, m: ModId, id: &str) -> Visibility {
         if !self.is_library(m) {
             return Visibility::Private;
         }

@@ -18,7 +18,7 @@ const RUNTIME_SECTIONS: [&str; 2] = ["dependencies", "build-dependencies"];
 const DEFAULT_EDITION: &str = "2015";
 
 #[derive(Debug)]
-pub struct Package {
+pub(crate) struct Package {
     pub name: String,
     pub lib_name: String,
     /// Whether the package can be published to a registry; one that cannot
@@ -36,14 +36,14 @@ pub struct Package {
 }
 
 #[derive(Debug, Clone)]
-pub struct Target {
+pub(crate) struct Target {
     pub kind: TargetKind,
     pub name: String,
     pub root: PathBuf,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum TargetKind {
+pub(crate) enum TargetKind {
     Lib,
     Bin,
     Test,
@@ -53,7 +53,7 @@ pub enum TargetKind {
 }
 
 impl TargetKind {
-    pub fn label(self) -> &'static str {
+    pub(crate) fn label(self) -> &'static str {
         match self {
             Self::Lib => "lib",
             Self::Bin => "bin",
@@ -67,7 +67,7 @@ impl TargetKind {
 
 /// The manifests read so far, by directory, so that each is parsed once.
 #[derive(Default)]
-pub struct Manifests(BTreeMap<PathBuf, Option<Result<Table, String>>>);
+pub(crate) struct Manifests(BTreeMap<PathBuf, Option<Result<Table, String>>>);
 
 impl Manifests {
     /// The edition of the package that holds `file` (a path under `root`): the
@@ -75,7 +75,7 @@ impl Manifests {
     /// workspace sets for it (`edition.workspace = true`), or Cargo's own
     /// default, 2015, for a package that sets none. A file no package holds
     /// has the default too, which is also what `rustfmt` assumes.
-    pub fn edition(&mut self, root: &Path, file: &Path) -> Result<String, String> {
+    pub(crate) fn edition(&mut self, root: &Path, file: &Path) -> Result<String, String> {
         let mut dir = file.parent().map(Path::to_owned);
         while let Some(current) = dir.filter(|d| d.starts_with(root)) {
             if let Some(manifest) = self.manifest(&current)? {
@@ -149,7 +149,7 @@ impl Manifests {
 
 /// Reads the package of the manifest in `dir`; `None` for a virtual workspace
 /// manifest or a missing manifest. `Err` carries a reason.
-pub fn load(dir: &Path) -> Result<Option<Package>, String> {
+pub(crate) fn load(dir: &Path) -> Result<Option<Package>, String> {
     let path = dir.join("Cargo.toml");
     let Ok(text) = fs::read_to_string(&path) else {
         return Ok(None);
@@ -186,7 +186,7 @@ pub fn load(dir: &Path) -> Result<Option<Package>, String> {
 
 /// The package assumed for Rust files that no `Cargo.toml` governs: the
 /// standard layout under `dir`, named `workspace`.
-pub fn synthetic(dir: &Path) -> Package {
+pub(crate) fn synthetic(dir: &Path) -> Package {
     let empty = Table::new();
     Package {
         name: "workspace".to_owned(),
@@ -200,7 +200,7 @@ pub fn synthetic(dir: &Path) -> Package {
 }
 
 /// How code spells a crate: hyphens become underscores.
-pub fn crate_name(name: &str) -> String {
+pub(crate) fn crate_name(name: &str) -> String {
     name.replace('-', "_")
 }
 

@@ -11,7 +11,7 @@ use serde_json::{Map, Value};
 const TIMEOUT: Duration = Duration::from_secs(120);
 
 #[derive(Debug, PartialEq)]
-pub struct Endpoint {
+pub(crate) struct Endpoint {
     /// The protocols (published APIs) the provider declares.
     pub protocols: Vec<String>,
     pub url: String,
@@ -27,7 +27,7 @@ pub struct Endpoint {
 impl Endpoint {
     /// Reads the options of a provider: `protocol` (one name or a list),
     /// `url`, `headers`, `body` and `timeout` (a duration such as `10m`).
-    pub fn of(options: &Map<String, Value>) -> Result<Self, ErrorObject> {
+    pub(crate) fn of(options: &Map<String, Value>) -> Result<Self, ErrorObject> {
         let text = |key: &str| options.get(key).and_then(Value::as_str).map(str::to_owned);
         let protocols = match options.get("protocol") {
             Some(Value::String(name)) => vec![name.clone()],
@@ -66,13 +66,13 @@ impl Endpoint {
     }
 
     /// Whether the provider declares `protocol`.
-    pub fn speaks(&self, protocol: &str) -> bool {
+    pub(crate) fn speaks(&self, protocol: &str) -> bool {
         self.protocols.iter().any(|p| p == protocol)
     }
 
     /// The headers of a request, with each `${NAME}` replaced by the variable
     /// it names. A variable that is not set fails the request, naming it.
-    pub fn headers(&self) -> Result<Vec<(String, String)>, ErrorObject> {
+    pub(crate) fn headers(&self) -> Result<Vec<(String, String)>, ErrorObject> {
         self.declared
             .iter()
             .map(|(name, value)| {
@@ -84,7 +84,7 @@ impl Endpoint {
     }
 
     /// `path` under the url.
-    pub fn url(&self, path: &str) -> String {
+    pub(crate) fn url(&self, path: &str) -> String {
         format!(
             "{}/{}",
             self.url.trim_end_matches('/'),
@@ -94,7 +94,7 @@ impl Endpoint {
 
     /// A endpoint for tests.
     #[cfg(test)]
-    pub fn at(protocol: &str, url: &str) -> Self {
+    pub(crate) fn at(protocol: &str, url: &str) -> Self {
         Self {
             protocols: vec![protocol.to_owned()],
             url: url.to_owned(),

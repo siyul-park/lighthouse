@@ -197,7 +197,7 @@ impl Cursor<'_> {
 /// form one comment. A comment directly above a symbol, with at most
 /// attributes between them, is attached to the first symbol that starts
 /// there.
-pub fn scan(text: &str, symbols: &[Symbol]) -> Vec<Comment> {
+pub(crate) fn scan(text: &str, symbols: &[Symbol]) -> Vec<Comment> {
     let lines: Vec<&str> = text.split('\n').collect();
     let cursor = Cursor {
         text,
@@ -228,7 +228,7 @@ pub fn scan(text: &str, symbols: &[Symbol]) -> Vec<Comment> {
 /// Draws each symbol's extent up over the comments that lead it: a standalone
 /// comment that ends on the line before the extent starts, again and again,
 /// so a plain comment above doc comments and attributes is the item's too.
-pub fn widen_extents(text: &str, comments: &[Comment], symbols: &mut [Symbol]) {
+pub(crate) fn widen_extents(text: &str, comments: &[Comment], symbols: &mut [Symbol]) {
     let lines: Vec<&str> = text.split('\n').collect();
     let standalone = |c: &Comment| {
         lines

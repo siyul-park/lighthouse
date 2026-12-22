@@ -14,7 +14,7 @@ use crate::{endpoint::Endpoint, http::Client};
 /// endpoint's `body`, each overriding the one before. A refusal comes
 /// back as the error body the service answered; an error body in a 200
 /// response is carried the same way.
-pub fn create_chat_completion(
+pub(crate) fn create_chat_completion(
     client: &dyn Client,
     endpoint: &Endpoint,
     request: &CreateChatCompletionRequest,

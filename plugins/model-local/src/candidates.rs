@@ -11,27 +11,27 @@ use crate::{
 };
 
 /// The neighbours that vote.
-pub const K: usize = 5;
+const K: usize = 5;
 /// The weight, in neighbours, of the rate a vote is shrunk toward.
 const PSEUDO: f64 = 2.0;
 /// The regularization strengths logistic regression tries.
 const C_GRID: [f64; 4] = [0.1, 0.3, 1.0, 3.0];
 /// The labels of each class a learner beyond the rate needs.
-pub const MIN_PER_CLASS: usize = 10;
+pub(crate) const MIN_PER_CLASS: usize = 10;
 
 /// The candidates by name, simplest first.
-pub const CANDIDATES: [(&str, Fit); 3] = [
+pub(crate) const CANDIDATES: [(&str, Fit); 3] = [
     ("rate", fit_rate),
     ("knn", fit_knn),
     ("logistic", fit_logistic),
 ];
 
-pub type Fit = fn(&[&Line]) -> Model;
+type Fit = fn(&[&Line]) -> Model;
 
 /// A fitted learner, as the artifact stores it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
-pub enum Model {
+pub(crate) enum Model {
     Rate(Rate),
     Knn(Knn),
     Logistic(Logistic),
@@ -39,7 +39,7 @@ pub enum Model {
 
 impl Model {
     /// P(fail) of the row.
-    pub fn predict(&self, row: &Line) -> f64 {
+    pub(crate) fn predict(&self, row: &Line) -> f64 {
         match self {
             Self::Rate(model) => model.rate,
             Self::Knn(model) => predict_knn(model, row),
@@ -48,20 +48,20 @@ impl Model {
     }
 
     /// Whether the model reads the row's vector.
-    pub fn embeds(&self) -> bool {
+    pub(crate) fn embeds(&self) -> bool {
         !matches!(self, Self::Rate(_))
     }
 }
 
 /// The weighted share of fails among the rows, whatever the row.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Rate {
+pub(crate) struct Rate {
     pub rate: f64,
 }
 
 /// The rows nearest to the one asked vote, shrunk toward the rate.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Knn {
+pub(crate) struct Knn {
     pub k: usize,
     pub rate: f64,
     pub labels: Vec<f64>,
@@ -75,7 +75,7 @@ pub struct Knn {
 /// L2 logistic regression on the vector and its similarities to the
 /// examples.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Logistic {
+pub(crate) struct Logistic {
     pub c: f64,
     pub weights: Vec<f64>,
     pub bias: f64,
@@ -84,7 +84,7 @@ pub struct Logistic {
 
 /// Maximum and mean cosine of `vector` to the invalid examples, then to the
 /// valid ones; 0 for a side without examples. Vectors are unit length.
-pub fn similarities(vector: &[f64], invalid: &[Vec<f64>], valid: &[Vec<f64>]) -> [f64; 4] {
+pub(crate) fn similarities(vector: &[f64], invalid: &[Vec<f64>], valid: &[Vec<f64>]) -> [f64; 4] {
     let side = |examples: &[Vec<f64>]| {
         let sims: Vec<f64> = examples.iter().map(|e| dot(vector, e)).collect();
         match sims.iter().copied().reduce(f64::max) {

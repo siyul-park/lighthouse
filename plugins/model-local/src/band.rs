@@ -13,7 +13,7 @@ const DECIMALS: f64 = 1e4;
 /// is as precise as `precision` asks, from `lower` down a pass is. `None`
 /// when no threshold reaches it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct Band {
+pub(crate) struct Band {
     pub upper: Option<f64>,
     pub lower: Option<f64>,
     pub precision: f64,
@@ -22,7 +22,7 @@ pub struct Band {
 /// The band of probabilities `p` of `rows` failing: the smallest threshold
 /// from which the weighted precision of a fail has a Wilson 95% lower bound
 /// of at least `precision`, and likewise, from the other side, of a pass.
-pub fn band(p: &[f64], rows: &[&Line], precision: f64) -> Band {
+pub(crate) fn band(p: &[f64], rows: &[&Line], precision: f64) -> Band {
     let scored: Vec<(f64, &Line)> = p
         .iter()
         .map(|p| rounded(*p))
@@ -56,7 +56,7 @@ pub fn band(p: &[f64], rows: &[&Line], precision: f64) -> Band {
 
 /// The probability that a fail is given a higher probability than a pass,
 /// ties counting half; `None` when a class is missing.
-pub fn auroc(p: &[f64], rows: &[&Line]) -> Option<f64> {
+pub(crate) fn auroc(p: &[f64], rows: &[&Line]) -> Option<f64> {
     let of = |label: f64| -> Vec<f64> {
         p.iter()
             .zip(rows)
@@ -81,7 +81,7 @@ pub fn auroc(p: &[f64], rows: &[&Line]) -> Option<f64> {
 }
 
 /// `p` to four decimals.
-pub fn rounded(p: f64) -> f64 {
+pub(crate) fn rounded(p: f64) -> f64 {
     (p * DECIMALS).round() / DECIMALS
 }
 

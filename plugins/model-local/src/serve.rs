@@ -21,11 +21,11 @@ use crate::{
 };
 
 /// The plugin's id.
-pub const ID: &str = "model-local";
+const ID: &str = "model-local";
 /// The model part of a reference it serves: `learned@sha256:<hex>`.
-pub const MODEL: &str = "learned";
+const MODEL: &str = "learned";
 
-pub struct Plugin {
+pub(crate) struct Plugin {
     embedders: Embedders,
     /// The store of models, under the project root.
     dir: PathBuf,
@@ -33,7 +33,7 @@ pub struct Plugin {
 }
 
 impl Plugin {
-    pub fn new(open: Open) -> Self {
+    pub(crate) fn new(open: Open) -> Self {
         Self {
             embedders: Embedders::new(open),
             dir: PathBuf::from(MODELS_DIR),

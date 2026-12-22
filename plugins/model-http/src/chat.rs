@@ -30,14 +30,14 @@ use crate::{endpoint::Endpoint, http::Client, openai::create_chat_completion};
 
 /// Changes with the prompt, so that cached answers of another prompt are not
 /// used.
-pub const PROMPT_VERSION: &str = "3";
+pub(crate) const PROMPT_VERSION: &str = "3";
 
 /// The most likely tokens asked for at each position (the maximum of OpenAI
 /// and OpenRouter).
 const TOP_LOGPROBS: u8 = 20;
 
 /// Answers the questions of `request`, one chat completion each.
-pub fn systemone(
+pub(crate) fn systemone(
     client: &dyn Client,
     endpoint: &Endpoint,
     request: &SystemOneRequest,

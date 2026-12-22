@@ -13,7 +13,7 @@ use crate::{
 
 /// What was fitted, and how it was chosen.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Fitted {
+pub(crate) struct Fitted {
     pub model: Model,
     pub chosen: &'static str,
     /// Every candidate, in the order of the table.
@@ -26,7 +26,7 @@ pub struct Fitted {
 
 /// A candidate as the card tells it: scored, or skipped with the reason.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct Candidate {
+pub(crate) struct Candidate {
     pub name: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub brier: Option<f64>,
@@ -46,7 +46,7 @@ struct Scored {
 
 /// Fits the candidates on `rows` and keeps the one the data supports.
 /// `precision` is what the card's band asks of a fail and of a pass.
-pub fn fit(rows: &[Line], precision: f64) -> Fitted {
+pub(crate) fn fit(rows: &[Line], precision: f64) -> Fitted {
     let refs: Vec<&Line> = rows.iter().collect();
     let mut candidates = Vec::new();
     let mut scored: Vec<Scored> = Vec::new();

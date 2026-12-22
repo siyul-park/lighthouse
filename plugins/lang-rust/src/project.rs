@@ -20,7 +20,7 @@ use self::cargo::TargetKind;
 pub(crate) mod cargo;
 
 #[derive(Default)]
-pub struct Tree {
+pub(crate) struct Tree {
     pub files: Vec<SourceFile>,
     pub crates: Vec<Crate>,
     pub mods: Vec<Mod>,
@@ -40,7 +40,7 @@ pub struct Tree {
 
 impl Tree {
     /// `include!` pastes a file the analysis does not read; say so once.
-    pub fn included(&self, requested: &[String]) -> Option<String> {
+    pub(crate) fn included(&self, requested: &[String]) -> Option<String> {
         let mut count = 0;
         let mut example = None;
         for m in 0..self.mods.len() {
@@ -64,7 +64,7 @@ impl Tree {
         })
     }
 
-    pub fn new(root: &Path) -> Self {
+    pub(crate) fn new(root: &Path) -> Self {
         Self {
             root: root.to_owned(),
             ..Self::default()
@@ -72,7 +72,7 @@ impl Tree {
     }
 
     /// The items declared directly in a module.
-    pub fn items(&self, m: usize) -> &[Item] {
+    pub(crate) fn items(&self, m: usize) -> &[Item] {
         let module = &self.mods[m];
         let mut items = self.files[module.file].ast.items.as_slice();
         for &at in &module.inline {
@@ -87,11 +87,11 @@ impl Tree {
         items
     }
 
-    pub fn file_of(&self, abs: &Path) -> Option<usize> {
+    pub(crate) fn file_of(&self, abs: &Path) -> Option<usize> {
         self.by_abs.get(abs).copied()
     }
 
-    pub fn add_crate(&mut self, root: Root) {
+    pub(crate) fn add_crate(&mut self, root: Root) {
         let Load::New(file) = self.load(&root.file) else {
             return;
         };
@@ -123,7 +123,7 @@ impl Tree {
 
     /// Adds the file at `abs`, which an overlay stands in for, as the private
     /// module `name` of `parent`: code that is inside that module.
-    pub fn add_snippet(&mut self, parent: usize, name: &str, abs: &Path) {
+    pub(crate) fn add_snippet(&mut self, parent: usize, name: &str, abs: &Path) {
         let Load::New(file) = self.load(abs) else {
             return;
         };
@@ -341,7 +341,7 @@ impl Tree {
     }
 }
 
-pub struct Mod {
+pub(crate) struct Mod {
     pub path: String,
     pub name: String,
     pub parent: Option<usize>,
@@ -356,7 +356,7 @@ pub struct Mod {
     nested: bool,
 }
 
-pub struct Crate {
+pub(crate) struct Crate {
     pub package: usize,
     pub kind: TargetKind,
     pub root: usize,
@@ -366,7 +366,7 @@ pub struct Crate {
     pub test_of: Option<String>,
 }
 
-pub struct SourceFile {
+pub(crate) struct SourceFile {
     pub rel: String,
     pub text: String,
     pub ast: syn::File,
@@ -376,7 +376,7 @@ pub struct SourceFile {
 impl SourceFile {
     /// 1-based line and byte column of a proc-macro2 position (0-based
     /// character column).
-    pub fn position(&self, line: usize, col: usize) -> (u32, u32) {
+    pub(crate) fn position(&self, line: usize, col: usize) -> (u32, u32) {
         let line_number = u32::try_from(line).unwrap_or(u32::MAX);
         let (Some(offset), Some(&start)) = (
             self.offset(line, col),
@@ -396,7 +396,7 @@ impl SourceFile {
     /// comment lines that lead the item starting on `line` with no blank line
     /// between; `None` when no such line sits directly above it. Doc comments
     /// are part of the item's tokens, and `//!` belongs to the module.
-    pub fn leading_comments(&self, line: usize) -> Option<(u32, u32)> {
+    pub(crate) fn leading_comments(&self, line: usize) -> Option<(u32, u32)> {
         let mut first = None;
         let mut at = line.checked_sub(1)?;
         while at > 0 {
@@ -419,7 +419,7 @@ impl SourceFile {
 
     /// Byte offset of a proc-macro2 position (1-based line, 0-based
     /// character column).
-    pub fn offset(&self, line: usize, col: usize) -> Option<usize> {
+    pub(crate) fn offset(&self, line: usize, col: usize) -> Option<usize> {
         let start = *self.line_starts.get(line.checked_sub(1)?)?;
         let rest = self.text.get(start..)?;
         let line_text = rest.split('\n').next()?;
@@ -432,7 +432,7 @@ impl SourceFile {
 }
 
 /// What a crate target is made of, before its modules are read.
-pub struct Root {
+pub(crate) struct Root {
     pub label: String,
     pub package: usize,
     pub kind: TargetKind,
@@ -456,7 +456,7 @@ struct Child {
 }
 
 /// Declared visibility, before it is capped by the surrounding modules.
-pub fn vis(v: &syn::Visibility) -> Visibility {
+pub(crate) fn vis(v: &syn::Visibility) -> Visibility {
     match v {
         syn::Visibility::Public(_) => Visibility::Public,
         syn::Visibility::Restricted(r) if r.path.is_ident("self") => Visibility::Private,
@@ -466,7 +466,7 @@ pub fn vis(v: &syn::Visibility) -> Visibility {
 }
 
 /// Whether an attribute list gates the item on `cfg(test)`.
-pub fn attrs_cfg_test(attrs: &[Attribute]) -> bool {
+fn attrs_cfg_test(attrs: &[Attribute]) -> bool {
     attrs.iter().any(|a| {
         a.path().is_ident("cfg")
             && matches!(&a.meta, Meta::List(list) if mentions_test(list.tokens.clone()))

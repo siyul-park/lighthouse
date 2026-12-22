@@ -18,36 +18,36 @@ const PLATT_C: f64 = 100.0;
 
 /// A fitted logistic regression: the score of `x` is its logit.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Logit {
+pub(crate) struct Logit {
     pub weights: Vec<f64>,
     pub bias: f64,
 }
 
 impl Logit {
-    pub fn score(&self, x: &[f64]) -> f64 {
+    pub(crate) fn score(&self, x: &[f64]) -> f64 {
         self.bias + dot(&self.weights, x)
     }
 }
 
 /// `p = σ(a·s + b)` for a raw score `s`.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-pub struct Platt {
+pub(crate) struct Platt {
     pub a: f64,
     pub b: f64,
 }
 
 impl Platt {
     /// The scale that changes nothing: a raw score is already a logit.
-    pub const IDENTITY: Self = Self { a: 1.0, b: 0.0 };
+    pub(crate) const IDENTITY: Self = Self { a: 1.0, b: 0.0 };
 
-    pub fn apply(&self, score: f64) -> f64 {
+    pub(crate) fn apply(&self, score: f64) -> f64 {
         sigmoid(self.a * score + self.b)
     }
 }
 
 /// Rows with labels `y` (0 or 1) and weights `w`, and their kernel `X Xᵀ`
 /// (row-major), which every regularization strength reuses.
-pub struct Design<'a> {
+pub(crate) struct Design<'a> {
     x: &'a [Vec<f64>],
     y: &'a [f64],
     w: &'a [f64],
@@ -55,7 +55,7 @@ pub struct Design<'a> {
 }
 
 impl<'a> Design<'a> {
-    pub fn new(x: &'a [Vec<f64>], y: &'a [f64], w: &'a [f64]) -> Self {
+    pub(crate) fn new(x: &'a [Vec<f64>], y: &'a [f64], w: &'a [f64]) -> Self {
         let n = x.len();
         let mut kernel = vec![0.0; n * n];
         for i in 0..n {
@@ -70,7 +70,7 @@ impl<'a> Design<'a> {
 
     /// Minimizes `½|β|² + C Σ wᵢ·loss(yᵢ, b + xᵢ·β)` over `β` and the
     /// intercept `b`, which is not penalized.
-    pub fn fit(&self, c: f64) -> Logit {
+    pub(crate) fn fit(&self, c: f64) -> Logit {
         let n = self.x.len();
         let mut scores = vec![0.0; n];
         let mut coefficients = vec![0.0; n];
@@ -173,23 +173,23 @@ impl Step {
     }
 }
 
-pub fn sigmoid(x: f64) -> f64 {
+pub(crate) fn sigmoid(x: f64) -> f64 {
     1.0 / (1.0 + (-x).exp())
 }
 
 /// The logit of a probability kept off 0 and 1.
-pub fn logit(p: f64) -> f64 {
+pub(crate) fn logit(p: f64) -> f64 {
     let p = p.clamp(1e-3, 1.0 - 1e-3);
     (p / (1.0 - p)).ln()
 }
 
-pub fn dot(a: &[f64], b: &[f64]) -> f64 {
+pub(crate) fn dot(a: &[f64], b: &[f64]) -> f64 {
     a.iter().zip(b).map(|(x, y)| x * y).sum()
 }
 
 /// Fits Platt scaling to raw `scores` of rows with labels `y` (0 or 1) and
 /// weights `w`.
-pub fn platt(scores: &[f64], y: &[f64], w: &[f64]) -> Platt {
+pub(crate) fn platt(scores: &[f64], y: &[f64], w: &[f64]) -> Platt {
     let x: Vec<Vec<f64>> = scores.iter().map(|&s| vec![s]).collect();
     let fit = Design::new(&x, y, w).fit(PLATT_C);
     Platt {
