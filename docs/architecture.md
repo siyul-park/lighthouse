@@ -307,7 +307,9 @@ defaults in the rule realize a rule per language; the context says what each lan
 
 `lighthouse check` exits 3 when the analysis is incomplete, before findings are
 evaluated; `--allow-incomplete` exits by findings only (for hooks that must not
-block) and still prints the gaps. Text output prints `incomplete:` lines, JSON
+block) and still prints the gaps. A fix says what its own checks, those the fixes were drawn
+from and the last one, could not analyze, in `incomplete` of the report and in the lines of the run;
+`check --fix --dry-run` in text, which no check follows, exits 3 for them. Text output prints `incomplete:` lines, JSON
 output `{"incomplete": …}` lines, and SARIF sets the run's invocation to
 `executionSuccessful: false` with one `toolExecutionNotification` per gap.
 Text output ends with a `summary:` line of counts (errors, warnings, reviews,
@@ -766,7 +768,7 @@ the check groups, `review_show` and the hooks print it. `--fixer <id>`
 needs `--rule` or fingerprints.
 
 **The orchestrator** (`lighthouse-engine`, the only component that writes) runs rounds,
-at most five:
+at most 50:
 
 1. check the whole project with every enabled rule; a fix is refused (and reported as
    declined, with the gap) when a file it edits, or a file its rule reads by reach

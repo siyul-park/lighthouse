@@ -350,6 +350,9 @@ pub struct FixReport {
     pub rounds: usize,
     /// What the user should know: files rolled back, rounds exhausted.
     pub notes: Vec<String>,
+    /// What the checks the fixes were drawn from, and the last one, could not
+    /// analyze: nothing was fixed there.
+    pub incomplete: Vec<lighthouse_model::Incomplete>,
     /// The `unsafe` fixes, by any provider, that the checks accepted and the
     /// run left for a hand to apply: no `[fix] unsafe` and no `unsafe_fixes`,
     /// or a failing `[fix] verify` program, withheld them. With `dry_run` they

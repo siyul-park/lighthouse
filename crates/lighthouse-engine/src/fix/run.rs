@@ -16,7 +16,7 @@ use std::{
     time::Instant,
 };
 
-use lighthouse_model::{Fingerprint, Preview, Safety};
+use lighthouse_model::{Fingerprint, Incomplete, Preview, Safety};
 use lighthouse_protocol::hash::Hasher;
 
 use super::{
@@ -43,6 +43,8 @@ pub(super) struct Orchestrator<'e> {
     applied: Vec<AppliedFix>,
     declined: BTreeMap<Fingerprint, DeclinedFix>,
     notes: Vec<String>,
+    /// What the checks that fixes were drawn from could not analyze.
+    incomplete: BTreeSet<Incomplete>,
     rounds: usize,
     /// The fixes that stand applied in `texts`, by fingerprint, with what
     /// they change: those the run withholds are reported and kept.
@@ -81,6 +83,9 @@ impl Orchestrator<'_> {
         phase: Phase,
         taking: Taking<'_>,
     ) -> Result<(Vec<Proposal>, BTreeMap<Fingerprint, DeclinedFix>), Error> {
+        if matches!(taking, Taking::Selected) {
+            self.incomplete.extend(outcome.incomplete.iter().cloned());
+        }
         let started = Instant::now();
         let proposed = self
             .proposer
@@ -355,6 +360,7 @@ pub(crate) fn fix(engine: &Engine, plan: &FixPlan, run: &FixRun) -> Result<FixRe
         applied: Vec::new(),
         declined: BTreeMap::new(),
         notes: Vec::new(),
+        incomplete: BTreeSet::new(),
         rounds: 0,
         previewable: BTreeMap::new(),
         previews: Vec::new(),

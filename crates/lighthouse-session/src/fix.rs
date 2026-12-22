@@ -14,7 +14,7 @@ use lighthouse_engine::{
 };
 use lighthouse_model::{Fingerprint, Preview, slashed};
 use lighthouse_protocol::ToolEvent;
-use lighthouse_report::{Aim, Apply};
+use lighthouse_report::{Aim, Apply, Gap};
 use lighthouse_spec::{Catalog, Rule};
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -81,6 +81,10 @@ pub struct Fixed {
     /// Absent when no model was asked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage: Option<Usage>,
+    /// What the checks of the run could not analyze, so that nothing was
+    /// fixed there. Absent when they analyzed everything.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub incomplete: Vec<Gap>,
     /// What the user should know, in the order it happened.
     pub messages: Vec<String>,
     /// What every fix left as a preview changes, by fingerprint, and in a dry
@@ -282,8 +286,14 @@ impl Fixed {
         } else {
             format!(" and {follow_ups} follow-up(s)")
         };
+        lines.extend(self.incomplete.iter().map(ToString::to_string));
+        let gaps = if self.incomplete.is_empty() {
+            String::new()
+        } else {
+            format!(", {} incomplete", self.incomplete.len())
+        };
         lines.push(format!(
-            "{} fix(es){tidied} {}, {} left alone{waiting}",
+            "{} fix(es){tidied} {}, {} left alone{waiting}{gaps}",
             self.applied.len() - follow_ups,
             if self.dry_run { "proposed" } else { "applied" },
             self.declined.len()
@@ -406,6 +416,7 @@ pub fn run(session: &Session, request: &Selection) -> Result<Fixed> {
             .map(|fix| Previewed::new(fix, &plan, &prefixes))
             .collect(),
         models: report.models.clone(),
+        incomplete: report.incomplete.iter().map(Gap::from).collect(),
         usage: (!report.models.is_empty()).then_some(Usage {
             usage: report.usage,
             agent: report.model_edits.as_ref().map(|agent| Runs {

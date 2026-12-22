@@ -8,6 +8,8 @@ use assert_cmd::Command;
 use predicates::prelude::*;
 use tempfile::TempDir;
 
+use crate::mcp::Client;
+
 /// The binary in `dir`, with the user-level directories kept inside the
 /// project's own scratch space: nothing leaks between tests.
 pub(crate) fn lighthouse(dir: &Path) -> Command {
@@ -722,4 +724,68 @@ fn a_rust_file_that_declares_a_module_file_is_fixed_without_touching_the_module(
         "pub struct Store;\n\npub fn run() -> u8 {\n    1\n}\n\n#[cfg(test)]\nmod tests;\n",
         "reordered, with its module file untouched"
     );
+}
+
+/// No attribute is valued within this, so the first check of a fix is
+/// incomplete and it finds nothing to do.
+const NO_TIME: (&str, &str) = ("LIGHTHOUSE_ATTRIBUTE_DEADLINE", "0");
+
+#[test]
+fn a_fix_says_what_its_own_check_could_not_analyze() {
+    let Some(dir) = go_project(&[("a.go", MISORDERED)], "") else {
+        return;
+    };
+    let fix = ["check", "--fix", "--rule", "design/declaration-groups"];
+
+    // A dry run in text returns before any check that would follow.
+    lighthouse(dir.path())
+        .env(NO_TIME.0, NO_TIME.1)
+        .args(fix)
+        .arg("--dry-run")
+        .assert()
+        .code(3)
+        .stderr(predicate::str::contains("incomplete: "))
+        .stderr(predicate::str::contains(
+            "0 fix(es) proposed, 0 left alone, ",
+        ));
+    lighthouse(dir.path())
+        .env(NO_TIME.0, NO_TIME.1)
+        .args(fix)
+        .args(["--dry-run", "--allow-incomplete"])
+        .assert()
+        .success();
+
+    let out = lighthouse(dir.path())
+        .env(NO_TIME.0, NO_TIME.1)
+        .args(fix)
+        .args(["--format", "json"])
+        .assert()
+        .code(3)
+        .get_output()
+        .stdout
+        .clone();
+    let report: serde_json::Value = serde_json::from_slice(&out).unwrap();
+    let said = report["messages"].to_string();
+    assert!(said.contains("incomplete: "), "{said}");
+
+    let fixed = Client::start_with(dir.path(), &[NO_TIME])
+        .tool(
+            "fix",
+            serde_json::json!({ "rule": ["design/declaration-groups"] }),
+        )
+        .unwrap();
+    let gap = &fixed["incomplete"][0];
+    assert_eq!(gap["type"], "incomplete", "{fixed}");
+    assert!(
+        gap["reason"].as_str().unwrap().contains("design/"),
+        "{fixed}"
+    );
+
+    let complete = Client::start(dir.path())
+        .tool(
+            "fix",
+            serde_json::json!({ "rule": ["design/declaration-groups"] }),
+        )
+        .unwrap();
+    assert!(complete.get("incomplete").is_none(), "{complete}");
 }

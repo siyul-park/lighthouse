@@ -193,6 +193,15 @@ impl From<&Incomplete> for Gap {
     }
 }
 
+impl std::fmt::Display for Gap {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if let Some(path) = &self.path {
+            write!(f, "{}: ", path.display())?;
+        }
+        write!(f, "incomplete: {}", self.reason)
+    }
+}
+
 #[derive(Serialize)]
 struct Finding<'a> {
     #[serde(rename = "type")]
@@ -281,10 +290,7 @@ pub(crate) fn select(
 
 /// The line that states one gap of the analysis.
 pub(crate) fn incomplete_line(item: &Incomplete) -> String {
-    match &item.path {
-        Some(path) => format!("{}: incomplete: {}", path.display(), item.reason),
-        None => format!("incomplete: {}", item.reason),
-    }
+    Gap::from(item).to_string()
 }
 
 /// One header per rule with its requirement and expected structure, one

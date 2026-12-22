@@ -133,6 +133,7 @@ impl Orchestrator<'_> {
         }
         let (models, usage, model_edits) = self.model_counts(&kept);
         self.notes.extend(self.proposer.finish_kept());
+        self.incomplete.extend(outcome.incomplete.iter().cloned());
         self.timings.write = started.elapsed();
         self.timings.command = self.proposer.command_time.get();
         Ok(FixReport {
@@ -141,6 +142,7 @@ impl Orchestrator<'_> {
             changes,
             rounds: self.rounds,
             notes: self.notes,
+            incomplete: self.incomplete.into_iter().collect(),
             previews: self.previews,
             models,
             usage,

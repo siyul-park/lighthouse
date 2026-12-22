@@ -23,21 +23,27 @@ pub(crate) struct Client {
 
 impl Client {
     pub(crate) fn start(dir: &Path) -> Self {
-        Self::open(dir, None)
+        Self::open(dir, None, &[])
+    }
+
+    /// A server with `envs` in its environment.
+    pub(crate) fn start_with(dir: &Path, envs: &[(&str, &str)]) -> Self {
+        Self::open(dir, None, envs)
     }
 
     /// A server whose environment names who judgments are attributed to.
     pub(crate) fn start_attributed(dir: &Path, attributed_to: &str) -> Self {
-        Self::open(dir, Some(attributed_to))
+        Self::open(dir, Some(attributed_to), &[])
     }
 
-    fn open(dir: &Path, attributed_to: Option<&str>) -> Self {
+    fn open(dir: &Path, attributed_to: Option<&str>, envs: &[(&str, &str)]) -> Self {
         let mut command = Command::new(env!("CARGO_BIN_EXE_lighthouse"));
         command
             .arg("mcp")
             .current_dir(dir)
             .env("XDG_CONFIG_HOME", dir.join(".home"))
             .env("XDG_DATA_HOME", dir.join(".home"))
+            .envs(envs.iter().copied())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());

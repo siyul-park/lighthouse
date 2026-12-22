@@ -85,6 +85,34 @@
     "dryRun": {
       "type": "boolean"
     },
+    "incomplete": {
+      "description": "What the checks of the run could not analyze, so that nothing was\nfixed there. Absent when they analyzed everything.",
+      "items": {
+        "description": "A part of the project that was not checked, and why.",
+        "properties": {
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "type": {
+            "description": "`incomplete`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "path",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
     "messages": {
       "description": "What the user should know, in the order it happened.",
       "items": {

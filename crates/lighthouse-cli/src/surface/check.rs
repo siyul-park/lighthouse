@@ -3,6 +3,7 @@
 
 use std::{collections::BTreeMap, env, time::Instant};
 
+use lighthouse_model::exit;
 use lighthouse_report::Format;
 use lighthouse_session::{
     CheckRequest, Checked, FailOn, ModelOptions, Session,
@@ -45,7 +46,12 @@ pub(crate) fn check(ctx: &Context, command: &CheckCommand) -> Result<Reply> {
         shown = done.shown.clone();
         properties = done.properties();
         if command.options.dry_run && command.format == CheckFormat::Text {
-            return Ok(Reply::text(done.diff).with_messages(&messages));
+            let mut reply = Reply::text(done.diff).with_messages(&messages);
+            // No check follows to say that the run was incomplete.
+            if !done.incomplete.is_empty() && !args.allow_incomplete {
+                reply.code = exit::INCOMPLETE;
+            }
+            return Ok(reply);
         }
     }
     let mut checked = analyze(ctx, args)?;
