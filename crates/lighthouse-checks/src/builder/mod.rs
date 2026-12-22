@@ -530,6 +530,9 @@ impl<'a> Builder<'a> {
         if needs.field("split") {
             map.insert("split".to_owned(), self.split(symbol));
         }
+        if needs.field("homonyms") {
+            map.insert("homonyms".to_owned(), self.homonyms(symbol));
+        }
     }
 
     /// The nodes `symbol`, `hop` hops from the node of the check, relates to
@@ -548,12 +551,6 @@ impl<'a> Builder<'a> {
             if needs.field(name) {
                 map.insert(name.to_owned(), self.nodes(ids, hop + 1));
             }
-        }
-        if needs.field("homonyms") {
-            map.insert(
-                "homonyms".to_owned(),
-                self.nodes(&self.homonyms(symbol), hop + 1),
-            );
         }
         if needs.field("implementers") {
             let types = if symbol.kind == SymbolKind::Interface {

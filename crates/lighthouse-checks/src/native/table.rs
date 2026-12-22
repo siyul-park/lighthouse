@@ -475,12 +475,11 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Symbol,
         "homonyms",
-        r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
-        "the other types and interfaces of the project with the same name; empty for any other kind",
-        "LSP 3.17, workspace/symbol",
+        r#"{"type":"array","items":{"type":"object"}}"#,
+        "the declarations of the same name in other modules",
+        PENDING,
         NativeKind::Observation,
-    )
-    .revised(2),
+    ),
     row(
         AttributeSubject::Symbol,
         "placement",

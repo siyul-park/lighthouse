@@ -23,18 +23,12 @@ spec:
   check:
     type: cel
     select: symbol
-    variables:
-    - name: homonyms
-      expression: >-
-        object.visibility != 'public' ? []
-        : object.homonyms.filter(h, h.visibility == 'public' && !h.test && !h.generated
-            && h.module != object.module).map(h, h.id)
     where: 'false'
-    abstain: "!object.test && !object.generated && size(variables.homonyms) > 0"
-    message: "{{ object.name + ' is also exported by ' + variables.homonyms[0] + '; review whether it names the same concept' }}"
+    abstain: "!object.test && !object.generated && size(object.homonyms) > 0"
+    message: "{{ object.name + ' is also exported by ' + object.homonyms[0] + '; review whether it names the same concept' }}"
     evidence:
       name: object.name
-      homonyms: variables.homonyms
+      homonyms: object.homonyms
     identity:
       subject: object.id
   provenance:

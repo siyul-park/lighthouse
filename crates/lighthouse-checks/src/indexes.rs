@@ -53,7 +53,7 @@ pub trait Indexes {
     fn takers(&self, ty: &str) -> Vec<SymbolId>;
     /// The symbols that call or reference `id`.
     fn users(&self, id: &SymbolId) -> Vec<SymbolId>;
-    /// The types and interfaces of the project with this name.
+    /// The exported types of the project with this name.
     fn names(&self, name: &str) -> Vec<SymbolId>;
     /// The import paths of a module.
     fn imports(&self, module: &str) -> Vec<String>;
