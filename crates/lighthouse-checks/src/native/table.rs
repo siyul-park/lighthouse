@@ -459,15 +459,6 @@ pub(super) const HOST: &[HostNative] = &[
     .revised(4),
     row(
         AttributeSubject::Symbol,
-        "file_uses",
-        r#"{"type":"array","items":{"type":"string"}}"#,
-        "the ids of the declarations of its own file it uses, test code aside, ascending",
-        PENDING,
-        NativeKind::Observation,
-    )
-    .revised(2),
-    row(
-        AttributeSubject::Symbol,
         "load_after",
         r#"{"type":"array","items":{"type":"object"}}"#,
         "the declarations of its file, or of its class body, that must be bound above it, each with its `id` and `pos`: what the code it runs as the file loads uses, and what every function that code calls uses, to any depth; empty in a language that does not order its declarations",

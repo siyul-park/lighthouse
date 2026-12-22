@@ -1,9 +1,9 @@
-//! The attributes of what a symbol is tied to: who calls it and what it calls or
-//! references in its own file, and which declarations of the file use it.
+//! The attributes of what a symbol is tied to: who uses it, and what must load
+//! before or after it.
 
 use std::rc::Rc;
 
-use lighthouse_model::ucm::{LoadNeed, LoadPoint, Symbol, SymbolId};
+use lighthouse_model::ucm::{LoadNeed, LoadPoint, Symbol};
 use serde_json::{Map, Value, json};
 
 use super::Builder;
@@ -21,24 +21,6 @@ impl Builder<'_> {
         if needs.field("users") {
             map.insert("users".to_owned(), self.users(symbol));
         }
-        if needs.field("file_uses") {
-            map.insert("file_uses".to_owned(), self.file_uses(symbol));
-        }
-    }
-
-    /// The ids of the symbols of the same file that `symbol` calls or
-    /// references, tests aside, in id order: the references within one file, which
-    /// the neighbors digest of the file holds.
-    fn file_uses(&self, symbol: &Symbol) -> Value {
-        let project = self.project;
-        let mut ids: Vec<&SymbolId> = project
-            .uses(&symbol.id)
-            .iter()
-            .filter(|id| **id != symbol.id && !project.in_test(id))
-            .filter(|id| project.symbol(id).is_some_and(|s| s.file == symbol.file))
-            .collect();
-        ids.sort();
-        json!(ids.into_iter().map(SymbolId::as_str).collect::<Vec<_>>())
     }
 }
 

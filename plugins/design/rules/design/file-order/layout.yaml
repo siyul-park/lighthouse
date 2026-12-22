@@ -103,6 +103,13 @@ spec:
         expression: >-
           request.file.symbols.filter(s, s.declaration && !s.generated
             && (s.file_test ? s.test_role == 'fixture' : !s.test))
+      # What each placed declaration uses of its file, at the positions of
+      # `placed`. The attribute is read off the symbols of the file: an attribute
+      # read of what a variable holds is not valued.
+      - name: file_uses
+        expression: >-
+          cel.bind(ids, variables.placed.map(s, s.id),
+            request.file.symbols.filter(s, s.id in ids).map(s, s.file_uses))
       # The types a file declares, and the owners its methods name, in the order
       # the owner blocks follow each other: the types in declaration order, then
       # the owners of types declared elsewhere in the order of their methods.
@@ -219,14 +226,15 @@ spec:
         expression: >-
           cel.bind(placed, variables.placed,
           cel.bind(owners_of, variables.block_owners,
+          cel.bind(uses, variables.file_uses,
           variables.private_indexes.map(i,
             cel.bind(s, placed.slice(i, i + 1)[0],
             cel.bind(owner, owners_of.slice(i, i + 1)[0],
-              (s.file_uses.map(u, variables.private_ids.indexOf(u))
+              (uses.slice(i, i + 1)[0].map(u, variables.private_ids.indexOf(u))
                 + (s.kind == 'function' && s.constructor_named && owner != ''
                    ? variables.private_members.filter(m, m.kind == 'method' && m.owner_key == owner)
                        .map(m, variables.private_ids.indexOf(m.id))
-                   : [])).filter(x, x >= 0))))))
+                   : [])).filter(x, x >= 0)))))))
             .usersFirst()
       # The blank package variables of the file (`var _ I = T`), each as [line,
       # the type it declares or asserts, empty when it has none].
@@ -293,13 +301,15 @@ spec:
       # `placed_ids`.
       - name: placed_uses
         expression: >-
-          variables.placed.map(s, s.file_uses.map(u, variables.placed_ids.indexOf(u)).filter(i, i >= 0))
+          variables.file_uses.map(uses, uses.map(u, variables.placed_ids.indexOf(u)).filter(i, i >= 0))
     expression: >-
       {'groups': variables.groups,
        'blocks': variables.blocks,
-       'placed': variables.placed.map(s, {'id': s.id, 'name': s.name, 'kind': s.kind, 'module': s.module, 'pos': s.pos,
-                  'visibility': s.visibility, 'owner_key': s.owner_key,
-                  'constructor_named': s.constructor_named, 'file_uses': s.file_uses}),
+       'placed': cel.bind(placed, variables.placed, cel.bind(uses, variables.file_uses,
+                  lists.range(size(placed)).map(i, cel.bind(s, placed.slice(i, i + 1)[0],
+                    {'id': s.id, 'name': s.name, 'kind': s.kind, 'module': s.module, 'pos': s.pos,
+                     'visibility': s.visibility, 'owner_key': s.owner_key,
+                     'constructor_named': s.constructor_named, 'file_uses': uses.slice(i, i + 1)[0]})))),
        'placed_ids': variables.placed_ids,
        'placed_uses': variables.placed_uses,
        'owners_of': variables.block_owners,
@@ -308,6 +318,9 @@ spec:
        'places': variables.places,
        'slots': variables.slots,
        'blank_ids': variables.blank_ids,
-       'private_members': variables.private_members.map(s, {'id': s.id, 'name': s.name, 'file_uses': s.file_uses}),
+       'private_members': cel.bind(placed, variables.placed, cel.bind(uses, variables.file_uses,
+                  variables.private_indexes.map(i,
+                    cel.bind(s, placed.slice(i, i + 1)[0],
+                      {'id': s.id, 'name': s.name, 'file_uses': uses.slice(i, i + 1)[0]})))),
        'private_ids': variables.private_ids,
        'private_ranks': variables.private_ranks}

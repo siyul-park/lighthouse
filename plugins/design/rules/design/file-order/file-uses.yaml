@@ -1,0 +1,11 @@
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: design/file-uses }
+spec:
+  subject: symbol
+  field: file_uses
+  description: The ids of the declarations of its own file it uses, test code aside, ascending.
+  value:
+    type: cel
+    expression: >-
+      object.uses.filter(u, u.file == object.file && !u.test && u.id != object.id).map(u, u.id).sort()

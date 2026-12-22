@@ -53,7 +53,6 @@ symbol.configures v1 {"type":"string"}
 symbol.constructor_named v1 {"type":"boolean"}
 symbol.role v1 {"type":"string"}
 symbol.envy v4 {"additionalProperties":false,"properties":{"count":{"type":"integer"},"entry":{"type":"boolean"},"member_names":{"items":{"type":"string"},"type":"array"},"others":{"items":{"type":"string"},"type":"array"},"same_module":{"type":"boolean"},"target":{"type":"string"},"target_name":{"type":"string"}},"type":"object"}
-symbol.file_uses v2 {"items":{"type":"string"},"type":"array"}
 symbol.load_after v1 {"items":{"type":"object"},"type":"array"}
 symbol.load_before v1 {"items":{"type":"object"},"type":"array"}
 symbol.homonyms v1 {"items":{"type":"object"},"type":"array"}

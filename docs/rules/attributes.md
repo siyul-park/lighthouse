@@ -78,7 +78,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `file` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 | `file_stem` | native | observation | `{"type":"string"}` | all |  | `go help buildconstraint` (build constraints in file names) | 1 | host |
 | `file_test` | native | observation | `{"type":"boolean"}` | all |  | `go help test`; The Rust Reference, Testing attributes | 1 | host |
-| `file_uses` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
+| `file_uses` | cel |  |  | all |  |  |  | design/file-uses |
 | `func` | native | observation | `{"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `generated` | native | observation | `{"type":"boolean"}` | all |  | https://go.dev/s/generatedcode; GitHub Docs, linguist-generated | 1 | host |
 | `homonyms` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
@@ -149,7 +149,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `file`: the path of the declaring file
 - `file_stem`: the name of the declaring file without its extension and without what its language reads as no part of the name (Go's build constraint suffixes; `_test` stays). In addition, a Go file a `//go:build` line limits loses its last word when another limited file of its directory has the shorter stem (`enter_other.go` beside `enter_arm64.go` is `enter`)
 - `file_test`: whether the declaring file is a test file
-- `file_uses`: the ids of the declarations of its own file it uses, test code aside, ascending
+- `file_uses`: The ids of the declarations of its own file it uses, test code aside, ascending.
 - `func`: the function view of the declaration: its function attributes with the symbol's
 - `generated`: whether the declaring file is generated
 - `homonyms`: the declarations of the same name in other modules

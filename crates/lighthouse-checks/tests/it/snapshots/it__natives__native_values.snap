@@ -448,7 +448,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "symbol.file": "m/a.ucm",
   "symbol.file_stem": "a",
   "symbol.file_test": false,
-  "symbol.file_uses": [],
   "symbol.func": {
     "built": "Store",
     "call_cycle": [],
@@ -470,7 +469,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "file": "m/a.ucm",
     "file_stem": "a",
     "file_test": false,
-    "file_uses": [],
     "generated": false,
     "homonyms": [],
     "id": "m::Store::Put#method",
