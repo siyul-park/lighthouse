@@ -21,20 +21,20 @@ use crate::{FINDINGS, Runtime};
 /// What a run is besides the files and what the rules found: the configuration
 /// it ran under, the build, the programs it runs and the state of the index.
 /// `Volatile`: the files are in it.
-pub static RUN: Input<(), String> = Input::new("run");
+static RUN: Input<(), String> = Input::new("run");
 
 /// What a run over the reported paths of `scope` reports.
-pub static REPORT: Query<String, Reported> = Query::new("report", report).decided_by(2);
+static REPORT: Query<String, Reported> = Query::new("report", report).decided_by(2);
 
 /// The output of a run, as the host states it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Reported {
+struct Reported {
     pub body: String,
 }
 
 /// What the host gives `report` to answer with when it has to run.
 #[derive(Default)]
-pub struct Statements {
+pub(crate) struct Statements {
     stated: HashMap<String, (Vec<Read>, String)>,
 }
 
