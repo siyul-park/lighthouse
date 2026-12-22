@@ -7,7 +7,7 @@ A rule's `fix:` block says how the findings of its rule are fixed. Its `type` is
 ```yaml
 fix:
   safety: safe        # safe | unsafe
-  type: cel           # cel | command | model | rpc
+  type: cel           # cel | command | model
   edits: "[...]"
 ```
 

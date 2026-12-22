@@ -185,7 +185,7 @@ pub fn fix_operations_markdown() -> String {
          A rule's `fix:` block says how the findings of its rule are fixed. Its \
          `type` is one of `cel`, `command` and `model`; it carries a `safety` \
          cap, and may list the provider capabilities it `requires`:\n\n\
-         ```yaml\nfix:\n  safety: safe        # safe | unsafe\n  type: cel           # cel | command | model | rpc\n  edits: \"[...]\"\n```\n\n\
+         ```yaml\nfix:\n  safety: safe        # safe | unsafe\n  type: cel           # cel | command | model\n  edits: \"[...]\"\n```\n\n\
          The `cel` type is one CEL expression, `edits`, that returns a list of edits \
          (an empty list proposes none), as a Kubernetes MutatingAdmissionPolicy returns \
          patches. CEL never mutates: the constructors below build values that state \
