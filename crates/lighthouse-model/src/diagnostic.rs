@@ -328,9 +328,9 @@ impl Fingerprint {
         &self.0
     }
 
-    /// For each of `fingerprints`, how many characters tell it apart from every
-    /// other one, at least [`Self::MIN_PREFIX`]: the width to print it at.
-    pub fn prefix_widths(fingerprints: &[&str]) -> Vec<usize> {
+    /// Each of `fingerprints` cut to the characters that tell it apart from
+    /// every other one, at least [`Self::MIN_PREFIX`]: how it is printed.
+    pub fn prefixes<'a>(fingerprints: &[&'a str]) -> Vec<&'a str> {
         let mut order: Vec<usize> = (0..fingerprints.len()).collect();
         order.sort_by_key(|&i| fingerprints[i]);
         let mut widths = vec![Self::MIN_PREFIX; fingerprints.len()];
@@ -341,7 +341,9 @@ impl Fingerprint {
                 widths[i] = widths[i].max(shared + 1);
             }
         }
-        widths
+        (fingerprints.iter().zip(widths))
+            .map(|(&whole, width)| whole.get(..width).unwrap_or(whole))
+            .collect()
     }
 }
 

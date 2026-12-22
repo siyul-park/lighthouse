@@ -96,7 +96,7 @@ pub(crate) fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Resu
         Format::Text => {
             let shown = page(tasks.findings, args.limit);
             let ids: Vec<&str> = shown.items.iter().map(|f| f.fingerprint.as_str()).collect();
-            let mut text: String = (shown.items.iter().zip(prefixes(&ids)))
+            let mut text: String = (shown.items.iter().zip(Fingerprint::prefixes(&ids)))
                 .map(|(f, prefix)| row(f, prefix) + "\n")
                 .collect();
             text.push_str(&omitted_line(shown.omitted));
@@ -166,7 +166,7 @@ pub(crate) fn history(ctx: &Context, args: &FingerprintArgs, format: Format) -> 
     };
     let reply = Reply::data(format, &history, || {
         let ids: Vec<&str> = history.events.iter().map(|e| e.id.as_str()).collect();
-        let rows = history.events.iter().zip(prefixes(&ids));
+        let rows = history.events.iter().zip(Fingerprint::prefixes(&ids));
         rows.map(|(e, prefix)| event_row(e, prefix) + "\n")
             .collect()
     })?;
@@ -484,12 +484,4 @@ fn event_row(event: &JudgmentEvent, id: &str) -> String {
         event.label(),
         event.spec.reason.as_deref().unwrap_or("")
     )
-}
-
-/// Each id cut to the width that tells it apart from the others listed.
-fn prefixes<'a>(ids: &[&'a str]) -> Vec<&'a str> {
-    let widths = Fingerprint::prefix_widths(ids);
-    (ids.iter().zip(widths))
-        .map(|(id, width)| id.get(..width).unwrap_or(id))
-        .collect()
 }
