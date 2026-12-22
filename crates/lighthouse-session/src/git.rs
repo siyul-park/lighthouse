@@ -13,7 +13,7 @@ pub fn head(root: &Path) -> Option<String> {
 }
 
 /// The `user.name` configured for the repository, when set.
-pub fn user_name(root: &Path) -> Option<String> {
+pub(crate) fn user_name(root: &Path) -> Option<String> {
     git(root, &["config", "user.name"])
         .ok()
         .map(|out| out.trim().to_owned())
@@ -23,7 +23,7 @@ pub fn user_name(root: &Path) -> Option<String> {
 /// The commit the working tree is at, when the project is in a git repository
 /// that has one, and whether tracked files differ from it (untracked files do
 /// not count; `false` when there is no repository), from one run of git.
-pub fn state(root: &Path) -> (Option<String>, bool) {
+pub(crate) fn state(root: &Path) -> (Option<String>, bool) {
     let Ok(out) = git(
         root,
         &[
@@ -46,7 +46,7 @@ pub fn state(root: &Path) -> (Option<String>, bool) {
 }
 
 /// Runs `git -C root args` and returns its stdout.
-pub fn git(root: &Path, args: &[&str]) -> Result<String> {
+pub(crate) fn git(root: &Path, args: &[&str]) -> Result<String> {
     let output = Command::new("git")
         .arg("-C")
         .arg(root)

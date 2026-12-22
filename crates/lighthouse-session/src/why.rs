@@ -63,7 +63,7 @@ pub struct Precedent {
 /// (a rule judged over the project is resolved at no path, as the engine
 /// does), the last being the effective one. Without a session only the rule's own
 /// is known.
-pub fn precedence(session: Option<&Session>, finding: &FindingRecord) -> Result<Vec<Step>> {
+pub(crate) fn precedence(session: Option<&Session>, finding: &FindingRecord) -> Result<Vec<Step>> {
     let authored = Step {
         stage: Stage::Authored,
         source: finding.rule.clone(),
@@ -95,7 +95,7 @@ pub fn precedence(session: Option<&Session>, finding: &FindingRecord) -> Result<
 
 /// What the latest judgment on `finding` does to it; nothing when it was never
 /// judged.
-pub fn hiding(store: &Store, finding: &FindingRecord) -> Result<Vec<Hiding>> {
+pub(crate) fn hiding(store: &Store, finding: &FindingRecord) -> Result<Vec<Hiding>> {
     let (Some(standing), Some(judgment)) = (finding.standing, finding.judgment) else {
         return Ok(Vec::new());
     };
@@ -118,7 +118,7 @@ pub fn hiding(store: &Store, finding: &FindingRecord) -> Result<Vec<Hiding>> {
 }
 
 /// The judgments on the other findings of `finding`'s rule.
-pub fn precedents(store: &Store, finding: &FindingRecord) -> Result<Precedents> {
+pub(crate) fn precedents(store: &Store, finding: &FindingRecord) -> Result<Precedents> {
     let others = store.list(&Filter {
         rule: Some(finding.rule.clone()),
         status: StatusFilter::All,

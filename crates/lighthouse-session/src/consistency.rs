@@ -26,10 +26,10 @@ use crate::{
 };
 
 /// The exit code of a proven contradiction.
-pub const CONTRADICTED: u8 = 1;
+const CONTRADICTED: u8 = 1;
 
 /// The exit code of an analysis that did not finish.
-pub const UNFINISHED: u8 = 3;
+const UNFINISHED: u8 = 3;
 
 /// What `rule check` checks.
 #[derive(Debug, Clone)]

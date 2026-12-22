@@ -22,10 +22,8 @@ use crate::{
 };
 
 use crate::suppress;
-pub use crate::{
-    suppress::Placed,
-    why::{Hiding, Precedent, Precedents},
-};
+use crate::suppress::Placed;
+pub use crate::why::{Hiding, Precedent, Precedents};
 pub use lighthouse_spec::{Stage, Step};
 pub use lighthouse_store::{
     FindingRecord, JudgmentEvent, NewJudgment, Standing, StatusFilter, SuppressionEvent,
