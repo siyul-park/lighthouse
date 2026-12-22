@@ -23,7 +23,7 @@ use std::{
 
 use lighthouse_model::{Diagnostic, Position, RunScope, Span, squash};
 use lighthouse_plugin::{Context, Error as PluginError, PATHS, PROJECT_STATE, RuleManifest};
-use lighthouse_process::{Environment, Home, Job, Ran, context, copy_project, expand};
+use lighthouse_process::{Environment, Home, Job, Policy, Ran, context, copy_project, expand};
 use lighthouse_protocol::hash::Hasher;
 use lighthouse_spec::{
     Batching, Cwd, Output, Point, Program, Stdin, Stream, file_attribute,
@@ -364,6 +364,72 @@ impl Printed {
     }
 }
 
+/// What a run of a program is started with.
+struct Launch<'a> {
+    program: &'a Program,
+    /// Where the program runs, see [`Invocation`].
+    root: &'a Path,
+    sandbox: &'a Policy,
+    environment: &'a Environment,
+}
+
+impl Launch<'_> {
+    /// Runs `command` and keeps what it printed, unless it did not run as
+    /// the program says.
+    fn run(
+        &self,
+        command: &[String],
+        stdin: &[u8],
+        file: Option<&Path>,
+    ) -> Result<Printed, PluginError> {
+        let shown = command.join(" ");
+        let incomplete = |what: String| PluginError::Incomplete(format!("`{shown}` {what}"));
+        let program = self.program;
+        let root = self.root;
+        let dir = match (program.cwd, file) {
+            (Cwd::File, Some(file)) => root.join(file.parent().unwrap_or(Path::new(""))),
+            _ => root.to_owned(),
+        };
+        // A file at a path whose directory is not on disk yet (an unsaved
+        // buffer) is judged from the root.
+        let dir = if dir.is_dir() { dir } else { root.to_owned() };
+        let policy = program.policy(self.sandbox);
+        let profile = policy.profile(root, root).caching();
+        let ran = Job {
+            command,
+            dir: &dir,
+            stdin,
+            environment: self.environment,
+            timeout: program.timeout(Point::Check),
+            policy: &policy,
+            profile: &profile,
+        }
+        .run()
+        .map_err(incomplete)?;
+        let success = program.success(Point::Check);
+        let output = program.output(Point::Check);
+        // A `status` program fails by its code, which is its finding.
+        let code = match (output, ran.code) {
+            (Output::Status, Some(code)) => code,
+            _ => ran.exit(&success).map_err(incomplete)?,
+        };
+        if ran.truncated {
+            return Err(incomplete(
+                "printed more than the output cap, so its findings are not all here".to_owned(),
+            ));
+        }
+        let errors = (program.stream == Stream::Stderr)
+            .then(|| String::from_utf8_lossy(&ran.stderr).into_owned());
+        Ok(Printed {
+            code,
+            errors,
+            stderr: stderr_of(&ran),
+            stdout: String::from_utf8(ran.stdout)
+                .map_err(|_| incomplete("printed output that is not UTF-8".to_owned()))?,
+        })
+    }
+}
+
 struct Invocation<'a> {
     program: &'a Program,
     /// What the rule says when a line only names a file.
@@ -508,51 +574,17 @@ impl Invocation<'_> {
         stdin: &[u8],
         file: Option<&Path>,
     ) -> Result<Printed, PluginError> {
-        let shown = command.join(" ");
-        let incomplete = |what: String| PluginError::Incomplete(format!("`{shown}` {what}"));
-        let program = &self.program;
-        let root = &self.root;
-        let dir = match (program.cwd, file) {
-            (Cwd::File, Some(file)) => root.join(file.parent().unwrap_or(Path::new(""))),
-            _ => root.clone(),
-        };
-        // A file at a path whose directory is not on disk yet (an unsaved
-        // buffer) is judged from the root.
-        let dir = if dir.is_dir() { dir } else { root.clone() };
-        let policy = program.policy(&self.ctx.workspace.sandbox);
-        let profile = policy.profile(root, root).caching();
-        let ran = Job {
-            command,
-            dir: &dir,
-            stdin,
+        self.launch().run(command, stdin, file)
+    }
+
+    /// What starting the program takes, which threads may share.
+    fn launch(&self) -> Launch<'_> {
+        Launch {
+            program: self.program,
+            root: &self.root,
+            sandbox: &self.ctx.workspace.sandbox,
             environment: &self.environment,
-            timeout: program.timeout(Point::Check),
-            policy: &policy,
-            profile: &profile,
         }
-        .run()
-        .map_err(incomplete)?;
-        let success = program.success(Point::Check);
-        let output = program.output(Point::Check);
-        // A `status` program fails by its code, which is its finding.
-        let code = match (output, ran.code) {
-            (Output::Status, Some(code)) => code,
-            _ => ran.exit(&success).map_err(incomplete)?,
-        };
-        if ran.truncated {
-            return Err(incomplete(
-                "printed more than the output cap, so its findings are not all here".to_owned(),
-            ));
-        }
-        let errors = (program.stream == Stream::Stderr)
-            .then(|| String::from_utf8_lossy(&ran.stderr).into_owned());
-        Ok(Printed {
-            code,
-            errors,
-            stderr: stderr_of(&ran),
-            stdout: String::from_utf8(ran.stdout)
-                .map_err(|_| incomplete("printed output that is not UTF-8".to_owned()))?,
-        })
     }
 
     /// What the program printed, read as its `output` says.

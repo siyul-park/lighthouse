@@ -82,6 +82,8 @@ fn check_with(project: &Project, args: &[&str]) -> String {
         .current_dir(dir)
         .envs(home(dir))
         .env("PATH", path)
+        // The parts of a batch are as many as the threads, so fixed here.
+        .env("RAYON_NUM_THREADS", "2")
         .args(["check", "--no-store", "--format", "json", "--rule"])
         .arg("core/formatted")
         .args(args)
@@ -140,6 +142,27 @@ fn one_run_formats_every_file_and_a_run_without_changes_starts_none() {
             "the files of the unit are formatted together: {after_edit:?}"
         );
     }
+}
+
+#[test]
+fn a_large_batch_is_formatted_in_parts_side_by_side() {
+    let Some(project) = project() else { return };
+    let dir = project.dir.path();
+    for at in 0..157 {
+        write(
+            dir,
+            &format!("f{at:03}.go"),
+            &format!("package demo\n\n// F{at} is a.\nfunc F{at}() {{}}\n"),
+        );
+    }
+    let found = check(&project);
+
+    let started = runs(&project.log);
+    assert_eq!(started.len(), 2, "{started:?}");
+    assert!(
+        found.contains("c.go") && !found.contains("\"f000.go\""),
+        "{found}"
+    );
 }
 
 #[test]
