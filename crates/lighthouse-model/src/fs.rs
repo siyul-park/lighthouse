@@ -1,7 +1,7 @@
 use std::{
     ffi::OsString,
     fs,
-    io::{ErrorKind, Write},
+    io::{self, ErrorKind, Write},
     path::{Path, PathBuf},
     sync::atomic::{AtomicU64, Ordering},
 };
@@ -44,6 +44,28 @@ impl Base {
             Self::Cache => ".cache",
         }
     }
+}
+
+/// `path` as it is on disk as far as it exists: the nearest part of it that
+/// exists, resolved through its links, then the rest as written. So a file
+/// about to be created resolves like one that is there. A link that leads
+/// nowhere is refused, and so is `..` below what does not exist.
+pub fn on_disk(path: &Path) -> io::Result<PathBuf> {
+    let mut existing = path;
+    let mut rest = Vec::new();
+    while fs::symlink_metadata(existing).is_err() {
+        let (Some(parent), Some(name)) = (existing.parent(), existing.file_name()) else {
+            return Err(io::Error::new(
+                ErrorKind::InvalidInput,
+                "no part of the path can be resolved",
+            ));
+        };
+        rest.push(name);
+        existing = parent;
+    }
+    let mut resolved = existing.canonicalize()?;
+    resolved.extend(rest.iter().rev());
+    Ok(resolved)
 }
 
 /// Where `path` lies below `root`, both as they are on disk: the path
@@ -99,7 +121,7 @@ pub fn write_atomic_guarded(
     guard: &dyn Fn() -> Result<(), String>,
 ) -> Result<(), Error> {
     static COUNTER: AtomicU64 = AtomicU64::new(0);
-    let io = |error: std::io::Error| Error::Io {
+    let failed = |error: io::Error| Error::Io {
         path: path.display().to_string(),
         message: error.to_string(),
     };
@@ -133,7 +155,7 @@ pub fn write_atomic_guarded(
     })();
     if let Err(error) = written {
         let _ = fs::remove_file(&tmp);
-        return Err(io(error));
+        return Err(failed(error));
     }
     Ok(())
 }

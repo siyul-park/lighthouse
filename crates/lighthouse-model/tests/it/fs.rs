@@ -1,8 +1,8 @@
 use std::{collections::HashMap, ffi::OsString, path::PathBuf};
 
 use lighthouse_model::{
-    Base, file_in, read_optional, slashed, under, write_atomic, write_atomic_guarded, xdg_dir,
-    xdg_dir_in, xdg_plugins,
+    Base, file_in, on_disk, read_optional, slashed, under, write_atomic, write_atomic_guarded,
+    xdg_dir, xdg_dir_in, xdg_plugins,
 };
 
 #[test]
@@ -151,4 +151,22 @@ fn dir() {
 fn plugins() {
     let found = xdg_plugins();
     assert!(found.is_none_or(|path| path.is_absolute() && path.ends_with("lighthouse/plugins")));
+}
+
+#[test]
+fn on_disk_resolves_what_exists_and_keeps_the_rest_as_written() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    std::fs::write(root.join("f"), "").unwrap();
+
+    assert_eq!(on_disk(&root.join("f")).unwrap(), root.join("f"));
+    assert_eq!(on_disk(&root.join("new/g")).unwrap(), root.join("new/g"));
+    assert!(on_disk(&root.join("new/..")).is_err());
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(root.join("f"), root.join("link")).unwrap();
+        std::os::unix::fs::symlink(root.join("gone"), root.join("dangling")).unwrap();
+        assert_eq!(on_disk(&root.join("link")).unwrap(), root.join("f"));
+        assert!(on_disk(&root.join("dangling")).is_err());
+    }
 }
