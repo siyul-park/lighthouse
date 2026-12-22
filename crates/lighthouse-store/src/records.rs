@@ -3,14 +3,14 @@
 
 use std::{collections::BTreeMap, path::Path};
 
-use crate::{Error, JudgmentEvent, RevisionEvent, RevisionSpec, Store, log};
+use crate::{Error, JudgmentRecord, RevisionRecord, RevisionSpec, Store, log};
 
 /// What the judgment log of a project holds.
 #[derive(Debug, Default)]
 pub struct Records {
     /// Every judgment, with the suppressions that go with it.
-    pub judgments: Vec<JudgmentEvent>,
-    pub revisions: Vec<RevisionEvent>,
+    pub judgments: Vec<JudgmentRecord>,
+    pub revisions: Vec<RevisionRecord>,
     /// What the reader skipped.
     pub notices: Vec<String>,
 }
@@ -22,7 +22,7 @@ impl Records {
     }
 
     /// The latest revision of `rule` (its uid, else its name), in log order.
-    pub fn latest(&self, rule: &str) -> Option<&RevisionEvent> {
+    pub fn latest(&self, rule: &str) -> Option<&RevisionRecord> {
         self.revisions
             .iter()
             .rev()

@@ -10,7 +10,7 @@ The quality store: findings with their history in a local SQLite cache, and the 
 
 - `Store`: open, record a run, query findings.
 - `FindingRecord`, `Standing`, `StatusFilter`: a finding and whether a judgment stands on it.
-- `NewJudgment`, `JudgmentEvent`, `SuppressionEvent`: what is recorded.
+- `NewJudgment`, `JudgmentRecord`, `SuppressionRecord`: what is recorded.
 - `Records`, `append_revision`: the log (`.lighthouse/judgments.jsonl`).
 - `descriptors()`: schemas of the log records.
 

@@ -15,8 +15,8 @@ use rusqlite::{
 };
 
 use crate::{
-    Error, Filter, FindingRecord, JudgmentEvent, NewJudgment, Observed, Resolved, Ruling, Run,
-    RunSummary, SuppressionEvent, Unchecked, Versions, log, schema, standings::Standings,
+    Error, Filter, FindingRecord, JudgmentRecord, NewJudgment, Observed, Resolved, Ruling, Run,
+    RunSummary, SuppressionRecord, Unchecked, Versions, log, schema, standings::Standings,
 };
 
 mod lexical;
@@ -226,7 +226,7 @@ impl Store {
 
     /// The judgments on a finding, oldest first. The finding need not have
     /// been seen on this machine: a judgment from the judgment log is enough.
-    pub fn history(&self, fingerprint: &str) -> Result<Vec<JudgmentEvent>, Error> {
+    pub fn history(&self, fingerprint: &str) -> Result<Vec<JudgmentRecord>, Error> {
         let full = expand(&self.conn, fingerprint)?;
         judgments_of(&self.conn, Some(&full))
     }
@@ -265,15 +265,15 @@ impl Store {
                 actual: finding.last_seen,
             });
         }
-        let mut event = event_of(
+        let mut record = record_of(
             review,
             &finding,
             versions(&finding),
             lighthouse_model::now(),
         )?;
         if let Some(justification) = &review.suppress {
-            let suppression = SuppressionEvent::external(
-                &event,
+            let suppression = SuppressionRecord::external(
+                &record,
                 justification,
                 if review.proposed {
                     SuppressionStatus::UnderReview
@@ -281,12 +281,12 @@ impl Store {
                     SuppressionStatus::Accepted
                 },
             )?;
-            event.suppressions.push(suppression);
+            record.suppressions.push(suppression);
         }
         if let Some(path) = &self.log {
-            let lines = std::iter::once(log::line(&event.id, event.spec.clone()))
+            let lines = std::iter::once(log::line(&record.id, record.spec.clone()))
                 .chain(
-                    event
+                    record
                         .suppressions
                         .iter()
                         .map(|s| log::line(&s.id, s.spec.clone())),
@@ -294,9 +294,9 @@ impl Store {
                 .collect::<Result<Vec<_>, _>>()?;
             log::append(path, &lines)?;
         }
-        insert_judgment(&tx, &event)?;
+        insert_judgment(&tx, &record)?;
         tx.commit()?;
-        Ok(Resolved { event, finding })
+        Ok(Resolved { record, finding })
     }
 
     /// Removes the suppression records of `fingerprints` from the judgment log
@@ -386,8 +386,8 @@ impl Store {
             }
             schema::restore_guards(&tx)?;
         }
-        for event in &read.judgments {
-            insert_judgment(&tx, event)?;
+        for record in &read.judgments {
+            insert_judgment(&tx, record)?;
         }
         tx.commit()?;
         self.synced = Some(Synced {

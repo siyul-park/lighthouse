@@ -227,5 +227,5 @@ fn decided_by_agent(store: &Store, finding: &FindingRecord) -> bool {
         .ruling(finding)
         .ok()
         .flatten()
-        .is_some_and(|ruling| ruling.event.spec.was_attributed_to.kind == AgentKind::SoftwareAgent)
+        .is_some_and(|ruling| ruling.record.spec.was_attributed_to.kind == AgentKind::SoftwareAgent)
 }

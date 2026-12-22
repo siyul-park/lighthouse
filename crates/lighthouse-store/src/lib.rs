@@ -20,7 +20,7 @@ mod store;
 
 use lighthouse_model::Schema;
 pub use log::{
-    Change, JudgmentEvent, JudgmentSpec, RevisionEvent, RevisionSpec, SuppressionEvent,
+    Change, JudgmentRecord, JudgmentSpec, RevisionRecord, RevisionSpec, SuppressionRecord,
     SuppressionSpec,
 };
 pub use record::{

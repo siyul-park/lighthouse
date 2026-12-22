@@ -8,19 +8,19 @@ use std::collections::BTreeMap;
 
 use lighthouse_model::{Judgment, Severity, SuppressionStatus};
 
-use crate::{JudgmentEvent, Observed, Proposed, Ruling, Standing};
+use crate::{JudgmentRecord, Observed, Proposed, Ruling, Standing};
 
 /// Every judgment of the cache, by fingerprint.
-pub(crate) struct Standings(BTreeMap<String, Vec<JudgmentEvent>>);
+pub(crate) struct Standings(BTreeMap<String, Vec<JudgmentRecord>>);
 
 impl Standings {
-    pub(crate) fn of(events: Vec<JudgmentEvent>) -> Self {
-        let mut found: BTreeMap<String, Vec<JudgmentEvent>> = BTreeMap::new();
-        for event in events {
+    pub(crate) fn of(records: Vec<JudgmentRecord>) -> Self {
+        let mut found: BTreeMap<String, Vec<JudgmentRecord>> = BTreeMap::new();
+        for record in records {
             found
-                .entry(event.spec.fingerprint.clone())
+                .entry(record.spec.fingerprint.clone())
                 .or_default()
-                .push(event);
+                .push(record);
         }
         Self(found)
     }
@@ -35,7 +35,7 @@ impl Standings {
     /// picks among all of them, and the one that stands has expired.
     pub(crate) fn ruling(&self, finding: &Observed) -> Option<Ruling> {
         let all = self.0.get(&finding.fingerprint)?;
-        let same: Vec<&JudgmentEvent> = all
+        let same: Vec<&JudgmentRecord> = all
             .iter()
             .filter(|e| {
                 agree(
@@ -44,7 +44,7 @@ impl Standings {
                 )
             })
             .collect();
-        let pool: Vec<&JudgmentEvent> = if same.is_empty() {
+        let pool: Vec<&JudgmentRecord> = if same.is_empty() {
             all.iter().collect()
         } else {
             same
@@ -84,7 +84,7 @@ impl Standings {
         Some(Ruling {
             standing,
             proposal,
-            event: top.clone(),
+            record: top.clone(),
             justification: accepted
                 .map(|s| s.spec.justification.clone())
                 .filter(|j| !j.trim().is_empty()),
@@ -94,11 +94,11 @@ impl Standings {
 
 /// How strongly a judgment stands: the stronger attribution, then the later
 /// `generatedAtTime`, then the larger id.
-fn rank(event: &JudgmentEvent) -> (u8, &str, &str) {
+fn rank(record: &JudgmentRecord) -> (u8, &str, &str) {
     (
-        event.spec.was_attributed_to.strength(),
-        &event.spec.generated_at_time,
-        &event.id,
+        record.spec.was_attributed_to.strength(),
+        &record.spec.generated_at_time,
+        &record.id,
     )
 }
 

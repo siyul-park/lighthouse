@@ -102,7 +102,7 @@ pub(crate) fn hiding(store: &Store, finding: &FindingRecord) -> Result<Vec<Hidin
     let Some(ruling) = store.ruling(finding)? else {
         return Ok(Vec::new());
     };
-    let spec = ruling.event.spec;
+    let spec = ruling.record.spec;
     Ok(vec![Hiding {
         judgment: spec.judgment,
         note: note(standing, spec.judgment),
@@ -110,7 +110,7 @@ pub(crate) fn hiding(store: &Store, finding: &FindingRecord) -> Result<Vec<Hidin
         at: spec.generated_at_time,
         reason: spec.reason,
         suppression: ruling
-            .event
+            .record
             .suppressions
             .first()
             .map(|s| s.spec.justification.clone()),
@@ -136,7 +136,7 @@ pub(crate) fn precedents(store: &Store, finding: &FindingRecord) -> Result<Prece
         if other.judgment.is_none() {
             continue;
         }
-        let Some(spec) = store.ruling(&other)?.map(|ruling| ruling.event.spec) else {
+        let Some(spec) = store.ruling(&other)?.map(|ruling| ruling.record.spec) else {
             continue;
         };
         match spec.judgment {

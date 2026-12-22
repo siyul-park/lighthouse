@@ -7,7 +7,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::JudgmentEvent;
+use crate::JudgmentRecord;
 
 /// What one analysis run saw and what it covered. Findings absent from
 /// `observed` are resolved only inside `reported` and `ran`, and not where
@@ -207,7 +207,7 @@ impl StatusFilter {
 pub struct Ruling {
     pub standing: Standing,
     /// The judgment that stands: the strongest, not always the latest.
-    pub event: JudgmentEvent,
+    pub record: JudgmentRecord,
     /// The justification of the suppression that goes with it, if any.
     pub justification: Option<String>,
     /// The suppression proposed with it, if it awaits review.
@@ -303,7 +303,7 @@ pub struct Versions {
 /// A recorded judgment with the finding as the judgment saw it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Resolved {
-    pub event: JudgmentEvent,
+    pub record: JudgmentRecord,
     pub finding: FindingRecord,
 }
 

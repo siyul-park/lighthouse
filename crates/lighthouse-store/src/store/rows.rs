@@ -10,8 +10,8 @@ use rusqlite::{
 use serde_json::{Value, json};
 
 use crate::{
-    Allowance, Error, FindingRecord, JudgmentEvent, JudgmentSpec, NewJudgment, Observed, Standing,
-    State, SuppressionEvent, SuppressionSpec, Versions, standings::Standings,
+    Allowance, Error, FindingRecord, JudgmentRecord, JudgmentSpec, NewJudgment, Observed, Standing,
+    State, SuppressionRecord, SuppressionSpec, Versions, standings::Standings,
 };
 
 use super::{JUDGMENT_COLUMNS, MAX_CANDIDATES, SNAPSHOT_VERSION};
@@ -83,21 +83,21 @@ pub(super) fn standings(conn: &Connection) -> Result<Standings, Error> {
 pub(super) fn judgments_of(
     conn: &Connection,
     fingerprint: Option<&str>,
-) -> Result<Vec<JudgmentEvent>, Error> {
+) -> Result<Vec<JudgmentRecord>, Error> {
     let sql = format!(
         "SELECT {JUDGMENT_COLUMNS} FROM judgments WHERE (?1 IS NULL OR fingerprint = ?1) \
          ORDER BY generated_at, judgment_id"
     );
     let mut stmt = conn.prepare(&sql)?;
-    let rows = stmt.query_map(params![fingerprint], judgment_event)?;
-    let mut events: Vec<JudgmentEvent> = rows.collect::<Result<_, _>>()?;
+    let rows = stmt.query_map(params![fingerprint], judgment_record)?;
+    let mut records: Vec<JudgmentRecord> = rows.collect::<Result<_, _>>()?;
     let mut stmt = conn.prepare(
         "SELECT suppression_id, judgment_id, fingerprint, kind, status, justification, \
              agent_type, agent_id, agent_role, generated_at FROM suppressions \
          WHERE (?1 IS NULL OR fingerprint = ?1) ORDER BY generated_at, suppression_id",
     )?;
     let rows = stmt.query_map(params![fingerprint], |row| {
-        Ok(SuppressionEvent {
+        Ok(SuppressionRecord {
             id: row.get(0)?,
             spec: SuppressionSpec {
                 judgment: row.get(1)?,
@@ -114,7 +114,7 @@ pub(super) fn judgments_of(
             },
         })
     })?;
-    let mut by_judgment: BTreeMap<String, Vec<SuppressionEvent>> = BTreeMap::new();
+    let mut by_judgment: BTreeMap<String, Vec<SuppressionRecord>> = BTreeMap::new();
     for suppression in rows {
         let suppression = suppression?;
         by_judgment
@@ -122,20 +122,20 @@ pub(super) fn judgments_of(
             .or_default()
             .push(suppression);
     }
-    for event in &mut events {
-        event.suppressions = by_judgment.remove(&event.id).unwrap_or_default();
+    for record in &mut records {
+        record.suppressions = by_judgment.remove(&record.id).unwrap_or_default();
     }
-    Ok(events)
+    Ok(records)
 }
 
 /// The judgment that recording `review` on `finding` writes: the finding
 /// frozen as it was last seen, with the id its content determines.
-pub(super) fn event_of(
+pub(super) fn record_of(
     review: &NewJudgment,
     finding: &FindingRecord,
     versions: Versions,
     generated_at_time: String,
-) -> Result<JudgmentEvent, Error> {
+) -> Result<JudgmentRecord, Error> {
     let snapshot = json!({
         "v": SNAPSHOT_VERSION,
         "message": finding.message,
@@ -152,7 +152,7 @@ pub(super) fn event_of(
         "dirty": finding.dirty,
         "lighthouseVersion": finding.lighthouse_version,
     });
-    JudgmentEvent::new(JudgmentSpec {
+    JudgmentRecord::new(JudgmentSpec {
         fingerprint: finding.fingerprint.clone(),
         rule: finding.rule.clone(),
         rule_uid: versions.rule_uid.or_else(|| finding.rule_uid.clone()),
@@ -179,8 +179,8 @@ pub(super) fn event_of(
 }
 
 /// Writes the judgment and the suppressions that go with it.
-pub(super) fn insert_judgment(tx: &Transaction, event: &JudgmentEvent) -> Result<(), Error> {
-    let spec = &event.spec;
+pub(super) fn insert_judgment(tx: &Transaction, record: &JudgmentRecord) -> Result<(), Error> {
+    let spec = &record.spec;
     tx.execute(
         "INSERT OR IGNORE INTO judgments (judgment_id, fingerprint, rule, rule_uid, \
              meaning_version, check_revision, model_version, rule_hash, catalog_version, lighthouse_version, \
@@ -190,7 +190,7 @@ pub(super) fn insert_judgment(tx: &Transaction, event: &JudgmentEvent) -> Result
              :rule_hash, :catalog, :version, :judgment, :reason, :agent_type, :agent_id, :agent_role, \
              :language, :scope, :digest, :snapshot, :commit, :generated_at)",
         named_params! {
-            ":id": event.id,
+            ":id": record.id,
             ":fingerprint": spec.fingerprint,
             ":rule": spec.rule,
             ":rule_uid": spec.rule_uid,
@@ -213,7 +213,7 @@ pub(super) fn insert_judgment(tx: &Transaction, event: &JudgmentEvent) -> Result
             ":generated_at": spec.generated_at_time,
         },
     )?;
-    for SuppressionEvent { id, spec: s } in &event.suppressions {
+    for SuppressionRecord { id, spec: s } in &record.suppressions {
         tx.execute(
             "INSERT OR IGNORE INTO suppressions (suppression_id, judgment_id, fingerprint, kind, \
                  status, justification, agent_type, agent_id, agent_role, generated_at) \
@@ -285,14 +285,14 @@ pub(super) fn finding_record(row: &Row, standings: &Standings) -> rusqlite::Resu
         dirty: row.get("last_dirty")?,
         lighthouse_version: row.get("lighthouse_version")?,
         catalog_version: row.get("catalog_version")?,
-        judgment: ruling.as_ref().map(|r| r.event.spec.judgment),
+        judgment: ruling.as_ref().map(|r| r.record.spec.judgment),
         standing,
         justification: ruling.as_ref().and_then(|r| r.justification.clone()),
         proposal: ruling.as_ref().and_then(|r| r.proposal.clone()),
         allowance,
         narrowing: ruling
             .as_ref()
-            .is_some_and(|r| r.event.spec.judgment == Judgment::NotApplicable),
+            .is_some_and(|r| r.record.spec.judgment == Judgment::NotApplicable),
     })
 }
 
@@ -318,8 +318,8 @@ pub(super) fn role_of(text: Option<String>) -> rusqlite::Result<Option<Role>> {
     text.map(|text| parse(&text)).transpose()
 }
 
-fn judgment_event(row: &Row) -> rusqlite::Result<JudgmentEvent> {
-    Ok(JudgmentEvent {
+fn judgment_record(row: &Row) -> rusqlite::Result<JudgmentRecord> {
+    Ok(JudgmentRecord {
         id: row.get("judgment_id")?,
         spec: JudgmentSpec {
             fingerprint: row.get("fingerprint")?,

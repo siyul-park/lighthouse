@@ -159,7 +159,7 @@ pub(crate) fn remember(
                 kept.push(d);
             }
             _ => {
-                if let Some(note) = note(ruling.standing, ruling.event.spec.judgment) {
+                if let Some(note) = note(ruling.standing, ruling.record.spec.judgment) {
                     remembered.notes.insert(d.fingerprint.clone(), note);
                 }
                 kept.push(d);

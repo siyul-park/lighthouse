@@ -61,7 +61,7 @@ fn standings_follow_the_latest_judgment() {
         Some("project-allowed")
     );
     assert_eq!(standings["fail"].standing, Standing::Judged);
-    assert_eq!(standings["fail"].event.spec.judgment, Judgment::Fail);
+    assert_eq!(standings["fail"].record.spec.judgment, Judgment::Fail);
     assert!(standings["fail"].justification.is_none());
 
     judge(&mut store, "reconsidered", Judgment::Fail);
@@ -363,10 +363,10 @@ fn a_proposed_suppression_hides_nothing_until_another_reviewer_accepts_it() {
     proposal.suppress = Some("wire name".to_owned());
     proposal.proposed = true;
 
-    let event = store.resolve(&proposal, stamp("sem1")).unwrap().event;
+    let record = store.resolve(&proposal, stamp("sem1")).unwrap().record;
 
     assert_eq!(
-        event.suppressions[0].spec.status,
+        record.suppressions[0].spec.status,
         SuppressionStatus::UnderReview
     );
     let waiting = store.finding("f1").unwrap();
@@ -410,5 +410,5 @@ fn ruling() {
 
     let ruling = store.ruling(&found).unwrap().unwrap();
     assert_eq!(ruling.standing, Standing::Suppressed);
-    assert_eq!(ruling.event, store.history("f1").unwrap()[0]);
+    assert_eq!(ruling.record, store.history("f1").unwrap()[0]);
 }

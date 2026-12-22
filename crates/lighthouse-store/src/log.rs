@@ -44,7 +44,7 @@ const ID_BYTES: usize = 16;
 
 /// A revision as the log holds it.
 #[derive(Debug, Clone, PartialEq)]
-pub struct RevisionEvent {
+pub struct RevisionRecord {
     pub id: String,
     pub spec: RevisionSpec,
 }
@@ -97,10 +97,10 @@ pub enum Change {
 
 /// A judgment as the log holds it, with the suppressions that go with it.
 #[derive(Debug, Clone, PartialEq)]
-pub struct JudgmentEvent {
+pub struct JudgmentRecord {
     pub id: String,
     pub spec: JudgmentSpec,
-    pub suppressions: Vec<SuppressionEvent>,
+    pub suppressions: Vec<SuppressionRecord>,
 }
 
 /// The spec of the `Judgment` record: a label on one subject (here a finding),
@@ -162,7 +162,7 @@ impl Spec for JudgmentSpec {
 
 /// A suppression as the log holds it.
 #[derive(Debug, Clone, PartialEq)]
-pub struct SuppressionEvent {
+pub struct SuppressionRecord {
     pub id: String,
     pub spec: SuppressionSpec,
 }
@@ -189,7 +189,7 @@ impl Spec for SuppressionSpec {
     const KIND: &'static str = "Suppression";
 }
 
-impl JudgmentEvent {
+impl JudgmentRecord {
     /// The judgment of `spec` with the id its content determines.
     pub(crate) fn new(spec: JudgmentSpec) -> Result<Self, Error> {
         Ok(Self {
@@ -225,7 +225,7 @@ impl JudgmentEvent {
             let suppressions: Vec<Value> = self
                 .suppressions
                 .iter()
-                .map(SuppressionEvent::to_json)
+                .map(SuppressionRecord::to_json)
                 .collect();
             value["suppressions"] = Value::Array(suppressions);
         }
@@ -233,15 +233,15 @@ impl JudgmentEvent {
     }
 }
 
-impl Serialize for JudgmentEvent {
+impl Serialize for JudgmentRecord {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         self.to_json().serialize(serializer)
     }
 }
 
-impl JsonSchema for JudgmentEvent {
+impl JsonSchema for JudgmentRecord {
     fn schema_name() -> Cow<'static, str> {
-        "JudgmentEvent".into()
+        "JudgmentRecord".into()
     }
 
     fn json_schema(_: &mut SchemaGenerator) -> Schema {
@@ -252,11 +252,11 @@ impl JsonSchema for JudgmentEvent {
     }
 }
 
-impl SuppressionEvent {
+impl SuppressionRecord {
     /// The external suppression that goes with `judgment`, written by whoever
     /// wrote the judgment, at the same time.
     pub(crate) fn external(
-        judgment: &JudgmentEvent,
+        judgment: &JudgmentRecord,
         justification: &str,
         status: SuppressionStatus,
     ) -> Result<Self, Error> {
@@ -290,9 +290,9 @@ impl SuppressionEvent {
 
 /// What a log line holds.
 enum Record {
-    Judgment(Box<JudgmentEvent>),
-    Suppression(Box<SuppressionEvent>),
-    Revision(Box<RevisionEvent>),
+    Judgment(Box<JudgmentRecord>),
+    Suppression(Box<SuppressionRecord>),
+    Revision(Box<RevisionRecord>),
 }
 
 /// The id of a spec: the hash of its canonical form.
@@ -348,11 +348,15 @@ pub(crate) fn read(path: &Path) -> Result<Records, Error> {
             Err(e) => return Err(fail(e.to_string())),
         };
         match decode(value).map_err(fail)? {
-            Record::Judgment(event) if seen.insert(event.id.clone()) => read.judgments.push(*event),
-            Record::Suppression(event) if seen.insert(event.id.clone()) => {
-                suppressions.push(*event)
+            Record::Judgment(record) if seen.insert(record.id.clone()) => {
+                read.judgments.push(*record)
             }
-            Record::Revision(event) if seen.insert(event.id.clone()) => read.revisions.push(*event),
+            Record::Suppression(record) if seen.insert(record.id.clone()) => {
+                suppressions.push(*record)
+            }
+            Record::Revision(record) if seen.insert(record.id.clone()) => {
+                read.revisions.push(*record)
+            }
             _ => {}
         }
     }
@@ -479,12 +483,12 @@ fn decode(value: Value) -> Result<Record, String> {
         return Err("the id does not match the entry".to_owned());
     }
     Ok(match kind {
-        JudgmentSpec::KIND => Record::Judgment(Box::new(JudgmentEvent {
+        JudgmentSpec::KIND => Record::Judgment(Box::new(JudgmentRecord {
             id: name,
             spec: spec_of(value)?,
             suppressions: Vec::new(),
         })),
-        RevisionSpec::KIND => Record::Revision(Box::new(RevisionEvent {
+        RevisionSpec::KIND => Record::Revision(Box::new(RevisionRecord {
             id: name,
             spec: spec_of(value)?,
         })),
@@ -493,7 +497,7 @@ fn decode(value: Value) -> Result<Record, String> {
             if spec.kind == SuppressionKind::InSource {
                 return Err("an inSource suppression is never recorded: the directive in the code is the record".to_owned());
             }
-            Record::Suppression(Box::new(SuppressionEvent { id: name, spec }))
+            Record::Suppression(Box::new(SuppressionRecord { id: name, spec }))
         }
     })
 }

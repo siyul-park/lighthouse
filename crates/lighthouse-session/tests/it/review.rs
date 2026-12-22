@@ -256,10 +256,10 @@ fn resolve() {
         &judgment(&fingerprint, Judgment::Pass),
     )
     .unwrap();
-    assert_eq!(recorded.event.spec.judgment, Judgment::Pass);
+    assert_eq!(recorded.record.spec.judgment, Judgment::Pass);
     // The judgment is stamped with the versions of the rule it is about.
     assert_eq!(
-        recorded.event.spec.rule_uid.as_deref(),
+        recorded.record.spec.rule_uid.as_deref(),
         Some("3f2a9c1e-5b7d-4e8f-9a1b-2c3d4e5f6a7b")
     );
     assert!(recorded.standing.is_some_and(|s| s.stands()));

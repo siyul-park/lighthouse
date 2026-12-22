@@ -7,7 +7,7 @@ use lighthouse_model::{Fingerprint, SuppressionKind, SuppressionStatus};
 use lighthouse_report::{Entry, GroupOptions, Grouped, Groups};
 use lighthouse_session::{
     Conversion, Fixing, catalog_at, head,
-    review::{self, FindingRecord, JudgmentEvent, Query, Recorded, Shown, Standing, Step},
+    review::{self, FindingRecord, JudgmentRecord, Query, Recorded, Shown, Standing, Step},
 };
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -58,7 +58,7 @@ pub(super) enum ReviewList {
 #[derive(Debug, Serialize, JsonSchema)]
 pub(super) struct JudgmentHistory {
     fingerprint: String,
-    events: Vec<JudgmentEvent>,
+    events: Vec<JudgmentRecord>,
 }
 
 /// `review list`.
@@ -244,8 +244,8 @@ fn reply_of(recorded: &Recorded, format: Format) -> Result<Reply> {
 }
 
 fn resolved_text(recorded: &Recorded) -> String {
-    let event = &recorded.event;
-    let suppressed = match (&recorded.suppression, event.suppressions.first()) {
+    let record = &recorded.record;
+    let suppressed = match (&recorded.suppression, record.suppressions.first()) {
         (_, Some(s)) if s.spec.status == SuppressionStatus::UnderReview => format!(
             " and a proposed suppression ({}) that hides nothing until another reviewer runs `lighthouse review accept`",
             s.spec.justification
@@ -263,9 +263,9 @@ fn resolved_text(recorded: &Recorded) -> String {
     };
     let mut out = format!(
         "recorded {}{suppressed} for {} {}\n",
-        event.spec.judgment,
-        Fingerprint::prefix(&event.spec.fingerprint),
-        event.spec.rule
+        record.spec.judgment,
+        Fingerprint::prefix(&record.spec.fingerprint),
+        record.spec.rule
     );
     if let Some(refused) = recorded
         .suppression
@@ -469,19 +469,19 @@ fn why_text(shown: &Shown, field: &mut impl FnMut(&str, String)) {
     }
 }
 
-fn event_row(event: &JudgmentEvent, id: &str) -> String {
-    let suppression = event.suppressions.first().map_or("-".to_owned(), |s| {
+fn event_row(record: &JudgmentRecord, id: &str) -> String {
+    let suppression = record.suppressions.first().map_or("-".to_owned(), |s| {
         format!("{}:{}", s.spec.kind, s.spec.justification)
     });
     format!(
         "{}\t{}\t{}\t{}\t{}:{}\t{}\t{}",
         id,
-        event.spec.generated_at_time,
-        event.spec.judgment,
+        record.spec.generated_at_time,
+        record.spec.judgment,
         suppression,
-        event.spec.was_attributed_to.kind,
-        event.spec.was_attributed_to.id.as_deref().unwrap_or("-"),
-        event.label(),
-        event.spec.reason.as_deref().unwrap_or("")
+        record.spec.was_attributed_to.kind,
+        record.spec.was_attributed_to.id.as_deref().unwrap_or("-"),
+        record.label(),
+        record.spec.reason.as_deref().unwrap_or("")
     )
 }

@@ -28,7 +28,7 @@ use crate::suppress;
 pub use crate::why::{Hiding, Precedent, Precedents};
 pub use lighthouse_spec::{Stage, Step};
 pub use lighthouse_store::{
-    FindingRecord, JudgmentEvent, NewJudgment, Standing, StatusFilter, SuppressionEvent,
+    FindingRecord, JudgmentRecord, NewJudgment, Standing, StatusFilter, SuppressionRecord,
 };
 
 /// A judgment that was recorded, with what the reviewer should know about it:
@@ -37,7 +37,7 @@ pub use lighthouse_store::{
 #[serde(rename_all = "camelCase")]
 pub struct Recorded {
     #[serde(rename = "recorded")]
-    pub event: JudgmentEvent,
+    pub record: JudgmentRecord,
     #[serde(skip)]
     pub finding: FindingRecord,
     pub warnings: Vec<String>,
@@ -217,7 +217,7 @@ pub fn show_with_brief(
 }
 
 /// Every judgment recorded on a finding, oldest first.
-pub fn history(root: &Path, fingerprint: &str) -> Result<Vec<JudgmentEvent>> {
+pub fn history(root: &Path, fingerprint: &str) -> Result<Vec<JudgmentRecord>> {
     long_enough(fingerprint)?;
     Ok(existing_store(root)?.history(fingerprint)?)
 }
@@ -342,10 +342,10 @@ pub fn resolve_all(
     };
     let record = |store: &mut Store, review: &NewJudgment| -> Result<Recorded> {
         let resolved = store.resolve(review, |finding| stamp(catalog.as_ref(), finding))?;
-        let standing = store.finding(&resolved.event.spec.fingerprint)?.standing;
+        let standing = store.finding(&resolved.record.spec.fingerprint)?.standing;
         Ok(Recorded {
             warnings: warnings(&resolved.finding),
-            event: resolved.event,
+            record: resolved.record,
             finding: resolved.finding,
             standing,
             catalog_error: catalog_error.clone(),
