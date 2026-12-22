@@ -697,15 +697,6 @@ pub(super) const HOST: &[HostNative] = &[
     .revised(2),
     row(
         AttributeSubject::Module,
-        "types",
-        r#"{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"methods":{"type":"integer"},"public_methods":{"type":"integer"},"lcom4":{"type":"integer"},"groups":{"type":"array","items":{"type":"array","items":{"type":"string"}}}},"additionalProperties":false}}"#,
-        "the types of the module",
-        PENDING,
-        NativeKind::Measure,
-    )
-    .revised(2),
-    row(
-        AttributeSubject::Module,
         "imports",
         r#"{"type":"array","items":{"type":"string"}}"#,
         "the distinct import paths the files of the module write, ascending",

@@ -322,7 +322,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 | `symbols` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
 | `test_of` | native | observation | `{"type":"string"}` | all |  | `go help test` (package x_test) | 1 | host |
 | `tests` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all |  | Go `go list -json` (TestGoFiles, XTestGoFiles); Rust `#[cfg(test)]` modules | 1 | host |
-| `types` | native | measure | `{"items":{"additionalProperties":false,"properties":{"file":{"type":"string"},"groups":{"items":{"items":{"type":"string"},"type":"array"},"type":"array"},"id":{"type":"string"},"lcom4":{"type":"integer"},"line":{"type":"integer"},"methods":{"type":"integer"},"name":{"type":"string"},"public_methods":{"type":"integer"}},"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 
 - `children`: the number of child modules
 - `declares`: the number of declarations
@@ -336,7 +335,6 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 - `symbols`: the symbols of the module
 - `test_of`: the module this one tests, empty otherwise
 - `tests`: the modules holding tests whose tested module (its test_of, else itself) is this module or holds it, ascending
-- `types`: the types of the module
 
 ## reference
 

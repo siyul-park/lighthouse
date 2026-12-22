@@ -82,7 +82,6 @@ module.dependents v1 {"type":"integer"}
 module.declares v1 {"type":"integer"}
 module.children v1 {"type":"integer"}
 module.symbols v2 {"items":{"$ref":"#/$defs/symbol"},"type":"array"}
-module.types v2 {"items":{"additionalProperties":false,"properties":{"file":{"type":"string"},"groups":{"items":{"items":{"type":"string"},"type":"array"},"type":"array"},"id":{"type":"string"},"lcom4":{"type":"integer"},"line":{"type":"integer"},"methods":{"type":"integer"},"name":{"type":"string"},"public_methods":{"type":"integer"}},"type":"object"},"type":"array"}
 module.imports v1 {"items":{"type":"string"},"type":"array"}
 module.tests v1 {"items":{"type":"string"},"type":"array"}
 reference.kind v1 {"type":"string"}

@@ -16,7 +16,6 @@ use lighthouse_plugin::{Error, Queries};
 use crate::{
     builder::{
         call_cycle::call_cycles,
-        cohesion::types,
         homonyms::names,
         imports::imports,
         split::splits,
@@ -34,7 +33,6 @@ use crate::{
 pub const USERS: &str = "users";
 pub const NAMES: &str = "names";
 pub const IMPORTS: &str = "imports";
-pub const TYPES: &str = "types";
 pub const SPLIT: &str = "split";
 pub const TESTS: &str = "tests";
 /// What a module is of itself, by its path.
@@ -51,8 +49,6 @@ pub trait Indexes {
     fn names(&self, name: &str) -> Vec<SymbolId>;
     /// The import paths of a module.
     fn imports(&self, module: &str) -> Vec<String>;
-    /// The types of a module.
-    fn types(&self, module: &str) -> Vec<Data>;
     /// The split of a method.
     fn split(&self, id: &SymbolId) -> Option<Data>;
     /// The symbols on a cycle of calls with `id`.
@@ -78,7 +74,6 @@ pub struct Computed<'a> {
     users: OnceLock<BTreeMap<SymbolId, Vec<Use>>>,
     names: OnceLock<BTreeMap<String, Vec<SymbolId>>>,
     imports: OnceLock<BTreeMap<String, Vec<String>>>,
-    types: OnceLock<BTreeMap<String, Vec<Data>>>,
     splits: OnceLock<BTreeMap<SymbolId, Data>>,
     tests: OnceLock<BTreeMap<String, Vec<String>>>,
     modules: OnceLock<BTreeMap<String, Data>>,
@@ -93,7 +88,6 @@ impl<'a> Computed<'a> {
             users: OnceLock::new(),
             names: OnceLock::new(),
             imports: OnceLock::new(),
-            types: OnceLock::new(),
             splits: OnceLock::new(),
             tests: OnceLock::new(),
             modules: OnceLock::new(),
@@ -120,11 +114,6 @@ impl Indexes for Computed<'_> {
 
     fn imports(&self, module: &str) -> Vec<String> {
         let index = self.imports.get_or_init(|| imports(self.model));
-        index.get(module).cloned().unwrap_or_default()
-    }
-
-    fn types(&self, module: &str) -> Vec<Data> {
-        let index = self.types.get_or_init(|| types(self.model));
         index.get(module).cloned().unwrap_or_default()
     }
 
@@ -206,7 +195,6 @@ impl Computed<'_> {
         Some(match kind {
             NAMES => Arc::new(self.names(key)),
             IMPORTS => Arc::new(self.imports(key)),
-            TYPES => Arc::new(self.types(key)),
             TESTS => Arc::new(self.tests(key)),
             MODULE => Arc::new(self.module(key)),
             USERS => {
@@ -281,10 +269,6 @@ impl Indexes for Queried<'_> {
 
     fn imports(&self, module: &str) -> Vec<String> {
         self.pull(IMPORTS, module)
-    }
-
-    fn types(&self, module: &str) -> Vec<Data> {
-        self.pull(TYPES, module)
     }
 
     fn split(&self, id: &SymbolId) -> Option<Data> {

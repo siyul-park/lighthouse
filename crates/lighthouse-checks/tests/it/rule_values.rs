@@ -272,3 +272,135 @@ fn a_warm_run_follows_the_source_files_of_the_directory() {
     fs::remove_file(dir.path().join("p/helpers.go")).unwrap();
     assert_eq!(run(), 1);
 }
+
+const RESPONSIBILITY: &str = "design/single-responsibility";
+
+fn cohesion(source: &str) -> Vec<String> {
+    findings(
+        RESPONSIBILITY,
+        &[("Cargo.toml", CARGO), ("src/lib.rs", source)],
+    )
+    .into_iter()
+    .map(|f| f.2)
+    .collect()
+}
+
+/// A type of two groups of methods, `extra` in its `impl` and `after` the
+/// `impl`.
+fn store(extra: &str, after: &str) -> String {
+    format!(
+        "pub struct Store {{\n    a: Vec<i32>,\n    b: Vec<i32>,\n}}\n\nimpl Store {{\n    pub fn add_item(&mut self, x: i32) {{ self.a.push(x) }}\n    pub fn count_items(&self) -> usize {{ self.a.len() }}\n    pub fn add_name(&mut self, x: i32) {{ self.b.push(x) }}\n    pub fn count_names(&self) -> usize {{ self.b.len() }}\n{extra}}}\n{after}"
+    )
+}
+
+fn split(groups: &str) -> Vec<String> {
+    let count = groups.split(" | ").count();
+    vec![format!(
+        "Store's methods form {count} unrelated groups ({groups}); split Store along them"
+    )]
+}
+
+#[test]
+fn methods_that_share_no_field_and_no_call_are_groups_the_largest_first() {
+    assert_eq!(
+        cohesion(&store("", "")),
+        split("add_item, count_items | add_name, count_names")
+    );
+    let third = "    pub fn last_name(&self) -> Option<&i32> { self.b.last() }\n";
+    assert_eq!(
+        cohesion(&store(third, "")),
+        split("add_name, count_names, last_name | add_item, count_items")
+    );
+}
+
+#[test]
+fn a_method_that_touches_nothing_is_no_group() {
+    let stateless = "    pub fn version() -> i32 { 1 }\n";
+    assert_eq!(
+        cohesion(&store(stateless, "")),
+        split("add_item, count_items | add_name, count_names")
+    );
+}
+
+#[test]
+fn a_method_that_implements_a_contract_joins_no_groups() {
+    let display = "\nimpl std::fmt::Display for Store {\n    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {\n        write!(f, \"{}{}\", self.a.len(), self.b.len())\n    }\n}\n";
+    assert_eq!(
+        cohesion(&store("", display)),
+        split("add_item, count_items | add_name, count_names")
+    );
+}
+
+#[test]
+fn an_interface_is_one_group() {
+    let source = "pub trait Store {\n    fn add_item(&mut self);\n    fn count_items(&self);\n    fn add_name(&mut self);\n    fn count_names(&self);\n}\n";
+    assert_eq!(cohesion(source), Vec::<String>::new());
+}
+
+#[test]
+fn a_call_that_can_only_be_guessed_joins_methods() {
+    let calling = "    pub fn sync(&self) -> usize { self.b.len() }\n    pub fn flush(&self) -> usize {\n        let other = peer();\n        other.sync();\n        self.a.len()\n    }\n";
+    let apart = store(calling, "");
+    let joined = cohesion(&apart);
+    assert_eq!(joined, Vec::<String>::new(), "{joined:?}");
+}
+
+#[test]
+fn a_method_whose_only_tie_is_to_itself_is_no_group() {
+    let recursive = "    pub fn walk(n: u32) { if n > 0 { Self::walk(n - 1) } }\n";
+    assert_eq!(
+        cohesion(&store(recursive, "")),
+        split("add_item, count_items | add_name, count_names")
+    );
+}
+
+#[test]
+fn a_call_joins_methods_and_a_field_one_method_uses_is_a_group_in_go_too() {
+    let go = |methods: &str| {
+        let source = format!(
+            "package sample\n\ntype Store struct {{\n\titems []int\n\tnames []string\n}}\n\nfunc (s *Store) Add(x int) {{ s.items = append(s.items, x) }}\n\nfunc (s *Store) Sum() int {{ return len(s.items) }}\n\n{methods}"
+        );
+        let files = [("go.mod", "module example.com/app\n"), ("p.go", &source)];
+        findings(RESPONSIBILITY, &files)
+    };
+    let apart = go(
+        "func (s *Store) Name() string { return s.names[0] }\n\nfunc (s *Store) Put(x int) { s.Add(x) }\n",
+    );
+    assert_eq!(
+        messages(&apart),
+        ["Store's methods form 2 unrelated groups (Add, Put, Sum | Name); split Store along them"],
+        "{apart:#?}"
+    );
+    let joined = go(
+        "func (s *Store) Name() string { return s.names[s.Sum()] }\n\nfunc (s *Store) Put(x int) { s.Add(x) }\n",
+    );
+    assert_eq!(joined, []);
+}
+
+#[test]
+fn a_type_of_too_many_public_methods_is_named_first_and_the_rest_are_counted() {
+    let methods: String = (0..11)
+        .map(|i| format!("    pub fn m{i}(&self) -> i32 {{ self.a }}\n"))
+        .collect();
+    let display = "\nimpl std::fmt::Display for Big {\n    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {\n        write!(f, \"{}\", self.a)\n    }\n}\n";
+    let source = format!(
+        "pub struct Big {{\n    a: i32,\n}}\n\nimpl Big {{\n{methods}}}\n{display}\n{}",
+        store("", "")
+    );
+    let found = findings(
+        RESPONSIBILITY,
+        &[("Cargo.toml", CARGO), ("src/lib.rs", &source)],
+    );
+    assert_eq!(
+        messages(&found),
+        [
+            "Big has 11 public methods (max 10): review whether it has several responsibilities; split by responsibility (+1 more types)"
+        ],
+        "{found:#?}"
+    );
+    assert_eq!(found[0].1, 1);
+    assert_eq!(
+        found[0].3,
+        json!({ "kind": "members", "types": ["sample::Big#type", "sample::Store#type"] })
+    );
+}

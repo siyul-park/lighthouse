@@ -349,28 +349,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "module.tests": [
     "m[test]"
   ],
-  "module.types": [
-    {
-      "file": "m/a.ucm",
-      "groups": [],
-      "id": "m::Sink#interface",
-      "lcom4": 0,
-      "line": 2,
-      "methods": 0,
-      "name": "Sink",
-      "public_methods": 0
-    },
-    {
-      "file": "m/a.ucm",
-      "groups": [],
-      "id": "m::Store#type",
-      "lcom4": 0,
-      "line": 1,
-      "methods": 1,
-      "name": "Store",
-      "public_methods": 1
-    }
-  ],
   "reference.arguments": [],
   "reference.col": 1,
   "reference.enclosing": [],

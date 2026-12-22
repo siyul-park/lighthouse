@@ -71,8 +71,7 @@ fn the_natives_are_the_ones_approved() {
 const PENDING: &str = "none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md)";
 
 /// The natives that carry [`PENDING`]; a row leaves the list with its fix.
-const FAILING: [&str; 5] = [
-    "module.types",
+const FAILING: [&str; 4] = [
     "symbol.homonyms",
     "symbol.split",
     "symbol.tests",

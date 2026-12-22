@@ -33,7 +33,6 @@ use crate::{
 mod api;
 pub(crate) mod call_cycle;
 mod calls;
-pub(crate) mod cohesion;
 mod file_fields;
 mod file_uses;
 pub(crate) mod homonyms;
@@ -371,9 +370,6 @@ impl<'a> Builder<'a> {
             symbols.sort_by_key(|s| (&s.file, base::span_of(self.project, &s.id).start, &s.id));
             value["symbols"] =
                 Value::Array(symbols.into_iter().map(|s| self.related(s, 1)).collect());
-        }
-        if wanted("types") {
-            value["types"] = self.module_types(path);
         }
         if wanted("imports") {
             value["imports"] = json!(self.indexes.imports(path));
