@@ -95,3 +95,16 @@ fn found_program_stamp() {
 
     assert_ne!(found.program_stamp().unwrap(), first);
 }
+
+#[test]
+fn found_manifest_path() {
+    let dir = tempfile::tempdir().unwrap();
+    plugin(dir.path(), "lang-x", WITH_CATALOG, "x");
+    let found = lighthouse_rpc::load(&dir.path().join("lang-x")).unwrap();
+    let manifest = dir.path().join("lang-x/lighthouse-plugin.toml");
+    assert_eq!(found.manifest_path(), Some(manifest.clone()));
+
+    fs::remove_file(manifest).unwrap();
+
+    assert_eq!(found.manifest_path(), None, "it is gone");
+}
