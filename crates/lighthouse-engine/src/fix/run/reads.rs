@@ -12,7 +12,7 @@ use lighthouse_graph::{Reads, Revision, keys, reads};
 use lighthouse_model::ucm::{
     COLLISIONS, DECLARATIONS, DUPLICATED, HOST, INCOMING, PATHS, RESOLVED, SLICE,
 };
-use lighthouse_plugin::{FINDINGS, JUDGED};
+use lighthouse_plugin::{CHECK_CONFIG, FINDINGS};
 use lighthouse_spec::{CONTENT, OVERLAY};
 
 use crate::Engine;
@@ -48,7 +48,7 @@ pub(super) fn files(
     } else {
         &[COLLISIONS.name(), DUPLICATED.name()]
     };
-    let reads = keys(graph, &JUDGED)
+    let reads = keys(graph, &CHECK_CONFIG)
         .into_iter()
         .filter(|(id, _)| id == rule)
         .find_map(|(id, variant)| {

@@ -56,24 +56,6 @@ fn the_go_command_leaves_out_testdata_and_vendor_for_every_language() {
 }
 
 #[test]
-fn a_listed_plugins_ignores_are_read_from_its_manifest_without_starting_it() {
-    let root = tempfile::tempdir().unwrap();
-    let dir = root.path().join(".lighthouse/plugins/p");
-    fs::create_dir_all(&dir).unwrap();
-    fs::write(
-        dir.join("lighthouse-plugin.toml"),
-        "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"p\"\n[spec]\nversion = \"0\"\nignores = [\"gen/\", \"tmp/\"]\n[spec.runtime]\ncommand = \"./does-not-exist\"\n",
-    )
-    .unwrap();
-    let config = lighthouse_spec::Config::parse_inline("plugins = [\"p\", \"unknown\"]\n").unwrap();
-    let search = lighthouse_rpc::search_dirs(root.path(), None);
-    assert_eq!(
-        lighthouse_rpc::plugin_ignores(&config, root.path(), &search).unwrap(),
-        ["gen/", "tmp/"]
-    );
-}
-
-#[test]
 fn rust_leaves_out_the_target_directory_and_nothing_hidden() {
     let found = kept(
         "lang-rust",
@@ -133,24 +115,6 @@ fn the_plugins_name_the_files_their_version_manager_reads() {
     assert_eq!(named("lang-typescript"), [".node-version"]);
 }
 
-#[test]
-fn plugin_version_files() {
-    let root = tempfile::tempdir().unwrap();
-    let dir = root.path().join(".lighthouse/plugins/p");
-    fs::create_dir_all(&dir).unwrap();
-    fs::write(
-        dir.join("lighthouse-plugin.toml"),
-        "apiVersion = \"lighthouse/v1alpha1\"\nkind = \"Plugin\"\n[metadata]\nname = \"p\"\n[spec]\nversion = \"0\"\nversionFiles = [\".p-version\"]\n[spec.runtime]\ncommand = \"./does-not-exist\"\n",
-    )
-    .unwrap();
-    let config = lighthouse_spec::Config::parse_inline("plugins = [\"p\", \"unknown\"]\n").unwrap();
-    let search = lighthouse_rpc::search_dirs(root.path(), None);
-
-    let found = lighthouse_rpc::plugin_version_files(&config, root.path(), &search).unwrap();
-
-    assert_eq!(found, [".p-version"]);
-}
-
 fn plugin_dir(root: &Path, name: &str, spec_extra: &str) {
     let dir = root.join(".lighthouse/plugins").join(name);
     fs::create_dir_all(&dir).unwrap();
@@ -166,7 +130,9 @@ fn plugin_dir(root: &Path, name: &str, spec_extra: &str) {
 fn plugin_env_of(root: &Path, plugins: &str) -> Result<Vec<(String, String)>, String> {
     let config = lighthouse_spec::Config::parse_inline(&format!("plugins = {plugins}\n")).unwrap();
     let search = lighthouse_rpc::search_dirs(root, None);
-    lighthouse_rpc::plugin_env(&config, root, &search).map_err(|e| e.to_string())
+    lighthouse_rpc::listed(&config, root, &search)
+        .and_then(|listed| lighthouse_rpc::plugin_env(&listed.found))
+        .map_err(|e| e.to_string())
 }
 
 #[test]

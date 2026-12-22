@@ -112,7 +112,7 @@ impl Fake {
 
     pub(super) fn connect(&self, timeout: Duration) -> Result<RpcPlugin, Error> {
         let found = lighthouse_rpc::load(self.path()).unwrap();
-        RpcPlugin::connect(&found, self.path(), timeout)
+        RpcPlugin::connect(&found, self.path(), timeout, &StartOptions::default())
     }
 
     /// Like [`connect`](Self::connect), keeping the answer in `cache`.
@@ -122,7 +122,7 @@ impl Fake {
             cache: Some(cache),
             ..StartOptions::default()
         };
-        RpcPlugin::connect_with(&found, self.path(), T, &options)
+        RpcPlugin::connect(&found, self.path(), T, &options)
     }
 
     pub(super) fn provider(&self, timeout: Duration) -> Box<dyn LanguageProvider> {

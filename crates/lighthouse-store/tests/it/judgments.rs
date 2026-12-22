@@ -4,7 +4,7 @@ use std::{fs, thread};
 
 use crate::support::*;
 use lighthouse_model::{AgentKind, Attribution, Judgment, Severity, SuppressionStatus};
-use lighthouse_store::{Error, Filter, Standing, State, StatusFilter, Store};
+use lighthouse_store::{Error, Filter, Standing, Status, StatusFilter, Store};
 use rusqlite::Connection;
 use serde_json::json;
 
@@ -42,11 +42,11 @@ fn standings_follow_the_latest_judgment() {
     judge_suppressed(&mut store, "left", "project-allowed");
     judge(&mut store, "broad", Judgment::NotApplicable);
     judge_suppressed(&mut store, "reconsidered", "named policy");
-    let subjects: Vec<_> = ["pass", "fail", "left", "broad", "reconsidered", "unjudged"]
+    let seen: Vec<_> = ["pass", "fail", "left", "broad", "reconsidered", "unjudged"]
         .iter()
-        .map(|f| observed(f, "design/a", "x.go").subject())
+        .map(|f| observed(f, "design/a", "x.go"))
         .collect();
-    let standings = store.standings_for(&subjects).unwrap();
+    let standings = store.standings_for(&seen).unwrap();
     let keys: Vec<_> = standings.keys().map(String::as_str).collect();
     assert_eq!(
         keys,
@@ -61,14 +61,14 @@ fn standings_follow_the_latest_judgment() {
         Some("project-allowed")
     );
     assert_eq!(standings["fail"].standing, Standing::Judged);
-    assert_eq!(standings["fail"].judgment, Judgment::Fail);
+    assert_eq!(standings["fail"].record.spec.judgment, Judgment::Fail);
     assert!(standings["fail"].justification.is_none());
 
     judge(&mut store, "reconsidered", Judgment::Fail);
     assert_eq!(standing_of(&store, "reconsidered"), Some(Standing::Judged));
-    assert_eq!(store.finding("reconsidered").unwrap().state, State::Open);
-    assert_eq!(store.finding("pass").unwrap().state, State::Suppressed);
-    assert_eq!(store.finding("fail").unwrap().state, State::Open);
+    assert_eq!(store.finding("reconsidered").unwrap().state, Status::Open);
+    assert_eq!(store.finding("pass").unwrap().state, Status::Suppressed);
+    assert_eq!(store.finding("fail").unwrap().state, Status::Open);
 }
 
 #[test]
@@ -363,10 +363,10 @@ fn a_proposed_suppression_hides_nothing_until_another_reviewer_accepts_it() {
     proposal.suppress = Some("wire name".to_owned());
     proposal.proposed = true;
 
-    let event = store.resolve(&proposal, stamp("sem1")).unwrap().event;
+    let record = store.resolve(&proposal, stamp("sem1")).unwrap().record;
 
     assert_eq!(
-        event.suppressions[0].spec.status,
+        record.suppressions[0].spec.status,
         SuppressionStatus::UnderReview
     );
     let waiting = store.finding("f1").unwrap();
@@ -398,4 +398,17 @@ fn a_proposed_suppression_hides_nothing_until_another_reviewer_accepts_it() {
         })
         .unwrap();
     assert!(none.is_empty());
+}
+
+#[test]
+fn ruling() {
+    let mut store = memory_with(&[observed("f1", "design/a", "a.go")]);
+    let found = store.finding("f1").unwrap();
+    assert_eq!(store.ruling(&found).unwrap(), None);
+
+    judge(&mut store, "f1", Judgment::Pass);
+
+    let ruling = store.ruling(&found).unwrap().unwrap();
+    assert_eq!(ruling.standing, Standing::Suppressed);
+    assert_eq!(ruling.record, store.history("f1").unwrap()[0]);
 }

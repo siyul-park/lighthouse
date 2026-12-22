@@ -10,7 +10,8 @@ mod operations;
 mod render;
 
 pub use context::{
-    AttributeDoc, Context, LanguageDefault, PackDoc, ParamDoc, RuleDoc, SectionDoc, Standing, State,
+    AttributeDoc, Context, LanguageDefault, PackDoc, ParamDoc, ProjectRules, RuleDoc, SectionDoc,
+    State,
 };
 pub use examples::ExampleBlock;
 pub use operations::{OPERATIONS, Operation, Param, fix_operations_markdown};
@@ -69,5 +70,5 @@ pub fn help_url(rule: &Rule) -> Option<String> {
 
 /// One rule as Markdown, titled at heading 1, with a trailing newline.
 pub fn rule_markdown(rule: &Rule) -> String {
-    render_rule(&RuleDoc::new(rule, &Standing::default()))
+    render_rule(&RuleDoc::new(rule, &ProjectRules::default()))
 }

@@ -3,7 +3,7 @@
 use std::{thread, time::Duration};
 
 use crate::support::*;
-use lighthouse_store::{Run, RunSummary, State, Store, Unchecked};
+use lighthouse_store::{Run, RunSummary, Status, Store, Unchecked};
 use rusqlite::Connection;
 
 /// A store on disk with a run recorded, and a connection that can tamper with
@@ -109,8 +109,8 @@ fn a_finding_resolves_after_a_skipped_run() {
     store.record(&first).unwrap();
     let gone = run(vec![observed("f1", "design/a", "a.go")]);
     assert_eq!(store.record(&gone).unwrap().resolved, 1);
-    assert_eq!(store.finding("f2").unwrap().state, State::Resolved);
-    assert_eq!(store.finding("f1").unwrap().state, State::Open);
+    assert_eq!(store.finding("f2").unwrap().state, Status::Resolved);
+    assert_eq!(store.finding("f1").unwrap().state, Status::Open);
     // The resolved finding is not refreshed by the run that equals the last.
     let seen = store.finding("f2").unwrap().last_seen;
     thread::sleep(Duration::from_millis(5));

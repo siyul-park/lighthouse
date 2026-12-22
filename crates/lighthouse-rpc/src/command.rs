@@ -6,6 +6,7 @@
 //! program.
 
 use std::{
+    collections::BTreeMap,
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -14,10 +15,11 @@ use lighthouse_plugin::{
     Answer, Capabilities, EditRequest, Edited, Error, Model, ModelClient, SystemOneRequest,
     SystemOneResponse,
 };
-use lighthouse_process::{Environment, Home, Job, Lines, Policy, Ran, referenced};
+use lighthouse_process::{Environment, Home, Job, Lines, Policy, Profile, Ran, referenced};
 use lighthouse_protocol::{canonical, hash, prompt::json_in};
 use lighthouse_spec::{CommandProtocol, Env, ModelProvider, Point, Program};
 use serde_json::{Value, json};
+use tempfile::TempDir;
 
 use crate::events::{Events, NOTES_BYTES, Reading, Scrubber, tail};
 
@@ -107,9 +109,7 @@ impl CommandModel {
             lookup: Arc::new(lookup),
         })
     }
-}
 
-impl CommandModel {
     /// Runs the program in `dir` for at most `limit` over `input` and returns
     /// what it printed. Sandboxed, it keeps its own state in a home directory
     /// of the run, and changes the files of `dir` only when it `edits`.
@@ -125,24 +125,13 @@ impl CommandModel {
         lines: impl FnOnce(&Environment) -> Option<Lines>,
     ) -> Result<(Ran, Environment), Error> {
         let failed = |reason: String| Error::model(&self.manifest.id, reason);
-        let home = self
-            .policy
-            .enabled
-            .then(tempfile::tempdir)
-            .transpose()
-            .map_err(|e| failed(e.to_string()))?;
-        let environment = Environment::new(
-            &self.policy.plugin_env,
+        let (_home, environment, mut profile) = confine(
+            &self.policy,
             &self.program.env,
-            Vec::new(),
-            home.as_ref().map_or(Home::User, |h| Home::Own(h.path())),
             &*self.lookup,
+            (&self.dir, dir),
         )
         .map_err(failed)?;
-        let mut profile = self.policy.profile(&self.dir, dir);
-        profile
-            .writes
-            .extend(home.iter().map(|h| h.path().to_owned()));
         if edits {
             profile.writes.push(dir.to_owned());
         }
@@ -292,20 +281,48 @@ impl ModelClient for CommandModel {
 /// Where the variables of the user are read: by name.
 type Lookup = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
-/// The content hash of the program a command runs, so that a changed program
-/// is a changed model; empty when it cannot be read (a program found on the
-/// `PATH`).
+/// What a run in `dir` of a model's program, of the project at `root`, is
+/// held to under `policy`: a home of its own when sandboxed, which lasts as
+/// long as the first value, the environment with the program's `env` over the
+/// plugins', and the places it may read and write.
+pub(crate) fn confine(
+    policy: &Policy,
+    env: &BTreeMap<String, String>,
+    lookup: impl Fn(&str) -> Option<String>,
+    (root, dir): (&Path, &Path),
+) -> Result<(Option<TempDir>, Environment, Profile), String> {
+    let home = policy
+        .enabled
+        .then(tempfile::tempdir)
+        .transpose()
+        .map_err(|e| e.to_string())?;
+    let environment = Environment::new(
+        &policy.plugin_env,
+        env,
+        Vec::new(),
+        home.as_ref().map_or(Home::User, |h| Home::Own(h.path())),
+        lookup,
+    )?;
+    let mut profile = policy.profile(root, dir);
+    profile
+        .writes
+        .extend(home.iter().map(|h| h.path().to_owned()));
+    Ok((home, environment, profile))
+}
+
+/// The content hash of the program a command runs from `root`, so that a
+/// changed program is a changed model; empty when it is no file there (a
+/// program found on the `PATH`).
 fn program_hash(root: &Path, argv: &[String]) -> String {
     let Some(program) = argv.first() else {
         return String::new();
     };
-    let path = root.join(program);
-    let found = if path.is_file() {
-        path
-    } else {
-        PathBuf::from(program)
-    };
-    std::fs::read(found).map(hash::sha256).unwrap_or_default()
+    let file = root.join(program);
+    // Reading anything else, such as a pipe, may never return.
+    if !file.is_file() {
+        return String::new();
+    }
+    std::fs::read(file).map(hash::sha256).unwrap_or_default()
 }
 
 /// The variables a program's `env` expands, with a hash of the value of each:

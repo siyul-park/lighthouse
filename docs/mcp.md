@@ -60,7 +60,7 @@ Result: [CheckReport](../schema/check-report.schema.json).
 | `maxWarnings` | integer \| null | `null` | Fail when there are more than N warnings (errors always fail). |
 | `noCache` | boolean | `false` | Run every rule instead of reusing the findings of earlier runs kept in `.lighthouse/cache`. The findings and the exit code are the same. |
 | `noModels` | boolean | `false` | Ask no model: a notice names the rules whose model check did not run, and what they would judge is left to review. With `--all-models` the subjects are listed for review instead, and no notice names the rules. |
-| `noStore` | boolean | `false` | Do not record this run in `.lighthouse/lighthouse.db` and do not apply judgments. By default a run is recorded: findings it no longer reports are marked resolved (never when the analysis was incomplete), and findings whose latest judgment hides them stay out of the report. |
+| `noStore` | boolean | `false` | Do not record this run in `.lighthouse/lighthouse.db` and do not apply judgments. By default a run is recorded: findings it no longer reports are marked resolved (never when the analysis was incomplete), and findings a judgment hides stay out of the report. |
 | `paths` | string[] | `[]` | Where to report findings; the whole project is analyzed anyway. Default: the whole project. |
 | `recordModelLabels` | boolean | `false` | Record what models fail as judgments attributed to them, so that training can reproduce them from `judgments.jsonl`. |
 | `rule` | string[] | `[]` | Run only these rules: ids, comma-separated or repeated, and globs such as `design/*`. |

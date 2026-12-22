@@ -290,3 +290,72 @@ fn a_local_rule_reads_a_native_of_a_plugin_that_a_local_project_lists() {
 
     assert!(session.catalog.rule("local/c").is_some());
 }
+
+#[test]
+fn spec_validate_sees_the_plugins_a_project_it_extends_lists() {
+    let dir = with_pack("");
+    write(
+        dir.path(),
+        ".lighthouse/rules/shared.yaml",
+        "apiVersion: lighthouse/v1alpha1\nkind: Project\nmetadata: {name: shared}\nspec:\n  plugins: [{id: lang-x, path: plugins/lang-x}]\n",
+    );
+    write(
+        dir.path(),
+        "other.toml",
+        &lighthouse_test_support::project("extends = [\"shared\"]\n[rules]\n\"x/a\" = \"warn\"\n"),
+    );
+    let session = session(dir.path());
+
+    let found =
+        lighthouse_session::validate_paths(&session, &[dir.path().join("other.toml")], false)
+            .unwrap();
+
+    assert!(found.problems.is_empty(), "{:?}", found.problems);
+}
+
+/// The problems of validating a project file of `spec` in the project at `dir`.
+fn problems_of(dir: &Path, spec: &str) -> Vec<String> {
+    write(dir, "other.toml", &lighthouse_test_support::project(spec));
+    lighthouse_session::validate_paths(&session(dir), &[dir.join("other.toml")], false)
+        .unwrap()
+        .problems
+        .into_iter()
+        .map(|problem| problem.message)
+        .collect()
+}
+
+#[test]
+fn spec_validate_reads_the_natives_of_a_plugin_the_project_does_not_list() {
+    let dir = with_pack("");
+    write(
+        dir.path(),
+        "plugins/lang-x/lighthouse-plugin.toml",
+        NATIVE_MANIFEST,
+    );
+    write(
+        dir.path(),
+        "plugins/lang-x/rules/x/s/a.yaml",
+        &reading(RULE, "name: x/a", "marker_count"),
+    );
+
+    let problems = problems_of(
+        dir.path(),
+        "plugins = [{ id = \"lang-x\", path = \"plugins/lang-x\" }]\nextends = [\"x/recommended\"]\n",
+    );
+
+    assert!(problems.is_empty(), "{problems:?}");
+}
+
+#[test]
+fn spec_validate_of_a_file_without_a_plugin_is_not_broken_by_local_rules_over_it() {
+    let dir = with_pack(LISTED);
+    write(
+        dir.path(),
+        ".lighthouse/rules/over.yaml",
+        "apiVersion: lighthouse/v1alpha1\nkind: Project\nmetadata: {name: over}\nspec:\n  extends: [x/recommended]\n",
+    );
+
+    let problems = problems_of(dir.path(), "extends = [\"core/recommended\"]\n");
+
+    assert!(problems.is_empty(), "{problems:?}");
+}

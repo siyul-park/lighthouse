@@ -17,7 +17,7 @@
     "standing": {
       "anyOf": [
         {
-          "description": "What the latest judgment does to a finding now.",
+          "description": "What the judgment that stands does to a finding now.",
           "oneOf": [
             {
               "const": "suppressed",

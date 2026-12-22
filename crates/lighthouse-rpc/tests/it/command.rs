@@ -481,3 +481,59 @@ fn a_key_that_is_not_set_fails_the_run_naming_the_variable() {
         "{error}"
     );
 }
+
+#[test]
+fn a_program_the_directory_does_not_hold_is_not_read_from_the_working_directory() {
+    // The working directory of this test holds a `Cargo.toml`.
+    let holds = tempfile::tempdir().unwrap();
+    let lacks = tempfile::tempdir().unwrap();
+    std::fs::copy("Cargo.toml", holds.path().join("Cargo.toml")).unwrap();
+    let version = |dir: &std::path::Path| {
+        let command = CommandModel::new(
+            &lighthouse_test_support::cel(),
+            dir,
+            "p/m",
+            "m",
+            &provider(r#"["Cargo.toml"]"#),
+            &Policy::default(),
+            host,
+        );
+        command.unwrap().manifest().version.clone()
+    };
+
+    assert_ne!(version(holds.path()), version(lacks.path()));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_program_that_is_no_regular_file_is_not_read() {
+    let dir = tempfile::tempdir().unwrap();
+    let made = std::process::Command::new("mkfifo")
+        .arg(dir.path().join("pipe"))
+        .status()
+        .unwrap();
+    assert!(made.success());
+    let at = dir.path().to_owned();
+    let (done, waited) = std::sync::mpsc::channel();
+
+    // Reading a pipe nothing writes to never returns.
+    std::thread::spawn(move || {
+        let command = CommandModel::new(
+            &lighthouse_test_support::cel(),
+            &at,
+            "p/m",
+            "m",
+            &provider(r#"["./pipe"]"#),
+            &Policy::default(),
+            host,
+        );
+        done.send(command.is_some()).unwrap();
+    });
+
+    let built = waited.recv_timeout(std::time::Duration::from_secs(20));
+    assert_eq!(
+        built,
+        Ok(true),
+        "the model is built without reading the pipe"
+    );
+}

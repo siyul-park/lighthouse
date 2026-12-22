@@ -224,8 +224,8 @@ fn convert_file(
 /// Whether the judgment that hid `finding` was an agent's.
 fn decided_by_agent(store: &Store, finding: &FindingRecord) -> bool {
     store
-        .history(&finding.fingerprint)
+        .ruling(finding)
         .ok()
-        .and_then(|mut events| events.pop())
-        .is_some_and(|event| event.spec.was_attributed_to.kind == AgentKind::SoftwareAgent)
+        .flatten()
+        .is_some_and(|ruling| ruling.record.spec.was_attributed_to.kind == AgentKind::SoftwareAgent)
 }

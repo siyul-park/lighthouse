@@ -6,7 +6,7 @@ use std::{
 };
 
 use lighthouse_plugin::{Plugin, Registry};
-use lighthouse_rpc::{Error, discover, local_plugins, register, search_dirs};
+use lighthouse_rpc::{Error, discover, listed, register, search_dirs};
 use lighthouse_spec::Config;
 
 #[cfg(unix)]
@@ -102,6 +102,43 @@ fn a_broken_manifest_only_matters_to_the_plugin_it_names() {
     .unwrap_err();
     assert!(matches!(err, Error::Manifest { .. }), "{err}");
 
+    // By `path` the plugin is not searched for: its own directory is read.
+    for (listing, search) in [
+        ("[\"bad\"]", &search[..]),
+        ("[{ id = \"bad\", path = \"bad\" }]", &[]),
+    ] {
+        let error = listed(&config(listing), dir.path(), search).unwrap_err();
+        assert!(
+            matches!(error, Error::Manifest { .. }),
+            "{listing}: {error}"
+        );
+        assert_eq!(
+            error.to_string().matches("bad/lighthouse").count(),
+            1,
+            "{error}"
+        );
+    }
+    let ignored = listed(&config("[\"other\"]"), dir.path(), &search).unwrap();
+    assert_eq!((ignored.found.len(), ignored.broken.len()), (0, 1));
+
+    // Not UTF-8: the manifest cannot be read at all.
+    fs::write(dir.path().join("bad/lighthouse-plugin.toml"), [0xff]).unwrap();
+    let error = listed(&config("[\"bad\"]"), dir.path(), &search).unwrap_err();
+    assert!(matches!(error, Error::Io { .. }), "{error}");
+
+    // One named by `path` is not searched for, so a broken namesake is no error.
+    let own = dir.path().join("own");
+    fs::create_dir(&own).unwrap();
+    fs::write(
+        own.join("lighthouse-plugin.toml"),
+        plugin_document("bad", "c", ""),
+    )
+    .unwrap();
+    let named = config("[{ id = \"bad\", path = \"own\" }]");
+    let chosen = listed(&named, dir.path(), &search).unwrap();
+    assert_eq!((chosen.found.len(), chosen.broken.len()), (1, 1));
+    fs::remove_dir_all(own).unwrap();
+
     fs::write(
         dir.path().join("bad/lighthouse-plugin.toml"),
         plugin_document("x", "c", "extra = 1\n"),
@@ -168,83 +205,6 @@ fn lighthouse_builtin_stub() -> Registry {
         }))
         .unwrap();
     registry
-}
-
-#[test]
-fn a_listed_plugin_the_project_brings_is_local_with_the_program_it_runs() {
-    let root = tempfile::tempdir().unwrap();
-    let elsewhere = tempfile::tempdir().unwrap();
-    manifest(
-        &root.path().join(".lighthouse/plugins/found"),
-        "found",
-        "./run.sh",
-    );
-    manifest(&root.path().join("tools/named"), "named", "bin");
-    manifest(&elsewhere.path().join("installed"), "installed", "x");
-    manifest(
-        &root.path().join(".lighthouse/plugins/unlisted"),
-        "unlisted",
-        "x",
-    );
-    let toml = format!(
-        "[\"found\", {{ id = \"named\", path = \"tools/named\" }}, \"installed\", \"missing\", {{ id = \"outside\", path = {:?} }}]",
-        elsewhere.path().join("installed").to_str().unwrap()
-    );
-    fs::write(
-        elsewhere.path().join("installed/lighthouse-plugin.toml"),
-        plugin_document("outside", "x", "args = [\"--flag\"]\n"),
-    )
-    .unwrap();
-    let search = search_dirs(root.path(), None)
-        .into_iter()
-        .take(1)
-        .chain([elsewhere.path().to_owned()])
-        .collect::<Vec<_>>();
-
-    let local = local_plugins(&config(&toml), root.path(), &search);
-
-    let shown: Vec<(&str, Vec<String>)> = local
-        .iter()
-        .map(|l| (l.id.as_str(), l.argv.clone()))
-        .collect();
-    assert_eq!(
-        shown,
-        [
-            (
-                "found",
-                vec![
-                    root.path()
-                        .join(".lighthouse/plugins/found/./run.sh")
-                        .display()
-                        .to_string()
-                ]
-            ),
-            ("named", vec!["bin".to_owned()]),
-            ("outside", vec!["x".to_owned(), "--flag".to_owned()]),
-        ]
-    );
-}
-
-#[test]
-fn a_plugin_of_the_project_is_local_whichever_way_the_root_and_the_search_name_it() {
-    let real = tempfile::tempdir().unwrap();
-    let links = tempfile::tempdir().unwrap();
-    let link = links.path().join("project");
-    std::os::unix::fs::symlink(real.path(), &link).unwrap();
-    manifest(&real.path().join(".lighthouse/plugins/found"), "found", "x");
-    let toml = config("[\"found\"]");
-    let ids = |root: &Path, search: &[PathBuf]| -> Vec<String> {
-        local_plugins(&toml, root, search)
-            .into_iter()
-            .map(|l| l.id)
-            .collect()
-    };
-    let own = |root: &Path| vec![root.join(".lighthouse/plugins")];
-    let canonical = real.path().canonicalize().unwrap();
-
-    assert_eq!(ids(&canonical, &own(&link)), ["found"]);
-    assert_eq!(ids(&link, &own(&canonical)), ["found"]);
-    assert_eq!(ids(&link, &own(&link)), ["found"]);
 }
 
 #[test]

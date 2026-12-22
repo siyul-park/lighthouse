@@ -225,12 +225,12 @@ fn taught(
     for (key, subject) in unlabelled {
         let told = told(rule, &subject);
         let answered = teacher.classify(&request_of(subject.state.clone(), [told]))?;
-        let Some(noul) = answered.answers.get(&told.id).map(|a| a.noul) else {
+        let Some(probability) = answered.answers.get(&told.id).map(|a| a.noul) else {
             continue;
         };
-        let fail = if fails(noul).is_some() {
+        let fail = if fails(probability).is_some() {
             true
-        } else if fails(1.0 - noul).is_some() {
+        } else if fails(1.0 - probability).is_some() {
             false
         } else {
             continue;

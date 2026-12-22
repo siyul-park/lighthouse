@@ -1,7 +1,7 @@
 use std::{fs, path::PathBuf};
 
 use lighthouse_report::docs::{
-    AttributeDoc, Context, FunctionDoc, OPERATIONS, RuleDoc, Standing, State,
+    AttributeDoc, Context, FunctionDoc, OPERATIONS, ProjectRules, RuleDoc, State,
     fix_operations_markdown, help_path, pages, render_rule, rule_markdown,
 };
 use lighthouse_spec::Catalog;
@@ -167,13 +167,13 @@ fn rule_markdown_is_the_entry_at_heading_one() {
 #[test]
 fn context_new() {
     let catalog = fixture();
-    let standing = Standing {
+    let project = ProjectRules {
         checked: ["demo/alpha".to_owned()].into(),
         off: ["demo/beta".to_owned()].into(),
-        ..Standing::default()
+        ..ProjectRules::default()
     };
 
-    let context = Context::new(&catalog, &["demo", "absent"], &standing);
+    let context = Context::new(&catalog, &["demo", "absent"], &project);
 
     assert_eq!(context.packs.len(), 1, "an unknown pack is skipped");
     let pack = &context.packs[0];
@@ -186,17 +186,17 @@ fn context_new() {
     assert_eq!(pack.sections[0].rules[0].id, "demo/alpha");
     assert_eq!(context.rules[0].state, State::Checked);
     assert_eq!(context.rules[1].state, State::Off);
-    let plain = Context::new(&catalog, &["demo"], &Standing::default());
+    let plain = Context::new(&catalog, &["demo"], &ProjectRules::default());
     assert_eq!(plain.rules[0].state, State::Unchecked);
 }
 
 #[test]
 fn rule_doc_new() {
     let catalog = fixture();
-    let standing = Standing::default();
+    let project = ProjectRules::default();
 
-    let alpha = RuleDoc::new(catalog.rule("demo/alpha").unwrap(), &standing);
-    let beta = RuleDoc::new(catalog.rule("demo/beta").unwrap(), &standing);
+    let alpha = RuleDoc::new(catalog.rule("demo/alpha").unwrap(), &project);
+    let beta = RuleDoc::new(catalog.rule("demo/beta").unwrap(), &project);
 
     assert_eq!(alpha.requirement, "Alpha MUST hold.");
     assert_eq!(alpha.severity.as_deref(), Some("error"));
@@ -225,12 +225,12 @@ fn attribute_doc_new() {
         .as_object()
         .unwrap()
         .clone();
-    let standing = Standing {
+    let project = ProjectRules {
         params: [("design/layout".to_owned(), set)].into(),
-        ..Standing::default()
+        ..ProjectRules::default()
     };
 
-    let doc = AttributeDoc::new(layout, &standing);
+    let doc = AttributeDoc::new(layout, &project);
 
     assert_eq!(doc.id, "design/layout");
     let blocks = doc.params.iter().find(|p| p.name == "blocks").unwrap();
@@ -246,7 +246,10 @@ fn attribute_doc_new() {
 #[test]
 fn render_params() {
     let catalog = fixture();
-    let alpha = RuleDoc::new(catalog.rule("demo/alpha").unwrap(), &Standing::default());
+    let alpha = RuleDoc::new(
+        catalog.rule("demo/alpha").unwrap(),
+        &ProjectRules::default(),
+    );
 
     let table = lighthouse_report::docs::render_params(&alpha.params);
 
@@ -295,7 +298,7 @@ fn a_default_with_backticks_and_bars_stays_one_code_span_in_one_cell() {
 
 #[test]
 fn code() {
-    let context = Context::new(&fixture(), &["demo"], &Standing::default());
+    let context = Context::new(&fixture(), &["demo"], &ProjectRules::default());
     let render = |text: &str| {
         let literal = serde_json::to_string(text).unwrap();
         lighthouse_report::docs::render_source(
@@ -369,11 +372,11 @@ fn cell_code(span: &str) -> String {
 #[test]
 fn render_skill() {
     let catalog = fixture();
-    let standing = Standing {
+    let project = ProjectRules {
         checked: ["demo/alpha".to_owned()].into(),
-        ..Standing::default()
+        ..ProjectRules::default()
     };
-    let context = Context::new(&catalog, &["demo"], &standing);
+    let context = Context::new(&catalog, &["demo"], &project);
 
     let skill = lighthouse_report::docs::render_skill(&context);
 
@@ -390,7 +393,10 @@ fn render_skill() {
 #[test]
 fn render_rule_titles_the_entry_at_heading_one() {
     let catalog = fixture();
-    let rule = RuleDoc::new(catalog.rule("demo/alpha").unwrap(), &Standing::default());
+    let rule = RuleDoc::new(
+        catalog.rule("demo/alpha").unwrap(),
+        &ProjectRules::default(),
+    );
 
     let text = render_rule(&rule);
 
@@ -426,12 +432,12 @@ fn help_url() {
 fn render_source() {
     let base = guide_fixture();
     let catalog = Catalog::overlay(&base, &local_catalog()).unwrap();
-    let standing = Standing {
+    let project = ProjectRules {
         checked: ["demo/alpha".to_owned(), "local/probe".to_owned()].into(),
         off: ["demo/module".to_owned()].into(),
-        ..Standing::default()
+        ..ProjectRules::default()
     };
-    let context = Context::new(&catalog, &["demo", "local"], &standing);
+    let context = Context::new(&catalog, &["demo", "local"], &project);
     let example = fs::read_to_string(
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/templates/rules.md.j2"),
     )
@@ -447,7 +453,7 @@ fn render_source() {
 
 #[test]
 fn template_error() {
-    let context = Context::new(&fixture(), &["demo"], &Standing::default());
+    let context = Context::new(&fixture(), &["demo"], &ProjectRules::default());
     let error = |text: &str| {
         lighthouse_report::docs::render_source("docs/x.md.j2", text, &context)
             .unwrap_err()
@@ -476,7 +482,7 @@ fn template_error() {
 
 #[test]
 fn a_template_is_limited_to_64_kib_and_one_of_that_size_cannot_overflow_the_stack() {
-    let context = Context::new(&fixture(), &["demo"], &Standing::default());
+    let context = Context::new(&fixture(), &["demo"], &ProjectRules::default());
     let render = |text: &str| lighthouse_report::docs::render_source("x.j2", text, &context);
 
     let too_big = render(&" ".repeat(64 * 1024 + 1)).unwrap_err().to_string();
@@ -515,7 +521,7 @@ fn the_context_has_every_key_of_its_schema() {
     let context = Context::new(
         lighthouse_test_support::bundled(),
         &["design"],
-        &Standing::default(),
+        &ProjectRules::default(),
     );
     let value = serde_json::to_value(&context).unwrap();
     let keys = |sample: &serde_json::Value| -> Vec<String> {

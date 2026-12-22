@@ -293,7 +293,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
             "type": "null"
           }
         ],
-        "description": "The latest judgment, if the finding was judged."
+        "description": "The judgment that stands, if the finding was judged."
       },
       "justification": {
         "description": "The justification of the suppression that goes with the judgment.",
@@ -607,7 +607,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       "standing": {
         "anyOf": [
           {
-            "description": "What the latest judgment does to a finding now.",
+            "description": "What the judgment that stands does to a finding now.",
             "oneOf": [
               {
                 "const": "suppressed",
@@ -660,7 +660,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
       "suppressions": {
         "description": "The judgment that hides the finding or does not, and why. A finding an\nin-source directive allows has no judgment; its `allowance` says which\ndirective. At full detail.",
         "items": {
-          "description": "The latest judgment on a finding, and what it does to the finding now.",
+          "description": "The judgment that stands on a finding, and what it does to the finding now.",
           "properties": {
             "at": {
               "type": "string"
@@ -748,7 +748,7 @@ expression: "serde_json::to_string_pretty(&tool).unwrap()"
               ]
             },
             "standing": {
-              "description": "What the latest judgment does to a finding now.",
+              "description": "What the judgment that stands does to a finding now.",
               "oneOf": [
                 {
                   "const": "suppressed",

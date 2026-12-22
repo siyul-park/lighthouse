@@ -20,12 +20,12 @@ mod store;
 
 use lighthouse_model::Schema;
 pub use log::{
-    Change, JudgmentEvent, JudgmentSpec, RevisionEvent, RevisionSpec, SuppressionEvent,
+    Change, JudgmentRecord, JudgmentSpec, RevisionRecord, RevisionSpec, SuppressionRecord,
     SuppressionSpec,
 };
 pub use record::{
     Allowance, Filter, FindingRecord, NewJudgment, Observed, Proposed, Resolved, Ruling, Run,
-    RunSummary, Standing, State, StatusFilter, Subject, Unchecked, Versions,
+    RunSummary, Standing, Status, StatusFilter, Unchecked, Versions,
 };
 pub use signal::{NewSignal, Proposal, Signal, SignalFilter};
 pub use store::{Ranked, Store};

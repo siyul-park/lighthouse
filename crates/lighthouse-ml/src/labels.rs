@@ -50,11 +50,11 @@ impl Labels<'_> {
     fn judged(&self) -> Result<Vec<Sample>> {
         let meaning = self.rule.meaning_version();
         let mut labels = Vec::new();
-        for event in &self.judgments {
-            if event.meaning_version.as_deref() != Some(meaning.as_str()) {
+        for judged in &self.judgments {
+            if judged.meaning_version.as_deref() != Some(meaning.as_str()) {
                 continue;
             }
-            let id = event.by.id.as_deref().unwrap_or_default();
+            let id = judged.by.id.as_deref().unwrap_or_default();
             if self
                 .exclude_model
                 .is_some_and(|model| id.split('@').next() == Some(model))
@@ -62,10 +62,10 @@ impl Labels<'_> {
                 continue;
             }
             labels.push(Sample {
-                key: event.fingerprint.clone(),
-                judgment: event.judgment,
-                source: Source::from(&event.by),
-                attribution: event.by.clone(),
+                key: judged.fingerprint.clone(),
+                judgment: judged.judgment,
+                source: Source::from(&judged.by),
+                attribution: judged.by.clone(),
                 observed: None,
                 subject: None,
             });

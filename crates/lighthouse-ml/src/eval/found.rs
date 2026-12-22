@@ -147,7 +147,7 @@ impl Found {
     }
 
     /// A layer's answer about a subject the run left for review.
-    pub(super) fn answered(&mut self, fingerprint: &str, noul: f64, by: &str, fails: bool) {
+    pub(super) fn answered(&mut self, fingerprint: &str, probability: f64, by: &str, fails: bool) {
         let Some(place) = self.place.get(fingerprint).cloned() else {
             return;
         };
@@ -157,11 +157,12 @@ impl Found {
             self.by_place.insert(place.clone(), Outcome::Fail);
             self.usage.model_decided += 1;
             self.usage.reviews = self.usage.reviews.saturating_sub(1);
-            self.probabilities.insert(place, (noul, by.to_owned()));
+            self.probabilities
+                .insert(place, (probability, by.to_owned()));
         } else {
             self.probabilities
                 .entry(place)
-                .or_insert((noul, by.to_owned()));
+                .or_insert((probability, by.to_owned()));
         }
     }
 }
