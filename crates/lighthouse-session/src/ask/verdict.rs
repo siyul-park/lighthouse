@@ -14,7 +14,7 @@ use serde::Serialize;
 /// enabled rule fires within what ran.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
-pub enum Verdict {
+pub enum AskVerdict {
     /// A rule at `error` or `warn` fires on the edit.
     Forbidden,
     /// None does, or only at `info`.
@@ -23,7 +23,7 @@ pub enum Verdict {
     Unknown,
 }
 
-impl fmt::Display for Verdict {
+impl fmt::Display for AskVerdict {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::Forbidden => "forbidden",
@@ -33,7 +33,7 @@ impl fmt::Display for Verdict {
     }
 }
 
-impl Verdict {
+impl AskVerdict {
     /// `forbidden` when a finding of `error` or `warn` appears that no incomplete part leaves
     /// in doubt; `unknown` when one appears that an incomplete part leaves in doubt, or the
     /// analysis of what is reported with the edit is incomplete; else `permitted`.
@@ -43,7 +43,7 @@ impl Verdict {
         appear: &[&Diagnostic],
         (before, after): (&[Incomplete], &[Incomplete]),
         (root, scope): (&Path, &[PathBuf]),
-    ) -> Verdict {
+    ) -> AskVerdict {
         let relative = |part: &Incomplete| {
             part.path
                 .as_ref()
@@ -60,7 +60,7 @@ impl Verdict {
             .iter()
             .any(|d| !before.iter().chain(after).any(|part| covers(part, &d.file)))
         {
-            return Verdict::Forbidden;
+            return AskVerdict::Forbidden;
         }
         let touches = |part: &Incomplete| {
             relative(part).is_none_or(|path| {
@@ -70,9 +70,9 @@ impl Verdict {
             })
         };
         if !loud.is_empty() || after.iter().any(touches) {
-            Verdict::Unknown
+            AskVerdict::Unknown
         } else {
-            Verdict::Permitted
+            AskVerdict::Permitted
         }
     }
 }

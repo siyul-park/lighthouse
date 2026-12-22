@@ -17,7 +17,7 @@ use serde_json::Value;
 
 mod verdict;
 
-pub use verdict::Verdict;
+pub use verdict::AskVerdict;
 
 use crate::{CheckRequest, Checked, Fixing, Result, Session, active_rules, findings, patch};
 
@@ -26,7 +26,7 @@ use crate::{CheckRequest, Checked, Fixing, Result, Session, active_rules, findin
 #[serde(rename_all = "camelCase")]
 pub struct Answer {
     pub kind: Kind,
-    pub verdict: Verdict,
+    pub verdict: AskVerdict,
     pub premises: Vec<Premise>,
     /// Findings the edit would add to the files it edits and to `paths`.
     pub fired: Delta,
@@ -57,9 +57,9 @@ impl Answer {
     /// The exit code: 0 permitted, 1 forbidden, 3 unknown.
     pub fn code(&self) -> u8 {
         match self.verdict {
-            Verdict::Permitted => exit::OK,
-            Verdict::Forbidden => exit::FOUND,
-            Verdict::Unknown => exit::INCOMPLETE,
+            AskVerdict::Permitted => exit::OK,
+            AskVerdict::Forbidden => exit::FOUND,
+            AskVerdict::Unknown => exit::INCOMPLETE,
         }
     }
 }
@@ -244,7 +244,7 @@ pub fn what_if(
         .iter()
         .chain(&after.run.incomplete)
         .collect();
-    let verdict = Verdict::of(
+    let verdict = AskVerdict::of(
         &appear,
         (&before.run.incomplete, &after.run.incomplete),
         (&session.root, &scope),

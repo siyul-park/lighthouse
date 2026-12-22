@@ -97,7 +97,7 @@ pub struct RuleCheck {
     /// The worst of what was found, in this order: `contradicts`,
     /// `incomplete`, `implied`, `conflicts`, `independent`. `implied` is
     /// never the verdict yet: proven implication is not computed.
-    pub verdict: Verdict,
+    pub verdict: CheckVerdict,
     /// How far the rule can be reasoned about without running it: `formal`,
     /// `order` or `undecided`.
     pub decidability: String,
@@ -139,7 +139,7 @@ pub struct RuleCheck {
 /// What the check found, worst first.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
-pub enum Verdict {
+pub enum CheckVerdict {
     /// A set of rules that includes this one cannot hold together.
     Contradicts,
     /// An analysis involving this rule did not finish.
@@ -298,7 +298,7 @@ impl RuleCheck {
     pub fn code(&self) -> u8 {
         match (self.contradicted(), self.verdict) {
             (true, _) => exit::FOUND,
-            (false, Verdict::Incomplete) => exit::INCOMPLETE,
+            (false, CheckVerdict::Incomplete) => exit::INCOMPLETE,
             _ => exit::OK,
         }
     }
@@ -354,17 +354,17 @@ impl RuleCheck {
     /// The worst of what was found: a contradiction no rule settles,
     /// then an analysis that did not finish, then proven implication, then
     /// a conflict, then nothing.
-    pub fn worst_verdict(&self) -> Verdict {
+    pub fn worst_verdict(&self) -> CheckVerdict {
         if self.contradicted() {
-            Verdict::Contradicts
+            CheckVerdict::Contradicts
         } else if !self.incomplete.is_empty() {
-            Verdict::Incomplete
+            CheckVerdict::Incomplete
         } else if !self.implied.is_empty() {
-            Verdict::Implied
+            CheckVerdict::Implied
         } else if !self.conflicts.is_empty() {
-            Verdict::Conflicts
+            CheckVerdict::Conflicts
         } else {
-            Verdict::Independent
+            CheckVerdict::Independent
         }
     }
 

@@ -4,7 +4,7 @@
 
 use lighthouse_report::Detail;
 use lighthouse_session::consistency::{
-    self, Basis, Bound, Contradiction, Refused, RuleCheck, Target, Verdict,
+    self, Basis, Bound, CheckVerdict, Contradiction, Refused, RuleCheck, Target,
 };
 use serde_json::{Value, json};
 
@@ -54,7 +54,7 @@ fn a_rule_that_reports_on_the_same_subjects_is_likely_implied() {
     )
     .unwrap();
 
-    assert_eq!(checked.verdict, Verdict::Independent);
+    assert_eq!(checked.verdict, CheckVerdict::Independent);
     assert_eq!(checked.basis, Basis::Empirical);
     assert!(checked.implied.is_empty(), "no proof of implication");
     let told: Vec<_> = checked
@@ -97,7 +97,7 @@ fn a_rule_of_the_catalog_is_checked_as_it_is() {
     .unwrap();
 
     assert_eq!(checked.rule, "local/short");
-    assert_eq!(checked.verdict, Verdict::Independent);
+    assert_eq!(checked.verdict, CheckVerdict::Independent);
     assert_eq!(checked.decidability, "formal");
 }
 
@@ -268,13 +268,13 @@ fn rule_check_notice() {
 #[test]
 fn rule_check_worst_verdict() {
     let mut check = blank();
-    assert_eq!(check.worst_verdict(), Verdict::Independent);
+    assert_eq!(check.worst_verdict(), CheckVerdict::Independent);
 
     check.conflicts = vec![conflict()];
-    assert_eq!(check.worst_verdict(), Verdict::Conflicts);
+    assert_eq!(check.worst_verdict(), CheckVerdict::Conflicts);
 
     check.incomplete = vec!["go: no renderer".to_owned()];
-    assert_eq!(check.worst_verdict(), Verdict::Incomplete);
+    assert_eq!(check.worst_verdict(), CheckVerdict::Incomplete);
 }
 
 #[test]
@@ -476,7 +476,7 @@ fn a_conflict_an_example_declares_is_told_as_a_record() {
     assert_eq!(told[0]["with"], "local/short", "{told}");
     assert_eq!(told[0]["example"], "ok");
     assert_eq!(told[0]["introduced"], false);
-    assert_eq!(checked.verdict, Verdict::Conflicts);
+    assert_eq!(checked.verdict, CheckVerdict::Conflicts);
     assert_eq!(checked.code(), 0);
 }
 
