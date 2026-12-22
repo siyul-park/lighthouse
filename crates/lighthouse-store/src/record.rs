@@ -320,7 +320,7 @@ pub struct FindingRecord {
     pub resolved_at: Option<String>,
     /// Set when the configuration no longer enables the finding's rule.
     pub inactive_at: Option<String>,
-    pub state: State,
+    pub state: Status,
     /// How many times it came back after being resolved.
     pub reopened: u32,
     /// Commit and cleanliness of the working tree at the last sighting.
@@ -382,14 +382,14 @@ impl FindingRecord {
 /// rest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
-pub enum State {
+pub enum Status {
     Open,
     Resolved,
     Inactive,
     Suppressed,
 }
 
-impl fmt::Display for State {
+impl fmt::Display for Status {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::Open => "open",

@@ -4,7 +4,7 @@ use std::{fs, thread};
 
 use crate::support::*;
 use lighthouse_model::{AgentKind, Attribution, Judgment, Severity, SuppressionStatus};
-use lighthouse_store::{Error, Filter, Standing, State, StatusFilter, Store};
+use lighthouse_store::{Error, Filter, Standing, Status, StatusFilter, Store};
 use rusqlite::Connection;
 use serde_json::json;
 
@@ -66,9 +66,9 @@ fn standings_follow_the_latest_judgment() {
 
     judge(&mut store, "reconsidered", Judgment::Fail);
     assert_eq!(standing_of(&store, "reconsidered"), Some(Standing::Judged));
-    assert_eq!(store.finding("reconsidered").unwrap().state, State::Open);
-    assert_eq!(store.finding("pass").unwrap().state, State::Suppressed);
-    assert_eq!(store.finding("fail").unwrap().state, State::Open);
+    assert_eq!(store.finding("reconsidered").unwrap().state, Status::Open);
+    assert_eq!(store.finding("pass").unwrap().state, Status::Suppressed);
+    assert_eq!(store.finding("fail").unwrap().state, Status::Open);
 }
 
 #[test]

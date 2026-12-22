@@ -25,7 +25,7 @@ pub use log::{
 };
 pub use record::{
     Allowance, Filter, FindingRecord, NewJudgment, Observed, Proposed, Resolved, Ruling, Run,
-    RunSummary, Standing, State, StatusFilter, Unchecked, Versions,
+    RunSummary, Standing, Status, StatusFilter, Unchecked, Versions,
 };
 pub use signal::{NewSignal, Proposal, Signal, SignalFilter};
 pub use store::{Ranked, Store};

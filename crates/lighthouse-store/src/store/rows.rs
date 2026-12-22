@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use crate::{
     Allowance, Error, FindingRecord, JudgmentRecord, JudgmentSpec, NewJudgment, Observed, Standing,
-    State, SuppressionRecord, SuppressionSpec, Versions, standings::Standings,
+    Status, SuppressionRecord, SuppressionSpec, Versions, standings::Standings,
 };
 
 use super::{JUDGMENT_COLUMNS, MAX_CANDIDATES, SNAPSHOT_VERSION};
@@ -265,13 +265,13 @@ pub(super) fn finding_record(row: &Row, standings: &Standings) -> rusqlite::Resu
     let resolved_at: Option<String> = row.get("resolved_at")?;
     let inactive_at: Option<String> = row.get("inactive_at")?;
     let state = if matches!(standing, Some(Standing::Suppressed | Standing::Allowed)) {
-        State::Suppressed
+        Status::Suppressed
     } else if inactive_at.is_some() {
-        State::Inactive
+        Status::Inactive
     } else if resolved_at.is_some() {
-        State::Resolved
+        Status::Resolved
     } else {
-        State::Open
+        Status::Open
     };
     Ok(FindingRecord {
         observed,

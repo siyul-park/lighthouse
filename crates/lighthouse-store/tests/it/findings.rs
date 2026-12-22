@@ -6,7 +6,7 @@ use crate::support::*;
 use lighthouse_model::SuppressionKind;
 use lighthouse_model::{Diagnostic, Fingerprint, Judgment, Label, Position, Severity, Span};
 use lighthouse_store::{
-    Allowance, Error, Filter, Observed, Run, RunSummary, Standing, State, StatusFilter, Store,
+    Allowance, Error, Filter, Observed, Run, RunSummary, Standing, Status, StatusFilter, Store,
     Unchecked,
 };
 use serde_json::json;
@@ -34,7 +34,7 @@ fn record_inserts_refreshes_and_reopens_findings() {
     assert_eq!(first.authored_severity, Severity::Info);
     assert_eq!(first.lighthouse_version.as_deref(), Some("0.1.0"));
     assert_eq!(first.catalog_version.as_deref(), Some("cat1"));
-    assert_eq!(first.state, State::Open);
+    assert_eq!(first.state, Status::Open);
 
     finding.message = "newer".to_owned();
     finding.attributes = json!({ "language": "go", "callers": 9 });
@@ -49,7 +49,7 @@ fn record_inserts_refreshes_and_reopens_findings() {
     assert_eq!(gone.resolved, 1);
     let resolved = store.finding("f1").unwrap();
     assert!(resolved.resolved_at.is_some());
-    assert_eq!(resolved.state, State::Resolved);
+    assert_eq!(resolved.state, Status::Resolved);
 
     let back = store.record(&run(vec![finding])).unwrap();
     assert_eq!(back.reopened, 1);
@@ -126,7 +126,7 @@ fn findings_of_rules_no_longer_configured_go_inactive_and_come_back() {
     assert_eq!(store.record(&only_a).unwrap().deactivated, 1);
     let dropped = store.finding("dropped").unwrap();
     assert!(dropped.inactive_at.is_some());
-    assert_eq!(dropped.state, State::Inactive);
+    assert_eq!(dropped.state, Status::Inactive);
     assert_eq!(fingerprints(&store, &status(StatusFilter::Open)), ["kept"]);
     assert_eq!(
         fingerprints(&store, &status(StatusFilter::Inactive)),
@@ -411,7 +411,7 @@ fn an_allowed_finding_is_recorded_with_its_directive() {
     store.record(&run(vec![allowed("f1", 3)])).unwrap();
     let found = store.finding("f1").unwrap();
     assert_eq!(found.standing, Some(Standing::Allowed));
-    assert_eq!(found.state, State::Suppressed);
+    assert_eq!(found.state, Status::Suppressed);
     let allowance = found.allowance.unwrap();
     assert_eq!(allowance.line, Some(3));
     assert_eq!(allowance.justification, "generated");
@@ -446,7 +446,7 @@ fn a_moved_directive_updates_and_a_removed_one_reopens_the_finding() {
     let found = store.finding("f1").unwrap();
     assert_eq!(found.allowance, None);
     assert_eq!(found.standing, None);
-    assert_eq!(found.state, State::Open);
+    assert_eq!(found.state, Status::Open);
 }
 
 #[test]
@@ -456,5 +456,5 @@ fn a_resolved_finding_keeps_no_allowance() {
     store.record(&run(vec![])).unwrap();
     let found = store.finding("f1").unwrap();
     assert_eq!(found.allowance, None);
-    assert_eq!(found.state, State::Resolved);
+    assert_eq!(found.state, Status::Resolved);
 }

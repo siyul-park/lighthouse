@@ -13,7 +13,7 @@ use lighthouse_model::{AgentKind, Attribution, Judgment, Severity, SuppressionKi
 use lighthouse_plugin::FixRule;
 use lighthouse_report::{Aim, Detail, FixInfo};
 use lighthouse_spec::{Catalog, Rule};
-use lighthouse_store::{Filter, State, Store, Versions};
+use lighthouse_store::{Filter, Status, Store, Versions};
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::Value;
@@ -481,13 +481,13 @@ fn stamp(catalog: Option<&Catalog>, finding: &FindingRecord) -> Versions {
 fn warnings(finding: &FindingRecord) -> Vec<String> {
     let mut warnings = Vec::new();
     match finding.state {
-        State::Resolved => warnings.push(
+        Status::Resolved => warnings.push(
             "the finding was already resolved: no complete run reports it any more, so the judgment only matters if it comes back".to_owned(),
         ),
-        State::Inactive => warnings.push(
+        Status::Inactive => warnings.push(
             "the finding's rule is no longer enabled by the configuration".to_owned(),
         ),
-        State::Open | State::Suppressed => {}
+        Status::Open | Status::Suppressed => {}
     }
     if finding.attributes.get("ordinal") == Some(&Value::Bool(true)) {
         warnings.push(
