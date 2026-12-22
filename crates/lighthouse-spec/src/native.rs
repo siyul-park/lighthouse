@@ -29,7 +29,35 @@ pub struct Native {
     /// Where the meaning of the value comes from: a standard, a paper, or the
     /// doc that defines it.
     pub citation: String,
+    pub kind: NativeKind,
+    /// The measurement behind keeping a value native although CEL computes
+    /// it; `None` for every other.
+    pub measured: Option<String>,
     pub by: Observer,
+}
+
+/// Which of the three kinds of value a native is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum NativeKind {
+    /// A property or relation the parser, type checker, build configuration or
+    /// text states directly.
+    Observation,
+    /// A metric a publication defines.
+    Measure,
+    /// A graph relation of unbounded depth over observations.
+    Closure,
+}
+
+impl NativeKind {
+    /// The name manifests and documents write.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Observation => "observation",
+            Self::Measure => "measure",
+            Self::Closure => "closure",
+        }
+    }
 }
 
 /// What defines a field of a subject: a native or an attribute written in CEL.
@@ -116,6 +144,7 @@ pub struct NativeSpec {
     /// Where the meaning of the value comes from: a standard, a paper, or the
     /// doc that defines it.
     pub citation: String,
+    pub kind: NativeKind,
 }
 
 impl Native {
@@ -172,6 +201,8 @@ impl NativeSpec {
                     capability: a.capability,
                     languages: Languages::Only(languages.iter().cloned().collect()),
                     citation: a.citation.clone(),
+                    kind: a.kind,
+                    measured: None,
                     by: Observer::Provider(plugin.to_owned()),
                 })
             })

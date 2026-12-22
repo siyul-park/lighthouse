@@ -66,6 +66,92 @@ fn the_natives_are_the_ones_approved() {
     insta::assert_snapshot!(rows.join("\n"));
 }
 
+/// The citation of a native that does not meet the criteria of where a value
+/// belongs.
+const PENDING: &str = "none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md)";
+
+/// The natives that carry [`PENDING`]; a row leaves the list with its fix.
+const FAILING: [&str; 27] = [
+    "comment.banner",
+    "event.detail",
+    "event.kind",
+    "file.inline_bodies",
+    "file.line_widths",
+    "file.pair",
+    "function.branches",
+    "function.manual_assertions",
+    "module.parent",
+    "module.types",
+    "symbol.built",
+    "symbol.configures",
+    "symbol.constructor_named",
+    "symbol.envy",
+    "symbol.file_uses",
+    "symbol.homonyms",
+    "symbol.metrics",
+    "symbol.module_forms",
+    "symbol.owned",
+    "symbol.param_structs",
+    "symbol.placement",
+    "symbol.receiver_affinity",
+    "symbol.role",
+    "symbol.split",
+    "symbol.test_role",
+    "symbol.tests",
+    "symbol.unit",
+];
+
+/// The natives kept although CEL computes them, each with its measurement.
+const MEASURED: [&str; 0] = [];
+
+/// The fields that are identity, position or layout.
+const PLACES: [&str; 13] = [
+    "id",
+    "qualified_name",
+    "file",
+    "path",
+    "line",
+    "col",
+    "pos",
+    "end_line",
+    "end_col",
+    "span",
+    "gap",
+    "blank",
+    "directives",
+];
+
+fn keys(of: impl Fn(&lighthouse_spec::Native) -> bool) -> Vec<String> {
+    let mut found: Vec<String> = natives()
+        .iter()
+        .filter(|n| of(n))
+        .map(|n| format!("{}.{}", n.subject.name(), n.field))
+        .collect();
+    found.sort();
+    found
+}
+
+#[test]
+fn only_identity_position_and_own_objects_are_defined_by_lighthouse() {
+    let found = keys(|n| {
+        n.citation.starts_with("Lighthouse")
+            && !matches!(n.subject.name(), "rule" | "directive")
+            && !PLACES.contains(&n.field.as_str())
+    });
+
+    assert_eq!(found, Vec::<String>::new());
+}
+
+#[test]
+fn the_natives_that_fail_the_criteria_are_the_listed_ones() {
+    assert_eq!(keys(|n| n.citation == PENDING), FAILING);
+}
+
+#[test]
+fn the_natives_kept_for_their_cost_are_the_listed_ones() {
+    assert_eq!(keys(|n| n.measured.is_some()), MEASURED);
+}
+
 /// What one rule of each subject reports of the natives of the fixture: the
 /// rule has one evidence key per native of its subject.
 mod fixture {

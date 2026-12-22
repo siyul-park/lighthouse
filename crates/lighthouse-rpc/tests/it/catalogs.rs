@@ -95,7 +95,7 @@ fn found_program_stamp() {
 fn the_natives_of_the_listed_plugins_are_found_from_their_manifests() {
     let dir = tempfile::tempdir().unwrap();
     let manifest = format!(
-        "{WITH_CATALOG}[[spec.attributes]]\nsubject = \"file\"\nfield = \"marker_count\"\ndescription = \"how many markers\"\nschema = {{ type = \"integer\" }}\ncitation = \"the fixture\"\n"
+        "{WITH_CATALOG}[[spec.attributes]]\nsubject = \"file\"\nfield = \"marker_count\"\ndescription = \"how many markers\"\nschema = {{ type = \"integer\" }}\nkind = \"observation\"\ncitation = \"the fixture\"\n"
     );
     plugin(dir.path(), "own/lang-x", &manifest, "x");
     let config = Config::parse_inline(

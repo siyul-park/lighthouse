@@ -6,24 +6,24 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 ## file
 
-| field | type | value schema | languages | capability | citation | version | defined by |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `blocks` | native | `{"items":{"properties":{"keyword":{"type":"string"},"line":{"type":"integer"},"specs":{"items":{"properties":{"keys":{"items":{"type":"string"},"type":"array"},"line":{"type":"integer"},"names":{"items":{"type":"string"},"type":"array"},"public":{"type":"boolean"}},"required":["names","line","public","keys"],"type":"object"},"type":"array"}},"required":["keyword","line","specs"],"type":"object"},"type":"array"}` | go |  | The Go Programming Language Specification, Constant declarations and Variable declarations | 1 | lang-go |
-| `comments` | native | `{"items":{"$ref":"#/$defs/comment"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `directives` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `edition` | native | `{"type":"string"}` | rust |  | The Cargo Book, the edition field of the package manifest | 1 | lang-rust |
-| `functions` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `generated` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `holding` | cel |  | all |  |  |  | design/holding |
-| `inline_bodies` | native | `{"items":{"properties":{"close":{"type":"object"},"line":{"type":"integer"},"open":{"type":"object"},"plain":{"type":"boolean"},"statements":{"items":{"type":"string"},"type":"array"}},"required":["line","open","close","statements","plain"],"type":"object"},"type":"array"}` | go |  | The Go Programming Language Specification, Function declarations | 1 | lang-go |
-| `language` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `layout` | cel |  | rust |  |  |  | design/layout |
-| `line_widths` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `lines` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `pair` | native | `{"additionalProperties":false,"properties":{"base":{"type":"string"},"expected":{"type":"string"},"found":{"type":"string"},"sourced":{"type":"boolean"}},"type":["object","null"]}` | all |  | docs/rules/attributes.md | 2 | host |
-| `path` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `symbols` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `test` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| field | type | kind | value schema | languages | capability | citation | version | defined by |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `blocks` | native | observation | `{"items":{"properties":{"keyword":{"type":"string"},"line":{"type":"integer"},"specs":{"items":{"properties":{"keys":{"items":{"type":"string"},"type":"array"},"line":{"type":"integer"},"names":{"items":{"type":"string"},"type":"array"},"public":{"type":"boolean"}},"required":["names","line","public","keys"],"type":"object"},"type":"array"}},"required":["keyword","line","specs"],"type":"object"},"type":"array"}` | go |  | The Go Programming Language Specification, Constant declarations and Variable declarations | 1 | lang-go |
+| `comments` | native | observation | `{"items":{"$ref":"#/$defs/comment"},"type":"array"}` | all |  | go/ast, File.Comments | 2 | host |
+| `directives` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `edition` | native | observation | `{"type":"string"}` | rust |  | The Cargo Book, the edition field of the package manifest | 1 | lang-rust |
+| `functions` | native | observation | `{"type":"integer"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
+| `generated` | native | observation | `{"type":"boolean"}` | all |  | https://go.dev/s/generatedcode; GitHub Docs, linguist-generated | 1 | host |
+| `holding` | cel |  |  | all |  |  |  | design/holding |
+| `inline_bodies` | native | observation | `{"items":{"properties":{"close":{"type":"object"},"line":{"type":"integer"},"open":{"type":"object"},"plain":{"type":"boolean"},"statements":{"items":{"type":"string"},"type":"array"}},"required":["line","open","close","statements","plain"],"type":"object"},"type":"array"}` | go |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | lang-go |
+| `language` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, TextDocumentItem.languageId | 1 | host |
+| `layout` | cel |  |  | rust |  |  |  | design/layout |
+| `line_widths` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `lines` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-lines | 1 | host |
+| `pair` | native | observation | `{"additionalProperties":false,"properties":{"base":{"type":"string"},"expected":{"type":"string"},"found":{"type":"string"},"sourced":{"type":"boolean"}},"type":["object","null"]}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
+| `path` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `symbols` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
+| `test` | native | observation | `{"type":"boolean"}` | all |  | `go help test`; The Rust Reference, Testing attributes | 1 | host |
 
 - `blocks`: The top-level const and var declarations of the file: each block with its keyword, line, and specs (names, line, whether public, and the named types that tie it to its siblings).
 - `comments`: the comments of the file
@@ -52,75 +52,75 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 ## symbol
 
-| field | type | value schema | languages | capability | citation | version | defined by |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `built` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `call_cycle` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | Tarjan 1972, Depth-first search and linear graph algorithms; LLVM CallGraphSCCPass (mutual recursion as a call-graph SCC) | 1 | host |
-| `callees` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `callers` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `calls` | native | `{"items":{"type":"object"},"type":"array"}` | all | calls | docs/rules/attributes.md | 1 | host |
-| `case_depth` | cel |  | python, rust, typescript |  |  |  | testing/case-depth |
-| `cases` | cel |  | python, typescript |  |  |  | testing/cases |
-| `col` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `configures` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `constructor_named` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `conventional_method` | cel |  | python, typescript |  |  |  | design/conventional-method |
-| `data_only` | cel |  | all |  |  |  | design/data-only |
-| `declaration` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `declaration_block` | cel |  | all |  |  |  | design/declaration-block |
-| `declaration_group` | cel |  | all |  |  |  | design/declaration-group |
-| `declaration_rank` | cel |  | all |  |  |  | design/declaration-rank |
-| `doc` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `documented` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `end_line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `envy` | native | `{"additionalProperties":false,"properties":{"count":{"type":"integer"},"entry":{"type":"boolean"},"member_names":{"items":{"type":"string"},"type":"array"},"others":{"items":{"type":"string"},"type":"array"},"same_module":{"type":"boolean"},"target":{"type":"string"},"target_name":{"type":"string"}},"type":"object"}` | all |  | Lanza and Marinescu 2006, Object-Oriented Metrics in Practice (ATFD, FDP) | 4 | host |
-| `file` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `file_stem` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `file_test` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `file_uses` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `func` | native | `{"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}` | all |  | docs/rules/attributes.md | 2 | host |
-| `generated` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `homonyms` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `id` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `implementation` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `implementers` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `kind` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `language` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `load_after` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `load_before` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `members` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `metrics` | native | `{"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"depth":{"type":"integer"},"dispatcher":{"type":"boolean"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"flat_dispatch":{"type":"boolean"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}` | all |  | McCabe 1976, A complexity measure; Campbell 2018, Cognitive Complexity (SonarSource) | 2 | host |
-| `module` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `module_forms` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `name` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `name_key` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `next` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | docs/rules/attributes.md | 2 | host |
-| `owned` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | docs/rules/attributes.md | 2 | host |
-| `owner` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | docs/rules/attributes.md | 2 | host |
-| `owner_key` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `owner_kind` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `owner_visibility` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `param_structs` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `params` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `placement` | native | `{"additionalProperties":false,"properties":{"file":{"additionalProperties":false,"properties":{"misfiled":{"type":"boolean"},"uses":{"type":"integer"}},"type":"object"},"level":{"type":"string"},"move":{"type":"boolean"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `pos` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `prev` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | docs/rules/attributes.md | 2 | host |
-| `qualified_name` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `receiver_affinity` | native | `{"additionalProperties":false,"properties":{"callers":{"items":{"type":"string"},"type":"array"},"owner":{"type":"string"},"owner_name":{"type":"string"},"takes_owner_param":{"type":"boolean"},"uses_owner":{"type":"boolean"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `references` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `results` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `role` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `span` | native | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `split` | native | `{"additionalProperties":false,"properties":{"home":{"type":"string"},"home_methods":{"type":"integer"},"methods":{"type":"integer"},"share":{"type":"number"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `test` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `test_role` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `tests` | native | `{"items":{"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `type` | native | `{"additionalProperties":false,"properties":{"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `unit` | native | `{"additionalProperties":false,"properties":{"caller":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":["object","null"]},"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"helpers":{"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":"object"},"type":"array"},"lines":{"type":"integer"},"statements":{"type":"integer"}},"type":["object","null"]}` | all |  | docs/rules/attributes.md | 2 | host |
-| `uses` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `visibility` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `words` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
+| field | type | kind | value schema | languages | capability | citation | version | defined by |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `built` | native | observation | `{"type":"string"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `call_cycle` | native | closure | `{"items":{"type":"string"},"type":"array"}` | all |  | Tarjan 1972, Depth-first search and linear graph algorithms; LLVM CallGraphSCCPass (mutual recursion as a call-graph SCC) | 1 | host |
+| `callees` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, callHierarchy | 2 | host |
+| `callers` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, callHierarchy | 2 | host |
+| `calls` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all | calls | CodeQL Go library, CallExpr | 1 | host |
+| `case_depth` | cel |  |  | python, rust, typescript |  |  |  | testing/case-depth |
+| `cases` | cel |  |  | python, typescript |  |  |  | testing/cases |
+| `col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `configures` | native | observation | `{"type":"string"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `constructor_named` | native | observation | `{"type":"boolean"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `conventional_method` | cel |  |  | python, typescript |  |  |  | design/conventional-method |
+| `data_only` | cel |  |  | all |  |  |  | design/data-only |
+| `declaration` | native | observation | `{"type":"boolean"}` | all |  | The Go Programming Language Specification, Declarations and scope (TopLevelDecl) | 1 | host |
+| `declaration_block` | cel |  |  | all |  |  |  | design/declaration-block |
+| `declaration_group` | cel |  |  | all |  |  |  | design/declaration-group |
+| `declaration_rank` | cel |  |  | all |  |  |  | design/declaration-rank |
+| `doc` | native | observation | `{"type":"string"}` | all |  | go/ast, FuncDecl.Doc; rustdoc, doc comments | 1 | host |
+| `documented` | native | observation | `{"type":"boolean"}` | all |  | go/ast, FuncDecl.Doc; rustdoc, doc comments | 1 | host |
+| `end_line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `envy` | native | measure | `{"additionalProperties":false,"properties":{"count":{"type":"integer"},"entry":{"type":"boolean"},"member_names":{"items":{"type":"string"},"type":"array"},"others":{"items":{"type":"string"},"type":"array"},"same_module":{"type":"boolean"},"target":{"type":"string"},"target_name":{"type":"string"}},"type":"object"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 4 | host |
+| `file` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `file_stem` | native | observation | `{"type":"string"}` | all |  | `go help buildconstraint` (build constraints in file names) | 1 | host |
+| `file_test` | native | observation | `{"type":"boolean"}` | all |  | `go help test`; The Rust Reference, Testing attributes | 1 | host |
+| `file_uses` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `func` | native | observation | `{"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
+| `generated` | native | observation | `{"type":"boolean"}` | all |  | https://go.dev/s/generatedcode; GitHub Docs, linguist-generated | 1 | host |
+| `homonyms` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `id` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `implementation` | native | observation | `{"type":"boolean"}` | all |  | The Go Programming Language Specification, Interface types; The Rust Reference, Trait implementations; LSP 3.17, textDocument/implementation | 1 | host |
+| `implementers` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | The Go Programming Language Specification, Interface types; The Rust Reference, Trait implementations; LSP 3.17, textDocument/implementation | 2 | host |
+| `kind` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, SymbolKind | 1 | host |
+| `language` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, TextDocumentItem.languageId | 1 | host |
+| `line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `load_after` | native | closure | `{"items":{"type":"object"},"type":"array"}` | all |  | ECMA-262, Cyclic Module Records; The Python Language Reference, Execution model | 1 | host |
+| `load_before` | native | closure | `{"items":{"type":"object"},"type":"array"}` | all |  | ECMA-262, Cyclic Module Records; The Python Language Reference, Execution model | 1 | host |
+| `members` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
+| `metrics` | native | measure | `{"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"depth":{"type":"integer"},"dispatcher":{"type":"boolean"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"flat_dispatch":{"type":"boolean"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
+| `module` | native | observation | `{"type":"string"}` | all |  | The Go Programming Language Specification, Package clause; The Rust Reference, Modules | 1 | host |
+| `module_forms` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `name` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
+| `name_key` | native | measure | `{"type":"string"}` | all |  | Butler et al. 2011, Improving the tokenisation of identifier names (ECOOP) | 1 | host |
+| `next` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
+| `owned` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
+| `owner` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
+| `owner_key` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
+| `owner_kind` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
+| `owner_visibility` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
+| `param_structs` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `params` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | LSP 3.17, textDocument/typeDefinition; go/types, Signature | 1 | host |
+| `placement` | native | observation | `{"additionalProperties":false,"properties":{"file":{"additionalProperties":false,"properties":{"misfiled":{"type":"boolean"},"uses":{"type":"integer"}},"type":"object"},"level":{"type":"string"},"move":{"type":"boolean"}},"type":"object"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
+| `pos` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `prev` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
+| `qualified_name` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `receiver_affinity` | native | observation | `{"additionalProperties":false,"properties":{"callers":{"items":{"type":"string"},"type":"array"},"owner":{"type":"string"},"owner_name":{"type":"string"},"takes_owner_param":{"type":"boolean"},"uses_owner":{"type":"boolean"}},"type":"object"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
+| `references` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, textDocument/references | 2 | host |
+| `results` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | LSP 3.17, textDocument/typeDefinition; go/types, Signature | 1 | host |
+| `role` | native | observation | `{"type":"string"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `span` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | Lighthouse: identity, position, layout or its own object | 2 | host |
+| `split` | native | observation | `{"additionalProperties":false,"properties":{"home":{"type":"string"},"home_methods":{"type":"integer"},"methods":{"type":"integer"},"share":{"type":"number"}},"type":"object"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
+| `test` | native | observation | `{"type":"boolean"}` | all |  | `go help test`; The Rust Reference, Testing attributes | 1 | host |
+| `test_role` | native | observation | `{"type":"string"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `tests` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `type` | native | observation | `{"additionalProperties":false,"properties":{"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"}` | all |  | LSP 3.17, textDocument/typeDefinition; go/types, Signature | 2 | host |
+| `unit` | native | observation | `{"additionalProperties":false,"properties":{"caller":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":["object","null"]},"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"helpers":{"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":"object"},"type":"array"},"lines":{"type":"integer"},"statements":{"type":"integer"}},"type":["object","null"]}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
+| `uses` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, textDocument/references | 2 | host |
+| `visibility` | native | observation | `{"type":"string"}` | all |  | The Go Programming Language Specification, Exported identifiers; The Rust Reference, Visibility and privacy | 1 | host |
+| `words` | native | measure | `{"items":{"type":"string"},"type":"array"}` | all |  | Butler et al. 2011, Improving the tokenisation of identifier names (ECOOP) | 1 | host |
 
 - `built`: what the declaration builds, when it is a constructor
 - `call_cycle`: the ids of the symbols in its strongly connected component of the project call graph, ascending, when there are two or more or it calls itself; empty otherwise
@@ -198,15 +198,15 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 ## function
 
-| field | type | value schema | languages | capability | citation | version | defined by |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `branches` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `forwards_to` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | Fowler, Refactoring, Middle Man and Inline Function; the forwards_to of the provider's function summary (ucm/function.rs) | 1 | host |
-| `manual_assertions` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `max_nesting` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `statements` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `tokens` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `top_level` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| field | type | kind | value schema | languages | capability | citation | version | defined by |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `branches` | native | measure | `{"type":"integer"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `forwards_to` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}` | all |  | Fowler, Refactoring, Middle Man and Inline Function; the forwards_to of the provider's function summary (ucm/function.rs) | 1 | host |
+| `manual_assertions` | native | observation | `{"type":"integer"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `max_nesting` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-depth | 1 | host |
+| `statements` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-statements | 1 | host |
+| `tokens` | native | measure | `{"type":"integer"}` | all |  | The lexical grammar of each language (Go specification, Tokens; Rust Reference, Tokens; ECMA-262, Lexical Grammar) | 1 | host |
+| `top_level` | native | measure | `{"type":"integer"}` | all |  | go/ast, BlockStmt.List | 1 | host |
 
 - `branches`: the number of branches of the control flow
 - `forwards_to`: the symbol the body only forwards its work to (one call whose result it returns, or one read for a variable), as the provider resolves it; null when there is none
@@ -218,25 +218,25 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 ## comment
 
-| field | type | value schema | languages | capability | citation | version | defined by |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `attached` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `banner` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `before` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `blank` | native | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `col` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `directive` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `end_line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `file` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `gap` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `generated` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `next` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `next_name` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `span` | native | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `standalone` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `text` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `top` | native | `{"type":"boolean"}` | all |  | docs/rules/attributes.md | 1 | host |
+| field | type | kind | value schema | languages | capability | citation | version | defined by |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `attached` | native | observation | `{"type":"boolean"}` | all |  | go/ast, CommentGroup; rustdoc, doc comments | 1 | host |
+| `banner` | native | observation | `{"type":"boolean"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `before` | native | observation | `{"type":"string"}` | all |  | go/ast, File.Comments | 1 | host |
+| `blank` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | Lighthouse: identity, position, layout or its own object | 2 | host |
+| `col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `directive` | native | observation | `{"type":"boolean"}` | all |  | `go doc cmd/compile` (compiler directives) | 1 | host |
+| `end_line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `file` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `gap` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `generated` | native | observation | `{"type":"boolean"}` | all |  | https://go.dev/s/generatedcode; GitHub Docs, linguist-generated | 1 | host |
+| `line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `next` | native | observation | `{"type":"string"}` | all |  | go/ast, File.Comments | 1 | host |
+| `next_name` | native | observation | `{"type":"string"}` | all |  | go/ast, File.Comments | 1 | host |
+| `span` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"file":{"type":"string"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all |  | Lighthouse: identity, position, layout or its own object | 2 | host |
+| `standalone` | native | observation | `{"type":"boolean"}` | all |  | go/ast, File.Comments | 1 | host |
+| `text` | native | observation | `{"type":"string"}` | all |  | go/ast, File.Comments | 1 | host |
+| `top` | native | observation | `{"type":"boolean"}` | all |  | go/ast, File.Comments | 1 | host |
 
 - `attached`: whether it is attached to a declaration
 - `banner`: whether it is a banner
@@ -258,23 +258,23 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 ## directive
 
-| field | type | value schema | languages | capability | citation | version | defined by |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `closes` | native | `{"type":"boolean"}` | all | comments | docs/rules/attributes.md | 1 | host |
-| `extent` | native | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all | comments | docs/rules/attributes.md | 2 | host |
-| `form` | native | `{"type":"string"}` | all | comments | docs/rules/attributes.md | 1 | host |
-| `line` | native | `{"type":"integer"}` | all | comments | docs/rules/attributes.md | 1 | host |
-| `marker` | native | `{"type":"string"}` | all | comments | docs/rules/attributes.md | 1 | host |
-| `place` | native | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all | comments | docs/rules/attributes.md | 2 | host |
-| `range` | native | `{"type":"boolean"}` | all | comments | docs/rules/attributes.md | 1 | host |
-| `reason` | native | `{"type":"string"}` | all | comments | docs/rules/attributes.md | 1 | host |
-| `rule` | native | `{"$ref":"#/$defs/rule"}` | all | comments | https://eslint-community.github.io/eslint-plugin-eslint-comments/rules/no-unknown-disable.html | 2 | host |
-| `rule_extent` | native | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all | comments | docs/rules/attributes.md | 2 | host |
-| `rule_id` | native | `{"type":"string"}` | all | comments | https://eslint.org/docs/latest/integrate/nodejs-api#-lintmessage-type | 1 | host |
-| `rule_ids` | native | `{"items":{"type":"string"},"type":"array"}` | all | comments | https://eslint.org/docs/latest/integrate/nodejs-api#-lintmessage-type | 1 | host |
-| `settled` | native | `{"type":"boolean"}` | all | comments | docs/rules/attributes.md | 1 | host |
-| `snippet` | native | `{"type":"string"}` | all | comments | docs/rules/attributes.md | 1 | host |
-| `used` | native | `{"type":"boolean"}` | all | comments | docs/rules/attributes.md | 1 | host |
+| field | type | kind | value schema | languages | capability | citation | version | defined by |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `closes` | native | observation | `{"type":"boolean"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `extent` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all | comments | Lighthouse: identity, position, layout or its own object | 2 | host |
+| `form` | native | observation | `{"type":"string"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `line` | native | observation | `{"type":"integer"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `marker` | native | observation | `{"type":"string"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `place` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all | comments | Lighthouse: identity, position, layout or its own object | 2 | host |
+| `range` | native | observation | `{"type":"boolean"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `reason` | native | observation | `{"type":"string"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `rule` | native | observation | `{"$ref":"#/$defs/rule"}` | all | comments | https://eslint-community.github.io/eslint-plugin-eslint-comments/rules/no-unknown-disable.html | 2 | host |
+| `rule_extent` | native | observation | `{"additionalProperties":false,"properties":{"end":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"},"start":{"additionalProperties":false,"properties":{"col":{"type":"integer"},"line":{"type":"integer"}},"type":"object"}},"type":"object"}` | all | comments | Lighthouse: identity, position, layout or its own object | 2 | host |
+| `rule_id` | native | observation | `{"type":"string"}` | all | comments | https://eslint.org/docs/latest/integrate/nodejs-api#-lintmessage-type | 1 | host |
+| `rule_ids` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all | comments | https://eslint.org/docs/latest/integrate/nodejs-api#-lintmessage-type | 1 | host |
+| `settled` | native | observation | `{"type":"boolean"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `snippet` | native | observation | `{"type":"string"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `used` | native | observation | `{"type":"boolean"}` | all | comments | Lighthouse: identity, position, layout or its own object | 1 | host |
 
 - `closes`: whether it closes a range
 - `extent`: the whole directive
@@ -294,22 +294,22 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 ## module
 
-| field | type | value schema | languages | capability | citation | version | defined by |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `children` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `declares` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `dependents` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `files` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `imports` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | Go `go list -json` (Imports); Rust `use` paths as the provider resolves them | 1 | host |
-| `language` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `lines` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `name` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `parent` | native | `{"additionalProperties":false,"properties":{"called":{"type":"boolean"},"path":{"type":"string"},"reaches":{"items":{"$ref":"#/$defs/symbol"},"type":"array"},"sole_user":{"type":"boolean"}},"type":["object","null"]}` | all |  | docs/rules/attributes.md | 2 | host |
-| `path` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `symbols` | native | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `test_of` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `tests` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | Go `go list -json` (TestGoFiles, XTestGoFiles); Rust `#[cfg(test)]` modules | 1 | host |
-| `types` | native | `{"items":{"additionalProperties":false,"properties":{"file":{"type":"string"},"groups":{"items":{"items":{"type":"string"},"type":"array"},"type":"array"},"id":{"type":"string"},"lcom4":{"type":"integer"},"line":{"type":"integer"},"methods":{"type":"integer"},"name":{"type":"string"},"public_methods":{"type":"integer"}},"type":"object"},"type":"array"}` | all |  | Hitz and Montazeri 1995, Measuring coupling and cohesion in object-oriented systems (LCOM4) | 2 | host |
+| field | type | kind | value schema | languages | capability | citation | version | defined by |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `children` | native | observation | `{"type":"integer"}` | all |  | The Go Programming Language Specification, Package clause; The Rust Reference, Modules | 1 | host |
+| `declares` | native | observation | `{"type":"integer"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
+| `dependents` | native | measure | `{"type":"integer"}` | all |  | Martin 1994, OO Design Quality Metrics (afferent couplings) | 1 | host |
+| `files` | native | observation | `{"type":"integer"}` | all |  | The Go Programming Language Specification, Package clause; The Rust Reference, Modules | 1 | host |
+| `imports` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all |  | Go `go list -json` (Imports); Rust `use` paths as the provider resolves them | 1 | host |
+| `language` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, TextDocumentItem.languageId | 1 | host |
+| `lines` | native | measure | `{"type":"integer"}` | all |  | ESLint, max-lines | 1 | host |
+| `name` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
+| `parent` | native | observation | `{"additionalProperties":false,"properties":{"called":{"type":"boolean"},"path":{"type":"string"},"reaches":{"items":{"$ref":"#/$defs/symbol"},"type":"array"},"sole_user":{"type":"boolean"}},"type":["object","null"]}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
+| `path` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `symbols` | native | observation | `{"items":{"$ref":"#/$defs/symbol"},"type":"array"}` | all |  | LSP 3.17, DocumentSymbol | 2 | host |
+| `test_of` | native | observation | `{"type":"string"}` | all |  | `go help test` (package x_test) | 1 | host |
+| `tests` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all |  | Go `go list -json` (TestGoFiles, XTestGoFiles); Rust `#[cfg(test)]` modules | 1 | host |
+| `types` | native | measure | `{"items":{"additionalProperties":false,"properties":{"file":{"type":"string"},"groups":{"items":{"items":{"type":"string"},"type":"array"},"type":"array"},"id":{"type":"string"},"lcom4":{"type":"integer"},"line":{"type":"integer"},"methods":{"type":"integer"},"name":{"type":"string"},"public_methods":{"type":"integer"}},"type":"object"},"type":"array"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 2 | host |
 
 - `children`: the number of child modules
 - `declares`: the number of declarations
@@ -328,18 +328,18 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 ## reference
 
-| field | type | value schema | languages | capability | citation | version | defined by |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `arguments` | native | `{"items":{"additionalProperties":false,"properties":{"constant":{"type":"boolean"},"function":{"type":"boolean"}},"type":"object"},"type":"array"}` | all | calls | docs/rules/attributes.md | 1 | host |
-| `col` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `enclosing` | native | `{"items":{"type":"object"},"type":"array"}` | all | calls | docs/rules/attributes.md | 1 | host |
-| `file` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `from` | native | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"properties":{"external":{"type":"boolean"},"id":{"type":"string"},"kind":{"const":"module"},"module":{"type":"string"},"name":{"type":"string"},"qualified_name":{"type":"string"}},"type":"object"}]}` | all |  | docs/rules/attributes.md | 2 | host |
-| `id` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `kind` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `resolution` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `to` | native | `{"type":["object","null"]}` | all |  | docs/rules/attributes.md | 2 | host |
+| field | type | kind | value schema | languages | capability | citation | version | defined by |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `arguments` | native | observation | `{"items":{"additionalProperties":false,"properties":{"constant":{"type":"boolean"},"function":{"type":"boolean"}},"type":"object"},"type":"array"}` | all | calls | CodeQL Go library, CallExpr.getAnArgument | 1 | host |
+| `col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `enclosing` | native | observation | `{"items":{"type":"object"},"type":"array"}` | all | calls | The Go Programming Language Specification, Function literals and Calls | 1 | host |
+| `file` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `from` | native | observation | `{"oneOf":[{"$ref":"#/$defs/symbol"},{"properties":{"external":{"type":"boolean"},"id":{"type":"string"},"kind":{"const":"module"},"module":{"type":"string"},"name":{"type":"string"},"qualified_name":{"type":"string"}},"type":"object"}]}` | all |  | CodeQL Go library, AstNode.getEnclosingFunction and CallExpr.getTarget | 2 | host |
+| `id` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `kind` | native | observation | `{"type":"string"}` | all |  | CodeQL Go library, CallExpr and TypeExpr; LSP 3.17, DocumentHighlightKind; The Go Programming Language Specification, Import declarations | 1 | host |
+| `line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `resolution` | native | observation | `{"type":"string"}` | all |  | go/types, Info.Uses; CodeQL Go library, CallExpr.getTarget | 1 | host |
+| `to` | native | observation | `{"type":["object","null"]}` | all |  | CodeQL Go library, AstNode.getEnclosingFunction and CallExpr.getTarget | 2 | host |
 
 - `arguments`: the arguments of a call, in order: whether each is a compile-time constant or a literal (Go states named constants too), and whether it is a function literal; those of the calls that call it join a curried call (`f(a)(b)`); empty for any other kind
 - `col`: the column of the identifier that names the target
@@ -354,15 +354,15 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 ## event
 
-| field | type | value schema | languages | capability | citation | version | defined by |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `col` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `detail` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `end_col` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `end_line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `func` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `kind` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
+| field | type | kind | value schema | languages | capability | citation | version | defined by |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `detail` | native | observation | `{"type":"string"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `end_col` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `end_line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `func` | native | observation | `{"type":"string"}` | all |  | LSP 3.17, DocumentSymbol | 1 | host |
+| `kind` | native | observation | `{"type":"string"}` | all |  | none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md) | 1 | host |
+| `line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 
 - `col`: the first column
 - `detail`: what the event says
@@ -374,17 +374,17 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 
 ## rule
 
-| field | type | value schema | languages | capability | citation | version | defined by |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `candidates` | native | `{"items":{"additionalProperties":false,"properties":{"basis":{"type":"string"},"kind":{"type":"string"},"resolved":{"type":"boolean"},"with":{"items":{"type":"string"},"type":"array"},"witness":{"type":"object"}},"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `conflicts` | native | `{"items":{"additionalProperties":false,"properties":{"basis":{"type":"string"},"kind":{"type":"string"},"names":{"items":{"type":"string"},"type":"array"},"resolved":{"type":"boolean"},"uids":{"items":{"type":"string"},"type":"array"},"with":{"items":{"type":"string"},"type":"array"},"witness":{"type":"object"}},"type":"object"},"type":"array"}` | all |  | docs/rules/attributes.md | 2 | host |
-| `file` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `kind` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `labels` | native | `{"items":{"type":"string"},"type":"array"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `line` | native | `{"type":"integer"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `name` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `pack` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
-| `uid` | native | `{"type":"string"}` | all |  | docs/rules/attributes.md | 1 | host |
+| field | type | kind | value schema | languages | capability | citation | version | defined by |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `candidates` | native | observation | `{"items":{"additionalProperties":false,"properties":{"basis":{"type":"string"},"kind":{"type":"string"},"resolved":{"type":"boolean"},"with":{"items":{"type":"string"},"type":"array"},"witness":{"type":"object"}},"type":"object"},"type":"array"}` | all |  | Lighthouse: identity, position, layout or its own object | 2 | host |
+| `conflicts` | native | observation | `{"items":{"additionalProperties":false,"properties":{"basis":{"type":"string"},"kind":{"type":"string"},"names":{"items":{"type":"string"},"type":"array"},"resolved":{"type":"boolean"},"uids":{"items":{"type":"string"},"type":"array"},"with":{"items":{"type":"string"},"type":"array"},"witness":{"type":"object"}},"type":"object"},"type":"array"}` | all |  | Lighthouse: identity, position, layout or its own object | 2 | host |
+| `file` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `kind` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `labels` | native | observation | `{"items":{"type":"string"},"type":"array"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `line` | native | observation | `{"type":"integer"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `name` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `pack` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
+| `uid` | native | observation | `{"type":"string"}` | all |  | Lighthouse: identity, position, layout or its own object | 1 | host |
 
 - `candidates`: the conflicts its examples declare
 - `conflicts`: what the rule is proven to contradict
@@ -399,6 +399,7 @@ A rule reads a field of a node, or of `request.file`; it is defined by a native,
 ## Columns
 
 - **type**: `native` is observed by the host or a provider; `cel` is computed by a pack.
+- **kind**: of a native: `observation` is what the parser, type checker, build configuration or text states; `measure` is a published metric; `closure` is a graph relation of unbounded depth.
 - **value schema**: the JSON Schema of a native's value.
 - **languages**: the languages a native is observed in, or every one; the languages that compute a `cel` attribute differently, with their params. A native is absent on the subjects of any other language, and so is a `cel` attribute with no `value` for the language; a rule that reads an absent attribute is not applicable to the subject.
 - **capability**: what the provider must be able to do for the value to exist.

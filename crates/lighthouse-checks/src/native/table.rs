@@ -2,12 +2,26 @@
 //! builder makes: the registry the rules' reads are checked against.
 
 use lighthouse_model::ucm::Capability;
-use lighthouse_spec::{AttributeSubject, Languages, Native, Observer};
+use lighthouse_spec::{AttributeSubject, Languages, Native, NativeKind, Observer};
 use serde_json::Value;
 
-/// The meaning of a field with no standard behind it: this repository's own
-/// definition.
-const DEFINED: &str = "docs/rules/attributes.md";
+/// The meaning of a field with no standard behind it: identity, position,
+/// layout, or an object of Lighthouse.
+const DEFINED: &str = "Lighthouse: identity, position, layout or its own object";
+
+/// The citation of a native that does not meet the criteria of where a value
+/// belongs: none defines it as it is.
+const PENDING: &str = "none yet: does not meet `Where a value belongs` (docs/rule-pipeline.md)";
+
+const DOCUMENT_SYMBOL: &str = "LSP 3.17, DocumentSymbol";
+const LANGUAGE_ID: &str = "LSP 3.17, TextDocumentItem.languageId";
+const COMMENTS: &str = "go/ast, File.Comments";
+const MODULES: &str =
+    "The Go Programming Language Specification, Package clause; The Rust Reference, Modules";
+const TESTS: &str = "`go help test`; The Rust Reference, Testing attributes";
+const GENERATED: &str = "https://go.dev/s/generatedcode; GitHub Docs, linguist-generated";
+const IMPLEMENTATION: &str = "The Go Programming Language Specification, Interface types; \
+    The Rust Reference, Trait implementations; LSP 3.17, textDocument/implementation";
 
 /// ESLint reports a directive for a rule that is not defined, and a lint
 /// message names the rule it is about as `ruleId`.
@@ -22,6 +36,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"string"}"#,
         "the id of the declaration, `<module>::<name>#<kind>`",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
@@ -29,55 +44,63 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"string"}"#,
         "the id without its kind, `<module>::<name>`: what code writes to name the declaration",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "name",
         r#"{"type":"string"}"#,
         "the declared name",
-        DEFINED,
+        DOCUMENT_SYMBOL,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "name_key",
         r#"{"type":"string"}"#,
         "the name folded for comparison across naming styles",
-        DEFINED,
+        "Butler et al. 2011, Improving the tokenisation of identifier names (ECOOP)",
+        NativeKind::Measure,
     ),
     row(
         AttributeSubject::Symbol,
         "kind",
         r#"{"type":"string"}"#,
         "the kind of declaration, such as function, struct or interface",
-        DEFINED,
+        "LSP 3.17, SymbolKind",
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "visibility",
         r#"{"type":"string"}"#,
         "`public` or `private`",
-        DEFINED,
+        "The Go Programming Language Specification, Exported identifiers; The Rust Reference, Visibility and privacy",
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "owner_kind",
         r#"{"type":"string"}"#,
         "the kind of the owning declaration, empty without one",
-        DEFINED,
+        DOCUMENT_SYMBOL,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "owner_visibility",
         r#"{"type":"string"}"#,
         "the visibility of the owning declaration, empty without one",
-        DEFINED,
+        DOCUMENT_SYMBOL,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "owner_key",
         r#"{"type":"string"}"#,
         "the key of the owner's name, empty without an owner",
-        DEFINED,
+        DOCUMENT_SYMBOL,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
@@ -85,76 +108,87 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"string"}"#,
         "the path of the declaring file",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "file_stem",
         r#"{"type":"string"}"#,
         "the stem of the declaring file, as its provider states it",
-        DEFINED,
+        "`go help buildconstraint` (build constraints in file names)",
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "module",
         r#"{"type":"string"}"#,
         "the module the declaration belongs to",
-        DEFINED,
+        MODULES,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "language",
         r#"{"type":"string"}"#,
         "the language the declaration is analyzed as",
-        DEFINED,
+        LANGUAGE_ID,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "module_forms",
         r#"{"type":"array","items":{"type":"object"}}"#,
         "the spellings of the module name, each with its key",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "test_role",
         r#"{"type":"string"}"#,
         "`test-helper`, `fixture`, or empty",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "test",
         r#"{"type":"boolean"}"#,
         "whether the declaration is part of a test",
-        DEFINED,
+        TESTS,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "file_test",
         r#"{"type":"boolean"}"#,
         "whether the declaring file is a test file",
-        DEFINED,
+        TESTS,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "generated",
         r#"{"type":"boolean"}"#,
         "whether the declaring file is generated",
-        DEFINED,
+        GENERATED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "declaration",
         r#"{"type":"boolean"}"#,
         "whether the declaration states a signature without a body",
-        DEFINED,
+        "The Go Programming Language Specification, Declarations and scope (TopLevelDecl)",
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "implementation",
         r#"{"type":"boolean"}"#,
         "whether the method implements one a trait or interface declares",
-        DEFINED,
+        IMPLEMENTATION,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
@@ -162,6 +196,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"integer"}"#,
         "the first line of the declaration",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
@@ -169,6 +204,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"integer"}"#,
         "the first column of the declaration",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
@@ -176,6 +212,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"integer"}"#,
         "the line and column as one orderable number",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
@@ -183,20 +220,23 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"integer"}"#,
         "the last line of the declaration",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "documented",
         r#"{"type":"boolean"}"#,
         "whether the declaration has a doc comment",
-        DEFINED,
+        "go/ast, FuncDecl.Doc; rustdoc, doc comments",
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "doc",
         r#"{"type":"string"}"#,
         "the doc comment text",
-        DEFINED,
+        "go/ast, FuncDecl.Doc; rustdoc, doc comments",
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
@@ -204,6 +244,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"object","properties":{"file":{"type":"string"},"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "the file and the start and end of the declaration",
         DEFINED,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -211,14 +252,16 @@ pub(super) const HOST: &[HostNative] = &[
         "words",
         r#"{"type":"array","items":{"type":"string"}}"#,
         "the words of the name",
-        DEFINED,
+        "Butler et al. 2011, Improving the tokenisation of identifier names (ECOOP)",
+        NativeKind::Measure,
     ),
     row(
         AttributeSubject::Symbol,
         "type",
         r#"{"type":"object","properties":{"index":{"type":"integer"},"known":{"type":"boolean"},"text":{"type":"string"},"symbol":{"type":"string"},"exported":{"type":"boolean"}},"additionalProperties":false}"#,
         "the declared type of a field, parameter or variable",
-        DEFINED,
+        "LSP 3.17, textDocument/typeDefinition; go/types, Signature",
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -226,21 +269,24 @@ pub(super) const HOST: &[HostNative] = &[
         "params",
         r#"{"type":"array","items":{"type":"object"}}"#,
         "the parameters of a function, each as a typed symbol",
-        DEFINED,
+        "LSP 3.17, textDocument/typeDefinition; go/types, Signature",
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "results",
         r#"{"type":"array","items":{"type":"object"}}"#,
         "the results of a function, each as a typed symbol",
-        DEFINED,
+        "LSP 3.17, textDocument/typeDefinition; go/types, Signature",
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "callers",
         r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
         "the symbols that call this one",
-        DEFINED,
+        "LSP 3.17, callHierarchy",
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -248,7 +294,8 @@ pub(super) const HOST: &[HostNative] = &[
         "callees",
         r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
         "the symbols this one calls",
-        DEFINED,
+        "LSP 3.17, callHierarchy",
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -256,7 +303,8 @@ pub(super) const HOST: &[HostNative] = &[
         "references",
         r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
         "the symbols that reference this one",
-        DEFINED,
+        "LSP 3.17, textDocument/references",
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -264,7 +312,8 @@ pub(super) const HOST: &[HostNative] = &[
         "uses",
         r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
         "the symbols this one uses",
-        DEFINED,
+        "LSP 3.17, textDocument/references",
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -272,7 +321,8 @@ pub(super) const HOST: &[HostNative] = &[
         "members",
         r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
         "the members of a type",
-        DEFINED,
+        DOCUMENT_SYMBOL,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -280,7 +330,8 @@ pub(super) const HOST: &[HostNative] = &[
         "implementers",
         r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
         "the types that implement an interface",
-        DEFINED,
+        IMPLEMENTATION,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -288,7 +339,8 @@ pub(super) const HOST: &[HostNative] = &[
         "owner",
         r##"{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}"##,
         "the declaration that owns this one, null without one",
-        DEFINED,
+        DOCUMENT_SYMBOL,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -296,7 +348,8 @@ pub(super) const HOST: &[HostNative] = &[
         "prev",
         r##"{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}"##,
         "the sibling declared before this one in its file",
-        DEFINED,
+        DOCUMENT_SYMBOL,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -304,7 +357,8 @@ pub(super) const HOST: &[HostNative] = &[
         "next",
         r##"{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}"##,
         "the sibling declared after this one in its file",
-        DEFINED,
+        DOCUMENT_SYMBOL,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -312,7 +366,8 @@ pub(super) const HOST: &[HostNative] = &[
         "func",
         r##"{"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}"##,
         "the function view of the declaration: its function attributes with the symbol's",
-        DEFINED,
+        DOCUMENT_SYMBOL,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -320,7 +375,8 @@ pub(super) const HOST: &[HostNative] = &[
         "metrics",
         r#"{"type":"object","properties":{"lines":{"type":"integer"},"statements":{"type":"integer"},"cyclomatic":{"type":"integer"},"cognitive":{"type":"integer"},"depth":{"type":"integer"},"params":{"type":"integer"},"results":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"dispatcher":{"type":"boolean"},"flat_dispatch":{"type":"boolean"},"measured":{"type":"boolean"}},"additionalProperties":false}"#,
         "size and complexity measures of the body, with `measured` telling whether an analyzer made them",
-        "McCabe 1976, A complexity measure; Campbell 2018, Cognitive Complexity (SonarSource)",
+        PENDING,
+        NativeKind::Measure,
     )
     .revised(2),
     row(
@@ -328,7 +384,8 @@ pub(super) const HOST: &[HostNative] = &[
         "unit",
         r#"{"type":["object","null"],"properties":{"lines":{"type":"integer"},"statements":{"type":"integer"},"cyclomatic":{"type":"integer"},"cognitive":{"type":"integer"},"helpers":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"additionalProperties":false}},"caller":{"type":["object","null"],"properties":{"id":{"type":"string"},"name":{"type":"string"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "the measures of the declaration with the helpers only it calls",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -336,49 +393,56 @@ pub(super) const HOST: &[HostNative] = &[
         "tests",
         r#"{"type":"array","items":{"type":"object"}}"#,
         "the tests that exercise the declaration",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "built",
         r#"{"type":"string"}"#,
         "what the declaration builds, when it is a constructor",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "configures",
         r#"{"type":"string"}"#,
         "what the declaration configures, when it is a setter or option",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "constructor_named",
         r#"{"type":"boolean"}"#,
         "whether the name reads as a constructor",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "param_structs",
         r#"{"type":"array","items":{"type":"object"}}"#,
         "the parameters that are structs with their fields",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "role",
         r#"{"type":"string"}"#,
         "the role the declaration plays among its siblings",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "envy",
         r#"{"type":"object","properties":{"target":{"type":"string"},"target_name":{"type":"string"},"count":{"type":"integer"},"member_names":{"type":"array","items":{"type":"string"}},"others":{"type":"array","items":{"type":"string"}},"same_module":{"type":"boolean"},"entry":{"type":"boolean"}},"additionalProperties":false}"#,
         "the other type the method uses more than its own",
-        "Lanza and Marinescu 2006, Object-Oriented Metrics in Practice (ATFD, FDP)",
+        PENDING,
+        NativeKind::Measure,
     )
     .revised(4),
     row(
@@ -386,35 +450,40 @@ pub(super) const HOST: &[HostNative] = &[
         "file_uses",
         r#"{"type":"array","items":{"type":"object"}}"#,
         "the symbols of its own file it uses",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "load_after",
         r#"{"type":"array","items":{"type":"object"}}"#,
         "the declarations of its file that must load before it",
-        DEFINED,
+        "ECMA-262, Cyclic Module Records; The Python Language Reference, Execution model",
+        NativeKind::Closure,
     ),
     row(
         AttributeSubject::Symbol,
         "load_before",
         r#"{"type":"array","items":{"type":"object"}}"#,
         "the declarations of its file that must load after it",
-        DEFINED,
+        "ECMA-262, Cyclic Module Records; The Python Language Reference, Execution model",
+        NativeKind::Closure,
     ),
     row(
         AttributeSubject::Symbol,
         "homonyms",
         r#"{"type":"array","items":{"type":"object"}}"#,
         "the declarations of the same name in other modules",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "placement",
         r#"{"type":"object","properties":{"level":{"type":"string"},"move":{"type":"boolean"},"file":{"type":"object","properties":{"misfiled":{"type":"boolean"},"uses":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "where the declaration belongs by its dependencies",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -422,7 +491,8 @@ pub(super) const HOST: &[HostNative] = &[
         "receiver_affinity",
         r#"{"type":"object","properties":{"owner":{"type":"string"},"owner_name":{"type":"string"},"callers":{"type":"array","items":{"type":"string"}},"takes_owner_param":{"type":"boolean"},"uses_owner":{"type":"boolean"}},"additionalProperties":false}"#,
         "how much the method uses its receiver against its other inputs",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -430,7 +500,8 @@ pub(super) const HOST: &[HostNative] = &[
         "split",
         r#"{"type":"object","properties":{"share":{"type":"number"},"home":{"type":"string"},"home_methods":{"type":"integer"},"methods":{"type":"integer"}},"additionalProperties":false}"#,
         "how the methods of the type split across files",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -439,6 +510,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"array","items":{"type":"string"}}"#,
         "the ids of the symbols in its strongly connected component of the project call graph, ascending, when there are two or more or it calls itself; empty otherwise",
         "Tarjan 1972, Depth-first search and linear graph algorithms; LLVM CallGraphSCCPass (mutual recursion as a call-graph SCC)",
+        NativeKind::Closure,
     ),
     row(
         AttributeSubject::Function,
@@ -446,55 +518,63 @@ pub(super) const HOST: &[HostNative] = &[
         r##"{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}"##,
         "the symbol the body only forwards its work to (one call whose result it returns, or one read for a variable), as the provider resolves it; null when there is none",
         "Fowler, Refactoring, Middle Man and Inline Function; the forwards_to of the provider's function summary (ucm/function.rs)",
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Function,
         "statements",
         r#"{"type":"integer"}"#,
         "the number of statements",
-        DEFINED,
+        "ESLint, max-statements",
+        NativeKind::Measure,
     ),
     row(
         AttributeSubject::Function,
         "top_level",
         r#"{"type":"integer"}"#,
         "the statements at the top level of the body",
-        DEFINED,
+        "go/ast, BlockStmt.List",
+        NativeKind::Measure,
     ),
     row(
         AttributeSubject::Function,
         "max_nesting",
         r#"{"type":"integer"}"#,
         "the deepest nesting of the body",
-        DEFINED,
+        "ESLint, max-depth",
+        NativeKind::Measure,
     ),
     row(
         AttributeSubject::Function,
         "tokens",
         r#"{"type":"integer"}"#,
         "the number of tokens of the body",
-        DEFINED,
+        "The lexical grammar of each language (Go specification, Tokens; Rust Reference, Tokens; ECMA-262, Lexical Grammar)",
+        NativeKind::Measure,
     ),
     row(
         AttributeSubject::Function,
         "branches",
         r#"{"type":"integer"}"#,
         "the number of branches of the control flow",
-        DEFINED,
+        PENDING,
+        NativeKind::Measure,
     ),
     row(
         AttributeSubject::Function,
         "manual_assertions",
         r#"{"type":"integer"}"#,
         "the assertions written by hand in a test body",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Symbol,
         "calls",
         r#"{"type":"array","items":{"type":"object"}}"#,
         "the calls the symbol holds (a function or a test), in source order, one for each place, each with the `id`, `kind`, `arguments` and `enclosing` of a reference and the `id`, `name` and `qualified_name` of its `to` (the place, the resolution and the rest of `to` are those of `select: reference`). The calls of a closure written inside it are its own; empty for any other kind",
-        DEFINED,
+        "CodeQL Go library, CallExpr",
+        NativeKind::Observation,
     )
     .gated(Capability::Calls),
     row(
@@ -502,7 +582,8 @@ pub(super) const HOST: &[HostNative] = &[
         "owned",
         r##"{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}"##,
         "the symbol the test belongs to by its name",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -511,48 +592,55 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"string"}"#,
         "the path of the file",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::File,
         "language",
         r#"{"type":"string"}"#,
         "the language the file is analyzed as",
-        DEFINED,
+        LANGUAGE_ID,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::File,
         "test",
         r#"{"type":"boolean"}"#,
         "whether the file is a test file",
-        DEFINED,
+        TESTS,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::File,
         "generated",
         r#"{"type":"boolean"}"#,
         "whether the file is generated",
-        DEFINED,
+        GENERATED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::File,
         "lines",
         r#"{"type":"integer"}"#,
         "the number of lines",
-        DEFINED,
+        "ESLint, max-lines",
+        NativeKind::Measure,
     ),
     row(
         AttributeSubject::File,
         "functions",
         r#"{"type":"integer"}"#,
         "the number of functions and methods",
-        DEFINED,
+        DOCUMENT_SYMBOL,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::File,
         "symbols",
         r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
         "the symbols declared in the file, in order",
-        DEFINED,
+        DOCUMENT_SYMBOL,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -560,7 +648,8 @@ pub(super) const HOST: &[HostNative] = &[
         "comments",
         r##"{"type":"array","items":{"$ref":"#/$defs/comment"}}"##,
         "the comments of the file",
-        DEFINED,
+        COMMENTS,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -568,7 +657,8 @@ pub(super) const HOST: &[HostNative] = &[
         "line_widths",
         r#"{"type":"array","items":{"type":"object"}}"#,
         "the width of each line",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::File,
@@ -576,13 +666,15 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"array","items":{"type":"object"}}"#,
         "the suppression directives of the file, judged after the rules",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::File,
         "pair",
         r#"{"type":["object","null"],"properties":{"base":{"type":"string"},"expected":{"type":"string"},"found":{"type":"string"},"sourced":{"type":"boolean"}},"additionalProperties":false}"#,
         "the source file a test file is named after",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -591,69 +683,79 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"string"}"#,
         "the path of the module",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Module,
         "name",
         r#"{"type":"string"}"#,
         "the name of the module",
-        DEFINED,
+        DOCUMENT_SYMBOL,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Module,
         "language",
         r#"{"type":"string"}"#,
         "the language of the module",
-        DEFINED,
+        LANGUAGE_ID,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Module,
         "test_of",
         r#"{"type":"string"}"#,
         "the module this one tests, empty otherwise",
-        DEFINED,
+        "`go help test` (package x_test)",
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Module,
         "files",
         r#"{"type":"integer"}"#,
         "the number of files",
-        DEFINED,
+        MODULES,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Module,
         "lines",
         r#"{"type":"integer"}"#,
         "the number of lines",
-        DEFINED,
+        "ESLint, max-lines",
+        NativeKind::Measure,
     ),
     row(
         AttributeSubject::Module,
         "dependents",
         r#"{"type":"integer"}"#,
         "the number of modules that depend on it",
-        DEFINED,
+        "Martin 1994, OO Design Quality Metrics (afferent couplings)",
+        NativeKind::Measure,
     ),
     row(
         AttributeSubject::Module,
         "declares",
         r#"{"type":"integer"}"#,
         "the number of declarations",
-        DEFINED,
+        DOCUMENT_SYMBOL,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Module,
         "children",
         r#"{"type":"integer"}"#,
         "the number of child modules",
-        DEFINED,
+        MODULES,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Module,
         "symbols",
         r##"{"type":"array","items":{"$ref":"#/$defs/symbol"}}"##,
         "the symbols of the module",
-        DEFINED,
+        DOCUMENT_SYMBOL,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -661,7 +763,8 @@ pub(super) const HOST: &[HostNative] = &[
         "types",
         r#"{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"methods":{"type":"integer"},"public_methods":{"type":"integer"},"lcom4":{"type":"integer"},"groups":{"type":"array","items":{"type":"array","items":{"type":"string"}}}},"additionalProperties":false}}"#,
         "the types of the module",
-        "Hitz and Montazeri 1995, Measuring coupling and cohesion in object-oriented systems (LCOM4)",
+        PENDING,
+        NativeKind::Measure,
     )
     .revised(2),
     row(
@@ -669,7 +772,8 @@ pub(super) const HOST: &[HostNative] = &[
         "parent",
         r##"{"type":["object","null"],"properties":{"path":{"type":"string"},"sole_user":{"type":"boolean"},"reaches":{"type":"array","items":{"$ref":"#/$defs/symbol"}},"called":{"type":"boolean"}},"additionalProperties":false}"##,
         "how the parent module uses it",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -678,6 +782,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"array","items":{"type":"string"}}"#,
         "the distinct import paths the files of the module write, ascending",
         "Go `go list -json` (Imports); Rust `use` paths as the provider resolves them",
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Module,
@@ -685,27 +790,31 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"array","items":{"type":"string"}}"#,
         "the modules holding tests whose tested module (its test_of, else itself) is this module or holds it, ascending",
         "Go `go list -json` (TestGoFiles, XTestGoFiles); Rust `#[cfg(test)]` modules",
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Reference,
         "kind",
         r#"{"type":"string"}"#,
         "the kind of the reference: `call`, `read`, `write`, `type` or `import`",
-        DEFINED,
+        "CodeQL Go library, CallExpr and TypeExpr; LSP 3.17, DocumentHighlightKind; The Go Programming Language Specification, Import declarations",
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Reference,
         "resolution",
         r#"{"type":"string"}"#,
         "how the target was resolved",
-        DEFINED,
+        "go/types, Info.Uses; CodeQL Go library, CallExpr.getTarget",
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Reference,
         "from",
         r##"{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"object","properties":{"kind":{"const":"module"},"id":{"type":"string"},"module":{"type":"string"},"name":{"type":"string"},"qualified_name":{"type":"string"},"external":{"type":"boolean"}}}]}"##,
         "the declaration that holds the place, a symbol with the fields the check reads of one; at the top level of a file the module, `{kind: module, id, module, name, qualified_name, external}`, never null",
-        DEFINED,
+        "CodeQL Go library, AstNode.getEnclosingFunction and CallExpr.getTarget",
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -713,7 +822,8 @@ pub(super) const HOST: &[HostNative] = &[
         "to",
         r#"{"type":["object","null"]}"#,
         "the node the reference names, `{kind, id, module, name, qualified_name, external}`: `kind` is `symbol` or `module` for a declaration of the project, empty when nothing in the project resolves it, with `module` what leads its `::` path and `name` what ends it, and `external` as the provider stated",
-        DEFINED,
+        "CodeQL Go library, AstNode.getEnclosingFunction and CallExpr.getTarget",
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -722,13 +832,15 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"string"}"#,
         "`<from>#<kind>#<qualified_name>#<n>`, `n` counting equal ones in the holder; a module holds by the path of its file",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Reference,
         "arguments",
         r#"{"type":"array","items":{"type":"object","properties":{"constant":{"type":"boolean"},"function":{"type":"boolean"}},"additionalProperties":false}}"#,
         "the arguments of a call, in order: whether each is a compile-time constant or a literal (Go states named constants too), and whether it is a function literal; those of the calls that call it join a curried call (`f(a)(b)`); empty for any other kind",
-        DEFINED,
+        "CodeQL Go library, CallExpr.getAnArgument",
+        NativeKind::Observation,
     )
     .gated(Capability::Calls),
     row(
@@ -736,7 +848,8 @@ pub(super) const HOST: &[HostNative] = &[
         "enclosing",
         r#"{"type":"array","items":{"type":"object"}}"#,
         "the calls whose function-literal argument contains the place, innermost first, each with its `id`, its `kind` and the `name` and `qualified_name` of its `to`; one for each place a call is written",
-        DEFINED,
+        "The Go Programming Language Specification, Function literals and Calls",
+        NativeKind::Observation,
     )
     .gated(Capability::Calls),
     row(
@@ -745,6 +858,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"string"}"#,
         "the path of the file the reference stands in",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Reference,
@@ -752,6 +866,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"integer"}"#,
         "the line of the identifier that names the target",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Reference,
@@ -759,6 +874,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"integer"}"#,
         "the column of the identifier that names the target",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Comment,
@@ -766,13 +882,15 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"string"}"#,
         "the path of the file",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Comment,
         "text",
         r#"{"type":"string"}"#,
         "the text",
-        DEFINED,
+        COMMENTS,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Comment,
@@ -780,6 +898,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"integer"}"#,
         "the first line",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Comment,
@@ -787,6 +906,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"integer"}"#,
         "the last line",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Comment,
@@ -794,55 +914,63 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"integer"}"#,
         "the first column",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Comment,
         "standalone",
         r#"{"type":"boolean"}"#,
         "whether nothing precedes it on its line",
-        DEFINED,
+        COMMENTS,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Comment,
         "before",
         r#"{"type":"string"}"#,
         "the text before it on its line",
-        DEFINED,
+        COMMENTS,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Comment,
         "generated",
         r#"{"type":"boolean"}"#,
         "whether the file is generated",
-        DEFINED,
+        GENERATED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Comment,
         "attached",
         r#"{"type":"boolean"}"#,
         "whether it is attached to a declaration",
-        DEFINED,
+        "go/ast, CommentGroup; rustdoc, doc comments",
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Comment,
         "directive",
         r#"{"type":"boolean"}"#,
         "whether it is a suppression directive",
-        DEFINED,
+        "`go doc cmd/compile` (compiler directives)",
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Comment,
         "banner",
         r#"{"type":"boolean"}"#,
         "whether it is a banner",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Comment,
         "top",
         r#"{"type":"boolean"}"#,
         "whether it starts on the first line",
-        DEFINED,
+        COMMENTS,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Comment,
@@ -850,6 +978,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"integer"}"#,
         "the lines to the previous comment",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Comment,
@@ -857,6 +986,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"object","properties":{"file":{"type":"string"},"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "the span of the blank lines before it",
         DEFINED,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -864,14 +994,16 @@ pub(super) const HOST: &[HostNative] = &[
         "next",
         r#"{"type":"string"}"#,
         "the id of the declaration after it",
-        DEFINED,
+        COMMENTS,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Comment,
         "next_name",
         r#"{"type":"string"}"#,
         "the name of the declaration after it",
-        DEFINED,
+        COMMENTS,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Comment,
@@ -879,6 +1011,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"object","properties":{"file":{"type":"string"},"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "the file and the start and end",
         DEFINED,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -886,14 +1019,16 @@ pub(super) const HOST: &[HostNative] = &[
         "kind",
         r#"{"type":"string"}"#,
         "the kind of event",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Event,
         "detail",
         r#"{"type":"string"}"#,
         "what the event says",
-        DEFINED,
+        PENDING,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Event,
@@ -901,6 +1036,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"integer"}"#,
         "the first line",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Event,
@@ -908,6 +1044,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"integer"}"#,
         "the last line",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Event,
@@ -915,6 +1052,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"integer"}"#,
         "the first column",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Event,
@@ -922,13 +1060,15 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"integer"}"#,
         "the last column",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Event,
         "func",
         r#"{"type":"string"}"#,
         "the function it happens in",
-        DEFINED,
+        DOCUMENT_SYMBOL,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Rule,
@@ -936,6 +1076,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"string"}"#,
         "the id of the rule",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Rule,
@@ -943,6 +1084,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"string"}"#,
         "the kind of document",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Rule,
@@ -950,6 +1092,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"string"}"#,
         "the pack the name puts it in",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Rule,
@@ -957,6 +1100,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"array","items":{"type":"string"}}"#,
         "the labels of the document",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Rule,
@@ -964,6 +1108,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"string"}"#,
         "the stable id of the document",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Rule,
@@ -971,6 +1116,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"string"}"#,
         "the file the document is written in",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Rule,
@@ -978,6 +1124,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"integer"}"#,
         "the line it starts at",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Rule,
@@ -985,6 +1132,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"array","items":{"type":"object","properties":{"with":{"type":"array","items":{"type":"string"}},"kind":{"type":"string"},"basis":{"type":"string"},"witness":{"type":"object"},"resolved":{"type":"boolean"},"names":{"type":"array","items":{"type":"string"}},"uids":{"type":"array","items":{"type":"string"}}},"additionalProperties":false}}"#,
         "what the rule is proven to contradict",
         DEFINED,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -993,6 +1141,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"array","items":{"type":"object","properties":{"with":{"type":"array","items":{"type":"string"}},"kind":{"type":"string"},"basis":{"type":"string"},"witness":{"type":"object"},"resolved":{"type":"boolean"}},"additionalProperties":false}}"#,
         "the conflicts its examples declare",
         DEFINED,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -1001,6 +1150,7 @@ pub(super) const HOST: &[HostNative] = &[
         r##"{"$ref":"#/$defs/rule"}"##,
         "the rule of the catalog the claim names; absent when the catalog has no such rule",
         UNKNOWN_RULE,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -1009,6 +1159,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"string"}"#,
         "the id of the rule the claim names, as written",
         RULE_ID,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Directive,
@@ -1016,6 +1167,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"array","items":{"type":"string"}}"#,
         "every id the directive names, as written",
         RULE_ID,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Directive,
@@ -1023,6 +1175,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"string"}"#,
         "the reason given",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Directive,
@@ -1030,6 +1183,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"string"}"#,
         "the marker word, such as `lighthouse:disable-line`",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Directive,
@@ -1037,6 +1191,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"string"}"#,
         "the form of the directive",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Directive,
@@ -1044,6 +1199,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"boolean"}"#,
         "whether a finding was suppressed by it",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Directive,
@@ -1051,6 +1207,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"boolean"}"#,
         "whether the engine has judged it",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Directive,
@@ -1058,6 +1215,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"boolean"}"#,
         "whether it opens a range",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Directive,
@@ -1065,6 +1223,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"boolean"}"#,
         "whether it closes a range",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Directive,
@@ -1072,6 +1231,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"integer"}"#,
         "the line it is on",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Directive,
@@ -1079,6 +1239,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"string"}"#,
         "what identifies it between runs",
         DEFINED,
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Directive,
@@ -1086,6 +1247,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"object","properties":{"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "where a finding about it is reported",
         DEFINED,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -1094,6 +1256,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"object","properties":{"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "the whole directive",
         DEFINED,
+        NativeKind::Observation,
     )
     .revised(2),
     row(
@@ -1102,6 +1265,7 @@ pub(super) const HOST: &[HostNative] = &[
         r#"{"type":"object","properties":{"start":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false},"end":{"type":"object","properties":{"line":{"type":"integer"},"col":{"type":"integer"}},"additionalProperties":false}},"additionalProperties":false}"#,
         "the span a fix removes for one rule",
         DEFINED,
+        NativeKind::Observation,
     )
     .revised(2),
 ];
@@ -1115,6 +1279,7 @@ pub(super) struct HostNative {
     schema: &'static str,
     version: u32,
     citation: &'static str,
+    kind: NativeKind,
     /// What the provider must be able to do for the value to exist.
     capability: Option<Capability>,
 }
@@ -1149,6 +1314,8 @@ pub(super) fn natives() -> Vec<Native> {
             }),
             languages: Languages::All,
             citation: row.citation.to_owned(),
+            kind: row.kind,
+            measured: None,
             by: Observer::Host,
         })
         .collect()
@@ -1160,6 +1327,7 @@ const fn row(
     schema: &'static str,
     description: &'static str,
     citation: &'static str,
+    kind: NativeKind,
 ) -> HostNative {
     HostNative {
         subject,
@@ -1168,6 +1336,7 @@ const fn row(
         schema,
         version: 1,
         citation,
+        kind,
         capability: None,
     }
 }

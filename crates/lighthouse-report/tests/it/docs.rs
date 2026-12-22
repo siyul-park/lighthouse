@@ -783,6 +783,8 @@ fn attributes_markdown() {
         capability: None,
         languages: Languages::All,
         citation: "Unicode TR15".to_owned(),
+        kind: lighthouse_spec::NativeKind::Measure,
+        measured: None,
         by: Observer::Host,
     };
 
@@ -791,7 +793,7 @@ fn attributes_markdown() {
     assert!(page.contains("## symbol"));
     assert!(
         page.contains(
-            "| `name_key` | native | `{\"type\":\"string\"}` | all |  | Unicode TR15 | 2 | host |"
+            "| `name_key` | native | measure | `{\"type\":\"string\"}` | all |  | Unicode TR15 | 2 | host |"
         ),
         "{page}"
     );

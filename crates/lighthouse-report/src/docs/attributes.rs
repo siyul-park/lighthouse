@@ -13,6 +13,7 @@ use super::{
 /// What the columns mean.
 const GLOSSARY: &str = "## Columns\n\n\
 - **type**: `native` is observed by the host or a provider; `cel` is computed by a pack.\n\
+- **kind**: of a native: `observation` is what the parser, type checker, build configuration or text states; `measure` is a published metric; `closure` is a graph relation of unbounded depth.\n\
 - **value schema**: the JSON Schema of a native's value.\n\
 - **languages**: the languages a native is observed in, or every one; the languages that compute a `cel` attribute differently, with their params. A native is absent on the subjects of any other language, and so is a `cel` attribute with no `value` for the language; a rule that reads an absent attribute is not applicable to the subject.\n\
 - **capability**: what the provider must be able to do for the value to exist.\n\
@@ -23,6 +24,7 @@ const GLOSSARY: &str = "## Columns\n\n\
 /// One row of the page: a native or an attribute.
 struct Row {
     field: String,
+    ty: &'static str,
     kind: &'static str,
     schema: String,
     languages: String,
@@ -63,14 +65,18 @@ pub fn attributes_markdown(natives: &[Native], attributes: &[Attribute]) -> Stri
         let _ = write!(out, "## {}\n\n", subject.name());
         let _ = writeln!(
             out,
-            "| field | type | value schema | languages | capability | citation | version | defined by |"
+            "| field | type | kind | value schema | languages | capability | citation | version | defined by |"
         );
-        let _ = writeln!(out, "| --- | --- | --- | --- | --- | --- | --- | --- |");
+        let _ = writeln!(
+            out,
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+        );
         for row in &rows {
             let _ = writeln!(
                 out,
-                "| `{}` | {} | {} | {} | {} | {} | {} | {} |",
+                "| `{}` | {} | {} | {} | {} | {} | {} | {} | {} |",
                 row.field,
+                row.ty,
                 row.kind,
                 row.schema,
                 row.languages,
@@ -96,7 +102,8 @@ pub fn attributes_markdown(natives: &[Native], attributes: &[Attribute]) -> Stri
 fn row_of_native(native: &Native) -> Row {
     Row {
         field: native.field.clone(),
-        kind: "native",
+        ty: "native",
+        kind: native.kind.name(),
         schema: format!("`{}`", cell(&native.schema.to_string())),
         languages: match &native.languages {
             Languages::All => "all".to_owned(),
@@ -123,7 +130,8 @@ fn row_of_attribute(attribute: &Attribute) -> Row {
     let languages: Vec<&str> = spec.languages.keys().map(String::as_str).collect();
     Row {
         field: spec.field.clone(),
-        kind: "cel",
+        ty: "cel",
+        kind: "",
         schema: String::new(),
         languages: if languages.is_empty() {
             "all".to_owned()
