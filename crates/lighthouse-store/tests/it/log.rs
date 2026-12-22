@@ -289,7 +289,7 @@ fn an_in_source_suppression_is_never_a_record_of_the_log() {
 }
 
 #[test]
-fn suppression_event() {
+fn suppression_record() {
     let dir = tempfile::tempdir().unwrap();
     let mut store = Store::open(dir.path()).unwrap();
     store
