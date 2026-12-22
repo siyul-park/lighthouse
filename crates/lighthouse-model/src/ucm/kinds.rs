@@ -502,10 +502,16 @@ fn stated(graph: &Graph, path: &String) -> Result<Option<(File, bool)>, Error> {
 fn tests(graph: &Graph, _: &()) -> Result<BTreeMap<String, Vec<SymbolId>>, Error> {
     let resolved = each(graph, |graph, path| graph.query(&RESOLVED, path))?;
     let fragments = || resolved.iter().map(|resolved| &resolved.slice.fragment);
-    // What example code declares is documentation, no test to own.
+    // What example code declares is documentation, no test to own. A module a
+    // file of the project declares too is the project's (`table::reconcile`).
+    let written: BTreeSet<&str> = fragments()
+        .flat_map(|f| &f.modules)
+        .filter(|m| !m.example)
+        .map(|m| m.path.as_str())
+        .collect();
     let examples: BTreeSet<&str> = fragments()
         .flat_map(|f| &f.modules)
-        .filter(|m| m.example)
+        .filter(|m| m.example && !written.contains(m.path.as_str()))
         .map(|m| m.path.as_str())
         .collect();
     let mut all: Vec<&SymbolId> = fragments()

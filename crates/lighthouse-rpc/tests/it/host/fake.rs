@@ -33,7 +33,7 @@ pub(super) const SCRIPT: &str = r#"#!/bin/bash
       comments_empty) languages='[{"id":"fake","globs":["**/*.fake"],"comments":{"line_comment":""}}]';;
     esac
     initialize() { send '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"'"${2:-0.15}"'","serverInfo":{"name":"'"${1:-fake}"'","version":"1.2"},"capabilities":{"languages":'"$languages"'}}}'; }
-    fragment='{"file":{"path":"a.fake"},"modules":[{"path":"m"}],"symbols":[],"references":[],"functions":[],"tests":[]}'
+    fragment='{"file":{"path":"a.fake"},"modules":[{"path":"m"}],"symbols":[],"references":[],"functions":[]}'
     unit() { send '{"jsonrpc":"2.0","id":'"$id"',"result":{"units":[{"id":"u","body":"b","api":"a",'"$1"'}]}}'; }
     recv
     case "$mode" in

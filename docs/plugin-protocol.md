@@ -232,7 +232,7 @@ A provider keeps nothing between requests and writes nothing to the project or t
 Result `{ units, notices, incomplete, timings? }`: `notices` and `incomplete` are those of the run as a whole (a failure to start, an option it refuses); the rest is per unit. Each of `units` is `{ id, fragments, sources, body, api, imports, notices, incomplete }`:
 
 - `fragments`: one per analyzed file of the unit, sorted by path, each
-  `{ file: { path, stem?, syntactic?, attributes? }, modules, symbols, references, functions, tests, comments }`;
+  `{ file: { path, stem?, syntactic?, attributes? }, modules, symbols, references, functions, comments }`;
   `attributes` is what the provider says of the file by name, as JSON values. Each is a native the plugin's
   manifest declares in `[[spec.attributes]]` (subject, field, description, JSON Schema, version, citation), and
   the host refuses a result that names an attribute the manifest does not declare or whose value does not have the

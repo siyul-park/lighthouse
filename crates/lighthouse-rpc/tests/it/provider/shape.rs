@@ -6,7 +6,7 @@ use lighthouse_model::ucm::{FlowKind, Target};
 use super::fixture::*;
 
 #[test]
-fn test_cases_report_run_depth_style_and_targets() {
+fn test_functions_are_symbols_of_kind_test() {
     let source = r#"package p
 
 import "testing"

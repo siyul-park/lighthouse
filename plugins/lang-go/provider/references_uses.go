@@ -220,8 +220,7 @@ func (w *uses) assigned(e ast.Expr) {
 	}
 }
 
-// add records a use: once in the list of distinct uses, and every time as an
-// occurrence.
+// add records an occurrence of a use, with the arguments of the call it is.
 func (w *uses) add(kind, to string, at ast.Node) {
 	u := usage{kind, to}
 	use := occurrence{usage: u, at: at}

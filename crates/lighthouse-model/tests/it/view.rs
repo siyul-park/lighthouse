@@ -6,8 +6,8 @@ use lighthouse_graph::{Error, Graph, Options, Query};
 use lighthouse_model::{
     Position, Span,
     ucm::{
-        File, Fragment, Held, Host, Model, Place, Symbol, SymbolId, SymbolKind, View, Visibility,
-        register,
+        File, Fragment, Held, Host, Model, Module, Place, Symbol, SymbolId, SymbolKind, View,
+        Visibility, register,
     },
 };
 
@@ -59,6 +59,27 @@ fn view() {
     assert_eq!(view.symbols().count(), 2);
     assert_eq!(view.tests_in("a").count(), 1);
     assert!(view.file("a/f.go".as_ref()).is_some());
+}
+
+/// A fence that restates a module of the project does not make it an example.
+#[test]
+fn a_module_a_file_of_the_project_declares_keeps_its_tests() {
+    let module = |example| Module {
+        path: "a".to_owned(),
+        name: None,
+        test_of: None,
+        language: None,
+        example,
+    };
+    let mut written = fragment("a", "t", true);
+    written.modules = vec![module(false)];
+    let mut fence = fragment("a", "f", false);
+    fence.modules = vec![module(true)];
+    let graph = graph(&[written, fence]);
+    let held = Held::default();
+    let view = View::new(&graph, &held).unwrap();
+
+    assert_eq!(view.tests_in("a").count(), 1);
 }
 
 #[test]
