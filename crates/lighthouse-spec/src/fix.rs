@@ -348,7 +348,7 @@ impl std::fmt::Display for FixScope {
 /// declare, and the edit declines when the extent is missing.
 fn with_derived(cel: &Env, mut requires: Vec<Capability>, edits: &str) -> Vec<Capability> {
     let mut calls = Vec::new();
-    if let Ok(program) = cel.compile(edits) {
+    if let Ok(program) = cel.compile_shared(edits) {
         collect(program.expression(), &mut calls);
     }
     let on_node = |(name, node): &&(String, bool)| match name.as_str() {
