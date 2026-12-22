@@ -741,7 +741,11 @@ fn a_declared_conflict_is_reported_and_not_a_failure() {
 
     assert!(tested.failures.is_empty(), "{:?}", tested.failures);
     assert_eq!(tested.conflicts.len(), 1, "{:?}", tested.conflicts);
-    assert!(tested.conflicts[0].starts_with("fake/marker clean: it also breaks fake/wip"));
+    assert!(
+        tested.conflicts[0]
+            .line()
+            .starts_with("fake/marker clean: it also breaks fake/wip")
+    );
 }
 
 #[test]

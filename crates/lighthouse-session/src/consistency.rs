@@ -95,7 +95,7 @@ impl std::error::Error for Refused {}
 pub struct RuleCheck {
     pub rule: String,
     /// The worst of what was found, in this order: `contradicts`,
-    /// `incomplete`, `implied`, `interferes`, `independent`. `implied` is
+    /// `incomplete`, `implied`, `conflicts`, `independent`. `implied` is
     /// never the verdict yet: proven implication is not computed.
     pub verdict: Verdict,
     /// How far the rule can be reasoned about without running it: `F`
@@ -115,7 +115,7 @@ pub struct RuleCheck {
     pub likely_implied_by: Vec<LikelyImplied>,
     /// The conflicts the examples of the rule declare and still have with
     /// other rules.
-    pub interferes: Vec<Interference>,
+    pub conflicts: Vec<Conflict>,
     /// The order rules it was held to, in each language searched in full,
     /// that it does not contradict.
     pub independent_of: Vec<String>,
@@ -147,7 +147,7 @@ pub enum Verdict {
     /// Other rules provably cover it.
     Implied,
     /// Its examples declare conflicts with other rules.
-    Interferes,
+    Conflicts,
     /// Nothing was found.
     #[default]
     Independent,
@@ -239,11 +239,11 @@ pub struct LikelyImplied {
 /// A conflict with another rule that an example of the rule declares
 /// and the code still has.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
-pub struct Interference {
+pub struct Conflict {
     /// The language of the example.
     pub language: String,
     #[serde(flatten)]
-    pub found: lighthouse_engine::Interference,
+    pub found: lighthouse_engine::Conflict,
 }
 
 /// What a search done in full covered, for one language.
@@ -338,9 +338,9 @@ impl RuleCheck {
                 .map(Contradiction::told),
         );
         told.extend(
-            self.interferes
+            self.conflicts
                 .iter()
-                .map(|i| format!("interferes with {} ({})", i.found.with, i.found.example)),
+                .map(|i| format!("conflicts with {} ({})", i.found.with, i.found.example)),
         );
         told.extend(
             self.incomplete
@@ -353,7 +353,7 @@ impl RuleCheck {
 
     /// The worst of what was found: a contradiction no rule settles,
     /// then an analysis that did not finish, then proven implication, then
-    /// interference, then nothing.
+    /// a conflict, then nothing.
     pub fn worst_verdict(&self) -> Verdict {
         if self.contradicted() {
             Verdict::Contradicts
@@ -361,8 +361,8 @@ impl RuleCheck {
             Verdict::Incomplete
         } else if !self.implied.is_empty() {
             Verdict::Implied
-        } else if !self.interferes.is_empty() {
-            Verdict::Interferes
+        } else if !self.conflicts.is_empty() {
+            Verdict::Conflicts
         } else {
             Verdict::Independent
         }
@@ -426,11 +426,11 @@ pub(crate) fn examine(
         .iter()
         .map(|c| contradiction(c, id, detail))
         .collect();
-    check.interferes = analysis
+    check.conflicts = analysis
         .declared
         .into_iter()
         .flat_map(|(language, found)| {
-            found.into_iter().map(move |found| Interference {
+            found.into_iter().map(move |found| Conflict {
                 language: language.clone(),
                 found,
             })

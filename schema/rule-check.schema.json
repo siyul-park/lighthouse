@@ -80,6 +80,51 @@
       },
       "type": "array"
     },
+    "conflicts": {
+      "description": "The conflicts the examples of the rule declare and still have with\nother rules.",
+      "items": {
+        "description": "A conflict with another rule that an example of the rule declares\nand the code still has.",
+        "properties": {
+          "example": {
+            "description": "The example that shows it.",
+            "type": "string"
+          },
+          "introduced": {
+            "description": "Whether the fix of the rule introduces it, rather than the code\nhaving it anyway.",
+            "type": "boolean"
+          },
+          "language": {
+            "description": "The language of the example.",
+            "type": "string"
+          },
+          "message": {
+            "description": "What the other rule says there.",
+            "type": "string"
+          },
+          "places": {
+            "description": "Where the other rule reports, as `file:line`.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "with": {
+            "description": "The other rule.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "language",
+          "with",
+          "example",
+          "introduced",
+          "places",
+          "message"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
     "contradicts": {
       "description": "The sets of rules that cannot hold together with this one, each\nwith the smallest code that shows it.",
       "items": {
@@ -214,51 +259,6 @@
       },
       "type": "array"
     },
-    "interferes": {
-      "description": "The conflicts the examples of the rule declare and still have with\nother rules.",
-      "items": {
-        "description": "A conflict with another rule that an example of the rule declares\nand the code still has.",
-        "properties": {
-          "example": {
-            "description": "The example that shows it.",
-            "type": "string"
-          },
-          "introduced": {
-            "description": "Whether the fix of the rule introduces it, rather than the code\nhaving it anyway.",
-            "type": "boolean"
-          },
-          "language": {
-            "description": "The language of the example.",
-            "type": "string"
-          },
-          "message": {
-            "description": "What the other rule says there.",
-            "type": "string"
-          },
-          "places": {
-            "description": "Where the other rule reports, as `file:line`.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "with": {
-            "description": "The other rule.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "language",
-          "with",
-          "example",
-          "introduced",
-          "places",
-          "message"
-        ],
-        "type": "object"
-      },
-      "type": "array"
-    },
     "likelyImpliedBy": {
       "description": "The rules that report on most of the subjects this one reports on,\nover the findings of the project's run with this rule enabled. A\nlead for a person, never a finding.",
       "items": {
@@ -337,7 +337,7 @@
       "type": "array"
     },
     "verdict": {
-      "description": "The worst of what was found, in this order: `contradicts`,\n`incomplete`, `implied`, `interferes`, `independent`. `implied` is\nnever the verdict yet: proven implication is not computed.",
+      "description": "The worst of what was found, in this order: `contradicts`,\n`incomplete`, `implied`, `conflicts`, `independent`. `implied` is\nnever the verdict yet: proven implication is not computed.",
       "oneOf": [
         {
           "const": "contradicts",
@@ -355,7 +355,7 @@
           "type": "string"
         },
         {
-          "const": "interferes",
+          "const": "conflicts",
           "description": "Its examples declare conflicts with other rules.",
           "type": "string"
         },
@@ -375,7 +375,7 @@
     "contradicts",
     "implied",
     "likelyImpliedBy",
-    "interferes",
+    "conflicts",
     "independentOf",
     "undecided",
     "basis"

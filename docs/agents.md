@@ -201,13 +201,13 @@ declarations): never that the rules are consistent. `likelyImpliedBy` lists rule
 that report on at least 90% of the subjects this one reports on, when it has at least 20,
 over a run of the project with the rule enabled (`basis: empirical`): a lead for a
 person, never a finding. `implied` stays empty: proven implication is not computed yet, so
-the verdict is never `implied`. `interferes` holds the conflicts the rule's examples
+the verdict is never `implied`. `conflicts` holds the conflicts the rule's examples
 declare, each as a record (`with`, `example`, `introduced`, `places`), `independentOf` the order rules it was held to and does not contradict, and
 `undecided` the enabled rules on the same subject and language that no formal analysis
 decides. The check costs one check of the whole project (the run behind `likelyImpliedBy`)
 and the rule's examples; a run that did not finish is told in `incomplete` and does not
 change the verdict or the exit code. The tool takes a document only: for a rule of the
-catalog, pass its document (`rule_show` has it). The verdict is the worst of `contradicts`, `incomplete`, `interferes` and
+catalog, pass its document (`rule_show` has it). The verdict is the worst of `contradicts`, `incomplete`, `conflicts` and
 `independent` (exit 1, 3, 0, 0), with the weakest `basis` behind it. A document that does
 not load or whose examples fail is a usage error (exit 2).
 

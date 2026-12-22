@@ -80,7 +80,7 @@ impl RuleTester<'_> {
 /// A conflict with another rule that an example declares and still has.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
-pub struct Interference {
+pub struct Conflict {
     /// The rule whose example it is; set by whoever ran the example, and known
     /// to whoever asked about that rule.
     #[serde(skip)]
@@ -98,7 +98,7 @@ pub struct Interference {
     pub message: String,
 }
 
-impl Interference {
+impl Conflict {
     /// The conflict as a line.
     pub fn line(&self) -> String {
         let how = if self.introduced {
@@ -186,7 +186,7 @@ pub(super) fn introduced(
 /// Holds the `hits` to what `example` declares: a finding of a rule it does
 /// not list is a failure, and so is a listed rule that has none. The
 /// conflicts that are declared and still found.
-pub(super) fn judge(example: &Example, hits: &[Hit]) -> Result<Vec<Interference>, String> {
+pub(super) fn judge(example: &Example, hits: &[Hit]) -> Result<Vec<Conflict>, String> {
     let mut found: BTreeMap<&str, Vec<&Hit>> = BTreeMap::new();
     for hit in hits {
         found.entry(&hit.rule).or_default().push(hit);
@@ -201,7 +201,7 @@ pub(super) fn judge(example: &Example, hits: &[Hit]) -> Result<Vec<Interference>
             .map(|h| format!("{}:{}", h.file.display(), h.line))
             .collect();
         if declared.contains(rule) {
-            known.push(Interference {
+            known.push(Conflict {
                 rule: String::new(),
                 example: example.name.clone(),
                 with: (*rule).to_owned(),

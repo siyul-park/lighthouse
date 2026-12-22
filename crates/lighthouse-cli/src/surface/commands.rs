@@ -224,9 +224,9 @@ pub enum RuleCommand {
     /// least 90% of the subjects this one reports on, when it has at least 20,
     /// over a run of the project with it enabled: empirical, a lead and not a
     /// finding. `implied` is always empty: proven implication is not computed
-    /// yet. The verdict is `contradicts`, `incomplete`, `interferes` or
+    /// yet. The verdict is `contradicts`, `incomplete`, `conflicts` or
     /// `independent`, with the weakest basis behind it. Exits 0 independent
-    /// or interferes, 1 a contradiction no rule settles, 2 a usage
+    /// or conflicts, 1 a contradiction no rule settles, 2 a usage
     /// error, 3 an analysis involving this rule that did not finish.
     ///
     /// It costs one check of the whole project (the run behind

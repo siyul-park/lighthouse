@@ -9,7 +9,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use lighthouse_engine::{Bounded, Contradicted, Interference};
+use lighthouse_engine::{Bounded, Conflict, Contradicted};
 use lighthouse_logic::Classified;
 use lighthouse_plugin::NEUTRAL;
 use lighthouse_plugin::Registry;
@@ -106,7 +106,7 @@ pub struct RuleTest {
 #[derive(Debug, Default)]
 pub(crate) struct Analysis {
     /// The conflicts the examples declare and still have, by language.
-    pub(crate) declared: Vec<(String, Vec<Interference>)>,
+    pub(crate) declared: Vec<(String, Vec<Conflict>)>,
     /// The contradictions found among the rules, settled or not.
     pub(crate) contradicted: Vec<Contradicted>,
     /// The failure lines among a rule test's that tell the contradictions

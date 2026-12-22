@@ -419,7 +419,7 @@ fn checked_text(checked: &RuleCheck) -> String {
             likely.by, likely.language, likely.cofire, likely.subjects
         );
     }
-    for i in &checked.interferes {
+    for i in &checked.conflicts {
         let how = if i.found.introduced {
             "its fix introduces"
         } else {
@@ -427,7 +427,7 @@ fn checked_text(checked: &RuleCheck) -> String {
         };
         let _ = writeln!(
             out,
-            "interferes [{}] example {}: {how} {} at {} ({})",
+            "conflicts [{}] example {}: {how} {} at {} ({})",
             i.language,
             i.found.example,
             i.found.with,

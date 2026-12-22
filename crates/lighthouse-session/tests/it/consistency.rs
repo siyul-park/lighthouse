@@ -257,11 +257,11 @@ fn rule_check_notice() {
     let mut check = blank();
     assert_eq!(check.notice(), None);
 
-    check.interferes = vec![interference()];
+    check.conflicts = vec![conflict()];
     check.incomplete = vec!["go: no renderer".to_owned()];
     let told = check.notice().unwrap();
 
-    assert!(told.contains("interferes with local/short (ok)"), "{told}");
+    assert!(told.contains("conflicts with local/short (ok)"), "{told}");
     assert!(told.contains("not searched: go: no renderer"), "{told}");
 }
 
@@ -270,8 +270,8 @@ fn rule_check_worst_verdict() {
     let mut check = blank();
     assert_eq!(check.worst_verdict(), Verdict::Independent);
 
-    check.interferes = vec![interference()];
-    assert_eq!(check.worst_verdict(), Verdict::Interferes);
+    check.conflicts = vec![conflict()];
+    assert_eq!(check.worst_verdict(), Verdict::Conflicts);
 
     check.incomplete = vec!["go: no renderer".to_owned()];
     assert_eq!(check.worst_verdict(), Verdict::Incomplete);
@@ -437,10 +437,10 @@ fn scope_of(language: &str) -> Scope {
     }
 }
 
-fn interference() -> consistency::Interference {
-    consistency::Interference {
+fn conflict() -> consistency::Conflict {
+    consistency::Conflict {
         language: "text".to_owned(),
-        found: lighthouse_engine::Interference {
+        found: lighthouse_engine::Conflict {
             rule: "local/again".to_owned(),
             with: "local/short".to_owned(),
             example: "ok".to_owned(),
@@ -472,11 +472,11 @@ fn a_conflict_an_example_declares_is_told_as_a_record() {
     )
     .unwrap();
 
-    let told = serde_json::to_value(&checked.interferes).unwrap();
+    let told = serde_json::to_value(&checked.conflicts).unwrap();
     assert_eq!(told[0]["with"], "local/short", "{told}");
     assert_eq!(told[0]["example"], "ok");
     assert_eq!(told[0]["introduced"], false);
-    assert_eq!(checked.verdict, Verdict::Interferes);
+    assert_eq!(checked.verdict, Verdict::Conflicts);
     assert_eq!(checked.code(), 0);
 }
 
