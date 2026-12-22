@@ -26,7 +26,7 @@ use lighthouse_spec::{
 use serde_json::{Map, Value};
 
 use crate::{
-    ContradictionSearch, Engine, Environment, FixPlan, FixRun, ModelOptions, Orders, Place, Run,
+    ContradictionSearch, Engine, FixPlan, FixRun, Host, ModelOptions, Orders, Place, Run,
     unified_diff,
 };
 
@@ -267,7 +267,7 @@ impl<'a> RuleTester<'a> {
             Ok(dir) => dir,
             Err(why) => return Some(why),
         };
-        Environment::new(false, &Models::default(), |_| None)
+        Host::new(false, &Models::default(), |_| None)
             .installed(dir.path())
             .satisfies(
                 &place,

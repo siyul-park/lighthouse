@@ -26,7 +26,7 @@ pub struct Place<'a> {
 }
 
 /// What this project and this machine offer.
-pub struct Environment<'a> {
+pub struct Host<'a> {
     sandboxed: bool,
     models: &'a Models,
     providers: Providers<'a>,
@@ -38,8 +38,8 @@ type Providers<'a> = Box<dyn Fn(&str) -> Option<&'a [Capability]> + 'a>;
 
 impl Engine {
     /// What this engine can run.
-    pub fn environment(&self) -> Environment<'_> {
-        Environment::new(self.ws.sandbox.enabled, &self.binding, |language| {
+    pub fn host(&self) -> Host<'_> {
+        Host::new(self.ws.sandbox.enabled, &self.binding, |language| {
             self.language(language)
                 .map(|provider| provider.manifest().capabilities.as_slice())
         })
@@ -55,12 +55,11 @@ impl Engine {
             rule: &rule.manifest().id,
             language: Some(language),
         };
-        self.environment()
-            .gated(&place, &rule.requirements_in(language))
+        self.host().gated(&place, &rule.requirements_in(language))
     }
 }
 
-impl<'a> Environment<'a> {
+impl<'a> Host<'a> {
     /// `sandboxed`: `[sandbox] enabled`, so the sandbox must work here.
     /// `providers` says what the provider of a language offers.
     pub fn new(

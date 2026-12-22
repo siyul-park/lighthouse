@@ -197,11 +197,7 @@ impl<'e> Proposer<'e> {
                 rule: &finding.rule_id,
                 language: None,
             };
-            if let Some(why) = self
-                .engine
-                .environment()
-                .why_not(&place, &binding.requirements)
-            {
+            if let Some(why) = self.engine.host().why_not(&place, &binding.requirements) {
                 decline(
                     finding,
                     format!("left for review: {why}; `review show` gives the brief"),
@@ -331,11 +327,7 @@ impl<'e> Proposer<'e> {
             rule,
             language: Some(language),
         };
-        let unmet = self
-            .engine
-            .environment()
-            .gated(&place, requirements)
-            .err()?;
+        let unmet = self.engine.host().gated(&place, requirements).err()?;
         Unmet::first_capability(&unmet)
     }
 

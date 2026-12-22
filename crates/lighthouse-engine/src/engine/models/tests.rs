@@ -96,10 +96,10 @@ fn run_resolves_only_models_that_declare_classification() {
     }
 }
 
-/// The route a rule judges by is the one the environment says is met: a run
+/// The route a rule judges by is the one the host says is met: a run
 /// has a layer for a rule exactly when `Model(Classification)` is satisfied.
 #[test]
-fn layers_is_empty_exactly_when_the_environment_cannot_route_classification() {
+fn layers_is_empty_exactly_when_the_host_cannot_route_classification() {
     use crate::Place;
     use lighthouse_model::ucm::{Requirement, Requirements};
 
@@ -157,7 +157,7 @@ fn layers_is_empty_exactly_when_the_environment_cannot_route_classification() {
                 language: None,
             };
 
-            let routed = engine.environment().satisfies(&place, &needs).is_ok();
+            let routed = engine.host().satisfies(&place, &needs).is_ok();
 
             assert_eq!(
                 !models.layers("design/task-shutdown").is_empty(),

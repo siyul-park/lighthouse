@@ -1,7 +1,7 @@
 //! A sandbox that cannot be had, in a test binary of its own: the simulation
 //! is process-wide.
 
-use lighthouse_engine::{Environment, Place};
+use lighthouse_engine::{Host, Place};
 use lighthouse_model::{
     Unavailable,
     ucm::{Requirement, Requirements, Unmet},
@@ -26,14 +26,14 @@ fn a_program_does_not_run_where_the_sandbox_it_is_asked_for_does_not_work() {
     };
 
     assert_eq!(
-        Environment::new(true, &models, |_| None).satisfies(&place, &program()),
+        Host::new(true, &models, |_| None).satisfies(&place, &program()),
         Err(vec![Unmet {
             requirement: Requirement::Program("sh".to_owned()),
             reason: Unavailable::NoSandbox,
         }])
     );
     assert_eq!(
-        Environment::new(false, &models, |_| None).satisfies(&place, &program()),
+        Host::new(false, &models, |_| None).satisfies(&place, &program()),
         Ok(()),
         "a project that turned the sandbox off does not need it"
     );
