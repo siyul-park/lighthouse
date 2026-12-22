@@ -81,7 +81,7 @@ spec:
       expression: 'object.role == ''constructor'' ? object.built + '' needs'' : object.name
         + '' has'''
     - name: caller_ids
-      expression: object.callers.map(c, c.id)
+      expression: object.users.filter(u, u.caller).map(u, u.id)
     - name: structs
       expression: |-
         object.params.filter(p, p.definition != null && p.definition.parameter_object != null

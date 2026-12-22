@@ -145,7 +145,7 @@ fn users_are_who_uses_a_declaration_ascending() {
             &w,
             "symbol",
             &format!(
-                "object.users.map(u, u.id) == ['{}', '{}'] && object.users.map(u, u.test) == [true, false] && object.users.all(u, !u.takes)",
+                "object.users.map(u, u.id) == ['{}', '{}'] && object.users.map(u, u.test) == [true, false] && object.users.map(u, u.caller) == [false, true] && object.users.all(u, !u.takes)",
                 a.id.as_str(),
                 b.id.as_str()
             )

@@ -13,12 +13,14 @@ use super::Builder;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Use {
     pub user: SymbolId,
+    /// Whether `user` is one of the callers.
+    pub caller: bool,
     /// Whether a parameter of `user` is of the used type.
     pub takes: bool,
 }
 
 impl Builder<'_> {
-    /// `[{id, test, takes}]`, ascending by id.
+    /// `[{id, test, caller, takes}]`, ascending by id.
     pub(super) fn users(&self, symbol: &Symbol) -> Value {
         Value::Array(
             self.indexes
@@ -28,6 +30,7 @@ impl Builder<'_> {
                     json!({
                         "id": u.user.as_str(),
                         "test": self.project.in_test(&u.user),
+                        "caller": u.caller,
                         "takes": u.takes,
                     })
                 })
@@ -67,10 +70,22 @@ pub(super) fn signature_types(summary: &FunctionSummary) -> impl Iterator<Item =
 
 /// Who uses or takes each declaration of the project.
 pub fn users(project: &dyn Model) -> BTreeMap<SymbolId, Vec<Use>> {
-    let mut found: BTreeMap<&SymbolId, BTreeMap<&SymbolId, bool>> = BTreeMap::new();
+    let mut found: BTreeMap<&SymbolId, BTreeMap<&SymbolId, (bool, bool)>> = BTreeMap::new();
     for symbol in project.symbols() {
         for used in project.uses(&symbol.id) {
-            found.entry(used).or_default().insert(&symbol.id, false);
+            found
+                .entry(used)
+                .or_default()
+                .entry(&symbol.id)
+                .or_default();
+        }
+        for caller in project.callers(&symbol.id) {
+            found
+                .entry(&symbol.id)
+                .or_default()
+                .entry(caller)
+                .or_default()
+                .0 = true;
         }
     }
     for summary in project.functions() {
@@ -78,7 +93,9 @@ pub fn users(project: &dyn Model) -> BTreeMap<SymbolId, Vec<Use>> {
             found
                 .entry(&declared.id)
                 .or_default()
-                .insert(&summary.symbol, true);
+                .entry(&summary.symbol)
+                .or_default()
+                .1 = true;
         }
     }
     found
@@ -86,8 +103,9 @@ pub fn users(project: &dyn Model) -> BTreeMap<SymbolId, Vec<Use>> {
         .map(|(used, users)| {
             let users = users
                 .into_iter()
-                .map(|(user, takes)| Use {
+                .map(|(user, (caller, takes))| Use {
                     user: user.clone(),
+                    caller,
                     takes,
                 })
                 .collect();

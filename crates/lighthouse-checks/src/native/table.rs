@@ -285,8 +285,8 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Symbol,
         "users",
-        r#"{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"test":{"type":"boolean"},"takes":{"type":"boolean"}},"additionalProperties":false}}"#,
-        "the declarations that use this one, as `uses` does, or take it as a parameter, ascending by `id`; `test`: whether the user is test code; `takes`: whether a parameter of it is of this type, behind pointers, references and aliases, as `params[].symbol` names it",
+        r#"{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"test":{"type":"boolean"},"caller":{"type":"boolean"},"takes":{"type":"boolean"}},"additionalProperties":false}}"#,
+        "the declarations that use this one, as `uses` does, or take it as a parameter, ascending by `id`; `test`: whether the user is test code; `caller`: whether it is one of the `callers`; `takes`: whether a parameter of it is of this type, behind pointers, references and aliases, as `params[].symbol` names it",
         "LSP 3.17, textDocument/references and textDocument/typeDefinition",
         NativeKind::Observation,
     ),

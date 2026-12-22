@@ -33,7 +33,7 @@ symbol.words v1 {"items":{"type":"string"},"type":"array"}
 symbol.type v3 {"additionalProperties":false,"properties":{"definition":{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]},"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"}
 symbol.params v2 {"items":{"additionalProperties":false,"properties":{"definition":{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]},"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"},"type":"array"}
 symbol.results v2 {"items":{"additionalProperties":false,"properties":{"definition":{"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]},"exported":{"type":"boolean"},"index":{"type":"integer"},"known":{"type":"boolean"},"symbol":{"type":"string"},"text":{"type":"string"}},"type":"object"},"type":"array"}
-symbol.users v1 {"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"takes":{"type":"boolean"},"test":{"type":"boolean"}},"type":"object"},"type":"array"}
+symbol.users v1 {"items":{"additionalProperties":false,"properties":{"caller":{"type":"boolean"},"id":{"type":"string"},"takes":{"type":"boolean"},"test":{"type":"boolean"}},"type":"object"},"type":"array"}
 symbol.optional v1 {"type":"boolean"}
 symbol.callers v2 {"items":{"$ref":"#/$defs/symbol"},"type":"array"}
 symbol.callees v2 {"items":{"$ref":"#/$defs/symbol"},"type":"array"}

@@ -561,6 +561,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     },
     "users": [
       {
+        "caller": true,
         "id": "m::Run#function",
         "takes": false,
         "test": false
