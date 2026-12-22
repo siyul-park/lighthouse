@@ -176,6 +176,37 @@ fn an_unbound_cached_run_reports_what_a_cold_run_reports() {
 }
 
 #[test]
+fn a_model_that_costs_nothing_answers_once_the_budget_is_spent() {
+    let dir = project(&format!(
+        "[models]\nclassification = [\"fake/any\", \"free/any\"]\nbudget = 0\n[models.providers.fake]\nprotocol = \"typesafe\"\ncommand = [{0:?}, \"command\"]\n[models.providers.free]\nprotocol = \"typesafe\"\ncommand = [{0:?}, \"command\"]\ncost = 0.0\n{UNSANDBOXED}",
+        fake_model()
+    ));
+
+    let (_, log) = check(dir.path(), &["--no-cache"]);
+
+    assert_eq!(calls(dir.path()), 3);
+    assert_eq!(count(&results(&log), "fail"), 2, "{log}");
+}
+
+#[test]
+fn a_kept_answer_takes_none_of_the_budget() {
+    let dir = project(&bound());
+    let (_, first) = check(dir.path(), &[]);
+    let asked = calls(dir.path());
+
+    let text = fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap();
+    let none = text.replace(
+        "\"classification\" =",
+        "\"budget\" = 0, \"classification\" =",
+    );
+    fs::write(dir.path().join("lighthouse.toml"), none).unwrap();
+    let (_, second) = check(dir.path(), &[]);
+
+    assert_eq!(results(&second), results(&first));
+    assert_eq!(calls(dir.path()), asked);
+}
+
+#[test]
 fn the_budget_caps_what_a_model_that_costs_is_asked() {
     let dir = project(&bound());
     let text = fs::read_to_string(dir.path().join("lighthouse.toml")).unwrap();
