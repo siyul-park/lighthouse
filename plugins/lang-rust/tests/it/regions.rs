@@ -56,6 +56,25 @@ fn the_wrapper_of_statements_is_no_symbol_and_no_place() {
 }
 
 #[test]
+fn a_function_argument_of_a_call_in_a_fence_is_placed_in_the_host() {
+    let dir = crate_with(LIB);
+    let code = "fn run(f: fn()) {}\nfn main() {\n    run(|| {\n    });\n}\n";
+
+    let result = fences(dir.path(), &[(code, json!({}))]);
+
+    let fragment = fragment(&result);
+    let call = fragment
+        .references
+        .iter()
+        .flat_map(|holder| &holder.references)
+        .find(|r| r.kind == ReferenceKind::Call && r.to.contains("run"))
+        .unwrap();
+    let literal = call.arguments[0].function.unwrap();
+    assert_eq!(literal.start.line, call.span.start.line);
+    assert_eq!(literal.end.line, call.span.start.line + 1);
+}
+
+#[test]
 fn items_in_a_fence_are_symbols_at_their_place() {
     let dir = crate_with(LIB);
 

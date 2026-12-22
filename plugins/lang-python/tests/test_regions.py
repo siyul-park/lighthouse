@@ -102,6 +102,13 @@ class RegionTests(unittest.TestCase):
         self.assertEqual(call["span"]["start"], {"line": 8, "col": 12})
         self.assertEqual(result["notices"], [])
 
+    def test_a_function_argument_of_a_call_in_a_fence_is_placed_in_the_host(self):
+        code = "from pkg.core import compute\n\ncompute(lambda: 1)\n"
+        text = "# Title\n\n```python\n" + code + "```\n"
+        merged = fragment(index(LIB, regions=[host("docs/guide.md", text, code)]), "docs/guide.md")
+        call = next(e for e in placed(merged) if e["kind"] == "call")
+        self.assertEqual(call["arguments"][0]["function"]["start"], {"line": 6, "col": 9})
+
     def test_a_fence_that_is_not_python_is_a_notice(self):
         code = ">>> compute(1)\n1\n"
         text = "```py\n" + code + "```\n"

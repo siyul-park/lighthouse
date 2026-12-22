@@ -47,6 +47,18 @@ func TestProviderIndexRegions(t *testing.T) {
 		require.Equal(t, sdk.Position{Line: 2, Col: 15}, call.Span.Start)
 	})
 
+	t.Run("a function argument of a call in a fence is placed in the host", func(t *testing.T) {
+		root := regionProject(t)
+
+		result, _ := indexFences(t, root, []fence{{body: "func run(f func()) {}\n\nfunc use() {\n\trun(func() {\n\t})\n}\n", context: `{"package":"."}`}})
+
+		call := referenceTo(t, result, "run")
+		require.Len(t, call.Arguments, 1)
+		require.NotNil(t, call.Arguments[0].Function)
+		require.Equal(t, call.Span.Start.Line, call.Arguments[0].Function.Start.Line)
+		require.Equal(t, call.Span.Start.Line+1, call.Arguments[0].Function.End.Line)
+	})
+
 	t.Run("fences that use different packages get the imports each lacks", func(t *testing.T) {
 		root := regionProject(t)
 

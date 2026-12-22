@@ -110,6 +110,17 @@ describe("fences of a host file", () => {
     );
   });
 
+  it("place a function argument of a call where the host shows it", () => {
+    const root = project();
+    const host = markdown([{ body: 'import { greet } from "demo";\n\n[1].map(() => {\n  greet("x");\n});\n' }]);
+
+    const fragment = fragmentOf(index(root, host));
+
+    const map = placed(fragment).find((reference) => reference.kind === "call" && reference.to.endsWith("map"));
+    assert.equal(map?.arguments?.[0]?.function?.start.line, 6);
+    assert.equal(map?.arguments?.[0]?.function?.end.line, 8);
+  });
+
   it("are modules of their own that the host does not see a wrapper of", () => {
     const root = project();
     const host = markdown([{ body: 'greet("x");\n' }, { body: "export function shown(): number {\n  return 1;\n}\n" }]);

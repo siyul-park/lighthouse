@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use lighthouse_protocol::{FileInfo, Fragment, Node, Position, ReferenceKind, Span};
+use lighthouse_protocol::{Argument, FileInfo, Fragment, Node, Position, ReferenceKind, Span};
 
 use super::text::Text;
 use crate::project::SourceFile;
@@ -105,6 +105,7 @@ impl Remap<'_> {
                         .then(|| self.start())
                         .flatten()
                 });
+                let span = span.filter(|_| self.arguments(&mut reference.arguments));
                 if span.is_none() && !dropped.contains(&reference.to) {
                     lost += 1;
                 }
@@ -140,6 +141,18 @@ impl Remap<'_> {
             attributes: Default::default(),
         };
         (fragment, lost)
+    }
+
+    /// Puts each closure of the arguments of a call at its place in the host;
+    /// false where nothing is written of one.
+    fn arguments(&self, arguments: &mut [Argument]) -> bool {
+        arguments.iter_mut().all(|argument| {
+            let Some(span) = argument.function else {
+                return true;
+            };
+            argument.function = self.written(span);
+            argument.function.is_some()
+        })
     }
 
     /// The host span of a span of the fence's file where the code is written,

@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"slices"
 	"sort"
 
 	"github.com/siyul-park/lighthouse/plugins/lang-go/sdk"
@@ -140,7 +141,12 @@ func (m remap) references(all []sdk.Holder, dropped map[string]bool) ([]sdk.Hold
 				lost++
 				continue
 			}
-			reference.Span = span
+			arguments, ok := m.arguments(reference.Arguments)
+			if !ok {
+				lost++
+				continue
+			}
+			reference.Span, reference.Arguments = span, arguments
 			kept = append(kept, reference)
 		}
 		if len(kept) > 0 {
@@ -148,6 +154,23 @@ func (m remap) references(all []sdk.Holder, dropped map[string]bool) ([]sdk.Hold
 		}
 	}
 	return shown, lost
+}
+
+// arguments are those of a call with each function literal at its place in the
+// host file; it is false where the host shows nothing of one.
+func (m remap) arguments(all []sdk.Argument) ([]sdk.Argument, bool) {
+	shown := slices.Clone(all)
+	for i, argument := range shown {
+		if argument.Function == nil {
+			continue
+		}
+		span, ok := m.span(*argument.Function)
+		if !ok {
+			return nil, false
+		}
+		shown[i].Function = &span
+	}
+	return shown, true
 }
 
 // start is the empty span at the first byte of the fence in the host file.
