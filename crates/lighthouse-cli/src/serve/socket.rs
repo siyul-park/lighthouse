@@ -61,17 +61,17 @@ impl Socket {
         }))
     }
 
-    pub fn listener(&self) -> &UnixListener {
+    pub(crate) fn listener(&self) -> &UnixListener {
         &self.listener
     }
 
-    pub fn path(&self) -> &Path {
+    pub(crate) fn path(&self) -> &Path {
         &self.path
     }
 
     /// Takes the socket file away, so that no client finds a server that is
     /// leaving.
-    pub fn release(&self) {
+    pub(crate) fn release(&self) {
         let _ = fs::remove_file(&self.path);
     }
 }

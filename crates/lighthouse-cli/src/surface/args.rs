@@ -118,7 +118,7 @@ impl From<Detail> for lighthouse_report::Detail {
 /// MCP never defaults to the whole project.
 #[derive(Debug, Default, Clone, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", default)]
-pub struct FixArgs {
+pub(crate) struct FixArgs {
     /// Fix findings under these paths.
     pub paths: Vec<PathBuf>,
     /// Fix the findings of these rules: ids or globs.
@@ -165,7 +165,7 @@ pub struct FixOptions {
 impl FixOptions {
     /// Whether the run writes `unsafe` fixes: as the flags or `unsafeFixes`
     /// say, `None` leaving it to the project.
-    pub fn unsafe_permission(&self) -> Option<bool> {
+    pub(crate) fn unsafe_permission(&self) -> Option<bool> {
         if self.no_unsafe_fixes {
             Some(false)
         } else if self.allow_unsafe {
@@ -354,7 +354,7 @@ impl LabelSource {
     /// What the labels of `rule` are drawn from: the table, else
     /// `plugins/<pack>/labels/<name>.tsv` when `rule` is one id and the file exists, and
     /// the repositories, inside the project when the caller is confined.
-    pub fn resolve(&self, ctx: &Context, rule: Option<&str>) -> Result<Labelling> {
+    pub(crate) fn resolve(&self, ctx: &Context, rule: Option<&str>) -> Result<Labelling> {
         let root = ctx.root()?;
         let repos = self
             .repo
@@ -477,7 +477,7 @@ pub struct ReviewResolveArgs {
 impl ReviewResolveArgs {
     /// The judgment these arguments record, attributed by `ctx` and made at
     /// the project's current commit.
-    pub fn judgment(&self, ctx: &Context) -> Result<NewJudgment> {
+    pub(crate) fn judgment(&self, ctx: &Context) -> Result<NewJudgment> {
         Ok(NewJudgment {
             fingerprint: self.finding.fingerprint.clone(),
             judgment: self.judgment.into(),
@@ -510,7 +510,7 @@ pub struct ReviewAcceptArgs {
 impl ReviewAcceptArgs {
     /// The judgment that accepts, attributed by `ctx` and made at the
     /// project's current commit. The suppression is the proposed one.
-    pub fn judgment(&self, ctx: &Context) -> Result<NewJudgment> {
+    pub(crate) fn judgment(&self, ctx: &Context) -> Result<NewJudgment> {
         Ok(NewJudgment {
             fingerprint: self.finding.fingerprint.clone(),
             judgment: Judgment::Fail,

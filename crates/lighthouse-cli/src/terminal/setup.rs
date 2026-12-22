@@ -30,7 +30,7 @@ const STOP_TIMEOUT: u64 = 300;
 const SIGNAL_TIMEOUT: u64 = 10;
 
 /// Sets up Claude Code in the project at `root`, printing what changed.
-pub fn claude_code(config: Option<&Path>, root: &Path) -> Result<()> {
+pub(crate) fn claude_code(config: Option<&Path>, root: &Path) -> Result<()> {
     mcp(&root.join(MCP_FILE))?;
     hooks(&root.join(SETTINGS_FILE))?;
     attribution(&root.join(SETTINGS_FILE))?;

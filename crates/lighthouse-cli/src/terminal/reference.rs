@@ -14,20 +14,20 @@ use serde_json::Value;
 use crate::terminal::command::Cli;
 
 /// The command reference, under the docs directory.
-pub const CLI_DOC: &str = "cli.md";
+pub(crate) const CLI_DOC: &str = "cli.md";
 /// The tool reference, under the docs directory.
-pub const MCP_DOC: &str = "mcp.md";
+pub(crate) const MCP_DOC: &str = "mcp.md";
 /// Width the help is wrapped to in the reference, so that it does not depend
 /// on the terminal that generated it.
 const WIDTH: usize = 88;
 
 /// Writes the completions of `shell` to stdout.
-pub fn completions(shell: Shell) {
+pub(crate) fn completions(shell: Shell) {
     clap_complete::generate(shell, &mut Cli::command(), "lighthouse", &mut io::stdout());
 }
 
 /// The reference of every command: its long help, as `--help` prints it.
-pub fn cli() -> String {
+pub(crate) fn cli() -> String {
     let mut root = Cli::command();
     root.build();
     let mut out = format!(
@@ -77,7 +77,7 @@ fn commands(command: &Command, out: &mut String) {
 
 /// The reference of the tools: which command each is the twin of, what it may
 /// do to the world, its arguments and its result.
-pub fn mcp() -> String {
+pub(crate) fn mcp() -> String {
     let mut out = format!(
         "{NOTICE}\n\n# Tool reference\n\n\
          Generated from the tool definitions; \

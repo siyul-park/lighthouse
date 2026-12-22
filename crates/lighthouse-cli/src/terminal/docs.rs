@@ -23,7 +23,7 @@ struct Outputs {
     reference: BTreeSet<PathBuf>,
 }
 
-pub fn generate(config: Option<&Path>, reference: bool) -> Result<u8> {
+pub(crate) fn generate(config: Option<&Path>, reference: bool) -> Result<u8> {
     let Some(outputs) = outputs(config, reference)? else {
         return Ok(0);
     };
@@ -54,7 +54,7 @@ pub fn generate(config: Option<&Path>, reference: bool) -> Result<u8> {
     Ok(0)
 }
 
-pub fn check(config: Option<&Path>, reference: bool) -> Result<u8> {
+pub(crate) fn check(config: Option<&Path>, reference: bool) -> Result<u8> {
     let Some(outputs) = outputs(config, reference)? else {
         return Ok(0);
     };
@@ -82,7 +82,7 @@ pub fn check(config: Option<&Path>, reference: bool) -> Result<u8> {
 }
 
 /// The agent skill of this project: its catalog and configuration.
-pub fn skill_text(config: Option<&Path>) -> Result<String> {
+pub(crate) fn skill_text(config: Option<&Path>) -> Result<String> {
     skill_for(&Session::load_or_default(config)?)
 }
 

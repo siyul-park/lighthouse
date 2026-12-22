@@ -12,7 +12,7 @@ const ENV: &str = "LIGHTHOUSE_COLOR";
 
 /// The colour choice from the arguments (the flag wins) or the environment;
 /// `auto` when neither names a valid one.
-pub fn choice(args: &[OsString]) -> ColorChoice {
+pub(crate) fn choice(args: &[OsString]) -> ColorChoice {
     let named = flag(args).or_else(|| std::env::var(ENV).ok());
     named
         .and_then(|name| ColorChoice::from_str(&name, true).ok())

@@ -15,7 +15,7 @@ use crate::terminal::Result;
 
 /// Validates the documents under `paths`; the project's configuration and
 /// local rules when there are none. Returns 1 when anything is wrong.
-pub fn validate(config: Option<&Path>, paths: &[PathBuf], examples: bool) -> Result<u8> {
+pub(crate) fn validate(config: Option<&Path>, paths: &[PathBuf], examples: bool) -> Result<u8> {
     let root = lighthouse_session::project_root(config)?;
     // The documents under check may be the very ones that do not load.
     let session = match Session::load_or_default(config) {
@@ -54,7 +54,7 @@ pub fn validate(config: Option<&Path>, paths: &[PathBuf], examples: bool) -> Res
 
 /// Prints one schema, lists the kinds, or with `write` writes every schema
 /// into a directory.
-pub fn schema(kind: Option<&str>, write: Option<&Path>) -> Result<u8> {
+pub(crate) fn schema(kind: Option<&str>, write: Option<&Path>) -> Result<u8> {
     if let Some(dir) = write {
         fs::create_dir_all(dir)?;
         for (kind, schema) in all_schemas() {

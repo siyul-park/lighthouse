@@ -21,7 +21,7 @@ const VERSION: &str = match option_env!("LIGHTHOUSE_VERSION") {
 
 #[derive(Debug, Parser)]
 #[command(name = "lighthouse", version = VERSION, about = "Design-quality linter")]
-pub struct Cli {
+pub(crate) struct Cli {
     /// The project file; the project root is then the current directory.
     #[arg(long, global = true, env = "LIGHTHOUSE_CONFIG", value_name = "FILE")]
     pub config: Option<PathBuf>,
@@ -39,7 +39,7 @@ pub struct Cli {
 }
 
 #[derive(Debug, Subcommand)]
-pub enum Command {
+pub(crate) enum Command {
     #[command(flatten)]
     Surface(Action),
     /// Manage the result cache in `.lighthouse/cache`.
@@ -141,13 +141,13 @@ pub enum Command {
 
 /// The coding agents Lighthouse sets up and answers the hooks of.
 #[derive(Debug, Clone, Copy, ValueEnum)]
-pub enum Agent {
+pub(crate) enum Agent {
     ClaudeCode,
 }
 
 /// The shells `completions` writes for.
 #[derive(Debug, Clone, Copy, ValueEnum)]
-pub enum CompletionShell {
+pub(crate) enum CompletionShell {
     Bash,
     Zsh,
     Fish,
@@ -166,7 +166,7 @@ impl From<CompletionShell> for Shell {
 }
 
 #[derive(Debug, Subcommand)]
-pub enum InternalCommand {
+pub(crate) enum InternalCommand {
     /// Forward a loopback port to the proxy socket of the sandbox, then run
     /// the program with everything after `--`.
     Bridge {
@@ -178,7 +178,7 @@ pub enum InternalCommand {
 }
 
 #[derive(Debug, Subcommand)]
-pub enum ServeCommand {
+pub(crate) enum ServeCommand {
     /// End the server of the project.
     Stop,
     /// Say whether a server answers for the project.
@@ -186,7 +186,7 @@ pub enum ServeCommand {
 }
 
 #[derive(Debug, Subcommand)]
-pub enum CacheCommand {
+pub(crate) enum CacheCommand {
     /// Delete the result cache and what the language plugins keep in it.
     ///
     /// Nothing but time is lost: the next check fills it again.
@@ -194,7 +194,7 @@ pub enum CacheCommand {
 }
 
 #[derive(Debug, Subcommand)]
-pub enum SpecCommand {
+pub(crate) enum SpecCommand {
     /// Check every spec document under PATHS against its schema and the rest.
     ///
     /// Default PATHS: the project's configuration and `.lighthouse/rules`.
@@ -212,7 +212,7 @@ pub enum SpecCommand {
 }
 
 #[derive(Debug, Subcommand)]
-pub enum DocsCommand {
+pub(crate) enum DocsCommand {
     /// Write the documents the project configures in `[[spec.docs]]`.
     Generate {
         /// Also write Lighthouse's own reference: the rule pages, the command

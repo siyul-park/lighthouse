@@ -91,7 +91,7 @@ pub(super) struct RuleTested {
 }
 
 /// `rule list`.
-pub fn list(ctx: &Context, args: &RuleListArgs, format: Format) -> Result<Reply> {
+pub(crate) fn list(ctx: &Context, args: &RuleListArgs, format: Format) -> Result<Reply> {
     let session = ctx.session()?;
     let registry = session.in_process_registry()?;
     let enabled = active_rules(&session)?;
@@ -140,7 +140,7 @@ pub fn list(ctx: &Context, args: &RuleListArgs, format: Format) -> Result<Reply>
 }
 
 /// `rule show`.
-pub fn show(ctx: &Context, args: &RuleShowArgs, format: Format) -> Result<Reply> {
+pub(crate) fn show(ctx: &Context, args: &RuleShowArgs, format: Format) -> Result<Reply> {
     let session = ctx.session()?;
     let registry = session.in_process_registry()?;
     let mut markdown = explain(&session.catalog, &registry, &args.id)?;
@@ -187,21 +187,24 @@ pub fn show(ctx: &Context, args: &RuleShowArgs, format: Format) -> Result<Reply>
 }
 
 /// `rule create`: `document` is YAML or JSON text.
-pub fn create(ctx: &Context, document: &str, format: Format) -> Result<Reply> {
+pub(crate) fn create(ctx: &Context, document: &str, format: Format) -> Result<Reply> {
     write(ctx, document, format, create_rule)
 }
 
 /// A document `create` or `update` refused for the contradictions it makes
 /// is a finding of the check, with its exit code: the reply of the command.
 /// Any other failure is as it was.
-pub fn refusal(error: Box<dyn std::error::Error + Send + Sync>, format: Format) -> Result<Reply> {
+pub(crate) fn refusal(
+    error: Box<dyn std::error::Error + Send + Sync>,
+    format: Format,
+) -> Result<Reply> {
     let refused = error.downcast::<Refused>()?;
     let reply = Reply::data(format, &refused.check, || format!("{refused}\n"))?;
     Ok(reply.with_code(FOUND))
 }
 
 /// `rule signals`.
-pub fn signals(ctx: &Context, args: &RuleSignalsArgs, format: Format) -> Result<Reply> {
+pub(crate) fn signals(ctx: &Context, args: &RuleSignalsArgs, format: Format) -> Result<Reply> {
     let report = signal::report(&ctx.session()?, args.all, args.limit)?;
     Reply::data(format, &report, || {
         let mut out = String::new();
@@ -243,7 +246,7 @@ pub fn signals(ctx: &Context, args: &RuleSignalsArgs, format: Format) -> Result<
 }
 
 /// `rule signal dismiss`.
-pub fn dismiss(ctx: &Context, args: &SignalDismissArgs, format: Format) -> Result<Reply> {
+pub(crate) fn dismiss(ctx: &Context, args: &SignalDismissArgs, format: Format) -> Result<Reply> {
     let by = ctx.attribution(args.attributed.attributed_to.as_deref())?;
     let dismissed = signal::dismiss(&ctx.session()?, &args.id, &args.reason, &by)?;
     Reply::data(format, &dismissed, || {
@@ -252,12 +255,12 @@ pub fn dismiss(ctx: &Context, args: &SignalDismissArgs, format: Format) -> Resul
 }
 
 /// `rule update`: `document` is YAML or JSON text.
-pub fn update(ctx: &Context, document: &str, format: Format) -> Result<Reply> {
+pub(crate) fn update(ctx: &Context, document: &str, format: Format) -> Result<Reply> {
     write(ctx, document, format, replace_rule)
 }
 
 /// The text of the document a command line names: a file, or `-` for stdin.
-pub fn read_document(source: &str) -> Result<String> {
+pub(crate) fn read_document(source: &str) -> Result<String> {
     if source == "-" {
         let mut text = String::new();
         stdin().read_to_string(&mut text)?;
@@ -267,7 +270,7 @@ pub fn read_document(source: &str) -> Result<String> {
 }
 
 /// `rule ask`: `args.edit` is the text of the diff.
-pub fn ask(ctx: &Context, args: &RuleAskArgs, format: Format) -> Result<Reply> {
+pub(crate) fn ask(ctx: &Context, args: &RuleAskArgs, format: Format) -> Result<Reply> {
     let session = ctx.session()?;
     let question = WhatIf {
         edit: &args.edit,
@@ -293,7 +296,7 @@ pub fn ask(ctx: &Context, args: &RuleAskArgs, format: Format) -> Result<Reply> {
 
 /// What `rule check` checks: a document from a file or stdin (`-`), or a
 /// rule of the catalog by its id. A name that is both is refused.
-pub fn target(ctx: &Context, source: &str) -> Result<Target> {
+pub(crate) fn target(ctx: &Context, source: &str) -> Result<Target> {
     if source == "-" {
         return document(&read_document(source)?);
     }
@@ -313,21 +316,26 @@ pub fn target(ctx: &Context, source: &str) -> Result<Target> {
 }
 
 /// The document of `text`, YAML or JSON.
-pub fn document(text: &str) -> Result<Target> {
+pub(crate) fn document(text: &str) -> Result<Target> {
     serde_norway::from_str(text)
         .map(Target::Document)
         .map_err(|e| format!("the document is not valid YAML or JSON: {e}").into())
 }
 
 /// `rule check`.
-pub fn check(ctx: &Context, target: Target, detail: Detail, format: Format) -> Result<Reply> {
+pub(crate) fn check(
+    ctx: &Context,
+    target: Target,
+    detail: Detail,
+    format: Format,
+) -> Result<Reply> {
     let checked = consistency::check_rule(&ctx.session()?, target, detail.into())?;
     let code = checked.code();
     Ok(Reply::data(format, &checked, || checked_text(&checked))?.with_code(code))
 }
 
 /// `rule test`.
-pub fn test(ctx: &Context, args: &RuleTestArgs, format: Format) -> Result<Reply> {
+pub(crate) fn test(ctx: &Context, args: &RuleTestArgs, format: Format) -> Result<Reply> {
     let session = ctx.session()?;
     let ran = test_rules(&session, &args.rule, args.language.as_deref(), args.jobs)?;
     let report = RuleTested {
@@ -378,7 +386,7 @@ pub fn test(ctx: &Context, args: &RuleTestArgs, format: Format) -> Result<Reply>
 }
 
 /// `rule eval`.
-pub fn eval(ctx: &Context, args: &RuleEvalArgs, format: Format) -> Result<Reply> {
+pub(crate) fn eval(ctx: &Context, args: &RuleEvalArgs, format: Format) -> Result<Reply> {
     let report = model::eval(&EvalRequest {
         rule: args.id.clone(),
         labelling: args.labels.resolve(ctx, Some(&args.id))?,

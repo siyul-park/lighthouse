@@ -62,7 +62,7 @@ pub(super) struct JudgmentHistory {
 }
 
 /// `review list`.
-pub fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Result<Reply> {
+pub(crate) fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Result<Reply> {
     let root = ctx.root()?;
     let query = Query {
         rules: args.rule.clone(),
@@ -141,7 +141,7 @@ pub fn list(ctx: &Context, args: &ReviewListArgs, format: Format) -> Result<Repl
 }
 
 /// `review show`.
-pub fn show(ctx: &Context, args: &ReviewShowArgs, format: Format) -> Result<Reply> {
+pub(crate) fn show(ctx: &Context, args: &ReviewShowArgs, format: Format) -> Result<Reply> {
     let session = ctx.session()?;
     let shown = review::show_with_brief(
         &ctx.root()?,
@@ -153,7 +153,7 @@ pub fn show(ctx: &Context, args: &ReviewShowArgs, format: Format) -> Result<Repl
 }
 
 /// `review history`.
-pub fn history(ctx: &Context, args: &FingerprintArgs, format: Format) -> Result<Reply> {
+pub(crate) fn history(ctx: &Context, args: &FingerprintArgs, format: Format) -> Result<Reply> {
     let events = review::history(&ctx.root()?, &args.fingerprint)?;
     let notes = if events.is_empty() {
         vec![format!("no judgments recorded for {}", args.fingerprint)]
@@ -174,7 +174,7 @@ pub fn history(ctx: &Context, args: &FingerprintArgs, format: Format) -> Result<
 }
 
 /// `review prune`.
-pub fn prune(ctx: &Context, older_than: Option<u32>) -> Result<Reply> {
+pub(crate) fn prune(ctx: &Context, older_than: Option<u32>) -> Result<Reply> {
     let removed = review::prune(&ctx.root()?, older_than)?;
     Ok(Reply::text(format!(
         "removed {removed} unreviewed finding(s) that are resolved or inactive\n"
@@ -182,20 +182,20 @@ pub fn prune(ctx: &Context, older_than: Option<u32>) -> Result<Reply> {
 }
 
 /// `review accept`.
-pub fn accept(ctx: &Context, args: &ReviewAcceptArgs, format: Format) -> Result<Reply> {
+pub(crate) fn accept(ctx: &Context, args: &ReviewAcceptArgs, format: Format) -> Result<Reply> {
     let recorded = review::accept(&ctx.root()?, &ctx.session()?, &args.judgment(ctx)?)?;
     reply_of(&recorded, format)
 }
 
 /// `review convert`.
-pub fn convert(ctx: &Context, args: &ReviewConvertArgs, format: Format) -> Result<Reply> {
+pub(crate) fn convert(ctx: &Context, args: &ReviewConvertArgs, format: Format) -> Result<Reply> {
     let by = ctx.attribution(Some(&args.attributed_to))?;
     let done = lighthouse_session::convert(&ctx.session()?, &by, head(&ctx.root()?))?;
     Reply::data(format, &done, || converted_text(&done))
 }
 
 /// `review resolve`.
-pub fn resolve(ctx: &Context, args: &ReviewResolveArgs, format: Format) -> Result<Reply> {
+pub(crate) fn resolve(ctx: &Context, args: &ReviewResolveArgs, format: Format) -> Result<Reply> {
     let judgment = args.judgment(ctx)?;
     let session = judgment
         .suppress

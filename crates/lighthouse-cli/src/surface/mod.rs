@@ -20,4 +20,4 @@ pub mod tools;
 pub use commands::{Action, run};
 pub use reply::{Caller, Context, Reply};
 
-pub use lighthouse_model::Result;
+use lighthouse_model::Result;
