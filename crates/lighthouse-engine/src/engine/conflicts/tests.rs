@@ -4,7 +4,7 @@ use lighthouse_spec::Catalog;
 use lighthouse_test_support::{bundled, cel};
 
 use super::{
-    Conflicts, Contradicted, Found, Gaps, contradicted, declared::candidates,
+    Conflicts, Contradicted, Found, Gaps, contradicted, declared::candidates, id_of,
     proven::incomplete_entries, resolver,
 };
 use crate::{Basis, Contradiction, Shape, Single, Verdict, Witness};
@@ -85,28 +85,6 @@ fn a_member_that_supersedes_another_settles_the_contradiction() {
     let settles = |ids: [&'static str; 2]| resolver(&local, &ids.map(get)).map(|d| d.id());
     assert_eq!(settles(["local/old", "local/new"]), Some("local/new"));
     assert_eq!(settles(["local/other", "local/old"]), None);
-}
-
-#[test]
-fn conflicts() {
-    let catalog = std::sync::Arc::new(bundled().clone());
-
-    let found = Conflicts::new(catalog, std::sync::Arc::new(|_| true));
-
-    assert!(found.catalog.rule(FIRST).is_some());
-}
-
-#[test]
-fn conflicts_new_holds_the_rules_the_given_test_accepts() {
-    let catalog = std::sync::Arc::new(bundled().clone());
-    let only_first = |rule: &lighthouse_spec::Rule| rule.id() == FIRST;
-
-    let found = Conflicts::new(catalog, std::sync::Arc::new(only_first));
-
-    let first = found.catalog.rule(FIRST).unwrap();
-    let second = found.catalog.rule(SECOND).unwrap();
-    assert!((found.orders)(first));
-    assert!(!(found.orders)(second));
 }
 
 #[test]
@@ -209,24 +187,6 @@ fn everything() -> Conflicts {
 }
 
 #[test]
-fn found() {
-    let found = Found {
-        contradicted: vec![told(&[FIRST, SECOND])],
-        lost: Vec::new(),
-        incomplete: Vec::new(),
-        bounded: None,
-    };
-
-    assert_eq!(found.contradicted.len(), 1);
-    assert!(found.lost_notice("go").is_none());
-}
-
-#[test]
-fn conflicts_catalog() {
-    assert!(everything().catalog.rule(FIRST).is_some());
-}
-
-#[test]
 fn conflicts_orders() {
     let only_first = |rule: &lighthouse_spec::Rule| rule.id() == FIRST;
     let found = Conflicts::new(
@@ -279,11 +239,6 @@ fn found_lost_notice() {
         .lost_notice("go")
         .is_none()
     );
-}
-
-#[test]
-fn gaps() {
-    assert!(Gaps::default().notice().is_none());
 }
 
 #[test]
@@ -351,9 +306,8 @@ fn a_verdict_is_told_by_the_sorted_ids_of_its_rules() {
 
 #[test]
 fn a_rule_is_told_by_its_id_and_by_its_key_only_when_it_has_no_id() {
-    let conflicts = everything();
     let first = bundled().rule(FIRST).unwrap();
 
-    assert_eq!(conflicts.id_of(first.key()), FIRST);
-    assert_eq!(conflicts.id_of("unknown-key"), "unknown-key");
+    assert_eq!(id_of(bundled(), first.key()), FIRST);
+    assert_eq!(id_of(bundled(), "unknown-key"), "unknown-key");
 }

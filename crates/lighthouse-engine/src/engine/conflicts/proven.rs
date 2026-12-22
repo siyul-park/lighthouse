@@ -83,7 +83,7 @@ fn own_rules<'c>(conflicts: &'c Conflicts, documents: &[Document]) -> BTreeSet<&
         .iter()
         .filter(|d| d.kind == "Rule")
         .filter_map(|d| conflicts.catalog.rule(&d.name))
-        .filter(|rule| (conflicts.orders)(rule))
+        .filter(|rule| conflicts.orders(rule))
         .map(Rule::key)
         .collect()
 }

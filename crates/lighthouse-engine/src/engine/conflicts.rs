@@ -136,7 +136,7 @@ impl Conflicts {
                         && self
                             .catalog
                             .rule(id)
-                            .is_some_and(|rule| rule.applies_to(&file.lang) && (self.orders)(rule))
+                            .is_some_and(|rule| rule.applies_to(&file.lang) && self.orders(rule))
                 })
                 .map(|(id, c)| (id.clone(), c.clone()))
                 .collect();
@@ -162,7 +162,7 @@ impl Conflicts {
             Basis::Incomplete(reasons) => (
                 reasons
                     .iter()
-                    .map(|reason| reason.told(&|key| self.id_of(key)))
+                    .map(|reason| reason.told(&|key| id_of(&self.catalog, key)))
                     .collect(),
                 None,
             ),
@@ -191,12 +191,6 @@ impl Conflicts {
                 bounded: None,
             },
         }
-    }
-
-    /// The id of the rule the search holds by `key`, as its findings
-    /// show it; the key itself when the catalog has no such rule.
-    fn id_of(&self, key: &str) -> String {
-        find(&self.catalog, key).map_or_else(|| key.to_owned(), |d| d.id().to_owned())
     }
 
     /// What the search finds among the order rules of a cell of the project.
@@ -410,6 +404,12 @@ impl Engine {
     }
 }
 
+/// The id of the rule the search holds by `key`, as its findings show it; the
+/// key itself when the catalog has no such rule.
+fn id_of(catalog: &Catalog, key: &str) -> String {
+    find(catalog, key).map_or_else(|| key.to_owned(), |d| d.id().to_owned())
+}
+
 /// The rule of the catalog the search holds by `key`.
 fn find<'c>(catalog: &'c Catalog, key: &str) -> Option<&'c spec::Rule> {
     catalog.rules().find(|d| d.key() == key)
@@ -464,12 +464,7 @@ fn contradicted(
 /// The witness as a rule reads it: the shape in words, who flags each
 /// arrangement, and the order each rule forces.
 fn witness(catalog: &Catalog, witness: &Witness) -> Value {
-    let name = |key: &String| {
-        catalog
-            .rules()
-            .find(|d| d.key() == key)
-            .map_or_else(|| key.clone(), |d| d.id().to_owned())
-    };
+    let name = |key: &String| id_of(catalog, key);
     let letter = |at: usize| char::from(b'A' + u8::try_from(at % 26).unwrap_or(0));
     json!({
         "shape": witness.shape.describe(),
