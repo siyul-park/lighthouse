@@ -42,7 +42,7 @@ impl<'a> Local<'a> {
                 .into_iter()
                 .map(|(_, reads)| (class_of(&reads), reads))
                 .collect(),
-            indexes: Computed::new(model, ws),
+            indexes: Computed::new(model),
             natives: Mutex::default(),
         }
     }

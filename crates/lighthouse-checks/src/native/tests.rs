@@ -52,7 +52,7 @@ fn project() -> Project {
 fn the_builder_emits_exactly_the_table_for_a_file_and_a_comment() {
     let project = project();
     let ws = Workspace::new(".");
-    let indexes = Computed::new(&project, &ws);
+    let indexes = Computed::new(&project);
     let reads = Reads {
         dynamic: true,
         related: vec![lighthouse_plugin::Level {

@@ -523,16 +523,6 @@
       "additionalProperties": true,
       "description": "The options of one language.",
       "properties": {
-        "constructorPrefixes": {
-          "description": "The name prefixes that make a function a constructor in this\nlanguage, replacing what its provider declares. Every rule that\ntells a constructor apart shares them.",
-          "items": {
-            "type": "string"
-          },
-          "type": [
-            "array",
-            "null"
-          ]
-        },
         "testNaming": {
           "anyOf": [
             {
@@ -598,7 +588,7 @@
           "additionalProperties": {
             "$ref": "#/$defs/ProjectLanguage"
           },
-          "description": "Options per language id; `constructorPrefixes` is the host's, the rest\ngoes to the language's provider.",
+          "description": "Options per language id: `testNaming` is the host's, the rest goes to\nthe language's provider.",
           "type": "object"
         },
         "models": {

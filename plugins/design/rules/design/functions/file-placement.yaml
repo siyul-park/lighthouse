@@ -9,12 +9,11 @@ spec:
   context: >-
     A private free function whose uses lie mostly in one other file of its own
     module may be misfiled: a helper lives with what it serves, in a file that
-    already exists (a new file would be a split for order). The candidate is chosen
-    by the placement attribute: the file of the module whose symbols the function uses
-    most, which has to hold at least three of them and more than the function's own
-    file. A function whose module is wrong or that is a method of a type in the
-    module is the coarser rules' (`design/module-placement`,
-    `design/prefer-method`). A model judges the candidates.
+    already exists (a new file would be a split for order). The candidate is a
+    function that production code of another file calls and that uses at least
+    three symbols of one other file of its module, more than of its own. A method
+    of a type in all but name is `design/prefer-method`'s. A model judges the
+    candidates.
 
     The deterministic check measured far below the precision a rule needs: all 25
     findings of minivm, cel, qlbridge and this repository were labelled and none is
@@ -27,6 +26,7 @@ spec:
     check deterministic. A misfiled function keeps its order findings.
   scope:
     subject: symbol
+    examples: exclude
   languages:
     go: {}
     rust: {}
@@ -35,8 +35,17 @@ spec:
   severity: info
   check:
     type: model
+    select: symbol
+    variables:
+    - name: used
+      expression: object.uses.filter(u, !u.test && !u.generated && u.module == object.module).map(u, u.file)
+    - name: here
+      expression: size(variables.used.filter(f, f == object.file))
     where: >-
-      object.func != null && size(object.func.placement.file) > 0 && object.func.placement.file.misfiled && object.func.placement.file.uses >= 3
+      object.func != null && object.movable && object.func.statements >= 3 && object.implied_owner == null
+        && object.callers.exists(c, !c.test && c.file != object.file)
+        && variables.used.distinct().exists(f,
+             size(variables.used.filter(g, g == f)) >= 3 && size(variables.used.filter(g, g == f)) > variables.here)
   provenance:
     wasDerivedFrom:
     - Martin, Clean Code (2008), G17 Misplaced Responsibility

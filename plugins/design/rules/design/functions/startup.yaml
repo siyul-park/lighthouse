@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../../schema/attribute.schema.json
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: design/startup }
+spec:
+  subject: symbol
+  field: startup
+  description: >-
+    Whether a function belongs to the start of a program: its module is the main
+    one or the root of a binary, or an initializer calls it.
+  value:
+    type: cel
+    expression: >-
+      object.kind == 'function'
+        && ((has(request.module) && regex.matches(request.module.name, '(^|/)main$'))
+          || (object.module.contains('[bin:') && !object.module.contains('/'))
+          || object.callers.exists(c, c.kind == 'var' || (c.kind == 'function' && c.name == 'init')))

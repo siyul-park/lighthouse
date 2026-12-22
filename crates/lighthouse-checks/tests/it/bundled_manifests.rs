@@ -86,7 +86,8 @@ fn checks_all() {
 }
 
 /// A pool of a few workers: one that makes the bundled catalog on demand
-/// while the others wait for it can steal a pack that asks for it too.
+/// while the others wait for it can steal a pack that asks for it too. A wait
+/// for itself never ends, so the limit is far above what a loaded machine needs.
 #[test]
 fn a_registry_of_a_merged_catalog_over_a_fresh_composition_does_not_wait_for_itself() {
     let pool = rayon::ThreadPoolBuilder::new()
@@ -110,7 +111,7 @@ fn a_registry_of_a_merged_catalog_over_a_fresh_composition_does_not_wait_for_its
         let _ = done.send(built);
     });
 
-    let result = built.recv_timeout(std::time::Duration::from_secs(60));
+    let result = built.recv_timeout(std::time::Duration::from_secs(600));
 
     assert_eq!(result, Ok(true), "the registry was not built in time");
 }

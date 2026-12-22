@@ -11,7 +11,7 @@ use std::{
 };
 
 use lighthouse_model::ucm::{Model, Symbol, SymbolId};
-use lighthouse_plugin::{Error, Queries, Workspace};
+use lighthouse_plugin::{Error, Queries};
 
 use crate::{
     builder::{
@@ -20,7 +20,6 @@ use crate::{
         homonyms::names,
         imports::imports,
         parent::{Used, Uses, parents},
-        placement::placements,
         split::splits,
         tests,
         users::{Use, users},
@@ -39,7 +38,6 @@ pub const IMPORTS: &str = "imports";
 pub const TYPES: &str = "types";
 pub const PARENTS: &str = "parents";
 pub const SPLIT: &str = "split";
-pub const PLACEMENT: &str = "placement";
 pub const TESTS: &str = "tests";
 /// What a module is of itself, by its path.
 pub const MODULE: &str = "module";
@@ -61,8 +59,6 @@ pub trait Indexes {
     fn parent(&self, module: &str) -> Used;
     /// The split of a method.
     fn split(&self, id: &SymbolId) -> Option<Data>;
-    /// Where a free function belongs, by module, owner and file.
-    fn placement(&self, id: &SymbolId) -> Option<Data>;
     /// The symbols on a cycle of calls with `id`.
     fn call_cycle(&self, id: &SymbolId) -> Vec<String>;
     /// The modules holding tests of `module` or of one that holds it.
@@ -83,14 +79,12 @@ pub trait Indexes {
 /// The indexes made from a model, each when first asked for.
 pub struct Computed<'a> {
     model: &'a (dyn Model + Sync),
-    ws: &'a Workspace,
     users: OnceLock<BTreeMap<SymbolId, Vec<Use>>>,
     names: OnceLock<BTreeMap<String, Vec<SymbolId>>>,
     imports: OnceLock<BTreeMap<String, Vec<String>>>,
     types: OnceLock<BTreeMap<String, Vec<Data>>>,
     parents: OnceLock<Uses>,
     splits: OnceLock<BTreeMap<SymbolId, Data>>,
-    placements: OnceLock<BTreeMap<SymbolId, Data>>,
     tests: OnceLock<BTreeMap<String, Vec<String>>>,
     modules: OnceLock<BTreeMap<String, Data>>,
     call_cycles: OnceLock<BTreeMap<String, Vec<String>>>,
@@ -98,17 +92,15 @@ pub struct Computed<'a> {
 }
 
 impl<'a> Computed<'a> {
-    pub fn new(model: &'a (dyn Model + Sync), ws: &'a Workspace) -> Self {
+    pub fn new(model: &'a (dyn Model + Sync)) -> Self {
         Self {
             model,
-            ws,
             users: OnceLock::new(),
             names: OnceLock::new(),
             imports: OnceLock::new(),
             types: OnceLock::new(),
             parents: OnceLock::new(),
             splits: OnceLock::new(),
-            placements: OnceLock::new(),
             tests: OnceLock::new(),
             modules: OnceLock::new(),
             call_cycles: OnceLock::new(),
@@ -148,13 +140,6 @@ impl Indexes for Computed<'_> {
 
     fn split(&self, id: &SymbolId) -> Option<Data> {
         let index = self.splits.get_or_init(|| splits(self.model));
-        index.get(id).cloned()
-    }
-
-    fn placement(&self, id: &SymbolId) -> Option<Data> {
-        let index = self
-            .placements
-            .get_or_init(|| placements(self.model, self, self.ws));
         index.get(id).cloned()
     }
 
@@ -221,7 +206,6 @@ impl Computed<'_> {
         });
         Some(match kind {
             SPLIT => Arc::new(self.split(&id)),
-            PLACEMENT => Arc::new(self.placement(&id)),
             CALL_CYCLES => Arc::new(self.call_cycle(&id)),
             _ => return None,
         })
@@ -320,10 +304,6 @@ impl Indexes for Queried<'_> {
 
     fn split(&self, id: &SymbolId) -> Option<Data> {
         self.pull(SPLIT, id.as_str())
-    }
-
-    fn placement(&self, id: &SymbolId) -> Option<Data> {
-        self.pull(PLACEMENT, id.as_str())
     }
 
     fn call_cycle(&self, id: &SymbolId) -> Vec<String> {

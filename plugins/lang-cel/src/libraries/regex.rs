@@ -24,7 +24,7 @@ use cel::{
 };
 use std::{
     collections::HashMap,
-    sync::{Mutex, OnceLock, PoisonError},
+    sync::{Arc, Mutex, OnceLock, PoisonError},
 };
 
 use lighthouse_plugin::{Function, Overload, Precedence};
@@ -236,21 +236,23 @@ fn matched<'t>(regex: &Regex, found: &Captures<'t>) -> &'t str {
     found.get(group).map_or("", |m| m.as_str())
 }
 
-fn compile(function: &str, pattern: &CelString<'_>) -> Result<Regex, ExecutionError> {
-    static COMPILED: OnceLock<Mutex<HashMap<String, Regex>>> = OnceLock::new();
+/// The compiled `pattern`, shared: a clone of a `Regex` starts without the
+/// scratch space of its matches and allocates it anew.
+fn compile(function: &str, pattern: &CelString<'_>) -> Result<Arc<Regex>, ExecutionError> {
+    static COMPILED: OnceLock<Mutex<HashMap<String, Arc<Regex>>>> = OnceLock::new();
     let cache = COMPILED.get_or_init(Mutex::default);
     let mut cache = cache.lock().unwrap_or_else(PoisonError::into_inner);
     if let Some(found) = cache.get(pattern.inner()) {
-        return Ok(found.clone());
+        return Ok(Arc::clone(found));
     }
-    let regex = Regex::new(pattern.inner()).map_err(|e| {
+    let regex = Arc::new(Regex::new(pattern.inner()).map_err(|e| {
         ExecutionError::function_error(function, format!("invalid regex string: {e}"))
-    })?;
+    })?);
     // Keep long-lived MCP processes bounded when projects supply distinct patterns.
     const MAX_CACHED: usize = 256;
     if cache.len() >= MAX_CACHED {
         cache.clear();
     }
-    cache.insert(pattern.inner().to_string(), regex.clone());
+    cache.insert(pattern.inner().to_string(), Arc::clone(&regex));
     Ok(regex)
 }

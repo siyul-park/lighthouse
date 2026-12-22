@@ -220,7 +220,7 @@ spec:
           request.file.layout.blocks == 'kind' ? variables.words[1] + ' come ' + variables.words[2]
           : 'it goes in ' + variables.owner_name + "'s block " + variables.words[2]
     # `design/prefer-method` reports a method in all but name; its order waits.
-    where: size(variables.report) > 0 && !(object.func != null && object.func.placement.level == 'owner')
+    where: size(variables.report) > 0 && object.implied_owner == null
     message: >-
       {{ (variables.report[0][4]
          ? 'constructor ' + object.name + ' must precede the other methods of its type, such as '

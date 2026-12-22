@@ -11,6 +11,7 @@ use std::{
     time::Instant,
 };
 
+use cel::common::types::CelNull;
 use cel::{Program, common::value::Val};
 use lighthouse_graph::{Durability, Error, Graph, Input, Query, VERSION};
 use lighthouse_model::{
@@ -19,7 +20,9 @@ use lighthouse_model::{
 };
 use lighthouse_plugin::{Queries, Reads, Runtime, Text};
 use lighthouse_protocol::hash;
-use lighthouse_spec::{Attribute, AttributeRef, AttributeSubject, AttributeValue, Catalog};
+use lighthouse_spec::{
+    Attribute, AttributeParams, AttributeRef, AttributeSubject, AttributeValue, Catalog,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -39,10 +42,18 @@ use crate::{
 /// The kind a [`Queries`] answers an attribute by.
 pub const KIND: &str = "attribute";
 
-/// What the project configures of the params of an attribute at a file, by
-/// `<id>\0<file>`: as the engine resolved them there. Set for every file a
-/// reader judges; a value asked without them is an error.
-pub static ATTRIBUTE_PARAMS: Input<String, Options> = Input::new("attribute-params");
+/// The configuration in force at a file of the project, by path: the key of its
+/// params. Set for every file, judged or not, for a relation may lead to any.
+pub static ATTRIBUTE_CONFIGURATION: Input<String, String> = Input::new("attribute-configuration");
+/// The params of attributes by id, as the engine resolved them, once for each
+/// distinct configuration.
+pub static ATTRIBUTE_CONFIGURATIONS: Input<String, AttributeParams> =
+    Input::new("attribute-configurations");
+/// The params of an attribute at a file: what of the configuration there is
+/// its own, so that setting another's leaves its values as they are. A file
+/// without a configuration is an error.
+pub static ATTRIBUTE_PARAMS: Query<(String, String), Options> =
+    Query::new("attribute-params", configured);
 /// What the values of an attribute depend on besides the code and the params:
 /// all its blocks and what the attribute means in each language, by id. It is
 /// read before the language of a file is looked at, so adding a block for a
@@ -79,6 +90,7 @@ impl Attributes {
     /// Tells `graph` what each block of the attributes reads.
     pub(crate) fn declare(&self, graph: &mut Graph) -> Result<(), Error> {
         ATTRIBUTE.register(graph)?;
+        ATTRIBUTE_PARAMS.register(graph)?;
         for (id, attribute) in &self.compiled {
             for (_, block) in attribute.blocks() {
                 graph.set_input(
@@ -328,14 +340,29 @@ pub fn key(id: &str, file: &Path) -> String {
     subject_key(id, &slashed(file))
 }
 
-/// Sets what the project configures of the params of `id` at `file`.
-pub fn set_params(graph: &mut Graph, id: &str, file: &Path, params: Options) -> Result<(), Error> {
+/// Sets the params of attributes in force at each of `files`.
+pub fn set_params(
+    graph: &mut Graph,
+    files: &[&Path],
+    params: AttributeParams,
+) -> Result<(), Error> {
+    let bytes = serde_json::to_vec(&params).map_err(|e| Error::Incomplete(e.to_string()))?;
+    let configuration = hash::sha256(bytes);
     graph.set_input(
-        &ATTRIBUTE_PARAMS,
-        &key(id, file),
+        &ATTRIBUTE_CONFIGURATIONS,
+        &configuration,
         params,
         Durability::Volatile,
-    )
+    )?;
+    for file in files {
+        graph.set_input(
+            &ATTRIBUTE_CONFIGURATION,
+            &slashed(file),
+            configuration.clone(),
+            Durability::Volatile,
+        )?;
+    }
+    Ok(())
 }
 
 /// The values of attribute `id` in `file`, as the graph holds them.
@@ -412,7 +439,7 @@ pub(crate) fn subject(
 ) -> Option<Subject> {
     let native = natives.at(place)?.native()?;
     Some(if reads_nodes(deps) {
-        Subject::Made(node(native.json(), deps, id))
+        Subject::Made(overlaid(native, deps, id))
     } else {
         Subject::Held(Arc::clone(natives), place)
     })
@@ -480,24 +507,49 @@ fn reads_nodes(deps: &Values) -> bool {
         .any(|(_, subject, _)| *subject != AttributeSubject::File)
 }
 
+/// The node `native` with the values of the attributes of `deps` that are its
+/// fields, made without the JSON form in between.
+fn overlaid(native: &Data, deps: &Values, id: &str) -> Var {
+    let cel::Value::Map(map) = native.cel() else {
+        return cel_var(&Value::Null);
+    };
+    let mut fields = (*map.map).clone();
+    for (field, value) in fields_of(deps, Some(id)) {
+        fields.insert(field.to_owned().into(), value.cel());
+    }
+    Var::try_from(cel::Value::Map(cel::objects::Map {
+        map: Arc::new(fields),
+    }))
+    .unwrap_or_else(|_| Box::new(CelNull))
+}
+
+/// The values of the attributes of `deps` that are fields of the node `id` (the
+/// file when `None`), by field.
+fn fields_of<'d>(
+    deps: &'d Values,
+    id: Option<&'d str>,
+) -> impl Iterator<Item = (&'d str, &'d Data)> {
+    deps.iter().filter_map(move |(field, subject, values)| {
+        let at = match (subject, id) {
+            (AttributeSubject::File, None) => "",
+            (AttributeSubject::File, Some(_)) | (_, None) => return None,
+            (_, Some(id)) => id,
+        };
+        let Evaluated::Valued(values) = values.as_ref() else {
+            return None;
+        };
+        Some((field.as_str(), values.get(at)?))
+    })
+}
+
 /// Puts the values of the attributes of `deps` that are fields of the node
 /// `id` (the file when `None`) into `value`.
 fn inject(value: &mut Value, deps: &Values, id: Option<&str>) {
     let Some(map) = value.as_object_mut() else {
         return;
     };
-    for (field, subject, values) in deps {
-        let at = match (subject, id) {
-            (AttributeSubject::File, None) => Some(""),
-            (AttributeSubject::File, Some(_)) | (_, None) => None,
-            (_, Some(id)) => Some(id),
-        };
-        let Evaluated::Valued(values) = values.as_ref() else {
-            continue;
-        };
-        if let Some(native) = at.and_then(|at| values.get(at)) {
-            map.insert(field.clone(), native.json());
-        }
+    for (field, data) in fields_of(deps, id) {
+        map.insert(field.to_owned(), data.json());
     }
 }
 
@@ -538,16 +590,10 @@ fn run(
         return Err(Stop::unprovided(format!("the revision of `{id}`")));
     }
     let path = std::path::Path::new(file);
-    // The params of a file are set for the files a rule judges; a relation may
-    // lead to any other, where an attribute without params has none to set.
-    let configured = match graph.input(&ATTRIBUTE_PARAMS, &key(id, path))? {
-        Some(configured) => configured,
-        None if attribute.attribute.params.is_none() => Arc::default(),
-        None => {
-            return Err(Stop::unprovided(format!(
-                "the params of `{id}` in `{file}`"
-            )));
-        }
+    // An attribute without params does not depend on the configuration.
+    let configured = match attribute.attribute.params {
+        Some(_) => graph.query(&ATTRIBUTE_PARAMS, &(id.to_owned(), file.to_owned()))?,
+        None => Arc::default(),
     };
     let ws = workspace(graph)?;
     let held = Held::default();
@@ -645,6 +691,17 @@ fn run(
         }
     }
     Ok(Evaluated::Valued(values))
+}
+
+fn configured(graph: &Graph, (id, file): &(String, String)) -> Result<Options, Error> {
+    let unprovided = || Error::Unprovided(format!("the params of `{id}` in `{file}`"));
+    let configuration = graph
+        .input(&ATTRIBUTE_CONFIGURATION, file)?
+        .ok_or_else(unprovided)?;
+    let params = graph
+        .input(&ATTRIBUTE_CONFIGURATIONS, &configuration)?
+        .ok_or_else(unprovided)?;
+    Ok(params.get(id).cloned().unwrap_or_default())
 }
 
 /// The file as an expression sees it, with the values of the attributes of

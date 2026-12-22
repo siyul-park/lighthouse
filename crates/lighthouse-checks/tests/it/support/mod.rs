@@ -122,6 +122,9 @@ pub struct World {
     pub naming: Option<Value>,
     /// The params the project sets for attributes: `{ "<id>": { "<param>": .. } }`.
     pub attributes: Option<Value>,
+    /// The params the project sets for attributes at the files a glob matches:
+    /// `(glob, { "<id>": { "<param>": .. } })`, in order.
+    pub overrides: Vec<(String, Value)>,
     /// Files of the project that are no code, by path.
     pub raw: BTreeMap<String, String>,
 }
@@ -599,13 +602,16 @@ impl World {
         root.insert("plugins".to_owned(), plugins.into());
         root.insert("rules".to_owned(), table.into());
         if let Some(attributes) = &self.attributes {
-            let mut set = toml::Table::new();
-            for (id, params) in attributes.as_object().unwrap() {
-                let mut setting = toml::Table::new();
-                setting.insert("params".to_owned(), toml::Value::try_from(params).unwrap());
-                set.insert(id.clone(), setting.into());
-            }
-            root.insert("attributes".to_owned(), set.into());
+            root.insert("attributes".to_owned(), attribute_settings(attributes));
+        }
+        if !self.overrides.is_empty() {
+            let overrides = self.overrides.iter().map(|(glob, attributes)| {
+                let mut table = toml::Table::new();
+                table.insert("files".to_owned(), vec![glob.clone()].into());
+                table.insert("attributes".to_owned(), attribute_settings(attributes));
+                toml::Value::Table(table)
+            });
+            root.insert("overrides".to_owned(), overrides.collect::<Vec<_>>().into());
         }
         if let Some(naming) = &self.naming {
             let mut wire = toml::Table::new();
@@ -739,6 +745,17 @@ impl World {
             })
             .collect()
     }
+}
+
+/// The `[attributes]` table that sets `attributes`.
+fn attribute_settings(attributes: &Value) -> toml::Value {
+    let mut set = toml::Table::new();
+    for (id, params) in attributes.as_object().unwrap() {
+        let mut setting = toml::Table::new();
+        setting.insert("params".to_owned(), toml::Value::try_from(params).unwrap());
+        set.insert(id.clone(), setting.into());
+    }
+    set.into()
 }
 
 /// A tester of the examples of `catalog` over registries from `fresh`, that

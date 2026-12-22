@@ -400,16 +400,36 @@ fn kept(
     attributes: &str,
     deadline: Option<std::time::Duration>,
 ) -> Run {
-    let rule = "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/long\nspec:\n  title: Long\n  context: A file is long.\n  scope: { subject: file }\n  requirement: A file MUST NOT be long.\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'request.file.size > 10'\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      attributes: { local/size: { scale: 3 } }\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
-    let local = Catalog::from_local(
-        BTreeMap::from([
-            ("size.yaml".to_owned(), attribute.to_owned()),
-            ("long.yaml".to_owned(), rule.to_owned()),
-            ("plain.yaml".to_owned(), PLAIN.to_owned()),
-        ]),
-        &lighthouse_test_support::cel(),
+    beside(
+        project,
+        cache,
+        attribute,
+        attributes,
+        deadline,
+        &[("plain.yaml", PLAIN)],
     )
-    .unwrap();
+}
+
+/// [`kept`] with the documents `others` in place of `local/plain`.
+fn beside(
+    project: &Path,
+    cache: &Path,
+    attribute: &str,
+    attributes: &str,
+    deadline: Option<std::time::Duration>,
+    others: &[(&str, &str)],
+) -> Run {
+    let rule = "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/long\nspec:\n  title: Long\n  context: A file is long.\n  scope: { subject: file }\n  requirement: A file MUST NOT be long.\n  severity: error\n  check:\n    type: cel\n    select: file\n    where: 'request.file.size > 10'\n    message: m\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      attributes: { local/size: { scale: 3 } }\n      files: [{ path: a.txt, body: x }]\n      expect: [{ line: 1 }]\n    - name: good\n      language: text\n      kind: valid\n      files: [{ path: a.txt, body: x }]\n";
+    let mut files = BTreeMap::from([
+        ("size.yaml".to_owned(), attribute.to_owned()),
+        ("long.yaml".to_owned(), rule.to_owned()),
+    ]);
+    files.extend(
+        others
+            .iter()
+            .map(|(name, text)| ((*name).to_owned(), (*text).to_owned())),
+    );
+    let local = Catalog::from_local(files, &lighthouse_test_support::cel()).unwrap();
     let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &local).unwrap();
     let mut registry = lighthouse_test_support::registry();
     lighthouse_checks::with_local(
@@ -460,6 +480,45 @@ fn spent(run: &Run) -> (usize, usize, usize) {
         run.timings.findings_run,
         run.timings.findings_green,
     )
+}
+
+#[test]
+fn configuring_one_attribute_does_not_evaluate_another_with_params_again() {
+    let (project, cache) = (project(), tempfile::tempdir().unwrap());
+    let attribute = size(&format!(
+        "  value:\n    type: cel\n    expression: '{TENFOLD}'\n"
+    ));
+    // `local/plain`, reading a second attribute that has params of its own.
+    let other = attribute
+        .replace("local/size", "local/other")
+        .replace("field: size", "field: other");
+    let reader = PLAIN.replace("request.file.lines > 5", "request.file.other > 100");
+    let others = [
+        ("other.yaml", other.as_str()),
+        ("plain.yaml", reader.as_str()),
+    ];
+    let run = |attributes: &str| {
+        beside(
+            project.path(),
+            cache.path(),
+            &attribute,
+            attributes,
+            None,
+            &others,
+        )
+    };
+
+    let cold = run("");
+    let configured = run("[attributes.\"local/size\"]\nparams = { scale = 3 }\n");
+
+    let other = |run: &Run| {
+        run.timings
+            .attributes
+            .get("local/other")
+            .map_or(0, |counter| counter.evaluations)
+    };
+    assert_eq!((spent(&cold), other(&cold)), ((1, 2, 0), 1));
+    assert_eq!((spent(&configured), other(&configured)), ((1, 1, 1), 0));
 }
 
 #[test]
@@ -613,4 +672,61 @@ fn a_warm_run_values_an_attribute_again_when_a_block_is_added_for_a_language_tha
 
     assert_eq!(without.diagnostics.len(), 0);
     assert_eq!(with.diagnostics.len(), 1);
+}
+
+/// The line of the one function `run` of a world whose caller, in a test file
+/// no rule of a plain scope judges, is flagged when `local/scaled` (its param
+/// `scale`, 1 by default) reads `scale` there.
+fn scaled_at_the_caller(world: &mut World, scale: u32) -> Vec<String> {
+    let attribute = "apiVersion: lighthouse/v1alpha1\nkind: Attribute\nmetadata:\n  name: local/scaled\nspec:\n  subject: symbol\n  field: scaled\n  description: The scale in force.\n  params:\n    properties:\n      scale: { type: integer, default: 1, description: A factor. }\n  value:\n    type: cel\n    expression: 'params.scale'\n";
+    let rule = format!(
+        "apiVersion: lighthouse/v1alpha1\nkind: Rule\nmetadata:\n  name: local/probe\nspec:\n  title: Probe\n  context: A probe.\n  scope: {{ subject: file }}\n  requirement: A probe MUST hold.\n  severity: error\n  check:\n    type: cel\n    select: function\n    where: 'object.callers.exists(c, c.scaled == {scale})'\n    message: '{{{{ object.name }}}}'\n  examples:\n    - name: bad\n      language: text\n      kind: invalid\n      files: [{{ path: a.txt, body: x }}]\n      expect: [{{ line: 1 }}]\n    - name: good\n      language: text\n      kind: valid\n      files: [{{ path: a.txt, body: x }}]\n"
+    );
+    let local = Catalog::from_local(
+        BTreeMap::from([
+            ("scaled.yaml".to_owned(), attribute.to_owned()),
+            ("probe.yaml".to_owned(), rule),
+        ]),
+        &lighthouse_test_support::cel(),
+    )
+    .unwrap();
+    let checks = Checks::new(&lighthouse_test_support::composition(), "local", &local).unwrap();
+    let catalog = Catalog::overlay(lighthouse_test_support::bundled(), &local).unwrap();
+    messages(&catalog, &checks, world).unwrap()
+}
+
+/// A world whose function `run` is called from a test file only.
+fn called_from_a_test() -> World {
+    let mut w = World::default();
+    w.files.insert("m/a_test.ucm".to_owned(), false);
+    let run = w.func("m", "run", "m/a.ucm");
+    let caller = w.func("m", "check", "m/a_test.ucm");
+    w.edge(ReferenceKind::Call, &caller, &run);
+    w
+}
+
+#[test]
+fn the_params_of_the_project_reach_an_attribute_of_a_file_no_rule_judges() {
+    let mut w = called_from_a_test();
+    w.attributes = Some(json!({ "local/scaled": { "scale": 3 } }));
+
+    assert_eq!(scaled_at_the_caller(&mut w, 3), ["run"]);
+}
+
+#[test]
+fn an_attribute_takes_the_params_of_the_file_it_is_valued_at() {
+    let mut w = called_from_a_test();
+    w.overrides = vec![
+        (
+            "m/a.ucm".to_owned(),
+            json!({ "local/scaled": { "scale": 7 } }),
+        ),
+        (
+            "m/a_test.ucm".to_owned(),
+            json!({ "local/scaled": { "scale": 5 } }),
+        ),
+    ];
+
+    assert_eq!(scaled_at_the_caller(&mut w, 5), ["run"]);
+    assert!(scaled_at_the_caller(&mut w, 7).is_empty());
 }

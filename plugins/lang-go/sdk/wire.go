@@ -65,8 +65,8 @@ type TestNaming struct {
 type Conventions struct {
 	// Name prefixes that make a function a constructor, such as `New` in Go
 	// or `new` in Rust; a name is a constructor when it is a prefix or a
-	// prefix followed by a new word. The project may replace them in
-	// `[languages.<id>] constructorPrefixes`.
+	// prefix followed by a new word. The host does not read them:
+	// `design/constructor` has its own.
 	ConstructorPrefixes []string `json:"constructor_prefixes"`
 	// Globs of test files.
 	TestGlobs []string `json:"test_globs"`

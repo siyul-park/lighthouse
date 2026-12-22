@@ -96,7 +96,7 @@ impl From<&Value> for Data {
 
 impl Data {
     /// The tree as a value of the CEL runtime.
-    fn cel(&self) -> cel::Value {
+    pub(crate) fn cel(&self) -> cel::Value {
         use std::{collections::HashMap, sync::Arc};
         match self {
             Self::Null => cel::Value::Null,

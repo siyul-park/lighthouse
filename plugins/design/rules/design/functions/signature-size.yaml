@@ -78,7 +78,7 @@ spec:
         {'params': type(params.limits.params) == int ? params.limits.params : params.limits.params[?object.role].orValue(params.limits.params[?'default'].orValue(-1)),
           'results': type(params.limits.results) == int ? params.limits.results : params.limits.results[?object.role].orValue(params.limits.results[?'default'].orValue(-1))}
     - name: subject
-      expression: 'object.role == ''constructor'' ? object.built + '' needs'' : object.name
+      expression: 'object.role == ''constructor'' ? object.constructor.type + '' needs'' : object.name
         + '' has'''
     - name: caller_ids
       expression: object.users.filter(u, u.caller).map(u, u.id)
@@ -112,7 +112,7 @@ spec:
       expression: |-
         (object.metrics.measured && 'params' in params.kinds && variables.role_limits.params >= 0 && variables.effective_param_count > variables.role_limits.params
           ? [{'kind':'params','value':variables.effective_param_count,'max':variables.role_limits.params,'what':'parameters',
-              'hint':object.role == 'constructor' ? 'split ' + object.built : 'split by responsibility'}] : [])
+              'hint':object.role == 'constructor' ? 'split ' + object.constructor.type : 'split by responsibility'}] : [])
         + (object.metrics.measured && 'results' in params.kinds && variables.role_limits.results >= 0 && object.metrics.results > variables.role_limits.results
           ? [{'kind':'results','value':object.metrics.results,'max':variables.role_limits.results,'what':'results',
               'hint':'split by responsibility'}] : [])

@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../../schema/attribute.schema.json
+apiVersion: lighthouse/v1alpha1
+kind: Attribute
+metadata: { name: design/role }
+spec:
+  subject: symbol
+  field: role
+  description: >-
+    What a function is for, the first that holds: `test`, `implementation` (an
+    interface or trait fixes its signature), `constructor`, `entrypoint`,
+    `method`, `function`; empty for any other kind.
+  value:
+    type: cel
+    expression: >-
+      !(object.kind in ['function', 'method', 'test']) ? ''
+      : object.kind == 'test' || object.test ? 'test'
+      : object.implementation ? 'implementation'
+      : object.constructor.type != '' ? 'constructor'
+      : object.entrypoint ? 'entrypoint'
+      : object.kind == 'method' ? 'method' : 'function'

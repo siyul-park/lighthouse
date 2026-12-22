@@ -177,7 +177,7 @@ fn run(
     let ws = Workspace::new(root.path());
     let options = Options::new();
     let natives = json!({});
-    let queries = lighthouse_checks::probe::queries(project, &ws);
+    let queries = lighthouse_checks::probe::queries(project);
     let values = fixer.values(&ValuesRequest {
         file: Path::new(FILE),
         options: &options,

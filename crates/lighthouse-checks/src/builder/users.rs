@@ -1,9 +1,10 @@
-//! `symbol.users`, who uses a declaration or takes it as a parameter, and the
-//! project types a written type names.
+//! `symbol.users`, who uses a declaration or takes it as a parameter,
+//! `symbol.type_references`, where a declaration names a type, and the project
+//! types a written type names.
 
 use std::collections::BTreeMap;
 
-use lighthouse_model::ucm::{FunctionSummary, Model, Symbol, SymbolId};
+use lighthouse_model::ucm::{FunctionSummary, Model, Node, Symbol, SymbolId, SymbolKind, Target};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -37,6 +38,31 @@ impl Builder<'_> {
                 .collect(),
         )
     }
+
+    /// `[{id, line}]`: the places `symbol` names a type of the project, in
+    /// source order.
+    pub(super) fn type_references(&self, symbol: &Symbol) -> Value {
+        let mut found: Vec<((u32, u32), &SymbolId)> = self
+            .project
+            .references_from(&symbol.id)
+            .filter_map(|r| {
+                let ty = match &r.to {
+                    Target::Resolved(Node::Symbol(id)) => self.project.symbol(id),
+                    Target::Path(path) => SymbolId::parse(path)
+                        .and_then(|id| self.project.symbol(&id))
+                        .or_else(|| declared(self.project, path)),
+                    Target::Resolved(Node::Module(_)) => None,
+                }?;
+                matches!(ty.kind, SymbolKind::Type | SymbolKind::Interface)
+                    .then(|| ((r.span.start.line, r.span.start.col), &ty.id))
+            })
+            .collect();
+        found.sort();
+        found
+            .into_iter()
+            .map(|((line, _), id)| json!({ "id": id.as_str(), "line": line }))
+            .collect()
+    }
 }
 
 /// The declaration of the project a written type names, by its kind-less id:
@@ -45,27 +71,6 @@ pub(super) fn declared<'p>(project: &'p dyn Model, ty: &str) -> Option<&'p Symbo
     ["type", "interface"]
         .into_iter()
         .find_map(|kind| project.symbol(&SymbolId::parse(&format!("{ty}#{kind}"))?))
-}
-
-/// The project types the parameters name, as kind-less ids, one per parameter
-/// in order (a type taken twice appears twice).
-pub(super) fn named_params(summary: &FunctionSummary) -> impl Iterator<Item = &str> {
-    summary
-        .signature
-        .params
-        .iter()
-        .filter_map(|p| p.symbol.as_deref())
-}
-
-/// The project types the parameters and results name, as kind-less ids.
-pub(super) fn signature_types(summary: &FunctionSummary) -> impl Iterator<Item = &str> {
-    named_params(summary).chain(
-        summary
-            .signature
-            .results
-            .iter()
-            .filter_map(|t| t.symbol.as_deref()),
-    )
 }
 
 /// Who uses or takes each declaration of the project.
@@ -112,4 +117,14 @@ pub fn users(project: &dyn Model) -> BTreeMap<SymbolId, Vec<Use>> {
             (used.clone(), users)
         })
         .collect()
+}
+
+/// The project types the parameters name, as kind-less ids, one per parameter
+/// in order (a type taken twice appears twice).
+fn named_params(summary: &FunctionSummary) -> impl Iterator<Item = &str> {
+    summary
+        .signature
+        .params
+        .iter()
+        .filter_map(|p| p.symbol.as_deref())
 }

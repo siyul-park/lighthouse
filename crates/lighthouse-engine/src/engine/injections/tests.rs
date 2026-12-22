@@ -505,7 +505,6 @@ fn repository_asts(files: &[PathBuf], globs: &[String], root: &Path) -> Vec<Sour
         root: root.to_owned(),
         languages: BTreeMap::new(),
         source_globs: globs.to_vec(),
-        constructors: BTreeMap::new(),
         test_naming: BTreeMap::new(),
         overlays: BTreeMap::new(),
         cel_libraries: Vec::new(),
@@ -647,10 +646,10 @@ fn core_authoring_selects_the_regions_the_repository_had_before_it_shared_them()
         shared,
         before.injections().len()
     );
-    // What it adds is the `where` of the two model checks of the repository and
-    // the eight expressions of the typescript block of `testing/consistent-case-style`,
+    // What it adds is the `where` and the four variables of the two model checks
+    // of the repository and the eight expressions of the typescript block of `testing/consistent-case-style`,
     // the one per-language check the old entries did not select.
-    assert_eq!(is.len(), was.len() + 10);
+    assert_eq!(is.len(), was.len() + 14);
     assert!(
         was.iter().all(|region| is.contains(region)),
         "a region the repository had is lost"

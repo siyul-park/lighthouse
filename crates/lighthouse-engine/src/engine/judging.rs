@@ -42,8 +42,6 @@ pub(super) struct Plan<'s> {
 pub(super) struct FilePlan<'s> {
     input: &'s Input,
     resolved: Arc<lighthouse_spec::Rules>,
-    /// The params of the attributes its rules read, resolved at the file.
-    attributes: AttributeParams,
     tasks: Vec<Task<'s>>,
 }
 
@@ -126,7 +124,6 @@ impl Engine {
         let configured =
             self.config
                 .attribute_params(&input.file.path, &input.file.lang, &self.projects)?;
-        let mut attributes = AttributeParams::new();
         let mut tasks = Vec::new();
         for rule in run.rules.iter().filter(|r| {
             r.manifest().scope == RunScope::File
@@ -141,15 +138,14 @@ impl Engine {
             else {
                 continue;
             };
-            let read = self.attributes_read(*rule, &configured, file.analysis_language())?;
-            attributes.extend(read.clone());
+            let read =
+                self.resolved_params(&rule.attributes(), &configured, file.analysis_language())?;
             tasks.push(self.task(run, *rule, (options, level, applies), read));
         }
         Ok((
             FilePlan {
                 input,
                 resolved,
-                attributes,
                 tasks,
             },
             gathered,
@@ -223,30 +219,29 @@ impl Engine {
         }
     }
 
-    /// The params of the attributes `rule` reads, at a file of `language`
-    /// where the project configures `configured`: the defaults, the
-    /// language's values and the configured ones, as the witness resolves
-    /// them.
-    fn attributes_read(
+    /// The params of the attributes `ids`, at a file of `language` where the
+    /// project configures `configured`: the defaults, the language's values
+    /// and the configured ones, as the witness resolves them.
+    fn resolved_params(
         &self,
-        rule: &dyn Rule,
+        ids: &[impl AsRef<str>],
         configured: &AttributeParams,
         language: &str,
     ) -> Result<AttributeParams, Error> {
         let none = Options::new();
-        rule.attributes()
-            .into_iter()
+        ids.iter()
             .map(|id| {
+                let id = id.as_ref();
                 let attribute =
                     self.attributes
-                        .get(&id)
+                        .get(id)
                         .ok_or_else(|| lighthouse_spec::Error::Invalid {
-                            id: id.clone(),
+                            id: id.to_owned(),
                             reason: "the catalog has no such attribute".to_owned(),
                         })?;
                 let params = attribute
-                    .resolve_params(configured.get(&id).unwrap_or(&none), Some(language))?;
-                Ok((id, params))
+                    .resolve_params(configured.get(id).unwrap_or(&none), Some(language))?;
+                Ok((id.to_owned(), params))
             })
             .collect()
     }
@@ -277,7 +272,6 @@ impl Engine {
         // Maps of sorted keys: the same configuration is the same text.
         let maps = [
             serde_json::to_string(&self.ws.languages),
-            serde_json::to_string(&self.ws.constructors),
             serde_json::to_string(&self.ws.test_naming),
         ];
         for map in maps {
@@ -311,13 +305,7 @@ impl Engine {
             batching |= task.rule.batches();
             programs.extend(task.rule.manifest().tools.iter().cloned());
         }
-        if let Some(pulling) = self.registry.pulling() {
-            for file in &plan.files {
-                for (id, params) in &file.attributes {
-                    pulling.attribute_params(graph, id, &file.input.file.path, params.clone())?;
-                }
-            }
-        }
+        self.params_in_force(graph, run)?;
         COMMAND.register(graph)?;
         let tools: Vec<String> = programs.into_iter().collect();
         for (tool, identity) in
@@ -328,6 +316,43 @@ impl Engine {
         if batching {
             self.set_batches(graph, run)?;
             run_batches(graph, batches_of(graph, plan)?)?;
+        }
+        Ok(())
+    }
+
+    /// Sets the params of every attribute at every file, judged or not: a
+    /// relation of a subject may lead to any, and an attribute there takes the
+    /// params in force there.
+    fn params_in_force(&self, graph: &mut Graph, run: &Judgment) -> Result<(), Error> {
+        let Some(pulling) = self.registry.pulling() else {
+            return Ok(());
+        };
+        // Whatever the run selects, so that what it keeps does not depend on
+        // the selection.
+        let configurable: Vec<&String> = self
+            .attributes
+            .iter()
+            .filter(|(_, attribute)| attribute.params.is_some())
+            .map(|(id, _)| id)
+            .collect();
+        // Files of one language under one configuration share their params.
+        let mut groups: BTreeMap<(String, &str), (AttributeParams, Vec<&Path>)> = BTreeMap::new();
+        for file in run.project.files() {
+            let configured =
+                self.config
+                    .attribute_params(&file.path, &file.lang, &self.projects)?;
+            let text = serde_json::to_string(&configured).map_err(|e| {
+                lighthouse_spec::Error::Config(format!("the attribute params: {e}"))
+            })?;
+            groups
+                .entry((text, file.analysis_language()))
+                .or_insert_with(|| (configured, Vec::new()))
+                .1
+                .push(&file.path);
+        }
+        for ((_, language), (configured, files)) in groups {
+            let params = self.resolved_params(&configurable, &configured, language)?;
+            pulling.attribute_params(graph, &files, params)?;
         }
         Ok(())
     }
