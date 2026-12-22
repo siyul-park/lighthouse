@@ -154,7 +154,7 @@ pub struct AttributeDoc {
 
 /// What a project says of its rules.
 #[derive(Debug, Clone, Default)]
-pub struct Standing {
+pub struct ProjectRules {
     /// The ids of the rules the project runs.
     pub checked: BTreeSet<String>,
     /// The ids of the rules the project turned off.
@@ -170,7 +170,7 @@ impl Spec for Context {
 impl Context {
     /// The context of the packs named by `packs`, in that order; an unknown id
     /// is skipped.
-    pub fn new(catalog: &Catalog, packs: &[&str], standing: &Standing) -> Self {
+    pub fn new(catalog: &Catalog, packs: &[&str], project: &ProjectRules) -> Self {
         let packs: Vec<PackDoc> = packs
             .iter()
             .filter_map(|id| catalog.packs().iter().find(|pack| pack.id == *id))
@@ -189,7 +189,7 @@ impl Context {
                         rules: section
                             .rules
                             .iter()
-                            .map(|rule| RuleDoc::new(rule, standing))
+                            .map(|rule| RuleDoc::new(rule, project))
                             .collect(),
                     })
                     .collect(),
@@ -197,7 +197,7 @@ impl Context {
                     .attributes()
                     .iter()
                     .filter(|attribute| attribute.pack() == pack.id)
-                    .map(|a| AttributeDoc::new(a, standing))
+                    .map(|a| AttributeDoc::new(a, project))
                     .collect(),
             })
             .collect();
@@ -212,7 +212,7 @@ impl Context {
 
 impl RuleDoc {
     /// `rule` as a document shows it.
-    pub fn new(rule: &Rule, standing: &Standing) -> Self {
+    pub fn new(rule: &Rule, project: &ProjectRules) -> Self {
         let (example_blocks, example_also) = examples(&rule.examples);
         Self {
             id: rule.id().to_owned(),
@@ -234,10 +234,10 @@ impl RuleDoc {
             fix: rule
                 .primary_fix()
                 .map(|_| rule.fix_safety(None).to_string()),
-            state: standing.state(rule.id()),
+            state: project.state(rule.id()),
             params: params(
                 rule.params.as_ref(),
-                standing.params.get(rule.id()),
+                project.params.get(rule.id()),
                 rule.languages.iter().map(|(name, set)| (name, &set.params)),
             ),
             example_blocks,
@@ -249,7 +249,7 @@ impl RuleDoc {
 
 impl AttributeDoc {
     /// `attribute` as a document shows it.
-    pub fn new(attribute: &Attribute, standing: &Standing) -> Self {
+    pub fn new(attribute: &Attribute, project: &ProjectRules) -> Self {
         let spec = attribute.spec();
         Self {
             id: attribute.id().to_owned(),
@@ -258,14 +258,14 @@ impl AttributeDoc {
             description: spec.description.clone(),
             params: params(
                 spec.params.as_ref(),
-                standing.params.get(attribute.id()),
+                project.params.get(attribute.id()),
                 spec.languages.iter().map(|(name, set)| (name, &set.params)),
             ),
         }
     }
 }
 
-impl Standing {
+impl ProjectRules {
     fn state(&self, id: &str) -> State {
         if self.checked.contains(id) {
             State::Checked

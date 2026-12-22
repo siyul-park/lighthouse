@@ -8,10 +8,10 @@ use std::{
 };
 
 use lighthouse_model::on_disk;
-use lighthouse_report::docs::{Context, MAX_TEMPLATE_BYTES, Standing, render_source};
+use lighthouse_report::docs::{Context, MAX_TEMPLATE_BYTES, ProjectRules, render_source};
 use lighthouse_spec::DocSpec;
 
-use crate::{Result, Session, generated::standing};
+use crate::{Result, Session, generated::project_rules};
 
 /// Every document the project configures, by path relative to the root: its
 /// template rendered over the packs it asks for. Nothing is written, so that
@@ -21,14 +21,14 @@ pub fn configured_docs(session: &Session) -> Result<BTreeMap<PathBuf, String>> {
     if docs.is_empty() {
         return Ok(BTreeMap::new());
     }
-    let standing = Standing {
+    let project = ProjectRules {
         params: params(session)?,
-        ..standing(session)?
+        ..project_rules(session)?
     };
     let mut rendered = BTreeMap::new();
     let mut files = BTreeMap::new();
     for (at, doc) in docs.iter().enumerate() {
-        let text = render(session, &standing, at, doc)?;
+        let text = render(session, &project, at, doc)?;
         let file = contained(&session.root, &doc.path)?;
         if fs::symlink_metadata(session.root.join(&doc.path)).is_ok_and(|m| m.is_symlink()) {
             return Err(format!("`docs[{at}].path` `{}` is a link", doc.path).into());
@@ -58,7 +58,7 @@ pub fn contained(root: &Path, relative: &str) -> Result<PathBuf> {
     Ok(resolved)
 }
 
-fn render(session: &Session, standing: &Standing, at: usize, doc: &DocSpec) -> Result<String> {
+fn render(session: &Session, project: &ProjectRules, at: usize, doc: &DocSpec) -> Result<String> {
     let catalog = &session.catalog;
     let packs: Vec<&str> = match &doc.packs {
         Some(asked) => {
@@ -79,7 +79,7 @@ fn render(session: &Session, standing: &Standing, at: usize, doc: &DocSpec) -> R
                 pack.sections
                     .iter()
                     .flat_map(|section| &section.rules)
-                    .any(|rule| standing.checked.contains(rule.id()))
+                    .any(|rule| project.checked.contains(rule.id()))
             })
             .map(|pack| pack.id.as_str())
             .collect(),
@@ -103,7 +103,7 @@ fn render(session: &Session, standing: &Standing, at: usize, doc: &DocSpec) -> R
     }
     let source = fs::read_to_string(&template)
         .map_err(|e| format!("{}: {}", doc.template, os_message(&e)))?;
-    let context = Context::new(catalog, &packs, standing);
+    let context = Context::new(catalog, &packs, project);
     Ok(render_source(&doc.template, &source, &context)?)
 }
 
