@@ -108,7 +108,10 @@ pub(crate) fn identities(
     }
     hasher.update(&selectors);
     let shared = hasher.hex();
-    let located: Vec<Located> = tools.iter().map(|tool| locate(tool, &selectors)).collect();
+    let located: Vec<Located> = tools
+        .iter()
+        .map(|tool| locate(tool, root, &selectors))
+        .collect();
     let mut asked = Vec::new();
     for (tool, at) in tools.iter().zip(&located) {
         if let Located::Found { key, path, .. } = at
@@ -119,7 +122,7 @@ pub(crate) fn identities(
     }
     let answers: Vec<Result<String, String>> = asked
         .par_iter()
-        .map(|(tool, _, path)| Ok(probe(path, &["--version"])? + &companion(tool)?))
+        .map(|(tool, _, path)| Ok(probe(path, &["--version"])? + &companion(tool, root)?))
         .collect();
     let mut said = HashMap::new();
     for ((_, key, _), answer) in asked.into_iter().zip(answers) {
@@ -156,7 +159,7 @@ pub(crate) fn identities(
 /// them anything: the file the search path finds, the variables that choose
 /// a version and the files of the user's toolchain managers. The files of the
 /// project that configure them are the project's own.
-pub(crate) fn state(tools: &[String]) -> String {
+pub(crate) fn state(root: &Path, tools: &[String]) -> String {
     let mut hasher = Hasher::new();
     for name in SELECTING_VARIABLES {
         hasher.update(name);
@@ -170,7 +173,7 @@ pub(crate) fn state(tools: &[String]) -> String {
     }
     for tool in tools {
         hasher.update(tool);
-        hasher.update(file_of(tool).unwrap_or_default());
+        hasher.update(file_of(tool, root).unwrap_or_default());
     }
     hasher.hex()
 }
@@ -206,8 +209,8 @@ pub(crate) fn selectors(root: &Path, files: &[File]) -> String {
 
 /// What tells this version of `tool` from another: the file the search path
 /// finds, the files and variables that choose the version it runs.
-fn locate(tool: &str, selectors: &str) -> Located {
-    let Some(path) = which(tool) else {
+fn locate(tool: &str, root: &Path, selectors: &str) -> Located {
+    let Some(path) = which(tool, root) else {
         return Located::Missing;
     };
     let Some(file) = identity_of(&path) else {
@@ -228,8 +231,8 @@ fn locate(tool: &str, selectors: &str) -> Located {
 }
 
 /// The file the search path finds for `tool`, by path, size and time.
-fn file_of(tool: &str) -> Option<String> {
-    identity_of(&which(tool)?)
+fn file_of(tool: &str, root: &Path) -> Option<String> {
+    identity_of(&which(tool, root)?)
 }
 
 fn identity_of(path: &Path) -> Option<String> {
@@ -244,11 +247,11 @@ fn identity_of(path: &Path) -> Option<String> {
 }
 
 /// The version of the toolchain a program without a version flag belongs to.
-fn companion(tool: &str) -> Result<String, String> {
+fn companion(tool: &str, root: &Path) -> Result<String, String> {
     match tool {
         // gcassert reports what the compiler of `go` decides.
         "go" | "gofmt" | "gcassert" => {
-            which("go").map_or(Ok(String::new()), |go| probe(&go, &["version"]))
+            which("go", root).map_or(Ok(String::new()), |go| probe(&go, &["version"]))
         }
         _ => Ok(String::new()),
     }
@@ -294,10 +297,10 @@ fn probe(program: &Path, args: &[&str]) -> Result<String, String> {
         })
 }
 
-/// The file the search path finds for `tool`.
-fn which(tool: &str) -> Option<PathBuf> {
+/// The file `tool` stands for in a run of the project at `root`.
+fn which(tool: &str, root: &Path) -> Option<PathBuf> {
     let path = env::var_os("PATH");
-    let found = lighthouse_process::which(tool, Path::new(""), path.as_deref()).next()?;
+    let found = lighthouse_process::which(tool, root, path.as_deref()).next()?;
     found.canonicalize().ok()
 }
 

@@ -62,3 +62,15 @@ fn a_program_that_did_not_start_is_asked_again_in_the_next_run() {
     assert_ne!(ask(&mut graph), refused);
     assert_eq!(starts(dir.path()), 1);
 }
+
+#[test]
+fn a_relative_program_is_found_from_the_project_root() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = dir.path().join("graph.db");
+    let mut graph = Graph::open(&db, lighthouse_graph::Options::default()).unwrap();
+    program(dir.path(), "1.0");
+
+    identities(&mut graph, dir.path(), &[], &["./fake-tool".to_owned()]).unwrap();
+
+    assert_eq!(starts(dir.path()), 1);
+}
