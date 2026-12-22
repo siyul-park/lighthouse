@@ -304,7 +304,7 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     }
   ],
   "file.test": false,
-  "function.branches": 0,
+  "function.flow": [],
   "function.forwards_to": {
     "id": "m::Run#function"
   },
@@ -450,7 +450,6 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
   "symbol.file_test": false,
   "symbol.file_uses": [],
   "symbol.func": {
-    "branches": 0,
     "built": "Store",
     "call_cycle": [],
     "callees": [],
@@ -489,10 +488,8 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
       "cognitive": 0,
       "cyclomatic": 1,
       "depth": 0,
-      "dispatcher": false,
       "fan_in": 1,
       "fan_out": 0,
-      "flat_dispatch": false,
       "lines": 1,
       "measured": true,
       "params": 0,
@@ -595,10 +592,8 @@ expression: "serde_json::to_string_pretty(&values).unwrap()"
     "cognitive": 0,
     "cyclomatic": 0,
     "depth": 0,
-    "dispatcher": false,
     "fan_in": 0,
     "fan_out": 0,
-    "flat_dispatch": false,
     "lines": 0,
     "measured": false,
     "params": 0,

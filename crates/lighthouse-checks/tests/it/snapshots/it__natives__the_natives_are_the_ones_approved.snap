@@ -43,7 +43,7 @@ symbol.owner v2 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}
 symbol.prev v2 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}
 symbol.next v2 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}
 symbol.func v2 {"oneOf":[{"$ref":"#/$defs/function"},{"type":"null"}]}
-symbol.metrics v2 {"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"depth":{"type":"integer"},"dispatcher":{"type":"boolean"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"flat_dispatch":{"type":"boolean"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}
+symbol.metrics v3 {"additionalProperties":false,"properties":{"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"depth":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"lines":{"type":"integer"},"measured":{"type":"boolean"},"params":{"type":"integer"},"results":{"type":"integer"},"statements":{"type":"integer"}},"type":"object"}
 symbol.unit v2 {"additionalProperties":false,"properties":{"caller":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":["object","null"]},"cognitive":{"type":"integer"},"cyclomatic":{"type":"integer"},"helpers":{"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"name":{"type":"string"}},"type":"object"},"type":"array"},"lines":{"type":"integer"},"statements":{"type":"integer"}},"type":["object","null"]}
 symbol.tests v2 {"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"syntactic":{"type":"boolean"}},"type":"object"},"type":"array"}
 symbol.built v1 {"type":"string"}
@@ -65,7 +65,7 @@ function.statements v1 {"type":"integer"}
 function.top_level v1 {"type":"integer"}
 function.max_nesting v1 {"type":"integer"}
 function.tokens v1 {"type":"integer"}
-function.branches v1 {"type":"integer"}
+function.flow v1 {"items":{"additionalProperties":false,"properties":{"arms":{"type":"integer"},"guard":{"type":"boolean"},"kind":{"type":"string"},"nesting":{"type":"integer"},"operators":{"type":"integer"},"returning":{"type":"boolean"}},"type":"object"},"type":"array"}
 function.manual_assertions v1 {"type":"integer"}
 symbol.calls v1 {"items":{"type":"object"},"type":"array"}
 symbol.owned v2 {"oneOf":[{"$ref":"#/$defs/symbol"},{"type":"null"}]}

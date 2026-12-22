@@ -144,64 +144,6 @@ fn cyclomatic_counts_one_path_plus_every_decision_point() {
 }
 
 #[test]
-fn dispatchers_are_single_switches_whose_arms_only_return() {
-    use FlowKind::*;
-    let table = Flow {
-        arms: 2,
-        returning: true,
-        ..Flow::new(Switch, 0)
-    };
-    let with = |top_level: u32, flow: &[Flow]| {
-        let f = symbol("m", "f", SymbolKind::Function, FILE, (1, 1));
-        let mut s = summary(&f, 0, 1, flow);
-        s.top_level = top_level;
-        measures(&with_summary(f, s)).dispatcher
-    };
-    assert!(with(1, &[table, at(Logic, 1)]));
-    assert!(!with(2, &[table]));
-    assert!(!with(
-        1,
-        &[Flow {
-            returning: false,
-            ..table
-        }]
-    ));
-    assert!(!with(1, &[at(If, 0), table]));
-    assert!(!with(
-        1,
-        &[Flow {
-            nesting: 1,
-            ..table
-        }]
-    ));
-    assert!(!with(1, &[]));
-}
-
-#[test]
-fn flat_dispatch_is_one_top_level_switch_nested_at_most_two_levels_among_guards() {
-    use FlowKind::*;
-    let flat = |nesting: u32, flow: &[Flow]| {
-        let f = symbol("m", "f", SymbolKind::Function, FILE, (1, 1));
-        let s = summary(&f, nesting, 1, flow);
-        measures(&with_summary(f, s)).flat_dispatch
-    };
-    let arms = [Flow::new(Switch, 0), at(If, 1), at(Logic, 1), at(Loop, 2)];
-    assert!(flat(2, &arms));
-    assert!(!flat(3, &arms));
-    assert!(!flat(0, &[at(If, 0), at(Switch, 0)]));
-    assert!(!flat(0, &[at(Switch, 0), at(Loop, 0)]));
-    assert!(!flat(0, &[at(Switch, 0), at(Switch, 0)]));
-    assert!(!flat(0, &[at(If, 1)]));
-    let guard = Flow {
-        guard: true,
-        ..at(If, 0)
-    };
-    assert!(flat(0, &[guard, at(Switch, 0), guard]));
-    assert!(!flat(0, &[guard, at(If, 0), at(Switch, 0)]));
-    assert!(!flat(0, &[guard]));
-}
-
-#[test]
 fn cognitive_matches_the_sonarsource_specification_examples() {
     use FlowKind::*;
     let sum_of_primes = [at(Loop, 0), at(Loop, 1), at(If, 2), at(Jump, 3)];

@@ -21,6 +21,7 @@ mod document_attributes;
 mod entrypoint_attributes;
 mod fix_requirements;
 mod fixes;
+mod flow_attributes;
 mod func_attributes;
 mod go;
 mod holding_attributes;

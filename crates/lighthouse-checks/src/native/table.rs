@@ -373,12 +373,12 @@ pub(super) const HOST: &[HostNative] = &[
     row(
         AttributeSubject::Symbol,
         "metrics",
-        r#"{"type":"object","properties":{"lines":{"type":"integer"},"statements":{"type":"integer"},"cyclomatic":{"type":"integer"},"cognitive":{"type":"integer"},"depth":{"type":"integer"},"params":{"type":"integer"},"results":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"dispatcher":{"type":"boolean"},"flat_dispatch":{"type":"boolean"},"measured":{"type":"boolean"}},"additionalProperties":false}"#,
-        "size and complexity measures of the body, with `measured` telling whether an analyzer made them",
-        PENDING,
+        r#"{"type":"object","properties":{"lines":{"type":"integer"},"statements":{"type":"integer"},"cyclomatic":{"type":"integer"},"cognitive":{"type":"integer"},"depth":{"type":"integer"},"params":{"type":"integer"},"results":{"type":"integer"},"fan_in":{"type":"integer"},"fan_out":{"type":"integer"},"measured":{"type":"boolean"}},"additionalProperties":false}"#,
+        "size and complexity measures of the body, with `measured` telling whether an analyzer made them; `fan_in` and `fan_out` count direct calls among the functions and methods of its module, `fan_in` without calls from test code",
+        "McCabe 1976, A Complexity Measure; Campbell 2018, Cognitive Complexity (SonarSource); Henry and Kafura 1981, Software Structure Metrics Based on Information Flow; ESLint, max-lines-per-function, max-statements, max-depth and max-params",
         NativeKind::Measure,
     )
-    .revised(2),
+    .revised(3),
     row(
         AttributeSubject::Symbol,
         "unit",
@@ -556,11 +556,11 @@ pub(super) const HOST: &[HostNative] = &[
     ),
     row(
         AttributeSubject::Function,
-        "branches",
-        r#"{"type":"integer"}"#,
-        "the number of branches of the control flow",
-        PENDING,
-        NativeKind::Measure,
+        "flow",
+        r#"{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string"},"nesting":{"type":"integer"},"arms":{"type":"integer"},"operators":{"type":"integer"},"returning":{"type":"boolean"},"guard":{"type":"boolean"}},"additionalProperties":false}}"#,
+        "the control-flow constructs of the body in source order, as `docs/plugin-protocol.md` maps each syntax: the `kind`, the number of nesting constructs around it (`nesting`), the non-default `arms` of a switch, the `operators` of a run of boolean operators, whether every arm of a switch is a single return (`returning`) and whether an `if` without `else` only jumps (`guard`)",
+        "Campbell 2018, Cognitive Complexity (SonarSource), appendix B; McCabe 1976, A Complexity Measure",
+        NativeKind::Observation,
     ),
     row(
         AttributeSubject::Function,
